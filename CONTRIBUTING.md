@@ -2,6 +2,10 @@
 
 Begin with [project status](docs/PROJECT_STATUS.md), [architecture](docs/ARCHITECTURE.md) and [the roadmap](ROADMAP.md). The distribution license and external contribution terms remain undecided. Please discuss terms with the owner before contributing code. Keep sensitive data and real model outputs private.
 
+## Report a problem
+
+Use the [bug report form](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml) for public, non-sensitive problems. Include the operating system, CPU, Modelshot version, steps, and the difference between expected and observed behavior. Prefer a simulated reproduction. Keep security details private and follow [SECURITY.md](SECURITY.md).
+
 ## Run the checks
 
 Use current stable Rust with Cargo, rustfmt, Clippy and the [native prerequisites](docs/INSTALL.md). With rustup, run `rustup component add rustfmt clippy`. From the repository root run the following.

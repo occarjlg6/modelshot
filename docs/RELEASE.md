@@ -1,6 +1,6 @@
 # Building and reviewing packages
 
-The repository is a development build. Licensing, disclosure arrangements and public distribution remain owner decisions. The following process creates review artifacts. It never publishes to a registry or release page.
+The repository is a development build. Licensing, support and public distribution remain owner decisions. The following process creates review artifacts. It never publishes to a registry or release page.
 
 ## Native local build
 
@@ -26,7 +26,7 @@ Build against the oldest glibc you intend to support and test both binaries on e
 1. Verify [the checksum](INSTALL.md#from-a-review-package) from a trusted source. Extract into a fresh private directory and inspect the file list. Check the absence of user data, credentials, snapshots and build directories.
 2. Set `MODELSHOT_HOME` to a temporary directory. Run the packaged CLI with `--version`, `init`, `demo` and `verify`. Capture a mock run, recheck, compare and export as in [the guide](USAGE.md). Open the report offline. Remove the test index and verify that history reconstructs from the original files.
 3. Repeat the [preview acceptance exercise](QA_REVIEW.md#what-to-try-first). Confirm missing answers remain visible. Inspect the aggregate export for identifiers and costs. On a clean Linux install without a graphical session, the CLI should still work and the desktop should exit with setup guidance.
-4. Launch the packaged desktop client. Check the offline example, inspection, failed-answer filters, comparison, human review, restart and export. Use a standard user account and standard OS protections.
+4. Launch the packaged desktop client. Check the offline example, inspection, failed-answer filters, comparison, human review, restart and export. Use a standard user account and standard OS protections. For scripted X11 testing, send `WM_DELETE_WINDOW` and check the process exit status. Destroying the X11 window directly can cause a panic in the windowing library.
 5. Record the source commit, target, toolchain, test results, package checksums and known failures. Explicitly identify cross-compilation, virtual machines, headless tests and native runs.
 
 ## Native review workflow
@@ -43,7 +43,7 @@ The owner-only job has repository contents write permission to attach assets. Ch
 - [ ] Follow [START_HERE](../START_HERE.txt) as a normal user without credentials. Verify the two scripted losses, export an offline report and reopen the snapshot. Repeat after switching displays or changing scaling. Try keyboard navigation, file dialogs, quitting and relaunching.
 - [ ] Move a synthetic `.modelshot` file to another OS. Load it without its original index and verify that the prompts, answers, deductions and content ID agree. Review [the partial-run exercise](QA_REVIEW.md#what-to-try-first).
 - [ ] Record the OS, CPU, first-launch warning, result and any reproducible failure. GitHub-hosted tests do not exercise Gatekeeper on a quarantined download, SmartScreen reputation, a physical GPU or accessibility on the owner's machine.
-- [ ] Set a disclosure channel such as [GitHub private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability) and update [SECURITY.md](../SECURITY.md) before inviting reports. Choose supported versions and platforms.
+- [ ] In [repository security settings](https://github.com/occarjlg6/modelshot/settings/security_analysis), enable [GitHub private vulnerability reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository). Verify that `gh api repos/occarjlg6/modelshot/private-vulnerability-reporting --jq .enabled` returns `true` and review [SECURITY.md](../SECURITY.md) before inviting reports. The [private report form](../.github/VULNERABILITY_REPORT.yml) only applies once private reporting is enabled. Keep the [public issue form](../.github/ISSUE_TEMPLATE/bug_report.yml) for non-sensitive examples. Choose supported versions and platforms.
 - [ ] Approve license and contribution terms, dependency and notice obligations, signing approach, checksum channel and the exact offline preview scope. Explicitly approve publication separately.
 
 Before public distribution, settle the project license and third-party notice obligations. Establish private disclosure and supported-version policies. Review dependencies, security and methodology. Validate native binaries, OS requirements, code signing and macOS notarization. Choose release authorization and an authenticated checksum channel. Keep `publish = false` on application crates unless a separate registry release is explicitly approved.

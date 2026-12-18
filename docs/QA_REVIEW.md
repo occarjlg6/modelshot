@@ -1,6 +1,6 @@
 # Modelshot 0.2.1 audit follow-up
 
-The 0.2.0 audit reported two high, ten medium and fourteen low priority findings. This candidate addresses all 26 in code, tests or documentation. The changes still need review on the intended platforms. No public release has been issued.
+The 0.2.0 audit reported two high, ten medium and fourteen low priority findings. This candidate addresses all 26 in code, tests or documentation. The [0.2.2 native checks](PROJECT_STATUS.md#verification-notes) cover all three platforms. First launch on personal devices remains an owner check. No public release has been issued.
 
 ## What to try first
 
@@ -52,7 +52,7 @@ IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines th
 
 ## Proposed preview scope
 
-- **Start with the offline desktop and CLI workflow on Linux x86-64.** Include mock benchmarks, manual sheets, inspection, comparisons, private packs and reports. Use the same evidence files for repeatable cross-platform checks.
+- **Test the offline desktop and CLI on all three platforms.** The 0.2.2 candidate adds native review packages for Apple Silicon and Intel Macs, Windows x64 and Linux x86-64. Include mock benchmarks, manual sheets, inspection, comparisons, private packs and reports. Use the same evidence files for repeatable cross-platform checks. Complete the [device checklist](RELEASE.md#owner-checklist) before claiming physical-device support.
 - **Treat other integrations as experimental.** The Ollama protocol check uses a synthetic local model. Hosted billing and provider behavior have no live validation. An output cap can truncate a reasoning answer. Never infer money from tokens or silently assume a revision.
 - **Keep execution opt-in.** The trusted smoke suite tests specific Docker controls. A separate security review is needed before inviting arbitrary submissions. A timed-out program remains ungraded, with coverage visible.
 - **Collect minimal feedback.** Ask testers for the build, operating system, command or screen, expected behavior, observed behavior and a synthetic reproduction. Keep real answers, keys, private packs and security reports out of public issues.

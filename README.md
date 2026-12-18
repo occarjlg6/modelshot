@@ -70,4 +70,4 @@ Choose **Run offline example** on a new workspace. The desktop uses the same sna
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 
-**Preview candidate 0.2.2.** See the [QA review](docs/QA_REVIEW.md) for what has been tested. Licensing is pending. No license grant or public binary release has been issued.
+**Preview candidate 0.2.2.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). Licensing is pending. No license grant or public binary release has been issued.

@@ -4,7 +4,7 @@ The current development build delivers an offline-first evaluation workflow from
 
 | Milestone | Available in the checkout | Next evidence or extension |
 | --- | --- | --- |
-| M0 · Foundations | Rust workspace, architectural decisions, threat model, methodology, coding guidelines and multi-platform check definitions | Run hosted checks on native runners when authorized |
+| M0 · Foundations | Rust workspace, architectural decisions, threat model, methodology, coding guidelines and multi-platform check definitions | Maintain the [native checks](docs/PROJECT_STATUS.md#verification-notes) as the target platforms evolve |
 | M1 · Offline prototype | Seeded schema 2 `demo` with six replay and six fresh tasks, two deliberate replay losses and auditable deductions | Preserve the three-question `demo --legacy` reader |
 | M2 · Providers | Manual, mock, Ollama, compatible loopback, OpenAI, Gemini, Anthropic and OpenRouter. BYOK, usage, actual charge evidence, retries, foreground scheduling and interruption recovery | Validate hosted responses and billing against approved, sanitized real examples as APIs evolve |
 | M3 · Procedural benchmarks | Versioned generators, private packs, exact replay, fresh groups, duplicate checks, design levels, independent reference tests and offline calibration profiles | Establish empirical difficulty for named populations and evaluate semantic overlap |
@@ -17,10 +17,10 @@ The current development build delivers an offline-first evaluation workflow from
 
 ## Review priorities
 
-The [0.2.1 QA review](docs/QA_REVIEW.md) records the disposition of the 0.2.0 audit and the proposed scope of the first preview.
+The [QA review](docs/QA_REVIEW.md) records the disposition of the 0.2.0 audit and the proposed scope of the 0.2.2 preview.
 
-1. Reproduce the offline workflow on each target platform, including a new data directory, rebuilding SQLite and reopening a copied snapshot without its index.
+1. Follow the [owner checklist](docs/RELEASE.md#owner-checklist) on personal devices. Include first launch from a downloaded ZIP, keyboard access and reopening a copied snapshot without its index.
 2. Review evidence, statistical interpretation and spending boundaries with real users. Keep default tests synthetic. Review the sandbox with a security specialist before inviting hostile submissions.
-3. Choose distribution terms and a private vulnerability contact. Decide whether to distribute unsigned previews. Follow [release preparation](docs/RELEASE.md) for any intentional distribution.
+3. Choose distribution terms, verify GitHub private vulnerability reporting and decide whether to distribute previews without verified publisher signatures. Follow [release preparation](docs/RELEASE.md) for any intentional distribution.
 
 Further benchmark languages, arbitrary agent tool use, cloud sync and unattended background services have no current implementation commitment. Preserve local ownership, inspectability and consent when assessing future features.
