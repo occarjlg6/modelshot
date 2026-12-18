@@ -115,6 +115,7 @@ pub enum Kind {
     Regrade,
     Review,
     FailedJudgment,
+    Recovery,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -164,7 +165,8 @@ impl Run {
             || self.app_version.is_empty()
             || self.app_version.len() > 64
             || self.observations.len() != self.plan.requests()
-            || (self.kind == Kind::Baseline) != self.parent_id.is_none()
+            || (self.kind != Kind::Recovery
+                && (self.kind == Kind::Baseline) != self.parent_id.is_none())
             || self.parent_id.as_ref().is_some_and(|s| {
                 s.len() != 64
                     || !s
@@ -251,6 +253,49 @@ impl Record {
         })
     }
 
+    /// Salvage an interrupted network capture. The first unfinished request
+    /// might have reached the provider. Subsequent requests never started.
+    pub fn recover(
+        model: Model,
+        plan: Plan,
+        parent_id: Option<String>,
+        started_ms: u64,
+        mut completed: Vec<Observation>,
+    ) -> Result<Self, Error> {
+        plan.validate()?;
+        if !(model.provider.remote() || model.provider.local()) || completed.len() > plan.requests()
+        {
+            return Err(Error::Inconsistent);
+        }
+        let first = completed.len();
+        let repeats = usize::from(plan.repeats);
+        for i in first..plan.requests() {
+            let status = if i == first {
+                Status::Interrupted
+            } else {
+                Status::Cancelled
+            };
+            completed.push(Observation::new(
+                &plan.tasks[i / repeats],
+                (i % repeats + 1) as u8,
+                Response::unavailable(status),
+                None,
+            )?);
+        }
+        Self::seal(Run {
+            schema_version: 2,
+            app_version: env!("CARGO_PKG_VERSION").into(),
+            created_ms: started_ms,
+            kind: Kind::Recovery,
+            simulated: false,
+            model,
+            plan,
+            parent_id,
+            grader: GRADER.into(),
+            observations: completed,
+        })
+    }
+
     fn seal(run: Run) -> Result<Self, Error> {
         run.validate()?;
         Ok(Self(Envelope {
@@ -266,7 +311,11 @@ impl Record {
         &self.0.run
     }
     pub fn encode(&self) -> Result<Vec<u8>, Error> {
-        let bytes = serde_json::to_vec_pretty(&self.0)?;
+        let mut bytes = serde_json::to_vec_pretty(&self.0)?;
+        if bytes.len() as u64 > MAX_DOCUMENT {
+            // Large studies can still be portable without pretty-print whitespace.
+            bytes = serde_json::to_vec(&self.0)?;
+        }
         if bytes.len() as u64 > MAX_DOCUMENT {
             return Err(Error::TooLarge);
         }

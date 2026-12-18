@@ -61,3 +61,7 @@ The CLI and desktop use the same Rust engine for provider access, local storage,
 ## ADR 015 — Offline HTML is a derived view
 
 An explicit export creates a new file. The report embeds escaped JSON, a script authorized by a content hash and local styles. The script constructs text nodes for every untrusted value. Aggregate export omits prompts, model IDs, reviews, provider configuration, timestamps, history and private category names. Descriptive statistics can still be sensitive. The source snapshot remains necessary for independent verification.
+
+## ADR 016 — Recover interrupted network captures offline
+
+Network-backed CLI and desktop captures hold an exclusive lock on a private .pending file next to their destination. A SHA-256 chain covers the header, row order and bytes of each completed observation. Sync each completed answer before proceeding. Success removes the checkpoint after the portable snapshot is saved. Offline recovery preserves the original, treats the first unfinished slot as unknown and subsequent slots as cancelled. Never retry a potentially billed call on recovery. Reading a truncated final line loses that incomplete observation. A checksum cannot prove origin or prevent truncation to an earlier complete prefix.

@@ -1,6 +1,7 @@
 /target/
 /modelshot-runs/
 *.modelshot
+*.pending
 /.modelshot/
 *.private.json
 *.sqlite3

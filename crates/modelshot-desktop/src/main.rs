@@ -104,6 +104,7 @@ enum Action {
     Dialog(Picker),
     SaveDefaults,
     Refresh,
+    Recover(PathBuf),
     Demo,
     Capture,
     Arm,
@@ -269,14 +270,16 @@ impl App {
         self.status = None;
         std::thread::spawn(move || {
             let result = capture
-                .run_cancellable(
+                .save(
+                    &home,
+                    None,
                     permissions,
                     |i, n, _| {
                         let _ = sender.send(Event::Progress(i, n));
                     },
                     || flag.load(Ordering::Acquire),
                 )
-                .and_then(|record| home.save(&record, None))
+                .map(|(_, path)| path)
                 .map_err(|e| e.to_string());
             let _ = sender.send(Event::Done(result));
         });
@@ -454,6 +457,13 @@ impl App {
             Action::Refresh => {
                 self.history = self.home.history(true)?;
                 self.status = Some(("Re-read snapshot files and rebuilt history.".into(), false));
+            }
+            Action::Recover(file) => {
+                let recovered = modelshot_engine::checkpoint::recover(&file)?;
+                let saved = self.home.save(&recovered, None)?;
+                self.history = self.home.history(false)?;
+                self.set_current(Arc::new(Opened::load(saved)?));
+                self.status = Some(("Recovered offline. The original checkpoint is unchanged. An interrupted request may have incurred a charge.".into(),false));
             }
             Action::Demo => {
                 let first = Capture {

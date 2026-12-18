@@ -7,7 +7,7 @@ use modelshot_core::{
     bench::{Preset, Track},
     study::{Kind, MAX_DOCUMENT, Model, Provider, Record, digest, now_ms, read_bounded, write_new},
 };
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, ErrorCode, OpenFlags, params};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,7 +32,11 @@ impl Document {
         let header: Header = serde_json::from_slice(&bytes)?;
         match header.run.schema_version {
             1 => Ok(Self::Demo(Box::new(Snapshot::read(bytes.as_slice())?))),
-            2 => Ok(Self::Study(Box::new(Record::decode(&bytes)?))),
+            2 => {
+                let record = Record::decode(&bytes)?;
+                ensure_private(record.run())?;
+                Ok(Self::Study(Box::new(record)))
+            }
             _ => Err(modelshot_core::study::Error::Version.into()),
         }
     }
@@ -154,7 +158,24 @@ impl Home {
     }
 
     fn open_index(&self) -> rusqlite::Result<Connection> {
-        let db = Connection::open(self.index_path())?;
+        let path = self.index_path();
+        // Pre-create with restricted mode even under an existing shared parent.
+        let mut options = fs::File::options();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        if let Err(e) = options.open(&path)
+            && e.kind() != std::io::ErrorKind::AlreadyExists
+        {
+            return Err(rusqlite::Error::InvalidPath(path));
+        }
+        let db = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NOFOLLOW,
+        )?;
         db.execute_batch("PRAGMA trusted_schema = OFF;
             CREATE TABLE IF NOT EXISTS snapshots(
                 name TEXT PRIMARY KEY, size INTEGER NOT NULL, modified TEXT NOT NULL, summary TEXT NOT NULL
@@ -167,8 +188,15 @@ impl Home {
     pub fn history(&self, rebuild: bool) -> Result<History, Error> {
         private_dir(&self.snapshots())?;
         let mut history = History::default();
-        let mut db = self.open_index().ok();
-        if rebuild && db.is_none() && self.index_path().is_file() {
+        let opened = self.open_index();
+        let corrupt = opened.as_ref().is_err_and(|e| {
+            matches!(
+                e.sqlite_error_code(),
+                Some(ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase)
+            )
+        });
+        let mut db = opened.ok();
+        if rebuild && corrupt && self.index_path().is_file() {
             // Preserve a damaged index. No snapshot or preference is moved.
             let backup = self
                 .0
@@ -185,7 +213,14 @@ impl Home {
         for file in fs::read_dir(self.snapshots())? {
             let entry = file?;
             let path = entry.path();
-            if !entry.file_type()?.is_file() || path.extension().is_none_or(|e| e != "modelshot") {
+            if !entry.file_type()?.is_file() {
+                continue;
+            }
+            if path.extension().is_some_and(|e| e == "pending") {
+                history.pending.push(path);
+                continue;
+            }
+            if path.extension().is_none_or(|e| e != "modelshot") {
                 continue;
             }
             let metadata = entry.metadata()?;
@@ -198,11 +233,19 @@ impl Home {
                 .unwrap_or_default();
             if let Some(tx) = &tx {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [&name]);
-                if !rebuild && !stamp.is_empty()
-                    && let Ok(json)=tx.query_row::<String,_,_>("SELECT summary FROM snapshots WHERE name=?1 AND size=?2 AND modified=?3 AND length(summary)<65536",
-                       params![name,metadata.len(),stamp],|row|row.get(0))
-                    && let Ok(mut summary)=serde_json::from_str::<Entry>(&json){
-                    summary.path=path;
+                if !rebuild
+                    && !stamp.is_empty()
+                    && let Ok(json) = tx.query_row::<String, _, _>(
+                        "SELECT summary FROM snapshots WHERE name=?1 AND size=?2 AND modified=?3
+                         AND length(summary)<65536",
+                        params![name, metadata.len(), stamp],
+                        |row| row.get(0),
+                    )
+                    && let Ok(mut summary) = serde_json::from_str::<Entry>(&json)
+                    && summary.sane()
+                    && ensure_private(&summary).is_ok()
+                {
+                    summary.path = path;
                     history.entries.push(summary);
                     continue;
                 }
@@ -251,6 +294,7 @@ impl Home {
 pub struct History {
     pub entries: Vec<Entry>,
     pub invalid: Vec<PathBuf>,
+    pub pending: Vec<PathBuf>,
     pub cache_available: bool,
 }
 
@@ -270,6 +314,19 @@ pub struct Entry {
 }
 
 impl Entry {
+    fn sane(&self) -> bool {
+        let hash = |s: &str| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit());
+        hash(&self.id)
+            && self.series.as_deref().is_none_or(hash)
+            && [&self.provider, &self.model, &self.kind]
+                .iter()
+                .all(|v| !v.is_empty() && v.len() <= 256 && !v.chars().any(char::is_control))
+            && [self.replay, self.fresh]
+                .into_iter()
+                .flatten()
+                .all(|s| (0.0..=1.0).contains(&s))
+    }
+
     pub fn from_document(doc: &Document, path: PathBuf) -> Result<Self, Error> {
         Ok(match doc {
             Document::Demo(s) => Self {

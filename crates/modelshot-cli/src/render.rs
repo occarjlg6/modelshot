@@ -429,6 +429,12 @@ pub fn history(
             "Index unavailable. Read snapshots directly. Use history --rebuild to recover."
         )?;
     }
+    for file in &history.pending {
+        writeln!(
+            out,
+            "In progress or interrupted · {file:?} · after stopping, use modelshot recover {file:?}"
+        )?;
+    }
     let mut series = std::collections::BTreeMap::new();
     for row in &history.entries {
         if model.is_some_and(|s| s != row.model) {

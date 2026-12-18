@@ -72,13 +72,18 @@ fn response_metrics<'a>(responses: impl Iterator<Item = &'a Response>) -> Operat
         op.responses += 1;
         *op.status.entry(r.status).or_default() += 1;
         op.retries += r.prior_failures.len();
-        op.identities.insert(Identity {
-            returned: r.returned_model.clone(),
-            version: r.model_version.clone(),
-            fingerprint: r.system_fingerprint.clone(),
-            host: r.serving_provider.clone(),
-            local_digest: r.local_digest.clone(),
-        });
+        if !matches!(
+            r.status,
+            Status::BudgetSkipped | Status::Cancelled | Status::Missing
+        ) {
+            op.identities.insert(Identity {
+                returned: r.returned_model.clone(),
+                version: r.model_version.clone(),
+                fingerprint: r.system_fingerprint.clone(),
+                host: r.serving_provider.clone(),
+                local_digest: r.local_digest.clone(),
+            });
+        }
         op.input.add(r.usage.input);
         op.output.add(r.usage.output);
         op.reasoning.add(r.usage.reasoning);

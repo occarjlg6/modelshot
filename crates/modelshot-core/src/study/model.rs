@@ -188,6 +188,8 @@ pub enum Status {
     Truncated,
     BudgetSkipped,
     Cancelled,
+    /// Capture stopped before this slot was durably recorded. Billing is unknown.
+    Interrupted,
     InvalidResponse,
 }
 

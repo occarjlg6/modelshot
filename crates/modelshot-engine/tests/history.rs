@@ -26,12 +26,26 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     .unwrap();
     let path = home.save(&record, None).unwrap();
     let baseline = fs::read(&path).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for private in [path.clone(), home.index_path(), home.preferences_path()] {
+            assert_eq!(
+                fs::metadata(private).unwrap().permissions().mode() & 0o077,
+                0
+            );
+        }
+    }
+    let pending = home.snapshots().join("unfinished.pending");
+    fs::write(&pending, b"an in-progress capture").unwrap();
     let bad = home.snapshots().join("broken.modelshot");
     fs::write(&bad, b"bad").unwrap();
     for _ in 0..2 {
         let history = home.history(false).unwrap();
         assert!(history.cache_available);
         assert_eq!(history.entries.len(), 1);
+        assert_eq!(history.pending, std::slice::from_ref(&pending));
+
         assert_eq!(history.entries[0].id, record.id());
         assert_eq!(history.invalid.as_slice(), std::slice::from_ref(&bad));
     }

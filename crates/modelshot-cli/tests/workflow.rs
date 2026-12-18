@@ -371,3 +371,110 @@ fn export_is_inert_and_redaction_drops_raw_text_and_identifiers() {
     assert!(v["latest"].get("meta").is_none());
     dir.cli(&["export", "x.modelshot", "--out", "report.html"], false);
 }
+
+#[test]
+fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing() {
+    use modelshot_core::study::{Kind, Record, Status};
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::process::Stdio;
+    use std::time::{Duration, Instant};
+
+    let dir = Workspace::new();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    socket.set_nonblocking(true).unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let file = "trial.modelshot.pending";
+    let mut child = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("OPENAI_API_KEY", "synthetic-credential-canary")
+        .args([
+            "snapshot",
+            "--provider",
+            "compatible",
+            "--endpoint",
+            &url,
+            "--model",
+            "local-fixture",
+            "--seed",
+            "10",
+            "--out",
+            "trial.modelshot",
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let accept = || -> TcpStream {
+        let start = Instant::now();
+        loop {
+            match socket.accept() {
+                Ok((s, _)) => return s,
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock
+                        && start.elapsed() < Duration::from_secs(10) =>
+                {
+                    std::thread::sleep(Duration::from_millis(5))
+                }
+                Err(e) => panic!("missing local request: {e}"),
+            }
+        }
+    };
+    let mut first = accept();
+    first
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    let mut reader = BufReader::new(&first);
+    let mut line = String::new();
+    let mut length = 0usize;
+    loop {
+        line.clear();
+        assert_ne!(reader.read_line(&mut line).unwrap(), 0);
+        if line == "\r\n" {
+            break;
+        }
+        if let Some(size) = line.to_lowercase().strip_prefix("content-length: ") {
+            length = size.trim().parse().unwrap();
+        }
+    }
+    reader.read_exact(&mut vec![0; length]).unwrap();
+    let body = r#"{"model":"test-version-1","choices":[{"message":{"content":"first answer"},"finish_reason":"stop"}]}"#;
+    write!(first,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+    drop(first);
+    let pending_request = accept();
+    // An active capture must refuse concurrent recovery.
+    let locked = dir.cli(&["recover", file], false);
+    child.kill().unwrap();
+    child.wait().unwrap();
+    drop(pending_request);
+    drop(socket);
+    assert!(locked.contains("busy"));
+    let pending = dir.0.join(file);
+    let data = fs::read_to_string(&pending).unwrap();
+    assert!(data.contains("first answer"));
+    assert!(!data.contains("synthetic-credential-canary"));
+    assert!(!dir.0.join("trial.modelshot").exists());
+    fs::write(&pending, format!("{data}torn tail without newline")).unwrap();
+    let log = dir.cli(&["recover", file, "--out", "recovered.modelshot"], true);
+    assert!(log.contains("Recovered offline"));
+    let record = Record::load(&dir.0.join("recovered.modelshot")).unwrap();
+    let rows = &record.run().observations;
+    assert_eq!(record.run().kind, Kind::Recovery);
+    assert_eq!(rows[0].response.raw.as_deref(), Some("first answer"));
+    assert_eq!(rows[1].response.status, Status::Interrupted);
+    assert!(
+        rows[2..]
+            .iter()
+            .all(|o| o.response.status == Status::Cancelled)
+    );
+    assert_eq!(
+        modelshot_core::analysis::summarize(&record, None)
+            .operations
+            .unreported,
+        2
+    );
+    assert!(pending.is_file());
+    fs::write(&pending, data.replace("first answer", "changed answer")).unwrap();
+    assert!(dir.cli(&["recover", file], false).contains("damaged"));
+}

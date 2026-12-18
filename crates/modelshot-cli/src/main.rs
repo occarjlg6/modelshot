@@ -122,6 +122,12 @@ enum Command {
         #[arg(long, default_value_t = 0.05)]
         threshold: f64,
     },
+    /// Recover completed answers from an interrupted .pending file, entirely offline
+    Recover {
+        file: PathBuf,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
     /// Verify a snapshot and display the complete grading evidence
     Inspect {
         file: PathBuf,
@@ -226,7 +232,9 @@ fn main() -> ExitCode {
 }
 
 fn study(path: &Path) -> Result<Record> {
-    Record::load(path).map_err(|e| format!("cannot load v2 record {path:?}: {e}").into())
+    let record = Record::load(path).map_err(|e| format!("cannot load v2 record {path:?}: {e}"))?;
+    modelshot_engine::ensure_private(record.run())?;
+    Ok(record)
 }
 
 fn preflight_output(path: Option<&Path>) -> Result<()> {
@@ -295,20 +303,24 @@ fn capture(
         return Ok(None);
     }
     preflight_output(opts.out.as_deref())?;
-    if opts.out.is_none() {
-        Home::discover()?.init()?;
-    }
     let permissions = Permissions {
         execute_code: opts.execute_code,
         allow_remote,
     };
     let display = job.model.provider.remote() || job.model.provider.local();
-    let result = job.run(permissions, |i, n, s| {
-        if display {
-            eprintln!("  {i}/{n} {s:?}");
-        }
-    })?;
-    save(out, &result, opts.out.as_deref())?;
+    let (result, path) = job.save(
+        &Home::discover()?,
+        opts.out.as_deref(),
+        permissions,
+        |i, n, s| {
+            if display {
+                eprintln!("  {i}/{n} {s:?}");
+            }
+        },
+        || false,
+    )?;
+    writeln!(out, "Saved {path:?}")?;
+    render::summary(out, &result, None, false)?;
     Ok(Some(result))
 }
 
@@ -503,6 +515,15 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         } => {
             let history = Home::discover()?.history(rebuild)?;
             render::history(out, &history, model.as_deref(), threshold)?;
+        }
+        Command::Recover { file, out: path } => {
+            preflight_output(path.as_deref())?;
+            let record = modelshot_engine::checkpoint::recover(&file)?;
+            save(out, &record, path.as_deref())?;
+            writeln!(
+                out,
+                "Recovered offline. The original checkpoint is unchanged. An interrupted request may have incurred a charge."
+            )?;
         }
         Command::Inspect {
             file,

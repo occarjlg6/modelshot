@@ -2,6 +2,7 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 mod budget;
+pub mod checkpoint;
 pub mod manual;
 mod privacy;
 mod provider;
@@ -19,9 +20,16 @@ use modelshot_core::{
 };
 pub use privacy::check as ensure_private;
 use provider::ClientSession;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("snapshot was saved to {0:?}, but removal of its private checkpoint failed")]
+    Cleanup(PathBuf),
+    #[error("invalid or damaged capture checkpoint")]
+    Checkpoint,
+    #[error("checkpoint is busy or this filesystem cannot lock it")]
+    CheckpointBusy,
     #[error("incompatible snapshots for a paired report")]
     Incompatible,
     #[error("local storage error: {0}")]
@@ -76,16 +84,58 @@ impl Capture {
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
     ) -> Result<Record, Error> {
-        self.run_cancellable(permissions, progress, || false)
+        self.execute(permissions, progress, || false, None)
+            .map(|(r, _)| r)
     }
 
-    /// Stop at request boundaries. Already collected evidence remains available.
-    pub fn run_cancellable(
+    /// The CLI and desktop use this path for durable captures. The in-memory
+    /// run() method remains useful to embedded clients and synthetic tests.
+    pub fn save(
+        self,
+        home: &storage::Home,
+        custom: Option<&Path>,
+        permissions: Permissions,
+        progress: impl FnMut(usize, usize, Status),
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(Record, PathBuf), Error> {
+        if let Some(path) = custom {
+            if path.try_exists()? {
+                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+            }
+        } else {
+            home.init()?;
+        }
+        let pending = if self.model.provider.local() || self.model.provider.remote() {
+            Some(if let Some(p) = custom {
+                let mut name = p.as_os_str().to_os_string();
+                name.push(".pending");
+                name.into()
+            } else {
+                home.snapshots().join(format!(
+                    "capture-{}-{}.pending",
+                    study::now_ms()?,
+                    std::process::id()
+                ))
+            })
+        } else {
+            None
+        };
+        let (record, journal) =
+            self.execute(permissions, progress, cancelled, pending.as_deref())?;
+        let path = home.save(&record, custom)?;
+        if let Some(log) = journal {
+            log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
+        }
+        Ok((record, path))
+    }
+
+    fn execute(
         self,
         permissions: Permissions,
         mut progress: impl FnMut(usize, usize, Status),
         cancelled: impl Fn() -> bool,
-    ) -> Result<Record, Error> {
+        checkpoint: Option<&Path>,
+    ) -> Result<(Record, Option<checkpoint::Journal>), Error> {
         let Self {
             model,
             plan,
@@ -106,6 +156,9 @@ impl Capture {
         } else {
             None
         };
+        let mut journal = checkpoint
+            .map(|path| checkpoint::Journal::start(path, &model, &plan, parent_id.as_deref()))
+            .transpose()?;
         let execute = permissions.execute_code && plan.settings.code;
         let sandbox = sandbox::Sandbox::detect(execute);
         let mut observations = Vec::with_capacity(n);
@@ -151,13 +204,17 @@ impl Capture {
                     _ => None,
                 };
                 let status = response.status;
-                observations.push(Observation::new(task, attempt, response, execution)?);
+                let observation = Observation::new(task, attempt, response, execution)?;
+                if let Some(log) = journal.as_mut() {
+                    log.append(&observation)?;
+                }
+                observations.push(observation);
                 progress(observations.len(), n, status);
             }
         }
         let record = Record::new(model, plan, parent_id, observations)?;
         ensure_private(record.run())?;
-        Ok(record)
+        Ok((record, journal))
     }
 }
 

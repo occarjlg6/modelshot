@@ -247,6 +247,19 @@ impl App {
         if !self.history.cache_available {
             ui.colored_label(BAD, "Index unavailable. Reading local files directly.");
         }
+        for path in &self.history.pending {
+            panel(ui, |ui| {
+                label(ui, "ACTIVE OR INTERRUPTED CAPTURE");
+                ui.label(path.display().to_string());
+                hint(
+                    ui,
+                    "After the capture stops, recover the completed answers without sending any new requests.",
+                );
+                if ui.button("Recover offline").clicked() {
+                    self.action = Some(Action::Recover(path.clone()));
+                }
+            });
+        }
         for path in &self.history.invalid {
             ui.colored_label(BAD, format!("Invalid snapshot: {}", path.display()));
         }
