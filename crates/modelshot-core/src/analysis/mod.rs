@@ -261,7 +261,8 @@ pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
     let (mut xy, mut xx, mut step, mut index) = (0.0, 0.0, 0.0_f64, 1);
     for (i, &y) in values.iter().enumerate() {
         let x = i as f64 - center;
-        xy += x * y;
+        // Subtract a constant to cancel floating-point noise for a flat series.
+        xy += x * (y - values[0]);
         xx += x * x;
         if i > 0 && (y - values[i - 1]).abs() > step.abs() {
             step = y - values[i - 1];
@@ -275,6 +276,6 @@ pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
         largest_step: step,
         step_to_index: index,
         abrupt,
-        gradual: !abrupt && slope.abs() * (values.len() - 1) as f64 >= threshold,
+        gradual: !abrupt && slope != 0.0 && slope.abs() * (values.len() - 1) as f64 >= threshold,
     })
 }

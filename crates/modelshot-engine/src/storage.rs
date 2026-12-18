@@ -31,7 +31,11 @@ impl Document {
         let bytes = read_bounded(path, MAX_DOCUMENT)?;
         let header: Header = serde_json::from_slice(&bytes)?;
         match header.run.schema_version {
-            1 => Ok(Self::Demo(Box::new(Snapshot::read(bytes.as_slice())?))),
+            1 => {
+                let snapshot = Snapshot::read(bytes.as_slice())?;
+                ensure_private(snapshot.run())?;
+                Ok(Self::Demo(Box::new(snapshot)))
+            }
             2 => {
                 let record = Record::decode(&bytes)?;
                 ensure_private(record.run())?;
@@ -91,12 +95,19 @@ impl Home {
         if let Some(path) = std::env::var_os("MODELSHOT_HOME").filter(|p| !p.is_empty()) {
             return Ok(Self(PathBuf::from(path)));
         }
-        Ok(Self(
-            ProjectDirs::from("io", "Modelshot", "Modelshot")
-                .ok_or(Error::Home)?
-                .data_local_dir()
-                .to_owned(),
-        ))
+        let dirs = ProjectDirs::from("io.github.occarjlg6", "", "Modelshot").ok_or(Error::Home)?;
+        let home = Self(dirs.data_local_dir().to_owned());
+        // Honor an existing pre-release directory instead of silently abandoning
+        // a user's history after removing the duplicate organization component.
+        if !home.0.exists()
+            && let Some(previous) = ProjectDirs::from("io", "Modelshot", "Modelshot")
+        {
+            let old = Self(previous.data_local_dir().to_owned());
+            if old.snapshots().is_dir() || old.preferences_path().is_file() {
+                return Ok(old);
+            }
+        }
+        Ok(home)
     }
     pub fn snapshots(&self) -> PathBuf {
         self.0.join("snapshots")
@@ -224,15 +235,17 @@ impl Home {
                 continue;
             }
             let metadata = entry.metadata()?;
-            let name = entry.file_name().to_string_lossy().to_string();
+            // Lossy conversion can collapse distinct non-UTF-8 paths into
+            // the same cache entry. Read those directly without indexing.
+            let name = entry.file_name().into_string().ok();
             let stamp = metadata
                 .modified()
                 .ok()
                 .and_then(|v| v.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|v| v.as_nanos().to_string())
                 .unwrap_or_default();
-            if let Some(tx) = &tx {
-                let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [&name]);
+            if let (Some(tx), Some(name)) = (&tx, &name) {
+                let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
                 if !rebuild
                     && !stamp.is_empty()
                     && let Ok(json) = tx.query_row::<String, _, _>(
@@ -252,7 +265,7 @@ impl Home {
             }
             match Document::load(&path).and_then(|d| Entry::from_document(&d, path.clone())) {
                 Ok(summary) => {
-                    if let Some(tx) = &tx {
+                    if let (Some(tx), Some(name)) = (&tx, &name) {
                         let json = serde_json::to_string(&summary)?;
                         if tx
                             .execute(
@@ -268,7 +281,7 @@ impl Home {
                 }
                 Err(_) => {
                     history.invalid.push(path);
-                    if let Some(tx) = &tx {
+                    if let (Some(tx), Some(name)) = (&tx, &name) {
                         let _ = tx.execute("DELETE FROM snapshots WHERE name=?1", [name]);
                     }
                 }
@@ -286,6 +299,16 @@ impl Home {
         history
             .entries
             .sort_by(|a, b| (a.time_ms, &a.path).cmp(&(b.time_ms, &b.path)));
+        // Copies of a record represent the same observations, even if the
+        // JSON was reformatted. Preserve every file and count the ID once.
+        let mut ids = std::collections::BTreeSet::new();
+        history.entries.retain(|entry| {
+            if ids.insert(entry.id.clone()) {
+                return true;
+            }
+            history.duplicates.push(entry.path.clone());
+            false
+        });
         Ok(history)
     }
 }
@@ -294,6 +317,7 @@ impl Home {
 pub struct History {
     pub entries: Vec<Entry>,
     pub invalid: Vec<PathBuf>,
+    pub duplicates: Vec<PathBuf>,
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
 }

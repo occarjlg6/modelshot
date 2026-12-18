@@ -75,6 +75,15 @@ fn descriptive_trends_distinguish_steps_and_slopes() {
 }
 
 #[test]
+fn zero_threshold_does_not_flag_constant_history() {
+    for value in [0.0, 0.1, 0.33, 1.0] {
+        let signal = trend(&[value; 17], 0.0).unwrap();
+        assert_eq!(signal.slope_per_run, 0.0);
+        assert!(!signal.gradual && !signal.abrupt);
+    }
+}
+
+#[test]
 fn reject_mismatched_seeds_and_mark_shared_fresh_prompts() {
     let a = capture(Plan::new(Settings::default(), 1, 1).unwrap(), false);
     let b = capture(Plan::new(Settings::default(), 2, 1).unwrap(), true);

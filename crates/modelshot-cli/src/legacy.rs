@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use crate::Result;
 
 fn load(path: &Path) -> Result<Snapshot> {
-    Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}").into())
+    let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}"))?;
+    modelshot_engine::ensure_private(snapshot.run())?;
+    Ok(snapshot)
 }
 
 pub fn demo_pair(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) -> Result<()> {

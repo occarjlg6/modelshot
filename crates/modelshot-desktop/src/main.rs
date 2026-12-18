@@ -388,6 +388,8 @@ impl App {
                     None
                 };
                 let series = if self.include_history && !self.redact {
+                    // Verify the source records again before exporting history.
+                    self.history = self.home.history(true)?;
                     &self.history.entries[..]
                 } else {
                     &[]

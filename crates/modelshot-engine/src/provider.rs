@@ -413,7 +413,13 @@ fn parse_response(model: &Model, v: &Value) -> Response {
     Response {
         status,
         raw: answer,
-        request_id: v["id"].as_str().map(str::to_owned),
+        request_id: v[if model.provider == Provider::Gemini {
+            "responseId"
+        } else {
+            "id"
+        }]
+        .as_str()
+        .map(str::to_owned),
         returned_model: returned.map(str::to_owned),
         model_version: version.map(str::to_owned),
         system_fingerprint: v["system_fingerprint"].as_str().map(str::to_owned),
@@ -471,7 +477,7 @@ mod tests {
             (Provider::Compatible, open),
             (
                 Provider::Gemini,
-                json!({"modelVersion":"actual","candidates":[{"content":{"parts":[{"thought":true,"text":"not public"},{"text":"1"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":6,"thoughtsTokenCount":2}}),
+                json!({"modelVersion":"actual","responseId":"gemini-reply","candidates":[{"content":{"parts":[{"thought":true,"text":"not public"},{"text":"1"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":10,"candidatesTokenCount":6,"thoughtsTokenCount":2}}),
             ),
             (
                 Provider::Anthropic,
@@ -485,6 +491,10 @@ mod tests {
             let m = Model::new(p, "request".into());
             let r = parse_response(&m, &reply);
             assert_eq!(r.returned_model.as_deref(), Some("actual"));
+            if p == Provider::Gemini {
+                assert_eq!(r.request_id.as_deref(), Some("gemini-reply"));
+                assert_eq!(r.model_version.as_deref(), Some("actual"));
+            }
             assert_eq!(r.raw.as_deref(), Some("1"));
             assert_eq!(r.usage.input, Some(10));
             assert_eq!(r.usage.output, Some(8));

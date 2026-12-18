@@ -57,7 +57,22 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     assert!(restored.cache_available);
     assert_eq!(restored.entries.len(), 1);
     assert_eq!(fs::read(&path).unwrap(), baseline);
+    let copy = home.snapshots().join("z-copy.modelshot");
+    let mut reformatted = baseline.clone();
+    reformatted.push(b'\n');
+    fs::write(&copy, &reformatted).unwrap();
+    for rebuild in [true, false] {
+        let listing = home.history(rebuild).unwrap();
+        assert_eq!(listing.entries.len(), 1);
+        assert_eq!(listing.duplicates, std::slice::from_ref(&copy));
+        assert_eq!(listing.entries[0].id, record.id());
+    }
     fs::remove_file(&path).unwrap();
+    let remaining = home.history(false).unwrap();
+    assert_eq!(remaining.entries[0].path, copy);
+    assert!(remaining.duplicates.is_empty());
+    assert_eq!(fs::read(&copy).unwrap(), reformatted);
+    fs::remove_file(copy).unwrap();
     assert!(home.history(false).unwrap().entries.is_empty());
     fs::remove_dir_all(root).unwrap();
 }

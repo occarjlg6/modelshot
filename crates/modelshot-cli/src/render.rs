@@ -503,6 +503,9 @@ pub fn history(
             )?;
         }
     }
+    for path in &history.duplicates {
+        writeln!(out, "Duplicate snapshot counted once · {path:?}")?;
+    }
     for path in &history.invalid {
         writeln!(out, "Invalid or unreadable snapshot: {path:?}")?;
     }

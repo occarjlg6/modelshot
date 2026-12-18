@@ -239,7 +239,7 @@ impl App {
         hint(
             ui,
             format!(
-                "{} files  ·  {}",
+                "{} distinct snapshots  ·  {}",
                 self.history.entries.len(),
                 self.home.snapshots().display()
             ),
@@ -259,6 +259,12 @@ impl App {
                     self.action = Some(Action::Recover(path.clone()));
                 }
             });
+        }
+        for path in &self.history.duplicates {
+            hint(
+                ui,
+                format!("Duplicate snapshot counted once  ·  {}", path.display()),
+            );
         }
         for path in &self.history.invalid {
             ui.colored_label(BAD, format!("Invalid snapshot: {}", path.display()));
