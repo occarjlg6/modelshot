@@ -122,23 +122,3 @@ fn endpoint_validation_does_not_allow_redirecting_credentials() {
         assert!(model.validate().is_err());
     }
 }
-
-#[test]
-fn price_rounds_up_and_refuses_overflow() {
-    assert_eq!(
-        Prices {
-            input_per_million: 100,
-            output_per_million: 1
-        }
-        .quote(1, 1),
-        Some(1)
-    );
-    assert_eq!(
-        Prices {
-            input_per_million: u64::MAX,
-            output_per_million: u64::MAX
-        }
-        .quote(u64::MAX, u64::MAX),
-        None
-    );
-}

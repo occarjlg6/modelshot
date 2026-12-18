@@ -2,10 +2,12 @@
 
 mod grade;
 mod model;
+mod money;
 mod record;
 
 pub use grade::*;
 pub use model::*;
+pub use money::*;
 pub use record::*;
 
 #[derive(Debug, thiserror::Error)]

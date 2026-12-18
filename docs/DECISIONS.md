@@ -36,8 +36,20 @@ A response has a status and optional raw text, usage and identifiers. Missing an
 
 ## ADR 009 — Use a synchronous provider boundary and BYOK
 
-The shared engine accepts an opt-in permission per operation. The HTTP client sees the configured model and one public prompt. Secrets live in sensitive HTTP header values, outside the serialized domain types. Use one blocking request at a time for predictable reservations and rate limits. The UI runs this work on a worker thread. Prices use integer millionths of a dollar. Unknown token consumption remains unknown. Retries reserve independently and never release an uncertain charge.
+The shared engine accepts an opt-in permission per operation. The HTTP client sees the configured model and one public prompt. Secrets live in sensitive HTTP header values, outside the serialized domain types. Use one blocking request at a time for rate control. The UI runs this work on a worker thread. Only provider-reported monetary amounts count. Unknown consumption remains unknown. Each retry consumes another request slot.
 
 ## ADR 010 — Isolate untrusted Rust and keep the oracle outside
 
 Compilation and execution both require an opt-in, local, constrained Linux Docker daemon and a pinned image. Check actual cgroup v2 limits inside the container before accepting source. No mounts, host credentials or network. A program receives numeric inputs only. The host compares captured stdout with its own independently generated answers. Ordinary benchmarking needs no container. Unsupported systems retain an explicit unscored result.
+
+## ADR 011 — Exact spending evidence replaces price-based estimates
+
+An early engine draft used token rates to reserve an estimated charge. The owner requires provider amounts only. Modelshot now reads decimal USD from OpenRouter usage.cost, falling back to data.total_cost only when the generation ID matches. Never infer charges from usage, a public price list, a balance change or an organization total. Zero is distinct from missing. Report incomplete coverage and separate upstream billing. A post-call stop threshold can overshoot by the final call. Unsupported hard budgets must fail before dispatch.
+
+## ADR 012 — Portable records and a local SQLite index
+
+JSON records are authoritative. Preferences and snapshots live under the current user's data directory by default. MODELSHOT_HOME overrides that directory. SQLite caches only compact history metadata using filename, size and modification time. Rebuild the index from files on demand. A cached row is never evidence for verification or analysis of an individual run. No server, account or telemetry.
+
+## ADR 013 — Foreground interval scheduling
+
+The CLI or desktop process owns a monotonic timer. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.

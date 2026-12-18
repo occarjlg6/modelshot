@@ -3,7 +3,7 @@
 
 use crate::{
     Error,
-    budget::{Budget, reservation},
+    budget::{Budget, from_generation, from_usage},
     privacy,
 };
 use modelshot_core::study::{MAX_RESPONSE, Model, Provider, Response, Status, Usage};
@@ -30,9 +30,7 @@ impl<'a> ClientSession<'a> {
     pub fn new(model: &'a Model, allow_remote: bool) -> Result<Self, Error> {
         model.validate()?;
         privacy::check(model)?;
-        if model.provider.remote()
-            && (!allow_remote || model.prices.is_none() || model.budget_micros.is_none())
-        {
+        if model.provider.remote() && !allow_remote {
             return Err(Error::Consent);
         }
         let url = endpoint(model)?;
@@ -87,13 +85,64 @@ impl<'a> ClientSession<'a> {
         req
     }
 
+    fn local_digest(&self) -> Option<String> {
+        if self.model.provider != Provider::Ollama {
+            return None;
+        }
+        let origin = self
+            .model
+            .endpoint
+            .as_deref()
+            .unwrap_or("http://127.0.0.1:11434");
+        let response = self
+            .client
+            .get(format!("{origin}/api/tags"))
+            .timeout(Duration::from_secs(2))
+            .send()
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        response.take(MAX_HTTP + 1).read_to_end(&mut bytes).ok()?;
+        if bytes.len() as u64 > MAX_HTTP {
+            return None;
+        }
+        let tags = serde_json::from_slice::<Value>(&bytes).ok()?;
+        find_digest(&tags, &self.model.requested)
+    }
+
+    fn generation_charge(&self, id: &str) -> Option<modelshot_core::study::Charge> {
+        if self.model.provider != Provider::Openrouter || id.is_empty() || id.len() > 256 {
+            return None;
+        }
+        let response = self
+            .client
+            .get("https://openrouter.ai/api/v1/generation")
+            .query(&[("id", id)])
+            .header("Authorization", self.secret.as_ref()?.clone())
+            .timeout(Duration::from_secs(8))
+            .send()
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        let mut bytes = Vec::new();
+        response.take(MAX_HTTP + 1).read_to_end(&mut bytes).ok()?;
+        if bytes.len() as u64 > MAX_HTTP {
+            return None;
+        }
+        from_generation(&bytes, id)
+    }
+
     pub fn complete(&mut self, prompt: &str) -> Result<Response, Error> {
         privacy::check(&prompt)?;
-        let amount = reservation(self.model, prompt)?;
+
+        let before = self.local_digest();
         let start = Instant::now();
         let mut failures = Vec::new();
         loop {
-            if !self.budget.reserve(amount) {
+            if !self.budget.reserve() {
                 let mut skipped = Response::unavailable(Status::BudgetSkipped);
                 skipped.prior_failures = failures;
                 return Ok(skipped);
@@ -102,17 +151,44 @@ impl<'a> ClientSession<'a> {
             if privacy::check(&output).is_err() {
                 output = Response::unavailable(Status::InvalidResponse);
             }
-            self.budget.reconcile(amount, &output);
-            if retry && failures.len() < usize::from(self.model.retries) {
+            let elapsed = start.elapsed().as_millis() as u64;
+            if output.usage.charge.is_none()
+                && let Some(id) = &output.request_id
+            {
+                output.usage.charge = self.generation_charge(id);
+            }
+            self.budget.reconcile(&output);
+            if retry
+                && self.model.stop_at_usd.is_none()
+                && failures.len() < usize::from(self.model.retries)
+            {
                 failures.push(output.status);
                 std::thread::sleep(Duration::from_millis(250 << failures.len()));
                 continue;
             }
             output.prior_failures = failures;
-            output.latency_ms = Some(start.elapsed().as_millis() as u64);
+            output.latency_ms = Some(elapsed);
+            if let Some(first) = before
+                && Some(&first) == self.local_digest().as_ref()
+            {
+                output.local_digest = Some(first);
+            }
             return Ok(output);
         }
     }
+}
+
+fn find_digest(tags: &Value, requested: &str) -> Option<String> {
+    let latest = format!("{requested}:latest");
+    let model = tags["models"]
+        .as_array()?
+        .iter()
+        .find(|row| row["name"] == requested || row["name"] == latest)?;
+    let id = model["digest"]
+        .as_str()?
+        .strip_prefix("sha256:")
+        .unwrap_or(model["digest"].as_str()?);
+    (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("sha256:{id}"))
 }
 
 fn receive(model: &Model, request: RequestBuilder) -> (Response, bool) {
@@ -154,7 +230,10 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool) {
     let Some(value) = serde_json::from_slice::<Value>(&bytes).ok() else {
         return (invalid(), false);
     };
-    let result = parse_response(model, &value);
+    let mut result = parse_response(model, &value);
+    if model.provider == Provider::Openrouter {
+        result.usage.charge = from_usage(&bytes);
+    }
     if result.validate(model).is_err() {
         return (invalid(), false);
     }
@@ -262,7 +341,7 @@ fn text_blocks(v: &Value) -> Option<String> {
 fn parse_response(model: &Model, v: &Value) -> Response {
     let mut usage = Usage::default();
     let mut returned = v["model"].as_str();
-    let mut version = None;
+    let mut version = v["model_version"].as_str();
     let (answer, reason) = match model.provider {
         Provider::Ollama => {
             usage.input = v["prompt_eval_count"].as_u64();
@@ -325,17 +404,19 @@ fn parse_response(model: &Model, v: &Value) -> Response {
         }
         _ => Status::InvalidResponse,
     };
-    usage.estimated_cost_micros = model
-        .prices
-        .and_then(|p| p.quote(usage.input?, usage.output?));
+
     if answer.as_ref().is_some_and(|s| s.len() > MAX_RESPONSE) {
         return Response::unavailable(Status::InvalidResponse);
     }
     Response {
         status,
         raw: answer,
+        request_id: v["id"].as_str().map(str::to_owned),
         returned_model: returned.map(str::to_owned),
         model_version: version.map(str::to_owned),
+        system_fingerprint: v["system_fingerprint"].as_str().map(str::to_owned),
+        serving_provider: v["provider"].as_str().map(str::to_owned),
+        local_digest: None,
         finish_reason: reason.map(str::to_owned),
         usage,
         latency_ms: None,
@@ -346,7 +427,6 @@ fn parse_response(model: &Model, v: &Value) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use modelshot_core::study::Prices;
 
     #[test]
     fn public_message_formats() {
@@ -400,15 +480,13 @@ mod tests {
                 json!({"model":"actual","message":{"content":"1"},"done":true,"prompt_eval_count":10,"eval_count":8}),
             ),
         ] {
-            let mut m = Model::new(p, "request".into());
-            m.prices = Some(Prices {
-                input_per_million: 1_000_000,
-                output_per_million: 2_000_000,
-            });
+            let m = Model::new(p, "request".into());
             let r = parse_response(&m, &reply);
             assert_eq!(r.returned_model.as_deref(), Some("actual"));
             assert_eq!(r.raw.as_deref(), Some("1"));
-            assert_eq!(r.usage.estimated_cost_micros, Some(26));
+            assert_eq!(r.usage.input, Some(10));
+            assert_eq!(r.usage.output, Some(8));
+            assert_eq!(r.usage.charge, None);
             assert_eq!(r.status, Status::Complete);
         }
     }
@@ -432,5 +510,22 @@ mod tests {
             ClientSession::new(&model, false),
             Err(Error::Consent)
         ));
+    }
+}
+
+#[cfg(test)]
+mod identity_tests {
+    use super::*;
+    #[test]
+    fn exact_identity_is_not_inferred_from_alias() {
+        let m = Model::new(Provider::Openrouter, "alias".into());
+        let reply = json!({"model":"echo","system_fingerprint":"fp_12","provider":"host","choices":[{"message":{"content":"hi"},"finish_reason":"stop"}]});
+        let r = parse_response(&m, &reply);
+        assert!(r.model_version.is_none());
+        assert_eq!(r.system_fingerprint.as_deref(), Some("fp_12"));
+        assert_eq!(r.serving_provider.as_deref(), Some("host"));
+        let tags = json!({"models":[{"name":"abc:latest","digest":"a".repeat(64)}]});
+        assert!(find_digest(&tags, "abc").is_some());
+        assert!(find_digest(&tags, "def").is_none());
     }
 }

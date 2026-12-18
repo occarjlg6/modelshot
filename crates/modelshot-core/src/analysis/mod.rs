@@ -1,0 +1,235 @@
+//! Response-level descriptive metrics and challenge-level inference.
+//! Individual assertions never contribute independent statistical samples.
+
+mod compare;
+mod stats;
+use crate::{
+    bench::Track,
+    study::{Method, Record, Status},
+};
+pub use compare::{Comparison, Delta, Pair, compare};
+use serde::Serialize;
+pub use stats::power;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Interval {
+    pub low: f64,
+    pub high: f64,
+}
+
+#[derive(Default, Debug, Clone, Serialize)]
+pub struct Meter {
+    pub known: usize,
+    pub total: u128,
+}
+impl Meter {
+    fn add(&mut self, n: Option<u64>) {
+        if let Some(n) = n {
+            self.known += 1;
+            self.total += u128::from(n);
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, Serialize, PartialOrd, Ord, PartialEq, Eq)]
+pub struct Identity {
+    pub returned: Option<String>,
+    pub version: Option<String>,
+    pub fingerprint: Option<String>,
+    pub host: Option<String>,
+    pub local_digest: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Operations {
+    pub responses: usize,
+    pub status: BTreeMap<Status, usize>,
+    pub retries: usize,
+    pub identities: BTreeSet<Identity>,
+    pub input: Meter,
+    pub output: Meter,
+    pub reasoning: Meter,
+    pub known_usd: Option<crate::study::Usd>,
+    pub charges: usize,
+    pub unreported: usize,
+    pub linked_billing: bool,
+    pub latency_ms: Meter,
+    pub median_ms: Option<u64>,
+    pub p95_ms: Option<u64>,
+    pub output_tokens_per_second: Option<f64>,
+}
+
+fn operations(record: &Record) -> Operations {
+    let mut op = Operations::default();
+    let mut latency = Vec::new();
+    let (mut output, mut duration) = (0u128, 0u128);
+    for o in &record.run().observations {
+        let r = &o.response;
+        op.responses += 1;
+        *op.status.entry(r.status).or_default() += 1;
+        op.retries += r.prior_failures.len();
+        op.identities.insert(Identity {
+            returned: r.returned_model.clone(),
+            version: r.model_version.clone(),
+            fingerprint: r.system_fingerprint.clone(),
+            host: r.serving_provider.clone(),
+            local_digest: r.local_digest.clone(),
+        });
+        op.input.add(r.usage.input);
+        op.output.add(r.usage.output);
+        op.reasoning.add(r.usage.reasoning);
+        op.unreported += r.prior_failures.len();
+        if let Some(charge) = r.usage.charge {
+            op.charges += 1;
+            op.known_usd = op.known_usd.unwrap_or_default().checked_add(charge.usd);
+            op.linked_billing |= charge.upstream_byok == Some(true);
+        } else if !matches!(r.status, Status::BudgetSkipped | Status::Missing) {
+            op.unreported += 1;
+        }
+        op.latency_ms.add(r.latency_ms);
+        if let Some(ms) = r.latency_ms {
+            latency.push(ms);
+            if let Some(tokens) = r.usage.output {
+                duration += u128::from(ms);
+                output += u128::from(tokens);
+            }
+        }
+    }
+    latency.sort_unstable();
+    if !latency.is_empty() {
+        op.median_ms = Some(latency[(latency.len() - 1) / 2]);
+        op.p95_ms = Some(latency[(95 * latency.len()).div_ceil(100) - 1]);
+    }
+    if duration > 0 {
+        op.output_tokens_per_second = Some(output as f64 * 1000. / duration as f64);
+    }
+    op
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Summary {
+    pub groups: Vec<Aggregate>,
+    pub operations: Operations,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Aggregate {
+    pub track: Track,
+    pub category: Option<String>,
+    pub skill: Option<String>,
+    pub tasks: usize,
+    pub scored_tasks: usize,
+    pub responses: usize,
+    pub scored_responses: usize,
+    pub mean: Option<f64>,
+    pub pass_rate: Option<f64>,
+}
+
+impl Summary {
+    pub fn track(&self, track: Track) -> Option<&Aggregate> {
+        self.groups
+            .iter()
+            .find(|g| g.category.is_none() && g.track == track)
+    }
+}
+
+pub(super) fn mean(sum: f64, n: usize) -> Option<f64> {
+    (n > 0).then(|| sum / n as f64)
+}
+
+pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
+    let run = record.run();
+    let mut groups = BTreeMap::new();
+    let repeats = usize::from(run.plan.repeats);
+    for (task, attempts) in run.plan.tasks.iter().zip(run.observations.chunks(repeats)) {
+        let mut sum = 0.0;
+        let mut passed = 0;
+        let mut count = 0;
+        for g in attempts.iter().filter_map(|o| o.effective(task, method)) {
+            if let Some(score) = g.fraction() {
+                sum += score;
+                passed += usize::from(g.passed() == Some(true));
+                count += 1;
+            }
+        }
+        let cat = Some(task.category.clone());
+        for key in [
+            (task.track, None, None),
+            (task.track, cat.clone(), None),
+            (task.track, cat, Some(task.skill.clone())),
+        ] {
+            let entry = groups
+                .entry(key)
+                .or_insert((0usize, 0usize, 0usize, 0.0, 0.0));
+            entry.0 += 1;
+            if count != 0 {
+                entry.1 += 1;
+                entry.2 += count;
+                entry.3 += sum / count as f64;
+                entry.4 += passed as f64 / count as f64;
+            }
+        }
+    }
+    let groups = groups
+        .into_iter()
+        .map(
+            |((track, category, skill), (tasks, scored_tasks, scored_responses, score, pass))| {
+                Aggregate {
+                    track,
+                    category,
+                    skill,
+                    tasks,
+                    scored_tasks,
+                    scored_responses,
+                    responses: tasks * repeats,
+                    mean: mean(score, scored_tasks),
+                    pass_rate: mean(pass, scored_tasks),
+                }
+            },
+        )
+        .collect();
+    Summary {
+        groups,
+        operations: operations(record),
+    }
+}
+
+/// Descriptive signals over comparable runs, not hypothesis tests.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub struct Trend {
+    pub slope_per_run: f64,
+    pub largest_step: f64,
+    pub step_to_index: usize,
+    pub gradual: bool,
+    pub abrupt: bool,
+}
+
+pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
+    if values.len() < 3
+        || !values.iter().all(|v| (0.0..=1.0).contains(v))
+        || !(0.0..=1.0).contains(&threshold)
+    {
+        return None;
+    }
+    let center = (values.len() - 1) as f64 / 2.0;
+    let (mut xy, mut xx, mut step, mut index) = (0.0, 0.0, 0.0_f64, 1);
+    for (i, &y) in values.iter().enumerate() {
+        let x = i as f64 - center;
+        xy += x * y;
+        xx += x * x;
+        if i > 0 && (y - values[i - 1]).abs() > step.abs() {
+            step = y - values[i - 1];
+            index = i;
+        }
+    }
+    let slope = xy / xx;
+    let abrupt = step.abs() >= threshold && step != 0.0;
+    Some(Trend {
+        slope_per_run: slope,
+        largest_step: step,
+        step_to_index: index,
+        abrupt,
+        gradual: !abrupt && slope.abs() * (values.len() - 1) as f64 >= threshold,
+    })
+}

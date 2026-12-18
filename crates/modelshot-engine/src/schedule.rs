@@ -1,0 +1,180 @@
+//! Foreground interval policy shared by desktop and CLI.
+//! No daemon, startup registration, persisted permission or catch-up burst.
+
+use crate::Error;
+use modelshot_core::{
+    analysis::Operations,
+    study::{Model, Provider, Usd},
+};
+use std::time::{Duration, Instant};
+
+pub fn interval(text: &str) -> Result<Duration, Error> {
+    let Some((index, unit)) = text.char_indices().last() else {
+        return Err(Error::Schedule);
+    };
+    let unit = match unit {
+        's' => 1,
+        'm' => 60,
+        'h' => 3600,
+        'd' => 86400,
+        'w' => 604800,
+        _ => return Err(Error::Schedule),
+    };
+    let seconds = text[..index]
+        .parse::<u64>()
+        .ok()
+        .and_then(|n| n.checked_mul(unit))
+        .filter(|n| (1..=31_536_000).contains(n))
+        .ok_or(Error::Schedule)?;
+    Ok(Duration::from_secs(seconds))
+}
+
+#[derive(Clone, Debug)]
+pub struct Schedule {
+    interval: Duration,
+    next_due: Option<Instant>,
+    count: u32,
+    limit: Option<u32>,
+    remaining: Option<Usd>,
+    running: bool,
+    stop_reason: Option<&'static str>,
+}
+
+impl Schedule {
+    pub fn new(
+        now: Instant,
+        every: Duration,
+        limit: Option<u32>,
+        model: &Model,
+        immediate: bool,
+    ) -> Result<Self, Error> {
+        model.validate()?;
+        if every.is_zero()
+            || every > Duration::from_secs(31_536_000)
+            || model.provider == Provider::Manual
+            || limit == Some(0)
+            || (model.provider.remote() && limit.is_none())
+        {
+            return Err(Error::Schedule);
+        }
+        let due = if immediate {
+            now
+        } else {
+            now.checked_add(every).ok_or(Error::Schedule)?
+        };
+        Ok(Self {
+            interval: every,
+            next_due: Some(due),
+            count: 0,
+            limit,
+            remaining: model.stop_at_usd,
+            running: false,
+            stop_reason: None,
+        })
+    }
+
+    pub fn wait(&self, now: Instant) -> Option<Duration> {
+        self.next_due.map(|t| t.saturating_duration_since(now))
+    }
+    pub fn count(&self) -> u32 {
+        self.count
+    }
+    pub fn remaining(&self) -> Option<Usd> {
+        self.remaining
+    }
+    pub fn stop_reason(&self) -> Option<&'static str> {
+        self.stop_reason
+    }
+
+    /// A due run owns the schedule until finish() is called.
+    pub fn start(&mut self, now: Instant) -> bool {
+        if self.running || self.stop_reason.is_some() || !self.next_due.is_some_and(|t| now >= t) {
+            return false;
+        }
+        self.count = self.count.saturating_add(1);
+        self.running = true;
+        true
+    }
+
+    pub fn finish(&mut self, now: Instant, op: &Operations) {
+        if !self.running {
+            return;
+        }
+        self.running = false;
+        if let Some(balance) = self.remaining {
+            if op.unreported != 0 || op.linked_billing || op.known_usd.is_none() {
+                self.stop_reason =
+                    Some("Spending is incomplete or linked upstream. Stopped before another run.");
+            } else {
+                let left = balance.remaining_after(op.known_usd.unwrap_or_default());
+                self.remaining = Some(left);
+                if left == Usd::ZERO {
+                    self.stop_reason =
+                        Some("Provider-reported spending reached the session stop threshold.");
+                }
+            }
+        }
+        if self.stop_reason.is_none() && self.limit.is_some_and(|n| self.count >= n) {
+            self.stop_reason = Some("Run limit reached.");
+        }
+        if self.stop_reason.is_some() {
+            self.next_due = None;
+        } else if let Some(due) = self.next_due {
+            let elapsed = now.saturating_duration_since(due);
+            let delay = self.interval.as_nanos() - elapsed.as_nanos() % self.interval.as_nanos();
+            self.next_due = now.checked_add(Duration::from_nanos(delay as u64));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn intervals_skip_missed_slots_without_overlap() {
+        let start = Instant::now();
+        let m = Model::new(Provider::Mock, "perfect".into());
+        let mut s = Schedule::new(start, interval("5m").unwrap(), Some(2), &m, false).unwrap();
+        assert!(!s.start(start));
+        assert!(s.start(start + Duration::from_secs(300)));
+        assert!(!s.start(start + Duration::from_secs(600)));
+        s.finish(start + Duration::from_secs(901), &Operations::default());
+        assert_eq!(
+            s.wait(start + Duration::from_secs(901)),
+            Some(Duration::from_secs(299))
+        );
+        assert!(s.start(start + Duration::from_secs(1200)));
+        s.finish(start + Duration::from_secs(1210), &Operations::default());
+        assert!(s.wait(start).is_none());
+        for s in ["0s", "3", "1.5d", "-1w", "999999999999999999999d", "🧭"] {
+            assert!(interval(s).is_err());
+        }
+    }
+    #[test]
+    fn paid_runs_are_finite_and_incomplete_charges_stop_scheduling() {
+        let start = Instant::now();
+        let mut m = Model::new(Provider::Openrouter, "example".into());
+        m.stop_at_usd = Some("1".parse().unwrap());
+        assert!(Schedule::new(start, interval("1h").unwrap(), None, &m, true).is_err());
+        let mut s = Schedule::new(start, interval("1h").unwrap(), Some(8), &m, true).unwrap();
+        assert!(s.start(start));
+        s.finish(
+            start,
+            &Operations {
+                known_usd: Some("0.3".parse().unwrap()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(s.remaining(), Some("0.7".parse().unwrap()));
+        assert!(s.start(start + Duration::from_secs(3600)));
+        s.finish(
+            start + Duration::from_secs(3600),
+            &Operations {
+                unreported: 1,
+                ..Default::default()
+            },
+        );
+        assert!(s.stop_reason().is_some());
+        assert!(s.wait(start).is_none());
+    }
+}

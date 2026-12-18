@@ -1,0 +1,49 @@
+use modelshot_core::{
+    bench::{Plan, Settings},
+    study::{Model, Provider},
+};
+use modelshot_engine::{Capture, Permissions, storage::Home};
+use std::fs;
+
+#[test]
+fn history_is_rebuildable_and_invalid_documents_are_visible() {
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-cache-test-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let home = Home(root.clone());
+    home.init().unwrap();
+    home.init().unwrap();
+    let record = Capture {
+        model: Model::new(Provider::Mock, "perfect".into()),
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    let path = home.save(&record, None).unwrap();
+    let baseline = fs::read(&path).unwrap();
+    let bad = home.snapshots().join("broken.modelshot");
+    fs::write(&bad, b"bad").unwrap();
+    for _ in 0..2 {
+        let history = home.history(false).unwrap();
+        assert!(history.cache_available);
+        assert_eq!(history.entries.len(), 1);
+        assert_eq!(history.entries[0].id, record.id());
+        assert_eq!(history.invalid.as_slice(), std::slice::from_ref(&bad));
+    }
+    fs::remove_file(home.index_path()).unwrap();
+    assert_eq!(home.history(false).unwrap().entries.len(), 1);
+    fs::write(home.index_path(), b"invalid database").unwrap();
+    assert!(!home.history(false).unwrap().cache_available);
+    let restored = home.history(true).unwrap();
+    assert!(restored.cache_available);
+    assert_eq!(restored.entries.len(), 1);
+    assert_eq!(fs::read(&path).unwrap(), baseline);
+    fs::remove_file(&path).unwrap();
+    assert!(home.history(false).unwrap().entries.is_empty());
+    fs::remove_dir_all(root).unwrap();
+}

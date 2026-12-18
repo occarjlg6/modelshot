@@ -1,4 +1,4 @@
-use super::Error;
+use super::{Charge, ChargeSource, Error, Usd};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_RESPONSE: usize = 32 * 1024;
@@ -70,8 +70,8 @@ pub struct Model {
     pub tools_enabled: Option<bool>,
     pub timeout_seconds: u32,
     pub retries: u8,
-    pub prices: Option<Prices>,
-    pub budget_micros: Option<u64>,
+    pub max_requests: Option<u32>,
+    pub stop_at_usd: Option<Usd>,
 }
 
 impl Model {
@@ -96,8 +96,8 @@ impl Model {
             tools_enabled: request.then_some(false),
             timeout_seconds: 90,
             retries: 0,
-            prices: None,
-            budget_micros: None,
+            max_requests: None,
+            stop_at_usd: None,
         }
     }
 
@@ -154,30 +154,14 @@ impl Model {
                 return Err(Error::Endpoint);
             }
         }
-        if self
-            .prices
-            .is_some_and(|p| p.input_per_million == 0 || p.output_per_million == 0)
-            || (self.budget_micros.is_some() && self.prices.is_none())
+        if self.max_requests == Some(0)
+            || self
+                .stop_at_usd
+                .is_some_and(|price| price == Usd::ZERO || p != Provider::Openrouter)
         {
             return Err(Error::Settings);
         }
         Ok(())
-    }
-}
-
-/// All money is in millionths of a US dollar. No binary floats for spending decisions.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Prices {
-    pub input_per_million: u64,
-    pub output_per_million: u64,
-}
-
-impl Prices {
-    pub fn quote(self, input: u64, output: u64) -> Option<u64> {
-        let x = u128::from(input) * u128::from(self.input_per_million);
-        let y = u128::from(output) * u128::from(self.output_per_million);
-        x.checked_add(y)?.div_ceil(1_000_000).try_into().ok()
     }
 }
 
@@ -188,7 +172,7 @@ pub struct Usage {
     pub output: Option<u64>,
     /// Subset of output where the provider supplies a breakdown.
     pub reasoning: Option<u64>,
-    pub estimated_cost_micros: Option<u64>,
+    pub charge: Option<Charge>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -211,8 +195,14 @@ pub enum Status {
 pub struct Response {
     pub status: Status,
     pub raw: Option<String>,
+    pub request_id: Option<String>,
     pub returned_model: Option<String>,
     pub model_version: Option<String>,
+    /// Backend configuration identifier. Not equivalent to model weights.
+    pub system_fingerprint: Option<String>,
+    pub serving_provider: Option<String>,
+    /// For local Ollama only, when both tag lookups agree.
+    pub local_digest: Option<String>,
     pub finish_reason: Option<String>,
     pub latency_ms: Option<u64>,
     pub usage: Usage,
@@ -224,8 +214,12 @@ impl Response {
         Self {
             status,
             raw: None,
+            request_id: None,
             returned_model: None,
             model_version: None,
+            system_fingerprint: None,
+            serving_provider: None,
+            local_digest: None,
             finish_reason: None,
             latency_ms: None,
             usage: Usage::default(),
@@ -244,8 +238,12 @@ impl Response {
         if self.raw.as_ref().is_some_and(|r| r.len() > MAX_RESPONSE)
             || self.status == Status::Complete && self.raw.is_none()
             || [
+                &self.request_id,
                 &self.returned_model,
                 &self.model_version,
+                &self.system_fingerprint,
+                &self.serving_provider,
+                &self.local_digest,
                 &self.finish_reason,
             ]
             .iter()
@@ -260,10 +258,11 @@ impl Response {
                         | Status::Timeout
                 )
             })
-            || self.usage.estimated_cost_micros
-                != model
-                    .prices
-                    .and_then(|p| p.quote(self.usage.input?, self.usage.output?))
+            || self.usage.charge.is_some_and(|charge| {
+                model.provider != Provider::Openrouter
+                    || (charge.source == ChargeSource::OpenRouterGenerationTotalCost
+                        && self.request_id.is_none())
+            })
         {
             return Err(Error::Inconsistent);
         }

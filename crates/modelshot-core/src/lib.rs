@@ -1,6 +1,7 @@
 //! Offline evaluation of Modelshot's versioned demo suite.
 //! Only locally generated or validated snapshots can be compared.
 
+pub mod analysis;
 mod benchmark;
 mod reasoning;
 mod snapshot;

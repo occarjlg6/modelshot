@@ -70,12 +70,8 @@ fn retry_uses_budget_and_never_sends_hidden_data() {
     let mut m = Model::new(Provider::Compatible, "local".into());
     m.endpoint = Some(url);
     m.retries = 1;
-    m.prices = Some(Prices {
-        input_per_million: 1_000_000,
-        output_per_million: 1_000_000,
-    });
+    m.max_requests = Some(2);
     let prompt = plan.tasks[0].prompt.clone();
-    m.budget_micros = Some(2 * (prompt.len() as u64 + 512 + 512));
     let record = Capture {
         model: m,
         plan,
@@ -94,7 +90,7 @@ fn retry_uses_budget_and_never_sends_hidden_data() {
     }
     let obs = &record.run().observations;
     assert_eq!(obs[0].response.prior_failures, [Status::RateLimited]);
-    assert_eq!(obs[0].response.usage.estimated_cost_micros, Some(14));
+    assert!(obs[0].response.usage.charge.is_none());
     assert!(
         obs[1..]
             .iter()

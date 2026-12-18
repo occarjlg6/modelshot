@@ -6,8 +6,10 @@ pub mod manual;
 mod privacy;
 mod provider;
 pub mod sandbox;
+pub mod schedule;
+pub mod storage;
 
-pub use budget::{Estimate, estimate, parse_usd, usd};
+pub use budget::{Estimate, billing_note, estimate};
 use modelshot_core::{
     bench::{Plan, Rubric, Track},
     study::{
@@ -20,6 +22,14 @@ use provider::ClientSession;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("local storage error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("could not find a user data folder. Set MODELSHOT_HOME")]
+    Home,
+    #[error("invalid interval or run limits. Remote schedules need a finite run count.")]
+    Schedule,
+    #[error("invalid legacy snapshot")]
+    Legacy(#[from] modelshot_core::Error),
     #[error(transparent)]
     Core(#[from] study::Error),
     #[error(transparent)]
@@ -28,14 +38,8 @@ pub enum Error {
     InvalidModel,
     #[error("provider requires {0} in the local environment")]
     MissingKey(&'static str),
-    #[error(
-        "remote access requires --allow-remote, --budget, --input-per-million and --output-per-million"
-    )]
+    #[error("remote access requires explicit --allow-remote")]
     Consent,
-    #[error(
-        "invalid price or arithmetic overflow (use positive USD with at most six decimal places)"
-    )]
-    Price,
     #[error("could not initialize a verified HTTPS client")]
     Transport,
     #[error("refusing to use or save data containing a provider credential")]
