@@ -1,46 +1,92 @@
-# The .modelshot format, schema 1
+# The .modelshot format
 
-A snapshot is a single UTF-8 JSON document up to 1 MiB. The writer emits two top-level fields, `sha256` and `run`. One file contains all prompts, reference answers, responses and grading evidence required for offline review. The paired file is needed only for comparison.
+Each snapshot is one UTF-8 JSON document with `sha256` and `run` fields. No external files, SQLite database, key, model or network are needed for verification. The content ID is a lowercase SHA-256 digest of the compact **typed run**. Indentation and input key ordering are irrelevant after a successful typed decode. The digest includes the timestamp. Equal benchmark instances can produce different snapshot IDs.
 
-## Fields in writer order
+A valid digest establishes internal consistency with the supplied content. Anyone can edit data and recompute a digest. It does not authenticate the author, model, date, charge or execution backend.
 
-| Location | Value |
+## Schema 2
+
+The CLI's `snapshot` and the desktop capture workflow write version 2. A document is bounded to 64 MiB. The Rust types in `crates/modelshot-core/src/study/` and `crates/modelshot-bench/src/` are the authoritative field definitions. The writer emits the following run fields in order.
+
+| Field | Meaning |
 | --- | --- |
-| `sha256` | Lowercase hexadecimal SHA-256 of the compact typed run. Also the snapshot ID. |
-| `run.schema_version`, `app_version` | Integer 1 and a nonempty application version string |
-| `created_unix_ns`, `parent_id` | Unsigned Unix timestamp in nanoseconds and either null for baseline or the baseline's 64-character ID for the second run |
-| `simulated`, `provider`, `model` | `true`, `"mock"`, and either `"baseline"` or `"regressed"` |
-| `seed`, `generator`, `grader` | Unsigned 64-bit integer, `"demo-v1"`, `"deterministic/exact-v1"` |
-| `evaluations` | Exactly three records in order, `reasoning/order-3`, `reasoning/order-4`, `rust/checked-add` |
-| Each evaluation | `challenge`, `raw_response` (unaltered string), `score` |
-| Each challenge | Strings `id`, `prompt`, `expected`, `rationale` |
-| Each score | Integer `awarded` (0 or 1), integer `maximum` (1), string `explanation` |
+| `schema_version`, `app_version` | Integer 2 and the application version that created the record |
+| `created_ms`, `parent_id` | Unix time in milliseconds and an optional 64-character parent ID. Recovery retains the checkpoint start time |
+| `kind` | Baseline, recheck, review, failed judgment, regrade or recovery |
+| `simulated` | True for a mock candidate. A separately requested AI judge can still involve a real call |
+| `model` | Provider and requested ID, subject, optional loopback origin, system prompt, sampling parameters, token cap, reasoning effort, tool status, timeout, retries and request or post-call limits |
+| `plan` | Generator ID, settings including an optional full pack, replay and fresh seeds, repetitions, ordered tasks |
+| `grader` | Version of the original deterministic grading rules |
+| `observations` | One row per task and attempt, in task-major order. Attempt indices start at one |
 
-The Rust prompt embeds the trusted function, input and answer format. No execution logs or token estimates exist in v1. The CLI derives summaries from individual records. Use a parser that preserves integer precision for timestamps and seeds.
+Ordinary plans use the `modelshot/1` generator. The optional multi-file extension has ID `modelshot/1+repository/1`. Its `repository` setting is omitted when false to preserve earlier version 2 content IDs.
 
-## Verification
+Each task has a slot ID, track, category, skill, difficulty, exact prompt, reference, rationale and tagged rubric. The same fresh slot ID in two runs does **not** identify an identical challenge. Match replay content before pairing. Seeds are unsigned 64-bit integers. Use an integer-preserving parser. The HTML renderer writes integers beyond JavaScript’s safe range as decimal strings, so even large execution seeds survive a browser round trip. The original snapshots and JSON execution records retain their integer values.
 
-The writer hashes `serde_json::to_vec(&run)` before wrapping the run. The reader parses the envelope into typed records, reconstructs the fixed field order, and checks that digest. File indentation and key order do not affect it. Unknown fields, unsupported versions, malformed records and inconsistent evidence fail loading. The reader regenerates the expected challenges from the recorded seed and recomputes the grade and explanation for each raw answer. It does not need the parent file or invoke the mock provider. A matching digest proves neither authorship nor model provenance.
+Each observation stores the slot ID, attempt number, normalized response, optional execution, original grade, chronological reviews and any failed judgments. Empty optional extensions such as `failed_judgments` are omitted to preserve older content IDs.
 
-For an independent check of an **unmodified writer output** in its original field order, run this Python 3 snippet from the root after creating a pair. Set the path to your run directory. This example checks the digest and point totals only. Use `modelshot inspect` for full format validation.
+- `response.raw` preserves the returned answer text, not an entire HTTP exchange. Authentication headers and private reasoning are excluded. The response retains completion status, request ID, reported model identity, finish information, retries, latency and available usage. Unknown fields in a provider's response are never guessed. The raw answer limit is 32 KiB. Oversized responses are invalid and cannot be scored.
+- `usage.charge` records a decimal USD string, the provider field used as evidence and any available linked-account flag. `null` amount evidence differs from an explicitly reported `"0"`. See [accounting](PROVIDERS.md).
+- `execution` stores backend ID, execution status, diagnostics, stdout, elapsed time, probe seed and cases with inputs, oracle outputs and tested properties. A second optional batch stores reductions and diagnostics. Missing or disabled execution leaves explicit evidence. The verifier regenerates cases and grades the saved output without invoking a compiler.
+- `original` has a method, criteria and an optional unscored reason. Each criterion has a name, expected and actual excerpts, awarded points, maximum points and explanation. Values over 512 bytes use an excerpt. Full answers and references stay in their source fields.
+- A review contains a reviewer, timestamp, verdict with explained marks and optionally the judge settings, exact prompt and response. `failed_judgments` cannot override the last valid grade. The [methodology](METHODOLOGY.md) defines effective grade selection.
+
+The reader checks size, schema, supported generator and grader versions, typed content ID, subject and model settings, regenerated plan, row order, status constraints, evaluation cases, deterministic grades, rubric marks and AI judge evidence. A child remains independently readable without its parent. A parent ID alone cannot establish that the referenced file exists. Aggregate statistics are derived so they cannot silently disagree with the individual grades.
+
+## Independent verification
+
+```sh
+modelshot verify latest.modelshot
+modelshot inspect latest.modelshot --task replay-001
+modelshot regrade latest.modelshot --offline --out new-grade.modelshot
+```
+
+An independent Rust verifier can decode the typed run, serialize it with `serde_json::to_writer` in declaration order without pretty-printing, hash those bytes with SHA-256 and compare them to the enclosing ID. Decimal USD is serialized as a string. Float round-tripping matters for sampling controls. The format does not claim general-purpose canonical JSON.
+
+To check completed exact-answer rows of a schema 2 file using only Python 3, run the following against an unmodified CLI output. This example tests a subset of assertions. It does not validate item generation, the full schema or provenance.
 
 ```python
-import hashlib
 import json
 from pathlib import Path
 
-path = Path("modelshot-runs/my-first-run/latest.modelshot")
-doc = json.loads(path.read_text(encoding="utf-8"))
+run = json.loads(Path("latest.modelshot").read_text(encoding="utf-8"))["run"]
+tasks = {t["id"]: t for t in run["plan"]["tasks"]}
+for row in run["observations"]:
+    task = tasks[row["id"]]
+    if task["rubric"]["type"] == "exact" and row["response"]["status"] == "complete":
+        expected = int(row["response"]["raw"] == task["reference"])
+        criterion, = row["original"]["criteria"]
+        assert criterion["awarded"] == expected and criterion["maximum"] == 1
+        print(row["id"], row["attempt"], expected)
+```
+
+## Schema 1 compatibility
+
+`modelshot demo` writes a legacy three-question simulation up to 1 MiB per file. The run holds `schema_version`, `app_version`, `created_unix_ns` (unsigned 128-bit), `parent_id`, `simulated`, `provider`, `model`, `seed`, `generator`, `grader` and `evaluations`. Only `demo-v1`, `deterministic/exact-v1` and the mock profiles `baseline` and `regressed` are supported. Each evaluation holds the generated challenge, raw response and checked exact grade.
+
+On an unmodified writer output in its original field order the demo hash and points are independently checkable as follows.
+
+```python
+import hashlib, json
+from pathlib import Path
+
+doc = json.loads(Path("pair/latest.modelshot").read_text(encoding="utf-8"))
 run = doc["run"]
-payload = json.dumps(run, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+payload = json.dumps(run, separators=(",", ":"), ensure_ascii=False).encode()
 assert hashlib.sha256(payload).hexdigest() == doc["sha256"]
 for item in run["evaluations"]:
-    points = int(item["raw_response"] == item["challenge"]["expected"])
-    assert item["score"]["awarded"] == points
-    assert item["score"]["maximum"] == 1
-    print(item["challenge"]["id"], points)
+    assert item["score"]["awarded"] == int(item["raw_response"] == item["challenge"]["expected"])
 ```
+
+Loading a legacy file already verifies its scores. It can be inspected, compared with a compatible demo and exported. Creating fresh data or silently inventing missing metadata during migration would invalidate its meaning. No cross-schema comparisons or automatic rewrites are performed.
+
+## Other local artifacts
+
+- A manual answer sheet is paired with `.private.json` containing plan and parent ID. Its plan digest prevents accidental substitution. Keep it private.
+- A `.pending` file begins with a versioned header, followed by completed observation rows. Each line contains a 64-character SHA-256 chain value, a space, compact JSON and a newline. The digest input is the previous 32 raw digest bytes followed by the JSON bytes, starting from 32 zero bytes. Incomplete final lines are ignored, and any damaged complete row causes rejection. Truncation to an earlier complete prefix remains possible. Recovery always writes a separate validated file.
+- HTML and JSON exports are review views. Aggregate exports omit identifying evidence, which makes independent regrading impossible. Preserve the original.
+- Preferences and SQLite are described in the [user guide](USAGE.md#local-storage). Neither belongs inside a portable snapshot.
 
 ## Evolution
 
-The original v1 generator, prompts, explanations and grading semantics must remain available for validation. A fixed digest test guards against accidental drift. Retain the old reader when adding a schema. If migration becomes necessary, write a new file, preserve the original and record lineage. There is no migration or redaction command in M1.
+Keep historical parsers, generator versions and grade semantics when changing a contract. Pin representative digests in tests. Unknown versions fail closed. Add a migration only when there is a faithful mapping. It must create a new record with explicit lineage and preserve the original bytes. There is no general migration command or signature scheme.

@@ -1,0 +1,37 @@
+# Installation
+
+Modelshot runs locally. No account, telemetry service, cloud database or API subscription is needed for the offline examples. Docker is optional and used only for submitted Rust programs.
+
+## From the repository
+
+Install current stable Rust with [rustup](https://rustup.rs/). Use a native C compiler and linker. The bundled SQLite build compiles a C library. On Windows the MSVC Rust toolchain needs Visual Studio C++ Build Tools and a Windows SDK. On macOS use the Xcode command line tools. On Debian or Ubuntu use `build-essential` and `pkg-config`. Desktop use also requires a graphics session with OpenGL and the appropriate system windowing libraries. Linux supports X11 and Wayland.
+
+```sh
+git clone https://github.com/occarjlg6/modelshot.git
+cd modelshot
+cargo fetch --locked
+cargo install --path crates/modelshot-cli --frozen
+modelshot --version
+modelshot demo
+```
+
+Cargo installs the command in `$HOME/.cargo/bin` or `%USERPROFILE%\.cargo\bin` unless configured otherwise. Ensure that folder is on PATH. An existing checkout can be used directly. `cargo run --frozen -- demo` skips installation. Pre-fetching the lockfile is the only dependency download needed for subsequent frozen builds.
+
+The optional desktop application can be installed from the same directory.
+
+```sh
+cargo install --path crates/modelshot-desktop --frozen
+modelshot-desktop
+```
+
+For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
+
+## From a review package
+
+Local builds may include an unsigned ZIP and a matching `.zip.sha256` file. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
+
+Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. The macOS packaging layout uses `Modelshot.app` and a separate CLI. Respect OS security warnings and build from reviewed source if needed. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
+
+## Removing or moving an installation
+
+Cargo users can run `cargo uninstall modelshot` and `cargo uninstall modelshot-desktop`. For extracted packages, remove only the extracted application files. The [data folder](USAGE.md#local-storage) and manually chosen files are independent. Back up sensitive snapshots before changing machines. Rebuild the index at the destination with `modelshot history --rebuild`.

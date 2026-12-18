@@ -1,28 +1,34 @@
-# Modelshot product requirements
+# Product requirements
 
-> Reproducible AI performance snapshots. Every score explained. Every regression inspectable.
-
-Modelshot helps developers, researchers and teams answer a specific question. When a model appears to have changed, **which tasks, responses and grading decisions explain the difference?** A user should be able to revisit that evidence years later, even after the model disappears.
+Modelshot helps a person answer “What changed in the responses I get from this model, and how confident can I be?” A developer can inspect a failing Rust answer, a researcher can audit a comparison, and a team can keep private tasks and outputs on its own machines.
 
 ## What users need
 
-- **Capture** the exact benchmark, model settings, prompts, responses and evidence from a run. Distinguish the requested model from the identifier returned by the provider. Identify whether the subject was an API, consumer application, agent or local model. Leave unavailable fields unknown.
-- **Inspect** one capability at a time. Follow a result from category to subcategory, challenge and individual criterion. Show the reference, observed answer, weight, awarded and possible points, and reason for each deduction. Distinguish deterministic, AI-assisted and human judgments. Preserve original judgments when adding reviews or overrides.
-- **Reproduce** challenge generation with a seed and versioned generator. Preserve the actual instances and grader versions so historical answers can be rescored offline. Repeating a model request can produce a different answer even with identical inputs.
-- **Compare** matched tasks side by side. Keep programming, mathematics, general reasoning, instruction following, long-context comprehension and written answers separately visible. Report cost, latency, throughput, usage, availability, refusals and truncation separately from correctness.
-- **Control** which data leaves the machine and how much a run may cost. Before paid runs, show usage estimates, price assumptions, uncertainty and enforceable spending limits. Explain any limits the provider cannot guarantee.
+| Question | Required evidence |
+| --- | --- |
+| Which capabilities changed? | Separate category, skill and track scores with coverage, repetitions and the contributing responses |
+| What failed? | Identical replay prompts, old and new answers, reference, criteria, weights, explanations and diagnostics |
+| Did the evaluation conditions change? | The requested and returned model, endpoint type, provider metadata, sampling settings, prompts, versions and seeds |
+| Would the answer receive the same grade today? | Offline deterministic regrading from recorded answers and execution evidence with a preserved original judgment |
+| Is the difference convincing? | Effects, uncertainty, sample unit, assumptions, missing data and practical thresholds |
+| Are calls slower or more expensive? | Measured latency, retries, token counters, failure statuses and provider-reported per-request charges where available |
 
-## Non-negotiable constraints
+## Design commitments
 
-1. Keep snapshots and reports local by default. Require explicit actions for sharing or export. Never persist credentials in evidence, logs, reports or exported configuration. A remote evaluation sends only the intended model input, excluding hidden tests, references and evaluation seeds.
-2. Require no hosted Modelshot service, account, telemetry, mandatory Docker installation or maintainer-funded inference. Development and automated tests must work without paid calls. Support user-supplied credentials and local inference in later milestones.
-3. Keep the engine, benchmark definitions, reference implementations and scoring rules inspectable and independently verifiable. The project targets open-source distribution. The owner must select a license before distribution.
-4. Treat model responses, imported snapshots and third-party packs as untrusted. Never execute submitted code on the host. Report a missing safe evaluator explicitly. Keep inspection and comparison inert.
-5. Separate missing data and infrastructure errors from wrong answers. Report configuration changes, uncertainty and limitations. A score change alone cannot establish permanence, a change in weights, contamination or provider intent.
-6. Design for Windows, Linux and macOS. Keep the engine reusable by a future desktop interface. The CLI is the first client.
+1. **Local ownership.** Default to personal storage with no mandatory service, centralized account, telemetry or paid dependency. Keep the candidate provider replaceable. Sharing is a deliberate action.
+2. **Inspectability.** Keep benchmarks, reference generation, grading and inference available in source. Preserve prompts and raw responses. A reviewer can follow each point down to a criterion. The distribution license remains undecided.
+3. **Reproducibility.** Freeze task content, generator, track, rubric and grading contracts. A deterministic evaluation can be repeated offline. A future stochastic response may differ even when the prompt and requested settings match.
+4. **Spending accuracy.** Never guess money from tokens. Count attempted requests and report the exact charges the selected provider supplies. Treat missing amounts and separately billed accounts explicitly. Reject unsupported hard guarantees.
+5. **Safety.** Treat model text, packs and imported records as untrusted. Never execute submitted code on the host. A missing safe backend leaves a visible gap. Never use provider credentials as part of a benchmark definition.
+6. **Scientific restraint.** Report observed differences, uncertainty and practical importance separately. Preserve infrastructure failures and configuration changes. Neither intent, causation, contamination nor weight changes follow from a score difference.
 
-## First usable slice
+## Resolving competing goals
 
-M1 demonstrates the evidence workflow with simulated data only. Two seeded ordering puzzles and a fixed Rust code-reading question form a small benchmark. A scripted change in mock responses demonstrates how to locate a lost point. This exercise cannot measure a real model's capabilities or the correctness of generated programs.
+- A fixed demo can show an exact deduction in seconds. Evidence about generalization needs diverse new problems. Version 1 remains a small training example, while every version 2 baseline includes both replay and fresh tasks.
+- Private generators and independently auditable history can coexist when snapshots retain the generated data. The runner consumes data, never third-party generator binaries.
+- A public API model ID may identify a moving alias. Preserve the observed identity fields and unknowns. A request to pin a model can succeed only when the provider supports it.
+- Repeating tests of one answer improves diagnosis. It does not create more model responses. Statistical inference uses tasks as the main sampling unit.
+- A noncommercial restriction conflicts with the standard definition of open source. No software license has been granted. The owner will decide before a public release.
+- Desktop convenience and autonomy must preserve explicit permission for remote charges, sandbox execution and exporting private material. Automatic snapshots stop when the app or foreground command stops.
 
-The [roadmap](../ROADMAP.md) defines acceptance checks and future scope. See [project status](PROJECT_STATUS.md) for what has actually been verified.
+See [current scope](../ROADMAP.md) and [implementation status](PROJECT_STATUS.md). Broader language coverage, tool-using agents, empirical difficulty calibration and long-term statistical surveillance require additional evidence and separate safety decisions.

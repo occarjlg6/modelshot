@@ -1,35 +1,24 @@
-# Modelshot roadmap
+# Roadmap
 
-The [product requirements](docs/PRODUCT.md) describe the long-term goals. [Project status](docs/PROJECT_STATUS.md) records current progress and outstanding decisions.
+The current development build delivers an offline-first evaluation workflow from the Rust CLI and desktop. The release decision remains with the owner. See [project status](docs/PROJECT_STATUS.md) for what has been run, and [product requirements](docs/PRODUCT.md) for the commitments behind this scope.
 
-## M0 — Foundations
+| Milestone | Available in the checkout | Next evidence or extension |
+| --- | --- | --- |
+| M0 · Foundations | Rust workspace, architectural decisions, threat model, methodology, coding guidelines and multi-platform check definitions | Run hosted checks on native runners when authorized |
+| M1 · Offline prototype | Seeded `demo`, three reproducible tasks, two saved simulations, two deliberate losses, a correct control and auditable deductions | Preserve the demo as a compatibility test |
+| M2 · Providers | Manual, mock, Ollama, compatible loopback, OpenAI, Gemini, Anthropic and OpenRouter. BYOK, usage, actual charge evidence, retries, foreground scheduling and interruption recovery | Validate hosted responses and billing against approved, sanitized real examples as APIs evolve |
+| M3 · Procedural benchmarks | Versioned generators, private packs, exact replay, fresh groups, duplicate checks, design levels, independent reference tests and offline calibration profiles | Establish empirical difficulty for named populations and evaluate semantic overlap |
+| M4 · Isolated Rust evaluation | Opt-in Linux containers, fixed image, preflight and runtime limits, property checks, seeded cases, reduction probes and diagnostics | Independent security review and repeatable performance experiments before making performance claims |
+| M5 · Statistical analysis | Paired effects, stratified fresh comparisons, repeated attempts, intervals, exact McNemar tests, Holm adjustment, power and descriptive trends | Study template correlation, missingness and false alarms under repeated monitoring |
+| M6 · Reporting | Interactive self-contained HTML and structured JSON with configuration changes, charts, side-by-side replay answers, text diffs, assertions and aggregate-only export | Accessibility and very large report testing across browsers |
+| M7 · Advanced evaluation | Generated policies, multi-hop retrieval, rubric-based writing, explicit AI judges, human overrides and a synthetic multi-file Rust repair task | Extend to more domains, larger repositories and independently validated rubrics |
+| M8 · Desktop | Native Rust client sharing capture, evidence, comparisons, review, recovery, scheduling and reports with the CLI | Native Windows and macOS usability and accessibility review |
+| M9 · Distribution | Installation, benchmark authoring and release guides, packaging script, checksums and a manually dispatched build workflow | Decide licensing and contribution terms, disclosures, supported platforms, signing and publication. No public release yet |
 
-- Establish a stable Rust workspace with a CLI-independent engine and a thin command-line client.
-- Document architecture, consequential decisions, evidence format, methodology, threat model, contribution workflow and instructions for future development.
-- Provide repeatable formatting, lint and automated test commands. Keep development independent of model credentials and hosted services.
+## Review priorities
 
-## M1 — Offline prototype
+1. Reproduce the offline workflow on each target platform, including a new data directory, rebuilding SQLite and reopening a copied snapshot without its index.
+2. Review evidence, statistical interpretation and spending boundaries with real users. Keep default tests synthetic. Review the sandbox with a security specialist before inviting hostile submissions.
+3. Choose distribution terms and a private vulnerability contact. Decide whether to distribute unsigned previews. Follow [release preparation](docs/RELEASE.md) for any intentional distribution.
 
-Acceptance requires an end-to-end demonstration and automated checks.
-
-- Run `modelshot demo` offline, without credentials or execution of untrusted code.
-- Recreate identical challenge instances from the same seed and generator version. Include two generated ordering puzzles and a trusted Rust code-reading fixture.
-- Record a mock baseline and a deliberately worse mock run on those same instances. Clearly identify all results as simulated.
-- Save both snapshots locally without silently replacing historical evidence. Reopen either with `modelshot inspect` and compare the pair with `modelshot compare`.
-- Show exactly which answers lost points, including expected answers, actual responses and the reason for every deduction. Preserve a correct answer as a control.
-- Test reproducibility, scoring, persistence, invalid input handling and the full CLI workflow.
-
-The owner authorized continued development through M9. See project status for verified scope.
-
-## Later milestones
-
-| Milestone | Intended outcome |
-| --- | --- |
-| M2 — Model integrations | Introduce a provider boundary with manual import, Ollama, OpenAI-compatible endpoints, OpenAI, Anthropic, Gemini and OpenRouter. Record normalized settings, usage, latency and failures. Address retry and spending policies before paid runs. |
-| M3 — Procedural benchmarks | Validate varied, versioned generators with reference solutions, difficulty calibration and duplicate checks. Support private packs. Preserve exact replay tasks and sample fresh tasks from comparable groups. Report tracks separately, pairing only exact repeats. |
-| M4 — Isolated programming evaluation | Start with Rust. Require a disposable sandbox with network, filesystem, credential and resource isolation before compiling or running submissions. Retain deterministic and property tests, minimized counterexamples and diagnostics. Apply additional tests equally to both answers. |
-| M5 — Statistical analysis | Estimate effects and uncertainty with methods appropriate to the sampling unit and pairing. Address dependence, multiple comparisons, power, practical thresholds and trends. Allow inconclusive outcomes. |
-| M6 — Offline reports | Provide self-contained interactive HTML with history, configuration differences, operational metrics and drill-down to answers, diffs and individual assertions. Escape untrusted content and support intentional redaction. |
-| M7 — Advanced evaluation | Generate synthetic knowledge domains from structured facts and rules. Add long-context tasks, auditable judge rubrics and human review with preserved history. |
-| M8 — Desktop client | Reuse the engine for model configuration, benchmark selection, snapshot management and visual comparison. Evaluate Tauri against cross-platform requirements. |
-| M9 — Open-source release | Confirm licensing, package cross-platform binaries, document installation and benchmark authoring, review security and methodology, and automate releases. |
+Further benchmark languages, arbitrary agent tool use, cloud sync and unattended background services have no current implementation commitment. Preserve local ownership, inspectability and consent when assessing future features.

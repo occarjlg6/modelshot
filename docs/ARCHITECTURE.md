@@ -1,27 +1,62 @@
-# M1 architecture
+# Architecture
 
-The unit of evidence is one answer to one fully specified challenge. Every command uses the same Rust library. The dependency direction is `modelshot` (CLI) → `modelshot-core` → serialization, hashing and error libraries.
+Modelshot is a local Rust workspace. Both clients use the same domain types and the same I/O boundary. No background service or HTTP server is required.
 
-| Location | Responsibility |
+```text
+modelshot CLI         modelshot-desktop
+     │                      │
+     └──────┬───────────────┘
+            ▼
+   modelshot-engine   network, local history, scheduling, exports, sandbox
+            │
+            ▼
+    modelshot-core    immutable records, grades, verification, analysis
+            │
+            ▼
+    modelshot-bench   versioned plans, generators, packs, oracles
+```
+
+The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
+
+## Where to start in the code
+
+| File under `crates/` | Responsibility |
 | --- | --- |
-| [CLI](../crates/modelshot-cli/src/main.rs) | Clap arguments, new output directory, reading files, rendering and process exit codes |
-| [Core](../crates/modelshot-core/src/lib.rs) | Domain types, exact scoring, demo orchestration, paired changes and error types |
-| [Benchmark](../crates/modelshot-core/src/benchmark.rs) | Ordered suite, mock responses and [trusted Rust fixture](../crates/modelshot-core/src/rust_fixture.rs) |
-| [Reasoning](../crates/modelshot-core/src/reasoning.rs) | Constructing puzzles and independently solving public clues |
-| [Snapshot](../crates/modelshot-core/src/snapshot.rs) | Run metadata, digest, bounded loading, consistency checks and exclusive writes |
+| `modelshot-bench/src/lib.rs` | Settings, plan construction, validation and replay |
+| `modelshot-bench/src/builtin.rs`, `code.rs`, `repository.rs`, `pack.rs` | Prompt families, trusted references, metamorphic cases, reductions and private data packs |
+| `modelshot-core/src/study/record.rs` | Checked creation, version 2 envelope, lineage, recovery and immutable derivation |
+| `modelshot-core/src/study/grade.rs`, `model.rs`, `money.rs` | Criteria, human and AI judgments, response metadata, exact decimal USD |
+| `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
+| `modelshot-core/src/snapshot.rs`, `benchmark.rs`, `reasoning.rs` | Version 1 demo and compatibility contracts |
+| `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
+| `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
+| `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
+| `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
+| `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
+| `modelshot-desktop/src/` | Native eframe application, model editor, history, comparison and review pages |
 
-## From seed to evidence
+## What happens during capture
 
-1. The library builds the baseline from the seed. The generator constructs a reference order, then describes it with constraints. Only an ID and prompt reach the mock. Its solver checks that exactly one order satisfies the clues. The Rust response is scripted.
-2. Grade the raw response against the reference. Move the challenge, response and score into an owned `Evaluation`. Each run owns three evaluations. The array length prevents missing or extra entries in v1.
-3. Build the second run independently with the same seed. It records the baseline's content ID and uses the regressed mock. Compare the generated tasks to check reproducibility.
-4. Save both files, reopen them using the same checks as `inspect`, and compare the **persisted** evidence. No database or live process is needed.
-5. Present changes with both answers, exact grading evidence and reference rationale. Errors propagate as `Result`; a failed load or incompatible comparison returns a nonzero exit code. Observed regressions are valid output and do not make a command fail.
+1. The client resolves explicit options and non-secret defaults into a typed `Model` and `Plan`. The plan holds the exact prompts and private evaluation material. A recheck validates the prior plan, fixes the replay seed and resamples the fresh track.
+2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and retrieves its key from the process environment. The client can preview request and token limits without creating a network session.
+3. A saved network capture opens an exclusive local checkpoint. The provider interface receives just the public prompt with the current model settings. The mock provider can see the reference to simulate controlled successes. The manual path binds answer slots to an independently verified private plan.
+4. A single worker handles tasks in order, replay first. It records status, available usage and identity, applies the request limit and reconciles exact charge evidence. The requested and returned identities remain separate. Only explicitly authorized Rust jobs can enter the sandbox.
+5. Each completed observation owns the response, optional execution evidence and original grade. The checkpoint syncs the row. At completion the engine checks the entire record, computes the content ID, creates the snapshot exclusively and removes the checkpoint. A separate history scan updates the local cache.
+6. Inspection and comparison reconstruct the plan and grade from the stored evidence. Regrading and reviews create new snapshots referencing the source ID. HTML and JSON exports are derived views. See [the format](SNAPSHOT_FORMAT.md).
 
-## Rust boundaries worth studying
+## Rust design choices
 
-**Ownership.** The private envelope can be deserialized, while the public `Snapshot` wrapper only exposes a shared reference to its run. A consumer cannot mutate the run through that borrow or deserialize unchecked input directly into a checked snapshot. `compare` accepts two borrowed snapshots. Its `Pair<'a>` holds references tied to their common usable lifetime. Returning owned copies would duplicate potentially long prompt and response strings.
+**Ownership marks a transition.** `Capture::save(self, …)` consumes a single-use job. `Record` wraps a private envelope, and `run(&self)` lends a read-only reference. A new review copies the previous evidence into a child record on purpose. Either file must work after the other disappears. `Run::rows` yields borrowed task and observation pairs without copying long prompts. The effective grade is a `Cow<Grade>`. Rust borrows the stored original in the common case and owns a newly calculated grade when a review applies. Both branches present the same read-only interface.
 
-**Error handling.** A typed core error keeps I/O, invalid data and incompatible experiments distinguishable. The CLI adds path context where it knows the user's command. It accepts a writer for reports, so output failures can propagate.
+**Enums express closed cases.** `Rubric` carries the rules needed by each grader. `Status` separates missing, interrupted, refused, truncated and failed provider responses from completed answers. `Option` preserves unknown metadata and unscored points. A zero charge, an absent charge and an unattempted call carry different meanings.
 
-**Scope.** The concrete mock enum has two behaviors and no I/O. A network client will have different failure modes, streaming, cost and credential requirements. Design that boundary after review using a real second use case. Keep serialization of evidence separate from runtime secrets. See [decisions](DECISIONS.md).
+**I/O lives at the edges.** Blocking Reqwest sessions run sequentially. This makes request accounting and cancellation boundaries visible and avoids parallel billing surprises. The desktop moves the job into an owned worker thread. Progress returns through a channel and a shared atomic flag requests cancellation. Immutable loaded snapshots are shared with `Arc`. A monotonic clock handles intervals. Wall-clock timestamps identify stored observations.
+
+**Stable artifacts outlive their indexes.** Serde describes the versioned JSON. SHA-256 checks typed content. Bundled SQLite avoids a system database dependency and stores only regenerable summaries. The history scanner counts a content ID once even if two files contain equivalent evidence. Exports that include history revalidate the records. Initialization and preference validation are separate so a damaged settings file cannot lock a user out of offline inspection. Resetting preferences requires an explicit action and preserves the old file. The data folder contains no mandatory server or account state. JSON and SQLite serve different recovery needs. See [storage and backup](USAGE.md#local-storage).
+
+**The sandbox is optional.** Checked-in Rust reference templates and deterministic oracles live in the generator. The isolated backend receives source and numeric inputs, while expected results stay outside. The application never invokes a host compiler for model content. See the [threat model](THREAT_MODEL.md).
+
+## Extension rules
+
+Preserve old readers when adding versions. Add a new generator or grader under an explicit version if historical evidence would change. Test codecs, metadata extraction, missing values, errors and redaction before enabling a provider. Prefer another typed adapter over arbitrary endpoints or headers in a snapshot. Add dependencies only after documenting which concrete requirement they meet. [Decision records](DECISIONS.md) explain the evolution from the first two-crate demo.

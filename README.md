@@ -1,64 +1,69 @@
 # Modelshot
 
-Reproducible AI performance snapshots. Every score explained. Every regression inspectable.
+**Reproducible AI performance snapshots. Every score explained. Every regression inspectable.**
 
-**Rust CLI · local-first storage · bring your own key.** The offline demo is simulated. Modelshot generates two ordering puzzles and a Rust code-reading question, records two mock runs, and shows the evidence behind each change. No account, API key, model download, Docker, or running service is required. No submitted code runs in the demo.
+Modelshot records the prompts, answers and grading evidence behind a model evaluation. Run the same challenges again, inspect what changed, and check performance on fresh examples separately. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider or share an export.
 
-## Try it
+[Install](docs/INSTALL.md) · [User guide](docs/USAGE.md) · [Providers and spending](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md) · [Project status](docs/PROJECT_STATUS.md)
 
-Use current stable Rust with Cargo and a native linker. From the repository root, fetch the locked dependencies once, then build and run offline.
+## See a regression in under a minute
 
-```sh
-cargo fetch --locked
-cargo build --workspace --frozen
-cargo run --frozen -- demo
-```
-
-For the standalone command, run `cargo install --path crates/modelshot-cli --frozen` and ensure Cargo's bin directory is on PATH.
+With a recent stable Rust toolchain, run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
 
 ```sh
-modelshot demo
-modelshot demo --seed 42 --out modelshot-runs/my-first-run
-modelshot inspect modelshot-runs/my-first-run/latest.modelshot
-modelshot compare modelshot-runs/my-first-run/baseline.modelshot modelshot-runs/my-first-run/latest.modelshot --failures
+cargo run --locked -- demo
 ```
 
-By default each demo creates a directory under `modelshot-runs/` in the current directory and prints both paths. A custom `--out` must name a **new** directory. Omit `--failures` to see all paired results. Either file can be moved and inspected by itself. Use `--help` for command options.
+The demo creates two new files under `modelshot-runs/` and prints their paths. It regenerates all three challenges with seed 42, then compares a perfect mock with a deliberately worse mock. **These results are simulated.**
 
-### What should change?
-
-With the default seed 42, the mock deliberately makes two mistakes. Each exact answer earns one point.
-
-| Simulated challenge | Expected and baseline | Second answer | Points |
+| Challenge | Expected and baseline | Second answer | Points |
 | --- | --- | --- | --- |
-| reasoning/order-3 | `CAB` | `CAB` | 1 → 1 |
-| reasoning/order-4 | `BACD` | `DCAB` | 1 → 0 |
-| rust/checked-add | `[2, 1]` | `[2, 0, 1]` | 1 → 0 |
+| `reasoning/order-3` | `CAB` | `CAB` | 1 → 1 |
+| `reasoning/order-4` | `BACD` | `DCAB` | 1 → 0 |
+| `rust/checked-add` | `[2, 1]` | `[2, 0, 1]` | 1 → 0 |
 
-For example, adding one to `255u8` with `checked_add` returns `None`. Rust's `filter_map` drops that item. The extra zero explains the failed answer. Inspect the snapshot for the full prompt and grading evidence.
+For example, `255u8.checked_add(1)` returns `None`. Rust's `filter_map` drops that element. The extra zero explains the third score. Inspect either saved file independently with `modelshot inspect PATH`.
 
-Repeating a seed reproduces the tasks. Timestamps and content IDs can differ. These examples demonstrate the audit workflow and provide no evidence about a real model.
-
-## Run an evaluation
+## Capture a full benchmark
 
 ```sh
+cargo install --path crates/modelshot-cli --locked
 modelshot init
 modelshot snapshot --model mock:perfect --seed 42 --out before.modelshot
-modelshot recheck before.modelshot --model mock:regressed --out after.modelshot
+modelshot recheck before.modelshot --model mock:regressed --fresh-seed 43 --out after.modelshot
 modelshot compare before.modelshot after.modelshot --failures
+modelshot inspect after.modelshot --task replay-001
 modelshot verify after.modelshot
-modelshot history
+modelshot export after.modelshot --baseline before.modelshot --out comparison.html
 ```
 
-Omit `--out` to save to the personal history directory. Use `--provider ollama --model <local-id>` with your own running Ollama service. For manual evaluation use `prepare --out answers.json`, fill in the answer fields, then `import answers.json --model <name>`. Keep the private companion beside the editable file. Only copy prompts to the candidate.
+Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. This screenshot shows a simulated standard comparison with optional tasks.
 
-Hosted requests require `--allow-remote` and your own environment key. Use `--dry-run` for a no-call preview and `--max-requests` for a request count limit. Only provider-reported spending can be displayed. No client-side hard dollar budget is available. See `modelshot --help` for all commands.
+![A simulated regression with the exact Rust prompt, answers and deducted point](docs/images/comparison.png)
 
-## Project guide
+- **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
+- **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
+- **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
+- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own environment keys. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
+- **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
+- **Safety** keeps submitted code inert by default. Rust execution requires explicit permission and a constrained Docker setup. Historical verification and regrading never run submitted code.
 
-- [Current status and review gate](docs/PROJECT_STATUS.md) · [Roadmap](ROADMAP.md) · [Product requirements](docs/PRODUCT.md)
-- [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Methodology](docs/METHODOLOGY.md)
-- [Snapshot format and independent verification](docs/SNAPSHOT_FORMAT.md) · [Threat model](docs/THREAT_MODEL.md)
-- [Build and test](CONTRIBUTING.md) · [Security](SECURITY.md)
+## Prefer a desktop app?
 
-Open-source release is planned. The owner has yet to select a license.
+```sh
+cargo run --locked -p modelshot-desktop
+```
+
+Choose **Run offline example** on a new workspace. The desktop uses the same snapshot files and history as the CLI. [See the desktop workflow](docs/USAGE.md#desktop).
+
+## Explore the project
+
+| Goal | Start here |
+| --- | --- |
+| Write private benchmarks | [Author a pack](docs/BENCHMARK_PACKS.md) · [Example pack](examples/dispatch.json) |
+| Audit a score | [Snapshot format](docs/SNAPSHOT_FORMAT.md) · [Methodology](docs/METHODOLOGY.md) |
+| Understand the Rust design | [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/DECISIONS.md) |
+| Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
+| Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
+
+**Development build.** Licensing is pending. No license grant or public binary release has been issued.

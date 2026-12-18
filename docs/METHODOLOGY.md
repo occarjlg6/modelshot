@@ -1,24 +1,73 @@
-# How to interpret an M1 comparison
+# How Modelshot measures change
 
-All results are simulated. The question this prototype can answer is **which recorded answers changed score under the same grader on exactly the same tasks?**
+A snapshot describes the responses observed under recorded conditions. A decline could reflect randomness, changes to routing, model settings, missing answers, task mix or grading. Even a statistically convincing difference cannot establish intent, permanence, training contamination or a change to model weights.
 
-## Constructing the benchmark
+## Design
 
-`demo-v1` accepts an unsigned 64-bit seed (default 42). Multiply it by `0x9e3779b97f4a7c15` modulo 2⁶⁴ and take the upper 32 bits as `i`. The two variant indices are `i % 12` and `floor(i / 12) % 48`. This mapping is deterministic and predictable. It makes no claim of independent uniform sampling.
+The version 1 demo is a controlled simulation with two ordering puzzles and a trusted Rust code-reading question. It provides exact point differences only. Version 2 uses separate replay and fresh tracks from the first measurement.
 
-For each size, the low bit selects a clue family. The remaining index selects a permutation by successive swaps among remaining letters. The generator knows the order by construction. Three-letter tasks use a precedence chain or separated endpoints with a precedence rule. Four-letter tasks use ordered adjacent blocks or forbidden neighbors with an orientation rule. The solver reads only the public text and tries all 6 or 24 permutations. It rejects ambiguous, inconsistent or invalid puzzles. Tests exercise every variant. The 60 prompts yield at most 576 distinct pairs, so different seeds can repeat tasks.
+- **Replay.** Preserve the prompts, references, criteria, generator and evaluation seeds. Compare exactly matching tasks and attempt numbers. Pairing removes one source of variation, the task itself.
+- **Fresh.** Generate new examples with the same category, skill and design difficulty distribution. Rechecks reject overlap with the preceding run. A longer sequence may repeat older tasks. The fresh score is a comparison between groups, never a list of newly failed individual questions.
+- **Difficulty.** Design levels 1–3 change structural parameters, including ordering size, rule dependencies and document length. The registry uses 32, 256 or 1,200 unit and vault entries per table. These levels have no empirical population calibration. Public generators can still be learned. Duplicate filtering operates on text and cannot detect all semantic equivalents.
+- **Private packs.** A family supplies data variants at a common labeled difficulty. Pack authors must check solvability and equivalence themselves. Choosing from a finite pool introduces dependence.
 
-The third task asks for the output of a fixed Rust function on a boundary case. The reference is checked against trusted repository code in a unit test. The demo never compiles submissions. This question measures a simulated code-reading answer only.
+The generator uses a versioned SHA-256 stream separated by slot. A seed fixes benchmark instances under that version. It cannot force identical answers from a model. The replay and fresh seeds, generator, tasks, reference material and rubric are stored so the claim can be checked.
 
-## Scoring and comparison
+## Checking difficulty
 
-- The baseline mock solves the puzzles and has a scripted Rust answer. The second mock keeps the smaller answer, reverses the larger order and inserts a spurious zero in the Rust vector.
-- `deterministic/exact-v1` assigns 1 if the decoded raw response equals the expected string and 0 otherwise. No trimming, case folding, Unicode normalization, partial credit or judge model. One criterion per task, weight 1. The displayed first difference counts Unicode scalar values starting at one, including an early end of text.
-- A pair requires equal seeds, generator and grader versions, and all ordered challenge fields. For each task subtract the earlier points from the later points. A negative change is labeled regressed, a positive change improved, and zero unchanged. Two different wrong answers can have unchanged scores. The argument order sets the direction. Parent mismatch is reported separately.
-- The summary counts challenges by direction. The failure filter keeps second-run failures in the detail view. All pairs contribute to the summary. Invalid runs abort comparison. No missing result is silently scored zero.
+`modelshot calibrate` audits the proposed levels using an explicit collection of saved studies. Use the same candidate configuration, repetition count, generator, private pack and grader. Vary seeds and difficulty according to a predeclared plan. The command rejects mixed observed identities and requires agreement on available model identity fields across files. Unknown metadata can still hide a provider change.
 
-## Limits of inference
+Only the first occurrence of each distinct fresh prompt contributes, in file order. Regrades and duplicate files cannot create extra samples. One method is selected for the entire profile. Average graded attempts per task, then average the resulting task scores within category, skill and level. The full-credit rate uses the same weights. Include ungraded tasks in coverage. The 95% resampling intervals use the task bootstrap described below with at least eight graded tasks and nonconstant draws. A common template may induce correlation even among unique prompts.
 
-The demo is a controlled illustration with two injected errors and one unchanged control. It cannot estimate a population effect, uncertainty, contamination, intent or a change to model weights. A seed reproduces the benchmark and these scripted behaviors. A stochastic provider may return different outputs. Rescoring stored evidence is a separate reproducibility goal.
+This is a descriptive check within one candidate and collection. Reversal of the intended difficulty order can indicate an unhelpful generator parameter or sampling noise. Replicate on independent candidates and seeds. No user snapshot or generator setting is rewritten.
 
-Before real inference, define the response as a sampling unit, account for repeated attempts and related tasks, and report infrastructure failures separately. Compare exact replay tasks in pairs. Analyze fresh tasks within matched generator, difficulty and category groups. A gap between tracks suggests an investigation only. Specify practical thresholds, sample size, uncertainty and multiple-testing policy before drawing conclusions.
+## What earns points
+
+Each active criterion is worth one point. A graded answer's fraction is its awarded points divided by the available points. Preserve full text even when the displayed criterion uses an excerpt.
+
+| Rubric | Rule |
+| --- | --- |
+| Exact | Byte-for-byte string equality after JSON decoding. No whitespace normalization |
+| JSON fields | One point for exactly the requested top-level keys, plus one per matching typed value. Reject duplicate top-level keys and trailing prose. Extra keys lose the shape point. Key order is irrelevant |
+| Written | No automatic writing-quality score. Require one explained binary mark per rubric item from a human or explicitly requested judge |
+| Rust program | One point for successful execution with the correct number of lines, plus one for each of 30 exact output lines. A compile or runtime failure earns no correctness points. A missing backend or execution timeout leaves the response ungraded |
+
+The optional `rust-repository-repair` task uses the JSON rubric. Its synthetic crate has two faulty expressions and a caller that combines them. The reference checks both fixes, the old and new traces and the remaining capacity. It measures constrained repair and cross-file reasoning. It supplies no evidence about unrestricted repository editing.
+
+Rust cases include six boundary examples and 12 seeded inputs with a related transformation each. Permutation preserves a pair count. Translation preserves run lengths. A separate bounded batch tries smaller inputs, including single deletions, prefixes and suffixes. The shortest observed failure can help explain a defect. It may show a different failure and has no guarantee of global minimality. These probes cannot alter the score. Exact regrading uses the recorded execution output and trusted oracle without running the program.
+
+A human override can also supply one holistic verdict for a deterministic answer. The most recent valid review is effective by default. A method filter selects the latest available grade by that method. Failed judge responses never replace a verdict. Preserve the previous grades, reviewer, timestamp, evidence and, for AI review, the judge identity, request, response and parsed marks. Inspect possible prompt injection, judge drift and disagreements before using subjective results.
+
+## Aggregation and missing values
+
+1. Average graded attempts for each task. Full credit is measured separately as the fraction of scored attempts earning every point.
+2. Average task means within each track, category and skill. A code answer with 31 criteria gets the same task weight as one exact arithmetic answer.
+3. Display response and task coverage. Timeouts, rate limits, refusals, truncations, malformed protocol responses, missing manual answers, unreviewed writing, cancellations and skipped requests do not receive zero by default. A completed answer with invalid requested JSON can earn zero because its completion itself is valid.
+
+Missingness may depend on difficulty. A run with many timeouts can have a higher observed mean even when its service quality is worse. Review coverage and operational metrics before judging a change. There is no combined intelligence score.
+
+## Comparing two records
+
+The engine requires the same simulation class, suite settings, generator, replay seed, grader and repetition count. Every replay task is checked for equality. It reports differences in candidate configuration and observed model identities. This permits explicit comparisons between different models. Changes in reviewer or model configuration can confound interpretation.
+
+**Replay estimate.** Within a task, retain only paired attempt indices with a scored result from the same method. Compute each task's mean before and after on those indices, then the equal-weight mean difference across usable tasks. Exclude a task with no matched attempts. For a single attempt, report changes into and out of full credit separately. A difference of −0.08 corresponds to a loss of eight percentage points.
+
+**Fresh estimate.** Average attempts by task, independently on each side. Form strata by category, skill and difficulty. Exclude strata missing a scored side or mixing effective grading methods. Weight each remaining side's stratum mean by the planned number of slots in that stratum and renormalize. “Usable slots” describes the weight retained, which may exceed the number of graded responses. Check the original response counts. The estimator assumes comparability within strata. If fresh prompts overlap, the comparison is descriptive only.
+
+Report the signed replay-minus-fresh gap for each run. Flag an increase in its absolute size reaching the chosen threshold. Investigate sampling and difficulty before hypothesizing memorization.
+
+## Uncertainty and decisions
+
+- **Effect size and importance.** The effect is the latest mean minus the baseline mean. The CLI's practical threshold defaults to five percentage points (`--threshold 0.05`). Choose a threshold that matters to your application before seeing the results. Practical importance and statistical evidence answer different questions.
+- **Intervals.** Use 4,000 deterministic bootstrap draws with replacement, with ordered draws 100 and 3,900 as the nominal 95% limits. Replay resamples task differences. Fresh resamples the two sets of task means independently within each stratum, retaining planned weights. Require at least eight usable slots and, for fresh tasks, at least two observed tasks per side per retained stratum. Overlapping fresh prompts and degenerate bootstrap distributions suppress intervals. These are exploratory pointwise intervals with no simultaneous-coverage guarantee.
+- **McNemar's exact test.** Only for single-attempt binary full-credit transitions on replay. If `L` tasks lost full credit and `G` gained it, under the null the direction of each discordant pair is equiprobable. Compute twice the lower binomial tail through `min(L, G)` with `n = L + G` and `p = 0.5`, capped at one. With no discordance the p value is one. The test addresses a change in full-credit probability. It need not agree with an analysis of partial points.
+- **Multiplicity.** The all-replay test is the primary comparison. Category-level replay tests are a secondary family with Holm adjustment. The CLI uses a two-sided 5% threshold. This does not correct for repeated monitoring, choosing categories after inspection or comparing many models.
+- **Power.** `modelshot power --pairs 50 --discordance 0.30 --effect 0.15` gives approximately 40.67%. The calculation sums over possible discordant counts and their directional splits under the specified alternative. It assumes independent pairs, an unadjusted two-sided exact test and an absolute net effect bounded by discordance. A low-powered null result is inconclusive.
+
+Repeated attempts are clustered within tasks. Tasks can still be correlated through shared templates, model outages or sampling time. The bootstrap and exact test assume independent task units. Treat results cautiously, especially for small suites, sparse categories, incomplete data and repeated inspection. Replicate on independent runs before acting on a candidate regression.
+
+## Time series and operational observations
+
+History counts each content ID once. It groups baseline and recheck records by model configuration, plan settings, replay seed, repetitions, generator and grader. The CLI describes replay trends after three observed scores. It reports the least-squares slope against run index and largest adjacent change. A threshold-sized step flags an abrupt change. Otherwise a threshold-sized fitted end-to-end change flags gradual movement. These are descriptive indicators. The index is observation order, not elapsed time. Gaps, selection and multiple looks may mislead.
+
+Response latencies use available observations. The median is the lower middle sample and p95 uses nearest rank. Throughput divides recorded output tokens by total observed request duration where both are available. Retry backoff contributes to end-to-end timing. Provider semantics can differ for reasoning tokens. See [provider accounting](PROVIDERS.md) for monetary coverage. Historical copies of the same captured calls must never be treated as new spending.

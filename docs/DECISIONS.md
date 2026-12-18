@@ -1,6 +1,6 @@
 # Decision records
 
-These decisions apply to the offline prototype. Revisit them explicitly when their assumptions change.
+ADRs 001–006 record the original offline demo and still govern its historical files. The full product adds two domain libraries, a shared I/O engine and two clients. Later decisions extend the demo boundaries. See [current architecture](ARCHITECTURE.md) for the active dependency graph.
 
 ## ADR 001 — A two-crate synchronous workspace
 
@@ -40,7 +40,7 @@ The shared engine accepts an opt-in permission per operation. The HTTP client se
 
 ## ADR 010 — Isolate untrusted Rust and keep the oracle outside
 
-Compilation and execution both require an opt-in, local, constrained Linux Docker daemon and a pinned image. Check actual cgroup v2 limits inside the container before accepting source. No mounts, host credentials or network. A program receives numeric inputs only. The host compares captured stdout with its own independently generated answers. Ordinary benchmarking needs no container. Unsupported systems retain an explicit unscored result.
+Compilation and execution both require an opt-in, local, constrained Linux Docker daemon and a pinned image. Check actual cgroup v2 limits inside the container before accepting source. No host filesystem bind mounts, host credentials or network. A program receives numeric inputs only. The host compares captured stdout with its own independently generated answers. Ordinary benchmarking needs no container. Unsupported systems retain an explicit unscored result.
 
 ## ADR 011 — Exact spending evidence replaces price-based estimates
 
@@ -73,3 +73,31 @@ Every successfully run Rust response gets a second, independent batch of determi
 ## ADR 018 — Keep private generators outside the process
 
 A trusted author can generate a JSON pack privately with any tool. The dispatch example demonstrates a Rust generator. Modelshot accepts only the resulting data and retains it in the snapshot. Reject executable rubrics. Pack validation and grading share the JSON object parser. Authors remain responsible for verifying claims in their own references and how well variant difficulties match.
+
+## ADR 019 — Distribute review artifacts separately from a public release
+
+Build the CLI and desktop together for a named target. A standard-library Python packager accepts only listed inputs and writes a new ZIP plus a SHA-256 file. A manually dispatched workflow can build on three native platforms. No public release, signing identity, license grant or package upload to a registry is implied. A noncommercial restriction would preclude OSI open-source status. Keep the distribution decision separate from technical readiness.
+
+## ADR 020 — Preserve a verifiable offline sandbox path
+
+Docker image export can discard the registry name and index digest during transfer. Preflight accepts the pinned multi-platform Rust reference or its exact verified Linux amd64 configuration ID, which also commits to the filesystem layers. No mutable tag fallback. The execution record identifies the selected reference. Check for the default seccomp profile and cgroup controls on the daemon and actual limits in each disposable container. Exercise the real path with a trusted, opt-in example.
+
+## ADR 021 — Extend the generator without changing prior studies
+
+The optional repository exercise appends a small synthetic Rust project to each track. It tests a constrained two-module patch and tracing the caller before and after the edit. Treat the response as a five-field JSON object and reuse the criterion grader. Register `modelshot/1+repository/1` as the extension identity and omit the flag on ordinary studies. Slot separation keeps the existing tasks byte-for-byte stable. This measures a narrow skill and carries no claim about agentic repository work.
+
+## ADR 022 — Calibrate against explicitly selected observations
+
+Structural difficulty settings are hypotheses. Use only distinct fresh prompts for an exploratory performance profile. Group by skill, category and level with a single method, consistent candidate settings and observed identity. Keep a source location per task, report missing data and omit weak intervals. Regrade copies cannot increase sample size. An explicit file list avoids silently pooling personal history, and streaming one record at a time limits memory. Never relabel stored tasks from the resulting scores.
+
+## ADR 023 — Count captured evidence once
+
+The same immutable record may arrive under multiple names after restore or manual copying. Index each path for cache invalidation, list duplicates and use one entry per verified content ID for history and trends. Preserve all files. Reopen source files before exporting history. Cached summaries speed up local listings and carry no authority to establish a score.
+
+## ADR 024 — Keep bundled SQLite and the font stack current
+
+The portable desktop and CLI need to work without a system database. Use the bundled SQLite in `rusqlite` 0.44, including the fix for [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). The local cache must remain disposable. Desktop dependencies use egui 0.38 with Skrifa to move off the unmaintained font parser. The framework's separate logic pass allows an active schedule or capture to progress without painting the window. Recheck the locked dependencies and run native smoke tests before distributing a new build.
+
+## ADR 025 — Keep preferences separate from access to evidence
+
+The desktop and CLI share non-secret JSON defaults. Initialize missing files exclusively, validate existing preferences before using or replacing them, and keep offline inspection independent of a valid profile. A malformed file cannot authorize any action. The desktop offers a mock fallback and the CLI refuses commands that would need the saved settings. An explicit reset moves the old regular file into a newly created private directory before creating fresh defaults. Avoid copying potentially sensitive invalid content. The history index remains disposable.

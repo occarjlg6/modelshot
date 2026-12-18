@@ -1,26 +1,30 @@
 # Contributing to Modelshot
 
-Read [project status](docs/PROJECT_STATUS.md) and the [roadmap](ROADMAP.md) first. Keep changes within the reviewed milestone. Until licensing is settled, keep development local.
+Begin with [project status](docs/PROJECT_STATUS.md), [architecture](docs/ARCHITECTURE.md) and [the roadmap](ROADMAP.md). The distribution license and external contribution terms remain undecided. Please discuss terms with the owner before contributing code. Keep sensitive data and real model outputs private.
 
-## Local checks
+## Run the checks
 
-Install stable Rust, Cargo, rustfmt, Clippy and the platform's native build tools. With rustup, run `rustup component add rustfmt clippy`. From the workspace root run the following.
+Use current stable Rust with Cargo, rustfmt, Clippy and the [native prerequisites](docs/INSTALL.md). With rustup, run `rustup component add rustfmt clippy`. From the repository root run the following.
 
 ```sh
 cargo fetch --locked
+cargo build --workspace --frozen
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --frozen -- -D warnings
-cargo build --workspace --frozen
 cargo test --workspace --frozen
+cargo doc --workspace --no-deps --frozen
 cargo run --frozen -- demo
 ```
 
-Only the initial dependency fetch needs registry access on a fresh machine. `--frozen` requires the existing lockfile and cached dependencies. Use `cargo run` during development so you test the current checkout. An installed binary must be reinstalled after edits. The optional GitHub workflow runs on public pull requests or manual dispatch using Linux, macOS and Windows. It needs no model credentials.
+An empty cache requires a registry connection for the first command. All subsequent commands work with cached dependencies and the committed lockfile. Tests use synthetic data, loopback HTTP fixtures, fake elapsed times and headless GUI input. They need no provider credentials, Docker daemon or display. Do not put keys in a test process or use a live paid service for a routine check. A local `cargo run` tests this checkout. Reinstall binaries after edits.
+
+Use `cargo test -p modelshot --test workflow --frozen` for command-line integration tests. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
 
 ## Review checklist
 
-- Keep argument parsing and terminal output in the CLI. Keep scoring, generation and comparison in the library. Prefer borrowed views for reads and owned records for saved evidence.
-- Use explicit types and errors for invariants and failures. Avoid panics in production. Workspace lints forbid unsafe Rust. Explain new dependencies and commit intentional lockfile updates.
-- Test behavior at the smallest useful boundary. Include negative cases and a CLI test for changed user workflows. Use trusted synthetic data only. Keep real credentials, private prompts and user snapshots out of Git.
-- Preserve v1 loading. Treat changes to generator ordering, wording, references, grading or serialized fields as compatibility decisions. Do not refresh golden assertions just to make a failure go away.
-- Document changed guarantees in the corresponding design document and [decision log](docs/DECISIONS.md). Update the status and record actual checks, limitations and a next step.
+- Keep parsing and presentation in the clients, I/O in `modelshot-engine`, grades and inference in `modelshot-core` and task definitions in `modelshot-bench`. Prefer borrowed views for reads and owned records for persistence.
+- Express invalid states through explicit types and errors. Avoid panics in production. Workspace lints forbid unsafe Rust in project crates. Explain new dependencies and check lockfile changes.
+- Test success, missing data and corrupted inputs. Add an end-to-end test for each new user workflow. Use reviewed fixtures and account for Windows paths and file locks.
+- Preserve historical v1 and v2 evidence. Treat generator order, wording, references, grading, serialization and omission of optional fields as compatibility decisions. Check golden assertions independently before updating them.
+- Review [security boundaries](docs/THREAT_MODEL.md), [statistical assumptions](docs/METHODOLOGY.md) and [provider accounting](docs/PROVIDERS.md). Never guess billing or model revision data. Report unscored and incomplete observations.
+- Update the user guide, [decision log](docs/DECISIONS.md), status and verification evidence when behavior changes. For a distribution review follow [the release guide](docs/RELEASE.md).

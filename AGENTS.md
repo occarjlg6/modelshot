@@ -1,9 +1,9 @@
 # Modelshot session guide
 
-- Start with docs/PROJECT_STATUS.md, ROADMAP.md and git status. The owner requested continued implementation through M9.
-- Use the existing checkout. Cloud tasks are isolated. Do not create worktrees unless requested. Keep changes local unless the owner explicitly requests publication.
-- Read docs/ARCHITECTURE.md and docs/DECISIONS.md before moving boundaries. Keep modelshot-core independent of CLI, UI, network and credentials. Use stable Rust, explicit errors and small dependencies.
-- Keep the demo offline, simulated and deterministic. Never run model or imported code on the host. Never store credentials, overwrite snapshots or treat a checksum as provenance. Read docs/THREAT_MODEL.md before touching input handling.
-- Preserve historical evidence. Review docs/SNAPSHOT_FORMAT.md and docs/METHODOLOGY.md before changing prompts, fixtures, grades or serialization.
-- Check from the root with cargo fmt --all --check, cargo clippy --workspace --all-targets --frozen -- -D warnings and cargo test --workspace --frozen. If needed, populate the cache with cargo fetch --locked. Exercise cargo run --frozen -- demo after workflow changes.
-- Explain consequential Rust and design tradeoffs to the owner. Update relevant docs and docs/PROJECT_STATUS.md with results and outstanding decisions. Distinguish tested behavior from plans.
+- Start with `git status`, [project status](docs/PROJECT_STATUS.md) and [the roadmap](ROADMAP.md). Use the existing checkout. Cloud tasks are isolated. Create worktrees only on request. Push or release only with owner authorization. Licensing remains an owner decision.
+- Read [architecture](docs/ARCHITECTURE.md) and [decision records](docs/DECISIONS.md) before changing boundaries. Keep benchmark generation and core analysis independent of both clients, network and credentials. Use stable Rust, explicit errors and small dependencies.
+- Keep the demo offline, simulated and deterministic. Use synthetic fixtures for tests. Never call paid providers or run a real schedule as a routine check. Keep secrets out of logs, fixtures, Git and saved records. Never infer prices or model revisions.
+- Read [the threat model](docs/THREAT_MODEL.md) before changing input handling or execution. Treat snapshots, answers and packs as data. Never run submissions directly on the host. A failed isolation check must leave the response ungraded.
+- Read [snapshot format](docs/SNAPSHOT_FORMAT.md) and [methodology](docs/METHODOLOGY.md) before changing prompts, grades, statistics or serialization. Preserve old readers and test vectors. Never overwrite evidence or treat a checksum as provenance. Keep SQLite expendable.
+- From the root run `cargo fmt --all --check`, `cargo clippy --workspace --all-targets --frozen -- -D warnings` and `cargo test --workspace --frozen`. Populate an empty cache with `cargo fetch --locked`. Exercise `cargo run --frozen -- demo` after workflow changes.
+- Explain consequential Rust and architecture tradeoffs to the owner. Update relevant guides and project status with actual results, unresolved decisions and the next step. Distinguish tested behavior from proposals.
