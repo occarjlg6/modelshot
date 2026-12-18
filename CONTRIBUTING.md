@@ -20,6 +20,12 @@ An empty cache requires a registry connection for the first command. All subsequ
 
 Use `cargo test -p modelshot --test workflow --frozen` for command-line integration tests. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
 
+## Reporting preview problems
+
+Try the [offline acceptance exercise](docs/QA_REVIEW.md#what-to-try-first) with a fresh data folder. Include the Modelshot version, operating system, installation method, exact reproduction steps, expected behavior and observed result. For a scoring issue include the preset, seed, task ID, attempt and graded counts. Use a mock example whenever possible.
+
+Remove credentials, personal paths and private answers. A full snapshot or report may contain unpublished benchmark material. Follow the [security policy](SECURITY.md) for sensitive issues.
+
 ## Review checklist
 
 - Keep parsing and presentation in the clients, I/O in `modelshot-engine`, grades and inference in `modelshot-core` and task definitions in `modelshot-bench`. Prefer borrowed views for reads and owned records for persistence.

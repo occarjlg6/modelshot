@@ -5,6 +5,7 @@ personal data, generated reports and local user packs out of the archive.
 """
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -22,7 +23,7 @@ GUIDES = (
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
     "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
-    "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md",
+    "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
@@ -34,6 +35,49 @@ GUIDES = (
 def host_target():
     info = subprocess.check_output(["rustc", "-vV"], text=True)
     return next(s.removeprefix("host: ") for s in info.splitlines() if s.startswith("host: "))
+
+
+def dependency_notices(target):
+    """Inventory the locked target graph, including build tools and transitive crates."""
+    metadata = json.loads(subprocess.check_output(
+        ["cargo", "metadata", "--frozen", "--format-version", "1", "--filter-platform", target],
+        cwd=ROOT, timeout=120
+    ))
+    lines = [
+        f"Third-party dependency inventory for {target}",
+        "License terms below apply to the listed dependencies only.",
+        "The target graph can include optional crates and build tools.",
+        "Review transitive notices and native components before distribution.", "",
+    ]
+    notices = {}
+    pattern = re.compile(r"^(copying|licen[cs]e|notice|copyright|unlicense|ofl|ufl)($|[.-])", re.I)
+    for p in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
+        if p["id"] in metadata["workspace_members"]:
+            continue
+        if not (p["source"] or "").startswith("registry+"):
+            raise SystemExit(f"Review the source of dependency {p['name']} before packaging")
+        name, version = p["name"], p["version"]
+        lines.append(f"{name} {version}   {p['license'] or 'See accompanying terms'}")
+        lines.append(f"  https://crates.io/crates/{name}/{version}")
+        root = Path(p["manifest_path"]).parent
+        found = False
+        for path in sorted(root.rglob("*")):
+            font = name == "epaint_default_fonts" and path.suffix == ".txt"
+            if not (font or pattern.match(path.name)) or not path.is_file():
+                continue
+            if (path.is_symlink() or not path.resolve().is_relative_to(root.resolve())
+                    or path.stat().st_size > 1024 * 1024):
+                raise SystemExit(f"Review unusual notice file for {name} {version}")
+            text = path.read_text("utf-8").strip()
+            if text:
+                found = True
+                label = f"{name} {version} / {path.relative_to(root).as_posix()}"
+                notices.setdefault(text, []).append(label)
+        if not found:
+            lines.append("  No separate notice found in the crate. Review upstream terms.")
+    for body, labels in notices.items():
+        lines.extend(["", "=" * 72, *labels, "", body])
+    return ("\n".join(lines) + "\n").encode("utf-8")
 
 
 def smoke_test(bundle, stem, cli):
@@ -63,6 +107,14 @@ def smoke_test(bundle, stem, cli):
         run("init")
         run("demo", "--out", "demo", expected="2 regressed")
         run("verify", "demo/latest.modelshot")
+        run("recheck", "demo/baseline.modelshot", "--model", "mock:flaky",
+            "--fresh-seed", "43", "--out", "partial.modelshot", expected="PARTIAL")
+        run("compare", "demo/baseline.modelshot", "partial.modelshot", "--failures",
+            expected="Newly ungraded")
+        run("demo", "--legacy", "--out", "legacy")
+        run("verify", "legacy/latest.modelshot")
+        if "epaint_default_fonts" not in (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8"):
+            raise SystemExit("Missing desktop dependency notices")
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--preset", "standard")
         snapshots = home / "snapshots"
         baseline, = snapshots.glob("*.modelshot")
@@ -81,6 +133,13 @@ def smoke_test(bundle, stem, cli):
         run("export", latest, "--baseline", baseline, "--out", "comparison.html")
         if "replay-001" not in (folder / "comparison.html").read_text("utf-8"):
             raise SystemExit("Full comparison is missing evidence")
+        run("export", latest, "--baseline", baseline, "--redact", "--format", "json",
+            "--out", "summary.json")
+        summary = json.loads((folder / "summary.json").read_bytes())
+        if (not summary["redacted"] or not summary["comparison"]["groups"]
+                or any(field in summary["latest"] for field in
+                       ("provider", "name", "billing", "meta", "answers", "tasks"))):
+            raise SystemExit("Redaction boundary failed")
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--pack",
             app / "examples/dispatch.json", "--out", "routes.modelshot")
         run("verify", "routes.modelshot")
@@ -134,6 +193,7 @@ def main():
     checksum = args.dest / (stem + ".zip.sha256")
     if checksum.exists():
         parser.error(f"refusing to overwrite {checksum}")
+    notices = dependency_notices(target)
     with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
         def add(name, data, executable=False):
             entry = zipfile.ZipInfo(f"{stem}/{name}", date_time=(1980, 1, 1, 0, 0, 0))
@@ -143,6 +203,7 @@ def main():
 
         for name, (source, executable) in sorted(entries.items()):
             add(name, source.read_bytes(), executable)
+        add("THIRD_PARTY_NOTICES.txt", notices)
         if target.endswith("-apple-darwin"):
             add("Modelshot.app/Contents/Info.plist", plistlib.dumps({
                 "CFBundleIdentifier": "io.github.occarjlg6.Modelshot",

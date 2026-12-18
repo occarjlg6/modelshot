@@ -17,6 +17,14 @@ modelshot demo
 
 Cargo installs the command in `$HOME/.cargo/bin` or `%USERPROFILE%\.cargo\bin` unless configured otherwise. Ensure that folder is on PATH. An existing checkout can be used directly. `cargo run --frozen -- demo` skips installation. Pre-fetching the lockfile is the only dependency download needed for subsequent frozen builds.
 
+For a Linux desktop, install the runtime libraries for your session and a working graphics driver. On Debian or Ubuntu a typical X11 or Wayland installation needs the following packages.
+
+```sh
+sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 libxcb1 libxkbcommon0 libxkbcommon-x11-0 libwayland-client0 libegl1 libgl1 libgl1-mesa-dri
+```
+
+Run the desktop from a graphical session. A missing `libxkbcommon-x11.so.0` on X11 usually means `libxkbcommon-x11-0` is missing. For an OpenGL startup error check the EGL libraries and your display driver. On a headless server use the CLI.
+
 The optional desktop application can be installed from the same directory.
 
 ```sh
@@ -28,9 +36,9 @@ For the GUI to see provider environment variables, launch it from a process that
 
 ## From a review package
 
-Local builds may include an unsigned ZIP and a matching `.zip.sha256` file. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
+The local preview packages are unsigned ZIPs with matching `.zip.sha256` files. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
 
-Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. The macOS packaging layout uses `Modelshot.app` and a separate CLI. Respect OS security warnings and build from reviewed source if needed. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
+Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. If your extractor drops executable permissions, run `chmod u+x modelshot modelshot-desktop` inside the verified folder. The macOS packaging layout uses `Modelshot.app` and a separate CLI. Respect OS security warnings and build from reviewed source if needed. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
 
 ## Removing or moving an installation
 

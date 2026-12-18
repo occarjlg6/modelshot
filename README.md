@@ -6,30 +6,31 @@ Modelshot records the prompts, answers and grading evidence behind a model evalu
 
 [Install](docs/INSTALL.md) · [User guide](docs/USAGE.md) · [Providers and spending](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md) · [Project status](docs/PROJECT_STATUS.md)
 
-## See a regression in under a minute
+## Try the offline preview
 
-With a recent stable Rust toolchain, run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
+If you have a review ZIP, [check the checksum and extract it](docs/INSTALL.md#from-a-review-package). Open **Modelshot Desktop** and choose **Run offline example**. Both the desktop and terminal clients are included.
+
+From source, use a recent stable Rust toolchain and run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
 
 ```sh
 cargo run --locked -- demo
 ```
 
-The demo creates two new files under `modelshot-runs/` and prints their paths. It regenerates all three challenges with seed 42, then compares a perfect mock with a deliberately worse mock. **These results are simulated.**
+**All demo results are simulated.** Modelshot checks that seed 42 generates the same 12 tasks twice. It then saves a baseline and a recheck in a new private folder under `modelshot-runs/`. Both work with the regular CLI and desktop. The six replay tasks use identical prompts. The six fresh tasks use new prompts.
 
-| Challenge | Expected and baseline | Second answer | Points |
+| Replay task | Reference and baseline | Second answer | Points |
 | --- | --- | --- | --- |
-| `reasoning/order-3` | `CAB` | `CAB` | 1 → 1 |
-| `reasoning/order-4` | `BACD` | `DCAB` | 1 → 0 |
-| `rust/checked-add` | `[2, 1]` | `[2, 0, 1]` | 1 → 0 |
+| `replay-001` · Rust iterators | `[115, 205, 6]` | `incorrect (simulated)` | 1 → 0 |
+| `replay-003` · ordering constraints | `AFJHS` | `incorrect (simulated)` | 1 → 0 |
 
-For example, `255u8.checked_add(1)` returns `None`. Rust's `filter_map` drops that element. The extra zero explains the third score. Inspect either saved file independently with `modelshot inspect PATH`.
+The other four replay tasks keep full credit. Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.
 
 ## Capture a full benchmark
 
 ```sh
 cargo install --path crates/modelshot-cli --locked
 modelshot init
-modelshot snapshot --model mock:perfect --seed 42 --out before.modelshot
+modelshot snapshot --model mock:perfect --preset standard --seed 42 --out before.modelshot
 modelshot recheck before.modelshot --model mock:regressed --fresh-seed 43 --out after.modelshot
 modelshot compare before.modelshot after.modelshot --failures
 modelshot inspect after.modelshot --task replay-001
@@ -39,12 +40,13 @@ modelshot export after.modelshot --baseline before.modelshot --out comparison.ht
 
 To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
 
-Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. This screenshot shows a simulated standard comparison with optional tasks.
+Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. This screenshot shows a simulated standard comparison with optional tasks. The standard example above has nine scripted replay losses and no gains.
 
 ![A simulated regression with the exact Rust prompt, answers and deducted point](docs/images/comparison.png)
 
 - **Replay** pairs the exact same prompts. **Fresh** uses new examples from matching task groups. A drop invites investigation. It cannot establish a provider's intent or a change to model weights.
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
+- **Coverage** appears beside each score. `PARTIAL 16/25 graded` means nine responses are missing or ungraded. Inspect these separately from wrong answers. Incomplete runs stay out of trends. Strict formatting misses are flagged.
 - **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
 - **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own environment keys. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
 - **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
@@ -53,7 +55,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 ## Prefer a desktop app?
 
 ```sh
-cargo run --locked -p modelshot-desktop
+cargo run --release --locked -p modelshot-desktop
 ```
 
 Choose **Run offline example** on a new workspace. The desktop uses the same snapshot files and history as the CLI. [See the desktop workflow](docs/USAGE.md#desktop).
@@ -68,4 +70,4 @@ Choose **Run offline example** on a new workspace. The desktop uses the same sna
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 
-**Development build.** Licensing is pending. No license grant or public binary release has been issued.
+**Preview candidate 0.2.1.** See the [QA review](docs/QA_REVIEW.md) for what has been tested. Licensing is pending. No license grant or public binary release has been issued.

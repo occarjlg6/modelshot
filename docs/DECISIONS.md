@@ -100,4 +100,24 @@ The portable desktop and CLI need to work without a system database. Use the bun
 
 ## ADR 025 — Keep preferences separate from access to evidence
 
-The desktop and CLI share non-secret JSON defaults. Initialize missing files exclusively, validate existing preferences before using or replacing them, and keep offline inspection independent of a valid profile. A malformed file cannot authorize any action. The desktop offers a mock fallback and the CLI refuses commands that would need the saved settings. An explicit reset moves the old regular file into a newly created private directory before creating fresh defaults. Avoid copying potentially sensitive invalid content. The history index remains disposable.
+The desktop and CLI share non-secret JSON defaults. Initialize missing files exclusively, validate existing preferences before using or replacing them, and keep offline inspection independent of a valid profile. A malformed file cannot authorize any action. The desktop offers a mock fallback and the CLI refuses commands that would need the saved settings. An explicit reset moves the old file or symbolic link itself into a newly created private directory before creating fresh defaults. It never follows the link. Avoid copying potentially sensitive invalid content. The history index remains disposable.
+
+## ADR 026 — Pair scores with coverage
+
+The denominator for a mean is the set of observed task scores. Missing attempts are evidence about evaluation coverage. Display the graded and planned counts alongside that mean and count the matched replay attempts separately. Preserve losses of coverage in failure views. Only complete baseline and recheck runs enter trends. Larger task weights cannot satisfy the 12-observation minimum for bootstrap intervals.
+
+## ADR 027 — Preserve grading contracts across parser changes
+
+Strict response formatting is a benchmark property. Add a derived explanation for answers that match after stripping whitespace or one complete fence. Keep every original point. Record fenced Rust extraction in the execution backend identity. A failed AI verdict must remain reproducible under its historical parser, so the new failed-judgment extension defaults to the prior strict parser and is omitted when false.
+
+## ADR 028 — Separate the session from the candidate
+
+Store the actual remaining spending threshold with a scheduled capture so users can reconstruct dispatch decisions. Exclude only that changing value from comparable model settings. Retain all other request limits. Explicitly identify work never sent after a failure, discard credential echoes, and stop schedules that lose the endpoint. Persisting a data default or pinned ID never saves permissions or arms a timer.
+
+## ADR 029 — Hash each source file when listing history
+
+A filename, length and modification time can all survive an in-place edit. Hash the bounded bytes before trusting a cached summary. A version prefix invalidates old timestamp keys. On cache misses parse the same buffer used to compute the file hash. This costs a sequential read per file while retaining the benefit of avoiding most parsing and grading. Rebuilds and exports that include history revalidate the evidence.
+
+## ADR 030 — Redact by allowing aggregate fields explicitly
+
+A partial list of sensitive fields missed provider notes, linked billing and judge evidence. Construct a separate aggregate payload for both JSON and HTML. Include score groups, anonymous operational counts and generic comparison warnings. Suppress private pack labels. Keep the original in private storage for verification. No aggregate guarantees anonymity.

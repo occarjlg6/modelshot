@@ -1,0 +1,60 @@
+# Modelshot 0.2.1 audit follow-up
+
+The 0.2.0 audit reported two high, ten medium and fourteen low priority findings. This candidate addresses all 26 in code, tests or documentation. The changes still need review on the intended platforms. No public release has been issued.
+
+## What to try first
+
+Start with the desktop **Run offline example** or the CLI workflow below. Use an empty working directory and a temporary absolute `MODELSHOT_HOME`. All results here are simulated. No credentials, payments, network access, daemon or compiler are needed with a built CLI.
+
+```sh
+modelshot demo --out demo
+modelshot inspect demo/latest.modelshot --failures
+modelshot recheck demo/baseline.modelshot --model mock:flaky --fresh-seed 43 --out partial.modelshot
+modelshot verify partial.modelshot
+modelshot compare demo/baseline.modelshot partial.modelshot --failures
+modelshot export partial.modelshot --baseline demo/baseline.modelshot --out partial.html
+```
+
+The seeded example has two scripted losses on six replay tasks. The flaky recheck leaves four of twelve responses ungraded. The eight graded responses all have full credit. In the comparison, look for two newly ungraded replay attempts, a partial coverage warning and no paired score decline. Fresh prompts represent a separate group. In the desktop, pin the baseline, open the second file in **Compare** and expand the response metadata on both sides.
+
+## Findings and changes
+
+IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines the scoring and inference rules. The [user guide](USAGE.md) covers the related commands and desktop controls.
+
+| ID | Change in this candidate | Verification or constraint |
+| --- | --- | --- |
+| H1 | Show graded coverage, partial labels and matched replay counts across history, comparisons, CLI, desktop and reports. Exclude incomplete runs from trends. | The standard flaky fixture shows 32/50 graded, 16/25 per track and nine newly ungraded replay attempts. Missing work never earns a zero by default. |
+| H2 | Scope expansion state to a snapshot pair, task, attempt and side. | A headless egui test opens the evidence and independently toggles both metadata panels. Also exercised in the native Linux window. |
+| M1 | Identify strict-score misses from outer whitespace or a complete fence. Flag comparisons dominated by them. | Exact points stay unchanged. Prose and incorrect JSON fields remain failures. |
+| M2 | Ignore short placeholders in the echo scan and refuse to authenticate with them. Name only the matching variable. | A synthetic key echoed by a loopback server is discarded. Cross-provider checks remain active for plausible keys. |
+| M3 | Compare known identity values from completed responses on both sides. | Missing fields, failed requests and empty identities cannot establish a changed revision. |
+| M4 | Give a reason when a bootstrap interval cannot be computed. | Mixed quick and standard contain singleton fresh strata. Thorough can help when observations vary. Retain the planned stratification. |
+| M5 | Require an explicit or configured provider for non-mock IDs. Stop repeated endpoint failures and authentication failures. | A dead endpoint gives three transport failures, nine unsent attempts, a saved record and a failing CLI exit. An empty or aborted capture stops a schedule. |
+| M6 | Refuse overwrites up front, identify stale checkpoints, give the recovery command and archive recovered personal checkpoints in the desktop. | Repeating recovery can reuse a verified identical default result. Explicit outputs must be new. |
+| M7 | Exclude the remaining spending limit from comparable settings while preserving it as evidence. | Synthetic reported charges and a changing balance keep the same series and calibration key. |
+| M8 | Build redacted reports from an allowlist of aggregate information. | Tests include constructed OpenRouter charges and a different judge provider. No identity, billing, judge details or private pack names in redacted HTML or JSON. |
+| M9 | Use a recheckable schema 2 demo on both clients. | Repeated seeds reproduce all 12 tasks. Historical files remain readable. Use `demo --legacy` for the older fixture. |
+| M10 | Render settings, status, response identity, usage and latency with shared labels. | Absent values appear as unknown. Exact text is quoted and escaped. Detailed evidence remains available. |
+| L1 | Use an ASCII arrow in desktop comparison headings. | Checked in the Linux desktop. |
+| L2 | Identify invalid fields, sheet entries, paths, missing companions and pack limits. | Input and dry-run tests require actionable error messages. |
+| L3 | Reserve the banner area, show inline review errors, improve field sizing and dialog contrast, separate export paths and label history cards. | Verified personal pins survive restart. Schedules leave the active page, review and pin alone. Saved defaults retain local endpoint and extra tasks. Permissions reset. Identical offline regrades avoid duplicate desktop records. Charts distinguish overlapping tracks. |
+| L4 | Hash the bounded source bytes before accepting a history cache hit. | A same-length, same-timestamp edit invalidates the cached result. |
+| L5 | Explain linked upstream charges separately from missing charges. | A reported amount can exist while the total remains unknown. |
+| L6 | Reject mock judges early. Accept one complete JSON fence around a valid verdict or Rust fence around a submission. | Preserve original text and historical failed verdicts. Candidate code still requires verified isolation. |
+| L7 | Measure peak-to-trough drawdown and require at least 12 observed task units for bootstrap intervals. | A dip followed by recovery remains visible. Repeats and planned weights cannot inflate the sample count. |
+| L8 | Warn on self-comparison and direct reversed lineage. Add `--fail-on-regression`. | The opt-in gate detects any lower matched task mean or absence of comparable replay data. It makes no significance claim. |
+| L9 | Report substituted fresh seeds, enforce common JSON keys across new pack variants and validate endpoint paths during previews. | The stored seed is the one actually used. Prior schema 2 reader behavior is preserved. |
+| L10 | Handle closed stdout and stderr pipes without panic. | Exercised with both pipe readers closed on Unix. |
+| L11 | Create private demo directories and files. | Unix modes are restricted to the owner for both formats. Windows relies on the parent directory's access controls. |
+| L12 | Document Linux runtime packages and check the keyboard libraries before launching the desktop. | Both headless launch and a minimal Debian image without the keyboard libraries gave actionable instructions. The CLI demo worked in the minimal image. |
+| L13 | Require an absolute home override and let explicit reset move a symbolic link itself. | The target stays untouched. |
+| L14 | Support local end-of-sequence markers, respect bounded Retry-After delays and distinguish blocked credential echoes. | An unknown finish reason preserves text for inspection and withholds a grade because completion is uncertain. |
+
+## Proposed preview scope
+
+- **Start with the offline desktop and CLI workflow on Linux x86-64.** Include mock benchmarks, manual sheets, inspection, comparisons, private packs and reports. Use the same evidence files for repeatable cross-platform checks.
+- **Treat other integrations as experimental.** The Ollama protocol check uses a synthetic local model. Hosted billing and provider behavior have no live validation. An output cap can truncate a reasoning answer. Never infer money from tokens or silently assume a revision.
+- **Keep execution opt-in.** The trusted smoke suite tests specific Docker controls. A separate security review is needed before inviting arbitrary submissions. A timed-out program remains ungraded, with coverage visible.
+- **Collect minimal feedback.** Ask testers for the build, operating system, command or screen, expected behavior, observed behavior and a synthetic reproduction. Keep real answers, keys, private packs and security reports out of public issues.
+
+See [verification results and open decisions](PROJECT_STATUS.md), [platform prerequisites](INSTALL.md) and [distribution gates](RELEASE.md). The preview still requires the owner's licensing and publication decisions.

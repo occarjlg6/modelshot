@@ -5,7 +5,7 @@ The current development build delivers an offline-first evaluation workflow from
 | Milestone | Available in the checkout | Next evidence or extension |
 | --- | --- | --- |
 | M0 · Foundations | Rust workspace, architectural decisions, threat model, methodology, coding guidelines and multi-platform check definitions | Run hosted checks on native runners when authorized |
-| M1 · Offline prototype | Seeded `demo`, three reproducible tasks, two saved simulations, two deliberate losses, a correct control and auditable deductions | Preserve the demo as a compatibility test |
+| M1 · Offline prototype | Seeded schema 2 `demo` with six replay and six fresh tasks, two deliberate replay losses and auditable deductions | Preserve the three-question `demo --legacy` reader |
 | M2 · Providers | Manual, mock, Ollama, compatible loopback, OpenAI, Gemini, Anthropic and OpenRouter. BYOK, usage, actual charge evidence, retries, foreground scheduling and interruption recovery | Validate hosted responses and billing against approved, sanitized real examples as APIs evolve |
 | M3 · Procedural benchmarks | Versioned generators, private packs, exact replay, fresh groups, duplicate checks, design levels, independent reference tests and offline calibration profiles | Establish empirical difficulty for named populations and evaluate semantic overlap |
 | M4 · Isolated Rust evaluation | Opt-in Linux containers, fixed image, preflight and runtime limits, property checks, seeded cases, reduction probes and diagnostics | Independent security review and repeatable performance experiments before making performance claims |
@@ -16,6 +16,8 @@ The current development build delivers an offline-first evaluation workflow from
 | M9 · Distribution | Installation, benchmark authoring and release guides, packaging script, checksums and a manually dispatched build workflow | Decide licensing and contribution terms, disclosures, supported platforms, signing and publication. No public release yet |
 
 ## Review priorities
+
+The [0.2.1 QA review](docs/QA_REVIEW.md) records the disposition of the 0.2.0 audit and the proposed scope of the first preview.
 
 1. Reproduce the offline workflow on each target platform, including a new data directory, rebuilding SQLite and reopening a copied snapshot without its index.
 2. Review evidence, statistical interpretation and spending boundaries with real users. Keep default tests synthetic. Review the sandbox with a security specialist before inviting hostile submissions.

@@ -26,7 +26,7 @@ The [dispatch pack](../examples/dispatch.json) evaluates the fastest open route.
 | `reference` | Nonblank string up to 8,192 bytes, including serialized JSON when applicable |
 | `rationale` | Nonblank explanation up to 4,096 bytes |
 
-Input files are limited to 4 MiB. Unknown fields and executable rubrics fail validation. A JSON reference must describe one object with 1–12 labeled fields. Duplicate top-level names are rejected. A written rubric requires 1–12 nonempty rules of at most 1,024 bytes each. A model sees only the prompt and any operator-provided system text. Keep references, seeds and unpublished variants out of prompts.
+Input files are limited to 4 MiB. Unknown fields and executable rubrics fail validation. A JSON reference must describe one object with 1–12 labeled fields. Duplicate top-level names are rejected. For a new JSON-fields family every variant must use exactly the same top-level keys, regardless of order. Create a separate family for a different answer shape. The historical reader preserves the earlier pack contract for existing evidence. A written rubric requires 1–12 nonempty rules of at most 1,024 bytes each. A model sees only the prompt and any operator-provided system text. Keep references, seeds and unpublished variants out of prompts.
 
 ## Designing defensible variants
 

@@ -20,11 +20,11 @@ Modelshot helps a person answer “What changed in the responses I get from this
 3. **Reproducibility.** Freeze task content, generator, track, rubric and grading contracts. A deterministic evaluation can be repeated offline. A future stochastic response may differ even when the prompt and requested settings match.
 4. **Spending accuracy.** Never guess money from tokens. Count attempted requests and report the exact charges the selected provider supplies. Treat missing amounts and separately billed accounts explicitly. Reject unsupported hard guarantees.
 5. **Safety.** Treat model text, packs and imported records as untrusted. Never execute submitted code on the host. A missing safe backend leaves a visible gap. Never use provider credentials as part of a benchmark definition.
-6. **Scientific restraint.** Report observed differences, uncertainty and practical importance separately. Preserve infrastructure failures and configuration changes. Neither intent, causation, contamination nor weight changes follow from a score difference.
+6. **Scientific restraint.** Report observed differences, uncertainty and practical importance separately. Show graded coverage beside scores, preserve infrastructure failures and configuration changes, and exclude incomplete runs from trends. Neither intent, causation, contamination nor weight changes follow from a score difference.
 
 ## Resolving competing goals
 
-- A fixed demo can show an exact deduction in seconds. Evidence about generalization needs diverse new problems. Version 1 remains a small training example, while every version 2 baseline includes both replay and fresh tasks.
+- A fixed demo can show an exact deduction in seconds. Evidence about generalization needs diverse new problems. The default demo uses both replay and fresh tasks and can be rechecked. Version 1 remains a compatibility example.
 - Private generators and independently auditable history can coexist when snapshots retain the generated data. The runner consumes data, never third-party generator binaries.
 - A public API model ID may identify a moving alias. Preserve the observed identity fields and unknowns. A request to pin a model can succeed only when the provider supports it.
 - Repeating tests of one answer improves diagnosis. It does not create more model responses. Statistical inference uses tasks as the main sampling unit.

@@ -6,7 +6,7 @@ A valid digest establishes internal consistency with the supplied content. Anyon
 
 ## Schema 2
 
-The CLI's `snapshot` and the desktop capture workflow write version 2. A document is bounded to 64 MiB. The Rust types in `crates/modelshot-core/src/study/` and `crates/modelshot-bench/src/` are the authoritative field definitions. The writer emits the following run fields in order.
+The CLI's `demo` and `snapshot` commands and the desktop capture workflow write version 2. A document is bounded to 64 MiB. The Rust types in `crates/modelshot-core/src/study/` and `crates/modelshot-bench/src/` are the authoritative field definitions. The writer emits the following run fields in order.
 
 | Field | Meaning |
 | --- | --- |
@@ -30,6 +30,10 @@ Each observation stores the slot ID, attempt number, normalized response, option
 - `execution` stores backend ID, execution status, diagnostics, stdout, elapsed time, probe seed and cases with inputs, oracle outputs and tested properties. A second optional batch stores reductions and diagnostics. Missing or disabled execution leaves explicit evidence. The verifier regenerates cases and grades the saved output without invoking a compiler.
 - `original` has a method, criteria and an optional unscored reason. Each criterion has a name, expected and actual excerpts, awarded points, maximum points and explanation. Values over 512 bytes use an excerpt. Full answers and references stay in their source fields.
 - A review contains a reviewer, timestamp, verdict with explained marks and optionally the judge settings, exact prompt and response. `failed_judgments` cannot override the last valid grade. The [methodology](METHODOLOGY.md) defines effective grade selection.
+
+Version 0.2.1 adds three response statuses. `not_sent` records work omitted after dispatch was halted. `credential_blocked` records a discarded reply without keeping the offending text. `unknown_finish` preserves the answer when the compatible local server does not establish completion. All three are ungraded. A stored Rust backend suffix `single-fence/1` identifies fenced program extraction. Regrading trusts only the saved execution evidence and never recompiles.
+
+Failed judge records may include `accept_fence: true` to identify the verdict parser used. Absent or false preserves the old raw-JSON contract. The serializer omits the default. Old schema 2 checksums and grades remain verifiable, including earlier packs that used inconsistent field names. Older clients may reject files using new fields or statuses. Use a current reader for those files. The format-only annotation and coverage counts are derived when viewing the record.
 
 The reader checks size, schema, supported generator and grader versions, typed content ID, subject and model settings, regenerated plan, row order, status constraints, evaluation cases, deterministic grades, rubric marks and AI judge evidence. A child remains independently readable without its parent. A parent ID alone cannot establish that the referenced file exists. Aggregate statistics are derived so they cannot silently disagree with the individual grades.
 
@@ -70,7 +74,7 @@ for row in run["observations"]:
 
 ## Schema 1 compatibility
 
-`modelshot demo` writes a legacy three-question simulation up to 1 MiB per file. The run holds `schema_version`, `app_version`, `created_unix_ns` (unsigned 128-bit), `parent_id`, `simulated`, `provider`, `model`, `seed`, `generator`, `grader` and `evaluations`. Only `demo-v1`, `deterministic/exact-v1` and the mock profiles `baseline` and `regressed` are supported. Each evaluation holds the generated challenge, raw response and checked exact grade.
+`modelshot demo --legacy` writes a legacy three-question simulation up to 1 MiB per file. The run holds `schema_version`, `app_version`, `created_unix_ns` (unsigned 128-bit), `parent_id`, `simulated`, `provider`, `model`, `seed`, `generator`, `grader` and `evaluations`. Only `demo-v1`, `deterministic/exact-v1` and the mock profiles `baseline` and `regressed` are supported. Each evaluation holds the generated challenge, raw response and checked exact grade.
 
 On an unmodified writer output in its original field order the demo hash and points are independently checkable as follows.
 
@@ -91,8 +95,8 @@ Loading a legacy file already verifies its scores. It can be inspected, compared
 ## Other local artifacts
 
 - A manual answer sheet is paired with `.private.json` containing plan and parent ID. Its plan digest prevents accidental substitution. Keep it private.
-- A `.pending` file begins with a versioned header, followed by completed observation rows. Each line contains a 64-character SHA-256 chain value, a space, compact JSON and a newline. The digest input is the previous 32 raw digest bytes followed by the JSON bytes, starting from 32 zero bytes. Incomplete final lines are ignored, and any damaged complete row causes rejection. Truncation to an earlier complete prefix remains possible. Recovery always writes a separate validated file.
-- HTML and JSON exports are review views. Aggregate exports omit identifying evidence, which makes independent regrading impossible. Preserve the original.
+- A `.pending` file begins with a versioned header, followed by completed observation rows. Each line contains a 64-character SHA-256 chain value, a space, compact JSON and a newline. The digest input is the previous 32 raw digest bytes followed by the JSON bytes, starting from 32 zero bytes. Incomplete final lines are ignored, and any damaged complete row causes rejection. Truncation to an earlier complete prefix remains possible. Recovery creates a separate validated record. A repeat with the default destination may reuse the same verified result. Desktop recovery then archives the original checkpoint under `recovered/`. CLI recovery preserves the source beside the destination it protected.
+- HTML and JSON exports are review views. Redacted exports retain aggregate groups, response counts, statuses and generic comparison warnings. They omit answers, IDs, timestamps, model and provider data, private category names, charges, judge details and history. This makes independent regrading impossible. Aggregates may still be sensitive. Preserve the original.
 - Preferences and SQLite are described in the [user guide](USAGE.md#local-storage). Neither belongs inside a portable snapshot.
 
 ## Evolution
