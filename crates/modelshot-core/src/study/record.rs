@@ -1,0 +1,308 @@
+use super::{
+    Error, Execution, GRADER, Grade, Method, Model, Provider, Response, Review, Status, case_seed,
+    grade,
+};
+use crate::bench::{Plan, Rubric, Task, Track, cases};
+use serde::{Deserialize, Serialize};
+use std::fs::File;
+use std::io::{Read, Write};
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+pub const MAX_DOCUMENT: u64 = 64 * 1024 * 1024;
+
+pub fn now_ms() -> Result<u64, Error> {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| Error::Clock)?
+        .as_millis()
+        .try_into()
+        .map_err(|_| Error::Clock)
+}
+
+pub fn digest(value: &impl Serialize) -> Result<String, Error> {
+    use sha2::{Digest, Sha256};
+    let mut sha = Sha256::new();
+    serde_json::to_writer(&mut sha, value)?;
+    Ok(format!("{:x}", sha.finalize()))
+}
+
+pub fn read_bounded(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
+    if !path.metadata()?.is_file() {
+        return Err(Error::Io(std::io::Error::other("expected a regular file")));
+    }
+    let mut bytes = Vec::new();
+    File::open(path)?
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err(Error::TooLarge);
+    }
+    Ok(bytes)
+}
+
+/// Always create an exclusive, private file. Never replace historical artifacts.
+pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let mut options = File::options();
+    options.create_new(true).write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Observation {
+    pub id: String,
+    pub attempt: u8,
+    pub response: Response,
+    pub execution: Option<Execution>,
+    pub original: Grade,
+    pub reviews: Vec<Review>,
+}
+
+impl Observation {
+    pub fn new(
+        task: &Task,
+        attempt: u8,
+        response: Response,
+        execution: Option<Execution>,
+    ) -> Result<Self, Error> {
+        let original = grade(task, &response, execution.as_ref())?;
+        Ok(Self {
+            id: task.id.clone(),
+            attempt,
+            response,
+            execution,
+            original,
+            reviews: Vec::new(),
+        })
+    }
+
+    /// The latest review is effective. A filter selects the latest verdict made by that method.
+    pub fn effective(&self, task: &Task, method: Option<Method>) -> Option<Grade> {
+        for review in self.reviews.iter().rev() {
+            let this = if review.judge.is_some() {
+                Method::Ai
+            } else {
+                Method::Human
+            };
+            if method.is_none_or(|m| m == this) {
+                return review.evaluate(task, &self.response).ok();
+            }
+        }
+        method
+            .is_none_or(|m| m == self.original.method)
+            .then(|| self.original.clone())
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    Baseline,
+    Recheck,
+    Regrade,
+    Review,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Run {
+    pub schema_version: u8,
+    pub app_version: String,
+    pub created_ms: u64,
+    pub parent_id: Option<String>,
+    pub kind: Kind,
+    pub simulated: bool,
+    pub model: Model,
+    pub plan: Plan,
+    pub grader: String,
+    pub observations: Vec<Observation>,
+}
+
+impl Run {
+    pub fn rows(&self) -> impl Iterator<Item = (&Task, &Observation)> {
+        self.plan
+            .tasks
+            .iter()
+            .flat_map(|t| std::iter::repeat_n(t, usize::from(self.plan.repeats)))
+            .zip(&self.observations)
+    }
+
+    pub fn find(&self, id: &str, attempt: u8) -> Result<(&Task, &Observation), Error> {
+        self.rows()
+            .find(|(t, o)| t.id == id && o.attempt == attempt)
+            .ok_or(Error::Task)
+    }
+
+    pub fn suite_seed(&self, task: &Task) -> u64 {
+        match task.track {
+            Track::Replay => self.plan.replay_seed,
+            Track::Fresh => self.plan.fresh_seed,
+        }
+    }
+
+    fn validate(&self) -> Result<(), Error> {
+        if self.schema_version != 2 || self.grader != GRADER {
+            return Err(Error::Version);
+        }
+        self.model.validate()?;
+        self.plan.validate()?;
+        if self.simulated != (self.model.provider == Provider::Mock)
+            || self.app_version.is_empty()
+            || self.app_version.len() > 64
+            || self.observations.len() != self.plan.requests()
+            || (self.kind == Kind::Baseline) != self.parent_id.is_none()
+            || self.parent_id.as_ref().is_some_and(|s| {
+                s.len() != 64
+                    || !s
+                        .bytes()
+                        .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+            })
+        {
+            return Err(Error::Inconsistent);
+        }
+        for (i, (task, obs)) in self.rows().enumerate() {
+            if task.id != obs.id
+                || usize::from(obs.attempt) != 1 + i % usize::from(self.plan.repeats)
+            {
+                return Err(Error::Inconsistent);
+            }
+            obs.response.validate(&self.model)?;
+            match (&task.rubric, obs.response.status, &obs.execution) {
+                (Rubric::Rust { problem }, Status::Complete, Some(exec)) => {
+                    if exec.seed != case_seed(task, self.suite_seed(task))
+                        || exec.cases != cases(problem, exec.seed)
+                        || exec.backend.is_empty()
+                        || exec.backend.len() > 256
+                        || exec.diagnostics.len() > 16384
+                        || exec.stdout.len() > 16384
+                    {
+                        return Err(Error::Inconsistent);
+                    }
+                }
+                (Rubric::Rust { .. }, Status::Complete, None) | (_, _, Some(_)) => {
+                    return Err(Error::Inconsistent);
+                }
+                _ => {}
+            }
+            if obs.original != grade(task, &obs.response, obs.execution.as_ref())? {
+                return Err(Error::Inconsistent);
+            }
+            for verdict in &obs.reviews {
+                verdict.evaluate(task, &obs.response)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Envelope {
+    sha256: String,
+    run: Run,
+}
+
+#[derive(Debug)]
+pub struct Record(Envelope);
+
+impl Record {
+    pub fn new(
+        model: Model,
+        plan: Plan,
+        parent_id: Option<String>,
+        observations: Vec<Observation>,
+    ) -> Result<Self, Error> {
+        Self::seal(Run {
+            schema_version: 2,
+            app_version: env!("CARGO_PKG_VERSION").into(),
+            created_ms: now_ms()?,
+            kind: if parent_id.is_some() {
+                Kind::Recheck
+            } else {
+                Kind::Baseline
+            },
+            parent_id,
+            simulated: model.provider == Provider::Mock,
+            model,
+            plan,
+            grader: GRADER.into(),
+            observations,
+        })
+    }
+
+    fn seal(run: Run) -> Result<Self, Error> {
+        run.validate()?;
+        Ok(Self(Envelope {
+            sha256: digest(&run)?,
+            run,
+        }))
+    }
+
+    pub fn id(&self) -> &str {
+        &self.0.sha256
+    }
+    pub fn run(&self) -> &Run {
+        &self.0.run
+    }
+    pub fn encode(&self) -> Result<Vec<u8>, Error> {
+        let bytes = serde_json::to_vec_pretty(&self.0)?;
+        if bytes.len() as u64 > MAX_DOCUMENT {
+            return Err(Error::TooLarge);
+        }
+        Ok(bytes)
+    }
+    pub fn save(&self, path: &Path) -> Result<(), Error> {
+        write_new(path, &self.encode()?)
+    }
+    pub fn load(path: &Path) -> Result<Self, Error> {
+        Self::decode(&read_bounded(path, MAX_DOCUMENT)?)
+    }
+    pub fn decode(bytes: &[u8]) -> Result<Self, Error> {
+        if bytes.len() as u64 > MAX_DOCUMENT {
+            return Err(Error::TooLarge);
+        }
+        let envelope: Envelope = serde_json::from_slice(bytes)?;
+        if envelope.sha256 != digest(&envelope.run)? {
+            return Err(Error::Integrity);
+        }
+        envelope.run.validate()?;
+        Ok(Self(envelope))
+    }
+
+    fn derive(&self, kind: Kind) -> Result<Run, Error> {
+        let mut run = self.run().clone();
+        run.created_ms = now_ms()?;
+        run.app_version = env!("CARGO_PKG_VERSION").into();
+        run.parent_id = Some(self.id().into());
+        run.kind = kind;
+        Ok(run)
+    }
+
+    pub fn regrade(&self) -> Result<Self, Error> {
+        let mut run = self.derive(Kind::Regrade)?;
+        for ((task, _), obs) in self.run().rows().zip(&mut run.observations) {
+            obs.original = grade(task, &obs.response, obs.execution.as_ref())?;
+        }
+        Self::seal(run)
+    }
+
+    pub fn review(&self, id: &str, attempt: u8, review: Review) -> Result<Self, Error> {
+        let mut run = self.derive(Kind::Review)?;
+        let obs = run
+            .observations
+            .iter_mut()
+            .find(|o| o.id == id && o.attempt == attempt)
+            .ok_or(Error::Task)?;
+        obs.reviews.push(review);
+        Self::seal(run)
+    }
+}

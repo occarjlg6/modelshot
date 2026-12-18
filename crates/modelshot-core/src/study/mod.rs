@@ -1,0 +1,39 @@
+//! Immutable, self-contained runs for the live evaluation workflow (schema 2).
+
+mod grade;
+mod model;
+mod record;
+
+pub use grade::*;
+pub use model::*;
+pub use record::*;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Benchmark(#[from] crate::bench::Error),
+    #[error("invalid provider settings, model or request limits")]
+    Settings,
+    #[error("local endpoints must be HTTP loopback origins with an explicit port")]
+    Endpoint,
+    #[error("unsupported schema or grading version")]
+    Version,
+    #[error("invalid snapshot JSON")]
+    Json(#[from] serde_json::Error),
+    #[error("snapshot I/O failed: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("system clock cannot provide a Unix timestamp")]
+    Clock,
+    #[error("snapshot exceeds the 64 MiB limit")]
+    TooLarge,
+    #[error("snapshot SHA-256 mismatch")]
+    Integrity,
+    #[error("inconsistent evidence, execution cases, configuration or scoring")]
+    Inconsistent,
+    #[error(
+        "invalid review; use a complete answer, a reviewer and one evidenced mark per rubric item"
+    )]
+    Review,
+    #[error("unknown task or attempt")]
+    Task,
+}

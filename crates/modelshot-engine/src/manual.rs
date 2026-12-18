@@ -1,0 +1,109 @@
+//! The editable sheet contains public prompts only. The private sibling
+//! contains the reproducibility data and never goes to the candidate.
+
+use crate::{Capture, Error, ensure_private};
+use modelshot_core::{
+    bench::Plan,
+    study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, read_bounded, write_new},
+};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PrivatePlan {
+    plan: Plan,
+    parent_id: Option<String>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Sheet {
+    plan_id: String,
+    responses: Vec<Entry>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    task: String,
+    attempt: u8,
+    prompt: String,
+    answer: Option<String>,
+}
+
+pub fn companion(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".private.json");
+    name.into()
+}
+
+pub fn prepare(path: &Path, plan: Plan, parent_id: Option<String>) -> Result<(), Error> {
+    plan.validate()?;
+    ensure_private(&plan)?;
+    let mut responses = Vec::with_capacity(plan.requests());
+    for task in &plan.tasks {
+        for attempt in 1..=plan.repeats {
+            responses.push(Entry {
+                task: task.id.clone(),
+                attempt,
+                prompt: task.prompt.clone(),
+                answer: None,
+            });
+        }
+    }
+    let private = PrivatePlan { plan, parent_id };
+    let sheet = Sheet {
+        plan_id: digest(&private)?,
+        responses,
+    };
+    let both = [
+        serde_json::to_vec_pretty(&private)?,
+        serde_json::to_vec_pretty(&sheet)?,
+    ];
+    if path
+        .try_exists()
+        .map_err(modelshot_core::study::Error::from)?
+        || both.iter().any(|b| b.len() as u64 > MAX_DOCUMENT)
+    {
+        return Err(Error::Manual);
+    }
+    write_new(&companion(path), &both[0])?;
+    write_new(path, &both[1])?;
+    Ok(())
+}
+
+pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
+    if model.provider != Provider::Manual {
+        return Err(Error::Manual);
+    }
+    let private: PrivatePlan =
+        serde_json::from_slice(&read_bounded(&companion(path), MAX_DOCUMENT)?)?;
+    let sheet: Sheet = serde_json::from_slice(&read_bounded(path, MAX_DOCUMENT)?)?;
+    private.plan.validate()?;
+    if sheet.plan_id != digest(&private)? || sheet.responses.len() != private.plan.requests() {
+        return Err(Error::Manual);
+    }
+    let mut answers = Vec::with_capacity(sheet.responses.len());
+    let repeats = usize::from(private.plan.repeats);
+    for (i, entry) in sheet.responses.into_iter().enumerate() {
+        let task = &private.plan.tasks[i / repeats];
+        if entry.task != task.id
+            || entry.prompt != task.prompt
+            || usize::from(entry.attempt) != 1 + i % repeats
+            || entry
+                .answer
+                .as_ref()
+                .is_some_and(|s| s.len() > MAX_RESPONSE)
+        {
+            return Err(Error::Manual);
+        }
+        answers.push(entry.answer);
+    }
+    Ok(Capture {
+        model,
+        plan: private.plan,
+        parent_id: private.parent_id,
+        answers: Some(answers),
+    })
+}

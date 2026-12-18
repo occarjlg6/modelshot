@@ -4,6 +4,8 @@
 mod benchmark;
 mod reasoning;
 mod snapshot;
+pub mod study;
+pub use modelshot_bench as bench;
 
 use serde::{Deserialize, Serialize};
 pub use snapshot::{Run, Snapshot};

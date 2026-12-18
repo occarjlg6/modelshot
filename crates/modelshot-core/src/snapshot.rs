@@ -132,7 +132,7 @@ impl Snapshot {
         Self::read(File::open(path)?)
     }
 
-    fn read(reader: impl Read) -> Result<Self, Error> {
+    pub fn read(reader: impl Read) -> Result<Self, Error> {
         let mut bytes = Vec::new();
         reader.take(LIMIT + 1).read_to_end(&mut bytes)?;
         if bytes.len() as u64 > LIMIT {

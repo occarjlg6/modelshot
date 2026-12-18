@@ -29,3 +29,15 @@ Create a new directory per pair and use exclusive file creation. On collision, f
 ## ADR 007 — Version the real benchmark independently of the demo
 
 The reusable modelshot-bench crate owns task definitions and reference generation. A slot ID and seed select a reproducible SHA-256 stream. Every baseline contains replay and fresh tasks with the same category, skill and design difficulty distribution. Rechecks reject overlapping fresh prompts from the preceding run. These levels indicate structural complexity, pending empirical calibration. A private pack embeds data variants only. Consumers never run pack code.
+
+## ADR 008 — Preserve failure and grading provenance
+
+A response has a status and optional raw text, usage and identifiers. Missing answers, truncations and infrastructure failures never become zero scores. Each observation owns the original deterministic criteria and a chronological list of reviews. A new review or regrade creates another snapshot. A review can contain an explicit model request, structured verdict and supporting evidence. Only a separate, deliberate judge call can send a reference to a model.
+
+## ADR 009 — Use a synchronous provider boundary and BYOK
+
+The shared engine accepts an opt-in permission per operation. The HTTP client sees the configured model and one public prompt. Secrets live in sensitive HTTP header values, outside the serialized domain types. Use one blocking request at a time for predictable reservations and rate limits. The UI runs this work on a worker thread. Prices use integer millionths of a dollar. Unknown token consumption remains unknown. Retries reserve independently and never release an uncertain charge.
+
+## ADR 010 — Isolate untrusted Rust and keep the oracle outside
+
+Compilation and execution both require an opt-in, local, constrained Linux Docker daemon and a pinned image. Check actual cgroup v2 limits inside the container before accepting source. No mounts, host credentials or network. A program receives numeric inputs only. The host compares captured stdout with its own independently generated answers. Ordinary benchmarking needs no container. Unsupported systems retain an explicit unscored result.
