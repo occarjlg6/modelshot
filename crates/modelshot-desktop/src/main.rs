@@ -70,6 +70,23 @@ fn launch() -> Result<()> {
         "Modelshot",
         options,
         Box::new(move |cc| {
+            #[cfg(windows)]
+            if check_window {
+                use std::io::Write;
+                let state = cc
+                    .wgpu_render_state
+                    .as_ref()
+                    .ok_or("Missing Windows renderer")?;
+                let info = state.adapter.get_info();
+                if info.backend != wgpu::Backend::Dx12 {
+                    return Err("The Windows desktop requires Direct3D 12.".into());
+                }
+                let _ = writeln!(
+                    std::io::stdout(),
+                    "Modelshot window check: Direct3D 12 ({:?})",
+                    info.device_type
+                );
+            }
             install(&cc.egui_ctx);
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
             app.window_check = check_window.then_some(sender);

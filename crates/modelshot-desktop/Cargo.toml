@@ -10,13 +10,21 @@ workspace = true
 [dependencies]
 modelshot-core = { path = "../modelshot-core" }
 modelshot-engine = { path = "../modelshot-engine" }
-eframe = { version = "0.38", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+eframe = { version = "0.38", default-features = false, features = ["default_fonts", "clipboard"] }
 serde_json = "1"
 egui-file-dialog = "0.17"
 
 [build-dependencies]
 # Reuse the Windows SDK locator already in the locked C toolchain.
 find-msvc-tools = "0.1.18"
+
+[target.'cfg(windows)'.dependencies]
+# Native D3D12 also supports Microsoft's WARP software adapter on GPU-less hosts.
+eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
+wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
+
+[target.'cfg(not(windows))'.dependencies]
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "wayland"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Use the same safe, fallible loader as winit before its infallible startup path.

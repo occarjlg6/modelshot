@@ -4,7 +4,7 @@
 
 ## Desktop
 
-Start `modelshot-desktop`. On an empty workspace, choose **Run offline example**. It saves two simulated version 2 records under `examples/` in the personal data folder, separate from History, and opens their comparison. You can also launch `modelshot-desktop before.modelshot` or drop a snapshot onto the window.
+Start `modelshot-desktop`. On an empty workspace, choose **Run offline example**. It saves two simulated version 2 records under `examples/` in the personal data folder, separate from History, and opens their comparison. You can also launch `modelshot-desktop before.modelshot` or drop a snapshot onto the window. Text fields support system copy and paste where available. Pasting a model ID does not set an API key. Keep secrets out of fields and remember that operating systems can sync clipboard contents.
 
 ![Modelshot desktop offering a local example on its first run](images/desktop.png)
 
