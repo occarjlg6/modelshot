@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{CSP_HASH}}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelshot · Evaluation report</title>
+<style>{{STYLE}}</style>
+</head><body>
+<header><nav class="wrap"><a class="brand" href="#overview" aria-label="Modelshot overview"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#146256"/><path d="M6 20V8l8 9 8-9v12" fill="none" stroke="white" stroke-width="2.7" stroke-linejoin="round"/></svg>Modelshot</a>
+<div class="links"><a href="#overview">Overview</a><a href="#metrics">Metrics</a><a href="#evidence" id="evidence-link">Evidence</a></div>
+<button id="print" type="button">Print report</button></nav></header>
+<main class="wrap">
+<noscript>Enable JavaScript to inspect this self-contained report, or open the original snapshot with Modelshot.</noscript>
+<section id="overview">
+<div id="labels"></div>
+<h1 id="title"></h1><p id="subtitle"></p>
+<div class="cards" id="cards"></div>
+<div id="alerts"></div>
+</section>
+<section id="history" hidden><h2>History</h2><p>Scores by run in this series. Points follow the capture order.</p><div id="chart" class="panel"></div></section>
+<section id="metrics"><h2>Capabilities</h2><p id="metrics-note"></p>
+<div id="groups" class="panel scroll"></div>
+<div id="assumptions"></div>
+<h2>Operational performance</h2><div id="ops" class="panel scroll"></div><div id="settings"></div>
+</section>
+<section id="evidence"><h2>Evidence</h2>
+<p>Replay answers share a prompt. Fresh answers appear individually in their own run.</p>
+<div class="controls">
+<input type="search" id="search" placeholder="Search task, prompt or answer" aria-label="Search">
+<select aria-label="Track" id="track"><option value="">All tracks</option><option value="replay">Replay</option><option value="fresh">Fresh</option></select>
+<select aria-label="Category" id="category"><option value="">All categories</option></select>
+<select aria-label="Evaluation method" id="method"><option value="">All methods</option><option value="deterministic">Deterministic</option><option value="human">Human</option><option value="ai">AI-assisted</option></select>
+<select aria-label="Outcome" id="outcome"><option value="">All outcomes</option><option value="Regressed">Regressed</option><option value="Improved">Improved</option><option value="Failure">Failed</option><option value="Unscored">Unscored</option></select>
+<button id="clear" type="button">Reset</button></div>
+<div id="visible" aria-live="polite"></div><div id="items"></div>
+</section>
+<footer>Modelshot &nbsp;·&nbsp; Self-contained evidence report. A content hash cannot authenticate a model or its provider.</footer>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body></html>

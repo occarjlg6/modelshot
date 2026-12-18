@@ -322,3 +322,52 @@ fn command_shapes_are_consistent() {
         assert!(dir.cli(&[name, "--help"], true).contains("Usage:"));
     }
 }
+
+#[test]
+fn export_is_inert_and_redaction_drops_raw_text_and_identifiers() {
+    let dir = Workspace::new();
+    dir.cli(&["prepare", "--out", "answers.json"], true);
+    let path = dir.0.join("answers.json");
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let hostile = "</script><img src=x onerror=alert(42)>PRIVATE-ANSWER\u{2028}";
+    sheet["responses"][1]["answer"] = serde_json::json!(hostile);
+    fs::write(&path, sheet.to_string()).unwrap();
+    dir.cli(
+        &[
+            "import",
+            "answers.json",
+            "--model",
+            "PRIVATE-MODEL",
+            "--out",
+            "x.modelshot",
+        ],
+        true,
+    );
+    dir.cli(&["export", "x.modelshot", "--out", "report.html"], true);
+    let html = fs::read_to_string(dir.0.join("report.html")).unwrap();
+    assert!(html.contains("PRIVATE-ANSWER"));
+    assert!(html.contains("Content-Security-Policy"));
+    assert!(html.contains("\\u003c/script\\u003e"));
+    assert!(!html.contains("<img src=x"));
+    assert!(!html.contains("innerHTML"));
+    dir.cli(
+        &[
+            "export",
+            "x.modelshot",
+            "--redact",
+            "--format",
+            "json",
+            "--out",
+            "redacted.json",
+        ],
+        true,
+    );
+    let redacted = fs::read_to_string(dir.0.join("redacted.json")).unwrap();
+    assert!(!redacted.contains("PRIVATE"));
+    assert!(!redacted.contains("prompt"));
+    assert!(!redacted.contains("raw_response"));
+    let v: serde_json::Value = serde_json::from_str(&redacted).unwrap();
+    assert_eq!(v["redacted"], true);
+    assert!(v["latest"].get("meta").is_none());
+    dir.cli(&["export", "x.modelshot", "--out", "report.html"], false);
+}

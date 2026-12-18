@@ -16,3 +16,5 @@ thiserror = "2"
 directories = "6"
 rusqlite = { version = "0.37", features = ["bundled"] }
 time = { version = "0.3", features = ["formatting"] }
+sha2 = "0.10"
+base64 = "0.22"

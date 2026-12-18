@@ -11,7 +11,7 @@ use modelshot_core::{
     },
 };
 use modelshot_engine::{
-    Capture, Permissions, billing_note, estimate, manual, sandbox, schedule,
+    Capture, Permissions, billing_note, estimate, manual, report, sandbox, schedule,
     storage::{Document, Home, utc},
 };
 use options::{CaptureOptions, Suite, Target, method, preset, provider, subject};
@@ -166,6 +166,26 @@ enum Command {
         attempt: u8,
         #[command(flatten)]
         target: Target,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Write a self-contained HTML or JSON report (full evidence by default)
+    Export {
+        file: PathBuf,
+        /// Earlier run to compare against
+        #[arg(long)]
+        baseline: Option<PathBuf>,
+        #[arg(long,default_value="html",value_parser=["html","json"])]
+        format: String,
+        /// Remove prompts, answers, reviewer records, configuration and identifiers
+        #[arg(long)]
+        redact: bool,
+        /// Include history for this model and suite, up to this run
+        #[arg(long,conflicts_with_all=["redact","method"])]
+        with_history: bool,
+        #[arg(long,value_parser=method)]
+        method: Option<Method>,
+        /// New report path (default: same basename with the report extension)
         #[arg(long)]
         out: Option<PathBuf>,
     },
@@ -571,6 +591,44 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             let revised =
                 modelshot_engine::judge(&item, &task, attempt, model, target.allow_remote)?;
             save(out, &revised, path.as_deref())?;
+        }
+        Command::Export {
+            file,
+            baseline,
+            format,
+            redact,
+            with_history,
+            method,
+            out: path,
+        } => {
+            let current = Document::load(&file)?;
+            let previous = baseline.as_deref().map(Document::load).transpose()?;
+            let history = if with_history {
+                Home::discover()?.history(true)?.entries
+            } else {
+                Vec::new()
+            };
+            let bytes = report::render(
+                &current,
+                previous.as_ref(),
+                &history,
+                report::Options {
+                    redact,
+                    method,
+                    json: format == "json",
+                },
+            )?;
+            let destination = path.unwrap_or_else(|| file.with_extension(format));
+            study::write_new(&destination, &bytes)?;
+            writeln!(
+                out,
+                "Saved {} report {destination:?}",
+                if redact {
+                    "redacted aggregate"
+                } else {
+                    "full evidence (private)"
+                }
+            )?;
         }
         Command::Compare {
             baseline,

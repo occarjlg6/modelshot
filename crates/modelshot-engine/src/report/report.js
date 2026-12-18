@@ -1,0 +1,268 @@
+"use strict";
+(() => {
+  const $ = id => document.getElementById(id);
+  const report = JSON.parse($("data").textContent);
+  const { baseline: old, latest: run, comparison: cmp, redacted } = report;
+  const percent = n => n == null ? "—" : (100 * n).toFixed(1) + "%";
+  const signed = n => n == null ? "—" : (n > 0 ? "+" : "") + (n * 100).toFixed(1) + " pp";
+  const scoreColor = v => v == null || Math.abs(v) < 1e-10 ? "" : v < 0 ? "bad" : "green";
+  const group = (s,track) => s?.summary.groups.find(g => !g.category && g.track === track);
+  const delta = track => cmp?.groups.find(g => !g.category && g.track === track);
+  function node(parent, tag, text, cls) {
+    const n = document.createElement(tag);
+    if (text != null) n.textContent = text;
+    if (cls) n.className = cls;
+    parent.append(n);
+    return n;
+  }
+  function fold(parent,title,value) {
+    const d = node(parent, "details");
+    node(d, "summary", title);
+    if (value != null) node(d,"pre",typeof value === "string" ? value : JSON.stringify(value,null,2));
+    return d;
+  }
+  const note = text => node($("alerts"), "div", text, "note");
+  const label = (text,color) => node($("labels"), "span", text, "badge " + color);
+  label(old ? "Comparison" : "Snapshot","green");
+  if (run.simulated) label("Simulated","gold");
+  if (redacted) label("Redacted","gold");
+  if (report.method) label(report.method,"");
+  $("print").onclick = () => window.print();
+  $("title").textContent = redacted ? "Evaluation summary" :
+    old ? old.name + " → " + run.name : run.name;
+  $("subtitle").textContent = redacted ? "Aggregate results only. Identifiers, configuration and source text omitted." :
+    [run.provider, run.time, run.meta.generator, run.meta.grader].join("   ·   ");
+  function card(name,main,description,compact=false) {
+    const el = node($("cards"), "article", null, "card");
+    node(el, "span", name, "label");
+    node(el, "div", main, "metric" + (compact ? " compact" : ""));
+    node(el, "p", description);
+  }
+  for (const track of ["replay","fresh"]) {
+    const d = delta(track);
+    const latest = group(run,track);
+    if (!latest) continue;
+    const before = d ? d.before : group(old,track)?.mean;
+    const after = d ? d.after : latest.mean;
+    const diff = before == null || after == null ? null : after - before;
+    card(track === "replay" ? "Replay score" : "Fresh score",percent(after),
+      old ? "From " + percent(before) + "  ·  " + signed(diff) :
+        latest.scored_tasks + " of " + latest.tasks + " tasks scored");
+  }
+  const ops = run.summary.operations;
+  const graded = run.summary.groups.filter(g=>!g.category).reduce((n,g)=>n+g.scored_responses,0);
+  card("Graded responses",graded + " / " + ops.responses,(ops.responses-graded) + " unscored or filtered");
+  function money(op) {
+    if (op.known_usd == null) return "Unavailable";
+    return "$" + op.known_usd + (op.unreported || op.linked_billing ? " (partial)" : "");
+  }
+  card("Reported charges",run.simulated ? "Simulation" : money(ops),run.simulated ? "No inference calls" :
+    ops.charges ? ops.charges + " reported · " + ops.unreported + " unreported" : "No per-request charge available",true);
+  if (!cmp && run.simulated) note("Scripted examples only. These scores say nothing about a real model.");
+  for (const w of cmp?.warnings || []) note(w);
+  if (cmp?.configuration_changes.length) {
+    const d=fold($("alerts"),"Configuration changes (" + cmp.configuration_changes.length + ")");
+    cmp.configuration_changes.forEach(c=>node(d,"p",c));
+  }
+  if (cmp?.new_gap != null) note("Replay minus fresh   " + signed(cmp.old_gap) + " → " + signed(cmp.new_gap));
+  function history() {
+    const points=report.history;
+    if (points.length < 2) return;
+    $("history").hidden=false;
+    const legend=node($("chart"),"div",null,"legend");
+    node(legend,"span","● Replay","green");
+    node(legend,"span","● Fresh","bad");
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 960 204");
+    svg.setAttribute("aria-label","Replay and fresh mean scores in chronological order");
+    svg.setAttribute("role","img");
+    $("chart").append(svg);
+    const shape=(type,attrs,parent=svg)=>{
+      const el=document.createElementNS(svg.namespaceURI,type);
+      for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+      parent.append(el);
+      return el;
+    };
+    for(let i=0;i<5;i++){
+      const y=15+i*39;
+      shape("line",{x1:55,x2:946,y1:y,y2:y,stroke:"#dce4df"});
+      shape("text",{x:1,y:y+4,fill:"#586865","font-size":13}).textContent=(100-i*25)+"%";
+    }
+    for (const track of ["replay","fresh"]){
+      const color=track==="replay"?"#146256":"#ad392c";
+      let line="",gap=true;
+      points.forEach((p,i)=>{
+        if(p[track]==null){ gap=true; return; }
+        const x=55+i*887/(points.length-1),y=15+(1-p[track])*156;
+        line+=(gap?" M":" L")+x+" "+y;
+        gap=false;
+        const dot=shape("circle",{cx:x,cy:y,r:3.5,fill:color});
+        shape("title",{},dot).textContent=p.date+" · "+track+" "+percent(p[track]);
+      });
+      shape("path",{d:line,stroke:color,fill:"none","stroke-width":2.5});
+    }
+    [0,points.length-1].forEach((i,j)=>{
+      shape("text",{x:j?945:55,y:200,"text-anchor":j?"end":"start",fill:"#586865","font-size":13}).textContent=points[i].date;
+    });
+    fold($("chart"),"History values",points);
+  }
+  history();
+  function table(parent,columns) {
+    const root=node(parent,"table");
+    const head=node(node(root,"thead"),"tr");
+    columns.forEach(label=>node(head,"th",label));
+    return node(root,"tbody");
+  }
+  function meter(tr,score) {
+    const td=node(tr,"td");
+    if (score != null){
+      const bar=node(td,"span",null,"bar");
+      node(bar,"i").style.width=percent(score);
+    }
+    node(td,"span",percent(score));
+  }
+  $("metrics-note").textContent=old ?
+    "Replay uses identical challenges. Fresh scores compare matched groups by skill and design difficulty. Changes are in percentage points." :
+    "Each task has equal weight. Repeated answers are averaged within a task. Missing grades are excluded.";
+  const groups=table($("groups"),old?
+    ["Track / category","Baseline","Latest","Change","95% interval","Slots","p value"] :
+    ["Track / category","Mean","Full credit","Graded tasks","Graded responses"]);
+  for (const g of cmp?.groups || run.summary.groups.filter(g=>!g.skill)) {
+    const tr=node(groups,"tr",null,g.category?"":"total");
+    const td=node(tr,"td");
+    const text=g.track+" / "+(g.category||"all");
+    if (redacted) td.textContent=text;
+    else {
+      const link=node(td,"button",text,"filter");
+      link.onclick=()=>{reset();$("track").value=g.track;$("category").value=g.category||"";filter();$("evidence").scrollIntoView();};
+    }
+    if(old){
+      const before=cmp?g.before:group(old,g.track)?.mean;
+      const after=cmp?g.after:g.mean;
+      const effect=before!=null&&after!=null?after-before:null;
+      node(tr,"td",percent(before));meter(tr,after);
+      node(tr,"td",signed(effect),scoreColor(effect));
+      node(tr,"td",g.interval? signed(g.interval.low)+" to "+signed(g.interval.high):"—");
+      node(tr,"td",(g.usable??g.scored_tasks)+" / "+g.tasks);
+      const p=g.adjusted_p??g.exact_p;
+      node(tr,"td",p==null?"—":p.toPrecision(3)+(g.adjusted_p!=null?" Holm":""));
+    }else{
+      meter(tr,g.mean);node(tr,"td",percent(g.pass_rate));
+      node(tr,"td",g.scored_tasks+" / "+g.tasks);node(tr,"td",g.scored_responses+" / "+g.responses);
+    }
+  }
+  const assumptions=fold($("assumptions"),"How to read these numbers");
+  node(assumptions,"p","Intervals use a deterministic 4,000-draw task bootstrap. Fresh strata require at least two observations on each side. Sparse, overlapping or constant samples can lack an interval. A dash means unavailable.");
+  node(assumptions,"p","The two-sided exact McNemar test concerns changes in full credit for a single attempt. Category p values use Holm adjustment. A p value below 0.05 is a statistical signal under independent-pair assumptions. It does not show permanence, intent or a change to model weights. Related tasks and missing responses can distort estimates.");
+  if(cmp) node(assumptions,"p","The practical threshold is "+percent(cmp.threshold)+". Compare this separately with the absolute effect. Assertion counts are never treated as independent samples.");
+  const operationTable=table($("ops"),["Run","Responses","Complete","Retries","Median","p95","Output / s","Reported USD"]);
+  for(const [name,r] of [["Baseline",old],["Latest",run]]){
+    if(!r)continue;
+    const op=r.summary.operations,tr=node(operationTable,"tr");
+    for(const v of [name,op.responses,op.status.complete||0,op.retries,op.median_ms==null?"—":op.median_ms+" ms",
+      op.p95_ms==null?"—":op.p95_ms+" ms",op.output_tokens_per_second?.toFixed(2)??"—",r.simulated?"Simulation":money(op)]) node(tr,"td",v);
+    node($("settings"),"p",name+" · "+r.billing,"small");
+    if(op.unreported&&op.charges || op.linked_billing) node($("settings"),"p","Exact total unavailable. Some attempts have no charge or may be billed separately.","bad");
+    fold($("settings"),name+" usage, statuses and model identity",op);
+    if(!redacted) fold($("settings"),name+" configuration and integrity",r.meta);
+  }
+  if(redacted){$("evidence").hidden=true;$("evidence-link").hidden=true;return;}
+  function fraction(answer) {
+    const g=answer?.grade;
+    if(!g||g.unscored||!g.criteria.length)return null;
+    return g.criteria.reduce((v,c)=>v+c.awarded,0)/g.criteria.reduce((v,c)=>v+c.maximum,0);
+  }
+  function entry(task,first,second,tag) {
+    const a=fraction(first),b=fraction(second);
+    const status=b==null?"Unscored":first && first.grade.method!==second.grade.method?"Method changed":
+      a==null?b===1?"Pass":"Failure":a>b?"Regressed":a<b?"Improved":"Unchanged";
+    return {task,first,second,status,tag,score:b};
+  }
+  const key=a=>a.task+"#"+a.attempt;
+  const previous=new Map((old?.answers||[]).map(o=>[key(o),o]));
+  const tasks=new Map(run.tasks.map(t=>[t.id,t]));
+  const rows=run.answers.map(o=>{
+    const t=tasks.get(o.task);
+    return entry(t,t.track==="replay"?previous.get(key(o)):null,o,"Latest");
+  });
+  if(old){
+    const oldTasks=new Map(old.tasks.map(t=>[t.id,t]));
+    for(const answer of old.answers){
+      const t=oldTasks.get(answer.task);
+      if(t.track==="fresh")rows.push(entry(t,null,answer,"Baseline"));
+    }
+  }
+  const categories=[...new Set(run.tasks.map(t=>t.category))];
+  for(const c of categories.sort()) node($("category"),"option",c).value=c;
+  const order=["Regressed","Improved","Failure","Unscored","Method changed","Unchanged","Pass"];
+  rows.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
+  function diff(parent,left,right) {
+    if(left==null||right==null||left===right)return;
+    const a=left.split("\n"),b=right.split("\n");
+    if(a.length*b.length>100000 || a.length+b.length>1200)return;
+    const box=fold(parent,"Line differences");
+    const pre=node(box,"pre");
+    const lcs=Array.from({length:a.length+1},()=>new Uint16Array(b.length+1));
+    for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)
+      lcs[i][j]=a[i]===b[j]?lcs[i+1][j+1]+1:Math.max(lcs[i+1][j],lcs[i][j+1]);
+    let i=0,j=0;
+    while(i<a.length||j<b.length){
+      if(i<a.length&&j<b.length&&a[i]===b[j]){node(pre,"span","  "+a[i++]+"\n");j++;}
+      else if(i<a.length&&(j===b.length||lcs[i+1][j]>=lcs[i][j+1]))node(pre,"del","− "+a[i++]);
+      else node(pre,"ins","+ "+b[j++]);
+    }
+  }
+  function answer(box,a,label) {
+    const parent=node(box,"div");
+    const score=fraction(a);
+    node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
+    node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
+    if(a.grade.unscored)node(parent,"p",a.grade.unscored);
+    for(const c of a.grade.criteria){
+      const el=node(parent,"div",null,"rule");
+      node(el,"strong",c.awarded+" / "+c.maximum+"  "+c.name,c.awarded===c.maximum?"green":"bad");
+      node(el,"p",c.explanation);
+      if(c.awarded!==c.maximum)node(el,"pre","Expected  "+c.expected+"\nActual    "+c.actual);
+    }
+    const {raw,...rest}=a.response;
+    fold(parent,"Completion and usage",rest);
+    if(a.execution)fold(parent,"Execution, diagnostics and recorded tests",a.execution);
+    if(a.original)fold(parent,"Original judgment",a.original);
+    if(a.reviews.length)fold(parent,"Review history and supporting evidence",a.reviews);
+  }
+  function render(row) {
+    const {task,first,second,status,tag,score}=row;
+    const el=node($("items"),"details",null,"item");
+    const head=node(el,"summary");
+    node(head,"span",status,"badge "+(status==="Regressed"||status==="Failure"?"bad":status==="Pass"||status==="Improved"?"green":""));
+    const name=node(head,"div",task.category+" / "+task.skill,"name");
+    node(name,"span",task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
+    node(head,"span",(first?percent(fraction(first))+" → ":"")+percent(score),"mono");
+    el.addEventListener("toggle",()=>{
+      if(!el.open||el.children.length>1)return;
+      const d=node(el,"div",null,"detail");
+      node(d,"h3","Prompt");node(d,"pre",task.prompt);
+      node(d,"h3","Expected answer");node(d,"pre",task.reference);node(d,"p",task.rationale);
+      if(task.rubric?.criteria)fold(d,"Written rubric",task.rubric.criteria);
+      const side=node(d,"div",null,"side");
+      if(first)answer(side,first,"Baseline");
+      answer(side,second,tag);
+      if(first)diff(d,first.response.raw,second.response.raw);
+    });
+  }
+  const controls=["search","track","category","method","outcome"];
+  function reset(){controls.forEach(id=>$(id).value="");}
+  function filter(){
+    const [query,track,cat,method,outcome]=controls.map(id=>$(id).value);
+    const filtered=rows.filter(({task,first,second,status,score})=>
+      (!track||task.track===track)&&(!cat||task.category===cat)&&(!method||second.grade.method===method)&&
+      (!outcome||(outcome==="Failure"?score!=null&&score<1:status===outcome))&&
+      (!query||[task.id,task.skill,task.category,task.prompt,task.reference,first?.response.raw,second.response.raw].some(s=>s?.toLowerCase().includes(query.toLowerCase()))));
+    $("visible").textContent=filtered.length+" of "+rows.length+" evidence rows";
+    $("items").replaceChildren();
+    filtered.forEach(render);
+  }
+  controls.forEach(id=>$(id).addEventListener("input",filter));
+  $("clear").onclick=()=>{reset();filter();};
+  filter();
+})();

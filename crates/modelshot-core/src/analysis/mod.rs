@@ -84,7 +84,10 @@ fn operations(record: &Record) -> Operations {
             op.charges += 1;
             op.known_usd = op.known_usd.unwrap_or_default().checked_add(charge.usd);
             op.linked_billing |= charge.upstream_byok == Some(true);
-        } else if !matches!(r.status, Status::BudgetSkipped | Status::Missing) {
+        } else if !matches!(
+            r.status,
+            Status::BudgetSkipped | Status::Missing | Status::Cancelled
+        ) {
             op.unreported += 1;
         }
         op.latency_ms.add(r.latency_ms);

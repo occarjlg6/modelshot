@@ -1,0 +1,748 @@
+use super::*;
+use eframe::egui::{self, RichText, Ui};
+use modelshot_core::{
+    bench::Track,
+    study::{Grade, Observation, Status},
+};
+use modelshot_engine::{billing_note, estimate, storage::utc};
+
+impl App {
+    pub fn display(&mut self, ctx: &egui::Context) {
+        egui::SidePanel::left("sidebar")
+            .exact_width(206.)
+            .resizable(false)
+            .frame(egui::Frame::new().fill(DARK).inner_margin(17))
+            .show(ctx, |ui| {
+                ui.add_space(7.);
+                logo(ui);
+                ui.add_space(30.);
+                ui.label(RichText::new("WORKSPACE").color(MINT).size(11.).strong());
+                for page in [
+                    Page::Overview,
+                    Page::New,
+                    Page::History,
+                    Page::Inspect,
+                    Page::Compare,
+                    Page::Schedule,
+                ] {
+                    let selected = self.page == page;
+                    let btn = egui::Button::new(
+                        RichText::new(page.title()).size(15.).color(if selected {
+                            DARK
+                        } else {
+                            WHITE
+                        }),
+                    )
+                    .fill(if selected { MINT } else { DARK })
+                    .stroke(egui::Stroke::NONE)
+                    .corner_radius(7);
+                    if ui.add_sized([ui.available_width(), 37.], btn).clicked() {
+                        self.page = page;
+                        self.status = None;
+                    }
+                }
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::LEFT), |ui| {
+                    ui.add_space(4.);
+                    ui.label(
+                        RichText::new(format!(
+                            "v{}   ·   Local storage",
+                            env!("CARGO_PKG_VERSION")
+                        ))
+                        .color(MINT)
+                        .small(),
+                    );
+                    if self.timer.is_some() {
+                        ui.label(RichText::new("Schedule active").color(MINT));
+                    }
+                    if let Some(b) = &self.baseline {
+                        ui.label(RichText::new(&b.entry.model).color(WHITE).strong());
+                        ui.label(RichText::new("PINNED BASELINE").color(MINT).small());
+                    }
+                });
+            });
+
+        egui::CentralPanel::default()
+            .frame(
+                egui::Frame::new()
+                    .fill(BG)
+                    .inner_margin(egui::Margin::symmetric(30, 24)),
+            )
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(self.page.title()).size(29.).strong());
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("Open snapshot…").clicked() {
+                            self.action = Some(Action::Dialog(Picker::Open));
+                        }
+                        if self.page != Page::New && primary(ui, "New snapshot") {
+                            self.page = Page::New;
+                        }
+                    });
+                });
+                ui.add_space(5.);
+                if let Some((text, error)) = &self.status {
+                    let mut close = false;
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(if *error { BAD } else { ACCENT }, text);
+                        close = ui.small_button("Dismiss").clicked();
+                    });
+                    if close {
+                        self.status = None;
+                    }
+                }
+                if let Some(job) = &self.job {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        ui.label(format!("Evaluating {} / {}", job.progress, job.total));
+                        if ui.button("Stop after request").clicked() {
+                            self.action = Some(Action::Stop);
+                        }
+                    });
+                    ui.add(egui::ProgressBar::new(
+                        job.progress as f32 / job.total.max(1) as f32,
+                    ));
+                }
+                ui.add_enabled_ui(self.job.is_none(), |ui| {
+                    egui::ScrollArea::vertical()
+                        .id_salt(("main-page", self.page.title()))
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            ui.add_space(3.);
+                            match self.page {
+                                Page::Overview => self.overview(ui),
+                                Page::New => self.editor_page(ui, false),
+                                Page::Schedule => self.editor_page(ui, true),
+                                Page::History => self.history_page(ui),
+                                Page::Inspect => self.evidence(ui),
+                                Page::Compare => self.compare_page(ui),
+                            }
+                            ui.add_space(30.);
+                        });
+                });
+            });
+        if let Some(form) = &mut self.review {
+            let mut open = true;
+            egui::Window::new("Human review").open(&mut open).default_width(510.).show(ctx,|ui|{
+                ui.label(format!("{} · attempt {}",form.task,form.attempt));
+                ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("Reviewer name"));
+                for (rule,mark) in form.rules.iter().zip(&mut form.marks){
+                    ui.checkbox(&mut mark.pass,rule);
+                    ui.add(egui::TextEdit::multiline(&mut mark.evidence).desired_rows(2).desired_width(f32::INFINITY).hint_text("Supporting evidence required for each decision"));
+                }
+                hint(ui,"Check each criterion that passed. This saves a new snapshot and preserves the original verdict.");
+                if primary(ui,"Save review"){self.action=Some(Action::SubmitReview);}
+            });
+            if !open {
+                self.review = None;
+            }
+        }
+    }
+
+    fn overview(&mut self, ui: &mut Ui) {
+        let rows = &self.history.entries;
+        if let Some(last) = rows.last() {
+            ui.horizontal_wrapped(|ui| {
+                sub(ui, &last.model);
+                if last.simulated {
+                    ui.colored_label(ACCENT, "SIMULATED");
+                }
+                hint(ui, format!("Most recent  ·  {}", utc(last.time_ms)));
+            });
+            ui.columns(3, |cols| {
+                card(
+                    &mut cols[0],
+                    "Replay score",
+                    pct(last.replay),
+                    "Mean across graded tasks",
+                );
+                card(
+                    &mut cols[1],
+                    "Fresh score",
+                    pct(last.fresh),
+                    "Matched task families",
+                );
+                card(
+                    &mut cols[2],
+                    "Local snapshots",
+                    rows.len().to_string(),
+                    "All models",
+                );
+            });
+            let series = rows
+                .iter()
+                .filter(|e| last.series.is_some() && e.series == last.series)
+                .collect::<Vec<_>>();
+            if series.len() >= 2 {
+                panel(ui, |ui| trend_chart(ui, &series));
+            }
+        } else {
+            egui::Frame::new().fill(egui::Color32::from_rgb(223,241,231)).corner_radius(14).inner_margin(24).show(ui,|ui|{
+                ui.set_min_width(ui.available_width());
+                label(ui,"YOUR FIRST BENCHMARK");
+                ui.label(RichText::new("See what changed, answer by answer.").size(26.).strong());
+                hint(ui,"Start with two simulated runs. Explore how the same model can pass one task and fail another, then follow each score back to its evidence.");
+                ui.add_space(4.);
+                ui.horizontal(|ui|{
+                    if primary(ui,"Run offline example"){self.action=Some(Action::Demo);}
+                    if ui.button("Choose a model").clicked(){self.page=Page::New;}
+                });
+                hint(ui,"The example saves two local snapshots. No API key or network required.");
+            });
+            ui.add_space(7.);
+            ui.columns(2,|cols|{
+                panel(&mut cols[0],|ui|{
+                    label(ui,"01    REPLAY");
+                    sub(ui,"Repeat the same prompts");
+                    hint(ui,"Compare identical tasks side by side, including the raw answers and every scoring criterion.");
+                });
+                panel(&mut cols[1],|ui|{
+                    label(ui,"02    FRESH");
+                    sub(ui,"Try new examples");
+                    hint(ui,"Compare newly generated tasks within matching categories, skills and difficulty levels.");
+                });
+            });
+        }
+        ui.add_space(7.);
+        ui.horizontal(|ui| {
+            sub(ui, "Recent snapshots");
+            if ui.button("View history").clicked() {
+                self.page = Page::History;
+            }
+        });
+        if rows.is_empty() {
+            panel(ui, |ui| {
+                hint(
+                    ui,
+                    "No snapshots yet. Open or drop a .modelshot file to inspect it.",
+                )
+            });
+        }
+        for entry in rows.iter().rev().take(5) {
+            history_row(ui, entry, &mut self.action);
+        }
+    }
+
+    fn history_page(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.search)
+                    .hint_text("Search model or provider")
+                    .desired_width(260.),
+            );
+            if ui.button("Rebuild index").clicked() {
+                self.action = Some(Action::Refresh);
+            }
+            if ui.button("Run example").clicked() {
+                self.action = Some(Action::Demo);
+            }
+        });
+        hint(
+            ui,
+            format!(
+                "{} files  ·  {}",
+                self.history.entries.len(),
+                self.home.snapshots().display()
+            ),
+        );
+        if !self.history.cache_available {
+            ui.colored_label(BAD, "Index unavailable. Reading local files directly.");
+        }
+        for path in &self.history.invalid {
+            ui.colored_label(BAD, format!("Invalid snapshot: {}", path.display()));
+        }
+        let search = self.search.to_lowercase();
+        for row in self.history.entries.iter().rev().filter(|e| {
+            format!("{} {}", e.model, e.provider)
+                .to_lowercase()
+                .contains(&search)
+        }) {
+            history_row(ui, row, &mut self.action);
+        }
+    }
+
+    fn editor_page(&mut self, ui: &mut Ui, scheduling: bool) {
+        if scheduling && let Some(timer) = &self.timer {
+            panel(ui, |ui| {
+                sub(ui, "Schedule active");
+                ui.label(format!(
+                    "{} / {}  ·  {} runs started",
+                    timer.model.provider.name(),
+                    timer.model.requested,
+                    timer.clock.count()
+                ));
+                if let Some(delay) = timer.clock.wait(Instant::now()) {
+                    hint(ui, format!("Next run in {} seconds", delay.as_secs()));
+                }
+                if let Some(remaining) = timer.clock.remaining() {
+                    hint(
+                        ui,
+                        format!("Stop after another USD {remaining} is reported."),
+                    );
+                }
+                if ui.button("Stop schedule").clicked() {
+                    self.action = Some(Action::Stop);
+                }
+            });
+            return;
+        }
+        let base = self.baseline.as_deref().and_then(Opened::study);
+        if scheduling {
+            panel(ui, |ui| {
+                sub(ui, "Automatic rechecks");
+                hint(
+                    ui,
+                    "Keep this app open. Missed intervals are skipped and only one run can be active. A restart clears the schedule and permissions.",
+                );
+                ui.horizontal_wrapped(|ui| {
+                    if let Some(record) = base {
+                        ui.label(format!("Baseline  ·  {}", record.run().model.requested));
+                    }
+                    if ui.button("Choose baseline…").clicked() {
+                        self.action = Some(Action::Dialog(Picker::Pin));
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    ui.label("Every");
+                    ui.add(egui::TextEdit::singleline(&mut self.every).desired_width(80.));
+                    ui.label("Runs");
+                    ui.add(egui::DragValue::new(&mut self.count).range(1..=100_000));
+                    ui.checkbox(&mut self.start_now, "Start now");
+                });
+                hint(
+                    ui,
+                    "Use an interval like 30m, 6h, 7d or 2w. A spending threshold applies to this session.",
+                );
+                if base.is_some_and(|r| r.run().plan.settings.code) {
+                    ui.checkbox(
+                        &mut self.editor.execute,
+                        "Run Rust submissions only with verified Docker limits",
+                    );
+                }
+            });
+        }
+        panel(ui, |ui| {
+            sub(ui, "Model");
+            self.editor.provider_ui(ui);
+        });
+        if !scheduling {
+            panel(ui, |ui| {
+                sub(ui, "Benchmark");
+                if self.editor.suite_ui(ui, base.is_some()) {
+                    self.action = Some(Action::Dialog(Picker::SelectPack));
+                }
+            });
+        }
+        if self.editor.provider == Provider::Manual {
+            if scheduling {
+                hint(
+                    ui,
+                    "Manual imports require a person. Choose another provider for scheduled runs.",
+                );
+                return;
+            }
+            hint(
+                ui,
+                "Prepare a sheet, complete the answer fields, then import it with the original private companion in place. Enter a model name before importing.",
+            );
+            ui.horizontal(|ui| {
+                if ui.button("Prepare answer sheet…").clicked() {
+                    self.action = Some(Action::Dialog(Picker::Prepare));
+                }
+                if primary(ui, "Import answers…") {
+                    self.action = Some(Action::Dialog(Picker::Import));
+                }
+            });
+            return;
+        }
+        if self.editor.provider.remote() || self.editor.provider.local() {
+            let model = self.editor.model();
+            let plan = if scheduling || self.editor.paired {
+                base.map(|r| &r.run().plan)
+            } else {
+                self.editor.preview()
+            };
+            if let Some(plan) = plan
+                && let Ok(model) = model
+                && let Ok(e) = estimate(&model, plan)
+            {
+                hint(
+                    ui,
+                    format!(
+                        "Preview per run  ·  up to {} requests and {} output tokens. Input ≈ {} tokens at 4 bytes/token on a representative plan.",
+                        e.max_requests, e.max_output_tokens, e.estimated_input_tokens
+                    ),
+                );
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            if scheduling {
+                if base.is_none() {
+                    hint(ui, "Choose a version 2 baseline to enable scheduling.");
+                } else if primary(ui, "Start schedule") {
+                    self.action = Some(Action::Arm);
+                }
+            } else {
+                if primary(ui, "Capture snapshot") {
+                    self.action = Some(Action::Capture);
+                }
+                if ui.button("Save defaults").clicked() {
+                    self.action = Some(Action::SaveDefaults);
+                }
+            }
+        });
+    }
+
+    fn export_controls(&mut self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Export HTML…").clicked() {
+                self.action = Some(Action::Dialog(Picker::Export));
+            }
+            ui.checkbox(&mut self.redact, "Aggregate only");
+            ui.add_enabled_ui(!self.redact, |ui| {
+                ui.checkbox(&mut self.include_history, "Include history");
+            });
+        });
+        hint(
+            ui,
+            if self.redact {
+                "Only aggregate results will be exported."
+            } else {
+                "Full reports contain private prompts, responses, settings and review evidence."
+            },
+        );
+    }
+
+    fn evidence(&mut self, ui: &mut Ui) {
+        let Some(opened) = self.current.clone() else {
+            hint(
+                ui,
+                "Open a snapshot or select one from History to inspect its evidence.",
+            );
+            return;
+        };
+        let row = &opened.entry;
+        sub(
+            ui,
+            format!(
+                "{} / {}{}",
+                row.provider,
+                row.model,
+                if row.simulated {
+                    "   ·   SIMULATED"
+                } else {
+                    ""
+                }
+            ),
+        );
+        hint(
+            ui,
+            format!(
+                "{}   ·   SHA-256 verified   ·   {}",
+                utc(row.time_ms),
+                row.kind
+            ),
+        );
+        ui.horizontal_wrapped(|ui| {
+            if ui.button("Pin baseline").clicked() {
+                self.action = Some(Action::Pin(row.path.clone()));
+            }
+            if opened.study().is_some() {
+                if ui.button("Recheck").clicked() {
+                    self.action = Some(Action::Recheck);
+                }
+                if ui.button("Regrade offline").clicked() {
+                    self.action = Some(Action::Regrade);
+                }
+            }
+        });
+        self.export_controls(ui);
+        let Some(record) = opened.study() else {
+            if let Document::Demo(r) = &opened.document {
+                for e in &r.run().evaluations {
+                    panel(ui, |ui| {
+                        sub(
+                            ui,
+                            format!(
+                                "{}    {}/{}",
+                                e.challenge.id, e.score.awarded, e.score.maximum
+                            ),
+                        );
+                        ui.monospace(&e.challenge.prompt);
+                        ui.label(format!(
+                            "Expected {:?}   Actual {:?}",
+                            e.challenge.expected, e.raw_response
+                        ));
+                        hint(ui, &e.challenge.rationale);
+                    });
+                }
+            }
+            return;
+        };
+        if let Some(summary) = &opened.summary {
+            let op = &summary.operations;
+            ui.columns(3, |c| {
+                card(&mut c[0], "Replay", pct(row.replay), "Mean task score");
+                card(&mut c[1], "Fresh", pct(row.fresh), "Mean task score");
+                card(
+                    &mut c[2],
+                    "Reported USD",
+                    op.known_usd.map_or("—".into(), |u| u.to_string()),
+                    if op.unreported > 0 || op.linked_billing {
+                        "Total unavailable"
+                    } else {
+                        "Provider charges"
+                    },
+                );
+            });
+            hint(ui, billing_note(record.run().model.provider));
+            ui.collapsing("Model identity, usage and configuration", |ui| {
+                ui.monospace(format!("{:#?}\n{:#?}", record.run().model, op));
+            });
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.filter)
+                    .hint_text("Search task, category or skill"),
+            );
+            ui.checkbox(&mut self.failed_only, "Failures only");
+        });
+        let query = self.filter.to_lowercase();
+        for (t, o) in record.run().rows() {
+            let Some(g) = o.effective(t, None) else {
+                continue;
+            };
+            if self.failed_only && g.passed() != Some(false)
+                || !format!("{} {} {}", t.id, t.category, t.skill)
+                    .to_lowercase()
+                    .contains(&query)
+            {
+                continue;
+            }
+            let heading = format!(
+                "{} #{}   ·   {} / {}   ·   {}    {}",
+                t.id,
+                o.attempt,
+                t.category,
+                t.skill,
+                pct(g.fraction()),
+                g.method.label()
+            );
+            egui::CollapsingHeader::new(heading)
+                .id_salt((row.id.as_str(), &t.id, o.attempt))
+                .show(ui, |ui| {
+                    panel(ui, |ui| {
+                        label(ui, "PROMPT");
+                        ui.monospace(&t.prompt);
+                        label(ui, "REFERENCE");
+                        ui.monospace(&t.reference);
+                        hint(ui, &t.rationale);
+                        answer(ui, o, &g);
+                        if o.response.status == Status::Complete
+                            && ui.button("Review answer").clicked()
+                        {
+                            self.action = Some(Action::PrepareReview(t.id.clone(), o.attempt));
+                        }
+                    });
+                });
+        }
+    }
+
+    fn compare_page(&mut self, ui: &mut Ui) {
+        ui.columns(2, |cols| {
+            for (i, (which, item)) in [("Baseline", &self.baseline), ("Latest", &self.current)]
+                .into_iter()
+                .enumerate()
+            {
+                panel(&mut cols[i], |ui| {
+                    label(ui, which.to_uppercase());
+                    if let Some(o) = item {
+                        sub(ui, &o.entry.model);
+                        if o.entry.simulated {
+                            ui.colored_label(ACCENT, "SIMULATED");
+                        }
+                        hint(
+                            ui,
+                            format!("{}  ·  {}", o.entry.provider, utc(o.entry.time_ms)),
+                        );
+                    }
+                    if ui
+                        .button(format!("Choose {}…", which.to_lowercase()))
+                        .clicked()
+                    {
+                        self.action = Some(Action::Dialog(if i == 0 {
+                            Picker::Pin
+                        } else {
+                            Picker::Open
+                        }));
+                    }
+                });
+            }
+        });
+        let (Some(a), Some(b)) = (self.baseline.clone(), self.current.clone()) else {
+            hint(
+                ui,
+                "Choose two snapshots. A recheck preserves the required replay prompts.",
+            );
+            return;
+        };
+        if matches!(a.document, Document::Demo(_)) && matches!(b.document, Document::Demo(_)) {
+            hint(ui, "Use Export HTML to compare legacy demo evidence.");
+            self.export_controls(ui);
+            return;
+        }
+        if self.comparison.is_none() {
+            ui.colored_label(BAD,"These runs cannot be paired. Check schema, simulation status, replay seed, suite and repetitions.");
+            return;
+        }
+        self.export_controls(ui);
+        let (Some(before), Some(after), Some(cmp)) =
+            (a.study(), b.study(), self.comparison.as_ref())
+        else {
+            return;
+        };
+        for msg in &cmp.warnings {
+            hint(ui, msg);
+        }
+        if !cmp.configuration_changes.is_empty() {
+            ui.collapsing(
+                format!(
+                    "Configuration changes ({})",
+                    cmp.configuration_changes.len()
+                ),
+                |ui| {
+                    for change in &cmp.configuration_changes {
+                        ui.label(change);
+                    }
+                },
+            );
+        }
+        panel(ui, |ui| {
+            sub(ui, "Capability changes");
+            egui::Grid::new("results")
+                .num_columns(5)
+                .spacing([21., 7.])
+                .striped(true)
+                .show(ui, |ui| {
+                    for title in ["Task group", "Before", "After", "Change", "95% interval"] {
+                        label(ui, title);
+                    }
+                    ui.end_row();
+                    for d in &cmp.groups {
+                        ui.label(format!(
+                            "{} / {}",
+                            d.track.label(),
+                            d.category.as_deref().unwrap_or("all")
+                        ));
+                        ui.label(pct(d.before));
+                        ui.label(pct(d.after));
+                        if let Some(e) = d.effect {
+                            ui.colored_label(
+                                if e < 0. { BAD } else { ACCENT },
+                                format!("{:+.1} pp", 100. * e),
+                            );
+                        } else {
+                            ui.label("—");
+                        }
+                        ui.label(d.interval.map_or("—".into(), |c| {
+                            format!("{:+.1} to {:+.1}", 100. * c.low, 100. * c.high)
+                        }));
+                        ui.end_row();
+                    }
+                });
+            hint(
+                ui,
+                "Changes are percentage points. See the report for uncertainty, missing results and assumptions.",
+            );
+        });
+        sub(ui, "Replay evidence");
+        ui.checkbox(&mut self.failed_only, "Failures only");
+        for ((task, x), (_, y)) in before.run().rows().zip(after.run().rows()) {
+            if task.track != Track::Replay {
+                continue;
+            }
+            let (Some(old), Some(new)) = (x.effective(task, None), y.effective(task, None)) else {
+                continue;
+            };
+            if self.failed_only && new.passed() != Some(false) {
+                continue;
+            }
+            let title = format!(
+                "{} #{}   ·   {}    {} → {}",
+                task.id,
+                x.attempt,
+                task.skill,
+                pct(old.fraction()),
+                pct(new.fraction())
+            );
+            egui::CollapsingHeader::new(title)
+                .id_salt(("pair", &task.id, x.attempt))
+                .show(ui, |ui| {
+                    panel(ui, |ui| {
+                        ui.monospace(&task.prompt);
+                        hint(ui, format!("Reference: {}", task.reference));
+                        ui.columns(2, |c| {
+                            label(&mut c[0], "BEFORE");
+                            answer(&mut c[0], x, &old);
+                            label(&mut c[1], "AFTER");
+                            answer(&mut c[1], y, &new);
+                        });
+                    });
+                });
+        }
+    }
+}
+
+fn history_row(ui: &mut Ui, row: &Entry, action: &mut Option<Action>) {
+    panel(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(&row.model).strong());
+            if row.simulated {
+                ui.colored_label(ACCENT, "SIMULATED");
+            }
+            hint(ui, format!("{}   ·   {}", row.provider, utc(row.time_ms)));
+        });
+        ui.horizontal_wrapped(|ui| {
+            ui.label(format!(
+                "Replay {}     Fresh {}",
+                pct(row.replay),
+                pct(row.fresh)
+            ));
+            if ui.button("Inspect").clicked() {
+                *action = Some(Action::Open(row.path.clone()));
+            }
+            if ui.button("Pin baseline").clicked() {
+                *action = Some(Action::Pin(row.path.clone()));
+            }
+        });
+    });
+}
+
+fn answer(ui: &mut Ui, o: &Observation, g: &Grade) {
+    ui.monospace(o.response.raw.as_deref().unwrap_or("No response"));
+    if let Some(reason) = &g.unscored {
+        hint(ui, reason);
+    }
+    for c in &g.criteria {
+        ui.colored_label(
+            if c.awarded == c.maximum { ACCENT } else { BAD },
+            format!("{}/{}  {}", c.awarded, c.maximum, c.name),
+        );
+        hint(ui, &c.explanation);
+        if c.awarded != c.maximum {
+            ui.monospace(format!("Expected {:?}\nActual {:?}", c.expected, c.actual));
+        }
+    }
+    ui.collapsing("Response metadata", |ui| {
+        ui.monospace(format!("{:#?}", o.response));
+    });
+    if let Some(exec) = &o.execution {
+        ui.collapsing("Tests and diagnostics", |ui| {
+            ui.monospace(format!("{exec:#?}"));
+        });
+    }
+    if !o.reviews.is_empty() {
+        ui.collapsing("Original and review history", |ui| {
+            ui.monospace(format!("{:#?}\n{:#?}", o.original, o.reviews));
+        });
+    }
+}

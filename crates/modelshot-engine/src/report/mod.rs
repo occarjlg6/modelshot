@@ -1,0 +1,168 @@
+//! Explicit export only. Data enters the HTML through an inert, escaped JSON script.
+//! The program uses text nodes for every untrusted value and never loads remote assets.
+use crate::{
+    Error, billing_note, ensure_private,
+    storage::{Document, Entry, utc},
+};
+use base64::{Engine as _, engine::general_purpose::STANDARD};
+use modelshot_core::{
+    Snapshot, analysis,
+    bench::Track,
+    study::{Method, Record},
+};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+#[derive(Default, Clone, Copy)]
+pub struct Options {
+    pub redact: bool,
+    pub method: Option<Method>,
+    pub json: bool,
+}
+
+fn payload(r: &Record, options: Options) -> Result<Value, Error> {
+    let run = r.run();
+    let mut summary = analysis::summarize(r, options.method);
+    if options.redact {
+        summary.operations.identities.clear();
+        // Private pack labels might contain business-sensitive terms.
+        if run.plan.settings.pack.is_some() {
+            summary.groups.retain(|g| g.category.is_none());
+        }
+    }
+    let mut data = json!({"simulated":run.simulated,"summary":summary,
+        "billing":billing_note(run.model.provider),"legacy":false});
+    if !options.redact {
+        data["name"] = json!(run.model.requested);
+        data["provider"] = json!(run.model.provider.name());
+        data["time"] = json!(utc(run.created_ms));
+        data["meta"] = json!({"snapshot":r.id(),"parent":run.parent_id,"kind":run.kind,"model":run.model,
+            "replay_seed":run.plan.replay_seed.to_string(),"fresh_seed":run.plan.fresh_seed.to_string(),
+            "generator":run.plan.generator,"grader":run.grader,"app_version":run.app_version,
+            "pack":run.plan.settings.pack.as_ref().map(|p|(&p.name,&p.version))});
+        data["tasks"] = json!(run.plan.tasks);
+        data["answers"]=Value::Array(run.rows().filter_map(|(t,o)|{
+            let effective=o.effective(t,options.method)?;
+            Some(json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
+                "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
+                "reviews":o.reviews,"execution":o.execution}))
+        }).collect());
+    }
+    Ok(data)
+}
+
+fn demo(s: &Snapshot, redact: bool) -> Value {
+    let run = s.run();
+    let count = run.evaluations.len();
+    let passed = run
+        .evaluations
+        .iter()
+        .map(|e| usize::from(e.score.awarded))
+        .sum::<usize>();
+    let mean = passed as f64 / count as f64;
+    let mut data = json!({"simulated":true,"legacy":true,"billing":"Simulated demo. No inference calls.",
+        "summary":{"operations":{"responses":count,"status":{"complete":count},"retries":0,"identities":[]},
+            "groups":[{"track":"replay","category":null,"skill":null,"tasks":count,"scored_tasks":count,"scored_responses":count,"responses":count,"mean":mean,"pass_rate":mean}]}});
+    if !redact {
+        data["provider"] = json!("mock");
+        data["name"] = json!(format!("{:?}", run.model));
+        data["time"] = json!(utc((run.created_unix_ns / 1_000_000)
+            .try_into()
+            .unwrap_or_default()));
+        data["meta"] = json!({"snapshot":s.id(),"parent":run.parent_id,"seed":run.seed.to_string(),"generator":run.generator,"grader":run.grader});
+        let mut tasks = Vec::new();
+        let mut answers = Vec::new();
+        for e in &run.evaluations {
+            let c = &e.challenge;
+            let (category, skill) = c.id.split_once('/').unwrap_or((&c.id, "demo"));
+            tasks.push(json!({"id":c.id,"track":"replay","category":category,"skill":skill,"prompt":c.prompt,
+                "reference":c.expected,"rationale":c.rationale}));
+            answers.push(json!({"task":c.id,"attempt":1,"response":{"status":"complete","raw":e.raw_response},
+                "grade":{"method":"deterministic","criteria":[{"name":"Exact match","expected":c.expected,
+                    "actual":e.raw_response,"awarded":e.score.awarded,"maximum":1,"explanation":e.score.explanation}]},"reviews":[]}));
+        }
+        data["tasks"] = Value::Array(tasks);
+        data["answers"] = Value::Array(answers);
+    }
+    data
+}
+
+pub fn render(
+    current: &Document,
+    baseline: Option<&Document>,
+    history: &[Entry],
+    options: Options,
+) -> Result<Vec<u8>, Error> {
+    let mut bundle = json!({"redacted":options.redact,"method":options.method,"history":[]});
+    match current {
+        Document::Study(r) => {
+            bundle["latest"] = payload(r, options)?;
+            if let Some(b) = baseline {
+                let Document::Study(old) = b else {
+                    return Err(Error::Options);
+                };
+                let mut comparison = analysis::compare(old, r, options.method, 0.05)
+                    .map_err(|_| Error::Incompatible)?;
+                if options.redact {
+                    comparison.configuration_changes.clear();
+                    comparison.paired.clear();
+                    if r.run().plan.settings.pack.is_some() {
+                        comparison.groups.retain(|g| g.category.is_none());
+                    }
+                }
+                bundle["comparison"] = json!(comparison);
+                bundle["baseline"] = payload(old, options)?;
+            }
+            if !options.redact && options.method.is_none() && !history.is_empty() {
+                let this = Entry::from_record(r, Default::default())?;
+                bundle["history"] = Value::Array(
+                    history
+                        .iter()
+                        .filter(|h| {
+                            h.series.is_some()
+                                && h.series == this.series
+                                && h.time_ms <= this.time_ms
+                        })
+                        .map(|h| json!({"date":utc(h.time_ms),"replay":h.replay,"fresh":h.fresh}))
+                        .collect(),
+                );
+            }
+        }
+        Document::Demo(r) => {
+            if options.method.is_some_and(|m| m != Method::Deterministic) {
+                return Err(Error::Options);
+            }
+            bundle["latest"] = demo(r, options.redact);
+            if let Some(b) = baseline {
+                let Document::Demo(old) = b else {
+                    return Err(Error::Incompatible);
+                };
+                modelshot_core::compare(old, r)?;
+                bundle["baseline"] = demo(old, options.redact);
+            }
+        }
+    }
+    ensure_private(&bundle)?;
+    if options.json {
+        return Ok(serde_json::to_vec_pretty(&bundle)?);
+    }
+    let data = serde_json::to_string(&bundle)?
+        .replace('&', "\\u0026")
+        .replace('<', "\\u003c")
+        .replace('>', "\\u003e")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029");
+    let script = include_str!("report.js").replace("\r\n", "\n");
+    let hash = STANDARD.encode(Sha256::digest(script.as_bytes()));
+    let template = include_str!("report.html")
+        .replace("{{CSP_HASH}}", &hash)
+        .replace("{{STYLE}}", include_str!("report.css"))
+        .replace("{{SCRIPT}}", &script)
+        .replace("{{DATA}}", &data);
+    Ok(template.into_bytes())
+}
+
+/// A compact score for history plots. Absent observations remain gaps.
+pub fn score(r: &Record, track: Track) -> Option<f64> {
+    analysis::summarize(r, None).track(track)?.mean
+}

@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/modelshot-*"]
+default-members = ["crates/modelshot-core", "crates/modelshot-engine", "crates/modelshot-bench", "crates/modelshot-cli"]
 resolver = "3"
 
 [workspace.package]

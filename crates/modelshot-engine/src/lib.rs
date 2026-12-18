@@ -5,6 +5,7 @@ mod budget;
 pub mod manual;
 mod privacy;
 mod provider;
+pub mod report;
 pub mod sandbox;
 pub mod schedule;
 pub mod storage;
@@ -22,6 +23,8 @@ use provider::ClientSession;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("incompatible snapshots for a paired report")]
+    Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
@@ -74,7 +77,17 @@ impl Capture {
     pub fn run(
         self,
         permissions: Permissions,
+        progress: impl FnMut(usize, usize, Status),
+    ) -> Result<Record, Error> {
+        self.run_cancellable(permissions, progress, || false)
+    }
+
+    /// Stop at request boundaries. Already collected evidence remains available.
+    pub fn run_cancellable(
+        self,
+        permissions: Permissions,
         mut progress: impl FnMut(usize, usize, Status),
+        cancelled: impl Fn() -> bool,
     ) -> Result<Record, Error> {
         let Self {
             model,
@@ -103,6 +116,7 @@ impl Capture {
         for (index, task) in plan.tasks.iter().enumerate() {
             for attempt in 1..=plan.repeats {
                 let response = match model.provider {
+                    _ if cancelled() => Response::unavailable(Status::Cancelled),
                     Provider::Mock => {
                         // Deterministic fixtures are local simulations. No candidate API
                         // ever receives a reference, case list or seed.

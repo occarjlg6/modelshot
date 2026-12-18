@@ -187,6 +187,7 @@ pub enum Status {
     Refused,
     Truncated,
     BudgetSkipped,
+    Cancelled,
     InvalidResponse,
 }
 

@@ -53,3 +53,11 @@ JSON records are authoritative. Preferences and snapshots live under the current
 ## ADR 013 — Foreground interval scheduling
 
 The CLI or desktop process owns a monotonic timer. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.
+
+## ADR 014 — One native desktop client, one engine
+
+The CLI and desktop use the same Rust engine for provider access, local storage, scheduling, reports and evidence checks. The desktop uses eframe with egui and a Rust file dialog. It avoids requiring platform webviews and allows headless interaction tests. The tradeoffs include a larger desktop build and a custom widget set. Keep this dependency tree outside the default CLI build. A worker thread owns each run, sends progress messages to the UI and observes cancellation between requests. A single capture permission expires on navigation.
+
+## ADR 015 — Offline HTML is a derived view
+
+An explicit export creates a new file. The report embeds escaped JSON, a script authorized by a content hash and local styles. The script constructs text nodes for every untrusted value. Aggregate export omits prompts, model IDs, reviews, provider configuration, timestamps, history and private category names. Descriptive statistics can still be sensitive. The source snapshot remains necessary for independent verification.
