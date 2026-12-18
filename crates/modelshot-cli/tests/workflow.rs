@@ -588,3 +588,76 @@ fn calibration_lists_unique_fresh_items_and_refuses_a_different_model() {
             .contains("same model")
     );
 }
+
+#[test]
+fn damaged_preferences_cannot_block_inspection_or_be_silently_replaced() {
+    let dir = Workspace::new();
+    dir.cli(&["init"], true);
+    dir.cli(
+        &["snapshot", "--model", "mock:perfect", "--seed", "42"],
+        true,
+    );
+    let home = dir.0.join("personal");
+    let prefs = home.join("preferences.json");
+    let record = fs::read_dir(home.join("snapshots"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let original = fs::read(&record).unwrap();
+    let damaged = br#"{"provider":"openai","model":"broken saved identifier""#;
+    fs::write(&prefs, damaged).unwrap();
+    assert!(
+        dir.cli(&["config", "--model", "perfect"], false)
+            .contains("config --reset")
+    );
+    assert!(
+        !dir.cli(&["init"], false)
+            .contains("broken saved identifier")
+    );
+    dir.cli(&["config", "--reset", "--provider", "openai"], false);
+    assert_eq!(fs::read(&prefs).unwrap(), damaged);
+    assert!(
+        dir.cli(&["history", "--rebuild"], true)
+            .contains("SIMULATED")
+    );
+    dir.cli(&["verify", record.to_str().unwrap()], true);
+    let result = dir.cli(&["config", "--reset"], true);
+    assert!(result.contains("Kept previous preferences"));
+    let backup = fs::read_dir(&home)
+        .unwrap()
+        .filter_map(Result::ok)
+        .find(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("preferences-before-reset-")
+        })
+        .unwrap();
+    assert_eq!(
+        fs::read(backup.path().join("preferences.json")).unwrap(),
+        damaged
+    );
+    assert!(
+        dir.cli(&["config"], true)
+            .contains("\"provider\": \"mock\"")
+    );
+    dir.cli(&["snapshot", "--seed", "43"], true);
+    assert_eq!(fs::read(record).unwrap(), original);
+}
+
+#[cfg(unix)]
+#[test]
+fn reset_refuses_symlinks_and_leaves_the_target_untouched() {
+    let dir = Workspace::new();
+    dir.cli(&["init"], true);
+    let path = dir.0.join("personal/preferences.json");
+    let target = dir.0.join("untouched");
+    fs::write(&target, "private").unwrap();
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(&target, &path).unwrap();
+    dir.cli(&["config", "--reset"], false);
+    dir.cli(&["config", "--model", "perfect"], false);
+    assert!(path.is_symlink());
+    assert_eq!(fs::read_to_string(&target).unwrap(), "private");
+}

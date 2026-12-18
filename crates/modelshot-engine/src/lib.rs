@@ -36,6 +36,12 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
     Home,
+    #[error(
+        "cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults"
+    )]
+    Preferences,
+    #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
+    Reset(PathBuf),
     #[error("invalid interval or run limits. Remote schedules need a finite run count.")]
     Schedule,
     #[error(transparent)]

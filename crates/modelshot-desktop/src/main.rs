@@ -103,6 +103,7 @@ enum Action {
     Pin(PathBuf),
     Dialog(Picker),
     SaveDefaults,
+    ResetDefaults,
     Refresh,
     Recover(PathBuf),
     Demo,
@@ -156,6 +157,7 @@ struct App {
     home: Home,
     history: History,
     editor: Editor,
+    preferences_issue: bool,
     page: Page,
     current: Option<Arc<Opened>>,
     baseline: Option<Arc<Opened>>,
@@ -187,12 +189,15 @@ impl App {
 
     fn from_home(home: Home, startup: Option<PathBuf>) -> Result<Self> {
         home.init()?;
-        let editor = Editor::from(home.settings()?);
+        let prefs = home.settings();
+        let preferences_issue = prefs.is_err();
+        let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
         let mut app = Self {
             home,
             history,
             editor,
+            preferences_issue,
             page: Page::Overview,
             current: None,
             baseline: None,
@@ -455,6 +460,19 @@ impl App {
             Action::SaveDefaults => {
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved provider, model, preset, repetitions and token cap. Permissions are never saved.".into(),false));
+            }
+            Action::ResetDefaults => {
+                let backup = self.home.reset_settings()?;
+                self.editor = Editor::from(self.home.settings()?);
+                self.preferences_issue = false;
+                let message = match backup {
+                    Some(path) => format!(
+                        "Restored offline defaults. Previous settings saved at {}",
+                        path.display()
+                    ),
+                    None => "Restored offline defaults.".into(),
+                };
+                self.status = Some((message, false));
             }
             Action::Refresh => {
                 self.history = self.home.history(true)?;

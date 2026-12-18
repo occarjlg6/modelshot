@@ -80,6 +80,23 @@ impl App {
                     });
                 });
                 ui.add_space(5.);
+                if self.preferences_issue {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(
+                            BAD,
+                            "Could not read preferences.json. Started with offline defaults.",
+                        );
+                        if ui
+                            .add_enabled(
+                                self.job.is_none() && self.timer.is_none(),
+                                egui::Button::new("Keep old file and reset defaults"),
+                            )
+                            .clicked()
+                        {
+                            self.action = Some(Action::ResetDefaults);
+                        }
+                    });
+                }
                 if let Some((text, error)) = &self.status {
                     let mut close = false;
                     ui.horizontal_wrapped(|ui| {
@@ -404,7 +421,10 @@ impl App {
                 if primary(ui, "Capture snapshot") {
                     self.action = Some(Action::Capture);
                 }
-                if ui.button("Save defaults").clicked() {
+                if ui
+                    .add_enabled(!self.preferences_issue, egui::Button::new("Save defaults"))
+                    .clicked()
+                {
                     self.action = Some(Action::SaveDefaults);
                 }
             }

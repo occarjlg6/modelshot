@@ -157,3 +157,34 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
         assert!(!frame(&mut app, &ctx, vec![]).shapes.is_empty());
     }
 }
+
+#[test]
+fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
+    let workspace = Workspace::new("repair");
+    let home = Home(workspace.0.clone());
+    home.init().unwrap();
+    let damaged = b"{broken personal settings";
+    fs::write(home.preferences_path(), damaged).unwrap();
+    let mut app = workspace.app();
+    assert!(app.preferences_issue);
+    assert_eq!(app.editor.provider, Provider::Mock);
+    assert!(!app.editor.consent);
+    assert!(app.perform(Action::SaveDefaults).is_err());
+    let ctx = Context::default();
+    install(&ctx);
+    click(&mut app, &ctx, "Run offline example");
+    let expiry = Instant::now() + Duration::from_secs(10);
+    while app.job.is_some() && Instant::now() < expiry {
+        frame(&mut app, &ctx, vec![]);
+        std::thread::yield_now();
+    }
+    assert_eq!(app.page, Page::Compare, "{:?}", app.status);
+    let latest = app.current.as_ref().unwrap().entry.path.clone();
+    let mut restarted = App::from_home(home.clone(), Some(latest)).unwrap();
+    assert_eq!(restarted.page, Page::Inspect);
+    assert_eq!(fs::read(home.preferences_path()).unwrap(), damaged);
+    click(&mut restarted, &ctx, "Keep old file and reset defaults");
+    assert!(!restarted.preferences_issue, "{:?}", restarted.status);
+    assert_eq!(home.settings().unwrap().provider, Provider::Mock);
+    assert_eq!(restarted.history.entries.len(), 2);
+}

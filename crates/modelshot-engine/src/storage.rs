@@ -80,14 +80,19 @@ impl Preferences {
 #[derive(Debug, Clone)]
 pub struct Home(pub PathBuf);
 
-fn private_dir(path: &Path) -> std::io::Result<()> {
+fn private_directory(recursive: bool) -> fs::DirBuilder {
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(0o700);
     }
-    builder.recursive(true).create(path)
+    builder.recursive(recursive);
+    builder
+}
+
+fn private_dir(path: &Path) -> std::io::Result<()> {
+    private_directory(true).create(path)
 }
 
 impl Home {
@@ -121,26 +126,84 @@ impl Home {
 
     pub fn settings(&self) -> Result<Preferences, Error> {
         let path = self.preferences_path();
-        if !path.try_exists()? {
-            return Ok(Preferences::default());
+        match path.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Preferences::default()),
+            Ok(meta) if meta.is_file() => {}
+            _ => return Err(Error::Preferences),
         }
-        let prefs: Preferences = serde_json::from_slice(&read_bounded(&path, 64 * 1024)?)?;
-        prefs.validate()?;
+        let bytes = read_bounded(&path, 64 * 1024).map_err(|_| Error::Preferences)?;
+        let prefs: Preferences = serde_json::from_slice(&bytes).map_err(|_| Error::Preferences)?;
+        prefs.validate().map_err(|e| match e {
+            Error::Credential => e,
+            _ => Error::Preferences,
+        })?;
         Ok(prefs)
     }
 
+    /// Initialize only the storage layout. Bad settings must not prevent
+    /// inspection of valid evidence or overwrite a user's existing file.
     pub fn init(&self) -> Result<(), Error> {
         private_dir(&self.snapshots())?;
-        if !self.preferences_path().try_exists()? {
-            self.save_settings(&Preferences::default())?;
+        let path = self.preferences_path();
+        if let Err(e) = path.symlink_metadata() {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                return Err(e.into());
+            }
+            // Another client can win the race to initialize this directory.
+            match self.create_defaults() {
+                Err(Error::Core(modelshot_core::study::Error::Io(io)))
+                    if io.kind() == std::io::ErrorKind::AlreadyExists => {}
+                result => result?,
+            }
         }
-        self.settings()?;
         let _ = self.open_index();
         Ok(())
     }
 
+    fn create_defaults(&self) -> Result<(), Error> {
+        let prefs = Preferences::default();
+        prefs.validate()?;
+        write_new(
+            &self.preferences_path(),
+            &serde_json::to_vec_pretty(&prefs)?,
+        )?;
+        Ok(())
+    }
+
+    /// Explicit recovery. Move the original into a fresh private directory
+    /// without parsing or copying its contents. Never follow a link or
+    /// overwrite a concurrently created preferences file.
+    pub fn reset_settings(&self) -> Result<Option<PathBuf>, Error> {
+        private_dir(&self.0)?;
+        let path = self.preferences_path();
+        let backup = match path.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Ok(meta) if meta.is_file() => {
+                let folder = self.0.join(format!(
+                    "preferences-before-reset-{}-{}",
+                    now_ms()?,
+                    std::process::id()
+                ));
+                private_directory(false).create(&folder)?;
+                let saved = folder.join("preferences.json");
+                fs::rename(path, &saved)?;
+                Some(saved)
+            }
+            _ => return Err(Error::Preferences),
+        };
+        if let Err(e) = self.create_defaults() {
+            return Err(match backup {
+                Some(saved) => Error::Reset(saved),
+                None => e,
+            });
+        }
+        Ok(backup)
+    }
+
     pub fn save_settings(&self, prefs: &Preferences) -> Result<(), Error> {
         prefs.validate()?;
+        // Never silently replace unreadable settings after a fallback.
+        self.settings()?;
         private_dir(&self.0)?;
         let path = self.preferences_path();
         let temp = self

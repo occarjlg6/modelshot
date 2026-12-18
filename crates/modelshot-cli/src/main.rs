@@ -38,6 +38,9 @@ enum Command {
     Init,
     /// Read or set non-secret defaults
     Config {
+        /// Preserve the previous file and restore safe offline defaults
+        #[arg(long, exclusive = true)]
+        reset: bool,
         #[arg(long,value_parser=provider)]
         provider: Option<Provider>,
         #[arg(long)]
@@ -341,6 +344,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         Command::Init => {
             let home = Home::discover()?;
             home.init()?;
+            home.settings()?;
             writeln!(
                 out,
                 "Personal data: {:?}\nPreferences: {:?}\nSnapshots: {:?}\nHistory index: {:?}",
@@ -351,6 +355,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             )?;
         }
         Command::Config {
+            reset,
             provider,
             model,
             preset,
@@ -358,6 +363,9 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             max_output_tokens,
         } => {
             let home = Home::discover()?;
+            if reset && let Some(path) = home.reset_settings()? {
+                writeln!(out, "Kept previous preferences at {path:?}")?;
+            }
             let mut prefs = home.settings()?;
             if provider.is_some()
                 || model.is_some()
