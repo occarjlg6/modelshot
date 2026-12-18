@@ -73,8 +73,11 @@ pub struct Suite {
     /// Add one open-ended question per track for a human or AI review
     #[arg(long)]
     pub writing: bool,
+    /// Add a synthetic, multi-file Rust repair and trace task per track
+    #[arg(long)]
+    pub repository: bool,
     /// Use a private JSON benchmark pack
-    #[arg(long,conflicts_with_all=["preset","difficulty","code","writing"])]
+    #[arg(long,conflicts_with_all=["preset","difficulty","code","writing","repository"])]
     pub pack: Option<PathBuf>,
 }
 
@@ -93,6 +96,7 @@ impl Suite {
                 difficulty: self.difficulty,
                 code: self.code,
                 writing: self.writing,
+                repository: self.repository,
                 pack: None,
             }
         };

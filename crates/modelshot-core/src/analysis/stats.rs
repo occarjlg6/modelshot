@@ -3,7 +3,7 @@
 use super::Interval;
 
 /// Two-sided exact binomial test conditional on the number of discordant
-/// binary pairs. The suite size bound (52 per track) keeps arithmetic small.
+/// binary pairs. The suite size bound (53 per track) keeps arithmetic small.
 pub(super) fn mcnemar(lost: usize, gained: usize) -> f64 {
     let n = lost + gained;
     let mut term = 0.5_f64.powi(n as i32);

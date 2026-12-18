@@ -53,7 +53,7 @@ enum Command {
     Demo {
         #[arg(long, default_value_t = 42)]
         seed: u64,
-        /// New directory for this pair (default: modelshot-runs/<timestamp>)
+        /// New directory for this pair (defaults to a timestamped folder in modelshot-runs)
         #[arg(long)]
         out: Option<PathBuf>,
     },
@@ -96,7 +96,7 @@ enum Command {
     Prepare {
         #[command(flatten)]
         suite: Suite,
-        #[arg(long,conflicts_with_all=["preset","repeats","difficulty","code","writing","pack"])]
+        #[arg(long,conflicts_with_all=["preset","repeats","difficulty","code","writing","repository","pack"])]
         baseline: Option<PathBuf>,
         #[arg(long)]
         out: PathBuf,

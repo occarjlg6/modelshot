@@ -4,6 +4,7 @@
 mod builtin;
 mod code;
 mod pack;
+mod repository;
 mod stream;
 
 pub use code::{Case, Program, cases, reductions};
@@ -104,7 +105,20 @@ pub struct Settings {
     pub difficulty: Option<u8>,
     pub code: bool,
     pub writing: bool,
+    /// Omit disabled extensions to preserve existing v2 content IDs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub repository: bool,
     pub pack: Option<Pack>,
+}
+
+impl Settings {
+    fn generator(&self) -> &'static str {
+        if self.repository {
+            "modelshot/1+repository/1"
+        } else {
+            GENERATOR
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -137,6 +151,7 @@ impl Plan {
         let count = if let Some(pack) = &settings.pack {
             if settings.code
                 || settings.writing
+                || settings.repository
                 || settings.difficulty.is_some()
                 || settings.preset != Preset::Quick
             {
@@ -145,7 +160,10 @@ impl Plan {
             pack.validate()?;
             pack.families.len()
         } else {
-            settings.preset.per_track() + usize::from(settings.code) + usize::from(settings.writing)
+            settings.preset.per_track()
+                + usize::from(settings.code)
+                + usize::from(settings.writing)
+                + usize::from(settings.repository)
         };
 
         let mut tasks = Vec::with_capacity(2 * count);
@@ -180,7 +198,7 @@ impl Plan {
             }
         }
         Ok(Self {
-            generator: GENERATOR.into(),
+            generator: settings.generator().into(),
             settings,
             replay_seed,
             fresh_seed,
@@ -218,7 +236,7 @@ impl Plan {
     }
 
     pub fn validate(&self) -> Result<(), Error> {
-        if self.generator != GENERATOR {
+        if self.generator != self.settings.generator() {
             return Err(Error::Version);
         }
         let generated = Self::build(

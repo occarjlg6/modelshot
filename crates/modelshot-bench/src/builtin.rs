@@ -17,6 +17,10 @@ pub(crate) fn generate(settings: &Settings, index: usize, rng: &mut Stream) -> T
     });
     let mut task = if extra == Some(0) && settings.code {
         code::generate(level, rng)
+    } else if settings.repository
+        && extra == Some(usize::from(settings.code) + usize::from(settings.writing))
+    {
+        crate::repository::generate(level, rng)
     } else if extra.is_some() {
         policy(level, rng, true)
     } else {

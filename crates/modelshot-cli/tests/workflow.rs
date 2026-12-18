@@ -99,6 +99,26 @@ fn independent_commands_show_answers_and_deductions() {
 }
 
 #[test]
+fn legacy_reader_checks_for_accidental_credential_echoes() {
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    // Treat a known answer as a synthetic credential in the reader process.
+    let canary = "[2, 0, 1]";
+    let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("GEMINI_API_KEY", canary)
+        .args(["inspect", "demo/latest.modelshot"])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(output.stdout.is_empty());
+    let message = String::from_utf8(output.stderr).unwrap();
+    assert!(message.contains("provider credential"));
+    assert!(!message.contains(canary));
+}
+
+#[test]
 fn refuses_overwrites_corruption_and_incompatible_pairs() {
     let dir = Workspace::new();
     dir.cli(&["demo", "--out", "a"], true);
@@ -218,6 +238,52 @@ fn recorded_runs_are_verifiable_comparable_and_preserved() {
     );
     assert!(review.contains("human · 2/3"));
     assert_eq!(fs::read(dir.0.join("a.modelshot")).unwrap(), bytes);
+}
+
+#[test]
+fn repository_repair_is_replayable_and_fully_gradable_without_a_compiler() {
+    let dir = Workspace::new();
+    dir.cli(
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--repository",
+            "--seed",
+            "42",
+            "--out",
+            "a.modelshot",
+        ],
+        true,
+    );
+    let first = dir.cli(&["inspect", "a.modelshot", "--task", "replay-007"], true);
+    assert!(first.contains("rust-repository-repair"));
+    assert!(first.contains("deterministic · 6/6"));
+    assert!(first.contains("src/load.rs"));
+    assert!(!first.contains("Sandbox"));
+    dir.cli(
+        &[
+            "recheck",
+            "a.modelshot",
+            "--model",
+            "mock:regressed",
+            "--fresh-seed",
+            "43",
+            "--out",
+            "b.modelshot",
+        ],
+        true,
+    );
+    let changes = dir.cli(
+        &["compare", "a.modelshot", "b.modelshot", "--failures"],
+        true,
+    );
+    let repair = changes
+        .split_once("Regressed  replay-007 #1  6/6 → 0/6")
+        .unwrap()
+        .1;
+    assert_eq!(repair.matches("Latest lost 1").count(), 6);
+    dir.cli(&["verify", "b.modelshot"], true);
 }
 
 #[test]

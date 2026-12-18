@@ -361,6 +361,7 @@ impl Editor {
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut self.settings.writing, "Written rubric");
                     ui.checkbox(&mut self.settings.code, "Rust submission");
+                    ui.checkbox(&mut self.settings.repository, "Multi-file repair");
                     ui.label("Difficulty");
                     egui::ComboBox::from_id_salt("level")
                         .selected_text(
