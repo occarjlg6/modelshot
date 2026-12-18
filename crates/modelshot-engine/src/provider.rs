@@ -138,15 +138,13 @@ impl<'a> ClientSession<'a> {
     pub fn complete(&mut self, prompt: &str) -> Result<Response, Error> {
         privacy::check(&prompt)?;
 
+        if !self.budget.reserve() {
+            return Ok(Response::unavailable(Status::BudgetSkipped));
+        }
         let before = self.local_digest();
         let start = Instant::now();
         let mut failures = Vec::new();
         loop {
-            if !self.budget.reserve() {
-                let mut skipped = Response::unavailable(Status::BudgetSkipped);
-                skipped.prior_failures = failures;
-                return Ok(skipped);
-            }
             let (mut output, retry) = receive(self.model, self.request(prompt));
             if privacy::check(&output).is_err() {
                 output = Response::unavailable(Status::InvalidResponse);
@@ -161,6 +159,7 @@ impl<'a> ClientSession<'a> {
             if retry
                 && self.model.stop_at_usd.is_none()
                 && failures.len() < usize::from(self.model.retries)
+                && self.budget.reserve()
             {
                 failures.push(output.status);
                 std::thread::sleep(Duration::from_millis(250 << failures.len()));
@@ -405,9 +404,12 @@ fn parse_response(model: &Model, v: &Value) -> Response {
         _ => Status::InvalidResponse,
     };
 
-    if answer.as_ref().is_some_and(|s| s.len() > MAX_RESPONSE) {
-        return Response::unavailable(Status::InvalidResponse);
-    }
+    // Oversized content is discarded, but retain identity and billing evidence.
+    let (answer, status) = if answer.as_ref().is_some_and(|s| s.len() > MAX_RESPONSE) {
+        (None, Status::InvalidResponse)
+    } else {
+        (answer, status)
+    };
     Response {
         status,
         raw: answer,

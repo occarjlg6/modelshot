@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 pub const MAX_RESPONSE: usize = 32 * 1024;
 
 /// No credentials or arbitrary headers are representable in the saved settings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Provider {
     Mock,

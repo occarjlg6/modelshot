@@ -71,6 +71,17 @@ fn metrics(out: &mut impl Write, summary: &Summary) -> Result<()> {
     if let Some(rate) = op.output_tokens_per_second {
         writeln!(out, "  Output throughput {rate:.2} tokens/s (end-to-end)")?;
     }
+    for j in &summary.judging {
+        writeln!(
+            out,
+            "  AI judge history · {} · {} responses · {} unusable verdicts · {}",
+            j.provider.name(),
+            j.operations.responses,
+            j.failed_verdicts,
+            amount(&j.operations)
+        )?;
+        writeln!(out, "    {}", billing_note(j.provider))?;
+    }
     for identity in &op.identities {
         writeln!(
             out,
@@ -225,6 +236,12 @@ pub fn inspect(
             for (i, c) in exec.cases.iter().enumerate() {
                 writeln!(out, "    Case {}: {:?} -> {}", i + 1, c.input, c.expected)?;
             }
+        }
+        for failed in &o.failed_judgments {
+            writeln!(
+                out,
+                "  Unusable judge response (grade unchanged) {failed:?}"
+            )?;
         }
         if !o.reviews.is_empty() {
             writeln!(out, "  Original grade: {:#?}", o.original)?;

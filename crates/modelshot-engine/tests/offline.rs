@@ -163,3 +163,60 @@ fn code_is_inert_without_an_explicit_opt_in() {
     assert_eq!(obs.original.points(), None);
     assert!(demo.regrade().is_ok());
 }
+
+#[test]
+fn final_failure_is_visible_when_retry_exceeds_request_limit() {
+    let (url, handle) = server(vec![(429, String::new())]);
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    m.retries = 2;
+    m.max_requests = Some(1);
+    let record = Capture {
+        model: m,
+        plan: Plan::new(Settings::default(), 2, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    assert_eq!(handle.join().unwrap().len(), 1);
+    let obs = &record.run().observations;
+    assert_eq!(obs[0].response.status, Status::RateLimited);
+    assert_eq!(obs[1].response.status, Status::BudgetSkipped);
+    let metrics = modelshot_core::analysis::summarize(&record, None);
+    assert_eq!(metrics.operations.unreported, 1);
+    assert_eq!(metrics.operations.retries, 0);
+}
+
+#[test]
+fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
+    let record = Capture {
+        model: Model::new(Provider::Mock, "perfect".into()),
+        plan: Plan::new(
+            Settings {
+                writing: true,
+                ..Default::default()
+            },
+            44,
+            1,
+        )
+        .unwrap(),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    let (url, handle) = server(vec![(200, response("not a verdict"))]);
+    let mut m = Model::new(Provider::Compatible, "judge".into());
+    m.endpoint = Some(url);
+    let revised = judge(&record, "replay-007", 1, m, false).unwrap();
+    assert_eq!(handle.join().unwrap().len(), 1);
+    let (task, obs) = revised.run().find("replay-007", 1).unwrap();
+    assert_eq!(obs.effective(task, None).unwrap().fraction(), None);
+    assert!(obs.reviews.is_empty());
+    assert_eq!(
+        obs.failed_judgments[0].judge.response.raw.as_deref(),
+        Some("not a verdict")
+    );
+    assert_eq!(revised.run().kind, Kind::FailedJudgment);
+}

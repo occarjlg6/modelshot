@@ -164,6 +164,13 @@
     node($("settings"),"p",name+" · "+r.billing,"small");
     if(op.unreported&&op.charges || op.linked_billing) node($("settings"),"p","Exact total unavailable. Some attempts have no charge or may be billed separately.","bad");
     fold($("settings"),name+" usage, statuses and model identity",op);
+    for(const [i,judge] of (r.summary.judging || []).entries()) {
+      const j=judge.operations;
+      const title=name+" judge history · "+judge.provider;
+      node($("settings"),"p",title+" · "+j.responses+" responses · "+judge.failed_verdicts+" unusable verdicts · "+money(j),"small");
+      node($("settings"),"p",r.judge_billing[i],"small");
+      fold($("settings"),title+" usage and model identity",j);
+    }
     if(!redacted) fold($("settings"),name+" configuration and integrity",r.meta);
   }
   if(redacted){$("evidence").hidden=true;$("evidence-link").hidden=true;return;}
@@ -229,6 +236,7 @@
     if(a.execution)fold(parent,"Execution, diagnostics and recorded tests",a.execution);
     if(a.original)fold(parent,"Original judgment",a.original);
     if(a.reviews.length)fold(parent,"Review history and supporting evidence",a.reviews);
+    if(a.failed_judgments?.length)fold(parent,"Unusable judge responses (grade unchanged)",a.failed_judgments);
   }
   function render(row) {
     const {task,first,second,status,tag,score}=row;

@@ -14,8 +14,7 @@ pub use budget::{Estimate, billing_note, estimate};
 use modelshot_core::{
     bench::{Plan, Rubric, Track},
     study::{
-        self, JudgeEvidence, Model, Observation, Provider, Record, Response, Review, Status,
-        judge_prompt, now_ms,
+        self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
 pub use privacy::check as ensure_private;
@@ -53,8 +52,6 @@ pub enum Error {
     Manual,
     #[error("the judge must use a supported API or local model and return a valid rubric verdict")]
     Judge,
-    #[error("judge unavailable: {0:?}")]
-    JudgeUnavailable(Status),
     #[error("invalid simulation or provider settings")]
     Options,
 }
@@ -177,25 +174,16 @@ pub fn judge(
     if obs.response.status != Status::Complete || !matches!(task.rubric, Rubric::Written { .. }) {
         return Err(Error::Judge);
     }
+    ensure_private(record.run())?;
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
     let response = ClientSession::new(&model, allow_remote)?.complete(&prompt)?;
-    if response.status != Status::Complete {
-        return Err(Error::JudgeUnavailable(response.status));
-    }
-    let verdict = serde_json::from_str(response.raw.as_deref().ok_or(Error::Judge)?)
-        .map_err(|_| Error::Judge)?;
-    let reviewed = record.review(
+    let reviewed = record.record_judgment(
         task_id,
         attempt,
-        Review {
-            reviewer: model.requested.clone(),
-            recorded_ms: now_ms()?,
-            verdict,
-            judge: Some(JudgeEvidence {
-                model,
-                prompt,
-                response,
-            }),
+        JudgeEvidence {
+            model,
+            prompt,
+            response,
         },
     )?;
     ensure_private(reviewed.run())?;

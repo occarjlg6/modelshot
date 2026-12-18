@@ -495,6 +495,31 @@ impl App {
                 );
             });
             hint(ui, billing_note(record.run().model.provider));
+            for judge in &summary.judging {
+                ui.label(format!(
+                    "AI judge history · {} · {} responses · {} unusable verdicts",
+                    judge.provider.name(),
+                    judge.operations.responses,
+                    judge.failed_verdicts
+                ));
+                hint(ui, billing_note(judge.provider));
+                let op = &judge.operations;
+                if let Some(known) = op.known_usd {
+                    hint(
+                        ui,
+                        format!(
+                            "Reported USD {known}{}",
+                            if op.unreported != 0 || op.linked_billing {
+                                " (partial)"
+                            } else {
+                                ""
+                            }
+                        ),
+                    );
+                } else {
+                    hint(ui, "Exact judge spending unavailable.");
+                }
+            }
             ui.collapsing("Model identity, usage and configuration", |ui| {
                 ui.monospace(format!("{:#?}\n{:#?}", record.run().model, op));
             });
@@ -738,6 +763,11 @@ fn answer(ui: &mut Ui, o: &Observation, g: &Grade) {
     if let Some(exec) = &o.execution {
         ui.collapsing("Tests and diagnostics", |ui| {
             ui.monospace(format!("{exec:#?}"));
+        });
+    }
+    if !o.failed_judgments.is_empty() {
+        ui.collapsing("Unusable judge responses (grade unchanged)", |ui| {
+            ui.monospace(format!("{:#?}", o.failed_judgments));
         });
     }
     if !o.reviews.is_empty() {

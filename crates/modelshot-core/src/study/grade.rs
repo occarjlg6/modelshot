@@ -308,33 +308,64 @@ pub fn judge_prompt(task: &Task, answer: &str) -> String {
     )
 }
 
+impl Verdict {
+    fn valid_for(&self, n: usize) -> bool {
+        self.marks.len() == n
+            && self
+                .marks
+                .iter()
+                .all(|m| !m.evidence.trim().is_empty() && m.evidence.len() <= 2048)
+    }
+}
+
+impl JudgeEvidence {
+    /// Invalid model or mismatched context is a bad record. An unusable response
+    /// from a real judge is still a request, potentially with a charge.
+    pub(super) fn verdict(
+        &self,
+        task: &Task,
+        candidate: &Response,
+    ) -> Result<Option<Verdict>, Error> {
+        self.model.validate()?;
+        self.response.validate(&self.model)?;
+        let raw = candidate.raw.as_deref().ok_or(Error::Review)?;
+        if matches!(self.model.provider, Provider::Mock | Provider::Manual)
+            || candidate.status != Status::Complete
+            || self.prompt != judge_prompt(task, raw)
+        {
+            return Err(Error::Review);
+        }
+        if self.response.status != Status::Complete {
+            return Ok(None);
+        }
+        let text = self.response.raw.as_deref().ok_or(Error::Review)?;
+        Ok(serde_json::from_str::<Verdict>(text)
+            .ok()
+            .filter(|v| v.valid_for(review_criteria(task).len())))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FailedJudgment {
+    pub recorded_ms: u64,
+    pub judge: JudgeEvidence,
+}
+
 impl Review {
     pub fn evaluate(&self, task: &Task, response: &Response) -> Result<Grade, Error> {
         let rules = review_criteria(task);
-        let raw = response.raw.as_deref().ok_or(Error::Review)?;
         if response.status != Status::Complete
-            || self.verdict.marks.len() != rules.len()
+            || response.raw.is_none()
+            || !self.verdict.valid_for(rules.len())
             || self.reviewer.trim().is_empty()
             || self.reviewer.len() > 256
-            || self
-                .verdict
-                .marks
-                .iter()
-                .any(|m| m.evidence.trim().is_empty() || m.evidence.len() > 2048)
         {
             return Err(Error::Review);
         }
         let method = if let Some(ai) = &self.judge {
-            ai.model.validate()?;
-            ai.response.validate(&ai.model)?;
-            if matches!(ai.model.provider, Provider::Mock | Provider::Manual)
-                || ai.response.status != Status::Complete
-                || ai.prompt != judge_prompt(task, raw)
-                || self.reviewer != ai.model.requested
-                || serde_json::from_str::<Verdict>(ai.response.raw.as_deref().ok_or(Error::Review)?)
-                    .ok()
-                    .as_ref()
-                    != Some(&self.verdict)
+            if self.reviewer != ai.model.requested
+                || ai.verdict(task, response)?.as_ref() != Some(&self.verdict)
             {
                 return Err(Error::Review);
             }

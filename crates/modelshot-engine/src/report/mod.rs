@@ -25,13 +25,18 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
     let mut summary = analysis::summarize(r, options.method);
     if options.redact {
         summary.operations.identities.clear();
+        for judge in &mut summary.judging {
+            judge.operations.identities.clear();
+        }
         // Private pack labels might contain business-sensitive terms.
         if run.plan.settings.pack.is_some() {
             summary.groups.retain(|g| g.category.is_none());
         }
     }
     let mut data = json!({"simulated":run.simulated,"summary":summary,
-        "billing":billing_note(run.model.provider),"legacy":false});
+        "billing":billing_note(run.model.provider),"legacy":false,
+        "judge_billing":summary.judging.iter().map(|j| billing_note(j.provider)).collect::<Vec<_>>()
+    });
     if !options.redact {
         data["name"] = json!(run.model.requested);
         data["provider"] = json!(run.model.provider.name());
@@ -45,7 +50,7 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
             let effective=o.effective(t,options.method)?;
             Some(json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
-                "reviews":o.reviews,"execution":o.execution}))
+                "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution}))
         }).collect());
     }
     Ok(data)

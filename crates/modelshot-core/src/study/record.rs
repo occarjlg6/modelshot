@@ -1,6 +1,6 @@
 use super::{
-    Error, Execution, GRADER, Grade, Method, Model, Provider, Response, Review, Status, case_seed,
-    grade,
+    Error, Execution, FailedJudgment, GRADER, Grade, JudgeEvidence, Method, Model, Provider,
+    Response, Review, Status, case_seed, grade,
 };
 use crate::bench::{Plan, Rubric, Task, Track, cases};
 use serde::{Deserialize, Serialize};
@@ -65,6 +65,9 @@ pub struct Observation {
     pub execution: Option<Execution>,
     pub original: Grade,
     pub reviews: Vec<Review>,
+    // Omit empty extensions to keep the digest stable for older v2 files.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_judgments: Vec<FailedJudgment>,
 }
 
 impl Observation {
@@ -82,6 +85,7 @@ impl Observation {
             execution,
             original,
             reviews: Vec::new(),
+            failed_judgments: Vec::new(),
         })
     }
 
@@ -110,6 +114,7 @@ pub enum Kind {
     Recheck,
     Regrade,
     Review,
+    FailedJudgment,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -198,6 +203,13 @@ impl Run {
             }
             for verdict in &obs.reviews {
                 verdict.evaluate(task, &obs.response)?;
+            }
+            for attempt in &obs.failed_judgments {
+                if !matches!(task.rubric, Rubric::Written { .. })
+                    || attempt.judge.verdict(task, &obs.response)?.is_some()
+                {
+                    return Err(Error::Review);
+                }
             }
         }
         Ok(())
@@ -292,6 +304,42 @@ impl Record {
         for ((task, _), obs) in self.run().rows().zip(&mut run.observations) {
             obs.original = grade(task, &obs.response, obs.execution.as_ref())?;
         }
+        Self::seal(run)
+    }
+
+    /// Store the provider evidence even when its answer does not form a verdict.
+    /// A failed judgment cannot replace a prior grade.
+    pub fn record_judgment(
+        &self,
+        id: &str,
+        attempt: u8,
+        judge: JudgeEvidence,
+    ) -> Result<Self, Error> {
+        let (task, observation) = self.run().find(id, attempt)?;
+        if !matches!(task.rubric, Rubric::Written { .. }) {
+            return Err(Error::Review);
+        }
+        let recorded_ms = now_ms()?;
+        if let Some(verdict) = judge.verdict(task, &observation.response)? {
+            return self.review(
+                id,
+                attempt,
+                Review {
+                    reviewer: judge.model.requested.clone(),
+                    recorded_ms,
+                    verdict,
+                    judge: Some(judge),
+                },
+            );
+        }
+        let mut run = self.derive(Kind::FailedJudgment)?;
+        let obs = run
+            .observations
+            .iter_mut()
+            .find(|o| o.id == id && o.attempt == attempt)
+            .ok_or(Error::Task)?;
+        obs.failed_judgments
+            .push(FailedJudgment { recorded_ms, judge });
         Self::seal(run)
     }
 

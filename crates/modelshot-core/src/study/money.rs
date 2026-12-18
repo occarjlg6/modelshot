@@ -5,8 +5,14 @@ use std::str::FromStr;
 
 const SCALE: u128 = 1_000_000_000_000_000_000;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Usd(u128);
+
+impl fmt::Debug for Usd {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "USD {self}")
+    }
+}
 
 impl Usd {
     pub const ZERO: Self = Self(0);

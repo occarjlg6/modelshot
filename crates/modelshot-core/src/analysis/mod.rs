@@ -5,7 +5,7 @@ mod compare;
 mod stats;
 use crate::{
     bench::Track,
-    study::{Method, Record, Status},
+    study::{Method, Provider, Record, Response, Status},
 };
 pub use compare::{Comparison, Delta, Pair, compare};
 use serde::Serialize;
@@ -61,11 +61,14 @@ pub struct Operations {
 }
 
 fn operations(record: &Record) -> Operations {
+    response_metrics(record.run().observations.iter().map(|o| &o.response))
+}
+
+fn response_metrics<'a>(responses: impl Iterator<Item = &'a Response>) -> Operations {
     let mut op = Operations::default();
     let mut latency = Vec::new();
     let (mut output, mut duration) = (0u128, 0u128);
-    for o in &record.run().observations {
-        let r = &o.response;
+    for r in responses {
         op.responses += 1;
         *op.status.entry(r.status).or_default() += 1;
         op.retries += r.prior_failures.len();
@@ -114,6 +117,14 @@ fn operations(record: &Record) -> Operations {
 pub struct Summary {
     pub groups: Vec<Aggregate>,
     pub operations: Operations,
+    pub judging: Vec<JudgeUsage>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct JudgeUsage {
+    pub provider: Provider,
+    pub operations: Operations,
+    pub failed_verdicts: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -192,9 +203,35 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
             },
         )
         .collect();
+    // Reviews persist across derived snapshots. Keep their history separate
+    // from candidate generation and never sum these totals across files.
+    let mut judges = BTreeMap::<Provider, (Vec<&Response>, usize)>::new();
+    for obs in &run.observations {
+        for judge in obs.reviews.iter().filter_map(|r| r.judge.as_ref()) {
+            judges
+                .entry(judge.model.provider)
+                .or_default()
+                .0
+                .push(&judge.response);
+        }
+        for event in &obs.failed_judgments {
+            let (attempts, failures) = judges.entry(event.judge.model.provider).or_default();
+            attempts.push(&event.judge.response);
+            *failures += 1;
+        }
+    }
+    let judging = judges
+        .into_iter()
+        .map(|(provider, (requests, failed_verdicts))| JudgeUsage {
+            provider,
+            operations: response_metrics(requests.into_iter()),
+            failed_verdicts,
+        })
+        .collect();
     Summary {
         groups,
         operations: operations(record),
+        judging,
     }
 }
 

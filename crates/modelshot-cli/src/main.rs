@@ -584,13 +584,19 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 model.provider.name(),
                 model.requested,
                 prompt.len(),
-                1 + model.retries,
+                (1 + u32::from(model.retries)).min(model.max_requests.unwrap_or(u32::MAX)),
                 billing_note(model.provider)
             )?;
             out.flush()?;
             let revised =
                 modelshot_engine::judge(&item, &task, attempt, model, target.allow_remote)?;
             save(out, &revised, path.as_deref())?;
+            if revised.run().kind == study::Kind::FailedJudgment {
+                return Err(
+                    "judge returned no usable verdict. Evidence saved and previous grade retained"
+                        .into(),
+                );
+            }
         }
         Command::Export {
             file,
