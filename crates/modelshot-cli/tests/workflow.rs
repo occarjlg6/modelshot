@@ -445,7 +445,11 @@ fn accept_local(socket: &std::net::TcpListener) -> std::net::TcpStream {
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         match socket.accept() {
-            Ok((s, _)) => return s,
+            Ok((s, _)) => {
+                // Accepted sockets can inherit nonblocking mode on Windows.
+                s.set_nonblocking(false).unwrap();
+                return s;
+            }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline => {
                 std::thread::sleep(Duration::from_millis(5))
             }

@@ -35,6 +35,9 @@ fn server_with_headers(
                     _ => panic!("expected a local request"),
                 }
             };
+            // Winsock can inherit the listener's nonblocking mode. The
+            // request reader below relies on a blocking stream with a timeout.
+            s.set_nonblocking(false).unwrap();
             s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
             let mut reader = BufReader::new(&s);
             let mut line = String::new();
