@@ -217,7 +217,10 @@ impl Run {
             }
             for attempt in &obs.failed_judgments {
                 if !matches!(task.rubric, Rubric::Written { .. })
-                    || attempt.judge.verdict(task, &obs.response)?.is_some()
+                    || attempt
+                        .judge
+                        .verdict(task, &obs.response, attempt.accept_fence)?
+                        .is_some()
                 {
                     return Err(Error::Review);
                 }
@@ -378,7 +381,7 @@ impl Record {
             return Err(Error::Review);
         }
         let recorded_ms = now_ms()?;
-        if let Some(verdict) = judge.verdict(task, &observation.response)? {
+        if let Some(verdict) = judge.verdict(task, &observation.response, true)? {
             return self.review(
                 id,
                 attempt,
@@ -396,8 +399,11 @@ impl Record {
             .iter_mut()
             .find(|o| o.id == id && o.attempt == attempt)
             .ok_or(Error::Task)?;
-        obs.failed_judgments
-            .push(FailedJudgment { recorded_ms, judge });
+        obs.failed_judgments.push(FailedJudgment {
+            recorded_ms,
+            judge,
+            accept_fence: true,
+        });
         Self::seal(run)
     }
 

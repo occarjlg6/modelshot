@@ -1720,7 +1720,7 @@ dependencies = [
 
 [[package]]
 name = "modelshot"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "modelshot-core",
@@ -1730,7 +1730,7 @@ dependencies = [
 
 [[package]]
 name = "modelshot-bench"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1740,7 +1740,7 @@ dependencies = [
 
 [[package]]
 name = "modelshot-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "modelshot-bench",
  "serde",
@@ -1751,18 +1751,19 @@ dependencies = [
 
 [[package]]
 name = "modelshot-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "eframe",
  "egui-file-dialog",
  "modelshot-core",
  "modelshot-engine",
  "serde_json",
+ "xkbcommon-dl",
 ]
 
 [[package]]
 name = "modelshot-engine"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "directories",

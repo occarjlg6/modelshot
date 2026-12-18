@@ -9,6 +9,13 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 fn server(replies: Vec<(u16, String)>) -> (String, thread::JoinHandle<Vec<serde_json::Value>>) {
+    server_with_headers(replies, "")
+}
+
+fn server_with_headers(
+    replies: Vec<(u16, String)>,
+    headers: &'static str,
+) -> (String, thread::JoinHandle<Vec<serde_json::Value>>) {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", socket.local_addr().unwrap());
     socket.set_nonblocking(true).unwrap();
@@ -49,7 +56,7 @@ fn server(replies: Vec<(u16, String)>) -> (String, thread::JoinHandle<Vec<serde_
             let mut bytes = vec![0; len];
             reader.read_exact(&mut bytes).unwrap();
             requests.push(serde_json::from_slice(&bytes).unwrap());
-            write!(s,"HTTP/1.1 {code} Test\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
+            write!(s,"HTTP/1.1 {code} Test\r\n{headers}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
         }
         requests
     });
@@ -219,4 +226,63 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
         Some("not a verdict")
     );
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
+}
+#[test]
+fn http_auth_or_excessive_retry_after_stops_before_another_call() {
+    for (code, headers, expected) in [
+        (401, "", Status::ProviderError),
+        (403, "", Status::ProviderError),
+        (429, "Retry-After: 600\r\n", Status::RateLimited),
+        (503, "Retry-After: 600\r\n", Status::ProviderError),
+    ] {
+        let (url, handle) = server_with_headers(vec![(code, "denied".into())], headers);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        m.retries = 2;
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        assert_eq!(handle.join().unwrap().len(), 1);
+        assert!(modelshot_engine::no_completions(&record));
+        let items = &record.run().observations;
+        assert_eq!(items[0].response.status, expected);
+        assert!(items[0].response.prior_failures.is_empty());
+        assert!(
+            items[1..]
+                .iter()
+                .all(|o| o.response.status == Status::NotSent)
+        );
+    }
+}
+
+#[test]
+fn retry_after_is_respected_even_for_the_next_prompt() {
+    let (url, handle) = server_with_headers(
+        vec![(429, String::new()), (200, response("hello"))],
+        "Retry-After: 1\r\n",
+    );
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    m.max_requests = Some(2);
+    let start = Instant::now();
+    let record = Capture {
+        model: m,
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    assert!(start.elapsed() >= Duration::from_secs(1));
+    assert_eq!(handle.join().unwrap().len(), 2);
+    assert!(!modelshot_engine::no_completions(&record));
+    assert_eq!(
+        record.run().observations[1].response.status,
+        Status::Complete
+    );
 }

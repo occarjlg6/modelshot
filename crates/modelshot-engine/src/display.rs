@@ -1,0 +1,144 @@
+//! Shared human-readable labels. Quote untrusted text to make control
+//! characters and exact answer boundaries visible on both clients.
+
+use modelshot_core::{
+    analysis::Operations,
+    study::{ChargeSource, Model, Response, Subject},
+};
+use std::fmt::Display;
+
+pub fn value(s: Option<&str>) -> String {
+    s.map_or_else(|| "unknown".into(), |v| format!("{v:?}"))
+}
+
+pub fn number(n: Option<impl Display>) -> String {
+    n.map_or_else(|| "unknown".into(), |v| v.to_string())
+}
+
+pub fn settings(m: &Model) -> Vec<String> {
+    let subject = match m.subject {
+        Subject::Simulation => "simulation",
+        Subject::Api => "API",
+        Subject::Local => "local",
+        Subject::Consumer => "consumer application",
+        Subject::Agent => "agent",
+        Subject::Unknown => "unknown",
+    };
+    let mut rows = vec![format!(
+        "Subject {subject} · requested {:?} via {}",
+        m.requested,
+        m.provider.name()
+    )];
+    if let Some(endpoint) = &m.endpoint {
+        rows.push(format!("Local endpoint {endpoint:?}"));
+    }
+    if m.provider.remote() || m.provider.local() {
+        rows.push(format!(
+            "Timeout {} s · retries {} · request limit {}",
+            m.timeout_seconds,
+            m.retries,
+            m.max_requests.map_or("none".into(), |n| n.to_string())
+        ));
+        if let Some(usd) = m.stop_at_usd {
+            rows.push(format!("Stop after USD {usd} reported (post-call)"));
+        }
+    }
+    if m.subject != Subject::Simulation {
+        rows.push(format!(
+            "Temperature {} · top-p {} · output limit {} tokens",
+            number(m.temperature),
+            number(m.top_p),
+            number(m.max_output_tokens)
+        ));
+        rows.push(format!(
+            "Reasoning effort {} · tools {}",
+            value(m.reasoning_effort.as_deref()),
+            m.tools_enabled
+                .map_or("unknown", |b| if b { "enabled" } else { "disabled" })
+        ));
+        if let Some(prompt) = &m.system_prompt {
+            rows.push(format!("System prompt {prompt:?}"));
+        }
+    }
+    rows
+}
+
+pub fn metadata(r: &Response) -> Vec<String> {
+    let mut rows = vec![
+        format!(
+            "{} · returned {} · version {} · request ID {}",
+            r.status.label(),
+            value(r.returned_model.as_deref()),
+            value(r.model_version.as_deref()),
+            value(r.request_id.as_deref())
+        ),
+        format!(
+            "Fingerprint {} · local digest {} · host {} · finish {}",
+            value(r.system_fingerprint.as_deref()),
+            value(r.local_digest.as_deref()),
+            value(r.serving_provider.as_deref()),
+            value(r.finish_reason.as_deref())
+        ),
+        format!(
+            "Latency {} ms · tokens in {} · out {} · reasoning {}",
+            number(r.latency_ms),
+            number(r.usage.input),
+            number(r.usage.output),
+            number(r.usage.reasoning)
+        ),
+    ];
+    if !r.prior_failures.is_empty() {
+        rows.push(format!(
+            "Prior failures · {}",
+            r.prior_failures
+                .iter()
+                .map(|s| s.label())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    if let Some(c) = r.usage.charge {
+        let source = match c.source {
+            ChargeSource::OpenRouterUsageCost => "OpenRouter usage.cost",
+            ChargeSource::OpenRouterGenerationTotalCost => "OpenRouter generation total_cost",
+        };
+        rows.push(format!(
+            "USD {} via {source} · linked upstream account {}",
+            c.usd,
+            number(c.upstream_byok)
+        ));
+    }
+    rows
+}
+
+pub fn statuses(op: &Operations) -> String {
+    op.status
+        .iter()
+        .map(|(s, n)| format!("{}: {n}", s.label()))
+        .collect::<Vec<_>>()
+        .join(" · ")
+}
+
+pub fn amount(op: &Operations) -> String {
+    let Some(usd) = op.known_usd else {
+        return "Exact spending unavailable".into();
+    };
+    let mut reasons = Vec::new();
+    if op.unreported != 0 {
+        reasons.push(format!("{} unreported attempts", op.unreported));
+    }
+    if op.linked_billing {
+        reasons.push("linked accounts may bill separately".into());
+    }
+    if reasons.is_empty() {
+        format!(
+            "USD {usd} reported by OpenRouter for {} responses",
+            op.charges
+        )
+    } else {
+        format!(
+            "USD {usd} reported only ({} · total unavailable)",
+            reasons.join(" · ")
+        )
+    }
+}

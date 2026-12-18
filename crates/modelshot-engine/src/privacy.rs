@@ -12,6 +12,12 @@ pub(crate) fn key_name(provider: Provider) -> Option<&'static str> {
     }
 }
 
+/// Short placeholders such as "1", "mock" or "ollama" occur naturally
+/// in evidence. Never allow them to authenticate a remote request either.
+pub(crate) fn plausible(value: &str) -> bool {
+    value.trim().len() >= 8
+}
+
 /// Catch accidental verbatim echoes of bound provider credentials before I/O.
 /// Values remain transient. Error text never includes the matching field or value.
 pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
@@ -22,10 +28,10 @@ pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
         Provider::Gemini,
         Provider::Anthropic,
     ] {
-        let Some(secret) = key_name(provider)
-            .and_then(|k| std::env::var(k).ok())
-            .filter(|s| !s.is_empty())
-        else {
+        let Some(name) = key_name(provider) else {
+            continue;
+        };
+        let Some(secret) = std::env::var(name).ok().filter(|s| plausible(s)) else {
             continue;
         };
         let text = match &serialized {
@@ -34,7 +40,7 @@ pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
         };
         let encoded = serde_json::to_string(&secret)?;
         if text.contains(&encoded[1..encoded.len() - 1]) {
-            return Err(Error::Credential);
+            return Err(Error::Credential(name));
         }
     }
     Ok(())

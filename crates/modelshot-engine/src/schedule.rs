@@ -4,7 +4,7 @@
 use crate::Error;
 use modelshot_core::{
     analysis::Operations,
-    study::{Model, Provider, Usd},
+    study::{Model, Provider, Status, Usd},
 };
 use std::time::{Duration, Instant};
 
@@ -114,6 +114,16 @@ impl Schedule {
                 }
             }
         }
+        if self.stop_reason.is_none()
+            && op.responses > 0
+            && (!op.status.contains_key(&Status::Complete)
+                || op.status.contains_key(&Status::NotSent)
+                || op.status.contains_key(&Status::CredentialBlocked))
+        {
+            self.stop_reason = Some(
+                "Capture failed or stopped early. Check response statuses and the endpoint before restarting.",
+            );
+        }
         if self.stop_reason.is_none() && self.limit.is_some_and(|n| self.count >= n) {
             self.stop_reason = Some("Run limit reached.");
         }
@@ -150,6 +160,39 @@ mod tests {
             assert!(interval(s).is_err());
         }
     }
+    #[test]
+    fn simulated_clock_stays_on_cadence_and_stops_on_failed_captures() {
+        let now = Instant::now();
+        let model = Model::new(Provider::Compatible, "test".into());
+        let every = Duration::from_secs(60);
+        let mut clock = Schedule::new(now, every, None, &model, true).unwrap();
+        let mut outcome = Operations {
+            responses: 1,
+            status: [(Status::Complete, 1)].into(),
+            ..Default::default()
+        };
+        for i in 0..10_000 {
+            let at = now + every * i;
+            assert!(clock.start(at));
+            let finished = at + Duration::from_millis(12_345);
+            clock.finish(finished, &outcome);
+            assert_eq!(clock.wait(finished), Some(Duration::from_millis(47_655)));
+        }
+        let later = now + every * 20_000;
+        assert!(clock.start(later));
+        outcome.status = [(Status::TransportError, 1)].into();
+        clock.finish(later, &outcome);
+        assert!(clock.stop_reason().is_some() && clock.wait(later).is_none());
+        assert!(!clock.start(later + every));
+
+        let mut another = Schedule::new(now, every, None, &model, true).unwrap();
+        assert!(another.start(now));
+        outcome.status = [(Status::Complete, 1), (Status::NotSent, 3)].into();
+        outcome.responses = 4;
+        another.finish(now, &outcome);
+        assert!(another.stop_reason().is_some());
+    }
+
     #[test]
     fn paid_runs_are_finite_and_incomplete_charges_stop_scheduling() {
         let start = Instant::now();

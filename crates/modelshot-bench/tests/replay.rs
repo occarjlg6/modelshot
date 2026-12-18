@@ -164,6 +164,21 @@ fn documented_pack_is_usable_and_ambiguous_reference_keys_are_rejected() {
         assert_eq!(answer["minutes"], duration);
     }
     assert_eq!(routes.len(), 3);
+    pack.families[0].variants[0].reference = r#"{"route":"direct","duration":14}"#.into();
+    assert!(
+        matches!(pack.validate(),Err(Error::Pack(message)) if message.contains("same field names"))
+    );
+    assert!(
+        Plan::new(
+            Settings {
+                pack: Some(pack.clone()),
+                ..Default::default()
+            },
+            45,
+            1
+        )
+        .is_err()
+    );
     pack.families[0].variants[0].reference = r#"{"route":"direct","route":"north"}"#.into();
     assert!(pack.validate().is_err());
 }

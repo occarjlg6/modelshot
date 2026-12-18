@@ -54,6 +54,9 @@ enum Command {
     },
     /// Save a simulated pair and compare them entirely offline
     Demo {
+        /// Generate the original three-task v1 fixture for compatibility checks
+        #[arg(long)]
+        legacy: bool,
         #[arg(long, default_value_t = 42)]
         seed: u64,
         /// New directory for this pair (defaults to a timestamped folder in modelshot-runs)
@@ -202,7 +205,10 @@ enum Command {
     Compare {
         baseline: PathBuf,
         latest: PathBuf,
-        /// Only detail challenges with a failed second grade
+        /// Exit nonzero for a lower mean score on any matched replay challenge
+        #[arg(long)]
+        fail_on_regression: bool,
+        /// Show failed and newly ungraded replay attempts
         #[arg(long)]
         failures: bool,
         #[arg(long,value_parser=method)]
@@ -239,23 +245,31 @@ fn main() -> ExitCode {
     match run(Cli::parse().command, &mut io::stdout().lock()) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("modelshot: {err}");
+            if err
+                .downcast_ref::<io::Error>()
+                .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe)
+                || err
+                    .downcast_ref::<serde_json::Error>()
+                    .is_some_and(|e| e.io_error_kind() == Some(io::ErrorKind::BrokenPipe))
+            {
+                return ExitCode::SUCCESS;
+            }
+            let _ = writeln!(io::stderr(), "modelshot: {err}");
             ExitCode::FAILURE
         }
     }
 }
 
 fn study(path: &Path) -> Result<Record> {
-    let record = Record::load(path).map_err(|e| format!("cannot load v2 record {path:?}: {e}"))?;
-    modelshot_engine::ensure_private(record.run())?;
-    Ok(record)
+    match Document::load(path).map_err(|e| format!("cannot read {path:?}. {e}"))? {
+        Document::Study(r) => Ok(*r),
+        Document::Demo(_) => Err("this is a legacy v1 demo. Use inspect or compare for these files. Run modelshot demo to create a recheckable pair.".into()),
+    }
 }
 
 fn preflight_output(path: Option<&Path>) -> Result<()> {
     if let Some(p) = path {
-        if p.try_exists()? {
-            return Err(format!("output already exists: {p:?}").into());
-        }
+        modelshot_engine::require_new(p)?;
         if let Some(parent) = p.parent().filter(|v| !v.as_os_str().is_empty())
             && !parent.is_dir()
         {
@@ -328,19 +342,81 @@ fn capture(
         permissions,
         |i, n, s| {
             if display {
-                eprintln!("  {i}/{n} {s:?}");
+                let _ = writeln!(io::stderr(), "  {i}/{n} {}", s.label());
             }
         },
         || false,
     )?;
     writeln!(out, "Saved {path:?}")?;
     render::summary(out, &result, None, false)?;
+    if modelshot_engine::no_completions(&result) {
+        return Err(format!("no requests completed. Check the endpoint, credentials and response statuses. Evidence saved at {path:?}").into());
+    }
     Ok(Some(result))
+}
+
+fn demo(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) -> Result<()> {
+    let (a, b) = modelshot_engine::example(seed)?;
+    let dir = directory.unwrap_or_else(|| {
+        Path::new("modelshot-runs").join(format!("{}-{}", a.run().created_ms, std::process::id()))
+    });
+    modelshot_engine::storage::new_private_directory(&dir)?;
+    let first = dir.join("baseline.modelshot");
+    let last = dir.join("latest.modelshot");
+    a.save(&first)?;
+    b.save(&last)?;
+    let (a, b) = (study(&first)?, study(&last)?);
+    writeln!(
+        out,
+        "SIMULATED offline demo · no API charges\nSaved {first:?}\nSaved {last:?}"
+    )?;
+    writeln!(
+        out,
+        "Reproduced all {} baseline challenges independently with seed {seed}.",
+        a.run().plan.tasks.len()
+    )?;
+    render::demo(out, &a, &b)?;
+    writeln!(
+        out,
+        "\nInspect all evidence with modelshot inspect {last:?}\nRepeat the baseline with modelshot recheck {first:?}\nSee statistics with modelshot compare {first:?} {last:?}"
+    )?;
+    Ok(())
+}
+
+fn recheck_plan(out: &mut impl Write, baseline: &Record, seed: Option<u64>) -> Result<Plan> {
+    let summary = analysis::summarize(baseline, None);
+    if summary.coverage().partial() || baseline.run().kind == study::Kind::Recovery {
+        writeln!(
+            out,
+            "Warning · PARTIAL baseline ({}) · missing observations may bias comparisons.",
+            summary.coverage().label()
+        )?;
+    }
+    let requested = seed.unwrap_or(now_ms()?);
+    let plan = baseline.run().plan.recheck(requested)?;
+    if requested != plan.fresh_seed {
+        writeln!(
+            out,
+            "Requested fresh seed {requested} repeated previous prompts. Using fresh seed {}.",
+            plan.fresh_seed
+        )?;
+    }
+    Ok(plan)
 }
 
 fn run(command: Command, out: &mut impl Write) -> Result<()> {
     match command {
-        Command::Demo { seed, out: dir } => legacy::demo_pair(out, seed, dir)?,
+        Command::Demo {
+            seed,
+            out: dir,
+            legacy,
+        } => {
+            if legacy {
+                legacy::demo_pair(out, seed, dir)?;
+            } else {
+                demo(out, seed, dir)?;
+            }
+        }
         Command::Init => {
             let home = Home::discover()?;
             home.init()?;
@@ -375,6 +451,9 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             {
                 if provider.is_some_and(|p| p != prefs.provider) && model.is_none() {
                     return Err("supply --model when changing the default provider".into());
+                }
+                if provider.is_some_and(|p| p != prefs.provider) {
+                    prefs.desktop_endpoint = None;
                 }
                 prefs.provider = provider.unwrap_or(prefs.provider);
                 prefs.model = model.unwrap_or(prefs.model);
@@ -412,7 +491,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         } => {
             let old = study(&baseline)?;
             let model = target.resolve(&Home::discover()?.settings()?, Some(&old))?;
-            let plan = old.run().plan.recheck(fresh_seed.unwrap_or(now_ms()?))?;
+            let plan = recheck_plan(out, &old, fresh_seed)?;
             let job = Capture {
                 model,
                 plan,
@@ -442,6 +521,14 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             let mut model = target.resolve(&Home::discover()?.settings()?, Some(&last))?;
             if model.provider.remote() && !target.allow_remote {
                 return Err(modelshot_engine::Error::Consent.into());
+            }
+            if analysis::summarize(&last, None).coverage().partial()
+                || last.run().kind == study::Kind::Recovery
+            {
+                writeln!(
+                    out,
+                    "Warning · PARTIAL baseline. Some replay attempts cannot be paired."
+                )?;
             }
             let mut timer = schedule::Schedule::new(
                 Instant::now(),
@@ -493,10 +580,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         } => {
             let (plan, parent) = if let Some(path) = baseline {
                 let r = study(&path)?;
-                (
-                    r.run().plan.recheck(suite.seed.unwrap_or(now_ms()?))?,
-                    Some(r.id().into()),
-                )
+                (recheck_plan(out, &r, suite.seed)?, Some(r.id().into()))
             } else {
                 (suite.plan(&Home::discover()?.settings()?)?, None)
             };
@@ -614,13 +698,24 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             if target.provider.is_none() || target.model.is_none() {
                 return Err("select an explicit --provider and --model for judging".into());
             }
+            if target.provider == Some(Provider::Mock) {
+                return Err("mock profiles simulate candidate answers only. For judge choose a local or hosted model, or use review for offline grading.".into());
+            }
             let model = target.resolve(&Home::discover()?.settings()?, None)?;
+            if model.provider.remote() && !target.allow_remote {
+                return Err(modelshot_engine::Error::Consent.into());
+            }
             let item = study(&file)?;
             let (t, o) = item.run().find(&task, attempt)?;
+            if !matches!(t.rubric, modelshot_core::bench::Rubric::Written { .. })
+                || o.response.status != study::Status::Complete
+            {
+                return Err("judge needs a completed written response".into());
+            }
             let prompt = study::judge_prompt(t, o.response.raw.as_deref().unwrap_or_default());
             writeln!(
                 out,
-                "Sending question, rubric, reference and answer to {} / {:?} · {} bytes · up to {} requests\n{}",
+                "Judge request includes question, rubric, reference and answer for {} / {:?} · {} bytes · up to {} requests\n{}",
                 model.provider.name(),
                 model.requested,
                 prompt.len(),
@@ -665,6 +760,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 },
             )?;
             let destination = path.unwrap_or_else(|| file.with_extension(format));
+            preflight_output(Some(&destination))?;
             study::write_new(&destination, &bytes)?;
             writeln!(
                 out,
@@ -682,13 +778,38 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             method,
             threshold,
             failures,
-        } => match (Document::load(&baseline)?, Document::load(&latest)?) {
-            (Document::Demo(a), Document::Demo(b)) => legacy::comparison(out, &a, &b, failures)?,
-            (Document::Study(a), Document::Study(b)) => {
-                render::comparison(out, &a, &b, method, threshold, failures)?
+            fail_on_regression,
+        } => {
+            match (Document::load(&baseline)?, Document::load(&latest)?) {
+                (Document::Demo(a), Document::Demo(b)) => {
+                    legacy::comparison(out, &a, &b, failures)?;
+                    if fail_on_regression
+                        && modelshot_core::compare(&a, &b)?
+                            .iter()
+                            .any(|p| p.change == modelshot_core::Change::Regressed)
+                    {
+                        return Err("observed a lower replay score".into());
+                    }
+                }
+                (Document::Study(a), Document::Study(b)) => {
+                    let cmp = render::comparison(out, &a, &b, method, threshold, failures)?;
+                    if fail_on_regression {
+                        if cmp.paired.iter().all(|p| p.matched_attempts == 0) {
+                            return Err(
+                                "no comparable replay answers. Regression check is inconclusive."
+                                    .into(),
+                            );
+                        }
+                        if cmp.paired.iter().any(
+                            |p| matches!((p.before,p.after), (Some(x),Some(y)) if y + 1e-12 < x),
+                        ) {
+                            return Err("observed a lower replay task score. This check does not establish statistical significance.".into());
+                        }
+                    }
+                }
+                _ => return Err("cannot compare different snapshot schemas".into()),
             }
-            _ => return Err("cannot compare different snapshot schemas".into()),
-        },
+        }
         Command::Calibrate {
             files,
             method,

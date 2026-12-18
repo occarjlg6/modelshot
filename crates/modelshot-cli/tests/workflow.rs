@@ -42,10 +42,10 @@ impl Drop for Workspace {
 }
 
 #[test]
-fn default_demo_persists_a_pair_and_repeats_safely() {
+fn legacy_demo_persists_a_pair_and_repeats_safely() {
     let dir = Workspace::new();
     for _ in 0..2 {
-        let demo = dir.cli(&["demo"], true);
+        let demo = dir.cli(&["demo", "--legacy"], true);
         assert!(demo.contains("SIMULATED"));
         assert!(demo.contains("Reproduced all 3 challenges independently with seed 42"));
         assert!(demo.contains("2 regressed, 0 improved, 1 unchanged"));
@@ -76,7 +76,7 @@ fn default_demo_persists_a_pair_and_repeats_safely() {
 #[test]
 fn independent_commands_show_answers_and_deductions() {
     let dir = Workspace::new();
-    dir.cli(&["demo", "--seed", "42", "--out", "pair"], true);
+    dir.cli(&["demo", "--legacy", "--seed", "42", "--out", "pair"], true);
     let a = "pair/baseline.modelshot";
     let b = "pair/latest.modelshot";
     let baseline = dir.cli(&["inspect", a], true);
@@ -101,7 +101,7 @@ fn independent_commands_show_answers_and_deductions() {
 #[test]
 fn legacy_reader_checks_for_accidental_credential_echoes() {
     let dir = Workspace::new();
-    dir.cli(&["demo", "--out", "demo"], true);
+    dir.cli(&["demo", "--legacy", "--out", "demo"], true);
     // Treat a known answer as a synthetic credential in the reader process.
     let canary = "[2, 0, 1]";
     let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
@@ -115,19 +115,20 @@ fn legacy_reader_checks_for_accidental_credential_echoes() {
     assert!(output.stdout.is_empty());
     let message = String::from_utf8(output.stderr).unwrap();
     assert!(message.contains("provider credential"));
+    assert!(message.contains("GEMINI_API_KEY"));
     assert!(!message.contains(canary));
 }
 
 #[test]
 fn refuses_overwrites_corruption_and_incompatible_pairs() {
     let dir = Workspace::new();
-    dir.cli(&["demo", "--out", "a"], true);
+    dir.cli(&["demo", "--legacy", "--out", "a"], true);
     let path = dir.0.join("a/baseline.modelshot");
     let original = fs::read_to_string(&path).unwrap();
-    dir.cli(&["demo", "--out", "a"], false);
+    dir.cli(&["demo", "--legacy", "--out", "a"], false);
     assert!(Snapshot::load(&path).unwrap().save(&path).is_err());
     assert_eq!(fs::read_to_string(&path).unwrap(), original);
-    dir.cli(&["demo", "--seed", "17", "--out", "b"], true);
+    dir.cli(&["demo", "--legacy", "--seed", "17", "--out", "b"], true);
     assert!(
         dir.cli(
             &["compare", "a/baseline.modelshot", "b/latest.modelshot"],
@@ -541,6 +542,17 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
         2
     );
     assert!(pending.is_file());
+    let home = modelshot_engine::storage::Home(dir.0.join("personal"));
+    home.init().unwrap();
+    let local = home.snapshots().join("interrupted.pending");
+    fs::copy(&pending, &local).unwrap();
+    let (saved, archive) = home.recover_and_archive(&local).unwrap();
+    assert_eq!(fs::read(archive).unwrap(), fs::read(&pending).unwrap());
+    assert_eq!(Record::load(&saved).unwrap().id(), record.id());
+    assert_eq!(home.save(&record, None).unwrap(), saved);
+    let history = home.history(false).unwrap();
+    assert!(history.pending.is_empty() && history.entries[0].partial());
+    assert!(history.entries[0].series.is_none());
     fs::write(&pending, data.replace("first answer", "changed answer")).unwrap();
     assert!(dir.cli(&["recover", file], false).contains("damaged"));
 }
@@ -648,7 +660,7 @@ fn damaged_preferences_cannot_block_inspection_or_be_silently_replaced() {
 
 #[cfg(unix)]
 #[test]
-fn reset_refuses_symlinks_and_leaves_the_target_untouched() {
+fn reset_moves_symlinks_and_leaves_the_target_untouched() {
     let dir = Workspace::new();
     dir.cli(&["init"], true);
     let path = dir.0.join("personal/preferences.json");
@@ -656,9 +668,11 @@ fn reset_refuses_symlinks_and_leaves_the_target_untouched() {
     fs::write(&target, "private").unwrap();
     fs::remove_file(&path).unwrap();
     std::os::unix::fs::symlink(&target, &path).unwrap();
-    dir.cli(&["config", "--reset"], false);
     dir.cli(&["config", "--model", "perfect"], false);
     assert!(path.is_symlink());
+    dir.cli(&["config", "--reset"], true);
+    assert!(!path.is_symlink());
+    dir.cli(&["config"], true);
     assert_eq!(fs::read_to_string(&target).unwrap(), "private");
 }
 
@@ -712,4 +726,388 @@ fn html_preserves_execution_seeds_outside_javascript_integer_precision() {
         }
     }
     assert_eq!(checked, 2);
+}
+#[test]
+fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
+    use modelshot_core::study::Record;
+    let dir = Workspace::new();
+    for folder in ["one", "two"] {
+        let demo = dir.cli(
+            &["demo", "--seed", "18446744073709551615", "--out", folder],
+            true,
+        );
+        assert!(demo.contains("SIMULATED") && demo.contains("Reproduced all 12"));
+        assert!(demo.contains("2 regressed tasks"));
+        assert!(
+            demo.contains("Expected:") && demo.contains("Actual:") && demo.contains("Latest lost")
+        );
+        assert!(demo.contains("modelshot recheck"));
+    }
+    for file in ["baseline.modelshot", "latest.modelshot"] {
+        let load = |s: &str| Record::load(&dir.0.join(s).join(file)).unwrap();
+        let a = load("one");
+        let b = load("two");
+        assert_eq!(a.run().schema_version, 2);
+        assert_eq!(a.run().plan, b.run().plan);
+        assert_eq!(a.run().observations, b.run().observations);
+    }
+    let a = "one/baseline.modelshot";
+    let b = "one/latest.modelshot";
+    dir.cli(
+        &[
+            "recheck",
+            a,
+            "--fresh-seed",
+            "37",
+            "--out",
+            "next.modelshot",
+        ],
+        true,
+    );
+    dir.cli(
+        &["regrade", b, "--offline", "--out", "grade.modelshot"],
+        true,
+    );
+    dir.cli(&["verify", "grade.modelshot"], true);
+    let inspect = dir.cli(&["inspect", a], true);
+    for debug in ["Model {", "Usage {", "Latency None", "Some("] {
+        assert!(!inspect.contains(debug));
+    }
+    assert!(
+        dir.cli(&["compare", a, b, "--fail-on-regression"], false)
+            .contains("lower replay task score")
+    );
+    assert!(
+        dir.cli(&["compare", b, a], true)
+            .contains("Reversed lineage")
+    );
+    assert!(
+        dir.cli(&["compare", a, a, "--fail-on-regression"], true)
+            .contains("Self-comparison")
+    );
+    dir.cli(&["demo", "--legacy", "--out", "legacy"], true);
+    assert!(
+        dir.cli(&["recheck", "legacy/baseline.modelshot"], false)
+            .contains("legacy v1 demo")
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        for p in ["one", "legacy", a, "legacy/latest.modelshot"] {
+            assert_eq!(
+                fs::metadata(dir.0.join(p)).unwrap().permissions().mode() & 0o077,
+                0
+            );
+        }
+    }
+}
+
+#[test]
+fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_trends() {
+    use modelshot_core::study::Record;
+    use modelshot_engine::storage::Home;
+    let dir = Workspace::new();
+    dir.cli(
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--preset",
+            "standard",
+            "--seed",
+            "11",
+        ],
+        true,
+    );
+    let home = Home(dir.0.join("personal"));
+    let first = home.history(false).unwrap().entries.remove(0);
+    let a = first.path.to_str().unwrap();
+    let seed = Record::load(&first.path)
+        .unwrap()
+        .run()
+        .plan
+        .fresh_seed
+        .to_string();
+    let output = dir.cli(
+        &["recheck", a, "--model", "mock:flaky", "--fresh-seed", &seed],
+        true,
+    );
+    assert!(output.contains("repeated previous prompts"));
+    let last = home
+        .history(false)
+        .unwrap()
+        .entries
+        .into_iter()
+        .find(|e| e.model == "flaky")
+        .unwrap();
+    let b = last.path.to_str().unwrap();
+    assert!(last.partial() && last.series.is_none());
+    let history = dir.cli(&["history"], true);
+    assert_eq!(history.matches("PARTIAL 16/25 graded").count(), 2);
+    let diff = dir.cli(
+        &["compare", a, b, "--failures", "--fail-on-regression"],
+        true,
+    );
+    assert_eq!(diff.matches("Newly ungraded  replay-").count(), 9);
+    assert!(!diff.contains("Regressed  replay-"));
+    assert!(diff.contains("16/25 matched attempts"));
+    assert!(diff.contains("PARTIAL 32/50 graded"));
+    assert!(diff.contains("Try the thorough preset"));
+    let view = dir.cli(&["inspect", b, "--failures"], true);
+    assert_eq!(view.matches("Unscored:").count(), 18);
+    assert!(
+        dir.cli(&["recheck", b, "--dry-run"], true)
+            .contains("PARTIAL baseline")
+    );
+}
+
+#[test]
+fn dead_endpoint_stops_early_saves_evidence_and_does_not_report_success() {
+    use modelshot_core::study::{Record, Status};
+    let dir = Workspace::new();
+    // Bound but not listening, then closed. No dependency on a well-known port.
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    drop(socket);
+    let args = [
+        "snapshot",
+        "--model",
+        "local-test",
+        "--provider",
+        "compatible",
+        "--endpoint",
+        &url,
+        "--timeout-seconds",
+        "1",
+        "--out",
+        "dead.modelshot",
+    ];
+    let result = dir.cli(&args, false);
+    assert!(result.contains("no requests completed"));
+    let r = Record::load(&dir.0.join("dead.modelshot")).unwrap();
+    let op = modelshot_core::analysis::summarize(&r, None).operations;
+    assert_eq!(op.status[&Status::TransportError], 3);
+    assert_eq!(op.status[&Status::NotSent], 9);
+    assert_eq!(op.unreported, 3);
+    assert!(op.identities.is_empty());
+    assert!(dir.cli(&args, false).contains("already exists"));
+    let pending = dir.0.join("dead.modelshot.pending");
+    fs::rename(dir.0.join("dead.modelshot"), &pending).unwrap();
+    let blocked = dir.cli(&args, false);
+    assert!(blocked.contains("modelshot recover") && blocked.contains("dead.modelshot.pending"));
+}
+
+#[test]
+fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field() {
+    let dir = Workspace::new();
+    let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("OPENAI_API_KEY", "1")
+        .env("GEMINI_API_KEY", "ollama")
+        .env("OPENROUTER_API_KEY", "none")
+        .env("ANTHROPIC_API_KEY", "mock")
+        .args(["demo", "--out", "example"])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    for (args, field) in [
+        (vec!["snapshot", "--model", "mock:bad"], "mock model"),
+        (vec!["snapshot", "--model", "unspecified"], "--provider"),
+        (
+            vec![
+                "snapshot",
+                "--provider",
+                "gemini",
+                "--model",
+                "../x",
+                "--dry-run",
+            ],
+            "Gemini",
+        ),
+        (vec!["snapshot", "--temperature", "3"], "temperature"),
+        (vec!["snapshot", "--retries", "9"], "retries"),
+        (
+            vec![
+                "snapshot",
+                "--provider",
+                "openrouter",
+                "--model",
+                "example",
+                "--stop-at",
+                "0",
+            ],
+            "stop-at",
+        ),
+        (
+            vec![
+                "snapshot",
+                "--provider",
+                "anthropic",
+                "--model",
+                "example",
+                "--reasoning-effort",
+                "high",
+            ],
+            "reasoning-effort",
+        ),
+        (
+            vec![
+                "judge",
+                "example/latest.modelshot",
+                "--task",
+                "replay-001",
+                "--provider",
+                "mock",
+                "--model",
+                "perfect",
+            ],
+            "mock profiles",
+        ),
+        (
+            vec!["import", "absent.json", "--model", "fixture"],
+            "absent.json.private.json",
+        ),
+    ] {
+        let message = dir.cli(&args, false);
+        assert!(message.contains(field), "{args:?} {message}");
+    }
+    let relative = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", "relative")
+        .arg("history")
+        .output()
+        .unwrap();
+    assert!(!relative.status.success());
+    assert!(
+        String::from_utf8(relative.stderr)
+            .unwrap()
+            .contains("absolute path")
+    );
+    assert!(!dir.0.join("relative").exists());
+    let opts = ["snapshot", "--pack", "wrong.json", "--dry-run"];
+    let path = dir.0.join("wrong.json");
+    fs::write(&path, r#"{"unexpected_field":"sensitive content"}"#).unwrap();
+    let invalid = dir.cli(&opts, false);
+    assert!(invalid.contains("unexpected_field") && !invalid.contains("sensitive content"));
+    fs::File::create(path)
+        .unwrap()
+        .set_len(4 * 1024 * 1024 + 1)
+        .unwrap();
+    assert!(dir.cli(&opts, false).contains("4 MiB"));
+    dir.cli(&["prepare", "--out", "form.json"], true);
+    let path = dir.0.join("form.json");
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    sheet["responses"][1]["attempt"] = 2.into();
+    fs::write(&path, sheet.to_string()).unwrap();
+    assert!(
+        dir.cli(&["import", "form.json", "--model", "fixture"], false)
+            .contains("entry 2")
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn closed_output_pipes_do_not_print_errors_or_panic() {
+    use std::process::Stdio;
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .args(["inspect", "demo/latest.modelshot"])
+        .stdout(Stdio::from(writer.try_clone().unwrap()))
+        .stderr(Stdio::from(writer))
+        .status()
+        .unwrap();
+    assert!(output.success(), "{output}");
+}
+#[test]
+fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
+    use modelshot_core::study::{Record, Status};
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::TcpListener;
+    use std::time::{Duration, Instant};
+    const SECRET: &str = "synthetic-credential-canary";
+    let dir = Workspace::new();
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    socket.set_nonblocking(true).unwrap();
+    let server = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(8);
+        let mut channel = loop {
+            match socket.accept() {
+                Ok((s, _)) => break s,
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+                {
+                    std::thread::sleep(Duration::from_millis(10))
+                }
+                other => panic!("missing local request: {other:?}"),
+            }
+        };
+        channel
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut reader = BufReader::new(&channel);
+        let mut len = None;
+        loop {
+            let mut line = String::new();
+            assert!(reader.read_line(&mut line).unwrap() > 0);
+            if line == "\r\n" {
+                break;
+            }
+            let lower = line.to_ascii_lowercase();
+            assert!(!lower.starts_with("authorization:"));
+            if let Some(size) = lower.strip_prefix("content-length:") {
+                len = Some(size.trim().parse::<usize>().unwrap());
+            }
+        }
+        let mut body = vec![0; len.unwrap()];
+        reader.read_exact(&mut body).unwrap();
+        assert!(!String::from_utf8_lossy(&body).contains(SECRET));
+        let reply = serde_json::json!({"model":"fixture","choices":[{
+          "message":{"role":"assistant","content": SECRET},"finish_reason":"stop"
+        }]})
+        .to_string();
+        write!(channel, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",reply.len(),reply).unwrap();
+    });
+    let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("OPENAI_API_KEY", SECRET)
+        .args([
+            "snapshot",
+            "--model",
+            "fixture",
+            "--provider",
+            "compatible",
+            "--endpoint",
+            &url,
+            "--out",
+            "redacted.modelshot",
+        ])
+        .output()
+        .unwrap();
+    server.join().unwrap();
+    assert!(!output.status.success());
+    let path = dir.0.join("redacted.modelshot");
+    let r = Record::load(&path).unwrap();
+    let rows = &r.run().observations;
+    assert_eq!(rows[0].response.status, Status::CredentialBlocked);
+    assert!(rows[0].response.raw.is_none());
+    assert!(
+        rows[1..]
+            .iter()
+            .all(|o| o.response.status == Status::NotSent)
+    );
+    assert!(!dir.0.join("redacted.modelshot.pending").exists());
+    for data in [output.stdout, output.stderr, fs::read(path).unwrap()] {
+        assert!(!String::from_utf8_lossy(&data).contains(SECRET));
+    }
+    assert!(
+        dir.cli(&["inspect", "redacted.modelshot", "--failures"], true)
+            .contains("Credential echo blocked")
+    );
 }

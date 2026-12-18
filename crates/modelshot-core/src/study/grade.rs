@@ -192,13 +192,58 @@ impl Grade {
     }
 }
 
+/// Accept a single complete fenced block without commentary or nested fences.
+/// This only unwraps transport formatting. It never evaluates the content.
+pub fn fenced_body<'a>(raw: &'a str, languages: &[&str]) -> Option<&'a str> {
+    let (header, rest) = raw.trim().split_once('\n')?;
+    let language = header.strip_prefix("```")?.trim();
+    if !language.is_empty() && !languages.iter().any(|s| language.eq_ignore_ascii_case(s)) {
+        return None;
+    }
+    let body = rest.strip_suffix("```")?.strip_suffix('\n')?;
+    (!body.contains("```")).then(|| body.strip_suffix('\r').unwrap_or(body))
+}
+
+impl super::Observation {
+    /// Diagnostic only. The strict grader and recorded evidence are unchanged.
+    pub fn format_only(&self, task: &Task, method: Option<Method>) -> bool {
+        if self.original.passed() != Some(false)
+            || !self
+                .effective(task, method)
+                .is_some_and(|g| g.method == Method::Deterministic)
+        {
+            return false;
+        }
+        let Some(raw) = &self.response.raw else {
+            return false;
+        };
+        let body =
+            fenced_body(raw, &["json", "text", "plaintext", "rust", "rs", "txt"]).unwrap_or(raw);
+        match task.rubric {
+            Rubric::Exact => body == task.reference || body.trim() == task.reference,
+            Rubric::JsonFields => {
+                json_object(body).is_some_and(|actual| Some(actual) == json_object(&task.reference))
+            }
+            _ => false,
+        }
+    }
+}
+
 pub fn grade(
     task: &Task,
     response: &Response,
     execution: Option<&Execution>,
 ) -> Result<Grade, Error> {
     if response.status != Status::Complete {
-        return Ok(Grade::skip(format!("No score for {:?}.", response.status)));
+        // Historical criteria/1 reasons are part of the hashed content.
+        // Preserve their byte representation when rescoring earlier records.
+        let reason = match response.status {
+            Status::NotSent | Status::UnknownFinish | Status::CredentialBlocked => {
+                response.status.label().to_owned()
+            }
+            status => format!("No score for {status:?}."),
+        };
+        return Ok(Grade::skip(reason));
     }
     let raw = response.raw.as_deref().ok_or(Error::Inconsistent)?;
     let mut criteria = Vec::new();
@@ -369,6 +414,7 @@ impl JudgeEvidence {
         &self,
         task: &Task,
         candidate: &Response,
+        accept_fence: bool,
     ) -> Result<Option<Verdict>, Error> {
         self.model.validate()?;
         self.response.validate(&self.model)?;
@@ -383,6 +429,11 @@ impl JudgeEvidence {
             return Ok(None);
         }
         let text = self.response.raw.as_deref().ok_or(Error::Review)?;
+        let text = if accept_fence {
+            fenced_body(text, &["json"]).unwrap_or(text)
+        } else {
+            text
+        };
         Ok(serde_json::from_str::<Verdict>(text)
             .ok()
             .filter(|v| v.valid_for(review_criteria(task).len())))
@@ -394,6 +445,9 @@ impl JudgeEvidence {
 pub struct FailedJudgment {
     pub recorded_ms: u64,
     pub judge: JudgeEvidence,
+    // Preserve historical failures from the original strict-JSON reader.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub accept_fence: bool,
 }
 
 impl Review {
@@ -409,7 +463,7 @@ impl Review {
         }
         let method = if let Some(ai) = &self.judge {
             if self.reviewer != ai.model.requested
-                || ai.verdict(task, response)?.as_ref() != Some(&self.verdict)
+                || ai.verdict(task, response, true)?.as_ref() != Some(&self.verdict)
             {
                 return Err(Error::Review);
             }

@@ -3,6 +3,7 @@
 
 mod budget;
 pub mod checkpoint;
+pub mod display;
 pub mod manual;
 mod privacy;
 mod provider;
@@ -34,6 +35,8 @@ pub enum Error {
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("MODELSHOT_HOME must be an absolute path")]
+    RelativeHome,
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
     Home,
     #[error(
@@ -50,7 +53,9 @@ pub enum Error {
     Core(#[from] study::Error),
     #[error(transparent)]
     Bench(#[from] modelshot_core::bench::Error),
-    #[error("invalid provider model identifier")]
+    #[error(
+        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
+    )]
     InvalidModel,
     #[error("provider requires {0} in the local environment")]
     MissingKey(&'static str),
@@ -58,8 +63,20 @@ pub enum Error {
     Consent,
     #[error("could not initialize a verified HTTPS client")]
     Transport,
-    #[error("refusing to use or save data containing a provider credential")]
-    Credential,
+    #[error("refusing to use or save data containing a provider credential from {0}")]
+    Credential(&'static str),
+    #[error("output {0:?} already exists. Choose a new filename to preserve the original")]
+    Exists(PathBuf),
+    #[error(
+        "a pending capture exists. Inspect it with modelshot recover {0:?} or choose another output filename"
+    )]
+    Pending(PathBuf),
+    #[error("could not read {0:?}. {1}")]
+    Input(PathBuf, String),
+    #[error(
+        "manual sheet entry {0} ({1}) has a mismatched task, prompt or attempt, or an answer over 32 KiB"
+    )]
+    ManualEntry(usize, String),
     #[error("invalid JSON document")]
     Json(#[from] serde_json::Error),
     #[error("manual responses do not match the saved plan or exceed the response size limit")]
@@ -75,6 +92,62 @@ pub enum Error {
 pub struct Permissions {
     pub allow_remote: bool,
     pub execute_code: bool,
+}
+
+/// Errors may include field names, but never arbitrary JSON values or raw text.
+fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
+    let bytes = study::read_bounded(path, limit).map_err(|e| {
+        let detail = match e {
+            study::Error::TooLarge => {
+                format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
+            }
+            study::Error::Io(e) => e.to_string(),
+            _ => e.to_string(),
+        };
+        Error::Input(path.into(), detail)
+    })?;
+    serde_json::from_slice(&bytes).map_err(|e| {
+        let text = e.to_string();
+        let kind = ["unknown field", "missing field", "duplicate field"]
+            .into_iter()
+            .find(|k| text.starts_with(k));
+        let field = text.split('\x60').nth(1).filter(|s| {
+            s.len() <= 64
+                && s.bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
+                && ensure_private(s).is_ok()
+        });
+        let detail = match (kind, field) {
+            (Some(k), Some(name)) => format!("{k} {name:?}"),
+            _ => "invalid JSON or unexpected field type".into(),
+        };
+        Error::Input(
+            path.into(),
+            format!("{detail} at line {}, column {}", e.line(), e.column()),
+        )
+    })
+}
+
+pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
+    let pack: modelshot_core::bench::Pack = read_input(path, 4 * 1024 * 1024)?;
+    pack.validate()
+        .map_err(|e| Error::Input(path.into(), e.to_string()))?;
+    ensure_private(&pack)?;
+    Ok(pack)
+}
+
+pub fn require_new(path: &Path) -> Result<(), Error> {
+    match path.symlink_metadata() {
+        Ok(_) => Err(Error::Exists(path.into())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
+
+fn pending_name(path: &Path) -> PathBuf {
+    let mut name = path.as_os_str().to_os_string();
+    name.push(".pending");
+    name.into()
 }
 
 pub struct Capture {
@@ -105,17 +178,18 @@ impl Capture {
         cancelled: impl Fn() -> bool,
     ) -> Result<(Record, PathBuf), Error> {
         if let Some(path) = custom {
-            if path.try_exists()? {
-                return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists).into());
+            require_new(path)?;
+            let pending = pending_name(path);
+            match require_new(&pending) {
+                Err(Error::Exists(_)) => return Err(Error::Pending(pending)),
+                result => result?,
             }
         } else {
             home.init()?;
         }
         let pending = if self.model.provider.local() || self.model.provider.remote() {
             Some(if let Some(p) = custom {
-                let mut name = p.as_os_str().to_os_string();
-                name.push(".pending");
-                name.into()
+                pending_name(p)
             } else {
                 home.snapshots().join(format!(
                     "capture-{}-{}.pending",
@@ -176,7 +250,12 @@ impl Capture {
                     Provider::Mock => {
                         // Deterministic fixtures are local simulations. No candidate API
                         // ever receives a reference, case list or seed.
-                        let mut response = match (model.requested.as_str(), index % 6) {
+                        let profile_index = if model.requested == "regressed" {
+                            index % (plan.tasks.len() / 2)
+                        } else {
+                            index
+                        };
+                        let mut response = match (model.requested.as_str(), profile_index % 6) {
                             ("flaky", 0) => Response::unavailable(Status::Timeout),
                             ("flaky", 1) => Response::unavailable(Status::RateLimited),
                             ("regressed", 0 | 2) => {
@@ -224,6 +303,41 @@ impl Capture {
     }
 }
 
+/// Shared offline onboarding. Save real schema-2 records with mock results.
+pub fn example(seed: u64) -> Result<(Record, Record), Error> {
+    let capture = |name: &str, plan, parent_id| {
+        Capture {
+            model: Model::new(Provider::Mock, name.into()),
+            plan,
+            parent_id,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+    };
+    let a = capture("perfect", Plan::new(Default::default(), seed, 1)?, None)?;
+    if a.run().plan != Plan::new(Default::default(), seed, 1)? {
+        return Err(modelshot_core::bench::Error::Mismatch.into());
+    }
+    let b = capture(
+        "regressed",
+        a.run().plan.recheck(seed.wrapping_add(1))?,
+        Some(a.id().to_owned()),
+    )?;
+    Ok((a, b))
+}
+
+/// Zero completions is an operational failure for a network capture. The
+/// caller must save the evidence before reporting that failure.
+pub fn no_completions(record: &Record) -> bool {
+    let p = record.run().model.provider;
+    (p.local() || p.remote())
+        && !record
+            .run()
+            .observations
+            .iter()
+            .any(|o| o.response.status == Status::Complete)
+}
+
 /// A judge is a separate, explicitly authorized request. Store the exact
 /// question, candidate evidence, rubric, settings and structured verdict.
 pub fn judge(
@@ -233,6 +347,9 @@ pub fn judge(
     model: Model,
     allow_remote: bool,
 ) -> Result<Record, Error> {
+    if !model.provider.remote() && !model.provider.local() {
+        return Err(Error::Judge);
+    }
     let (task, obs) = record.run().find(task_id, attempt)?;
     if obs.response.status != Status::Complete || !matches!(task.rubric, Rubric::Written { .. }) {
         return Err(Error::Judge);

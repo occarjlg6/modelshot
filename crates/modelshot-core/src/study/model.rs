@@ -101,47 +101,91 @@ impl Model {
         }
     }
 
+    /// A watch records its declining balance on each run. This spending
+    /// control has no effect on a completed inference.
+    pub fn comparison_settings(&self) -> Self {
+        Self {
+            stop_at_usd: None,
+            ..self.clone()
+        }
+    }
+
     pub fn validate(&self) -> Result<(), Error> {
         let p = self.provider;
         let subject_ok = match p {
-            Provider::Mock => {
-                self.subject == Subject::Simulation
-                    && matches!(self.requested.as_str(), "perfect" | "regressed" | "flaky")
-            }
+            Provider::Mock => self.subject == Subject::Simulation,
             Provider::Manual => self.subject != Subject::Simulation,
             Provider::Ollama | Provider::Compatible => self.subject == Subject::Local,
             _ => self.subject == Subject::Api,
         };
-        if !subject_ok
-            || self.requested.trim().is_empty()
+        if !subject_ok {
+            return Err(Error::Settings("subject does not match the provider"));
+        }
+        if self.requested.trim().is_empty()
             || self.requested.len() > 256
             || self.requested.chars().any(char::is_control)
-            || self
-                .system_prompt
-                .as_ref()
-                .is_some_and(|s| s.len() > 16 * 1024)
-            || self.temperature.is_some_and(|t| !(0.0..=2.0).contains(&t))
-            || self.top_p.is_some_and(|t| !(0.0..=1.0).contains(&t))
-            || self
-                .max_output_tokens
-                .is_some_and(|n| !(1..=32768).contains(&n))
-            || self.retries > 3
-            || !(1..=900).contains(&self.timeout_seconds)
-            || (p.remote() || p.local())
-                && (self.max_output_tokens.is_none() || self.tools_enabled != Some(false))
-            || self.reasoning_effort.as_deref().is_some_and(|s| {
-                !matches!(s, "minimal" | "low" | "medium" | "high" | "xhigh")
-                    || !matches!(
-                        p,
-                        Provider::Openai
-                            | Provider::Compatible
-                            | Provider::Openrouter
-                            | Provider::Manual
-                    )
-            })
-            || (self.endpoint.is_some() && !p.local())
         {
-            return Err(Error::Settings);
+            return Err(Error::Settings(
+                "model ID must be 1 to 256 bytes without control characters",
+            ));
+        }
+        if p == Provider::Mock
+            && !matches!(self.requested.as_str(), "perfect" | "regressed" | "flaky")
+        {
+            return Err(Error::Settings(
+                "unknown mock model. Use mock:perfect, mock:regressed or mock:flaky",
+            ));
+        }
+        if self
+            .system_prompt
+            .as_ref()
+            .is_some_and(|s| s.len() > 16 * 1024)
+        {
+            return Err(Error::Settings("system prompt exceeds 16 KiB"));
+        }
+        if self.temperature.is_some_and(|t| !(0.0..=2.0).contains(&t)) {
+            return Err(Error::Settings("temperature must be between 0 and 2"));
+        }
+        if self.top_p.is_some_and(|t| !(0.0..=1.0).contains(&t)) {
+            return Err(Error::Settings("top-p must be between 0 and 1"));
+        }
+        if self
+            .max_output_tokens
+            .is_some_and(|n| !(1..=32768).contains(&n))
+            || ((p.remote() || p.local()) && self.max_output_tokens.is_none())
+        {
+            return Err(Error::Settings(
+                "max-output-tokens must be between 1 and 32768",
+            ));
+        }
+        if self.retries > 3 {
+            return Err(Error::Settings("retries must be between 0 and 3"));
+        }
+        if !(1..=900).contains(&self.timeout_seconds) {
+            return Err(Error::Settings("timeout-seconds must be between 1 and 900"));
+        }
+        if (p.remote() || p.local()) && self.tools_enabled != Some(false) {
+            return Err(Error::Settings("tools must be disabled for live models"));
+        }
+        if let Some(effort) = self.reasoning_effort.as_deref() {
+            if !matches!(
+                p,
+                Provider::Openai | Provider::Compatible | Provider::Openrouter | Provider::Manual
+            ) {
+                return Err(Error::Settings(
+                    "reasoning-effort is unsupported by this provider",
+                ));
+            }
+            if !matches!(effort, "minimal" | "low" | "medium" | "high" | "xhigh") {
+                return Err(Error::Settings(
+                    "reasoning-effort must be minimal, low, medium, high or xhigh",
+                ));
+            }
+        }
+        if self.endpoint.is_some() && !p.local() {
+            return Err(Error::Settings(
+                "endpoint is only available for Ollama or compatible local providers",
+            ));
         }
         if let Some(origin) = &self.endpoint {
             let port = origin
@@ -154,12 +198,18 @@ impl Model {
                 return Err(Error::Endpoint);
             }
         }
-        if self.max_requests == Some(0)
-            || self
-                .stop_at_usd
-                .is_some_and(|price| price == Usd::ZERO || p != Provider::Openrouter)
-        {
-            return Err(Error::Settings);
+        if self.max_requests == Some(0) {
+            return Err(Error::Settings("max-requests must be at least 1"));
+        }
+        if let Some(price) = self.stop_at_usd {
+            if price == Usd::ZERO {
+                return Err(Error::Settings("stop-at must be greater than zero USD"));
+            }
+            if p != Provider::Openrouter {
+                return Err(Error::Settings(
+                    "stop-at needs per-request USD charges and is only supported on OpenRouter",
+                ));
+            }
         }
         Ok(())
     }
@@ -190,7 +240,33 @@ pub enum Status {
     Cancelled,
     /// Capture stopped before this slot was durably recorded. Billing is unknown.
     Interrupted,
+    /// Capture stopped after an endpoint or credential failure. Nothing sent.
+    NotSent,
+    CredentialBlocked,
+    UnknownFinish,
     InvalidResponse,
+}
+
+impl Status {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Complete => "Complete",
+            Self::Missing => "Missing",
+            Self::Timeout => "Timeout",
+            Self::RateLimited => "Rate limited",
+            Self::TransportError => "Transport error",
+            Self::ProviderError => "Provider error",
+            Self::Refused => "Refused",
+            Self::Truncated => "Truncated",
+            Self::BudgetSkipped => "Skipped by request or spending limit",
+            Self::Cancelled => "Cancelled",
+            Self::Interrupted => "Interrupted",
+            Self::InvalidResponse => "Invalid response",
+            Self::UnknownFinish => "Unknown finish reason (completion unconfirmed)",
+            Self::NotSent => "Not sent after endpoint or credential failure",
+            Self::CredentialBlocked => "Credential echo blocked (response discarded)",
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -242,7 +318,11 @@ impl Response {
         // charge or usage on them could manufacture a misleading total.
         if matches!(
             self.status,
-            Status::Missing | Status::BudgetSkipped | Status::Cancelled | Status::Interrupted
+            Status::Missing
+                | Status::BudgetSkipped
+                | Status::Cancelled
+                | Status::Interrupted
+                | Status::NotSent
         ) && self != &Self::unavailable(self.status)
         {
             return Err(Error::Inconsistent);

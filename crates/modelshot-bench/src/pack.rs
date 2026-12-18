@@ -37,7 +37,33 @@ fn label(value: &str) -> bool {
 }
 
 impl Pack {
+    /// New packs must have one consistent grading shape per family.
     pub fn validate(&self) -> Result<(), Error> {
+        self.validate_recorded()?;
+        for f in &self.families {
+            if f.rubric != Rubric::JsonFields {
+                continue;
+            }
+            let mut first = None;
+            for ex in &f.variants {
+                let fields =
+                    json_object(&ex.reference).ok_or(Error::Pack("invalid JSON reference"))?;
+                if let Some(keys) = &first {
+                    if !fields.keys().eq(keys) {
+                        return Err(Error::Pack(
+                            "json_fields variants in a family must use the same field names",
+                        ));
+                    }
+                } else {
+                    first = Some(fields.into_iter().map(|(key, _)| key).collect::<Vec<_>>());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Retain the original schema-2 rules when verifying and replaying saved plans.
+    pub(crate) fn validate_recorded(&self) -> Result<(), Error> {
         if !label(&self.name) || !label(&self.version) || !(1..=50).contains(&self.families.len()) {
             return Err(Error::Pack("supply a name, version and 1 to 50 families"));
         }

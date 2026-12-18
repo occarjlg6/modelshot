@@ -11,11 +11,10 @@ use eframe::egui;
 use egui_file_dialog::FileDialog;
 use modelshot_core::{
     analysis::{self, Comparison, Summary},
-    bench::{Plan, Settings},
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
 };
 use modelshot_engine::{
-    Capture, Permissions, manual, report,
+    Capture, Permissions, manual, no_completions, report, require_new,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home},
 };
@@ -30,7 +29,30 @@ use style::*;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-fn main() -> eframe::Result<()> {
+fn main() -> std::process::ExitCode {
+    if let Err(message) = launch() {
+        use std::io::Write;
+        let _ = writeln!(std::io::stderr(), "Modelshot desktop · {message}");
+        return std::process::ExitCode::FAILURE;
+    }
+    std::process::ExitCode::SUCCESS
+}
+
+fn launch() -> Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+            .iter()
+            .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()));
+        if !wayland && std::env::var_os("DISPLAY").is_none_or(|s| s.is_empty()) {
+            return Err("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.".into());
+        }
+        if xkbcommon_dl::xkbcommon_option().is_none()
+            || (!wayland && xkbcommon_dl::x11::xkbcommon_x11_option().is_none())
+        {
+            return Err("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.".into());
+        }
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1160., 815.])
@@ -46,7 +68,8 @@ fn main() -> eframe::Result<()> {
                 .map(|app| Box::new(app) as Box<dyn eframe::App>)
                 .map_err(|e| e.to_string().into())
         }),
-    )
+    )?;
+    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -101,6 +124,7 @@ impl Opened {
 enum Action {
     Open(PathBuf),
     Pin(PathBuf),
+    Unpin,
     Dialog(Picker),
     SaveDefaults,
     ResetDefaults,
@@ -131,6 +155,7 @@ struct ReviewForm {
     name: String,
     rules: Vec<String>,
     marks: Vec<Mark>,
+    error: Option<String>,
 }
 
 struct Timer {
@@ -218,6 +243,22 @@ impl App {
             start_now: false,
             review: None,
         };
+        // Only a verified ID in this personal history may be restored.
+        // Leave the editor, execution permission and remote consent alone.
+        if let Some(id) = app.home.pinned_id() {
+            if let Some(entry) = app.history.entries.iter().find(|e| e.id == id)
+                && let Ok(opened) = Opened::load(entry.path.clone())
+                && opened.entry.id == id
+            {
+                app.baseline = Some(Arc::new(opened));
+            } else {
+                app.status = Some((
+                    "The pinned snapshot is missing or changed. Choose a baseline in History."
+                        .into(),
+                    true,
+                ));
+            }
+        }
         if let Some(path) = startup
             && let Err(error) = app.perform(Action::Open(path))
         {
@@ -271,8 +312,10 @@ impl App {
             total,
             base,
         });
-        self.editor.clear_permissions();
-        self.status = None;
+        if !scheduled {
+            self.editor.clear_permissions();
+            self.status = None;
+        }
         std::thread::spawn(move || {
             let result = capture
                 .save(
@@ -312,25 +355,33 @@ impl App {
                     return Ok(());
                 };
                 let opened = Arc::new(Opened::load(result?)?);
-                if job.scheduled
-                    && let Some(timer) = self.timer.as_mut()
-                    && let Some(summary) = &opened.summary
-                {
-                    timer.clock.finish(Instant::now(), &summary.operations);
-                    timer.previous = opened.clone();
-                    if let Some(message) = timer.clock.stop_reason() {
-                        self.status = Some((message.into(), false));
-                        self.timer = None;
+                self.history = self.home.history(false)?;
+                let failed = opened.study().is_some_and(no_completions);
+                if job.scheduled {
+                    // Advance the watch's private parent only. A scheduled
+                    // capture must not steal focus or change an open review.
+                    if let Some(timer) = self.timer.as_mut()
+                        && let Some(summary) = &opened.summary
+                    {
+                        timer.clock.finish(Instant::now(), &summary.operations);
+                        timer.previous = opened.clone();
+                        if let Some(message) = timer.clock.stop_reason() {
+                            self.status = Some((message.into(), failed || opened.entry.partial()));
+                            self.timer = None;
+                        }
+                    }
+                } else {
+                    if let Some(base) = job.base {
+                        self.baseline = Some(base);
+                    }
+                    self.set_current(opened.clone());
+                    if self.comparison.is_some() && !failed {
+                        self.page = Page::Compare;
                     }
                 }
-                if let Some(base) = job.base {
-                    self.baseline = Some(base);
+                if failed {
+                    self.status = Some(("No completed requests. Evidence saved in History. Check endpoint, credentials and response statuses.".into(),true));
                 }
-                self.set_current(opened);
-                if self.comparison.is_some() {
-                    self.page = Page::Compare;
-                }
-                self.history = self.home.history(false)?;
             }
         }
         if self.job.is_none()
@@ -348,17 +399,23 @@ impl App {
                     parent_id: Some(last.id().into()),
                     answers: None,
                 };
-                let base = timer.previous.clone();
                 let permissions = timer.permissions;
-                self.start(job, permissions, Some(base), true)?;
+                self.start(job, permissions, None, true)?;
             }
         }
         Ok(())
     }
 
-    fn show_dialog(&mut self, picker: Picker) {
+    fn show_dialog(&mut self, picker: Picker) -> Result<()> {
+        let destination = if matches!(picker, Picker::Export | Picker::Prepare | Picker::Import) {
+            self.home.exports()?
+        } else {
+            self.home.snapshots()
+        };
         self.picker = Some(picker);
-        self.file_dialog = FileDialog::new().initial_directory(self.home.snapshots());
+        self.file_dialog = FileDialog::new()
+            .initial_directory(destination)
+            .allow_file_overwrite(false);
         match picker {
             Picker::Export | Picker::Prepare => {
                 self.file_dialog =
@@ -370,6 +427,7 @@ impl App {
             }
             _ => self.file_dialog.pick_file(),
         }
+        Ok(())
     }
 
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
@@ -386,6 +444,7 @@ impl App {
                 self.editor.select_pack(path)?;
             }
             Picker::Export => {
+                require_new(&path)?;
                 let current = self.current.as_ref().ok_or("Open a snapshot.")?;
                 let old = if self.page == Page::Compare {
                     self.baseline.as_ref().map(|b| &b.document)
@@ -408,15 +467,31 @@ impl App {
                         ..Default::default()
                     },
                 )?;
-                write_new(&path, &data)?;
+                write_new(&path, &data).map_err(|e| match e {
+                    modelshot_core::study::Error::Io(err)
+                        if err.kind() == std::io::ErrorKind::AlreadyExists =>
+                    {
+                        "Report already exists. Choose a different filename.".to_string()
+                    }
+                    modelshot_core::study::Error::Io(err) => {
+                        format!("Could not save report {path:?}. {err}")
+                    }
+                    _ => "Could not write this report.".into(),
+                })?;
                 self.status = Some((format!("Saved report to {}", path.display()), false));
             }
             Picker::Prepare => {
                 let (plan, parent) = self
                     .editor
                     .plan(self.baseline.as_deref().and_then(Opened::study))?;
+                let note = self.editor.seed_note(&plan);
                 manual::prepare(&path, plan, parent)?;
-                self.status=Some(("Answer sheet saved. Keep the .private.json companion local and share only individual prompts.".into(),false));
+                self.status = Some((
+                    format!(
+                        "Answer sheet saved. Keep the .private.json companion local and share only individual prompts. {note}"
+                    ),
+                    false,
+                ));
             }
             Picker::Import => {
                 let job = manual::import(&path, self.editor.model()?)?;
@@ -449,17 +524,35 @@ impl App {
                     self.editor.paired = false;
                     self.editor.clear_permissions();
                 }
+                let in_history = self
+                    .history
+                    .entries
+                    .iter()
+                    .any(|row| row.id == old.entry.id);
+                self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
+                let partial = old.entry.partial();
                 self.baseline = Some(old);
                 self.update_comparison();
-                self.status = Some((
-                    "Baseline pinned. Open another run to compare or start a recheck.".into(),
-                    false,
-                ));
+                let message = if partial {
+                    "PARTIAL baseline pinned. Missing answers may bias comparisons."
+                } else if in_history {
+                    "Baseline pinned. Open another run to compare or start a recheck."
+                } else {
+                    "Pinned for this session. Only personal History pins are restored on restart."
+                };
+                self.status = Some((message.into(), partial));
             }
-            Action::Dialog(p) => self.show_dialog(p),
+            Action::Unpin => {
+                self.home.pin(None)?;
+                self.baseline = None;
+                self.editor.paired = false;
+                self.editor.clear_permissions();
+                self.update_comparison();
+            }
+            Action::Dialog(p) => self.show_dialog(p)?,
             Action::SaveDefaults => {
                 self.home.save_settings(&self.editor.prefs())?;
-                self.status=Some(("Saved provider, model, preset, repetitions and token cap. Permissions are never saved.".into(),false));
+                self.status=Some(("Saved model, endpoint, preset, extra tasks, repetitions and token cap. Permissions are never saved.".into(),false));
             }
             Action::ResetDefaults => {
                 let backup = self.home.reset_settings()?;
@@ -479,28 +572,38 @@ impl App {
                 self.status = Some(("Re-read snapshot files and rebuilt history.".into(), false));
             }
             Action::Recover(file) => {
-                let recovered = modelshot_engine::checkpoint::recover(&file)?;
-                let saved = self.home.save(&recovered, None)?;
+                let (saved, archive) = self.home.recover_and_archive(&file)?;
                 self.history = self.home.history(false)?;
                 self.set_current(Arc::new(Opened::load(saved)?));
-                self.status = Some(("Recovered offline. The original checkpoint is unchanged. An interrupted request may have incurred a charge.".into(),false));
+                self.status = Some((
+                    format!(
+                        "Recovered offline. Checkpoint archived at {}. Interrupted requests may incur charges.",
+                        archive.display()
+                    ),
+                    false,
+                ));
             }
             Action::Demo => {
-                let first = Capture {
-                    model: Model::new(Provider::Mock, "perfect".into()),
-                    plan: Plan::new(Settings::default(), 42, 1)?,
-                    parent_id: None,
-                    answers: None,
-                }
-                .run(Permissions::default(), |_, _, _| {})?;
-                let old = Arc::new(Opened::load(self.home.save(&first, None)?)?);
-                let job = Capture {
-                    model: Model::new(Provider::Mock, "regressed".into()),
-                    plan: first.run().plan.recheck(43)?,
-                    parent_id: Some(first.id().into()),
-                    answers: None,
-                };
-                self.start(job, Permissions::default(), Some(old), false)?;
+                let (first, last) = modelshot_engine::example(42)?;
+                let dir = self.home.0.join("examples").join(format!(
+                    "{}-{}",
+                    first.run().created_ms,
+                    std::process::id()
+                ));
+                modelshot_engine::storage::new_private_directory(&dir)?;
+                let a = self
+                    .home
+                    .save(&first, Some(&dir.join("baseline.modelshot")))?;
+                let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
+                self.baseline = Some(Arc::new(Opened::load(a)?));
+                self.set_current(Arc::new(Opened::load(b)?));
+                self.editor.paired = false;
+                self.editor.clear_permissions();
+                self.page = Page::Compare;
+                self.status = Some((
+                    format!("Simulated example saved separately at {}", dir.display()),
+                    false,
+                ));
             }
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
@@ -514,6 +617,7 @@ impl App {
                 let (plan, parent_id) = self
                     .editor
                     .plan(self.baseline.as_deref().and_then(Opened::study))?;
+                let note = self.editor.seed_note(&plan);
                 let job = Capture {
                     model: self.editor.model()?,
                     plan,
@@ -526,6 +630,9 @@ impl App {
                     None
                 };
                 self.start(job, self.permissions(), base, false)?;
+                if !note.is_empty() {
+                    self.status = Some((note, false));
+                }
             }
             Action::Arm => {
                 let previous = self.baseline.clone().ok_or("Pin a baseline to schedule.")?;
@@ -541,6 +648,7 @@ impl App {
                         "Choose a baseline and provider of the same simulation type.".into(),
                     );
                 }
+                modelshot_engine::estimate(&model, &base.run().plan)?;
                 let clock = Schedule::new(
                     Instant::now(),
                     schedule::interval(&self.every)?,
@@ -567,15 +675,22 @@ impl App {
                 ));
             }
             Action::Regrade => {
-                let record = self
+                let source = self
                     .current
                     .as_deref()
                     .and_then(Opened::study)
-                    .ok_or("Select a v2 record.")?
-                    .regrade()?;
-                let path = self.home.save(&record, None)?;
-                self.history = self.home.history(false)?;
-                self.set_current(Arc::new(Opened::load(path)?));
+                    .ok_or("Select a v2 record.")?;
+                let record = source.regrade()?;
+                if record.run().observations == source.run().observations {
+                    self.status = Some((
+                        "Offline regrade verified every recorded score. No changes to save.".into(),
+                        false,
+                    ));
+                } else {
+                    let path = self.home.save(&record, None)?;
+                    self.history = self.home.history(false)?;
+                    self.set_current(Arc::new(Opened::load(path)?));
+                }
             }
             Action::PrepareReview(task, attempt) => {
                 let record = self
@@ -597,10 +712,25 @@ impl App {
                         rules.len()
                     ],
                     rules,
+                    error: None,
                 });
             }
             Action::SubmitReview => {
                 let form = self.review.as_ref().ok_or("Choose an answer first.")?;
+                if form.name.trim().is_empty() || form.name.len() > 256 {
+                    return Err("Enter a reviewer name (up to 256 bytes).".into());
+                }
+                if let Some(index) = form
+                    .marks
+                    .iter()
+                    .position(|m| m.evidence.trim().is_empty() || m.evidence.len() > 2048)
+                {
+                    return Err(format!(
+                        "Add evidence to criterion {} (up to 2048 bytes).",
+                        index + 1
+                    )
+                    .into());
+                }
                 let record = self
                     .current
                     .as_deref()
@@ -656,12 +786,30 @@ impl App {
         let previous_page = self.page;
         self.display(ui);
         let ctx = ui.ctx();
-        if let Some(action) = self.action.take()
-            && let Err(e) = self.perform(action)
-        {
-            self.status = Some((e.to_string(), true));
+        if let Some(action) = self.action.take() {
+            let reviewing = matches!(action, Action::SubmitReview);
+            if let Err(e) = self.perform(action) {
+                if reviewing && let Some(form) = &mut self.review {
+                    form.error = Some(e.to_string());
+                } else {
+                    self.status = Some((e.to_string(), true));
+                }
+            }
         }
-        self.file_dialog.update(ctx);
+        if self.picker.is_some() {
+            // The picker paints the search field with a fixed black canvas.
+            // Use matching high-contrast visuals only inside that dialog.
+            let previous = ctx.global_style();
+            ctx.global_style_mut(|s| s.visuals = egui::Visuals::dark());
+            self.file_dialog.update(ctx);
+            ctx.set_global_style(previous);
+            if matches!(
+                self.file_dialog.state(),
+                egui_file_dialog::DialogState::Cancelled
+            ) {
+                self.picker = None;
+            }
+        }
         if let Some(path) = self.file_dialog.take_picked()
             && let Some(picker) = self.picker.take()
             && let Err(e) = self.picked(picker, path)

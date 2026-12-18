@@ -330,3 +330,72 @@ fn charges_and_local_digests_must_match_their_source() {
     r.validate(&local).unwrap();
     assert!(r.validate(&model).is_err());
 }
+#[test]
+fn fenced_program_extraction_preserves_body_and_rejects_prose_or_multiple_blocks() {
+    let source = "    fn main() {}";
+    let parse = |s: &str| fenced_body(s, &["rust", "rs"]).map(str::to_string);
+    for marker in ["", "RUST", "rs"] {
+        let wrapped = format!("  \x60\x60\x60{marker}\r\n{source}\r\n\x60\x60\x60\n");
+        assert_eq!(parse(&wrapped).as_deref(), Some(source));
+        assert!(parse(&format!("Notes\n{wrapped}")).is_none());
+        assert!(parse(&format!("{wrapped}\nMore notes")).is_none());
+        assert!(parse(&format!("{wrapped}{wrapped}")).is_none());
+    }
+    assert!(parse("\x60\x60\x60json\n{}\n\x60\x60\x60").is_none());
+}
+
+#[test]
+fn an_old_fenced_judge_failure_keeps_its_original_verdict_and_digest() {
+    let record = manual();
+    let (task, obs) = record.run().find("replay-007", 1).unwrap();
+    let verdict = Verdict {
+        marks: vec![
+            Mark {
+                pass: true,
+                evidence: "fixture".into()
+            };
+            review_criteria(task).len()
+        ],
+    };
+    let fenced = format!(
+        "\x60\x60\x60json\n{}\n\x60\x60\x60",
+        serde_json::to_string(&verdict).unwrap()
+    );
+    let mut judge = JudgeEvidence {
+        model: Model::new(Provider::Compatible, "fixture".into()),
+        prompt: judge_prompt(task, obs.response.raw.as_ref().unwrap()),
+        response: Response::answer(fenced),
+    };
+    let current = record.record_judgment(&task.id, 1, judge.clone()).unwrap();
+    assert_eq!(current.run().kind, Kind::Review);
+    let mut run = record.run().clone();
+    run.app_version = "0.2.0".into();
+    run.kind = Kind::FailedJudgment;
+    run.parent_id = Some(record.id().to_owned());
+    let row = run
+        .observations
+        .iter_mut()
+        .find(|r| r.id == task.id && r.attempt == 1)
+        .unwrap();
+    row.failed_judgments.push(FailedJudgment {
+        recorded_ms: run.created_ms,
+        judge: judge.clone(),
+        accept_fence: false,
+    });
+    let id = digest(&run).unwrap();
+    let bytes = serde_json::to_vec(&serde_json::json!({"run":run,"sha256":id})).unwrap();
+    assert!(!String::from_utf8_lossy(&bytes).contains("accept_fence"));
+    let old = Record::decode(&bytes).unwrap();
+    assert_eq!(old.id(), id);
+    let (q, o) = old.run().find("replay-007", 1).unwrap();
+    assert_eq!(o.effective(q, None).unwrap().points(), None);
+    judge
+        .response
+        .raw
+        .as_mut()
+        .unwrap()
+        .push_str("\nMore notes");
+    let refused = record.record_judgment(&task.id, 1, judge).unwrap();
+    assert_eq!(refused.run().kind, Kind::FailedJudgment);
+    assert!(Record::decode(&refused.encode().unwrap()).is_ok());
+}

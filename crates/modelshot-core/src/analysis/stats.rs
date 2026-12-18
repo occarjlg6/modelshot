@@ -53,8 +53,10 @@ fn bootstrap(mut draw: impl FnMut(&mut Draws) -> f64) -> Option<Interval> {
     (hi - lo > 1e-12).then_some(Interval { low: lo, high: hi })
 }
 
+pub(super) const MIN_TASKS: usize = 12;
+
 pub(super) fn task_mean(values: &[f64]) -> Option<Interval> {
-    if values.len() < 8 {
+    if values.len() < MIN_TASKS {
         return None;
     }
     bootstrap(|rng| rng.mean(values))
@@ -66,10 +68,20 @@ pub(super) struct Group {
     pub weight: usize,
 }
 
-pub(super) fn independent(strata: &[Group]) -> Option<Interval> {
+pub(super) fn independent(strata: &[Group]) -> Result<Interval, &'static str> {
     let n = strata.iter().map(|g| g.weight).sum::<usize>();
-    if n < 8 || strata.iter().any(|g| g.old.len() < 2 || g.new.len() < 2) {
-        return None;
+    if n == 0 {
+        return Err("no comparable fresh groups");
+    }
+    if strata.iter().any(|g| g.old.len() < 2 || g.new.len() < 2) {
+        return Err(
+            "need at least two graded tasks per side in each category, skill and difficulty group. Try the thorough preset",
+        );
+    }
+    if strata.iter().map(|g| g.old.len()).sum::<usize>() < MIN_TASKS
+        || strata.iter().map(|g| g.new.len()).sum::<usize>() < MIN_TASKS
+    {
+        return Err("need at least 12 graded fresh tasks on each side");
     }
     bootstrap(|rng| {
         strata
@@ -78,6 +90,7 @@ pub(super) fn independent(strata: &[Group]) -> Option<Interval> {
             .sum::<f64>()
             / n as f64
     })
+    .ok_or("too little variation within fresh groups")
 }
 
 /// Exact power for an unadjusted two-sided 5% McNemar test, assuming
@@ -129,9 +142,25 @@ mod tests {
         assert!(power(50, 0.25, 0.).unwrap() <= 0.05);
     }
     #[test]
+    fn large_planned_weights_cannot_make_up_for_missing_fresh_observations() {
+        let mut g = Group {
+            old: vec![1.; 12],
+            new: vec![0., 1., 0., 1., 0., 1., 0., 1., 0., 1., 0.],
+            weight: 50,
+        };
+        let draw = |g: &Group| independent(std::slice::from_ref(g));
+        assert!(draw(&g).unwrap_err().contains("12 graded fresh tasks"));
+        g.new.push(1.);
+        assert!(draw(&g).is_ok());
+        g.old.truncate(1);
+        assert!(draw(&g).unwrap_err().contains("thorough"));
+    }
+
+    #[test]
     fn paired_intervals_resample_differences() {
         assert!(task_mean(&[1.; 20]).is_none());
-        let xs = [-1., -1., 0., 0., 0., 0., 1., 1.];
+        let xs = [-1., -1., 0., 0., 0., 0., 1., 1., -1., -1., 1., 1.];
+        assert!(task_mean(&xs[..8]).is_none());
         assert_eq!(task_mean(&xs), task_mean(&xs));
         let ci = task_mean(&xs).unwrap();
         assert!(ci.low < 0. && ci.high > 0.);

@@ -174,7 +174,7 @@ fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
     let one = trial(0, "v1", false);
     let mut group = Calibration::new(&one, Method::Deterministic).unwrap();
     group.add(&one.regrade().unwrap()).unwrap();
-    for seed in 1..10 {
+    for seed in 1..12 {
         group.add(&trial(seed, "v1", false)).unwrap();
     }
     assert!(matches!(
@@ -193,7 +193,7 @@ fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
         .iter()
         .find(|row| row.category == "math")
         .unwrap();
-    assert_eq!(math.graded_tasks, 10);
+    assert_eq!(math.graded_tasks, 12);
     assert_eq!(math.mean, Some(0.75));
     assert_eq!(math.pass_rate, Some(0.75));
     assert!(
@@ -208,5 +208,134 @@ fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
             .levels
             .iter()
             .all(|level| level.mean.is_none() && level.interval.is_none())
+    );
+}
+#[test]
+fn dip_and_recovery_shows_drawdown_despite_a_flat_slope() {
+    let t = trend(&[1., 0.96, 0.92, 0.96, 1.], 0.05).unwrap();
+    assert!(!t.gradual && !t.abrupt && t.drawdown);
+    assert!((t.max_drawdown - 0.08).abs() < 1e-12);
+}
+
+#[test]
+fn coverage_counts_attempts_but_an_outage_never_changes_identity_or_counts_as_wrong() {
+    let plan = Plan::new(Settings::default(), 11, 3).unwrap();
+    let make = |plan: Plan, version: Option<&str>, missing: bool| {
+        let mut obs = vec![];
+        for t in &plan.tasks {
+            for attempt in 1..=plan.repeats {
+                let mut r = if missing && attempt != 1 {
+                    Response::unavailable(Status::Timeout)
+                } else {
+                    Response::answer(t.reference.clone())
+                };
+                if r.status == Status::Complete {
+                    r.model_version = version.map(str::to_string);
+                    r.returned_model = Some("stable".into());
+                }
+                obs.push(Observation::new(t, attempt, r, None).unwrap());
+            }
+        }
+        Record::new(
+            Model::new(Provider::Manual, "external".into()),
+            plan,
+            None,
+            obs,
+        )
+        .unwrap()
+    };
+    let a = make(plan.clone(), Some("1"), false);
+    for version in [Some("1"), None, Some("2")] {
+        let b = make(plan.recheck(33).unwrap(), version, true);
+        let s = summarize(&b, None);
+        assert_eq!(s.operations.identities.len(), 1);
+        assert_eq!(
+            s.coverage(),
+            Coverage {
+                graded: 12,
+                total: 36,
+                format_only: 0
+            }
+        );
+        let c = compare(&a, &b, None, 0.05).unwrap();
+        assert_eq!(
+            c.configuration_changes
+                .iter()
+                .any(|m| m.contains("identity")),
+            version == Some("2")
+        );
+        let replay = &c.groups[0];
+        assert_eq!(replay.usable, 6);
+        assert_eq!(replay.after, Some(1.0));
+        assert_eq!(replay.matched_attempts, Some(6));
+        assert_eq!(replay.before_coverage.graded, 18);
+        assert_eq!(replay.after_coverage.graded, 6);
+        assert!(c.paired.iter().all(|p| p.lost_attempts == [2, 3]));
+        assert!(
+            c.groups
+                .iter()
+                .filter(|g| g.track == Track::Fresh)
+                .all(|g| g.interval_reason.is_some())
+        );
+    }
+}
+
+#[test]
+fn format_diagnostic_is_separate_from_scoring_and_never_excuses_prose() {
+    let first = capture(Plan::new(Settings::default(), 49, 1).unwrap(), false);
+    let plan = first.run().plan.recheck(89).unwrap();
+    let items = plan
+        .tasks
+        .iter()
+        .map(|t| {
+            let response = Response::answer(format!(
+                "\x60\x60\x60json\r\n{}\r\n\x60\x60\x60\n",
+                t.reference
+            ));
+            let o = Observation::new(t, 1, response, None).unwrap();
+            assert!(o.format_only(t, None));
+            assert_eq!(o.original.passed(), Some(false));
+            let prose = Response::answer(format!(
+                "\x60\x60\x60\n{}\n\x60\x60\x60\nExplanation",
+                t.reference
+            ));
+            assert!(
+                !Observation::new(t, 1, prose, None)
+                    .unwrap()
+                    .format_only(t, None)
+            );
+            o
+        })
+        .collect();
+    let second = Record::new(
+        first.run().model.clone(),
+        plan,
+        Some(first.id().to_owned()),
+        items,
+    )
+    .unwrap();
+    let result = compare(&first, &second, None, 0.05).unwrap();
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|w| w.contains("Most replay drops are format-only"))
+    );
+    assert_eq!(result.groups[0].after_coverage.format_only, 6);
+    assert_eq!(result.groups[0].after, Some(0.0));
+    assert_eq!(summarize(&second, None).coverage().format_only, 12);
+    assert!(
+        compare(&second, &first, None, 0.05)
+            .unwrap()
+            .warnings
+            .iter()
+            .any(|w| w.contains("Reversed lineage"))
+    );
+    assert!(
+        compare(&first, &first, None, 0.05)
+            .unwrap()
+            .warnings
+            .iter()
+            .any(|w| w.contains("Self-comparison"))
     );
 }

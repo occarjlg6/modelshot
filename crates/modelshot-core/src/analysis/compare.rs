@@ -1,4 +1,4 @@
-use super::{Interval, mean, operations, stats};
+use super::{Coverage, Identity, Interval, mean, operations, stats};
 use crate::bench::Track;
 use crate::study::{Method, Observation, Record};
 use serde::Serialize;
@@ -25,6 +25,8 @@ pub struct Pair {
     pub before: Option<f64>,
     pub after: Option<f64>,
     pub matched_attempts: usize,
+    /// Attempt numbers with a prior grade but no current grade.
+    pub lost_attempts: Vec<u8>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -35,6 +37,10 @@ pub struct Delta {
     pub after: Option<f64>,
     pub effect: Option<f64>,
     pub interval: Option<Interval>,
+    pub interval_reason: Option<&'static str>,
+    pub before_coverage: Coverage,
+    pub after_coverage: Coverage,
+    pub matched_attempts: Option<usize>,
     pub tasks: usize,
     pub usable: usize,
     pub newly_solved: Option<usize>,
@@ -46,7 +52,28 @@ pub struct Delta {
 }
 
 #[derive(Default)]
+struct Counts {
+    before: Coverage,
+    after: Coverage,
+}
+
+impl Counts {
+    fn include(&mut self, other: &Self) {
+        for (total, c) in [
+            (&mut self.before, other.before),
+            (&mut self.after, other.after),
+        ] {
+            total.total += c.total;
+            total.graded += c.graded;
+            total.format_only += c.format_only;
+        }
+    }
+}
+
+#[derive(Default)]
 struct Paired {
+    counts: Counts,
+    matched: usize,
     n: usize,
     old: Vec<f64>,
     new: Vec<f64>,
@@ -66,13 +93,23 @@ fn paired_result(category: Option<String>, pairs: Paired, single: bool, threshol
         .collect::<Vec<_>>();
     let effect = mean(diffs.iter().sum(), usable);
     let binary = single && usable > 0;
+    let interval = stats::task_mean(&diffs);
+    let interval_reason = interval.is_none().then_some(if usable < stats::MIN_TASKS {
+        "need at least 12 paired, graded tasks"
+    } else {
+        "too little variation in paired differences"
+    });
     Delta {
         track: Track::Replay,
         category,
         before,
         after,
         effect,
-        interval: stats::task_mean(&diffs),
+        interval,
+        interval_reason,
+        before_coverage: pairs.counts.before,
+        after_coverage: pairs.counts.after,
+        matched_attempts: Some(pairs.matched),
         tasks: pairs.n,
         usable,
         newly_solved: binary.then_some(pairs.solved),
@@ -89,6 +126,7 @@ fn is_material(effect: f64, threshold: f64) -> bool {
 
 #[derive(Default)]
 struct Stratum {
+    counts: Counts,
     n: usize,
     methods: BTreeSet<&'static str>,
     old: Vec<f64>,
@@ -101,7 +139,9 @@ fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, thresho
     let tasks = strata.values().map(|g| g.n).sum();
     let mut groups = Vec::new();
     let (mut old, mut new, mut usable) = (0.0, 0.0, 0);
+    let mut counts = Counts::default();
     for (_, s) in strata {
+        counts.include(&s.counts);
         if s.old.is_empty() || s.new.is_empty() || s.methods.len() != 1 {
             continue;
         }
@@ -116,17 +156,22 @@ fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, thresho
         });
     }
     let effect = mean(new - old, usable);
+    let interval = if overlap {
+        Err("fresh prompts overlap")
+    } else {
+        stats::independent(&groups)
+    };
     Delta {
         track: Track::Fresh,
         category,
         before: mean(old, usable),
         after: mean(new, usable),
         effect,
-        interval: if overlap {
-            None
-        } else {
-            stats::independent(&groups)
-        },
+        interval: interval.ok(),
+        interval_reason: interval.err(),
+        before_coverage: counts.before,
+        after_coverage: counts.after,
+        matched_attempts: None,
         tasks,
         usable,
         newly_failed: None,
@@ -146,6 +191,34 @@ fn score(
     Some((g.method, g.fraction()?))
 }
 
+// An absent revision or a failed request is no evidence of an identity change.
+fn identity_changed(a: &Record, b: &Record) -> bool {
+    let (a, b) = (operations(a).identities, operations(b).identities);
+    fn known(ids: &BTreeSet<Identity>, field: fn(&Identity) -> &Option<String>) -> BTreeSet<&str> {
+        ids.iter()
+            .filter_map(|i| field(i).as_deref())
+            .filter(|s| !s.trim().is_empty())
+            .collect()
+    }
+    let changed = |field: fn(&Identity) -> &Option<String>| {
+        let (old, new) = (known(&a, field), known(&b, field));
+        !old.is_empty() && !new.is_empty() && old != new
+    };
+    changed(|i| &i.returned)
+        || changed(|i| &i.version)
+        || changed(|i| &i.fingerprint)
+        || changed(|i| &i.host)
+        || changed(|i| &i.local_digest)
+}
+
+fn setting(value: &impl Serialize) -> String {
+    match serde_json::to_value(value) {
+        Ok(serde_json::Value::String(s)) => format!("{s:?}"),
+        Ok(serde_json::Value::Null) | Err(_) => "unset".into(),
+        Ok(value) => value.to_string(),
+    }
+}
+
 fn config(a: &Record, b: &Record) -> Vec<String> {
     let (old, new) = (&a.run().model, &b.run().model);
     let mut changes = Vec::new();
@@ -153,10 +226,10 @@ fn config(a: &Record, b: &Record) -> Vec<String> {
         ($name:ident) => {
             if old.$name != new.$name {
                 changes.push(format!(
-                    "{}: {:?} → {:?}",
-                    stringify!($name),
-                    old.$name,
-                    new.$name
+                    "{} from {} to {}",
+                    stringify!($name).replace('_', " "),
+                    setting(&old.$name),
+                    setting(&new.$name)
                 ));
             }
         };
@@ -173,14 +246,13 @@ fn config(a: &Record, b: &Record) -> Vec<String> {
     field!(timeout_seconds);
     field!(retries);
     field!(max_requests);
-    field!(stop_at_usd);
     if old.system_prompt != new.system_prompt {
         changes.push("System prompt changed. Inspect each snapshot for details.".into());
     }
     if a.run().app_version != b.run().app_version {
         changes.push("Modelshot application versions differ.".into());
     }
-    if operations(a).identities != operations(b).identities {
+    if identity_changed(a, b) {
         changes.push("Returned model identity, version, host, fingerprint or local digest changed. See per-answer metadata.".into());
     }
     changes
@@ -212,7 +284,11 @@ pub fn compare(
         ));
     }
     let mut warnings = Vec::new();
-    if right.parent_id.as_deref() != Some(a.id()) {
+    if a.id() == b.id() {
+        warnings.push("Self-comparison. Both files contain the same snapshot.".into());
+    } else if left.parent_id.as_deref() == Some(b.id()) {
+        warnings.push("Reversed lineage. The first snapshot is a child of the second. Swap them for chronological changes.".into());
+    } else if right.parent_id.as_deref() != Some(a.id()) {
         warnings.push("The second run is not a direct child of the first.".into());
     }
     if left.simulated {
@@ -241,25 +317,46 @@ pub fn compare(
     let mut by_fresh = BTreeMap::<Option<String>, Strata>::new();
     let n = usize::from(left.plan.repeats);
     let mut excluded = 0;
+    let (mut scored_drops, mut format_drops) = (0, 0);
     for (i, (task, other)) in left.plan.tasks.iter().zip(&right.plan.tasks).enumerate() {
         let aa = &left.observations[i * n..(i + 1) * n];
         let bb = &right.observations[i * n..(i + 1) * n];
         let categories = [None, Some(task.category.clone())];
+        let mut counts = Counts::default();
+        for (t, answers, c) in [
+            (task, aa, &mut counts.before),
+            (other, bb, &mut counts.after),
+        ] {
+            c.total = answers.len();
+            c.graded = answers
+                .iter()
+                .filter(|o| score(t, o, method).is_some())
+                .count();
+            c.format_only = answers.iter().filter(|o| o.format_only(t, method)).count();
+        }
         match task.track {
             Track::Replay => {
                 if task != other {
                     return Err(Incompatible("replay prompts or scoring conditions differ"));
                 }
                 let (mut old, mut new, mut matches) = (0.0, 0.0, 0);
+                let mut lost_attempts = Vec::new();
                 for (x, y) in aa.iter().zip(bb) {
-                    if let (Some((xm, xs)), Some((ym, ys))) =
-                        (score(task, x, method), score(task, y, method))
+                    let scores = (score(task, x, method), score(task, y, method));
+                    if let (Some((xm, xs)), Some((ym, ys))) = scores
                         && xm == ym
                     {
                         old += xs;
                         new += ys;
                         matches += 1;
+                        if ys < xs {
+                            scored_drops += 1;
+                            format_drops += usize::from(y.format_only(task, method));
+                        }
                     } else {
+                        if matches!(scores, (Some(_), None)) {
+                            lost_attempts.push(y.attempt);
+                        }
                         excluded += 1;
                     }
                 }
@@ -268,6 +365,8 @@ pub fn compare(
                 for category in categories {
                     let p = by_replay.entry(category).or_default();
                     p.n += 1;
+                    p.counts.include(&counts);
+                    p.matched += matches;
                     if let (Some(x), Some(y)) = (before, after) {
                         p.old.push(x);
                         p.new.push(y);
@@ -280,6 +379,7 @@ pub fn compare(
                     before,
                     after,
                     matched_attempts: matches,
+                    lost_attempts,
                 });
             }
             Track::Fresh => {
@@ -303,6 +403,7 @@ pub fn compare(
                         .entry((task.category.clone(), task.skill.clone(), task.difficulty))
                         .or_default();
                     s.n += 1;
+                    s.counts.include(&counts);
                     s.methods.extend(methods.iter().copied());
                     if let Some(x) = mean(first.iter().sum(), first.len()) {
                         s.old.push(x);
@@ -313,6 +414,18 @@ pub fn compare(
                 }
             }
         }
+    }
+    if format_drops > 0 {
+        let emphasis = if format_drops * 2 > scored_drops {
+            " Most replay drops are format-only."
+        } else {
+            ""
+        };
+        warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay attempts match after removing outer whitespace or a code fence.{emphasis} Strict scores are unchanged."));
+    }
+    let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>();
+    if lost > 0 {
+        warnings.push(format!("PARTIAL. {lost} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score."));
     }
     if excluded > 0 {
         warnings.push(format!("Excluded {excluded} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results."));

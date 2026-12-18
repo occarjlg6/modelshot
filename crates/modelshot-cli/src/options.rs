@@ -1,7 +1,7 @@
 use crate::Result;
 use clap::Args;
 use modelshot_core::{
-    bench::{Pack, Plan, Preset, Settings},
+    bench::{Plan, Preset, Settings},
     study::{Method, Model, Provider, Record, Subject, Usd, now_ms, read_bounded},
 };
 use modelshot_engine::storage::Preferences;
@@ -84,8 +84,7 @@ pub struct Suite {
 impl Suite {
     pub fn plan(self, prefs: &Preferences) -> Result<Plan> {
         let settings = if let Some(path) = self.pack {
-            let pack: Pack = serde_json::from_slice(&read_bounded(&path, 4 * 1024 * 1024)?)
-                .map_err(|_| "invalid JSON benchmark pack")?;
+            let pack = modelshot_engine::load_pack(&path)?;
             Settings {
                 pack: Some(pack),
                 ..Settings::default()
@@ -100,17 +99,24 @@ impl Suite {
                 pack: None,
             }
         };
+        let repeats = self.repeats.unwrap_or(prefs.repeats);
+        if !(1..=10).contains(&repeats) {
+            return Err("--repeats must be between 1 and 10".into());
+        }
+        if self.difficulty.is_some_and(|d| !(1..=3).contains(&d)) {
+            return Err("--difficulty must be 1, 2 or 3".into());
+        }
         Ok(Plan::new(
             settings,
             self.seed.unwrap_or(now_ms()?),
-            self.repeats.unwrap_or(prefs.repeats),
+            repeats,
         )?)
     }
 }
 
 #[derive(Args, Debug)]
 pub struct Target {
-    /// mock, ollama, compatible, openai, openrouter, anthropic or gemini
+    /// ollama, compatible, openai, openrouter, anthropic, gemini or mock (captures only)
     #[arg(long,value_parser=provider)]
     pub provider: Option<Provider>,
     /// Model ID. Mock profiles are perfect, regressed and flaky
@@ -171,7 +177,7 @@ impl Target {
                 id = "perfect";
             } else if provider == Provider::Mock && !matches!(id, "perfect" | "regressed" | "flaky")
             {
-                provider = Provider::Ollama;
+                return Err("select --provider explicitly for this model, or use mock:perfect, mock:regressed or mock:flaky".into());
             }
         }
         if provider == Provider::Manual {
@@ -199,8 +205,12 @@ impl Target {
         m.requested = id.into();
         if let Some(file) = &self.system_file {
             m.system_prompt = Some(
-                String::from_utf8(read_bounded(file, 16384)?)
-                    .map_err(|_| "system prompt is not UTF-8")?,
+                String::from_utf8(read_bounded(file, 16384).map_err(|_| {
+                    format!(
+                        "cannot read --system-file {file:?}. Supply a regular file up to 16 KiB"
+                    )
+                })?)
+                .map_err(|_| "system prompt is not UTF-8")?,
             );
         }
         m.endpoint.clone_from(&self.endpoint);
@@ -217,6 +227,7 @@ impl Target {
                 "--stop-at needs request-level billing. Only OpenRouter is supported.".into(),
             );
         }
+        m.validate()?;
         if provider == Provider::Mock
             && (m.max_requests.is_some()
                 || m.system_prompt.is_some()
@@ -227,7 +238,6 @@ impl Target {
         {
             return Err("mock profiles do not support request or sampling parameters".into());
         }
-        m.validate()?;
         modelshot_engine::ensure_private(&m)?;
         Ok(m)
     }

@@ -82,7 +82,15 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     assert!(app.job.is_none());
     assert_eq!(app.page, Page::Compare, "{:?}", app.status);
     assert!(app.comparison.is_some());
-    assert_eq!(app.history.entries.len(), 2);
+    assert!(app.history.entries.is_empty());
+    assert!(
+        app.current
+            .as_ref()
+            .unwrap()
+            .entry
+            .path
+            .starts_with(app.home.0.join("examples"))
+    );
     let latest = app.current.as_ref().unwrap().entry.path.clone();
     let before = fs::read(&latest).unwrap();
     app.picked(Picker::Open, latest.clone()).unwrap();
@@ -90,22 +98,40 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     let path = workspace.0.join("report.html");
     app.picked(Picker::Export, path.clone()).unwrap();
     assert!(fs::read_to_string(&path).unwrap().contains("replay-001"));
-    assert!(app.picked(Picker::Export, path).is_err());
+    let prior = fs::read(&path).unwrap();
+    let error = app
+        .picked(Picker::Export, path.clone())
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("already exists"), "{error}");
+    assert_eq!(fs::read(path).unwrap(), prior);
+    app.perform(Action::Regrade).unwrap();
+    assert!(app.history.entries.is_empty());
+    assert!(
+        app.status
+            .as_ref()
+            .unwrap()
+            .0
+            .contains("No changes to save")
+    );
     click(&mut app, &ctx, "Evidence");
     assert_eq!(app.page, Page::Inspect);
     app.perform(Action::PrepareReview("replay-001".into(), 1))
         .unwrap();
+    app.action = Some(Action::SubmitReview);
+    frame(&mut app, &ctx, vec![]);
     let review = app.review.as_mut().unwrap();
+    assert!(review.error.as_deref().unwrap().contains("reviewer name"));
     review.name = "Fixture reviewer".into();
     for mark in &mut review.marks {
         mark.evidence = "The simulated answer differs from the reference.".into();
     }
     app.perform(Action::SubmitReview).unwrap();
-    assert_eq!(app.history.entries.len(), 3);
+    assert_eq!(app.history.entries.len(), 1);
     assert_eq!(fs::read(&latest).unwrap(), before);
     fs::remove_file(app.home.index_path()).unwrap();
     let restored = App::from_home(app.home.clone(), Some(latest)).unwrap();
-    assert_eq!(restored.history.entries.len(), 3);
+    assert_eq!(restored.history.entries.len(), 1);
     assert_eq!(restored.page, Page::Inspect);
     assert!(restored.home.index_path().is_file());
 }
@@ -131,6 +157,7 @@ fn capture_permissions_never_arm_a_remote_schedule_or_sandbox() {
     app.perform(Action::SaveDefaults).unwrap();
     let restored = workspace.app();
     assert_eq!(restored.editor.provider, Provider::Openai);
+    assert!(restored.editor.settings.code);
     assert!(!restored.editor.consent);
     assert!(restored.timer.is_none());
     assert!(restored.job.is_none());
@@ -186,5 +213,206 @@ fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
     click(&mut restarted, &ctx, "Keep old file and reset defaults");
     assert!(!restarted.preferences_issue, "{:?}", restarted.status);
     assert_eq!(home.settings().unwrap().provider, Provider::Mock);
-    assert_eq!(restarted.history.entries.len(), 2);
+    assert!(restarted.history.entries.is_empty());
+}
+#[test]
+fn comparison_metadata_controls_are_independent() {
+    let workspace = Workspace::new("columns");
+    let mut app = workspace.app();
+    app.perform(Action::Demo).unwrap();
+    let ctx = Context::default();
+    install(&ctx);
+    ctx.global_style_mut(|s| s.animation_time = 0.);
+    // A tall viewport covers the whole evidence section. Click the real
+    // controls by the coordinates painted by egui on the previous frame.
+    let mut draw = |events: Vec<Input>| {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1250., 3000.))),
+            events,
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app.frame(ui));
+        output.textures_delta.clear();
+        output
+            .shapes
+            .into_iter()
+            .filter_map(|s| match s.shape {
+                Shape::Text(t) => Some((
+                    t.galley.text().to_owned(),
+                    t.visual_bounding_rect().center(),
+                )),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let mut press = |prefix: &str, index: usize| {
+        draw(vec![]);
+        let labels = draw(vec![]);
+        let pos = labels
+            .iter()
+            .filter(|(s, _)| s.starts_with(prefix))
+            .nth(index)
+            .unwrap_or_else(|| panic!("Cannot find {prefix} #{index} among {labels:?}"))
+            .1;
+        for pressed in [true, false] {
+            draw(vec![
+                Input::PointerMoved(pos),
+                Input::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::NONE,
+                },
+            ]);
+        }
+        draw(vec![]);
+        let items = draw(vec![]);
+        assert!(!items.iter().any(|(s, _)| s.contains("use of widget ID")));
+        let visible = |name: &str| {
+            items
+                .iter()
+                .any(|(s, _)| s.contains(&format!("returned {name:?}")))
+        };
+        (visible("perfect"), visible("regressed"))
+    };
+    assert_eq!(press("replay-001 #1", 0), (false, false));
+    assert_eq!(press("Response metadata", 0), (true, false));
+    assert_eq!(press("Response metadata", 1), (true, true));
+    assert_eq!(press("Response metadata", 0), (false, true));
+    assert_eq!(press("Response metadata", 1), (false, false));
+}
+
+#[test]
+fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
+    let workspace = Workspace::new("pins");
+    let mut app = workspace.app();
+    let (a, b) = modelshot_engine::example(19).unwrap();
+    let first = app.home.save(&a, None).unwrap();
+    let second = app.home.save(&b, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(first)).unwrap();
+    let mut app = workspace.app();
+    assert_eq!(app.baseline.as_ref().unwrap().entry.id, a.id());
+    assert!(!app.editor.paired);
+    assert!(!app.editor.consent);
+    assert!(!app.editor.execute);
+    app.perform(Action::Open(second.clone())).unwrap();
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    let (tx, events) = mpsc::channel();
+    tx.send(Event::Done(Ok(second))).unwrap();
+    // Simulate only delivery of a result, without ever arming a timer.
+    app.job = Some(Job {
+        events,
+        cancel: Arc::new(false.into()),
+        scheduled: true,
+        progress: 1,
+        total: 1,
+        base: app.current.clone(),
+    });
+    app.poll(&Context::default()).unwrap();
+    assert_eq!(app.page, Page::Inspect);
+    assert!(app.review.is_some());
+    assert_eq!(app.baseline.as_ref().unwrap().entry.id, a.id());
+    app.perform(Action::Unpin).unwrap();
+    assert!(workspace.app().baseline.is_none());
+}
+
+#[test]
+fn local_form_defaults_preserve_endpoint_and_extras_without_permissions() {
+    let workspace = Workspace::new("local-prefs");
+    let mut app = workspace.app();
+    let mut model = Model::new(Provider::Compatible, "local".into());
+    model.endpoint = Some("http://127.0.0.1:6789".into());
+    app.editor = Editor::from(modelshot_engine::storage::Preferences {
+        provider: model.provider,
+        model: model.requested.clone(),
+        desktop_endpoint: model.endpoint.clone(),
+        desktop_code: true,
+        desktop_writing: true,
+        desktop_repository: true,
+        ..Default::default()
+    });
+    app.editor.consent = true;
+    app.editor.execute = true;
+    app.perform(Action::SaveDefaults).unwrap();
+    let restored = workspace.app();
+    assert_eq!(restored.editor.model().unwrap(), model);
+    let s = &restored.editor.settings;
+    assert!(s.code && s.writing && s.repository);
+    assert!(!restored.editor.execute && !restored.editor.consent && restored.timer.is_none());
+}
+#[test]
+fn close_during_capture_requests_stop_and_waits_for_the_worker() {
+    let workspace = Workspace::new("close-during-capture");
+    let mut app = workspace.app();
+    let (_sender, events) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    app.job = Some(Job {
+        events,
+        cancel: Arc::clone(&cancel),
+        scheduled: false,
+        progress: 1,
+        total: 4,
+        base: None,
+    });
+    let mut input = RawInput::default();
+    input
+        .viewports
+        .get_mut(&egui::ViewportId::ROOT)
+        .unwrap()
+        .events
+        .push(egui::ViewportEvent::Close);
+    let ctx = Context::default();
+    let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
+    output.textures_delta.clear();
+    assert!(cancel.load(Ordering::Acquire));
+    assert!(app.job.is_some());
+    assert!(
+        output.viewport_output[&egui::ViewportId::ROOT]
+            .commands
+            .iter()
+            .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
+    );
+}
+
+#[test]
+fn pick_pack_prepare_and_import_a_manual_sheet() {
+    let workspace = Workspace::new("desktop-manual");
+    let mut app = workspace.app();
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
+    app.picked(Picker::SelectPack, pack).unwrap();
+    app.editor.name = "local answer sheet".into();
+    app.editor.provider = Provider::Manual;
+    app.editor.seed = "142".into();
+    let path = app.home.exports().unwrap().join("manual answers.json");
+    app.picked(Picker::Prepare, path.clone()).unwrap();
+    assert!(manual::companion(&path).is_file());
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert!(sheet.get("plan").is_none());
+    let rows = sheet["responses"].as_array_mut().unwrap();
+    assert_eq!(rows.len(), 2);
+    for row in rows {
+        assert!(row.get("reference").is_none());
+        row["answer"] = serde_json::Value::String(r#"{"minutes":14,"route":"direct"}"#.into());
+    }
+    fs::write(&path, serde_json::to_vec(&sheet).unwrap()).unwrap();
+    app.picked(Picker::Import, path).unwrap();
+    let ctx = Context::default();
+    let end = Instant::now() + Duration::from_secs(10);
+    while app.job.is_some() && Instant::now() < end {
+        app.poll(&ctx).unwrap();
+        std::thread::yield_now();
+    }
+    let run = app.current.as_ref().unwrap().study().unwrap().run();
+    assert_eq!(run.model.provider, Provider::Manual);
+    assert_eq!(run.plan.settings.pack.as_ref().unwrap().name, "dispatch");
+    assert_eq!(run.observations.len(), 2);
+    assert!(
+        run.observations
+            .iter()
+            .all(|o| o.original.fraction().is_some())
+    );
+    assert_eq!(app.history.entries.len(), 1);
+    assert!(!app.editor.consent && !app.editor.execute);
 }

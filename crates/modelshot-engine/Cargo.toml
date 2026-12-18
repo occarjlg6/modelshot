@@ -15,6 +15,6 @@ serde_json = { version = "1", features = ["raw_value"] }
 thiserror = "2"
 directories = "6"
 rusqlite = { version = "0.44", features = ["bundled"] }
-time = { version = "0.3", features = ["formatting"] }
+time = { version = "0.3", features = ["formatting", "parsing"] }
 sha2 = "0.10"
 base64 = "0.22"

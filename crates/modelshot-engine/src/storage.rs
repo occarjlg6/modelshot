@@ -3,12 +3,13 @@ use crate::{Error, ensure_private};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
-    analysis::summarize,
+    analysis::{Coverage, summarize},
     bench::{Preset, Track},
     study::{Kind, MAX_DOCUMENT, Model, Provider, Record, digest, now_ms, read_bounded, write_new},
 };
 use rusqlite::{Connection, ErrorCode, OpenFlags, params};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +21,10 @@ pub enum Document {
 
 impl Document {
     pub fn load(path: &Path) -> Result<Self, Error> {
+        Self::decode(&read_bounded(path, MAX_DOCUMENT)?)
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Self, Error> {
         #[derive(Deserialize)]
         struct Header {
             run: Version,
@@ -28,16 +33,15 @@ impl Document {
         struct Version {
             schema_version: u32,
         }
-        let bytes = read_bounded(path, MAX_DOCUMENT)?;
-        let header: Header = serde_json::from_slice(&bytes)?;
+        let header: Header = serde_json::from_slice(bytes)?;
         match header.run.schema_version {
             1 => {
-                let snapshot = Snapshot::read(bytes.as_slice())?;
+                let snapshot = Snapshot::read(bytes)?;
                 ensure_private(snapshot.run())?;
                 Ok(Self::Demo(Box::new(snapshot)))
             }
             2 => {
-                let record = Record::decode(&bytes)?;
+                let record = Record::decode(bytes)?;
                 ensure_private(record.run())?;
                 Ok(Self::Study(Box::new(record)))
             }
@@ -54,6 +58,11 @@ pub struct Preferences {
     pub preset: Preset,
     pub repeats: u8,
     pub max_output_tokens: u32,
+    // These are form defaults only. They never authorize execution or API calls.
+    pub desktop_endpoint: Option<String>,
+    pub desktop_code: bool,
+    pub desktop_writing: bool,
+    pub desktop_repository: bool,
 }
 
 impl Default for Preferences {
@@ -64,6 +73,10 @@ impl Default for Preferences {
             preset: Preset::Quick,
             repeats: 1,
             max_output_tokens: 512,
+            desktop_endpoint: None,
+            desktop_code: false,
+            desktop_writing: false,
+            desktop_repository: false,
         }
     }
 }
@@ -72,7 +85,9 @@ impl Preferences {
         if !(1..=10).contains(&self.repeats) || !(1..=32768).contains(&self.max_output_tokens) {
             return Err(Error::Options);
         }
-        Model::new(self.provider, self.model.clone()).validate()?;
+        let mut model = Model::new(self.provider, self.model.clone());
+        model.endpoint.clone_from(&self.desktop_endpoint);
+        model.validate()?;
         ensure_private(self)
     }
 }
@@ -91,6 +106,18 @@ fn private_directory(recursive: bool) -> fs::DirBuilder {
     builder
 }
 
+/// Atomically reserve a new example folder without merging prior evidence.
+pub fn new_private_directory(path: &Path) -> Result<(), Error> {
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        private_dir(parent)?;
+    }
+    match private_directory(false).create(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(Error::Exists(path.into())),
+        Err(e) => Err(e.into()),
+    }
+}
+
 fn private_dir(path: &Path) -> std::io::Result<()> {
     private_directory(true).create(path)
 }
@@ -98,7 +125,11 @@ fn private_dir(path: &Path) -> std::io::Result<()> {
 impl Home {
     pub fn discover() -> Result<Self, Error> {
         if let Some(path) = std::env::var_os("MODELSHOT_HOME").filter(|p| !p.is_empty()) {
-            return Ok(Self(PathBuf::from(path)));
+            let path = PathBuf::from(path);
+            if !path.is_absolute() {
+                return Err(Error::RelativeHome);
+            }
+            return Ok(Self(path));
         }
         let dirs = ProjectDirs::from("io.github.occarjlg6", "", "Modelshot").ok_or(Error::Home)?;
         let home = Self(dirs.data_local_dir().to_owned());
@@ -117,6 +148,42 @@ impl Home {
     pub fn snapshots(&self) -> PathBuf {
         self.0.join("snapshots")
     }
+    pub fn exports(&self) -> Result<PathBuf, Error> {
+        let path = self.0.join("exports");
+        private_dir(&path)?;
+        Ok(path)
+    }
+
+    /// Save a content ID only. Never resolve an arbitrary path from preferences.
+    pub fn pin(&self, id: Option<&str>) -> Result<(), Error> {
+        let path = self.0.join("baseline.id");
+        if let Some(id) = id {
+            if !valid_id(id) {
+                return Err(Error::Options);
+            }
+            private_dir(&self.0)?;
+            let tmp = self
+                .0
+                .join(format!("pin-{}-{}.tmp", std::process::id(), now_ms()?));
+            write_new(&tmp, id.as_bytes())?;
+            fs::rename(tmp, path)?;
+        } else if let Err(e) = fs::remove_file(path)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            return Err(e.into());
+        }
+        Ok(())
+    }
+
+    pub fn pinned_id(&self) -> Option<String> {
+        let path = self.0.join("baseline.id");
+        if !path.symlink_metadata().ok()?.is_file() {
+            return None;
+        }
+        let id = String::from_utf8(read_bounded(&path, 64).ok()?).ok()?;
+        valid_id(&id).then_some(id)
+    }
+
     pub fn preferences_path(&self) -> PathBuf {
         self.0.join("preferences.json")
     }
@@ -134,7 +201,7 @@ impl Home {
         let bytes = read_bounded(&path, 64 * 1024).map_err(|_| Error::Preferences)?;
         let prefs: Preferences = serde_json::from_slice(&bytes).map_err(|_| Error::Preferences)?;
         prefs.validate().map_err(|e| match e {
-            Error::Credential => e,
+            Error::Credential(_) => e,
             _ => Error::Preferences,
         })?;
         Ok(prefs)
@@ -178,7 +245,7 @@ impl Home {
         let path = self.preferences_path();
         let backup = match path.symlink_metadata() {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Ok(meta) if meta.is_file() => {
+            Ok(meta) if meta.is_file() || meta.is_symlink() => {
                 let folder = self.0.join(format!(
                     "preferences-before-reset-{}-{}",
                     now_ms()?,
@@ -227,8 +294,43 @@ impl Home {
                 ))
             }
         };
-        record.save(&target)?;
+        if custom.is_none()
+            && record.run().kind == Kind::Recovery
+            && target.symlink_metadata().is_ok_and(|m| m.is_file())
+            && Record::load(&target).is_ok_and(|prior| prior.id() == record.id())
+        {
+            return Ok(target);
+        }
+        if let Err(e) = record.save(&target) {
+            if let modelshot_core::study::Error::Io(ref io) = e
+                && io.kind() == std::io::ErrorKind::AlreadyExists
+            {
+                return Err(Error::Exists(target));
+            }
+            return Err(e.into());
+        }
         Ok(target)
+    }
+
+    /// Called only from the personal history list. Keep the checkpoint in
+    /// a fresh private directory after the recovered snapshot is durable.
+    pub fn recover_and_archive(&self, file: &Path) -> Result<(PathBuf, PathBuf), Error> {
+        if file.parent() != Some(self.snapshots().as_path())
+            || file.extension().is_none_or(|ext| ext != "pending")
+            || !file.symlink_metadata()?.is_file()
+        {
+            return Err(Error::Checkpoint);
+        }
+        let recovered = crate::checkpoint::recover(file)?;
+        let saved = self.save(&recovered, None)?;
+        let folder = self
+            .0
+            .join("recovered")
+            .join(format!("{}-{}", now_ms()?, std::process::id()));
+        new_private_directory(&folder)?;
+        let archived = folder.join(file.file_name().ok_or(Error::Checkpoint)?);
+        fs::rename(file, &archived)?;
+        Ok((saved, archived))
     }
 
     fn open_index(&self) -> rusqlite::Result<Connection> {
@@ -302,21 +404,19 @@ impl Home {
                 history.invalid.push(path);
                 continue;
             }
-            // The input bound fits comfortably in SQLite's signed INTEGER.
-            let size = metadata.len() as i64;
-            // Lossy conversion can collapse distinct non-UTF-8 paths into
-            // the same cache entry. Read those directly without indexing.
+            let Ok(bytes) = read_bounded(&path, MAX_DOCUMENT) else {
+                history.invalid.push(path);
+                continue;
+            };
+            let size = bytes.len() as i64;
+            // Keep the 0.2.0 schema usable. The modified column used to hold
+            // an mtime. A prefixed digest invalidates old rows even if an edit
+            // preserves size and mtime. Decode the same bytes on a cache miss.
+            let stamp = format!("sha256-v1:{:x}", Sha256::digest(&bytes));
             let name = entry.file_name().into_string().ok();
-            let stamp = metadata
-                .modified()
-                .ok()
-                .and_then(|v| v.duration_since(std::time::UNIX_EPOCH).ok())
-                .map(|v| v.as_nanos().to_string())
-                .unwrap_or_default();
             if let (Some(tx), Some(name)) = (&tx, &name) {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
                 if !rebuild
-                    && !stamp.is_empty()
                     && let Ok(json) = tx.query_row::<String, _, _>(
                         "SELECT summary FROM snapshots WHERE name=?1 AND size=?2 AND modified=?3
                          AND length(summary)<65536",
@@ -332,7 +432,7 @@ impl Home {
                     continue;
                 }
             }
-            match Document::load(&path).and_then(|d| Entry::from_document(&d, path.clone())) {
+            match Document::decode(&bytes).and_then(|d| Entry::from_document(&d, path.clone())) {
                 Ok(summary) => {
                     if let (Some(tx), Some(name)) = (&tx, &name) {
                         let json = serde_json::to_string(&summary)?;
@@ -404,13 +504,25 @@ pub struct Entry {
     pub replay: Option<f64>,
     pub fresh: Option<f64>,
     pub series: Option<String>,
+    pub replay_coverage: Coverage,
+    pub fresh_coverage: Coverage,
+}
+
+fn valid_id(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 impl Entry {
+    pub fn partial(&self) -> bool {
+        self.kind == "Recovery" || self.replay_coverage.partial() || self.fresh_coverage.partial()
+    }
     fn sane(&self) -> bool {
-        let hash = |s: &str| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit());
-        hash(&self.id)
-            && self.series.as_deref().is_none_or(hash)
+        valid_id(&self.id)
+            && self.series.as_deref().is_none_or(valid_id)
+            && (!self.partial() || self.series.is_none())
+            && [self.replay_coverage, self.fresh_coverage]
+                .iter()
+                .all(|c| c.format_only <= c.graded && c.graded <= c.total)
             && [&self.provider, &self.model, &self.kind]
                 .iter()
                 .all(|v| !v.is_empty() && v.len() <= 256 && !v.chars().any(char::is_control))
@@ -434,6 +546,8 @@ impl Entry {
                 kind: "Demo".into(),
                 replay: None,
                 fresh: None,
+                replay_coverage: Coverage::default(),
+                fresh_coverage: Coverage::default(),
                 series: None,
             },
             Document::Study(s) => Self::from_record(s, path)?,
@@ -453,9 +567,19 @@ impl Entry {
             kind: format!("{:?}", run.kind),
             replay: summary.track(Track::Replay).and_then(|g| g.mean),
             fresh: summary.track(Track::Fresh).and_then(|g| g.mean),
-            series: if matches!(run.kind, Kind::Baseline | Kind::Recheck) {
+            replay_coverage: summary
+                .track(Track::Replay)
+                .map(|g| g.coverage())
+                .unwrap_or_default(),
+            fresh_coverage: summary
+                .track(Track::Fresh)
+                .map(|g| g.coverage())
+                .unwrap_or_default(),
+            series: if !summary.coverage().partial()
+                && matches!(run.kind, Kind::Baseline | Kind::Recheck)
+            {
                 Some(digest(&(
-                    &run.model,
+                    &run.model.comparison_settings(),
                     &run.plan.settings,
                     run.plan.replay_seed,
                     run.plan.repeats,

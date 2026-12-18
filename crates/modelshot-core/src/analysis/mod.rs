@@ -10,7 +10,7 @@ use crate::{
 };
 pub use calibration::{Calibration, CalibrationError, Item as CalibrationItem, Level, Profile};
 pub use compare::{Comparison, Delta, Pair, compare};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 pub use stats::power;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -74,17 +74,17 @@ fn response_metrics<'a>(responses: impl Iterator<Item = &'a Response>) -> Operat
         op.responses += 1;
         *op.status.entry(r.status).or_default() += 1;
         op.retries += r.prior_failures.len();
-        if !matches!(
-            r.status,
-            Status::BudgetSkipped | Status::Cancelled | Status::Missing
-        ) {
-            op.identities.insert(Identity {
+        if r.status == Status::Complete {
+            let identity = Identity {
                 returned: r.returned_model.clone(),
                 version: r.model_version.clone(),
                 fingerprint: r.system_fingerprint.clone(),
                 host: r.serving_provider.clone(),
                 local_digest: r.local_digest.clone(),
-            });
+            };
+            if identity != Identity::default() {
+                op.identities.insert(identity);
+            }
         }
         op.input.add(r.usage.input);
         op.output.add(r.usage.output);
@@ -96,7 +96,7 @@ fn response_metrics<'a>(responses: impl Iterator<Item = &'a Response>) -> Operat
             op.linked_billing |= charge.upstream_byok == Some(true);
         } else if !matches!(
             r.status,
-            Status::BudgetSkipped | Status::Missing | Status::Cancelled
+            Status::BudgetSkipped | Status::Missing | Status::Cancelled | Status::NotSent
         ) {
             op.unreported += 1;
         }
@@ -143,11 +143,58 @@ pub struct Aggregate {
     pub scored_tasks: usize,
     pub responses: usize,
     pub scored_responses: usize,
+    pub format_only: usize,
     pub mean: Option<f64>,
     pub pass_rate: Option<f64>,
 }
 
+/// Counts attempts, including unavailable and ungraded ones. The score
+/// itself is still weighted by challenge, not by attempt.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Coverage {
+    pub graded: usize,
+    pub total: usize,
+    pub format_only: usize,
+}
+
+impl Coverage {
+    pub fn partial(self) -> bool {
+        self.graded < self.total
+    }
+    pub fn label(self) -> String {
+        let marker = if self.partial() { "PARTIAL " } else { "" };
+        let details = if self.format_only > 0 {
+            format!(", {} format-only misses", self.format_only)
+        } else {
+            String::new()
+        };
+        format!("{marker}{}/{} graded{details}", self.graded, self.total)
+    }
+}
+
+impl Aggregate {
+    pub fn coverage(&self) -> Coverage {
+        Coverage {
+            graded: self.scored_responses,
+            total: self.responses,
+            format_only: self.format_only,
+        }
+    }
+}
+
 impl Summary {
+    pub fn coverage(&self) -> Coverage {
+        self.groups
+            .iter()
+            .filter(|g| g.category.is_none())
+            .fold(Coverage::default(), |mut c, g| {
+                c.total += g.responses;
+                c.graded += g.scored_responses;
+                c.format_only += g.format_only;
+                c
+            })
+    }
+
     pub fn track(&self, track: Track) -> Option<&Aggregate> {
         self.groups
             .iter()
@@ -185,6 +232,10 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     let repeats = usize::from(run.plan.repeats);
     for (task, attempts) in run.plan.tasks.iter().zip(run.observations.chunks(repeats)) {
         let (count, score, pass_rate) = task_scores(task, attempts, method);
+        let format_only = attempts
+            .iter()
+            .filter(|o| o.format_only(task, method))
+            .count();
         let cat = Some(task.category.clone());
         for key in [
             (task.track, None, None),
@@ -193,8 +244,9 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
         ] {
             let entry = groups
                 .entry(key)
-                .or_insert((0usize, 0usize, 0usize, 0.0, 0.0));
+                .or_insert((0usize, 0usize, 0usize, 0.0, 0.0, 0usize));
             entry.0 += 1;
+            entry.5 += format_only;
             if let (Some(score), Some(rate)) = (score, pass_rate) {
                 entry.1 += 1;
                 entry.2 += count;
@@ -206,7 +258,10 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     let groups = groups
         .into_iter()
         .map(
-            |((track, category, skill), (tasks, scored_tasks, scored_responses, score, pass))| {
+            |(
+                (track, category, skill),
+                (tasks, scored_tasks, scored_responses, score, pass, format_only),
+            )| {
                 Aggregate {
                     track,
                     category,
@@ -214,6 +269,7 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
                     tasks,
                     scored_tasks,
                     scored_responses,
+                    format_only,
                     responses: tasks * repeats,
                     mean: mean(score, scored_tasks),
                     pass_rate: mean(pass, scored_tasks),
@@ -261,6 +317,8 @@ pub struct Trend {
     pub step_to_index: usize,
     pub gradual: bool,
     pub abrupt: bool,
+    pub max_drawdown: f64,
+    pub drawdown: bool,
 }
 
 pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
@@ -272,7 +330,10 @@ pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
     }
     let center = (values.len() - 1) as f64 / 2.0;
     let (mut xy, mut xx, mut step, mut index) = (0.0, 0.0, 0.0_f64, 1);
+    let (mut peak, mut max_drawdown) = (values[0], 0.0_f64);
     for (i, &y) in values.iter().enumerate() {
+        peak = peak.max(y);
+        max_drawdown = max_drawdown.max(peak - y);
         let x = i as f64 - center;
         // Subtract a constant to cancel floating-point noise for a flat series.
         xy += x * (y - values[0]);
@@ -283,12 +344,14 @@ pub fn trend(values: &[f64], threshold: f64) -> Option<Trend> {
         }
     }
     let slope = xy / xx;
-    let abrupt = step.abs() >= threshold && step != 0.0;
+    let abrupt = step.abs() + 1e-12 >= threshold && step != 0.0;
     Some(Trend {
         slope_per_run: slope,
         largest_step: step,
         step_to_index: index,
         abrupt,
+        max_drawdown,
+        drawdown: max_drawdown > 0.0 && max_drawdown + 1e-12 >= threshold,
         gradual: !abrupt && slope != 0.0 && slope.abs() * (values.len() - 1) as f64 >= threshold,
     })
 }

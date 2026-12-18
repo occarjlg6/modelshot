@@ -49,6 +49,19 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
         assert_eq!(history.entries[0].id, record.id());
         assert_eq!(history.invalid.as_slice(), std::slice::from_ref(&bad));
     }
+    // Simulate an in-place replacement that preserves every metadata cache key.
+    let modified = path.metadata().unwrap().modified().unwrap();
+    let mut damaged = baseline.clone();
+    damaged[0] = b'!';
+    fs::write(&path, &damaged).unwrap();
+    let file = fs::OpenOptions::new().write(true).open(&path).unwrap();
+    file.set_modified(modified).unwrap();
+    drop(file);
+    assert_eq!(path.metadata().unwrap().modified().unwrap(), modified);
+    let listing = home.history(false).unwrap();
+    assert!(listing.entries.is_empty() && listing.invalid.contains(&path));
+    fs::write(&path, &baseline).unwrap();
+    assert_eq!(home.history(false).unwrap().entries.len(), 1);
     fs::remove_file(home.index_path()).unwrap();
     assert_eq!(home.history(false).unwrap().entries.len(), 1);
     fs::write(home.index_path(), b"invalid database").unwrap();

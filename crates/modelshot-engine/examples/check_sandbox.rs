@@ -43,8 +43,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("unexpected fixture".into());
     };
     let run = |source| sandbox.evaluate(task, problem, plan.replay_seed, source, true);
+    let fenced = format!("```rust\n{}\n```", task.reference);
     for (name, source, expected) in [
         ("reference", task.reference.as_str(), ExecutionStatus::Ran),
+        ("fenced reference", fenced.as_str(), ExecutionStatus::Ran),
         ("isolation and counterexample", WRONG, ExecutionStatus::Ran),
         (
             "compiler diagnostic",
@@ -78,7 +80,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let score = grade(task, &Response::answer(source.to_string()), Some(&evidence))?;
         let correct = match expected {
             ExecutionStatus::Ran => {
-                let reference = source == task.reference;
+                let reference = source == task.reference || source == fenced;
                 score.passed() == Some(reference)
                     && evidence
                         .reductions

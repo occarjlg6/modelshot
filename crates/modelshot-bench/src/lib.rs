@@ -134,6 +134,9 @@ pub struct Plan {
 
 impl Plan {
     pub fn new(settings: Settings, seed: u64, repeats: u8) -> Result<Self, Error> {
+        if let Some(pack) = &settings.pack {
+            pack.validate()?;
+        }
         Self::build(settings, seed, Stream::new(seed, "fresh").next(), repeats)
     }
 
@@ -157,7 +160,7 @@ impl Plan {
             {
                 return Err(Error::Settings);
             }
-            pack.validate()?;
+            pack.validate_recorded()?;
             pack.families.len()
         } else {
             settings.preset.per_track()

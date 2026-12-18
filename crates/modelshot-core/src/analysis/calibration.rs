@@ -69,15 +69,12 @@ pub struct Calibration {
 fn scope(record: &Record) -> Result<String, CalibrationError> {
     let run = record.run();
     let plan = &run.plan;
-    let mut identities = operations(record).identities;
-    // Unavailable responses often supply no identity at all. They still
-    // count against coverage and must not silently change the group key.
-    identities.remove(&Default::default());
+    let identities = operations(record).identities;
     if identities.len() > 1 {
         return Err(CalibrationError::Mixed);
     }
     Ok(digest(&(
-        &run.model,
+        &run.model.comparison_settings(),
         &plan.generator,
         &plan.settings.pack,
         plan.repeats,

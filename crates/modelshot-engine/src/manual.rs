@@ -4,7 +4,7 @@
 use crate::{Capture, Error, ensure_private};
 use modelshot_core::{
     bench::Plan,
-    study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, read_bounded, write_new},
+    study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, write_new},
 };
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -61,11 +61,9 @@ pub fn prepare(path: &Path, plan: Plan, parent_id: Option<String>) -> Result<(),
         serde_json::to_vec_pretty(&private)?,
         serde_json::to_vec_pretty(&sheet)?,
     ];
-    if path
-        .try_exists()
-        .map_err(modelshot_core::study::Error::from)?
-        || both.iter().any(|b| b.len() as u64 > MAX_DOCUMENT)
-    {
+    crate::require_new(path)?;
+    crate::require_new(&companion(path))?;
+    if both.iter().any(|b| b.len() as u64 > MAX_DOCUMENT) {
         return Err(Error::Manual);
     }
     write_new(&companion(path), &both[0])?;
@@ -77,12 +75,24 @@ pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
     if model.provider != Provider::Manual {
         return Err(Error::Manual);
     }
-    let private: PrivatePlan =
-        serde_json::from_slice(&read_bounded(&companion(path), MAX_DOCUMENT)?)?;
-    let sheet: Sheet = serde_json::from_slice(&read_bounded(path, MAX_DOCUMENT)?)?;
+    let private: PrivatePlan = crate::read_input(&companion(path), MAX_DOCUMENT)?;
+    let sheet: Sheet = crate::read_input(path, MAX_DOCUMENT)?;
     private.plan.validate()?;
-    if sheet.plan_id != digest(&private)? || sheet.responses.len() != private.plan.requests() {
-        return Err(Error::Manual);
+    if sheet.plan_id != digest(&private)? {
+        return Err(Error::Input(
+            path.into(),
+            "plan ID does not match the private companion".into(),
+        ));
+    }
+    if sheet.responses.len() != private.plan.requests() {
+        return Err(Error::Input(
+            path.into(),
+            format!(
+                "expected {} entries, found {}",
+                private.plan.requests(),
+                sheet.responses.len()
+            ),
+        ));
     }
     let mut answers = Vec::with_capacity(sheet.responses.len());
     let repeats = usize::from(private.plan.repeats);
@@ -96,7 +106,7 @@ pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
                 .as_ref()
                 .is_some_and(|s| s.len() > MAX_RESPONSE)
         {
-            return Err(Error::Manual);
+            return Err(Error::ManualEntry(i + 1, task.id.clone()));
         }
         answers.push(entry.answer);
     }

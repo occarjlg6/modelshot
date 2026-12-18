@@ -1,11 +1,12 @@
 use crate::Result;
 use modelshot_core::{
-    analysis::{self, Operations, Summary},
+    analysis::{self, Summary},
     bench::Track,
     study::{Grade, Method, Record, Status},
 };
 use modelshot_engine::{
     billing_note,
+    display::{amount, metadata, number, settings, statuses, value},
     storage::{History, utc},
 };
 use std::io::Write;
@@ -23,38 +24,25 @@ fn points(g: Option<&Grade>) -> String {
     }
 }
 
-fn value(s: Option<&str>) -> String {
-    s.map_or_else(|| "unknown".into(), |v| format!("{v:?}"))
-}
-
-fn amount(op: &Operations) -> String {
-    match op.known_usd {
-        None => "Exact spending unavailable".into(),
-        Some(d) if op.unreported != 0 || op.linked_billing => format!(
-            "USD {d} reported only ({} unreported attempts or linked upstream charges, total unavailable)",
-            op.unreported
-        ),
-        Some(d) => format!(
-            "USD {d} reported by OpenRouter for {} responses",
-            op.charges
-        ),
-    }
-}
-
-fn metrics(out: &mut impl Write, summary: &Summary) -> Result<()> {
+fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<()> {
     let op = &summary.operations;
     writeln!(
         out,
-        "Responses {} · retries {} · {:?}",
-        op.responses, op.retries, op.status
+        "{} · responses {} · retries {} · {}",
+        summary.coverage().label(),
+        op.responses,
+        op.retries,
+        statuses(op)
     )?;
-    writeln!(
-        out,
-        "{} · median {} ms · p95 {} ms",
-        amount(op),
-        op.median_ms.map_or("unknown".into(), |v| v.to_string()),
-        op.p95_ms.map_or("unknown".into(), |v| v.to_string())
-    )?;
+    if !simulated {
+        writeln!(
+            out,
+            "{} · median {} ms · p95 {} ms",
+            amount(op),
+            number(op.median_ms),
+            number(op.p95_ms)
+        )?;
+    }
     for (name, meter) in [
         ("input", &op.input),
         ("output", &op.output),
@@ -131,7 +119,9 @@ pub fn summary(
             "Schema {} · Modelshot {:?} · generator {} · grader {}",
             run.schema_version, run.app_version, run.plan.generator, run.grader
         )?;
-        writeln!(out, "Settings {m:?}")?;
+        for row in settings(m) {
+            writeln!(out, "  {row}")?;
+        }
     }
     let summary = analysis::summarize(r, method);
     for group in &summary.groups {
@@ -140,16 +130,15 @@ pub fn summary(
         }
         writeln!(
             out,
-            "  {:6} {:16} mean {:>6} · full credit {:>6} · {}/{} graded responses",
+            "  {:6} {:16} mean {:>6} · full credit {:>6} · {} responses",
             group.track.label(),
             group.category.as_deref().unwrap_or("all categories"),
             percent(group.mean),
             percent(group.pass_rate),
-            group.scored_responses,
-            group.responses
+            group.coverage().label()
         )?;
     }
-    metrics(out, &summary)
+    metrics(out, &summary, run.simulated)
 }
 
 pub fn inspect(
@@ -169,7 +158,7 @@ pub fn inspect(
         let Some(g) = o.effective(t, method) else {
             continue;
         };
-        if failures && g.passed() != Some(false) {
+        if failures && g.passed() == Some(true) {
             continue;
         }
         writeln!(
@@ -191,27 +180,15 @@ pub fn inspect(
             value(o.response.raw.as_deref()),
             t.rationale
         )?;
-        writeln!(
-            out,
-            "  {:?} · returned {} · version {} · request ID {}",
-            o.response.status,
-            value(o.response.returned_model.as_deref()),
-            value(o.response.model_version.as_deref()),
-            value(o.response.request_id.as_deref())
-        )?;
-        writeln!(
-            out,
-            "  Fingerprint {} · local digest {} · host {} · finish {}",
-            value(o.response.system_fingerprint.as_deref()),
-            value(o.response.local_digest.as_deref()),
-            value(o.response.serving_provider.as_deref()),
-            value(o.response.finish_reason.as_deref())
-        )?;
-        writeln!(
-            out,
-            "  Latency {:?} ms · usage {:?} · prior failures {:?}",
-            o.response.latency_ms, o.response.usage, o.response.prior_failures
-        )?;
+        for row in metadata(&o.response) {
+            writeln!(out, "  {row}")?;
+        }
+        if o.format_only(t, method) {
+            writeln!(
+                out,
+                "  Format-only miss · removing outer whitespace or a code fence matches the reference."
+            )?;
+        }
         if let Some(reason) = &g.unscored {
             writeln!(out, "  Unscored: {reason}")?;
         }
@@ -225,8 +202,11 @@ pub fn inspect(
         if let Some(exec) = &o.execution {
             writeln!(
                 out,
-                "  Sandbox {:?} · {:?} · elapsed {:?} ms · seed {}",
-                exec.backend, exec.status, exec.elapsed_ms, exec.seed
+                "  Sandbox {:?} · {:?} · elapsed {} ms · seed {}",
+                exec.backend,
+                exec.status,
+                number(exec.elapsed_ms),
+                exec.seed
             )?;
             writeln!(
                 out,
@@ -265,13 +245,18 @@ pub fn inspect(
         for failed in &o.failed_judgments {
             writeln!(
                 out,
-                "  Unusable judge response (grade unchanged) {failed:?}"
+                "  Unusable judge response (grade unchanged) {}",
+                serde_json::to_string(failed)?
             )?;
         }
         if !o.reviews.is_empty() {
-            writeln!(out, "  Original grade: {:#?}", o.original)?;
+            writeln!(
+                out,
+                "  Original grade {}",
+                serde_json::to_string(&o.original)?
+            )?;
             for review in &o.reviews {
-                writeln!(out, "  Review history: {review:?}")?;
+                writeln!(out, "  Review history {}", serde_json::to_string(review)?)?;
             }
         }
     }
@@ -288,7 +273,7 @@ pub fn comparison(
     method: Option<Method>,
     threshold: f64,
     failures: bool,
-) -> Result<()> {
+) -> Result<analysis::Comparison> {
     let cmp = analysis::compare(a, b, method, threshold)?;
     writeln!(
         out,
@@ -304,14 +289,14 @@ pub fn comparison(
         b.run().model.requested
     )?;
     for change in &cmp.configuration_changes {
-        writeln!(out, "  Changed {change}")?;
+        writeln!(out, "  Configuration · {change}")?;
     }
     for warning in &cmp.warnings {
         writeln!(out, "  Note: {warning}")?;
     }
     for (label, r) in [("Baseline", a), ("Latest", b)] {
         writeln!(out, "\n{label} · {}", billing_note(r.run().model.provider))?;
-        metrics(out, &analysis::summarize(r, method))?;
+        metrics(out, &analysis::summarize(r, method), r.run().simulated)?;
     }
     writeln!(
         out,
@@ -321,14 +306,23 @@ pub fn comparison(
     for d in &cmp.groups {
         write!(
             out,
-            "  {:6} {:16} {:>6} → {:>6} · {}/{} slots",
+            "  {:6} {:16} {:>6} ({}) → {:>6} ({}) · {}/{} slots",
             d.track.label(),
             d.category.as_deref().unwrap_or("all categories"),
             percent(d.before),
+            d.before_coverage.label(),
             percent(d.after),
+            d.after_coverage.label(),
             d.usable,
             d.tasks
         )?;
+        if let Some(matched) = d.matched_attempts {
+            write!(
+                out,
+                " · {matched}/{} matched attempts",
+                d.before_coverage.total
+            )?;
+        }
         if let Some(effect) = d.effect {
             write!(
                 out,
@@ -344,12 +338,16 @@ pub fn comparison(
         if let Some(ci) = d.interval {
             write!(
                 out,
-                " · 95% bootstrap [{:+.1}, {:+.1}] pp",
+                " · exploratory 95% bootstrap [{:+.1}, {:+.1}] pp",
                 ci.low * 100.,
                 ci.high * 100.
             )?;
         } else {
-            write!(out, " · interval unavailable")?;
+            write!(
+                out,
+                " · interval unavailable ({})",
+                d.interval_reason.unwrap_or("insufficient information")
+            )?;
         }
         if let Some(p) = d.exact_p {
             write!(out, " · McNemar p={p:.6}")?;
@@ -376,19 +374,63 @@ pub fn comparison(
             100. * y
         )?;
     }
+    replay_evidence(out, a, b, &cmp, method, failures)?;
+    Ok(cmp)
+}
+
+/// The first run should lead with the actual answers. The saved studies
+/// still support the complete statistical breakdown in the compare command.
+pub fn demo(out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
+    let cmp = analysis::compare(a, b, None, 0.05)?;
+    writeln!(out, "\nSimulated mean scores · baseline to latest")?;
+    for group in cmp.groups.iter().filter(|g| g.category.is_none()) {
+        writeln!(
+            out,
+            "  {:6} {} ({}) → {} ({})",
+            group.track.label(),
+            percent(group.before),
+            group.before_coverage.label(),
+            percent(group.after),
+            group.after_coverage.label()
+        )?;
+    }
+    replay_evidence(out, a, b, &cmp, None, true)
+}
+
+fn replay_evidence(
+    out: &mut impl Write,
+    a: &Record,
+    b: &Record,
+    cmp: &analysis::Comparison,
+    method: Option<Method>,
+    failures: bool,
+) -> Result<()> {
+    let drops = cmp
+        .paired
+        .iter()
+        .filter(|p| matches!((p.before,p.after), (Some(x),Some(y)) if y+1e-12 < x))
+        .count();
+    let losses = cmp
+        .paired
+        .iter()
+        .map(|p| p.lost_attempts.len())
+        .sum::<usize>();
     writeln!(
         out,
-        "\nExact replay pairs · fresh tasks are summarized by matched group only"
+        "\nExact replay pairs · {drops} regressed tasks · {losses} newly ungraded attempts · fresh tasks are summarized by matched group only"
     )?;
     for ((task, x), (_, y)) in a.run().rows().zip(b.run().rows()) {
         if task.track != Track::Replay {
             continue;
         }
         let (old, new) = (x.effective(task, method), y.effective(task, method));
-        if failures && new.as_deref().and_then(Grade::passed) != Some(false) {
+        let lost = old.as_deref().and_then(Grade::points).is_some()
+            && new.as_deref().and_then(Grade::points).is_none();
+        if failures && !lost && new.as_deref().and_then(Grade::passed) != Some(false) {
             continue;
         }
         let direction = match (&old, &new) {
+            _ if lost => "Newly ungraded",
             (Some(l), Some(r)) if l.method == r.method => match (l.fraction(), r.fraction()) {
                 (Some(i), Some(j)) if i > j => "Regressed",
                 (Some(i), Some(j)) if i < j => "Improved",
@@ -413,7 +455,13 @@ pub fn comparison(
             value(y.response.raw.as_deref())
         )?;
         if y.response.status != Status::Complete {
-            writeln!(out, "  Status: {:?}", y.response.status)?;
+            writeln!(out, "  Status: {}", y.response.status.label())?;
+        }
+        if y.format_only(task, method) {
+            writeln!(
+                out,
+                "  Format-only miss · the strict score includes response format."
+            )?;
         }
         for (label, g) in [("Previous", &old), ("Latest", &new)] {
             if let Some(g) = g {
@@ -503,14 +551,20 @@ pub fn history(
         }
         writeln!(
             out,
-            "{} {}{} / {:?} · {} · replay {} · fresh {} · {:?}",
+            "{} {}{} / {:?} · {} · replay {} ({}) · fresh {} ({}) · {:?}",
             utc(row.time_ms),
             if row.simulated { "SIMULATED " } else { "" },
             row.provider,
             row.model,
-            row.kind,
+            if row.partial() {
+                format!("{} · PARTIAL", row.kind)
+            } else {
+                row.kind.clone()
+            },
             percent(row.replay),
+            row.replay_coverage.label(),
             percent(row.fresh),
+            row.fresh_coverage.label(),
             row.path
         )?;
         if let (Some(key), Some(score)) = (&row.series, row.replay) {
@@ -525,14 +579,17 @@ pub fn history(
         if let Some(t) = analysis::trend(&scores, threshold) {
             writeln!(
                 out,
-                "Trend {name:?} ({} comparable runs) · slope {:+.2} pp/run · largest step {:+.1} pp · {} (descriptive only)",
+                "Trend {name:?} ({} comparable runs) · slope {:+.2} pp/run · largest step {:+.1} pp · max drawdown {:.1} pp · {} (descriptive only)",
                 scores.len(),
                 100. * t.slope_per_run,
                 100. * t.largest_step,
+                100. * t.max_drawdown,
                 if t.abrupt {
                     "abrupt change"
                 } else if t.gradual {
                     "gradual change"
+                } else if t.drawdown {
+                    "peak-to-trough drop"
                 } else {
                     "below threshold"
                 }

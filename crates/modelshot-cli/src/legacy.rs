@@ -1,5 +1,4 @@
 use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
-use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
@@ -15,10 +14,9 @@ pub fn demo_pair(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) ->
     let (a, b) = demo(seed)?;
     let dir = directory
         .unwrap_or_else(|| Path::new("modelshot-runs").join(a.run().created_unix_ns.to_string()));
-    if let Some(parent) = dir.parent() {
-        fs::create_dir_all(parent)?;
-    }
-    fs::create_dir(&dir).map_err(|e| format!("need a new output directory {dir:?}: {e}"))?;
+    modelshot_engine::ensure_private(a.run())?;
+    modelshot_engine::ensure_private(b.run())?;
+    modelshot_engine::storage::new_private_directory(&dir)?;
     let baseline = dir.join("baseline.modelshot");
     let latest = dir.join("latest.modelshot");
     a.save(&baseline)?;
@@ -116,7 +114,17 @@ pub fn comparison(out: &mut impl Write, a: &Snapshot, b: &Snapshot, failures: bo
             b.run().app_version
         )?;
     }
-    if b.run().parent_id.as_deref() != Some(a.id()) {
+    if a.id() == b.id() {
+        writeln!(
+            out,
+            "Self-comparison. These files contain the same snapshot."
+        )?;
+    } else if a.run().parent_id.as_deref() == Some(b.id()) {
+        writeln!(
+            out,
+            "Reversed lineage. The first snapshot is a child of the second."
+        )?;
+    } else if b.run().parent_id.as_deref() != Some(a.id()) {
         writeln!(
             out,
             "The first snapshot is not the recorded parent of the second."

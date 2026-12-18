@@ -14,8 +14,8 @@ pub use record::*;
 pub enum Error {
     #[error(transparent)]
     Benchmark(#[from] crate::bench::Error),
-    #[error("invalid provider settings, model or request limits")]
-    Settings,
+    #[error("{0}")]
+    Settings(&'static str),
     #[error("local endpoints must be HTTP loopback origins with an explicit port")]
     Endpoint,
     #[error("unsupported schema or grading version")]

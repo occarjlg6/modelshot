@@ -119,7 +119,14 @@ impl Snapshot {
         if bytes.len() as u64 > LIMIT {
             return Err(Error::TooLarge);
         }
-        let mut file = File::create_new(path)?;
+        let mut options = File::options();
+        options.create_new(true).write(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(path)?;
         file.write_all(&bytes)?;
         file.sync_all()?;
         Ok(())

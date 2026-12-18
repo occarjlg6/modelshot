@@ -84,7 +84,19 @@ impl Sandbox {
         let Some(target) = &self.target else {
             return result;
         };
-        result.backend = format!("docker/{}", target.image);
+        // Keep the original answer in Response. Both scored and diagnostic
+        // cases compile the same extracted body inside the verified sandbox.
+        let body = modelshot_core::study::fenced_body(answer, &["rust", "rs"]);
+        result.backend = format!(
+            "docker/{}{}",
+            target.image,
+            if body.is_some() {
+                " + single-fence/1"
+            } else {
+                ""
+            }
+        );
+        let answer = body.unwrap_or(answer);
         let (status, stdout, diagnostics, elapsed) = execute(target, answer, &result.cases);
         result.status = status;
         result.stdout = stdout;

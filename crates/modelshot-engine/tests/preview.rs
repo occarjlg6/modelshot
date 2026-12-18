@@ -1,0 +1,160 @@
+//! Construct billing and judge evidence locally. These tests never need a
+//! key or an endpoint, and the synthetic records are never distributed.
+use modelshot_core::{
+    analysis::{self, Calibration},
+    bench::{Plan, Settings},
+    study::*,
+};
+use modelshot_engine::{
+    display::amount,
+    report,
+    storage::{Document, Entry},
+};
+use serde_json::Value;
+
+fn fixture(plan: Plan, threshold: &str) -> Record {
+    let mut model = Model::new(Provider::Openrouter, "private-model-id".into());
+    model.stop_at_usd = Some(threshold.parse().unwrap());
+    let obs = plan
+        .tasks
+        .iter()
+        .map(|t| {
+            let mut r = Response::answer(t.reference.clone());
+            r.model_version = Some("private-version".into());
+            r.usage.charge = Some(Charge {
+                usd: "0.00123456".parse().unwrap(),
+                source: ChargeSource::OpenRouterUsageCost,
+                upstream_byok: Some(true),
+            });
+            Observation::new(t, 1, r, None).unwrap()
+        })
+        .collect();
+    Record::new(model, plan, None, obs).unwrap()
+}
+
+#[test]
+fn remaining_balance_does_not_split_comparable_series_or_hide_reported_charges() {
+    let a = fixture(Plan::new(Settings::default(), 45, 1).unwrap(), "5");
+    let b = fixture(a.run().plan.recheck(5).unwrap(), "4.4");
+    let series = |r| Entry::from_record(r, Default::default()).unwrap().series;
+    assert!(series(&a).is_some());
+    assert_eq!(series(&a), series(&b));
+    let cmp = analysis::compare(&a, &b, None, 0.05).unwrap();
+    assert!(cmp.configuration_changes.is_empty());
+    assert_ne!(a.run().model.stop_at_usd, b.run().model.stop_at_usd);
+    Calibration::new(&a, Method::Deterministic)
+        .unwrap()
+        .add(&b)
+        .unwrap();
+    let op = analysis::summarize(&b, None).operations;
+    assert_eq!(op.known_usd.unwrap().to_string(), "0.01481472");
+    let text = amount(&op);
+    assert!(text.contains("linked") && !text.contains("0 unreported"));
+}
+
+#[test]
+fn private_billing_and_judge_evidence_never_reach_redacted_html_or_json() {
+    let a = fixture(
+        Plan::new(
+            Settings {
+                writing: true,
+                ..Default::default()
+            },
+            45,
+            1,
+        )
+        .unwrap(),
+        "5",
+    );
+    let (t, o) = a.run().find("replay-007", 1).unwrap();
+    let verdict = Verdict {
+        marks: review_criteria(t)
+            .iter()
+            .map(|_| Mark {
+                pass: true,
+                evidence: "private-verdict".into(),
+            })
+            .collect(),
+    };
+    let raw = format!(
+        "\x60\x60\x60json\n{}\n\x60\x60\x60",
+        serde_json::to_string(&verdict).unwrap()
+    );
+    let evidence = JudgeEvidence {
+        model: Model::new(Provider::Anthropic, "private-judge".into()),
+        prompt: judge_prompt(t, o.response.raw.as_ref().unwrap()),
+        response: Response::answer(raw.clone()),
+    };
+    let reviewed = a.record_judgment("replay-007", 1, evidence).unwrap();
+    assert_eq!(reviewed.run().kind, Kind::Review);
+    let b = Record::decode(&reviewed.encode().unwrap())
+        .unwrap()
+        .regrade()
+        .unwrap();
+    let (_, o) = b.run().find("replay-007", 1).unwrap();
+    assert_eq!(
+        o.reviews[0].judge.as_ref().unwrap().response.raw.as_ref(),
+        Some(&raw)
+    );
+    let baseline = Document::Study(Box::new(a));
+    let latest = Document::Study(Box::new(b));
+    for json in [true, false] {
+        let export = |redact| {
+            String::from_utf8(
+                report::render(
+                    &latest,
+                    Some(&baseline),
+                    &[],
+                    report::Options {
+                        redact,
+                        json,
+                        method: None,
+                    },
+                )
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        let full = export(false);
+        let redacted = export(true);
+        for secret in [
+            "openrouter",
+            "anthropic",
+            "private-model-id",
+            "private-version",
+            "private-verdict",
+            "private-judge",
+            "0.00123456",
+        ] {
+            assert!(full.contains(secret));
+            assert!(!redacted.to_lowercase().contains(secret));
+        }
+        let payload = if json {
+            redacted.as_str()
+        } else {
+            redacted
+                .split_once("id=\"data\">")
+                .unwrap()
+                .1
+                .split_once("</script>")
+                .unwrap()
+                .0
+        };
+        for field in [
+            "known_usd",
+            "linked_billing",
+            "provider",
+            "judging",
+            "billing",
+            "configuration_changes",
+            "model_version",
+            "answers",
+            "replay_seed",
+        ] {
+            assert!(!payload.contains(field), "{field}");
+        }
+        let obj: Value = serde_json::from_str(payload).unwrap();
+        assert_eq!(obj["latest"]["summary"]["operations"]["responses"], 14);
+        assert!(obj["comparison"]["groups"].as_array().unwrap().len() > 1);
+    }
+}

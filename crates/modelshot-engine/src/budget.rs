@@ -16,6 +16,9 @@ pub struct Estimate {
 
 pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
     m.validate()?;
+    if m.provider.remote() || m.provider.local() {
+        super::provider::endpoint(m)?;
+    }
     let mut result = Estimate::default();
     let times = u64::from(plan.repeats) * (1 + u64::from(m.retries));
     for task in &plan.tasks {

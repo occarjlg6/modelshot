@@ -24,36 +24,46 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
     let run = r.run();
     let mut summary = analysis::summarize(r, options.method);
     if options.redact {
-        summary.operations.identities.clear();
-        for judge in &mut summary.judging {
-            judge.operations.identities.clear();
-        }
-        // Private pack labels might contain business-sensitive terms.
+        // Explicit allowlist. New provider, judge and spending fields must
+        // never appear in a public aggregate just because they were added.
         if run.plan.settings.pack.is_some() {
             summary.groups.retain(|g| g.category.is_none());
         }
+        let op = summary.operations;
+        return Ok(json!({
+            "simulated": run.simulated, "legacy": false,
+            "summary": {
+                "groups": summary.groups,
+                "operations": {"responses": op.responses, "status": op.status, "retries": op.retries}
+            }
+        }));
     }
     let mut data = json!({"simulated":run.simulated,"summary":summary,
         "billing":billing_note(run.model.provider),"legacy":false,
         "judge_billing":summary.judging.iter().map(|j| billing_note(j.provider)).collect::<Vec<_>>()
     });
-    if !options.redact {
-        data["name"] = json!(run.model.requested);
-        data["provider"] = json!(run.model.provider.name());
-        data["time"] = json!(utc(run.created_ms));
-        data["meta"] = json!({"snapshot":r.id(),"parent":run.parent_id,"kind":run.kind,"model":run.model,
+    data["name"] = json!(run.model.requested);
+    data["provider"] = json!(run.model.provider.name());
+    data["time"] = json!(utc(run.created_ms));
+    data["meta"] = json!({"snapshot":r.id(),"parent":run.parent_id,"kind":run.kind,"model":run.model,
             "replay_seed":run.plan.replay_seed.to_string(),"fresh_seed":run.plan.fresh_seed.to_string(),
             "generator":run.plan.generator,"grader":run.grader,"app_version":run.app_version,
             "pack":run.plan.settings.pack.as_ref().map(|p|(&p.name,&p.version))});
-        data["tasks"] = json!(run.plan.tasks);
-        data["answers"]=Value::Array(run.rows().filter_map(|(t,o)|{
-            let effective=o.effective(t,options.method)?;
-            Some(json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
+    data["tasks"] = json!(run.plan.tasks);
+    data["answers"] = Value::Array(
+        run.rows()
+            .filter_map(|(t, o)| {
+                let effective = o.effective(t, options.method)?;
+                Some(
+                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
+                "format_only":o.format_only(t,options.method),
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
                 "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
-                "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())}))
-        }).collect());
-    }
+                "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())}),
+                )
+            })
+            .collect(),
+    );
     Ok(data)
 }
 
@@ -66,10 +76,11 @@ fn demo(s: &Snapshot, redact: bool) -> Value {
         .map(|e| usize::from(e.score.awarded))
         .sum::<usize>();
     let mean = passed as f64 / count as f64;
-    let mut data = json!({"simulated":true,"legacy":true,"billing":"Simulated demo. No inference calls.",
+    let mut data = json!({"simulated":true,"legacy":true,
         "summary":{"operations":{"responses":count,"status":{"complete":count},"retries":0,"identities":[]},
             "groups":[{"track":"replay","category":null,"skill":null,"tasks":count,"scored_tasks":count,"scored_responses":count,"responses":count,"mean":mean,"pass_rate":mean}]}});
     if !redact {
+        data["billing"] = json!("Simulated demo. No inference calls.");
         data["provider"] = json!("mock");
         data["name"] = json!(format!("{:?}", run.model));
         data["time"] = json!(utc((run.created_unix_ns / 1_000_000)
@@ -128,13 +139,17 @@ pub fn render(
                 let mut comparison = analysis::compare(old, r, options.method, 0.05)
                     .map_err(|_| Error::Incompatible)?;
                 if options.redact {
-                    comparison.configuration_changes.clear();
-                    comparison.paired.clear();
                     if r.run().plan.settings.pack.is_some() {
                         comparison.groups.retain(|g| g.category.is_none());
                     }
+                    bundle["comparison"] = json!({
+                        "groups":comparison.groups, "warnings":comparison.warnings,
+                        "old_gap":comparison.old_gap,"new_gap":comparison.new_gap,
+                        "threshold":comparison.threshold
+                    });
+                } else {
+                    bundle["comparison"] = json!(comparison);
                 }
-                bundle["comparison"] = json!(comparison);
                 bundle["baseline"] = payload(old, options)?;
             }
             if !options.redact && options.method.is_none() && !history.is_empty() {
@@ -147,7 +162,7 @@ pub fn render(
                                 && h.series == this.series
                                 && h.time_ms <= this.time_ms
                         })
-                        .map(|h| json!({"date":utc(h.time_ms),"replay":h.replay,"fresh":h.fresh}))
+                        .map(|h| json!({"date":utc(h.time_ms),"replay":h.replay,"fresh":h.fresh,"replay_coverage":h.replay_coverage,"fresh_coverage":h.fresh_coverage}))
                         .collect(),
                 );
             }

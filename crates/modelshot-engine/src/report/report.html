@@ -17,7 +17,7 @@
 <div class="cards" id="cards"></div>
 <div id="alerts"></div>
 </section>
-<section id="history" hidden><h2>History</h2><p>Scores by run in this series. Points follow the capture order.</p><div id="chart" class="panel"></div></section>
+<section id="history" hidden><h2>History</h2><p>Only fully graded captures in this series are shown, in capture order.</p><div id="chart" class="panel"></div></section>
 <section id="metrics"><h2>Capabilities</h2><p id="metrics-note"></p>
 <div id="groups" class="panel scroll"></div>
 <div id="assumptions"></div>
@@ -30,7 +30,7 @@
 <select aria-label="Track" id="track"><option value="">All tracks</option><option value="replay">Replay</option><option value="fresh">Fresh</option></select>
 <select aria-label="Category" id="category"><option value="">All categories</option></select>
 <select aria-label="Evaluation method" id="method"><option value="">All methods</option><option value="deterministic">Deterministic</option><option value="human">Human</option><option value="ai">AI-assisted</option></select>
-<select aria-label="Outcome" id="outcome"><option value="">All outcomes</option><option value="Regressed">Regressed</option><option value="Improved">Improved</option><option value="Failure">Failed</option><option value="Unscored">Unscored</option></select>
+<select aria-label="Outcome" id="outcome"><option value="">All outcomes</option><option value="Regressed">Regressed</option><option value="Improved">Improved</option><option value="Failure">Failed</option><option value="Newly ungraded">Newly ungraded</option><option value="Unscored">Unscored</option></select>
 <button id="clear" type="button">Reset</button></div>
 <div id="visible" aria-live="polite"></div><div id="items"></div>
 </section>

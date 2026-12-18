@@ -1,8 +1,8 @@
 use crate::{Result, style::*};
 use eframe::egui::{self, Ui};
 use modelshot_core::{
-    bench::{Pack, Plan, Preset, Settings},
-    study::{Model, Provider, Record, now_ms, read_bounded},
+    bench::{Plan, Preset, Settings},
+    study::{Model, Provider, Record, now_ms},
 };
 use modelshot_engine::{billing_note, ensure_private, storage::Preferences};
 use std::path::PathBuf;
@@ -39,6 +39,9 @@ impl Editor {
             max_output: p.max_output_tokens,
             settings: Settings {
                 preset: p.preset,
+                code: p.desktop_code,
+                writing: p.desktop_writing,
+                repository: p.desktop_repository,
                 ..Default::default()
             },
             pack: None,
@@ -48,7 +51,7 @@ impl Editor {
             execute: false,
             consent: false,
             system: String::new(),
-            endpoint: String::new(),
+            endpoint: p.desktop_endpoint.unwrap_or_default(),
             temperature: String::new(),
             top_p: String::new(),
             effort: String::new(),
@@ -71,6 +74,11 @@ impl Editor {
             preset: self.settings.preset,
             repeats: self.repeats,
             max_output_tokens: self.max_output,
+            desktop_endpoint: (self.provider.local() && !self.endpoint.is_empty())
+                .then(|| self.endpoint.clone()),
+            desktop_code: self.settings.code,
+            desktop_writing: self.settings.writing,
+            desktop_repository: self.settings.repository,
         }
     }
 
@@ -106,22 +114,38 @@ impl Editor {
             m.retries = self.retries;
             m.timeout_seconds = self.timeout;
             if !self.temperature.is_empty() {
-                m.temperature = Some(self.temperature.parse()?);
+                m.temperature = Some(
+                    self.temperature
+                        .parse()
+                        .map_err(|_| "Temperature must be a number from 0 to 2")?,
+                );
             }
             if !self.top_p.is_empty() {
-                m.top_p = Some(self.top_p.parse()?);
+                m.top_p = Some(
+                    self.top_p
+                        .parse()
+                        .map_err(|_| "Top-p must be a number from 0 to 1")?,
+                );
             }
             if !self.effort.is_empty() {
                 m.reasoning_effort = Some(self.effort.clone());
             }
             if !self.max_requests.is_empty() {
-                m.max_requests = Some(self.max_requests.parse()?);
+                m.max_requests = Some(
+                    self.max_requests
+                        .parse()
+                        .map_err(|_| "Maximum requests must be a positive whole number")?,
+                );
             }
             if self.provider.local() && !self.endpoint.is_empty() {
                 m.endpoint = Some(self.endpoint.clone());
             }
             if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
-                m.stop_at_usd = Some(self.stop_at.parse()?);
+                m.stop_at_usd = Some(
+                    self.stop_at
+                        .parse()
+                        .map_err(|_| "Stop threshold must be a positive USD amount")?,
+                );
             }
         }
         m.validate()?;
@@ -132,10 +156,7 @@ impl Editor {
     /// Load data once, so the preview and capture see the same version
     /// even if the source file changes while the editor is open.
     pub fn select_pack(&mut self, path: PathBuf) -> Result<()> {
-        let pack: Pack = serde_json::from_slice(&read_bounded(&path, 4 * 1024 * 1024)?)
-            .map_err(|_| "Invalid pack JSON")?;
-        pack.validate()?;
-        ensure_private(&pack)?;
+        let pack = modelshot_engine::load_pack(&path)?;
         self.settings = Settings {
             pack: Some(pack),
             ..Default::default()
@@ -156,11 +177,26 @@ impl Editor {
         self.preview.as_ref()
     }
 
+    pub fn seed_note(&self, plan: &Plan) -> String {
+        if self.paired
+            && let Ok(requested) = self.seed.parse::<u64>()
+            && requested != plan.fresh_seed
+        {
+            return format!(
+                "Fresh seed {requested} repeated prompts. Used {} instead.",
+                plan.fresh_seed
+            );
+        }
+        String::new()
+    }
+
     pub fn plan(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         let seed = if self.seed.is_empty() {
             now_ms()?
         } else {
-            self.seed.parse()?
+            self.seed
+                .parse()
+                .map_err(|_| "Seed must be an unsigned 64-bit whole number")?
         };
         if self.paired {
             let previous = old.ok_or("Choose a baseline first.")?;
@@ -246,7 +282,10 @@ impl Editor {
                     .spacing([12., 8.])
                     .show(ui, |ui| {
                         ui.label("Output token cap");
-                        ui.add(egui::DragValue::new(&mut self.max_output).range(1..=32768));
+                        ui.add_sized(
+                            [110., 30.],
+                            egui::DragValue::new(&mut self.max_output).range(1..=32768),
+                        );
                         ui.label("Max requests");
                         ui.add(
                             egui::TextEdit::singleline(&mut self.max_requests)

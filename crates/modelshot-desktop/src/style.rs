@@ -111,7 +111,7 @@ pub fn trend_chart(ui: &mut Ui, values: &[&Entry]) {
     ui.horizontal(|ui| {
         sub(ui, "Score history");
         ui.label(RichText::new("Replay").color(ACCENT).strong());
-        ui.label(RichText::new("Fresh").color(BAD).strong());
+        ui.label(RichText::new("Fresh (dashed)").color(BAD).strong());
         hint(ui, format!("{} comparable runs", values.len()));
     });
     let (r, hover) = ui.allocate_exact_size(vec2(ui.available_width(), 150.), egui::Sense::hover());
@@ -139,9 +139,18 @@ pub fn trend_chart(ui: &mut Ui, values: &[&Entry]) {
             if let Some(score) = score {
                 let next = egui::pos2(x(i), y(score as f32));
                 if let Some(last) = prev {
-                    p.line_segment([last, next], Stroke::new(2.0_f32, color));
+                    if replay {
+                        p.line_segment([last, next], Stroke::new(2.0_f32, color));
+                    } else {
+                        p.extend(egui::Shape::dashed_line(
+                            &[last, next],
+                            Stroke::new(2.0_f32, color),
+                            6.,
+                            5.,
+                        ));
+                    }
                 }
-                p.circle_filled(next, 3.8, color);
+                p.circle_filled(next, if replay { 5. } else { 2.8 }, color);
                 prev = Some(next);
             } else {
                 prev = None;
@@ -153,10 +162,12 @@ pub fn trend_chart(ui: &mut Ui, values: &[&Entry]) {
             ((pos.x - x(0)) / (r.width() - 55.) * (values.len() - 1) as f32).round() as usize;
         if let Some(v) = values.get(index) {
             hover.on_hover_text(format!(
-                "{}    Replay {} · Fresh {}",
+                "{}    Replay {} ({}) · Fresh {} ({})",
                 modelshot_engine::storage::utc(v.time_ms),
                 pct(v.replay),
-                pct(v.fresh)
+                v.replay_coverage.label(),
+                pct(v.fresh),
+                v.fresh_coverage.label()
             ));
         }
     }

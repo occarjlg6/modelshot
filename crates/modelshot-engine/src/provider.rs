@@ -24,6 +24,8 @@ pub struct ClientSession<'a> {
     secret: Option<HeaderValue>,
     url: String,
     budget: Budget,
+    failures: FailureLimit,
+    resume_at: Option<Instant>,
 }
 
 impl<'a> ClientSession<'a> {
@@ -38,7 +40,7 @@ impl<'a> ClientSession<'a> {
             .map(|name| {
                 let value = std::env::var(name)
                     .ok()
-                    .filter(|v| !v.trim().is_empty())
+                    .filter(|v| privacy::plausible(v))
                     .ok_or(Error::MissingKey(name))?;
                 let mut auth = match model.provider {
                     Provider::Openai | Provider::Openrouter => {
@@ -65,6 +67,8 @@ impl<'a> ClientSession<'a> {
             secret,
             url,
             budget: Budget::new(model),
+            failures: FailureLimit::default(),
+            resume_at: None,
         })
     }
 
@@ -135,19 +139,39 @@ impl<'a> ClientSession<'a> {
         from_generation(&bytes, id)
     }
 
+    fn wait_for_provider(&mut self) {
+        if let Some(deadline) = self.resume_at.take() {
+            std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+        }
+    }
+
     pub fn complete(&mut self, prompt: &str) -> Result<Response, Error> {
         privacy::check(&prompt)?;
 
+        if self.failures.stopped {
+            return Ok(Response::unavailable(Status::NotSent));
+        }
         if !self.budget.reserve() {
             return Ok(Response::unavailable(Status::BudgetSkipped));
         }
+        self.wait_for_provider();
         let before = self.local_digest();
         let start = Instant::now();
         let mut failures = Vec::new();
         loop {
-            let (mut output, retry) = receive(self.model, self.request(prompt));
+            let (mut output, retry, delay) = receive(self.model, self.request(prompt));
             if privacy::check(&output).is_err() {
-                output = Response::unavailable(Status::InvalidResponse);
+                output = Response::unavailable(Status::CredentialBlocked);
+            }
+            self.failures.observe(&output);
+            if let Some(wait) = delay {
+                // A server cannot force an unbounded sleep. Stop this capture
+                // instead of dispatching another prompt before its deadline.
+                if wait > Duration::from_secs(u64::from(self.model.timeout_seconds.min(30))) {
+                    self.failures.stopped = true;
+                } else {
+                    self.resume_at = Instant::now().checked_add(wait);
+                }
             }
             let elapsed = start.elapsed().as_millis() as u64;
             if output.usage.charge.is_none()
@@ -157,17 +181,20 @@ impl<'a> ClientSession<'a> {
             }
             self.budget.reconcile(&output);
             if retry
+                && !self.failures.stopped
                 && self.model.stop_at_usd.is_none()
                 && failures.len() < usize::from(self.model.retries)
                 && self.budget.reserve()
             {
                 failures.push(output.status);
                 std::thread::sleep(Duration::from_millis(250 << failures.len()));
+                self.wait_for_provider();
                 continue;
             }
             output.prior_failures = failures;
             output.latency_ms = Some(elapsed);
-            if let Some(first) = before
+            if output.status == Status::Complete
+                && let Some(first) = before
                 && Some(&first) == self.local_digest().as_ref()
             {
                 output.local_digest = Some(first);
@@ -190,7 +217,54 @@ fn find_digest(tags: &Value, requested: &str) -> Option<String> {
     (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("sha256:{id}"))
 }
 
-fn receive(model: &Model, request: RequestBuilder) -> (Response, bool) {
+/// Count actual attempts, including retries, across adjacent prompts.
+#[derive(Default)]
+struct FailureLimit {
+    last: Option<(Status, Option<String>)>,
+    consecutive: u8,
+    stopped: bool,
+}
+
+impl FailureLimit {
+    fn observe(&mut self, response: &Response) {
+        if response.status == Status::CredentialBlocked
+            || matches!(
+                response.finish_reason.as_deref(),
+                Some("HTTP 401" | "HTTP 403")
+            ) && response.status == Status::ProviderError
+        {
+            self.stopped = true;
+            return;
+        }
+        if !matches!(
+            response.status,
+            Status::TransportError | Status::ProviderError | Status::Timeout | Status::RateLimited
+        ) {
+            self.last = None;
+            self.consecutive = 0;
+            return;
+        }
+        let failure = (response.status, response.finish_reason.clone());
+        if self.last.as_ref() != Some(&failure) {
+            self.last = Some(failure);
+            self.consecutive = 0;
+        }
+        self.consecutive += 1;
+        self.stopped = self.consecutive >= 3;
+    }
+}
+
+fn retry_after(value: &str, now: time::OffsetDateTime) -> Option<Duration> {
+    let value = value.trim();
+    if !value.is_empty() && value.bytes().all(|c| c.is_ascii_digit()) {
+        return Some(Duration::from_secs(value.parse().unwrap_or(u64::MAX)));
+    }
+    let at =
+        time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc2822).ok()?;
+    Some((at - now).try_into().unwrap_or(Duration::ZERO))
+}
+
+fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Duration>) {
     let resp = match request.send() {
         Ok(resp) => resp,
         Err(e) => {
@@ -201,6 +275,7 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool) {
                     Status::TransportError
                 }),
                 true,
+                None,
             );
         }
     };
@@ -213,33 +288,39 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool) {
         };
         let mut failure = Response::unavailable(code);
         failure.finish_reason = Some(format!("HTTP {}", status.as_u16()));
+        let delay = resp
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| retry_after(v, time::OffsetDateTime::now_utc()));
         return (
             failure,
             status.is_server_error() || matches!(status.as_u16(), 408 | 429),
+            delay,
         );
     }
     let mut bytes = Vec::new();
     if resp.take(MAX_HTTP + 1).read_to_end(&mut bytes).is_err() {
-        return (Response::unavailable(Status::TransportError), true);
+        return (Response::unavailable(Status::TransportError), true, None);
     }
     let invalid = || Response::unavailable(Status::InvalidResponse);
     if bytes.len() as u64 > MAX_HTTP {
-        return (invalid(), false);
+        return (invalid(), false, None);
     }
     let Some(value) = serde_json::from_slice::<Value>(&bytes).ok() else {
-        return (invalid(), false);
+        return (invalid(), false, None);
     };
     let mut result = parse_response(model, &value);
     if model.provider == Provider::Openrouter {
         result.usage.charge = from_usage(&bytes);
     }
     if result.validate(model).is_err() {
-        return (invalid(), false);
+        return (invalid(), false, None);
     }
-    (result, false)
+    (result, false, None)
 }
 
-fn endpoint(model: &Model) -> Result<String, Error> {
+pub(crate) fn endpoint(model: &Model) -> Result<String, Error> {
     let origin = model.endpoint.as_deref();
     Ok(match model.provider {
         Provider::Openai => "https://api.openai.com/v1/chat/completions".into(),
@@ -401,6 +482,8 @@ fn parse_response(model: &Model, v: &Value) -> Response {
         Some("stop" | "STOP" | "end_turn" | "stop_sequence") if answer.is_some() => {
             Status::Complete
         }
+        Some("eos" | "eos_token") if model.provider.local() && answer.is_some() => Status::Complete,
+        _ if model.provider.local() && answer.is_some() => Status::UnknownFinish,
         _ => Status::InvalidResponse,
     };
 
@@ -435,6 +518,35 @@ fn parse_response(model: &Model, v: &Value) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_backoff_handles_http_date_seconds_and_overflow() {
+        let now = time::OffsetDateTime::UNIX_EPOCH;
+        assert_eq!(retry_after("123", now), Some(Duration::from_secs(123)));
+        assert_eq!(
+            retry_after("Thu, 01 Jan 1970 00:01:00 GMT", now),
+            Some(Duration::from_secs(60))
+        );
+        assert_eq!(retry_after("-3", now), None);
+        assert!(retry_after("18446744073709551616", now).unwrap() > Duration::from_secs(30));
+    }
+
+    #[test]
+    fn local_eos_is_complete_but_unknown_finish_retains_ungraded_evidence() {
+        let model = Model::new(Provider::Compatible, "local".into());
+        for (finish, expected) in [
+            (json!("eos"), Status::Complete),
+            (json!(null), Status::UnknownFinish),
+            (json!("nonstandard"), Status::UnknownFinish),
+        ] {
+            let r = parse_response(
+                &model,
+                &json!({"choices":[{"message":{"content":"fragment"},"finish_reason":finish}]}),
+            );
+            assert_eq!(r.raw.as_deref(), Some("fragment"));
+            assert_eq!(r.status, expected);
+        }
+    }
 
     #[test]
     fn public_message_formats() {
