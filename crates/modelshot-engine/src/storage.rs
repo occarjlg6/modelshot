@@ -235,6 +235,12 @@ impl Home {
                 continue;
             }
             let metadata = entry.metadata()?;
+            if metadata.len() > MAX_DOCUMENT {
+                history.invalid.push(path);
+                continue;
+            }
+            // The input bound fits comfortably in SQLite's signed INTEGER.
+            let size = metadata.len() as i64;
             // Lossy conversion can collapse distinct non-UTF-8 paths into
             // the same cache entry. Read those directly without indexing.
             let name = entry.file_name().into_string().ok();
@@ -251,7 +257,7 @@ impl Home {
                     && let Ok(json) = tx.query_row::<String, _, _>(
                         "SELECT summary FROM snapshots WHERE name=?1 AND size=?2 AND modified=?3
                          AND length(summary)<65536",
-                        params![name, metadata.len(), stamp],
+                        params![name, size, stamp],
                         |row| row.get(0),
                     )
                     && let Ok(mut summary) = serde_json::from_str::<Entry>(&json)
@@ -270,7 +276,7 @@ impl Home {
                         if tx
                             .execute(
                                 "INSERT OR REPLACE INTO snapshots VALUES (?1,?2,?3,?4)",
-                                params![name, metadata.len(), stamp, json],
+                                params![name, size, stamp, json],
                             )
                             .is_err()
                         {

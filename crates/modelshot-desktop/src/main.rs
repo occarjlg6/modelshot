@@ -266,7 +266,7 @@ impl App {
             total,
             base,
         });
-        self.editor.consent = false;
+        self.editor.clear_permissions();
         self.status = None;
         std::thread::spawn(move || {
             let result = capture
@@ -442,7 +442,7 @@ impl App {
                     self.editor.load_baseline(r);
                 } else {
                     self.editor.paired = false;
-                    self.editor.consent = false;
+                    self.editor.clear_permissions();
                 }
                 self.baseline = Some(old);
                 self.update_comparison();
@@ -536,7 +536,7 @@ impl App {
                     previous,
                     permissions: self.permissions(),
                 });
-                self.editor.consent = false;
+                self.editor.clear_permissions();
             }
             Action::Stop => {
                 if let Some(job) = &self.job {
@@ -607,23 +607,37 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        self.frame(ctx);
+    // Poll in logic so a minimized window can still finish a capture or
+    // service an explicitly armed foreground timer without painting a frame.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.tick(ctx);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.frame(ui);
     }
 }
 
 impl App {
-    fn frame(&mut self, ctx: &egui::Context) {
-        let previous_page = self.page;
+    fn tick(&mut self, ctx: &egui::Context) {
+        // A close request wins a race against a newly due paid run.
+        if ctx.input(|i| i.viewport().close_requested()) {
+            self.timer = None;
+            if self.job.is_some() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                let _ = self.perform(Action::Stop);
+            }
+        }
         if let Err(e) = self.poll(ctx) {
             self.timer = None;
             self.status = Some((e.to_string(), true));
         }
-        if ctx.input(|i| i.viewport().close_requested()) && self.job.is_some() {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            let _ = self.perform(Action::Stop);
-        }
-        self.display(ctx);
+    }
+
+    fn frame(&mut self, ui: &mut egui::Ui) {
+        let previous_page = self.page;
+        self.display(ui);
+        let ctx = ui.ctx();
         if let Some(action) = self.action.take()
             && let Err(e) = self.perform(action)
         {
@@ -638,14 +652,14 @@ impl App {
         }
         if self.job.is_none()
             && let Some(path) =
-                ctx.input(|i| i.raw.dropped_files.first().and_then(|f| f.path.clone()))
+                ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
             && let Err(e) = self.perform(Action::Open(path))
         {
             self.status = Some((e.to_string(), true));
         }
-        // Permission for a single capture must not carry over to a schedule.
+        // Neither network nor sandbox permission carries over to another operation.
         if self.page != previous_page {
-            self.editor.consent = false;
+            self.editor.clear_permissions();
         }
     }
 }

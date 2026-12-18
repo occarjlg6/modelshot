@@ -4,6 +4,7 @@ use super::{
 };
 use crate::bench::{Plan, Rubric, Task, Track, cases};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::Path;
@@ -90,7 +91,9 @@ impl Observation {
     }
 
     /// The latest review is effective. A filter selects the latest verdict made by that method.
-    pub fn effective(&self, task: &Task, method: Option<Method>) -> Option<Grade> {
+    /// Borrow the recorded grade on the common path. Only an applicable
+    /// override needs to materialize a new set of criteria.
+    pub fn effective(&self, task: &Task, method: Option<Method>) -> Option<Cow<'_, Grade>> {
         for review in self.reviews.iter().rev() {
             let this = if review.judge.is_some() {
                 Method::Ai
@@ -98,12 +101,12 @@ impl Observation {
                 Method::Human
             };
             if method.is_none_or(|m| m == this) {
-                return review.evaluate(task, &self.response).ok();
+                return review.evaluate(task, &self.response).ok().map(Cow::Owned);
             }
         }
         method
             .is_none_or(|m| m == self.original.method)
-            .then(|| self.original.clone())
+            .then_some(Cow::Borrowed(&self.original))
     }
 }
 

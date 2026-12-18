@@ -53,11 +53,11 @@ fn bootstrap(mut draw: impl FnMut(&mut Draws) -> f64) -> Option<Interval> {
     (hi - lo > 1e-12).then_some(Interval { low: lo, high: hi })
 }
 
-pub(super) fn paired(differences: &[f64]) -> Option<Interval> {
-    if differences.len() < 8 {
+pub(super) fn task_mean(values: &[f64]) -> Option<Interval> {
+    if values.len() < 8 {
         return None;
     }
-    bootstrap(|rng| rng.mean(differences))
+    bootstrap(|rng| rng.mean(values))
 }
 
 pub(super) struct Group {
@@ -130,10 +130,10 @@ mod tests {
     }
     #[test]
     fn paired_intervals_resample_differences() {
-        assert!(paired(&[1.; 20]).is_none());
+        assert!(task_mean(&[1.; 20]).is_none());
         let xs = [-1., -1., 0., 0., 0., 0., 1., 1.];
-        assert_eq!(paired(&xs), paired(&xs));
-        let ci = paired(&xs).unwrap();
+        assert_eq!(task_mean(&xs), task_mean(&xs));
+        let ci = task_mean(&xs).unwrap();
         assert!(ci.low < 0. && ci.high > 0.);
     }
 }

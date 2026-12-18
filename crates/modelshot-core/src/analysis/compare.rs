@@ -72,7 +72,7 @@ fn paired_result(category: Option<String>, pairs: Paired, single: bool, threshol
         before,
         after,
         effect,
-        interval: stats::paired(&diffs),
+        interval: stats::task_mean(&diffs),
         tasks: pairs.n,
         usable,
         newly_solved: binary.then_some(pairs.solved),

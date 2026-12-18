@@ -544,3 +544,47 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
     fs::write(&pending, data.replace("first answer", "changed answer")).unwrap();
     assert!(dir.cli(&["recover", file], false).contains("damaged"));
 }
+
+#[test]
+fn calibration_lists_unique_fresh_items_and_refuses_a_different_model() {
+    let dir = Workspace::new();
+    dir.cli(
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--seed",
+            "42",
+            "--out",
+            "a.modelshot",
+        ],
+        true,
+    );
+    dir.cli(
+        &[
+            "recheck",
+            "a.modelshot",
+            "--model",
+            "mock:regressed",
+            "--out",
+            "b.modelshot",
+        ],
+        true,
+    );
+    let display = dir.cli(&["calibrate", "a.modelshot", "a.modelshot"], true);
+    assert!(display.contains("SIMULATED") && display.contains("6 duplicate prompts excluded"));
+    let data: serde_json::Value =
+        serde_json::from_str(&dir.cli(&["calibrate", "a.modelshot", "--json"], true)).unwrap();
+    assert_eq!(data["simulated"], true);
+    assert_eq!(data["levels"].as_array().unwrap().len(), 6);
+    assert!(
+        data["levels"][0]["items"][0]["task"]
+            .as_str()
+            .unwrap()
+            .starts_with("fresh-")
+    );
+    assert!(
+        dir.cli(&["calibrate", "a.modelshot", "b.modelshot"], false)
+            .contains("same model")
+    );
+}

@@ -1,12 +1,14 @@
 //! Response-level descriptive metrics and challenge-level inference.
 //! Individual assertions never contribute independent statistical samples.
 
+mod calibration;
 mod compare;
 mod stats;
 use crate::{
-    bench::Track,
-    study::{Method, Provider, Record, Response, Status},
+    bench::{Task, Track},
+    study::{Method, Observation, Provider, Record, Response, Status},
 };
+pub use calibration::{Calibration, CalibrationError, Item as CalibrationItem, Level, Profile};
 pub use compare::{Comparison, Delta, Pair, compare};
 use serde::Serialize;
 pub use stats::power;
@@ -157,21 +159,32 @@ pub(super) fn mean(sum: f64, n: usize) -> Option<f64> {
     (n > 0).then(|| sum / n as f64)
 }
 
+// Both the regular summary and the difficulty profile weight each task
+// equally. Missing attempts affect coverage, never the number of failures.
+fn task_scores(
+    task: &Task,
+    attempts: &[Observation],
+    method: Option<Method>,
+) -> (usize, Option<f64>, Option<f64>) {
+    let mut sum = 0.0;
+    let mut passed = 0;
+    let mut count = 0;
+    for g in attempts.iter().filter_map(|o| o.effective(task, method)) {
+        if let Some(score) = g.fraction() {
+            sum += score;
+            passed += usize::from(g.passed() == Some(true));
+            count += 1;
+        }
+    }
+    (count, mean(sum, count), mean(passed as f64, count))
+}
+
 pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     let run = record.run();
     let mut groups = BTreeMap::new();
     let repeats = usize::from(run.plan.repeats);
     for (task, attempts) in run.plan.tasks.iter().zip(run.observations.chunks(repeats)) {
-        let mut sum = 0.0;
-        let mut passed = 0;
-        let mut count = 0;
-        for g in attempts.iter().filter_map(|o| o.effective(task, method)) {
-            if let Some(score) = g.fraction() {
-                sum += score;
-                passed += usize::from(g.passed() == Some(true));
-                count += 1;
-            }
-        }
+        let (count, score, pass_rate) = task_scores(task, attempts, method);
         let cat = Some(task.category.clone());
         for key in [
             (task.track, None, None),
@@ -182,11 +195,11 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
                 .entry(key)
                 .or_insert((0usize, 0usize, 0usize, 0.0, 0.0));
             entry.0 += 1;
-            if count != 0 {
+            if let (Some(score), Some(rate)) = (score, pass_rate) {
                 entry.1 += 1;
                 entry.2 += count;
-                entry.3 += sum / count as f64;
-                entry.4 += passed as f64 / count as f64;
+                entry.3 += score;
+                entry.4 += rate;
             }
         }
     }

@@ -59,6 +59,11 @@ impl Editor {
         }
     }
 
+    pub fn clear_permissions(&mut self) {
+        self.consent = false;
+        self.execute = false;
+    }
+
     pub fn prefs(&self) -> Preferences {
         Preferences {
             provider: self.provider,
@@ -80,8 +85,7 @@ impl Editor {
         self.seed.clear();
         self.paired = true;
         self.settings.pack = None;
-        self.execute = false;
-        self.consent = false;
+        self.clear_permissions();
         self.max_output = m.max_output_tokens.unwrap_or(512);
         self.system = m.system_prompt.clone().unwrap_or_default();
         self.temperature = m.temperature.map(|v| v.to_string()).unwrap_or_default();
@@ -137,8 +141,7 @@ impl Editor {
             ..Default::default()
         };
         self.pack = Some(path);
-        self.consent = false;
-        self.execute = false;
+        self.clear_permissions();
         Ok(())
     }
 
@@ -198,7 +201,7 @@ impl Editor {
                 } else {
                     String::new()
                 };
-                self.consent = false;
+                self.clear_permissions();
                 self.endpoint.clear();
                 self.effort.clear();
                 self.stop_at.clear();
@@ -344,7 +347,7 @@ impl Editor {
                     if ui.button("Use built-in").clicked() {
                         self.pack = None;
                         self.settings.pack = None;
-                        self.consent = false;
+                        self.clear_permissions();
                     }
                 });
             } else {
@@ -360,7 +363,12 @@ impl Editor {
                 });
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut self.settings.writing, "Written rubric");
-                    ui.checkbox(&mut self.settings.code, "Rust submission");
+                    if ui
+                        .checkbox(&mut self.settings.code, "Rust submission")
+                        .changed()
+                    {
+                        self.execute = false;
+                    }
                     ui.checkbox(&mut self.settings.repository, "Multi-file repair");
                     ui.label("Difficulty");
                     egui::ComboBox::from_id_salt("level")

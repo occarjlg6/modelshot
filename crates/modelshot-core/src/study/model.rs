@@ -238,6 +238,23 @@ impl Response {
     }
 
     pub fn validate(&self, model: &Model) -> Result<(), Error> {
+        // These slots have no recorded provider response. Accepting a
+        // charge or usage on them could manufacture a misleading total.
+        if matches!(
+            self.status,
+            Status::Missing | Status::BudgetSkipped | Status::Cancelled | Status::Interrupted
+        ) && self != &Self::unavailable(self.status)
+        {
+            return Err(Error::Inconsistent);
+        }
+        if self.local_digest.as_deref().is_some_and(|id| {
+            model.provider != Provider::Ollama
+                || !id.strip_prefix("sha256:").is_some_and(|hash| {
+                    hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
+                })
+        }) {
+            return Err(Error::Inconsistent);
+        }
         if self.raw.as_ref().is_some_and(|r| r.len() > MAX_RESPONSE)
             || self.status == Status::Complete && self.raw.is_none()
             || [
@@ -264,7 +281,10 @@ impl Response {
             || self.usage.charge.is_some_and(|charge| {
                 model.provider != Provider::Openrouter
                     || (charge.source == ChargeSource::OpenRouterGenerationTotalCost
-                        && self.request_id.is_none())
+                        && self
+                            .request_id
+                            .as_deref()
+                            .is_none_or(|id| id.trim().is_empty()))
             })
         {
             return Err(Error::Inconsistent);

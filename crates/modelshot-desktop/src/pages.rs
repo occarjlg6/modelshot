@@ -7,12 +7,12 @@ use modelshot_core::{
 use modelshot_engine::{billing_note, estimate, storage::utc};
 
 impl App {
-    pub fn display(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("sidebar")
-            .exact_width(206.)
+    pub fn display(&mut self, root: &mut Ui) {
+        egui::Panel::left("sidebar")
+            .exact_size(206.)
             .resizable(false)
             .frame(egui::Frame::new().fill(DARK).inner_margin(17))
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.add_space(7.);
                 logo(ui);
                 ui.add_space(30.);
@@ -67,7 +67,7 @@ impl App {
                     .fill(BG)
                     .inner_margin(egui::Margin::symmetric(30, 24)),
             )
-            .show(ctx, |ui| {
+            .show(root, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(self.page.title()).size(29.).strong());
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -122,7 +122,7 @@ impl App {
             });
         if let Some(form) = &mut self.review {
             let mut open = true;
-            egui::Window::new("Human review").open(&mut open).default_width(510.).show(ctx,|ui|{
+            egui::Window::new("Human review").open(&mut open).default_width(510.).show(root.ctx(),|ui|{
                 ui.label(format!("{} · attempt {}",form.task,form.attempt));
                 ui.add(egui::TextEdit::singleline(&mut form.name).hint_text("Reviewer name"));
                 for (rule,mark) in form.rules.iter().zip(&mut form.marks){

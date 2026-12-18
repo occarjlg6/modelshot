@@ -30,7 +30,13 @@ fn frame(app: &mut App, ctx: &Context, events: Vec<Input>) -> egui::FullOutput {
         events,
         ..Default::default()
     };
-    ctx.run(input, |ctx| app.frame(ctx))
+    let mut result = ctx.run_ui(input, |ui| {
+        app.tick(ui.ctx());
+        app.frame(ui);
+    });
+    // The test reads widget positions without a renderer.
+    result.textures_delta.clear();
+    result
 }
 
 fn click(app: &mut App, ctx: &Context, title: &str) {
@@ -105,7 +111,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
 }
 
 #[test]
-fn a_single_capture_permission_never_arms_a_remote_schedule() {
+fn capture_permissions_never_arm_a_remote_schedule_or_sandbox() {
     let workspace = Workspace::new("consent");
     let mut app = workspace.app();
     let ctx = Context::default();
@@ -114,9 +120,12 @@ fn a_single_capture_permission_never_arms_a_remote_schedule() {
     app.editor.provider = Provider::Openai;
     app.editor.name = "sample".into();
     app.editor.consent = true;
+    app.editor.settings.code = true;
+    app.editor.execute = true;
     click(&mut app, &ctx, "Schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(!app.editor.consent);
+    assert!(!app.editor.execute);
     assert!(app.timer.is_none());
     assert!(app.job.is_none());
     app.perform(Action::SaveDefaults).unwrap();

@@ -385,7 +385,7 @@ pub fn comparison(
             continue;
         }
         let (old, new) = (x.effective(task, method), y.effective(task, method));
-        if failures && new.as_ref().and_then(Grade::passed) != Some(false) {
+        if failures && new.as_deref().and_then(Grade::passed) != Some(false) {
             continue;
         }
         let direction = match (&old, &new) {
@@ -402,8 +402,8 @@ pub fn comparison(
             "\n{direction}  {} #{}  {} → {}",
             task.id,
             x.attempt,
-            points(old.as_ref()),
-            points(new.as_ref())
+            points(old.as_deref()),
+            points(new.as_deref())
         )?;
         writeln!(
             out,
@@ -439,6 +439,42 @@ pub fn comparison(
         out,
         "\nObserved changes cannot establish permanent degradation, contamination or a change in model weights."
     )?;
+    Ok(())
+}
+
+pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<()> {
+    writeln!(
+        out,
+        "{}Fresh difficulty profile · {:?} · {} · {} duplicate prompts excluded",
+        if profile.simulated {
+            "SIMULATED · "
+        } else {
+            ""
+        },
+        profile.model,
+        profile.method.label(),
+        profile.duplicates
+    )?;
+    for level in &profile.levels {
+        let graded: usize = level.items.iter().map(|i| i.graded).sum();
+        let attempts: usize = level.items.iter().map(|i| i.attempts).sum();
+        let interval = level.interval.map_or_else(
+            || "unavailable".into(),
+            |x| format!("{} to {}", percent(Some(x.low)), percent(Some(x.high))),
+        );
+        writeln!(
+            out,
+            "  {}/{} · level {} · mean {} · full credit {} · {}/{} tasks · {graded}/{attempts} graded responses · 95% interval {interval}",
+            level.category,
+            level.skill,
+            level.difficulty,
+            percent(level.mean),
+            percent(level.pass_rate),
+            level.graded_tasks,
+            level.items.len()
+        )?;
+    }
+    writeln!(out, "{}", profile.limitations)?;
     Ok(())
 }
 

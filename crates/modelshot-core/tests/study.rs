@@ -71,6 +71,14 @@ fn review_and_regrade_retain_the_original() {
     let copy = saved.regrade().unwrap();
     assert_eq!(copy.run().parent_id.as_deref(), Some(saved.id()));
     let (task, obs) = copy.run().find("replay-001", 1).unwrap();
+    assert!(matches!(
+        obs.effective(task, None),
+        Some(std::borrow::Cow::Owned(_))
+    ));
+    assert!(matches!(
+        obs.effective(task, Some(Method::Deterministic)),
+        Some(std::borrow::Cow::Borrowed(_))
+    ));
     assert_eq!(obs.effective(task, None).unwrap().passed(), Some(false));
     assert_eq!(
         obs.effective(task, Some(Method::Deterministic))
@@ -285,4 +293,40 @@ fn shrunk_failures_are_diagnostics_only_and_regrade_never_executes() {
         serde_json::to_vec(&serde_json::json!({"run":altered,"sha256":digest(&altered).unwrap()}))
             .unwrap();
     assert!(matches!(Record::decode(&bytes), Err(Error::Inconsistent)));
+}
+
+#[test]
+fn charges_and_local_digests_must_match_their_source() {
+    let model = Model::new(Provider::Openrouter, "adapter-test".into());
+    let charge = Charge {
+        usd: "0.001".parse().unwrap(),
+        source: ChargeSource::OpenRouterGenerationTotalCost,
+        upstream_byok: Some(false),
+    };
+    for status in [
+        Status::Missing,
+        Status::BudgetSkipped,
+        Status::Cancelled,
+        Status::Interrupted,
+    ] {
+        let mut r = Response::unavailable(status);
+        r.validate(&model).unwrap();
+        r.request_id = Some("fixture-generation".into());
+        r.usage.charge = Some(charge);
+        assert!(r.validate(&model).is_err());
+    }
+    let mut r = Response::answer("1".into());
+    r.usage.charge = Some(charge);
+    r.request_id = Some(" ".into());
+    assert!(r.validate(&model).is_err());
+    r.request_id = Some("fixture-generation".into());
+    r.validate(&model).unwrap();
+    let local = Model::new(Provider::Ollama, "local".into());
+    assert!(r.validate(&local).is_err());
+    r.usage.charge = None;
+    r.local_digest = Some("tag:latest".into());
+    assert!(r.validate(&local).is_err());
+    r.local_digest = Some(format!("sha256:{}", "a".repeat(64)));
+    r.validate(&local).unwrap();
+    assert!(r.validate(&model).is_err());
 }

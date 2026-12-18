@@ -1,5 +1,5 @@
-//! Offline evaluation of Modelshot's versioned demo suite.
-//! Only locally generated or validated snapshots can be compared.
+//! Offline verification, grading and inference for versioned Modelshot studies.
+//! The original demo format remains accessible through the root module.
 
 pub mod analysis;
 mod benchmark;

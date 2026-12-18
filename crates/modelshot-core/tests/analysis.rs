@@ -137,3 +137,76 @@ fn evaluation_methods_do_not_silently_change_the_fresh_estimand() {
     let filtered = compare(&a, &reviewed, Some(Method::Deterministic), 0.05).unwrap();
     assert_eq!(fresh(&filtered), 6);
 }
+
+#[test]
+fn fresh_calibration_counts_prompts_once_and_preserves_partial_coverage() {
+    fn trial(seed: u64, version: &str, mixed: bool) -> Record {
+        let plan = Plan::new(Settings::default(), seed, 3).unwrap();
+        let mut observations = Vec::new();
+        for t in &plan.tasks {
+            for attempt in 1..=plan.repeats {
+                let mut answer = match attempt {
+                    1 => Response::unavailable(Status::Timeout),
+                    2 if seed.is_multiple_of(2) => Response::answer("wrong".into()),
+                    _ => Response::answer(t.reference.clone()),
+                };
+                if attempt > 1 {
+                    answer.model_version = Some(
+                        if mixed && attempt == 2 {
+                            "mixed"
+                        } else {
+                            version
+                        }
+                        .into(),
+                    );
+                }
+                observations.push(Observation::new(t, attempt, answer, None).unwrap());
+            }
+        }
+        Record::new(
+            Model::new(Provider::Manual, "external".into()),
+            plan,
+            None,
+            observations,
+        )
+        .unwrap()
+    }
+    let one = trial(0, "v1", false);
+    let mut group = Calibration::new(&one, Method::Deterministic).unwrap();
+    group.add(&one.regrade().unwrap()).unwrap();
+    for seed in 1..10 {
+        group.add(&trial(seed, "v1", false)).unwrap();
+    }
+    assert!(matches!(
+        group.add(&trial(10, "v2", false)),
+        Err(CalibrationError::Mismatch)
+    ));
+    assert!(matches!(
+        group.add(&trial(10, "v1", true)),
+        Err(CalibrationError::Mixed)
+    ));
+    let report = group.finish();
+    assert_eq!(report.levels.len(), 6);
+    assert!(report.duplicates >= 6);
+    let math = report
+        .levels
+        .iter()
+        .find(|row| row.category == "math")
+        .unwrap();
+    assert_eq!(math.graded_tasks, 10);
+    assert_eq!(math.mean, Some(0.75));
+    assert_eq!(math.pass_rate, Some(0.75));
+    assert!(
+        math.items
+            .iter()
+            .all(|i| i.graded == 2 && i.attempts == 3 && i.task == "fresh-002")
+    );
+    assert!(math.interval.is_some());
+    let human = Calibration::new(&one, Method::Human).unwrap().finish();
+    assert!(
+        human
+            .levels
+            .iter()
+            .all(|level| level.mean.is_none() && level.interval.is_none())
+    );
+}

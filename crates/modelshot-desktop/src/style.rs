@@ -29,7 +29,7 @@ pub fn install(ctx: &egui::Context) {
     visuals.widgets.hovered.corner_radius = 6.into();
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, LINE);
     ctx.set_visuals(visuals);
-    ctx.style_mut(|s| {
+    ctx.global_style_mut(|s| {
         s.spacing.item_spacing = vec2(10., 10.);
         s.spacing.button_padding = vec2(12., 8.);
         s.spacing.interact_size.y = 30.;

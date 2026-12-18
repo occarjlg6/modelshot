@@ -208,6 +208,17 @@ enum Command {
         #[arg(long, default_value_t = 0.05)]
         threshold: f64,
     },
+    /// Check design difficulty against scores on distinct fresh prompts
+    Calibrate {
+        /// One or more verified studies of the same candidate, in priority order
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        #[arg(long,value_parser=method,default_value="deterministic")]
+        method: Method,
+        /// Include per-task scores and source IDs as JSON on stdout
+        #[arg(long)]
+        json: bool,
+    },
     /// Estimate exact McNemar power from design assumptions
     Power {
         #[arg(long)]
@@ -670,6 +681,24 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             }
             _ => return Err("cannot compare different snapshot schemas".into()),
         },
+        Command::Calibrate {
+            files,
+            method,
+            json,
+        } => {
+            let (first, others) = files.split_first().ok_or("provide one or more snapshots")?;
+            let mut calibration = analysis::Calibration::new(&study(first)?, method)?;
+            for path in others {
+                calibration.add(&study(path)?)?;
+            }
+            let profile = calibration.finish();
+            if json {
+                serde_json::to_writer_pretty(&mut *out, &profile)?;
+                writeln!(out)?;
+            } else {
+                render::calibration(out, &profile)?;
+            }
+        }
         Command::Power {
             pairs,
             discordance,
