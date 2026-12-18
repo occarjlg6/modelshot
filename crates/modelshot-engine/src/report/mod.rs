@@ -93,6 +93,24 @@ fn demo(s: &Snapshot, redact: bool) -> Value {
     data
 }
 
+/// JSON.parse uses IEEE 754 doubles for all numbers. A 64-bit diagnostic seed
+/// can otherwise appear to have changed in the browser's evidence panel.
+/// Apply this transformation only to the embedded HTML payload.
+fn protect_browser_integers(value: &mut Value) {
+    const MAX_SAFE: u64 = (1 << 53) - 1;
+    match value {
+        Value::Array(values) => values.iter_mut().for_each(protect_browser_integers),
+        Value::Object(map) => map.values_mut().for_each(protect_browser_integers),
+        Value::Number(n)
+            if n.as_u64().is_some_and(|v| v > MAX_SAFE)
+                || n.as_i64().is_some_and(|v| v.unsigned_abs() > MAX_SAFE) =>
+        {
+            *value = Value::String(n.to_string());
+        }
+        _ => {}
+    }
+}
+
 pub fn render(
     current: &Document,
     baseline: Option<&Document>,
@@ -152,6 +170,7 @@ pub fn render(
     if options.json {
         return Ok(serde_json::to_vec_pretty(&bundle)?);
     }
+    protect_browser_integers(&mut bundle);
     let data = serde_json::to_string(&bundle)?
         .replace('&', "\\u0026")
         .replace('<', "\\u003c")

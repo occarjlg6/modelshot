@@ -661,3 +661,55 @@ fn reset_refuses_symlinks_and_leaves_the_target_untouched() {
     assert!(path.is_symlink());
     assert_eq!(fs::read_to_string(&target).unwrap(), "private");
 }
+
+#[test]
+fn html_preserves_execution_seeds_outside_javascript_integer_precision() {
+    let dir = Workspace::new();
+    dir.cli(
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--code",
+            "--seed",
+            "18446744073709551615",
+            "--out",
+            "max.modelshot",
+        ],
+        true,
+    );
+    for format in ["html", "json"] {
+        dir.cli(
+            &[
+                "export",
+                "max.modelshot",
+                "--format",
+                format,
+                "--out",
+                &format!("max.{format}"),
+            ],
+            true,
+        );
+    }
+    let html = fs::read_to_string(dir.0.join("max.html")).unwrap();
+    let read = |file: &str| {
+        serde_json::from_slice::<serde_json::Value>(&fs::read(dir.0.join(file)).unwrap()).unwrap()
+    };
+    let snapshot = read("max.modelshot");
+    let export = read("max.json");
+    let mut checked = 0;
+    for (i, obs) in snapshot["run"]["observations"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+    {
+        if let Some(seed) = obs["execution"]["seed"].as_u64() {
+            assert!(seed > (1 << 53));
+            assert_eq!(export["latest"]["answers"][i]["execution"]["seed"], seed);
+            assert!(html.contains(&format!("\"seed\":\"{seed}\"")));
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 2);
+}
