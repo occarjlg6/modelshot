@@ -1,38 +1,102 @@
 name: Build review packages
 on:
   workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Optional numeric ID of an existing preview draft for this commit. Leave empty to test only.
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   package:
+    # Only the owner on the default branch can stage an unpublished candidate.
+    if: github.actor == github.repository_owner && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - os: macos-26
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: windows-2025
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: rustup default stable
+      - name: Confirm native toolchain
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustc -vV
+          test "$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')" = "$TARGET"
       - run: cargo fetch --locked
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --frozen -- -D warnings
-      - run: cargo test --workspace --frozen
-      - run: cargo build --release --workspace --frozen
-      - name: Package and test the extracted CLI offline
-        run: python scripts/package.py --smoke-test
-      - uses: actions/upload-artifact@v4
+      - run: python scripts/ci.py cargo clippy --workspace --all-targets --frozen -- -D warnings
+      - run: python scripts/ci.py cargo build --release --workspace --frozen
+      - run: python scripts/ci.py cargo test --release --workspace --frozen
+      - name: Install Linux graphical test prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y xvfb xauth libxkbcommon-x11-0 libegl1 libgl1-mesa-dri
+      - name: Test the packaged CLI and desktop offline on Linux
+        if: runner.os == 'Linux'
+        run: python scripts/ci.py xvfb-run -a -s '-screen 0 1280x920x24' python scripts/package.py --smoke-test --check-window
+      - name: Test the packaged CLI and desktop offline on macOS and Windows
+        if: runner.os != 'Linux'
+        run: python scripts/ci.py python scripts/package.py --smoke-test --check-window
+      - name: Attach verified files to an existing unpublished preview
+        if: inputs.draft_id != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        env:
+          DRAFT_ID: ${{ inputs.draft_id }}
+          TARGET: ${{ matrix.target }}
         with:
-          name: modelshot-${{ matrix.os }}
-          path: |
-            dist/*.zip
-            dist/*.sha256
-          if-no-files-found: error
-          retention-days: 7
+          script: |
+            const fs = require('node:fs')
+            const crypto = require('node:crypto')
+            const { DRAFT_ID, TARGET } = process.env
+            if (!/^[1-9][0-9]*$/.test(DRAFT_ID) || !Number.isSafeInteger(Number(DRAFT_ID))) {
+              throw new Error('Expected the numeric ID of a draft release')
+            }
+            const release = { ...context.repo, release_id: Number(DRAFT_ID) }
+            const files = fs.readdirSync('dist').filter(name => name.endsWith('.zip'))
+            if (files.length !== 1 || !files[0].endsWith('-' + TARGET + '.zip')) {
+              throw new Error('Expected one package for the native target')
+            }
+            const [zip] = files
+            const version = zip.split('-')[1]
+            const digest = crypto.createHash('sha256').update(fs.readFileSync('dist/' + zip)).digest('hex')
+            if (fs.readFileSync('dist/' + zip + '.sha256', 'utf8') !== digest + '  ' + zip + '\n') {
+              throw new Error('Checksum mismatch')
+            }
+            for (const name of [zip, zip + '.sha256']) {
+              const { data: draft } = await github.rest.repos.getRelease(release)
+              if (!draft.draft || !draft.prerelease || draft.target_commitish !== context.sha ||
+                  !draft.tag_name.startsWith('v' + version + '-preview.')) {
+                throw new Error('Expected an unpublished preview for this exact version and commit')
+              }
+              const data = fs.readFileSync('dist/' + name)
+              const result = await github.rest.repos.uploadReleaseAsset({ ...release, name, data })
+              if (result.data.state !== 'uploaded' || result.data.size !== data.length) {
+                throw new Error('Incomplete upload')
+              }
+            }
+            core.notice(zip + ' SHA-256 ' + digest)

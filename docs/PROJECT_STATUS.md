@@ -1,6 +1,6 @@
 # Project status
 
-**Current milestone · M9 preview candidate 0.2.1.** The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
+**Current milestone · M9 preview candidate 0.2.2.** The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
 ## What works
 
@@ -10,7 +10,7 @@
 - Provider adapters support mock and manual inputs, Ollama, compatible loopback servers and four hosted APIs using the user's own credentials. Explicit permissions, request caps and optional foreground schedules bound dispatch. Money is recorded only from supported OpenRouter responses. Model revisions remain unknown when a provider omits them.
 - JSON snapshots are authoritative. Preferences and a rebuildable SQLite history index use an OS-specific personal directory. Duplicate copies count once. Synced checkpoints support recovery of interrupted model captures without another API request. Offline inspection survives damaged preferences, and an explicit reset preserves the previous file.
 - Offline verification, regrading, immutable review history, AI judge evidence, paired and fresh comparisons, calibration profiles, exact power, trends and self-contained HTML and JSON exports are available. See [methodology](METHODOLOGY.md) and [the user guide](USAGE.md).
-- Local packaging produces unsigned review ZIPs with checksums and a target-specific inventory of third-party terms. The GitHub workflow can build on Linux, Windows and macOS by manual dispatch. The workflow never publishes releases.
+- The [package workflow](RELEASE.md#native-review-workflow) prepares review ZIPs for both Mac architectures, native Windows x64 and Linux x86-64. No build carries a verified publisher identity. Mac bundles are ad hoc signed locally. The owner can attach checked packages to an unpublished preview draft.
 
 ## Build and verify
 
@@ -31,7 +31,11 @@ The last command needs a graphical session. Use the [CLI workflow](USAGE.md#firs
 
 ## Verification notes
 
-These checks used controlled fixtures and simulated outcomes. No paid inference, real user schedule, hosted workflow dispatch or public release took place.
+**0.2.2 platform changes.** SQLite now resolves the parent directory on Unix while refusing a linked index. This fixes a native macOS failure reproduced on a Linux symlink. The local HTTP failure test now accepts and closes its own connections, avoiding a race with port reuse and Windows timeout behavior. Test sockets explicitly use blocking reads after acceptance to account for Winsock. The desktop has a branded icon, Windows version resources, system clipboard support and a rendered-window test. Windows uses Direct3D 12 after an OpenGL startup failure on the native runner. [First-run instructions](../START_HERE.txt) ship with each package.
+
+**Local 0.2.2 verification.** The workspace passed 100 tests on Linux during platform validation. The extracted Linux desktop rendered on a virtual X11 display. Packaged CLI checks included the independent comparison of 180 criteria. Target-specific notices include the standard library, upstream workspace texts and source download links. Review distribution rights separately.
+
+**0.2.1 review history.** The checks below used controlled fixtures and simulated outcomes. No paid inference, real user schedule or public release took place.
 
 - **Rust workspace.** On Linux x86-64 with Rust 1.100.1, all 98 tests passed with no failures or ignored tests. The same 98 passed in release mode from a clean Git export built in a Debian 12 container with networking disabled. Formatting, strict Clippy and Rust API docs with warnings denied passed. Workflow lint passed. The local RustSec database at `d1dd20eee` contained 1,662 advisories. The locked dependency scan reported no findings.
 - **Evidence and statistics.** Scripted standard runs showed nine paired full-credit losses, no gains, 25 retained pairs and 25 new fresh prompts. The [independent checker](../examples/check_pair.py) reproduced all 180 original criteria and exact p = 0.00390625. It checked 12 pairs across all presets and extreme seeds, rejected reversed lineage and detected tampering even after the content ID was recomputed. A separate exact rational calculation reproduced 40.67% power for the worked example. This checks arithmetic only.
@@ -54,7 +58,7 @@ These checks used controlled fixtures and simulated outcomes. No paid inference,
 
 ## Remaining work and decisions
 
-1. **Recommended next step.** Review the [offline preview scope and acceptance exercise](QA_REVIEW.md) on a clean Linux machine. Repeat the checks on native Windows and macOS before claiming support there. Include permissions, graphics, keyboard access, file dialogs and cross-platform evidence transfer.
+1. **Recommended next step.** Complete the [owner checklist](RELEASE.md#owner-checklist) on a personal Mac, Windows PC and Linux desktop. Start with the [offline preview exercise](QA_REVIEW.md). Include permissions, graphics, keyboard access, file dialogs and cross-platform evidence transfer.
 2. Review hosted adapters against sanitized, provider-supplied examples and compare billing evidence to the corresponding provider records. Do not spend money or upload private prompts as a routine test.
 3. Review the sandbox, scoring and statistical methodology independently. Use a predeclared collection of prompts and model revisions for real difficulty calibration.
 4. Decide licensing and contribution terms, support policy, a private vulnerability channel, code signing and distribution permissions. A noncommercial restriction is incompatible with OSI open-source licensing. Follow [release preparation](RELEASE.md) only after these decisions.

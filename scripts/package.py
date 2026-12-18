@@ -1,4 +1,4 @@
-"""Package an already-built release. No network, signing or publication.
+"""Package an already-built release offline. macOS bundles receive a local ad hoc signature.
 
 Requires Python 3.11+ and a Rust toolchain. The explicit document list keeps
 personal data, generated reports and local user packs out of the archive.
@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GUIDES = (
-    "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
+    "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
     "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
@@ -28,6 +29,7 @@ GUIDES = (
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
     ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py", "scripts/ci.py",
+    "scripts/notices/README.md", "scripts/notices/sources.json",
     "docs/images/comparison.png", "docs/images/desktop.png",
 )
 
@@ -50,6 +52,9 @@ def dependency_notices(target):
         "Review transitive notices and native components before distribution.", "",
     ]
     notices = {}
+    saved = ROOT / "scripts/notices"
+    catalog = json.loads((saved / "sources.json").read_bytes())
+    upstream = {rev: group for group in catalog for rev in group["revisions"]}
     pattern = re.compile(r"^(copying|licen[cs]e|notice|copyright|unlicense|ofl|ufl)($|[.-])", re.I)
     for p in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
         if p["id"] in metadata["workspace_members"]:
@@ -58,7 +63,7 @@ def dependency_notices(target):
             raise SystemExit(f"Review the source of dependency {p['name']} before packaging")
         name, version = p["name"], p["version"]
         lines.append(f"{name} {version}   {p['license'] or 'See accompanying terms'}")
-        lines.append(f"  https://crates.io/crates/{name}/{version}")
+        lines.append(f"  Unmodified crate source https://crates.io/api/v1/crates/{name}/{version}/download")
         root = Path(p["manifest_path"]).parent
         found = False
         for path in sorted(root.rglob("*")):
@@ -73,6 +78,24 @@ def dependency_notices(target):
                 found = True
                 label = f"{name} {version} / {path.relative_to(root).as_posix()}"
                 notices.setdefault(text, []).append(label)
+        # A workspace release may omit its root license from each individual crate.
+        # Match the exact source revision recorded by Cargo, never the latest branch.
+        info = root / ".cargo_vcs_info.json"
+        if info.is_file():
+            rev = json.loads(info.read_bytes()).get("git", {}).get("sha1")
+            if group := upstream.get(rev):
+                repo = group["repository"]
+                for filename in group["files"]:
+                    text = (saved / repo / filename).read_text("utf-8").strip()
+                    source = f"https://github.com/{repo}/blob/{rev}/{filename}"
+                    notices.setdefault(text, []).append(f"{name} {version} / {source}")
+                    found = True
+                if group.get("mit_grant"):
+                    text = (saved / "MIT-grant.txt").read_text("utf-8").strip()
+                    authors = ", ".join(p["authors"]) or "unlisted"
+                    label = f"{name} {version} / MIT terms per manifest. Listed authors: {authors}"
+                    notices.setdefault(text, []).append(label)
+                    found = True
         if not found:
             lines.append("  No separate notice found in the crate. Review upstream terms.")
     for body, labels in notices.items():
@@ -80,7 +103,49 @@ def dependency_notices(target):
     return ("\n".join(lines) + "\n").encode("utf-8")
 
 
-def smoke_test(bundle, stem, cli):
+def add_mac_app(add, source, version):
+    """Seal the final bundle locally. Ad hoc signatures carry no publisher identity."""
+    with tempfile.TemporaryDirectory(prefix="modelshot-mac-") as tmp:
+        root = Path(tmp)
+        app = root / "Modelshot.app"
+        contents = app / "Contents"
+        resources = contents / "Resources"
+        executable = contents / "MacOS" / "modelshot-desktop"
+        resources.mkdir(parents=True)
+        executable.parent.mkdir()
+        shutil.copyfile(source, executable)
+        executable.chmod(0o755)
+        info = {
+            "CFBundleIdentifier": "io.github.occarjlg6.Modelshot",
+            "CFBundleName": "Modelshot",
+            "CFBundleDisplayName": "Modelshot",
+            "CFBundleInfoDictionaryVersion": "6.0",
+            "CFBundleExecutable": executable.name,
+            "CFBundleIconFile": "Modelshot.icns",
+            "CFBundlePackageType": "APPL",
+            "CFBundleVersion": version,
+            "CFBundleShortVersionString": version,
+            "NSHighResolutionCapable": True,
+        }
+        (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+        icon = ROOT / "crates/modelshot-desktop/assets/modelshot-1024.png"
+        iconset = root / "Modelshot.iconset"
+        iconset.mkdir()
+        for size in (16, 32, 128, 256, 512):
+            for scale, suffix in ((1, ""), (2, "@2x")):
+                dest = iconset / f"icon_{size}x{size}{suffix}.png"
+                subprocess.run(["/usr/bin/sips", "-Z", str(size * scale), icon, "--out", dest],
+                               check=True, stdout=subprocess.DEVNULL, timeout=30)
+        subprocess.run(["/usr/bin/iconutil", "-c", "icns", iconset,
+                        "-o", resources / "Modelshot.icns"], check=True, timeout=30)
+        subprocess.run(["/usr/bin/codesign", "--force", "--sign", "-", "--timestamp=none", app],
+                       check=True, timeout=60)
+        for path in sorted(contents.rglob("*")):
+            if path.is_file() and not path.is_symlink():
+                add(path.relative_to(root).as_posix(), path.read_bytes(), path == executable)
+
+
+def smoke_test(bundle, stem, cli, desktop, check_window):
     """Run only artifacts just built locally, in fresh disposable storage."""
     with tempfile.TemporaryDirectory(prefix="modelshot-review-") as tmp:
         folder = Path(tmp)
@@ -88,7 +153,22 @@ def smoke_test(bundle, stem, cli):
         bundle.extractall(folder)
         app = folder / stem
         binary = app / cli
-        binary.chmod(0o700)
+        binary.chmod(0o755)
+        window = app / desktop
+        window.chmod(0o755)
+        if sys.platform == "darwin":
+            subprocess.run(["/usr/bin/codesign", "--verify", "--strict", "--verbose=2",
+                            app / "Modelshot.app"], check=True, timeout=30)
+        if sys.platform == "win32" and stem.endswith("-windows-msvc"):
+            # Check Explorer metadata on the actual extracted executable.
+            env_path = {**os.environ, "MODELSHOT_TEST_BINARY": str(window)}
+            version = subprocess.check_output(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                 "(Get-Item -LiteralPath $env:MODELSHOT_TEST_BINARY).VersionInfo.ProductVersion"],
+                env=env_path, timeout=30, text=True
+            )
+            if version.strip() != stem.split("-")[1]:
+                raise SystemExit("Missing or incorrect Windows desktop version information")
         home = folder / "test data"
         env = os.environ.copy()
         for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY"):
@@ -115,6 +195,8 @@ def smoke_test(bundle, stem, cli):
         run("verify", "legacy/latest.modelshot")
         if "epaint_default_fonts" not in (app / "THIRD_PARTY_NOTICES.txt").read_text("utf-8"):
             raise SystemExit("Missing desktop dependency notices")
+        if "Rust Standard Library" not in (app / "RUST_STDLIB_NOTICES.html").read_text("utf-8"):
+            raise SystemExit("Missing Rust standard library notices")
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--preset", "standard")
         snapshots = home / "snapshots"
         baseline, = snapshots.glob("*.modelshot")
@@ -155,6 +237,12 @@ def smoke_test(bundle, stem, cli):
         if backup.read_bytes() != b"{broken" or baseline.read_bytes() != original:
             raise SystemExit("Recovery did not preserve the original files")
         print("Extracted CLI, offline comparison, bundled pack, history and preferences passed")
+        if check_window:
+            result = subprocess.run([window, "--check-window"], cwd=folder, env=env,
+                                    stdout=subprocess.PIPE, text=True, check=True, timeout=60)
+            if result.stdout:
+                print(result.stdout.strip())
+            print("Extracted desktop opened, rendered both panels and closed")
 
 
 def main():
@@ -162,12 +250,18 @@ def main():
     parser.add_argument("--target", help="Target used with cargo build --target")
     parser.add_argument("--dest", type=Path, default=ROOT / "dist")
     parser.add_argument("--smoke-test", action="store_true", help="Exercise the extracted native CLI offline")
+    parser.add_argument("--check-window", action="store_true",
+                        help="Also open and verify the extracted desktop window on a graphical host")
     args = parser.parse_args()
+    if args.check_window and not args.smoke_test:
+        parser.error("--check-window requires --smoke-test")
     target = args.target or host_target()
     if args.smoke_test and target != host_target():
         parser.error("--smoke-test requires binaries built for this host")
     if not re.fullmatch(r"[a-z0-9_]+(-[a-z0-9_]+)+", target):
         parser.error("invalid Rust target triple")
+    if target.endswith("-apple-darwin") and sys.platform != "darwin":
+        parser.error("build the Mac app bundle on macOS with iconutil and codesign")
     version = tomllib.loads((ROOT / "Cargo.toml").read_text("utf-8"))["workspace"]["package"]["version"]
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         parser.error("expected a numeric release version")
@@ -178,6 +272,8 @@ def main():
     gui = "modelshot-desktop" + suffix
     desktop = "Modelshot.app/Contents/MacOS/modelshot-desktop" if target.endswith("-apple-darwin") else gui
     entries = {name: (ROOT / name, False) for name in GUIDES}
+    toolchain = Path(subprocess.check_output(["rustc", "--print", "sysroot"], text=True).strip())
+    entries["RUST_STDLIB_NOTICES.html"] = toolchain / "share/doc/rust/COPYRIGHT-library.html", False
     for license_name in ("LICENSE", "LICENSE-APACHE", "LICENSE-MIT", "NOTICE"):
         if (ROOT / license_name).is_file():
             entries[license_name] = (ROOT / license_name, False)
@@ -202,23 +298,25 @@ def main():
             bundle.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
 
         for name, (source, executable) in sorted(entries.items()):
-            add(name, source.read_bytes(), executable)
+            if name == desktop and target.endswith("-apple-darwin"):
+                add_mac_app(add, source, version)
+            else:
+                add(name, source.read_bytes(), executable)
         add("THIRD_PARTY_NOTICES.txt", notices)
-        if target.endswith("-apple-darwin"):
-            add("Modelshot.app/Contents/Info.plist", plistlib.dumps({
-                "CFBundleIdentifier": "io.github.occarjlg6.Modelshot",
-                "CFBundleName": "Modelshot",
-                "CFBundleExecutable": "modelshot-desktop",
-                "CFBundlePackageType": "APPL",
-                "CFBundleVersion": version,
-                "CFBundleShortVersionString": version,
-                "NSHighResolutionCapable": True,
-            }))
+        revision = os.environ.get("GITHUB_SHA", "") if os.environ.get("GITHUB_ACTIONS") == "true" else ""
+        metadata = {
+            "version": version,
+            "target": target,
+            "workflow_commit": revision if re.fullmatch(r"[a-f0-9]{40}", revision) else None,
+            "rustc": subprocess.check_output(["rustc", "--version"], text=True).strip(),
+            "cargo_lock_sha256": hashlib.sha256((ROOT / "Cargo.lock").read_bytes()).hexdigest(),
+        }
+        add("BUILD_INFO.json", (json.dumps(metadata, indent=2) + "\n").encode("utf-8"))
     with zipfile.ZipFile(path) as check:
         if bad := check.testzip():
             raise SystemExit(f"Archive verification failed at {bad}")
         if args.smoke_test:
-            smoke_test(check, stem, cli)
+            smoke_test(check, stem, cli, desktop, args.check_window)
     with path.open("rb") as file:
         sha = hashlib.file_digest(file, "sha256").hexdigest()
     with checksum.open("x", encoding="ascii", newline="\n") as file:

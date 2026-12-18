@@ -4,7 +4,7 @@ Modelshot runs locally. No account, telemetry service, cloud database or API sub
 
 ## From the repository
 
-Install current stable Rust with [rustup](https://rustup.rs/). Use a native C compiler and linker. The bundled SQLite build compiles a C library. On Windows the MSVC Rust toolchain needs Visual Studio C++ Build Tools and a Windows SDK. On macOS use the Xcode command line tools. On Debian or Ubuntu use `build-essential` and `pkg-config`. Desktop use also requires a graphics session with OpenGL and the appropriate system windowing libraries. Linux supports X11 and Wayland.
+Install current stable Rust with [rustup](https://rustup.rs/). Use a native C compiler and linker. The bundled SQLite build compiles a C library. On Windows the MSVC Rust toolchain needs Visual Studio C++ Build Tools and a Windows SDK. On macOS use the Xcode command line tools. On Debian or Ubuntu use `build-essential` and `pkg-config`. The desktop requires a graphical session. Windows uses Direct3D 12, including the Microsoft software adapter where available. Linux and macOS use OpenGL. Linux supports X11 and Wayland.
 
 ```sh
 git clone https://github.com/occarjlg6/modelshot.git
@@ -36,9 +36,13 @@ For the GUI to see provider environment variables, launch it from a process that
 
 ## From a review package
 
-The local preview packages are unsigned ZIPs with matching `.zip.sha256` files. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
+Each review ZIP has a matching `.zip.sha256` file. No build carries a verified publisher identity. Mac bundles use a local ad hoc signature and have no Developer ID or notarization. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
 
-Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. If your extractor drops executable permissions, run `chmod u+x modelshot modelshot-desktop` inside the verified folder. The macOS packaging layout uses `Modelshot.app` and a separate CLI. Respect OS security warnings and build from reviewed source if needed. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
+On a Mac, open **Apple menu → About This Mac**. An M-series chip takes the `aarch64-apple-darwin` archive. An Intel processor takes `x86_64-apple-darwin`. On Windows, **Settings → System → About → System type** should list an x64 processor for the native `x86_64-pc-windows-msvc` archive. The Linux archive targets x86-64 systems with glibc.
+
+Extract the archive into a new directory. On Windows open `modelshot-desktop.exe` or run `.\modelshot.exe demo` from PowerShell. On Linux use `./modelshot-desktop` or `./modelshot demo`. If your extractor drops executable permissions, run `chmod u+x modelshot modelshot-desktop` inside the verified folder. In Finder, open `Modelshot.app` with the green M icon. A separate `modelshot` file is the CLI. Keep OS protections enabled. If launch is blocked, record the exact message and consult the [Mac security guide](https://support.apple.com/en-us/102445) or build from reviewed source. Never dismiss a warning that an app is damaged or contains malware. The Linux binaries depend on the target system's C runtime and graphics libraries. Check [project status](PROJECT_STATUS.md) for what has actually been exercised.
+
+Follow the [first-run guide](../START_HERE.txt) for the offline acceptance check. An executable built for a different CPU or OS will not work. The native Windows build does not require WSL, Wine or Visual Studio at runtime.
 
 ## Removing or moving an installation
 

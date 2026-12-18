@@ -1,0 +1,52 @@
+MODELSHOT    /    OFFLINE PREVIEW
+
+This build includes a desktop application and a command-line tool.
+You can try the example without an account, API key, Docker or Rust.
+Use the archive for your computer and extract it first.
+
+OPEN THE DESKTOP
+
+  Mac       Open Modelshot.app in Finder. If Finder hides the extension,
+            look for the green M icon. Choose the Apple Silicon archive
+            for an Apple M-series chip, or Intel for an Intel processor.
+
+  Windows   Right-click the ZIP, choose Extract All, then double-click
+            modelshot-desktop.exe. The separate modelshot.exe is for
+            PowerShell or Command Prompt.
+
+  Linux     Open modelshot-desktop from a graphical session. For setup
+            help and the list of system libraries, see docs/INSTALL.md.
+
+These preview builds have no verified publisher signature. Respect
+security warnings. Stop if the checksum differs or the source is unknown.
+Keep Gatekeeper, SmartScreen and antivirus protection enabled.
+
+TRY THE EXAMPLE
+
+  1. Choose Run offline example. If you have existing history, open
+     History and choose Run example.
+
+  2. Compare opens with two simulated snapshots. The same six replay
+     questions score 100.0% and 66.7%. All six received answers.
+     Fresh questions are different and have a separate score.
+
+  3. Under Replay evidence, tick Failures only. Expand replay-001 and
+     replay-003. Each lost one point. Look for the reference answer,
+     the two responses and the reason for the deduction.
+
+  4. Choose Export HTML and save to a new filename. Open the file in
+     your browser without an internet connection. For shared results,
+     use Aggregate only and review the file before sending it anywhere.
+
+  5. Note the example folder shown in the app. Quit and reopen Modelshot.
+     Choose Open snapshot and select latest.modelshot from that folder.
+     The example files stay separate from your regular History.
+
+These numbers demonstrate the app using scripted responses. They provide
+no evidence about the quality of any real model.
+
+Your saved files are local and unencrypted. Keep snapshots, full reports,
+credentials and personal paths out of public bug reports. See SECURITY.md.
+
+For the terminal workflow, run ./modelshot demo from the extracted
+folder (on Windows use .\modelshot.exe demo). See docs/USAGE.md for more.
