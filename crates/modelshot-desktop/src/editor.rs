@@ -14,10 +14,11 @@ pub struct Editor {
     pub repeats: u8,
     pub seed: String,
     pack: Option<PathBuf>,
-    preview: Option<Plan>,
+    preview: Option<(String, Option<String>, Plan)>,
     pub paired: bool,
     pub execute: bool,
     pub consent: bool,
+    pub temporary: zeroize::Zeroizing<String>,
     pub system: String,
     endpoint: String,
     pub max_output: u32,
@@ -50,6 +51,7 @@ impl Editor {
             paired: false,
             execute: false,
             consent: false,
+            temporary: Default::default(),
             system: String::new(),
             endpoint: p.desktop_endpoint.unwrap_or_default(),
             temperature: String::new(),
@@ -60,6 +62,16 @@ impl Editor {
             retries: 0,
             timeout: 90,
         }
+    }
+
+    pub fn key(&self) -> Result<Option<modelshot_engine::SessionKey>> {
+        if self.temporary.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(modelshot_engine::SessionKey::new(
+            self.provider,
+            &self.temporary,
+        )?))
     }
 
     pub fn clear_permissions(&mut self) {
@@ -85,6 +97,7 @@ impl Editor {
     pub fn load_baseline(&mut self, record: &Record) {
         let run = record.run();
         let m = &run.model;
+        self.temporary = Default::default();
         self.provider = m.provider;
         self.name = m.requested.clone();
         self.repeats = run.plan.repeats;
@@ -157,28 +170,53 @@ impl Editor {
     /// even if the source file changes while the editor is open.
     pub fn select_pack(&mut self, path: PathBuf) -> Result<()> {
         let pack = modelshot_engine::load_pack(&path)?;
+        self.use_pack(pack, path);
+        Ok(())
+    }
+
+    pub fn use_pack(&mut self, pack: modelshot_core::bench::Pack, path: PathBuf) {
+        self.paired = false;
+        if pack.fixed() {
+            self.seed.clear();
+        }
         self.settings = Settings {
             pack: Some(pack),
             ..Default::default()
         };
         self.pack = Some(path);
         self.clear_permissions();
+    }
+
+    // Bind the visible prompts to a single plan, even when the seed is automatic.
+    fn planned(&mut self, old: Option<&Record>) -> Result<()> {
+        let baseline = old.filter(|_| self.paired).map(Record::id);
+        if self.preview.as_ref().is_none_or(|(seed, previous, p)| {
+            seed != &self.seed
+                || previous.as_deref() != baseline
+                || self.paired != previous.is_some()
+                || (!self.paired && (p.settings != self.settings || p.repeats != self.repeats))
+        }) {
+            self.preview = None;
+            let (plan, parent) = self.build(old)?;
+            self.preview = Some((self.seed.clone(), parent, plan));
+        }
         Ok(())
     }
 
-    pub fn preview(&mut self) -> Option<&Plan> {
-        if self
-            .preview
-            .as_ref()
-            .is_none_or(|p| p.settings != self.settings || p.repeats != self.repeats)
-        {
-            self.preview = Plan::new(self.settings.clone(), 42, self.repeats).ok();
-        }
-        self.preview.as_ref()
+    pub fn preview(&mut self, old: Option<&Record>) -> Result<&Plan> {
+        self.planned(old)?;
+        Ok(&self.preview.as_ref().ok_or("Missing plan")?.2)
+    }
+
+    pub fn plan(&mut self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
+        self.planned(old)?;
+        let (_, parent, plan) = self.preview.take().ok_or("Missing plan")?;
+        Ok((plan, parent))
     }
 
     pub fn seed_note(&self, plan: &Plan) -> String {
         if self.paired
+            && !plan.settings.pack.as_ref().is_some_and(|p| p.fixed())
             && let Ok(requested) = self.seed.parse::<u64>()
             && requested != plan.fresh_seed
         {
@@ -190,7 +228,7 @@ impl Editor {
         String::new()
     }
 
-    pub fn plan(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
+    fn build(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         let seed = if self.seed.is_empty() {
             now_ms()?
         } else {
@@ -232,6 +270,7 @@ impl Editor {
                     }
                 });
             if old != self.provider {
+                self.temporary = Default::default();
                 self.name = if self.provider == Provider::Mock {
                     "perfect".into()
                 } else {
@@ -355,12 +394,40 @@ impl Editor {
                 _ => "GEMINI_API_KEY",
             };
             let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
+            ui.horizontal_wrapped(|ui| {
+                ui.label("Temporary API key");
+                let mut field = egui::TextEdit::singleline(&mut *self.temporary)
+                    .password(true)
+                    .hint_text(if present {
+                        "Use environment key"
+                    } else {
+                        "Paste provider key"
+                    })
+                    .char_limit(4096)
+                    .show(ui);
+                field.state.clear_undoer();
+                field.state.store(ui.ctx(), field.response.id);
+                if field.response.changed() {
+                    self.consent = false;
+                }
+                if ui.button("Clear key").clicked() {
+                    self.temporary = Default::default();
+                    self.consent = false;
+                }
+            });
+            hint(
+                ui,
+                "Used for this capture or schedule only. Cleared on dispatch or provider change. Never saved. Authentication is unchecked.",
+            );
+            let entered = !self.temporary.is_empty();
             ui.colored_label(
-                if present { ACCENT } else { BAD },
+                if present || entered { ACCENT } else { BAD },
                 format!(
                     "{name} {}",
-                    if present {
-                        "available"
+                    if entered {
+                        "temporary key entered"
+                    } else if present {
+                        "detected in environment"
                     } else {
                         "missing from this app's environment"
                     }
@@ -370,17 +437,17 @@ impl Editor {
         }
     }
 
-    pub fn suite_ui(&mut self, ui: &mut Ui, has_baseline: bool) -> bool {
+    pub fn suite_ui(&mut self, ui: &mut Ui, has_baseline: bool, fixed_baseline: bool) -> bool {
         let mut pick = false;
         if has_baseline {
             ui.checkbox(
                 &mut self.paired,
-                "Recheck pinned baseline with identical replay prompts and a new fresh sample",
+                "Recheck pinned baseline with identical Replay prompts",
             );
         }
         if !self.paired {
             if let Some(path) = &self.pack {
-                let text = format!("Private pack  {}", path.display());
+                let text = format!("Benchmark pack  {}", path.display());
                 ui.horizontal(|ui| {
                     ui.label(text);
                     if ui.button("Use built-in").clicked() {
@@ -392,9 +459,9 @@ impl Editor {
             } else {
                 ui.horizontal_wrapped(|ui| {
                     for (preset, name) in [
-                        (Preset::Quick, "Quick  6 + 6"),
-                        (Preset::Standard, "Standard  25 + 25"),
-                        (Preset::Thorough, "Thorough  50 + 50"),
+                        (Preset::Quick, "Quick · 6 Replay + 6 Fresh"),
+                        (Preset::Standard, "Standard · 25 Replay + 25 Fresh"),
+                        (Preset::Thorough, "Thorough · 50 Replay + 50 Fresh"),
                     ] {
                         ui.selectable_value(&mut self.settings.preset, preset, name);
                     }
@@ -430,12 +497,18 @@ impl Editor {
             }
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label(if self.paired { "Fresh seed" } else { "Seed" });
-            ui.add(
-                egui::TextEdit::singleline(&mut self.seed)
-                    .hint_text("Automatic")
-                    .desired_width(170.),
-            );
+            if !(if self.paired {
+                fixed_baseline
+            } else {
+                self.settings.pack.as_ref().is_some_and(|p| p.fixed())
+            }) {
+                ui.label(if self.paired { "Fresh seed" } else { "Seed" });
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.seed)
+                        .hint_text("Automatic")
+                        .desired_width(170.),
+                );
+            }
             if !self.paired {
                 ui.label("Attempts per task");
                 ui.add(egui::DragValue::new(&mut self.repeats).range(1..=10));

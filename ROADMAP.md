@@ -17,6 +17,8 @@ The current development build delivers an offline-first evaluation workflow from
 
 ## Review priorities
 
+Track remaining [P2, P3 and P4 desktop proposals](docs/PREVIEW_BACKLOG.md) using the original review IDs.
+
 The [QA review](docs/QA_REVIEW.md) records the disposition of the 0.2.0 audit and the proposed scope of the 0.2.2 preview.
 
 1. Follow the [owner checklist](docs/RELEASE.md#owner-checklist) on personal devices. Include first launch from a downloaded ZIP, keyboard access and reopening a copied snapshot without its index.

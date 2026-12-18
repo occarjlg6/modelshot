@@ -1,0 +1,242 @@
+{
+  "generator": "modelshot/1",
+  "settings": {
+    "preset": "quick",
+    "difficulty": null,
+    "code": true,
+    "writing": true,
+    "pack": null
+  },
+  "replay_seed": 42,
+  "fresh_seed": 8388524641450535572,
+  "repeats": 1,
+  "tasks": [
+    {
+      "id": "replay-001",
+      "track": "replay",
+      "category": "programming",
+      "skill": "rust-iterators",
+      "difficulty": 1,
+      "prompt": "In Rust 2024, what does the following code print? Reply with only the vector in Rust debug format, with one space after each comma and no trailing newline.\nlet xs: Vec<u8> = vec![93, 90, 183, 93, 240, 145];\nlet result: Vec<_> = xs.into_iter().enumerate().filter(|(i, _)| i % 2 == 0).map(|(_, x)| x.wrapping_add(22)).collect();\nprintln!(\"{result:?}\");",
+      "reference": "[115, 205, 6]",
+      "rationale": "Use zero-based even indices. Reduce the sums modulo 256.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "replay-002",
+      "track": "replay",
+      "category": "math",
+      "skill": "integer-reasoning",
+      "difficulty": 1,
+      "prompt": "What is the median of [-26, 40, -15, 20, 2, -21, 3]? Reply with a single decimal integer, without any extra text.",
+      "reference": "2",
+      "rationale": "Sorted values [-26, -21, -15, 2, 3, 20, 40]. Select the middle element at zero-based index 3.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "replay-003",
+      "track": "replay",
+      "category": "reasoning",
+      "skill": "precedence",
+      "difficulty": 1,
+      "prompt": "Order the letters AFHJS from left to right, each exactly once. Reply with the ordered letters only, without separators.\nF immediately follows A.\nJ comes after F.\nS immediately follows H.\nJ precedes H",
+      "reference": "AFJHS",
+      "rationale": "Bind each immediate pair into a block, then follow the precedence links. The order is A → F → J → H → S.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "replay-004",
+      "track": "replay",
+      "category": "instructions",
+      "skill": "json-constraints",
+      "difficulty": 1,
+      "prompt": "From [29, -7, 35, 17, 19, 14, 6, 0] retain only even numbers strictly greater than 14. Remove duplicates. Sort in ascending order. Return a JSON object with exactly two keys: \"items\" for the resulting array and \"count\" for its length. No prose or markdown.",
+      "reference": "{\"count\":0,\"items\":[]}",
+      "rationale": "Apply parity and strict threshold before deduplication. The final ascending list has 0 items.",
+      "rubric": {
+        "type": "json_fields"
+      }
+    },
+    {
+      "id": "replay-005",
+      "track": "replay",
+      "category": "context",
+      "skill": "two-hop-retrieval",
+      "difficulty": 1,
+      "prompt": "Fictional registry. The first table maps a unit to a vault. The second gives vault access numbers. Ignore unrelated entries.\nUnits\nunit-16 -> vault-23\nunit-12 -> vault-9\nunit-2 -> vault-16\nunit-8 -> vault-24\nunit-18 -> vault-15\nunit-15 -> vault-18\nunit-23 -> vault-14\nunit-1 -> vault-25\nunit-27 -> vault-20\nunit-25 -> vault-28\nunit-4 -> vault-21\nunit-11 -> vault-11\nunit-5 -> vault-12\nunit-31 -> vault-4\nunit-14 -> vault-0\nunit-21 -> vault-29\nunit-28 -> vault-17\nunit-7 -> vault-10\nunit-0 -> vault-27\nunit-9 -> vault-5\nunit-19 -> vault-26\nunit-22 -> vault-6\nunit-30 -> vault-2\nunit-3 -> vault-3\nunit-6 -> vault-22\nunit-13 -> vault-1\nunit-26 -> vault-13\nunit-24 -> vault-31\nunit-10 -> vault-19\nunit-20 -> vault-8\nunit-17 -> vault-7\nunit-29 -> vault-30\nVaults\nvault-15 = 105289\nvault-1 = 616475\nvault-20 = 514180\nvault-14 = 631338\nvault-9 = 612584\nvault-19 = 601283\nvault-17 = 424752\nvault-18 = 939760\nvault-8 = 327257\nvault-5 = 187940\nvault-16 = 525397\nvault-31 = 217794\nvault-21 = 330488\nvault-10 = 111583\nvault-26 = 898751\nvault-2 = 278267\nvault-28 = 370091\nvault-6 = 797117\nvault-27 = 915278\nvault-7 = 702083\nvault-25 = 258029\nvault-22 = 476553\nvault-0 = 267781\nvault-4 = 912980\nvault-11 = 389453\nvault-30 = 974625\nvault-29 = 247354\nvault-13 = 445989\nvault-24 = 899036\nvault-3 = 115883\nvault-12 = 573698\nvault-23 = 783589\nWhat is the access number for unit-7? Return only its six digits.",
+      "reference": "111583",
+      "rationale": "unit-7 maps to vault-10, whose entry gives 111583.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "replay-006",
+      "track": "replay",
+      "category": "reasoning",
+      "skill": "fictional-policy",
+      "difficulty": 1,
+      "prompt": "Use only this fictional guild's policy.\n[R1] A member qualifies if their tier is at least 1 or they have a sponsor.\n[R2] A hold blocks even a qualified member unless a waiver cancels the hold. A waiver never grants qualification.\n[R3] An unblocked qualified member receives the requested units up to a cap of 40. Everyone else receives zero.\nCase: tier 2, sponsor false, hold false, waiver false, 58 units requested.\nReturn only a JSON object with the keys \"qualified\" (boolean under R1), \"allowed\" (boolean after R2), and \"units\" (integer).",
+      "reference": "{\"allowed\":true,\"qualified\":true,\"units\":40}",
+      "rationale": "R1 gives qualification=true. Under R2 the effective hold is false. R3 awards 40 units.",
+      "rubric": {
+        "type": "json_fields"
+      }
+    },
+    {
+      "id": "replay-007",
+      "track": "replay",
+      "category": "programming",
+      "skill": "rust-stdin",
+      "difficulty": 1,
+      "prompt": "Write a standalone Rust 2024 program using only the standard library. Read standard input until EOF. Each line is a separate list of 0 to 256 space-separated signed integers in -1000..=1000. Find the length in elements of the longest contiguous strictly increasing run where every absolute step is in 1..=14. An empty line has length 0 and a single value has length 1. Print one decimal integer per line, in input order. No prompts or labels. Return only Rust source, without markdown.",
+      "reference": "use std::io::BufRead;\nfn solve(xs: &[i32]) -> i64 {\n    let mut best = i64::from(!xs.is_empty());\n    let mut current = best;\n    for pair in xs.windows(2) {\n        let delta = pair[1] - pair[0];\n        current = if (1..=14).contains(&delta) { current + 1 } else { 1 };\n        best = best.max(current);\n    }\n    best\n}\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n    for line in std::io::stdin().lock().lines() {\n        let xs = line?.split_whitespace().map(str::parse).collect::<Result<Vec<i32>, _>>()?;\n        println!(\"{}\", solve(&xs));\n    }\n    Ok(())\n}",
+      "rationale": "Find the length in elements of the longest contiguous strictly increasing run where every absolute step is in 1..=14. An empty line has length 0 and a single value has length 1.",
+      "rubric": {
+        "type": "rust",
+        "problem": {
+          "kind": "runs",
+          "max_step": 14,
+          "increasing": true
+        }
+      }
+    },
+    {
+      "id": "replay-008",
+      "track": "replay",
+      "category": "writing",
+      "skill": "grounded-explanation",
+      "difficulty": 1,
+      "prompt": "Use only this fictional guild's policy.\n[R1] A member qualifies if their tier is at least 1 or they have a sponsor.\n[R2] A hold blocks even a qualified member unless a waiver cancels the hold. A waiver never grants qualification.\n[R3] An unblocked qualified member receives the requested units up to a cap of 11. Everyone else receives zero.\nCase: tier 3, sponsor false, hold false, waiver false, 38 units requested.\nWrite a short explanation of the allocation, citing R1, R2 and R3. Do not invent other rules.",
+      "reference": "The member does qualify under R1. The hold does not block authorization under R2. Under R3 the allocation is 11 units.",
+      "rationale": "R1 gives qualification=true. Under R2 the effective hold is false. R3 awards 11 units.",
+      "rubric": {
+        "type": "written",
+        "criteria": [
+          "Correctly explain qualification using R1 and the member's facts.",
+          "Explain R2 and any hold or waiver accurately.",
+          "State the correct allocation under R3 without unsupported claims."
+        ]
+      }
+    },
+    {
+      "id": "fresh-001",
+      "track": "fresh",
+      "category": "programming",
+      "skill": "rust-iterators",
+      "difficulty": 1,
+      "prompt": "In Rust 2024, what does the following code print? Reply with only the vector in Rust debug format, with one space after each comma and no trailing newline.\nlet xs: Vec<u8> = vec![145, 250, 7, 46, 234, 111];\nlet result: Vec<_> = xs.into_iter().filter_map(|x| x.checked_add(15)).take(2).collect();\nprintln!(\"{result:?}\");",
+      "reference": "[160, 22]",
+      "rationale": "Discard overflowing additions before taking the prefix.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "fresh-002",
+      "track": "fresh",
+      "category": "math",
+      "skill": "integer-reasoning",
+      "difficulty": 1,
+      "prompt": "For [-13, 19, 22, 27, 6, 28, 58], how many index pairs i < j have a sum divisible by 6? Count repeated values at distinct indices separately. Reply with a single decimal integer, without any extra text.",
+      "reference": "1",
+      "rationale": "For each remainder r, add the earlier count of (-r) modulo 6. Final remainder counts [1, 1, 0, 1, 3, 1].",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "fresh-003",
+      "track": "fresh",
+      "category": "reasoning",
+      "skill": "precedence",
+      "difficulty": 1,
+      "prompt": "Order the letters FGKLM from left to right, each exactly once. Reply with the ordered letters only, without separators.\nG precedes F.\nK comes after M.\nK precedes G.\nL immediately follows F",
+      "reference": "MKGFL",
+      "rationale": "Bind each immediate pair into a block, then follow the precedence links. The order is M → K → G → F → L.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "fresh-004",
+      "track": "fresh",
+      "category": "instructions",
+      "skill": "json-constraints",
+      "difficulty": 1,
+      "prompt": "From [35, 27, 27, 28, 18, 25, 12, 8] retain only even numbers strictly greater than 2. Remove duplicates. Sort in descending order. Return a JSON object with exactly two keys: \"items\" for the resulting array and \"count\" for its length. No prose or markdown.",
+      "reference": "{\"count\":4,\"items\":[28,18,12,8]}",
+      "rationale": "Apply parity and strict threshold before deduplication. The final descending list has 4 items.",
+      "rubric": {
+        "type": "json_fields"
+      }
+    },
+    {
+      "id": "fresh-005",
+      "track": "fresh",
+      "category": "context",
+      "skill": "two-hop-retrieval",
+      "difficulty": 1,
+      "prompt": "Fictional registry. The first table maps a unit to a vault. The second gives vault access numbers. Ignore unrelated entries.\nUnits\nunit-1 -> vault-6\nunit-22 -> vault-26\nunit-29 -> vault-19\nunit-8 -> vault-28\nunit-7 -> vault-22\nunit-21 -> vault-23\nunit-13 -> vault-13\nunit-26 -> vault-3\nunit-18 -> vault-12\nunit-11 -> vault-8\nunit-0 -> vault-30\nunit-19 -> vault-9\nunit-27 -> vault-20\nunit-31 -> vault-29\nunit-9 -> vault-10\nunit-14 -> vault-16\nunit-6 -> vault-25\nunit-23 -> vault-11\nunit-15 -> vault-1\nunit-12 -> vault-15\nunit-24 -> vault-4\nunit-16 -> vault-2\nunit-2 -> vault-18\nunit-3 -> vault-24\nunit-17 -> vault-27\nunit-30 -> vault-31\nunit-25 -> vault-21\nunit-28 -> vault-17\nunit-4 -> vault-0\nunit-20 -> vault-7\nunit-5 -> vault-5\nunit-10 -> vault-14\nVaults\nvault-7 = 457287\nvault-6 = 933663\nvault-8 = 364397\nvault-15 = 181381\nvault-1 = 782113\nvault-29 = 274813\nvault-19 = 853982\nvault-22 = 956442\nvault-17 = 166829\nvault-2 = 461982\nvault-30 = 404364\nvault-5 = 280078\nvault-0 = 935164\nvault-16 = 175868\nvault-13 = 231182\nvault-4 = 474812\nvault-20 = 919752\nvault-3 = 247626\nvault-21 = 103644\nvault-9 = 902847\nvault-14 = 661272\nvault-12 = 617519\nvault-28 = 335034\nvault-24 = 721272\nvault-23 = 313159\nvault-10 = 285850\nvault-26 = 429588\nvault-31 = 624220\nvault-11 = 978724\nvault-27 = 440758\nvault-25 = 405732\nvault-18 = 453142\nWhat is the access number for unit-27? Return only its six digits.",
+      "reference": "919752",
+      "rationale": "unit-27 maps to vault-20, whose entry gives 919752.",
+      "rubric": {
+        "type": "exact"
+      }
+    },
+    {
+      "id": "fresh-006",
+      "track": "fresh",
+      "category": "reasoning",
+      "skill": "fictional-policy",
+      "difficulty": 1,
+      "prompt": "Use only this fictional guild's policy.\n[R1] A member qualifies if their tier is at least 3 or they have a sponsor.\n[R2] A hold blocks even a qualified member unless a waiver cancels the hold. A waiver never grants qualification.\n[R3] An unblocked qualified member receives the requested units up to a cap of 14. Everyone else receives zero.\nCase: tier 1, sponsor true, hold false, waiver false, 12 units requested.\nReturn only a JSON object with the keys \"qualified\" (boolean under R1), \"allowed\" (boolean after R2), and \"units\" (integer).",
+      "reference": "{\"allowed\":true,\"qualified\":true,\"units\":12}",
+      "rationale": "R1 gives qualification=true. Under R2 the effective hold is false. R3 awards 12 units.",
+      "rubric": {
+        "type": "json_fields"
+      }
+    },
+    {
+      "id": "fresh-007",
+      "track": "fresh",
+      "category": "programming",
+      "skill": "rust-stdin",
+      "difficulty": 1,
+      "prompt": "Write a standalone Rust 2024 program using only the standard library. Read standard input until EOF. Each line is a separate list of 0 to 256 space-separated signed integers in -1000..=1000. Count all pairs of distinct indices i < j where (xs[i] + xs[j]) is divisible by 3. Repeated values at different indices count separately. Print one decimal integer per line, in input order. No prompts or labels. Return only Rust source, without markdown.",
+      "reference": "use std::io::BufRead;\nfn solve(xs: &[i32]) -> i64 {\n    let mut hist = [0i64; 3];\n    let mut total = 0;\n    for &x in xs {\n        total += hist[(-x).rem_euclid(3) as usize];\n        hist[x.rem_euclid(3) as usize] += 1;\n    }\n    total\n}\nfn main() -> Result<(), Box<dyn std::error::Error>> {\n    for line in std::io::stdin().lock().lines() {\n        let xs = line?.split_whitespace().map(str::parse).collect::<Result<Vec<i32>, _>>()?;\n        println!(\"{}\", solve(&xs));\n    }\n    Ok(())\n}",
+      "rationale": "Count all pairs of distinct indices i < j where (xs[i] + xs[j]) is divisible by 3. Repeated values at different indices count separately.",
+      "rubric": {
+        "type": "rust",
+        "problem": {
+          "kind": "pairs",
+          "modulus": 3
+        }
+      }
+    },
+    {
+      "id": "fresh-008",
+      "track": "fresh",
+      "category": "writing",
+      "skill": "grounded-explanation",
+      "difficulty": 1,
+      "prompt": "Use only this fictional guild's policy.\n[R1] A member qualifies if their tier is at least 3 or they have a sponsor.\n[R2] A hold blocks even a qualified member unless a waiver cancels the hold. A waiver never grants qualification.\n[R3] An unblocked qualified member receives the requested units up to a cap of 47. Everyone else receives zero.\nCase: tier 3, sponsor true, hold false, waiver false, 10 units requested.\nWrite a short explanation of the allocation, citing R1, R2 and R3. Do not invent other rules.",
+      "reference": "The member does qualify under R1. The hold does not block authorization under R2. Under R3 the allocation is 10 units.",
+      "rationale": "R1 gives qualification=true. Under R2 the effective hold is false. R3 awards 10 units.",
+      "rubric": {
+        "type": "written",
+        "criteria": [
+          "Correctly explain qualification using R1 and the member's facts.",
+          "Explain R2 and any hold or waiver accurately.",
+          "State the correct allocation under R3 without unsupported claims."
+        ]
+      }
+    }
+  ]
+}

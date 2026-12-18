@@ -1,6 +1,6 @@
 # Project status
 
-**Current milestone · M9 preview candidate 0.2.2.** The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
+**Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. [P2, P3 and P4](PREVIEW_BACKLOG.md) remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
 ## What works
 
@@ -30,6 +30,8 @@ cargo run --frozen -p modelshot-desktop
 The last command needs a graphical session. Use the [CLI workflow](USAGE.md#first-captures) for two full schema 2 studies. Use an absolute `MODELSHOT_HOME` to isolate a test directory. API credentials, a display and Docker are unnecessary for ordinary workspace tests.
 
 ## Verification notes
+
+**0.3.0 review.** Linux x86-64 passed 111 Rust tests with zero ignored, formatting, strict Clippy and the current and legacy demos. The local release archive passed extraction, the independent 180-criterion check, a fixed BBEH pack run, checksum verification and an X11 virtual-display startup check. Offline Chromium checks passed at 390 and 1,300 pixels. No paid provider requests were made. Generator 2, playback of the stored generator 1 plan, fixed and rotating collections, the BBEH sample, isolated temporary keys and report controls have offline regression checks. The optional `python3 scripts/check_reports.py target/debug/modelshot` exercise uses Playwright and local Chromium to test exported HTML at 390 and 1,300 pixels. Use the exact candidate revision for [download verification](RELEASE.md). The 0.2.2 checksums and test counts below are historical.
 
 **0.2.2 platform changes.** SQLite now resolves the parent directory on Unix while refusing a linked index. This fixes a native macOS failure reproduced on a Linux symlink. The local HTTP failure test now accepts and closes its own connections, avoiding a race with port reuse and Windows timeout behavior. Test sockets explicitly use blocking reads after acceptance to account for Winsock. The desktop has a branded icon, Windows version resources, system clipboard support and a rendered-window test. Windows uses Direct3D 12 after an OpenGL startup failure on the native runner. [First-run instructions](../START_HERE.txt) ship with each package.
 

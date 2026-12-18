@@ -47,3 +47,13 @@ The owner-only job has repository contents write permission to attach assets. Ch
 - [ ] Approve license and contribution terms, dependency and notice obligations, signing approach, checksum channel and the exact offline preview scope. Explicitly approve publication separately.
 
 Before public distribution, settle the project license and third-party notice obligations. Establish private disclosure and supported-version policies. Review dependencies, security and methodology. Validate native binaries, OS requirements, code signing and macOS notarization. Choose release authorization and an authenticated checksum channel. Keep `publish = false` on application crates unless a separate registry release is explicitly approved.
+
+## Download verification for maintainers
+
+The repository's Releases page hosts the owner-only draft assets. A workflow log or chat attachment can expire. Use a fresh download directory, the draft ID, the trusted 40-character commit and the four target suffixes in [installation](INSTALL.md#from-a-review-package). Download each ZIP together with its adjacent checksum. Keep previews unpublished. From a checked-out revision with Python 3.11+ run the following in a shell that expands wildcards.
+
+```sh
+python3 scripts/verify_download.py --all-platforms --commit "$COMMIT" downloads/*.zip
+```
+
+For a single download, pass the path to one ZIP and omit `--all-platforms`. The checker reads the detached checksum and the embedded build identity without extracting binaries. Compare SHA-256 against the separate native job notices before distributing. Reject any incorrect revision, unexpected platform or unmatched checksum. Review signatures and publisher identity independently.

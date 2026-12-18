@@ -58,3 +58,16 @@ IDs correspond to the 0.2.0 review. The [methodology](METHODOLOGY.md) defines th
 - **Collect minimal feedback.** Ask testers for the build, operating system, command or screen, expected behavior, observed behavior and a synthetic reproduction. Keep real answers, keys, private packs and security reports out of public issues.
 
 See [verification results and open decisions](PROJECT_STATUS.md), [platform prerequisites](INSTALL.md) and [distribution gates](RELEASE.md). The preview still requires the owner's licensing and publication decisions.
+
+## 0.3.0 acceptance from the desktop review
+
+| Review IDs | Exercise |
+| --- | --- |
+| 05, 09 | Inspect the original vector and explanation separately from strict points. Try an ambiguous competing vector and an interrupted answer. |
+| 06, 07, 08 | Preview Quick with one authorized request, without sending it. Check the planned one of twelve tasks and the temporary credential warning. Restart and confirm that the key and permission have gone. |
+| 20, 22, 23 | Confirm two tasks per level per Quick track. Compare a recheck, expand the operation mix and check repeated-attempt coverage by skill. Verify a generator 1 record and its original strict grades. |
+| 17, 18, 19 | Export an individual snapshot and a comparison. Check that the change filters require pairs and disappear on Fresh. Expand a category and jump to a skill. Run `python3 scripts/check_reports.py target/debug/modelshot` with optional Playwright and Chromium. |
+| 21, 24 | Create a fixed problem, save a rotating pack, and exchange one and ten selected problems between data folders. Use the BBEH pilot offline with mock answers. Check the selection hash, previous version, missing Fresh track and rejection of altered data. |
+| 10 | Verify the extracted package and compare all four downloaded archives against the candidate revision as described in [release preparation](RELEASE.md#download-verification-for-maintainers). |
+
+The [remaining proposals](PREVIEW_BACKLOG.md) keep their original P2–P4 IDs.

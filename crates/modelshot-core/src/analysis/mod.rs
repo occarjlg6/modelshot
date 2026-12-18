@@ -146,6 +146,8 @@ pub struct Aggregate {
     pub format_only: usize,
     pub mean: Option<f64>,
     pub pass_rate: Option<f64>,
+    pub repeat_variation: Option<f64>,
+    pub saturation: Option<&'static str>,
 }
 
 /// Counts attempts, including unavailable and ungraded ones. The score
@@ -162,6 +164,9 @@ impl Coverage {
         self.graded < self.total
     }
     pub fn label(self) -> String {
+        if self.total == 0 {
+            return "N/A".into();
+        }
         let marker = if self.partial() { "PARTIAL " } else { "" };
         let details = if self.format_only > 0 {
             format!(", {} format-only misses", self.format_only)
@@ -229,6 +234,7 @@ fn task_scores(
 pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
     let run = record.run();
     let mut groups = BTreeMap::new();
+    let mut ranges = BTreeMap::<_, (f64, usize)>::new();
     let repeats = usize::from(run.plan.repeats);
     for (task, attempts) in run.plan.tasks.iter().zip(run.observations.chunks(repeats)) {
         let (count, score, pass_rate) = task_scores(task, attempts, method);
@@ -237,6 +243,17 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
             .filter(|o| o.format_only(task, method))
             .count();
         let cat = Some(task.category.clone());
+        if count >= 2 {
+            let (lo, hi) = attempts
+                .iter()
+                .filter_map(|o| o.effective(task, method)?.fraction())
+                .fold((1.0_f64, 0.0_f64), |(lo, hi), v| (lo.min(v), hi.max(v)));
+            let entry = ranges
+                .entry((task.track, cat.clone(), Some(task.skill.clone())))
+                .or_default();
+            entry.0 += hi - lo;
+            entry.1 += 1;
+        }
         for key in [
             (task.track, None, None),
             (task.track, cat.clone(), None),
@@ -262,7 +279,27 @@ pub fn summarize(record: &Record, method: Option<Method>) -> Summary {
                 (track, category, skill),
                 (tasks, scored_tasks, scored_responses, score, pass, format_only),
             )| {
+                let repeat_variation = ranges
+                    .get(&(track, category.clone(), skill.clone()))
+                    .map(|(sum, n)| sum / *n as f64);
+                let saturation = if skill.is_some()
+                    && !run.simulated
+                    && tasks >= 12
+                    && scored_responses == tasks * repeats
+                {
+                    if score == 0.0 {
+                        Some("Possible floor · all zero")
+                    } else if score == tasks as f64 {
+                        Some("Possible ceiling · all perfect")
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
                 Aggregate {
+                    repeat_variation,
+                    saturation,
                     track,
                     category,
                     skill,

@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
+mod library;
 mod pages;
 mod style;
 #[cfg(test)]
@@ -125,6 +126,7 @@ fn window_visible(frame: &egui::ColorImage) -> bool {
 enum Page {
     Overview,
     New,
+    Library,
     History,
     Inspect,
     Compare,
@@ -134,6 +136,7 @@ impl Page {
     fn title(self) -> &'static str {
         match self {
             Self::Overview => "Overview",
+            Self::Library => "Benchmarks",
             Self::New => "New snapshot",
             Self::History => "History",
             Self::Inspect => "Evidence",
@@ -194,6 +197,8 @@ enum Picker {
     Pin,
     Export,
     SelectPack,
+    ImportPack,
+    ExportPack,
     Prepare,
     Import,
 }
@@ -209,6 +214,7 @@ struct ReviewForm {
 
 struct Timer {
     clock: Schedule,
+    key: Option<modelshot_engine::SessionKey>,
     model: Model,
     permissions: Permissions,
     previous: Arc<Opened>,
@@ -232,6 +238,7 @@ struct App {
     home: Home,
     history: History,
     editor: Editor,
+    library: library::Library,
     preferences_issue: bool,
     page: Page,
     current: Option<Arc<Opened>>,
@@ -266,6 +273,7 @@ impl App {
             home,
             history,
             editor,
+            library: Default::default(),
             preferences_issue,
             page: Page::Overview,
             current: None,
@@ -343,6 +351,13 @@ impl App {
         if capture.model.provider.remote() && !permissions.allow_remote {
             return Err("Enable provider access explicitly for this run.".into());
         }
+        let key = if scheduled {
+            self.timer.as_ref().and_then(|t| t.key.clone())
+        } else {
+            let key = self.editor.key()?;
+            self.editor.temporary = Default::default();
+            key
+        };
         let (sender, events) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let flag = cancel.clone();
@@ -362,7 +377,7 @@ impl App {
         }
         std::thread::spawn(move || {
             let result = capture
-                .save(
+                .save_with_key(
                     &home,
                     None,
                     permissions,
@@ -370,6 +385,7 @@ impl App {
                         let _ = sender.send(Event::Progress(i, n));
                     },
                     || flag.load(Ordering::Acquire),
+                    key.as_ref(),
                 )
                 .map(|(_, path)| path)
                 .map_err(|e| e.to_string());
@@ -451,7 +467,10 @@ impl App {
     }
 
     fn show_dialog(&mut self, picker: Picker) -> Result<()> {
-        let destination = if matches!(picker, Picker::Export | Picker::Prepare | Picker::Import) {
+        let destination = if matches!(
+            picker,
+            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Import
+        ) {
             self.home.exports()?
         } else {
             self.home.snapshots()
@@ -461,10 +480,11 @@ impl App {
             .initial_directory(destination)
             .allow_file_overwrite(false);
         match picker {
-            Picker::Export | Picker::Prepare => {
+            Picker::Export | Picker::ExportPack | Picker::Prepare => {
                 self.file_dialog =
                     std::mem::take(&mut self.file_dialog).default_file_name(match picker {
                         Picker::Export => "modelshot.html",
+                        Picker::ExportPack => "benchmark.modelshot-pack",
                         _ => "answers.json",
                     });
                 self.file_dialog.save_file();
@@ -484,6 +504,22 @@ impl App {
                 }
             }
             Picker::Pin => self.perform(Action::Pin(path))?,
+            Picker::ImportPack => {
+                let pack = modelshot_engine::load_pack(&path)?;
+                self.guard_pack(&pack)?;
+                self.library.review = Some(pack);
+                self.page = Page::Library;
+            }
+            Picker::ExportPack => {
+                let pack = self
+                    .library
+                    .review
+                    .as_ref()
+                    .ok_or("Preview the pack before exporting.")?;
+                self.guard_pack(pack)?;
+                modelshot_engine::storage::save_pack(&path, pack)?;
+                self.status = Some((format!("Saved benchmark to {}", path.display()), false));
+            }
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
             }
@@ -595,6 +631,9 @@ impl App {
             }
             Action::Dialog(p) => self.show_dialog(p)?,
             Action::SaveDefaults => {
+                if let Some(key) = self.editor.key()? {
+                    key.check(&self.editor.prefs())?;
+                }
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved model, endpoint, preset, extra tasks, repetitions and token cap. Permissions are never saved.".into(),false));
             }
@@ -701,11 +740,13 @@ impl App {
                     self.start_now,
                 )?;
                 self.timer = Some(Timer {
+                    key: self.editor.key()?,
                     clock,
                     model,
                     previous,
                     permissions: self.permissions(),
                 });
+                self.editor.temporary = Default::default();
                 self.editor.clear_permissions();
             }
             Action::Stop => {

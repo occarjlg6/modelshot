@@ -23,7 +23,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | File under `crates/` | Responsibility |
 | --- | --- |
 | `modelshot-bench/src/lib.rs` | Settings, plan construction, validation and replay |
-| `modelshot-bench/src/builtin.rs`, `code.rs`, `repository.rs`, `pack.rs` | Prompt families, trusted references, metamorphic cases, reductions and private data packs |
+| `modelshot-bench/src/builtin.rs`, `code.rs`, `repository.rs`, `pack.rs` | Prompt families, trusted references, metamorphic cases, reductions and bounded community packs |
 | `modelshot-core/src/study/record.rs` | Checked creation, version 2 envelope, lineage, recovery and immutable derivation |
 | `modelshot-core/src/study/grade.rs`, `model.rs`, `money.rs` | Criteria, human and AI judgments, response metadata, exact decimal USD |
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
@@ -35,12 +35,12 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
-| `modelshot-desktop/src/` | Native eframe application, model editor, history, comparison and review pages |
+| `modelshot-desktop/src/` | Native eframe application, pack editor and library, model editor, history, comparison and review pages |
 
 ## What happens during capture
 
 1. The client resolves explicit options and non-secret defaults into a typed `Model` and `Plan`. The plan holds the exact prompts and private evaluation material. A recheck validates the prior plan, fixes the replay seed and resamples the fresh track.
-2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and retrieves its key from the process environment. The client can preview request and token limits without creating a network session.
+2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and uses an operation-scoped desktop credential or reads the provider environment variable. The client can preview request and token limits without creating a network session.
 3. A saved network capture opens an exclusive local checkpoint. The provider interface receives just the public prompt with the current model settings. The mock provider can see the reference to simulate controlled successes. The manual path binds answer slots to an independently verified private plan.
 4. A single worker handles tasks in order, replay first. It records status, available usage and identity, applies the request limit and reconciles exact charge evidence. The requested and returned identities remain separate. Only explicitly authorized Rust jobs can enter the sandbox.
 5. Each completed observation owns the response, optional execution evidence and original grade. The checkpoint syncs the row. At completion the engine checks the entire record, computes the content ID, creates the snapshot exclusively and removes the checkpoint. A separate history scan updates the local cache.

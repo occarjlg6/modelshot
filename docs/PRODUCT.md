@@ -32,3 +32,7 @@ Modelshot helps a person answer “What changed in the responses I get from this
 - Desktop convenience and autonomy must preserve explicit permission for remote charges, sandbox execution and exporting private material. Automatic snapshots stop when the app or foreground command stops.
 
 See [current scope](../ROADMAP.md) and [implementation status](PROJECT_STATUS.md). Broader language coverage, tool-using agents, empirical difficulty calibration and long-term statistical surveillance require additional evidence and separate safety decisions.
+
+## Community workflows
+
+A desktop author can select one problem, a subset or a full collection. Recipients can inspect it offline, store a version locally and make their own snapshot. Model choices, secrets and responses stay separate from the shared file. Fixed collections evaluate the same tasks on each run. Rotating families offer both tracks. Public benchmark subsets must identify the selection, source, terms and scoring protocol.

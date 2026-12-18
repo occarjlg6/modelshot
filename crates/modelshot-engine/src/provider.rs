@@ -22,6 +22,7 @@ pub struct ClientSession<'a> {
     model: &'a Model,
     client: Client,
     secret: Option<HeaderValue>,
+    temporary: Option<&'a privacy::SessionKey>,
     url: String,
     budget: Budget,
     failures: FailureLimit,
@@ -30,6 +31,13 @@ pub struct ClientSession<'a> {
 
 impl<'a> ClientSession<'a> {
     pub fn new(model: &'a Model, allow_remote: bool) -> Result<Self, Error> {
+        Self::with_key(model, allow_remote, None)
+    }
+    pub fn with_key(
+        model: &'a Model,
+        allow_remote: bool,
+        temporary: Option<&'a privacy::SessionKey>,
+    ) -> Result<Self, Error> {
         model.validate()?;
         privacy::check(model)?;
         if model.provider.remote() && !allow_remote {
@@ -38,15 +46,21 @@ impl<'a> ClientSession<'a> {
         let url = endpoint(model)?;
         let secret = privacy::key_name(model.provider)
             .map(|name| {
-                let value = std::env::var(name)
-                    .ok()
-                    .filter(|v| privacy::plausible(v))
-                    .ok_or(Error::MissingKey(name))?;
+                let environment;
+                let value = if let Some(secret) = temporary {
+                    secret.for_provider(model.provider)?
+                } else {
+                    environment = std::env::var(name)
+                        .ok()
+                        .filter(|v| privacy::plausible(v))
+                        .ok_or(Error::MissingKey(name))?;
+                    &environment
+                };
                 let mut auth = match model.provider {
                     Provider::Openai | Provider::Openrouter => {
                         HeaderValue::from_str(&format!("Bearer {value}"))
                     }
-                    _ => HeaderValue::from_str(&value),
+                    _ => HeaderValue::from_str(value),
                 }
                 .map_err(|_| Error::MissingKey(name))?;
                 auth.set_sensitive(true);
@@ -65,6 +79,7 @@ impl<'a> ClientSession<'a> {
             model,
             client,
             secret,
+            temporary,
             url,
             budget: Budget::new(model),
             failures: FailureLimit::default(),
@@ -160,7 +175,11 @@ impl<'a> ClientSession<'a> {
         let mut failures = Vec::new();
         loop {
             let (mut output, retry, delay) = receive(self.model, self.request(prompt));
-            if privacy::check(&output).is_err() {
+            if privacy::check(&output).is_err()
+                || self
+                    .temporary
+                    .is_some_and(|key| key.check(&output).is_err())
+            {
                 output = Response::unavailable(Status::CredentialBlocked);
             }
             self.failures.observe(&output);
@@ -518,6 +537,34 @@ fn parse_response(model: &Model, v: &Value) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn temporary_keys_require_consent_and_only_enter_sensitive_headers() {
+        for (provider, header) in [
+            (Provider::Anthropic, "x-api-key"),
+            (Provider::Gemini, "x-goog-api-key"),
+            (Provider::Openai, "authorization"),
+            (Provider::Openrouter, "authorization"),
+        ] {
+            let model = Model::new(provider, "synthetic".into());
+            let token = "transient-offline-placeholder";
+            let key = privacy::SessionKey::new(provider, token).unwrap();
+            assert!(matches!(
+                ClientSession::with_key(&model, false, Some(&key)),
+                Err(Error::Consent)
+            ));
+            let client = ClientSession::with_key(&model, true, Some(&key)).unwrap();
+            let req = client.request("offline").build().unwrap();
+            assert!(req.headers()[header].is_sensitive());
+            assert!(req.headers()[header].to_str().unwrap().ends_with(token));
+            assert!(!format!("{req:?}").contains(token));
+            assert!(
+                !std::str::from_utf8(req.body().unwrap().as_bytes().unwrap())
+                    .unwrap()
+                    .contains(token)
+            );
+        }
+    }
 
     #[test]
     fn server_backoff_handles_http_date_seconds_and_overflow() {

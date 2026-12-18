@@ -339,3 +339,58 @@ fn format_diagnostic_is_separate_from_scoring_and_never_excuses_prose() {
             .any(|w| w.contains("Self-comparison"))
     );
 }
+
+#[test]
+fn vector_content_and_format_are_distinct_and_never_rescore() {
+    let mut t = Plan::new(Settings::default(), 42, 1)
+        .unwrap()
+        .tasks
+        .remove(0);
+    t.reference = "[40, 54]".into();
+    for (raw, content, format, strict) in [
+        ("[40, 54]", Some(true), Some(true), true),
+        ("[40, 54]\n", Some(true), Some(false), false),
+        ("[40,54]", Some(true), Some(false), false),
+        ("[41, 54]", Some(false), Some(true), false),
+        (
+            "Adding 19 to each element:\n- 21 + 19 = 40, fits in u8.\n- 35 + 19 = 54, fits in u8.\n\n`take(2)` stops after these two items, so the output is:\n\n[40, 54]",
+            Some(true),
+            Some(false),
+            false,
+        ),
+        ("[41, 54] or\n[40, 54]", None, None, false),
+        ("The answer is not\n[40, 54]", None, None, false),
+        ("Maybe [40, 54] or [80, 90]", None, None, false),
+    ] {
+        let o = Observation::new(&t, 1, Response::answer(raw.into()), None).unwrap();
+        let d = o.diagnostic(&t, None).unwrap();
+        assert_eq!((d.content, d.format), (content, format));
+        assert_eq!(o.original.passed(), Some(strict));
+        assert_eq!(o.format_only(&t, None), !strict && content == Some(true));
+    }
+    for status in [Status::Truncated, Status::Missing, Status::Timeout] {
+        let mut r = Response::unavailable(status);
+        if status == Status::Truncated {
+            r.raw = Some(t.reference.clone());
+        }
+        let o = Observation::new(&t, 1, r, None).unwrap();
+        assert!(o.diagnostic(&t, None).is_none());
+        assert_eq!(o.original.passed(), None);
+    }
+}
+
+#[test]
+fn fresh_mix_detects_legacy_drift_and_stays_fixed_for_v2() {
+    let mut legacy: Plan =
+        serde_json::from_str(include_str!("../../modelshot-bench/tests/legacy-plan.json")).unwrap();
+    // Use the fixture to exercise a generator-1 resample including extensions.
+    legacy.validate().unwrap();
+    let mix = legacy.fresh_mix();
+    legacy = legacy.recheck(497).unwrap();
+    assert_ne!(mix, legacy.fresh_mix());
+    let a = capture(Plan::new(Settings::default(), 42, 1).unwrap(), false);
+    let b = capture(a.run().plan.recheck(497).unwrap(), false);
+    let result = compare(&a, &b, None, 0.05).unwrap();
+    assert!(!result.fresh_mix.is_empty());
+    assert!(result.fresh_mix.values().all(|(a, b)| a == b));
+}

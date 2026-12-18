@@ -165,6 +165,28 @@ fn public_rules_reconstruct_references_at_every_design_level() {
             for task in plan.tasks {
                 let p = task.prompt.as_str();
                 match task.skill.as_str() {
+                    "inventory-flow" => {
+                        let mut stock = integer_after(p, "starts with ");
+                        let cap = integer_after(p, "capacity ");
+                        let orders = values(p.split_once("and demand ").unwrap().1);
+                        let mut supplied = 0;
+                        for (day, delivery) in values(p).into_iter().enumerate() {
+                            if day > 0 && stock < 12 && p.contains("Replenishment:") {
+                                stock += 10;
+                            }
+                            stock = (stock + delivery).min(cap);
+                            let sold = orders[day].min(stock);
+                            supplied += sold;
+                            stock -= sold;
+                            if p.contains("Expiry:") && matches!(day, 2 | 5) {
+                                stock = (stock + 1) / 2;
+                            }
+                        }
+                        assert_eq!(
+                            (orders.iter().sum::<i32>() - supplied).to_string(),
+                            task.reference
+                        );
+                    }
                     "integer-reasoning" => assert_eq!(math(p).to_string(), task.reference),
                     "rust-iterators" => assert_eq!(trace(p), task.reference),
                     "fictional-policy" | "grounded-explanation" => policy(&task),

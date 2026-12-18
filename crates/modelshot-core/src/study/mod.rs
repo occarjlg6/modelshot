@@ -1,6 +1,9 @@
 //! Immutable, self-contained runs for the live evaluation workflow (schema 2).
 
+mod bbeh;
+mod diagnostic;
 mod grade;
+pub use diagnostic::Diagnostic;
 mod model;
 mod money;
 mod record;

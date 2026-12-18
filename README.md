@@ -8,6 +8,8 @@ Modelshot records the prompts, answers and grading evidence behind a model evalu
 
 ## Try the offline preview
 
+Open **Benchmarks** to [author, preview and exchange reproducible problems](docs/BENCHMARK_PACKS.md). Try a fixed Replay collection, rotating families or the bundled 30-question BBEH selection. Use the mock provider for a completely offline run.
+
 If you have a review ZIP, [check the checksum and extract it](docs/INSTALL.md#from-a-review-package). The [first-run guide](START_HERE.txt) walks through the desktop example. Open **Modelshot.app** on macOS, **modelshot-desktop.exe** on Windows or **modelshot-desktop** on Linux. Choose **Run offline example**. The terminal client is included too.
 
 From source, use a recent stable Rust toolchain and run from the repository root. The first build fetches Cargo dependencies. All evaluation in this example is offline.
@@ -48,7 +50,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 - **Rust programming** includes code reading, optional multi-file repair with `--repository`, and isolated program submissions with `--code`. Use [calibration profiles](docs/USAGE.md#check-the-difficulty-levels) to inspect difficulty across saved runs.
 - **Coverage** appears beside each score. `PARTIAL 16/25 graded` means nine responses are missing or ungraded. Inspect these separately from wrong answers. Incomplete runs stay out of trends. Strict formatting misses are flagged.
 - **Storage** uses portable JSON `.modelshot` files, ordinary JSON preferences and a rebuildable SQLite index. Omit `--out` to save in personal history. Run `modelshot init` to see your paths.
-- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own environment keys. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
+- **Providers** include Ollama, compatible loopback servers, manual import and hosted APIs using your own temporary desktop key or environment keys. Hosted calls require explicit permission. Modelshot never guesses a price from tokens. [See which endpoints report spending](docs/PROVIDERS.md).
 - **Scheduling** is opt-in. Run `modelshot watch before.modelshot --every 6h --runs 4` for four simulated rechecks while the command remains open.
 - **Safety** keeps submitted code inert by default. Rust execution requires explicit permission and a constrained Docker setup. Historical verification and regrading never run submitted code.
 
@@ -70,4 +72,4 @@ Choose **Run offline example** on a new workspace. The desktop uses the same sna
 | Develop and test | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) |
 | Plan a release | [Product](docs/PRODUCT.md) · [Roadmap](ROADMAP.md) · [Release guide](docs/RELEASE.md) |
 
-**Preview candidate 0.2.2.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). Licensing is pending. No license grant or public binary release has been issued.
+**Development candidate 0.3.0.** [Native checks and limitations](docs/PROJECT_STATUS.md#verification-notes) · [QA review](docs/QA_REVIEW.md) · [Report a non-sensitive problem](https://github.com/occarjlg6/modelshot/issues/new?template=bug_report.yml). The project license is pending. The [bundled benchmark](examples/BBEH.md) has separate upstream terms. No public binary release has been issued.

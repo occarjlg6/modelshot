@@ -48,7 +48,8 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
     data["meta"] = json!({"snapshot":r.id(),"parent":run.parent_id,"kind":run.kind,"model":run.model,
             "replay_seed":run.plan.replay_seed.to_string(),"fresh_seed":run.plan.fresh_seed.to_string(),
             "generator":run.plan.generator,"grader":run.grader,"app_version":run.app_version,
-            "pack":run.plan.settings.pack.as_ref().map(|p|(&p.name,&p.version))});
+            "pack":run.plan.settings.pack.as_ref().map(|p|(&p.name,&p.version)),
+            "manifest":run.plan.settings.pack.as_ref().and_then(|p|p.manifest.as_ref())});
     data["tasks"] = json!(run.plan.tasks);
     data["answers"] = Value::Array(
         run.rows()
@@ -56,7 +57,7 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
                 let effective = o.effective(t, options.method)?;
                 Some(
                     json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
-                "format_only":o.format_only(t,options.method),
+                "format_only":o.format_only(t,options.method), "diagnostic":o.diagnostic(t,options.method),
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
                 "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
                 "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())}),

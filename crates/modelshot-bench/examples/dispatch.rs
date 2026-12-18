@@ -34,6 +34,7 @@ fn build() -> Pack {
         }
     }
     Pack {
+        manifest: None,
         name: "dispatch".into(),
         version: "1".into(),
         families: vec![Family {

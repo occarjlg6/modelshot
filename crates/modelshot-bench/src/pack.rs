@@ -1,6 +1,22 @@
 use crate::{Error, MAX_PROMPT, Rubric, Task, Track, stream::Stream};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
+
+/// Community metadata travels with the exact selected families. No executable fields.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Manifest {
+    pub schema: u8,
+    pub fixed: bool,
+    pub author: String,
+    pub source: String,
+    pub license: String,
+    pub selection: String,
+    pub seed: Option<u64>,
+    pub ids: Vec<String>,
+    pub sha256: String,
+}
 
 /// A pack is embedded in the run so it remains replayable when its author is offline.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -9,6 +25,8 @@ pub struct Pack {
     pub name: String,
     pub version: String,
     pub families: Vec<Family>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manifest: Option<Manifest>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -37,6 +55,49 @@ fn label(value: &str) -> bool {
 }
 
 impl Pack {
+    pub fn fixed(&self) -> bool {
+        self.manifest.as_ref().is_some_and(|m| m.fixed)
+    }
+
+    /// The digest includes the selected IDs, their order, and all grading material.
+    pub fn fingerprint(&self) -> Result<String, Error> {
+        let metadata = self.manifest.as_ref().map(|m| {
+            (
+                m.schema,
+                m.fixed,
+                &m.author,
+                &m.source,
+                &m.license,
+                &m.selection,
+                m.seed,
+                &m.ids,
+            )
+        });
+        let data = serde_json::to_vec(&(&self.name, &self.version, &self.families, metadata))
+            .map_err(|_| Error::Pack("cannot encode pack"))?;
+        if data.len() > 4 * 1024 * 1024 {
+            return Err(Error::Pack("pack exceeds 4 MiB"));
+        }
+        Ok(format!("{:x}", Sha256::digest(data)))
+    }
+
+    pub fn seal(&mut self) -> Result<(), Error> {
+        let sha256 = self.fingerprint()?;
+        self.manifest
+            .as_mut()
+            .ok_or(Error::Pack("missing manifest"))?
+            .sha256 = sha256;
+        self.validate()?;
+        if serde_json::to_vec(self)
+            .map_err(|_| Error::Pack("cannot encode pack"))?
+            .len()
+            > 4 * 1024 * 1024
+        {
+            return Err(Error::Pack("pack exceeds 4 MiB"));
+        }
+        Ok(())
+    }
+
     /// New packs must have one consistent grading shape per family.
     pub fn validate(&self) -> Result<(), Error> {
         self.validate_recorded()?;
@@ -67,18 +128,47 @@ impl Pack {
         if !label(&self.name) || !label(&self.version) || !(1..=50).contains(&self.families.len()) {
             return Err(Error::Pack("supply a name, version and 1 to 50 families"));
         }
+        if let Some(m) = &self.manifest {
+            if m.schema != 1
+                || m.ids.len() != self.families.len()
+                || m.ids.iter().any(|id| !label(id))
+                || m.ids.iter().collect::<BTreeSet<_>>().len() != m.ids.len()
+            {
+                return Err(Error::Pack(
+                    "expected schema 1 and one unique identifier per problem",
+                ));
+            }
+            if [&m.author, &m.license, &m.source, &m.selection]
+                .iter()
+                .any(|s| s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control))
+            {
+                return Err(Error::Pack(
+                    "provide author, license, source and selection as single lines",
+                ));
+            }
+            if self.fingerprint()? != m.sha256 {
+                return Err(Error::Pack("community pack SHA-256 mismatch"));
+            }
+        }
         let mut prompts = BTreeSet::new();
         for f in &self.families {
             if !label(&f.category)
                 || !label(&f.skill)
                 || !(1..=3).contains(&f.difficulty)
-                || !(3..=128).contains(&f.variants.len())
+                || if self.fixed() {
+                    f.variants.len() != 1
+                } else {
+                    !(3..=128).contains(&f.variants.len())
+                }
             {
                 return Err(Error::Pack(
-                    "invalid category, skill, difficulty (1–3) or variant count (3–128)",
+                    "invalid category, skill, difficulty (1–3) or variant count (1 fixed or 3–128 rotating)",
                 ));
             }
             match &f.rubric {
+                Rubric::BbehV1 if self.manifest.is_none() => {
+                    return Err(Error::Pack("BBEH requires a versioned manifest"));
+                }
                 Rubric::Rust { .. } => {
                     return Err(Error::Pack("executable pack content is unsupported"));
                 }

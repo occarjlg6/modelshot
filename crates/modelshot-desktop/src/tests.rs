@@ -179,6 +179,7 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
         Page::Inspect,
         Page::Compare,
         Page::Schedule,
+        Page::Library,
     ] {
         app.page = page;
         assert!(!frame(&mut app, &ctx, vec![]).shapes.is_empty());
@@ -432,4 +433,59 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
     let icon =
         eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png")).unwrap();
     assert_eq!((icon.width, icon.height), (256, 256));
+}
+
+#[test]
+fn community_pack_crosses_homes_without_capture_or_consent() {
+    let alice = Workspace::new("author");
+    let bob = Workspace::new("reader");
+    let mut a = alice.app();
+    let ctx = Context::default();
+    install(&ctx);
+    click(&mut a, &ctx, "Benchmarks");
+    click(&mut a, &ctx, "Review BBEH · Modelshot subset · 30 problems");
+    let path = alice.0.join("exchange.modelshot-pack");
+    a.picked(Picker::ExportPack, path.clone()).unwrap();
+    assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
+    let mut b = bob.app();
+    b.picked(Picker::ImportPack, path.clone()).unwrap();
+    assert!(b.home.library().unwrap().is_empty());
+    assert_eq!(a.library.review, b.library.review);
+    click(&mut b, &ctx, "Add to library");
+    let files = b.home.library().unwrap();
+    assert_eq!(files.len(), 1);
+    fs::remove_file(path).unwrap();
+    assert_eq!(
+        modelshot_engine::load_pack(&files[0]).unwrap(),
+        a.library.review.unwrap()
+    );
+    click(&mut b, &ctx, "Use in new snapshot");
+    assert_eq!(b.page, Page::New);
+    assert!(!b.editor.consent && b.job.is_none() && b.history.entries.is_empty());
+    let preview = b.editor.preview(None).unwrap().clone();
+    assert_eq!(preview, b.editor.plan(None).unwrap().0);
+    assert_eq!(preview.tasks.len(), 30);
+    assert_eq!(bob.app().home.library().unwrap(), files);
+}
+
+#[test]
+fn temporary_secret_is_excluded_from_saved_defaults_and_provider_changes() {
+    let w = Workspace::new("ephemeral");
+    let mut a = w.app();
+    a.editor.provider = Provider::Anthropic;
+    a.editor.name = "synthetic".into();
+    let token = "synthetic-token-for-offline-testing";
+    a.editor.temporary.push_str(token);
+    a.perform(Action::SaveDefaults).unwrap();
+    assert!(
+        !fs::read_to_string(a.home.preferences_path())
+            .unwrap()
+            .contains(token)
+    );
+    assert!(w.app().editor.temporary.is_empty());
+    a.editor.name = token.into();
+    assert!(a.perform(Action::SaveDefaults).is_err());
+    a.perform(Action::Demo).unwrap();
+    a.perform(Action::Recheck).unwrap();
+    assert!(a.editor.temporary.is_empty());
 }

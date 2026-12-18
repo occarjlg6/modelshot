@@ -25,6 +25,8 @@ GUIDES = (
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
     "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
+    "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
+    "examples/BBEH-APACHE-2.0.txt", "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
@@ -225,6 +227,10 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
         run("snapshot", "--model", "mock:perfect", "--seed", "42", "--pack",
             app / "examples/dispatch.json", "--out", "routes.modelshot")
         run("verify", "routes.modelshot")
+        run("snapshot", "--model", "mock:perfect", "--pack",
+            app / "examples/bbeh-30.modelshot-pack", "--out", "fixed.modelshot", expected="30/30 graded")
+        run("recheck", "fixed.modelshot", "--model", "mock:regressed", "--out", "repeat.modelshot")
+        run("compare", "fixed.modelshot", "repeat.modelshot", "--failures", expected="Regressed")
         (home / "history.sqlite3").unlink()
         run("history", "--rebuild", expected="SIMULATED")
         if not (home / "history.sqlite3").is_file():
@@ -321,6 +327,7 @@ def main():
         sha = hashlib.file_digest(file, "sha256").hexdigest()
     with checksum.open("x", encoding="ascii", newline="\n") as file:
         file.write(f"{sha}  {path.name}\n")
+    subprocess.run([sys.executable, "-I", ROOT / "scripts/verify_download.py", path], check=True)
     print(f"Verified {path}  {sha}")
 
 

@@ -5,3 +5,6 @@
 *.html text eol=lf
 *.css text eol=lf
 *.png binary
+# Keep reproducible data and detached checksums byte-identical on Windows.
+*.modelshot-pack -text
+*.sha256 text eol=lf

@@ -35,13 +35,20 @@ TRY THE EXAMPLE
      replay-003. Each lost one point. Look for the reference answer,
      the two responses and the reason for the deduction.
 
-  4. Choose Export HTML and save to a new filename. Open the file in
+  4. Choose Export comparison HTML and save to a new filename. Open the file in
      your browser without an internet connection. For shared results,
      use Aggregate only and review the file before sending it anywhere.
 
   5. Note the example folder shown in the app. Quit and reopen Modelshot.
      Choose Open snapshot and select latest.modelshot from that folder.
      The example files stay separate from your regular History.
+
+  6. Open Benchmarks and preview the 30-problem BBEH selection.
+     Choose Edit or select subset, Clear selection, then Include one
+     problem. Validate and preview the selection. Export the pack to a
+     new file. Open it on another computer with Import pack and choose
+     Use in new snapshot. Choose mock / perfect. A fixed collection
+     runs only Replay. See examples/BBEH.md for credits and terms.
 
 These numbers demonstrate the app using scripted responses. They provide
 no evidence about the quality of any real model.

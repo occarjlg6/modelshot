@@ -52,7 +52,10 @@
   for (const track of ["replay","fresh"]) {
     const d = delta(track);
     const latest = group(run,track);
-    if (!latest) continue;
+    if (!latest) {
+      if(track==="fresh" && !run.legacy) card("Fresh","N/A","Fixed collection · Replay only");
+      continue;
+    }
     const before = d ? d.before : group(old,track)?.mean;
     const after = d ? d.after : latest.mean;
     const diff = before == null || after == null ? null : after - before;
@@ -71,6 +74,14 @@
     ops.charges ? ops.charges + " reported · " + ops.unreported + " unreported" : "No per-request charge available",true);
   if (!cmp && run.simulated) note("Scripted examples only. These scores say nothing about a real model.");
   for (const w of cmp?.warnings || []) note(w);
+  if(cmp?.fresh_mix && Object.keys(cmp.fresh_mix).length) {
+    const mix=fold($("alerts"),"Fresh operations by design level");
+    const counts=table(mix,["Operation","Baseline","Latest"]);
+    for(const [name,values] of Object.entries(cmp.fresh_mix)){
+      const tr=node(counts,"tr");
+      for(const field of [name,...values])node(tr,"td",field);
+    }
+  }
   if (cmp?.configuration_changes?.length) {
     const d=fold($("alerts"),"Configuration changes (" + cmp.configuration_changes.length + ")");
     cmp.configuration_changes.forEach(c=>node(d,"p",c));
@@ -147,6 +158,31 @@
     else {
       const link=node(td,"button",text,"filter");
       link.onclick=()=>{reset();$("track").value=g.track;$("category").value=g.category||"";filter();$("evidence").scrollIntoView();};
+    }
+    if(g.category) {
+      const bySkill = r=>r?.summary.groups.filter(s=>s.skill && s.category===g.category && s.track===g.track)||[];
+      const current=bySkill(run);
+      if(current.length) {
+        const d=fold(td,"Skills ("+current.length+")");
+        if(old)node(d,"p","Per-run means include all graded tasks. Comparison above uses matched evidence.","small");
+        const list=table(d,old?["Skill","Baseline","Latest"]:["Skill","Mean","Full credit"]);
+        for(const s of current){
+          const line=node(list,"tr"), cell=node(line,"td");
+          if(redacted) cell.textContent=s.skill;
+          else {
+            const jump=node(cell,"button",s.skill,"filter");
+            jump.onclick=()=>{reset();$("track").value=g.track;$("category").value=g.category;$("skill").value=s.skill;filter();$("evidence").scrollIntoView();};
+          }
+          if(old) {
+            const before=bySkill(old).find(x=>x.skill===s.skill);
+            const el=node(line,"td",percent(before?.mean));node(el,"div",coverage(before),"small");
+          }
+          const now=node(line,"td",percent(s.mean));node(now,"div",coverage(s),"small");
+          if(!old)node(line,"td",percent(s.pass_rate));
+          if(s.saturation)node(now,"div",s.saturation,"bad");
+          if(s.repeat_variation!=null)node(now,"div","Mean attempt range "+percent(s.repeat_variation),"small");
+        }
+      }
     }
     if(old){
       const before=cmp?g.before:group(old,g.track)?.mean;
@@ -226,6 +262,8 @@
   }
   const categories=[...new Set(run.tasks.map(t=>t.category))];
   for(const c of categories.sort()) node($("category"),"option",c).value=c;
+  for(const s of [...new Set(run.tasks.map(t=>t.skill))].sort())node($("skill"),"option",s).value=s;
+  if(!group(run,"fresh"))$("track").querySelector('[value="fresh"]').remove();
   const order=["Regressed","Newly ungraded","Improved","Failure","Unscored","Method changed","Unchanged","Pass"];
   rows.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
   function diff(parent,left,right) {
@@ -250,7 +288,13 @@
     node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
     node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
     if(a.grade.unscored)node(parent,"p",a.grade.unscored);
-    if(a.format_only)node(parent,"p","Format-only miss. The reference matches after outer whitespace or fence removal.","bad");
+    if(a.diagnostic){
+      const match=v=>v==null?"unverified":v?"match":"mismatch";
+      const d=a.diagnostic;
+      node(parent,"p","Content "+match(d.content)+" · Format "+match(d.format));
+      node(parent,"p",d.reason,"small");
+    }
+    if(a.format_only)node(parent,"p","Format-only miss. Strict points are unchanged.","bad");
     for(const c of a.grade.criteria){
       const el=node(parent,"div",null,"rule");
       node(el,"strong",c.awarded+" / "+c.maximum+"  "+c.name,c.awarded===c.maximum?"green":"bad");
@@ -289,12 +333,26 @@
       if(first)diff(d,first.response.raw,second.response.raw);
     });
   }
-  const controls=["search","track","category","method","outcome"];
+  const controls=["search","track","category","method","outcome","skill"];
   function reset(){controls.forEach(id=>$(id).value="");}
   function filter(){
-    const [query,track,cat,method,outcome]=controls.map(id=>$(id).value);
+    const [query,track,cat,method,,skill]=controls.map(id=>$(id).value);
+    const paired=rows.filter(r=>r.first && track!=="fresh" && (!cat||r.task.category===cat) &&
+      (!skill||r.task.skill===skill) && (!method||r.second.grade.method===method));
+    const canChange=paired.some(r=>fraction(r.first)!=null && fraction(r.second)!=null && r.first.grade.method===r.second.grade.method);
+    const canLose=paired.some(r=>fraction(r.first)!=null);
+    const choices=$("outcome");
+    for(const [name,available] of [["Regressed",canChange],["Improved",canChange],["Newly ungraded",canLose]]){
+      const option=Array.from(choices.options).find(o=>o.value===name);
+      if(available&&!option)node(choices,"option",name).value=name;
+      if(!available&&option){if(choices.value===name)choices.value="";option.remove();}
+    }
+    $("pairing").textContent=track==="fresh"?"Fresh compares groups. Individual changes require identical Replay prompts.":
+      !old?"Single snapshot. Failed answers are not evidence of regression. Export a comparison to see paired changes.":
+      canChange?"Individual changes use comparable Replay attempts only. Fresh answers appear separately.":"No scored Replay pairs for this selection.";
+    const outcome=choices.value;
     const filtered=rows.filter(({task,first,second,status,score})=>
-      (!track||task.track===track)&&(!cat||task.category===cat)&&(!method||second.grade.method===method)&&
+      (!skill||task.skill===skill)&&(!track||task.track===track)&&(!cat||task.category===cat)&&(!method||second.grade.method===method)&&
       (!outcome||(outcome==="Failure"?score!=null&&score<1:outcome==="Unscored"?score==null:status===outcome))&&
       (!query||[task.id,task.skill,task.category,task.prompt,task.reference,first?.response.raw,second.response.raw].some(s=>s?.toLowerCase().includes(query.toLowerCase()))));
     $("visible").textContent=filtered.length+" of "+rows.length+" evidence rows";

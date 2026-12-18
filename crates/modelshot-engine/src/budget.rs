@@ -136,6 +136,31 @@ pub(crate) fn from_generation(bytes: &[u8], id: &str) -> Option<Charge> {
     })
 }
 
+impl Estimate {
+    /// One inference attempt per slot, in plan order, before retries.
+    pub fn coverage(&self, plan: &Plan) -> String {
+        let calls = (self.max_requests as usize).min(plan.requests());
+        let reachable = calls.div_ceil(usize::from(plan.repeats));
+        let replay = plan
+            .tasks
+            .iter()
+            .take(reachable)
+            .filter(|t| t.track == modelshot_core::bench::Track::Replay)
+            .count();
+        let marker = if calls < plan.requests() {
+            "PARTIAL · "
+        } else {
+            ""
+        };
+        format!(
+            "{marker}At most {reachable}/{} tasks ({replay} Replay + {} Fresh), {calls}/{} attempts. Retries consume requests. A request cap does not cap cost.",
+            plan.tasks.len(),
+            reachable - replay,
+            plan.requests()
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,4 +196,26 @@ mod tests {
             assert!(!b.reserve());
         }
     }
+}
+
+#[test]
+fn preview_counts_reachable_tasks_separately_from_repeated_attempts() {
+    let mut m = Model::new(Provider::Anthropic, "synthetic".into());
+    m.max_requests = Some(1);
+    let p = Plan::new(Default::default(), 42, 1).unwrap();
+    let preview = estimate(&m, &p).unwrap();
+    assert!(
+        preview
+            .coverage(&p)
+            .contains("PARTIAL · At most 1/12 tasks (1 Replay + 0 Fresh), 1/12 attempts")
+    );
+    let p = Plan::new(Default::default(), 42, 2).unwrap();
+    m.max_requests = Some(13);
+    m.retries = 2;
+    assert!(
+        estimate(&m, &p)
+            .unwrap()
+            .coverage(&p)
+            .contains("7/12 tasks (6 Replay + 1 Fresh), 13/24 attempts")
+    );
 }

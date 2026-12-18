@@ -183,10 +183,13 @@ pub fn inspect(
         for row in metadata(&o.response) {
             writeln!(out, "  {row}")?;
         }
+        if let Some(d) = o.diagnostic(t, method) {
+            writeln!(out, "  {}", d.label())?;
+        }
         if o.format_only(t, method) {
             writeln!(
                 out,
-                "  Format-only miss · removing outer whitespace or a code fence matches the reference."
+                "  Format-only miss · strict answer format was required."
             )?;
         }
         if let Some(reason) = &g.unscored {
@@ -288,6 +291,9 @@ pub fn comparison(
         b.run().model.provider.name(),
         b.run().model.requested
     )?;
+    for (name, (before, after)) in &cmp.fresh_mix {
+        writeln!(out, "  Fresh operation · {name} · {before} → {after}")?;
+    }
     for change in &cmp.configuration_changes {
         writeln!(out, "  Configuration · {change}")?;
     }
@@ -504,6 +510,9 @@ pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<
         profile.duplicates
     )?;
     for level in &profile.levels {
+        if let Some(msg) = level.saturation {
+            writeln!(out, "  {msg} · exploratory signal")?;
+        }
         let graded: usize = level.items.iter().map(|i| i.graded).sum();
         let attempts: usize = level.items.iter().map(|i| i.attempts).sum();
         let interval = level.interval.map_or_else(

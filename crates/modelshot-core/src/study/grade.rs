@@ -204,31 +204,6 @@ pub fn fenced_body<'a>(raw: &'a str, languages: &[&str]) -> Option<&'a str> {
     (!body.contains("```")).then(|| body.strip_suffix('\r').unwrap_or(body))
 }
 
-impl super::Observation {
-    /// Diagnostic only. The strict grader and recorded evidence are unchanged.
-    pub fn format_only(&self, task: &Task, method: Option<Method>) -> bool {
-        if self.original.passed() != Some(false)
-            || !self
-                .effective(task, method)
-                .is_some_and(|g| g.method == Method::Deterministic)
-        {
-            return false;
-        }
-        let Some(raw) = &self.response.raw else {
-            return false;
-        };
-        let body =
-            fenced_body(raw, &["json", "text", "plaintext", "rust", "rs", "txt"]).unwrap_or(raw);
-        match task.rubric {
-            Rubric::Exact => body == task.reference || body.trim() == task.reference,
-            Rubric::JsonFields => {
-                json_object(body).is_some_and(|actual| Some(actual) == json_object(&task.reference))
-            }
-            _ => false,
-        }
-    }
-}
-
 pub fn grade(
     task: &Task,
     response: &Response,
@@ -248,6 +223,20 @@ pub fn grade(
     let raw = response.raw.as_deref().ok_or(Error::Inconsistent)?;
     let mut criteria = Vec::new();
     match &task.rubric {
+        Rubric::BbehV1 => {
+            let pass = super::bbeh::matches(raw, &task.reference);
+            criteria.push(Criterion::check(
+                "BBEH v1 final answer",
+                &task.reference,
+                raw,
+                pass,
+                if pass {
+                    "Final answer matches after BBEH normalization."
+                } else {
+                    "Lost one point because the extracted final answer differs under BBEH v1."
+                },
+            ));
+        }
         Rubric::Exact => {
             let pass = raw == task.reference;
             criteria.push(Criterion::check(

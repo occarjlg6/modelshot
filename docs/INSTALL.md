@@ -32,9 +32,18 @@ cargo install --path crates/modelshot-desktop --frozen
 modelshot-desktop
 ```
 
-For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
+For temporary desktop access use **New snapshot → Temporary API key** after selecting a hosted provider. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
 
 ## From a review package
+
+Use the repository's [Releases page](https://github.com/occarjlg6/modelshot/releases). Unpublished drafts are visible only to authorized collaborators. Locate the exact candidate by tag, then expand **Assets**. Download the ZIP and its matching checksum to a new folder. Avoid chat attachments or expiring workflow links. If a candidate is missing, verify your GitHub account and the candidate status with the maintainer. A source archive does not contain ready-to-run binaries.
+
+| Computer | Filename ending |
+| --- | --- |
+| Linux or WSL x64 | `x86_64-unknown-linux-gnu.zip` |
+| Windows x64 | `x86_64-pc-windows-msvc.zip` |
+| Mac with Apple silicon | `aarch64-apple-darwin.zip` |
+| Intel Mac | `x86_64-apple-darwin.zip` |
 
 Each review ZIP has a matching `.zip.sha256` file. No build carries a verified publisher identity. Mac bundles use a local ad hoc signature and have no Developer ID or notarization. Both executables are included. A separate Rust toolchain is unnecessary for the default benchmarks. There is no official public release yet. Verify the archive using a checksum from a trusted source. On Linux use `sha256sum -c FILE.zip.sha256`. On macOS use `shasum -a 256 -c FILE.zip.sha256`. In PowerShell compare `Get-FileHash FILE.zip -Algorithm SHA256` with `Get-Content FILE.zip.sha256`. The checksum detects changes to the archive. It cannot authenticate whoever supplied it.
 

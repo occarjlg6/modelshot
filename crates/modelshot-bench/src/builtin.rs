@@ -2,7 +2,12 @@ use crate::{Rubric, Settings, Task, Track, code, stream::Stream};
 use serde_json::json;
 use std::fmt::Write;
 
-pub(crate) fn generate(settings: &Settings, index: usize, rng: &mut Stream) -> Task {
+pub(crate) fn generate(
+    settings: &Settings,
+    index: usize,
+    rng: &mut Stream,
+    design: Option<u64>,
+) -> Task {
     let extra = index.checked_sub(settings.preset.per_track());
     let level = settings.difficulty.unwrap_or_else(|| {
         if extra.is_some() {
@@ -12,7 +17,13 @@ pub(crate) fn generate(settings: &Settings, index: usize, rng: &mut Stream) -> T
                 crate::Preset::Thorough => 3,
             }
         } else {
-            (1 + index / 6 % 3) as u8
+            // Rotate within each skill. Quick contains two tasks per level per track.
+            let offset = if design.is_some() {
+                [0, 1, 0, 2, 1, 2][index % 6]
+            } else {
+                0
+            };
+            (1 + (offset + index / 6) % 3) as u8
         }
     });
     let mut task = if extra == Some(0) && settings.code {
@@ -24,11 +35,25 @@ pub(crate) fn generate(settings: &Settings, index: usize, rng: &mut Stream) -> T
     } else if extra.is_some() {
         policy(level, rng, true)
     } else {
+        // The baseline seed assigns the operation independently of the prompt seed.
+        // Rotate occurrences within level so rechecks preserve subtype counts.
+        let variant = |n| {
+            design.map(|seed| {
+                let occurrence = if settings.difficulty.is_some() {
+                    index / 6
+                } else {
+                    index / 18
+                };
+                (Stream::new(seed, &format!("operation-{}-{level}", index % 6)).below(n)
+                    + occurrence)
+                    % n
+            })
+        };
         match index % 6 {
-            0 => rust_trace(level, rng),
-            1 => math(level, rng),
+            0 => rust_trace(level, rng, variant(4)),
+            1 => math(level, rng, variant(3)),
             2 => order(level, rng),
-            3 => instructions(level, rng),
+            3 => instructions(level, rng, variant(4)),
             4 => registry(level, rng),
             _ => policy(level, rng, false),
         }
@@ -113,10 +138,13 @@ fn order(level: u8, rng: &mut Stream) -> Task {
     )
 }
 
-fn math(level: u8, rng: &mut Stream) -> Task {
+fn math(level: u8, rng: &mut Stream, variant: Option<usize>) -> Task {
+    if level == 3 && variant.is_some() {
+        return inventory(rng, variant == Some(1), variant == Some(2));
+    }
     let len = usize::from(level) * 2 + 5;
     let mut xs: Vec<_> = (0..len).map(|_| rng.below(99) as i32 - 40).collect();
-    let (question, answer, explanation) = match rng.below(3) {
+    let (question, answer, explanation) = match variant.unwrap_or_else(|| rng.below(3)) {
         0 => {
             let a = 2 + rng.below(8 * level as usize) as i32;
             let x = xs[0];
@@ -172,13 +200,13 @@ fn math(level: u8, rng: &mut Stream) -> Task {
     )
 }
 
-fn rust_trace(level: u8, rng: &mut Stream) -> Task {
+fn rust_trace(level: u8, rng: &mut Stream, variant: Option<usize>) -> Task {
     let mut xs: Vec<u8> = (0..(4 + 2 * level)).map(|_| rng.below(256) as u8).collect();
     let k = 2 + rng.below(48) as u8;
     let i = rng.below(xs.len());
     xs[i] = 255 - rng.below(k as usize) as u8;
     let n = 2 + rng.below(xs.len() - 2);
-    let (ops, result, why) = match rng.below(4) {
+    let (ops, result, why) = match variant.unwrap_or_else(|| rng.below(4)) {
         0 => (
             format!("filter_map(|x| x.checked_add({k})).take({n})"),
             xs.iter()
@@ -224,13 +252,13 @@ fn rust_trace(level: u8, rng: &mut Stream) -> Task {
     )
 }
 
-fn instructions(level: u8, rng: &mut Stream) -> Task {
+fn instructions(level: u8, rng: &mut Stream, variant: Option<usize>) -> Task {
     let mut values: Vec<i32> = (0..(5 + 3 * level))
         .map(|_| rng.below(50) as i32 - 12)
         .collect();
     let min = rng.below(15) as i32;
-    let parity = rng.below(2) as i32;
-    let ascending = rng.below(2) == 1;
+    let parity = variant.map_or_else(|| rng.below(2), |x| x % 2) as i32;
+    let ascending = variant.map_or_else(|| rng.below(2), |x| x / 2) == 1;
     let label = if parity == 0 { "even" } else { "odd" };
     let direction = if ascending { "ascending" } else { "descending" };
     let prompt = format!(
@@ -349,4 +377,41 @@ fn policy(level: u8, rng: &mut Stream, writing: bool) -> Task {
             Rubric::JsonFields,
         )
     }
+}
+
+/// Compute the reference forward in time. Tests reconstruct it from the prompt.
+fn inventory(rng: &mut Stream, expire: bool, reorder: bool) -> Task {
+    let capacity = 40 + rng.below(31) as i32;
+    let initial = 10 + rng.below(21) as i32;
+    let arrivals: Vec<_> = (0..8).map(|_| rng.below(29) as i32).collect();
+    let demand: Vec<_> = (0..8).map(|_| rng.below(34) as i32).collect();
+    let (mut stock, mut lost, mut bonus) = (initial, 0, 0);
+    let mut trace = Vec::new();
+    for (day, (&delivery, &order)) in arrivals.iter().zip(&demand).enumerate() {
+        stock = (stock + delivery + bonus).min(capacity);
+        lost += (order - stock).max(0);
+        stock = (stock - order).max(0);
+        if expire && (day + 1) % 3 == 0 {
+            stock -= stock / 2;
+        }
+        bonus = if reorder && stock < 12 { 10 } else { 0 };
+        trace.push((stock, lost));
+    }
+    let rule = if expire {
+        "Expiry: after serving demand on days 3 and 6 discard half the remaining inventory, rounding the discarded amount down."
+    } else if reorder {
+        "Replenishment: if closing inventory is below 12, add 10 bonus units to the next day's arrivals before applying capacity."
+    } else {
+        "Standard: carry all remaining inventory forward."
+    };
+    task(
+        "math",
+        "inventory-flow",
+        format!(
+            "A warehouse starts with {initial} units and capacity {capacity}. Days 1 through 8 have arrivals {arrivals:?} and demand {demand:?}. Each day receive arrivals, discard excess above capacity, then satisfy as much demand as possible. Unserved demand is lost. {rule} Report the sum of all lost units of demand over the eight days as a single decimal integer."
+        ),
+        lost.to_string(),
+        format!("Daily (closing inventory, cumulative unmet demand) pairs: {trace:?}."),
+        Rubric::Exact,
+    )
 }

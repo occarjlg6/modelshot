@@ -51,6 +51,7 @@ fn reject_tampered_and_invalid_plans() {
 #[test]
 fn data_pack_rotates_fresh_prompt_and_validates_references() {
     let mut pack = Pack {
+        manifest: None,
         name: "local".into(),
         version: "2".into(),
         families: vec![Family {
@@ -186,20 +187,37 @@ fn documented_pack_is_usable_and_ambiguous_reference_keys_are_rejected() {
 #[test]
 fn generator_v1_plan_has_a_stable_cross_platform_digest() {
     use sha2::{Digest, Sha256};
-    let plan = Plan::new(
-        Settings {
-            code: true,
-            writing: true,
-            ..Default::default()
-        },
-        42,
-        1,
-    )
-    .unwrap();
+    let plan: Plan = serde_json::from_str(include_str!("legacy-plan.json")).unwrap();
+    plan.validate().unwrap();
+    assert_eq!(plan.recheck(100).unwrap().generator, "modelshot/1");
     let hash = Sha256::digest(serde_json::to_vec(&plan).unwrap());
     // Changing this contract requires retaining the old generator for import.
     assert_eq!(
         format!("{hash:x}"),
         "0a364f0b51d91a87f72ec7f0c4657079221b551a82c59aa5488c084b6df275e7"
     );
+}
+
+#[test]
+fn mixed_quick_covers_every_level_and_rechecks_preserve_the_design() {
+    for seed in 0..15 {
+        let plan = Plan::new(Settings::default(), seed, 1).unwrap();
+        assert_eq!(plan.generator, "modelshot/2");
+        for track in plan.tasks.as_chunks::<6>().0 {
+            for level in 1..=3 {
+                assert_eq!(track.iter().filter(|t| t.difficulty == level).count(), 2);
+            }
+        }
+        let plan = Plan::new(
+            Settings {
+                preset: Preset::Thorough,
+                ..Default::default()
+            },
+            seed,
+            1,
+        )
+        .unwrap();
+        let other = plan.recheck(1337).unwrap();
+        assert_eq!(plan.fresh_mix(), other.fresh_mix());
+    }
 }

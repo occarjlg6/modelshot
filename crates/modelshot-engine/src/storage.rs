@@ -424,7 +424,7 @@ impl Home {
             // Keep the 0.2.0 schema usable. The modified column used to hold
             // an mtime. A prefixed digest invalidates old rows even if an edit
             // preserves size and mtime. Decode the same bytes on a cache miss.
-            let stamp = format!("sha256-v1:{:x}", Sha256::digest(&bytes));
+            let stamp = format!("sha256-v2:{:x}", Sha256::digest(&bytes));
             let name = entry.file_name().into_string().ok();
             if let (Some(tx), Some(name)) = (&tx, &name) {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
@@ -613,4 +613,64 @@ pub fn utc(ms: u64) -> String {
                 .ok()
         })
         .unwrap_or_else(|| format!("{ms} ms since Unix epoch"))
+}
+
+impl Home {
+    /// Entries are immutable. Reopen through load_pack to revalidate on every use.
+    pub fn library(&self) -> Result<Vec<PathBuf>, Error> {
+        let dir = self.0.join("benchmarks");
+        if !dir.try_exists()? {
+            return Ok(Vec::new());
+        }
+        if !dir.symlink_metadata()?.is_dir() {
+            return Err(Error::Options);
+        }
+        let mut files = Vec::new();
+        for entry in fs::read_dir(dir)? {
+            let entry = entry?;
+            if entry.file_type()?.is_file()
+                && entry
+                    .path()
+                    .extension()
+                    .is_some_and(|s| s == "modelshot-pack")
+            {
+                files.push(entry.path());
+            }
+        }
+        files.sort();
+        Ok(files)
+    }
+    pub fn add_pack(&self, pack: &modelshot_core::bench::Pack) -> Result<PathBuf, Error> {
+        let dir = self.0.join("benchmarks");
+        private_dir(&dir)?;
+        if !dir.symlink_metadata()?.is_dir() {
+            return Err(Error::Options);
+        }
+        let digest = pack.fingerprint()?;
+        let path = dir.join(format!(
+            "pack-{}-{}-{}.modelshot-pack",
+            pack.name,
+            pack.version,
+            &digest[..16]
+        ));
+        if path.try_exists()? && crate::load_pack(&path)? == *pack {
+            return Ok(path);
+        }
+        save_pack(&path, pack)?;
+        Ok(path)
+    }
+}
+
+pub fn save_pack(path: &Path, pack: &modelshot_core::bench::Pack) -> Result<(), Error> {
+    pack.validate()?;
+    ensure_private(pack)?;
+    crate::require_new(path)?;
+    let bytes = serde_json::to_vec(pack)?;
+    if bytes.len() > 4 * 1024 * 1024 {
+        return Err(Error::Bench(modelshot_core::bench::Error::Pack(
+            "pack exceeds 4 MiB",
+        )));
+    }
+    write_new(path, &bytes)?;
+    Ok(())
 }

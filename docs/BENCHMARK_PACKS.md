@@ -1,4 +1,20 @@
-# Author a private benchmark pack
+# Create, share and replay benchmarks
+
+## Desktop library
+
+1. Open **Benchmarks → New fixed collection**. Enter a short name and version, credits, source and reuse terms. Add one or more problems. Fill in the prompt, private reference, explanation, category, skill, level and grading rule. For a written answer, specify each review criterion. Fixed collections run every selected problem in order on Replay. Fresh is unavailable.
+2. Alternatively choose **New rotating families**. Prepare at least three equivalent variants per family. Review the difficulty yourself. Each snapshot uses one fixed Replay variant and one Fresh variant per family. A small pool may repeat across a longer history.
+3. Use **Include**, **Clear selection** and **Move up** to select a single problem, a subset or the entire set. Choose **Validate and preview**. Review all references and any redistribution conditions. **Add to library** saves a local immutable copy in `benchmarks/`. **Export pack…** saves the selected data to a new file. Deliver it separately by a channel you choose.
+4. On another machine use **Import pack…** to validate and inspect it offline. Use **Edit or select subset** to derive a collection, update its version and credit any sources. A modified hash identifies a separate collection. Choose **Use in new snapshot** and review the outgoing prompts. Choose your own provider and permissions. Start with `mock / perfect` to check the workflow without spending money.
+5. The bundled [BBEH selection](../examples/BBEH.md) exercises 30 fixed tasks. Its results describe this sample only. See the [reproduction script](../examples/build_bbeh.py) and separate upstream terms.
+
+Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A newly authored collection defaults to private. Opening files does not run generators, contact providers or start a capture. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
+
+## Community format
+
+A `.modelshot-pack` is bounded UTF-8 JSON. Its optional schema 1 `manifest` adds a fixed/rotating switch, author, source, license, selection description, optional unsigned sampling seed, stable unique IDs aligned with the families, and lowercase SHA-256. Hash the compact UTF-8 Serde JSON array `[name,version,families,[schema,fixed,author,source,license,selection,seed,ids]]` in declaration order. The IDs and order are authoritative even if a seed is unknown. A digest detects content changes. It cannot certify authorship, safety or quality. Fixed families have exactly one variant. Only manifest packs can opt into `bbeh_v1`. Its reference rules are documented in the [pilot notes](../examples/BBEH.md).
+
+## Legacy private packs
 
 A pack is a UTF-8 JSON file containing families of alternative prompts. The file is read as data. Modelshot never imports a module, spawns a generator supplied by a pack or runs code from one. The complete pack is embedded in the resulting private snapshot for replay.
 
@@ -12,7 +28,7 @@ modelshot compare routes.modelshot routes-next.modelshot
 
 The [dispatch pack](../examples/dispatch.json) evaluates the fastest open route. Closures, a conditional rush-hour penalty and a permit exception change which route wins. Inspect [the Rust authoring example](../crates/modelshot-bench/examples/dispatch.rs). It constructs the facts, solves each case, then renders prompts, references and rationales. From the repository root, produce a new copy with `cargo run --frozen -q -p modelshot-bench --example dispatch > my-pack.json`. Only run authoring tools you trust. To keep a generator private, generate the pack locally outside Modelshot and supply only the JSON file to the evaluator.
 
-## File contract
+## Rotating pack contract
 
 | Field | Constraints |
 | --- | --- |

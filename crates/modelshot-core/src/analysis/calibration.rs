@@ -44,6 +44,7 @@ pub struct Level {
     pub pass_rate: Option<f64>,
     pub interval: Option<Interval>,
     pub items: Vec<Item>,
+    pub saturation: Option<&'static str>,
 }
 
 #[derive(Debug, Serialize)]
@@ -147,6 +148,20 @@ impl Calibration {
                     graded_tasks,
                     mean: mean(scores.iter().sum(), graded_tasks),
                     pass_rate: mean(items.iter().filter_map(|i| i.pass_rate).sum(), graded_tasks),
+                    saturation: if !self.simulated
+                        && graded_tasks >= 12
+                        && items.iter().all(|i| i.graded == i.attempts)
+                    {
+                        if scores.iter().all(|s| *s == 1.0) {
+                            Some("Possible ceiling")
+                        } else if scores.iter().all(|s| *s == 0.0) {
+                            Some("Possible floor")
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    },
                     interval: stats::task_mean(&scores),
                     items,
                 }

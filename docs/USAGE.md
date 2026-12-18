@@ -4,15 +4,17 @@
 
 ## Desktop
 
-Start `modelshot-desktop`. On an empty workspace, choose **Run offline example**. It saves two simulated version 2 records under `examples/` in the personal data folder, separate from History, and opens their comparison. You can also launch `modelshot-desktop before.modelshot` or drop a snapshot onto the window. Text fields support system copy and paste where available. Pasting a model ID does not set an API key. Keep secrets out of fields and remember that operating systems can sync clipboard contents.
+Start `modelshot-desktop`. On an empty workspace, choose **Run offline example**. It saves two simulated version 2 records under `examples/` in the personal data folder, separate from History, and opens their comparison. You can also launch `modelshot-desktop before.modelshot` or drop a snapshot onto the window. Text fields support system copy and paste where available. Pasting a model ID does not set an API key. Use only the dedicated temporary key field for credentials and remember that operating systems can sync clipboard contents.
 
 ![Modelshot desktop offering a local example on its first run](images/desktop.png)
 
 1. **New snapshot** chooses the provider, model, preset, repetitions, seed, optional private pack and request settings. The default mock profile runs offline. Choose **Save defaults** to keep the provider, model, preset, repetitions and output cap. The desktop also remembers a validated loopback origin and the writing, code and multi-file task switches. These form preferences never authorize code execution or network spending.
 2. **History** lists local records. Pin one as the baseline. The desktop remembers the ID of a pinned History record across restarts and verifies the file before opening it. External files can be pinned for the current session. Open a second for comparison, or use **Recheck** from the evidence page.
 3. **Evidence** displays the prompt, reference, raw answer, criteria, response metadata and any reviews. Expand a completed answer and select **Review answer** to record an override. Explain every mark. Saving produces a child snapshot. **Regrade offline** checks the original scores and skips a duplicate when they are unchanged.
-4. **Compare** shows matched category changes and expandable replay answers. **Export HTML** creates a browser report. The file picker starts in `exports/` and requires a new filename. Choose **Aggregate only** to omit source text, identities, configuration and billing.
+4. **Compare** shows matched category changes and expandable replay answers. **Export comparison HTML** includes both runs. **Export snapshot HTML** from Evidence includes one. History adds a trend chart only. Expand Skills in the HTML category table for per-run means, coverage and links to matching answers. Individual change filters require paired Replay data. The file picker starts in `exports/` and requires a new filename. Choose **Aggregate only** to omit source text, identities, configuration and billing.
 5. **Schedule** accepts an interval, an end count and a pinned baseline. The process must remain open. Explicit remote permission is required for a paid session. Scheduled results enter History without changing your pinned comparison or open page.
+
+6. **Benchmarks** creates and imports [community packs](BENCHMARK_PACKS.md). Validate and preview before sharing. Only a selected pack enters the run. Fixed selections use every selected task and have no Fresh track.
 
 A running capture handles cancellation at request boundaries. An in-flight request may finish and incur a charge. Closing during a run first requests cancellation. Wait for the partial result before exiting.
 
@@ -75,7 +77,7 @@ modelshot regrade latest.modelshot --offline --out checked.modelshot
 ### Reading a comparison
 
 - Scores average the graded attempts within each task, then give tasks equal weight. Read the graded and planned counts beside each score. An outage can leave a high score with poor coverage. `PARTIAL` flags any gap. `compare --failures` includes previously graded replay attempts that lost their grade. `inspect --failures` includes all ungraded rows for the selected method.
-- A format-only miss still loses the strict points. The answer matches after trimming outer whitespace or removing a single complete Markdown fence. See the [grading rules](METHODOLOGY.md).
+- A format-only miss still loses the strict points. Check the separate content and format diagnostics for explanations. See the [grading rules](METHODOLOGY.md).
 - With mixed difficulty, quick and standard have single-task fresh groups. Use thorough for a chance at an exploratory fresh interval. Each retained category, skill and difficulty group needs two graded tasks on both sides. A constant distribution or fewer than 12 graded tasks on either side still prevents an interval. There is no fresh significance test.
 - `compare --fail-on-regression` exits nonzero when any matched replay task mean drops or when no replay attempt can be compared. A missing attempt alone never counts as a lower score. This is a strict observed change check independent of `--threshold` and statistical significance. By default a successful comparison exits zero. Use the report data to enforce any additional coverage policy.
 

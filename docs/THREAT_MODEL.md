@@ -39,3 +39,9 @@ The last task ID assumes the quick preset. In a source checkout, `cargo run --fr
 A container shares the host kernel. Runtime vulnerabilities, side channels and resource contention remain possible. A malicious binary may disrupt its own test harness. These controls have no independent security certification. Never fall back to host execution. A successful trusted test confirms a working path under the tested conditions only.
 
 See [security guidance](../SECURITY.md) for reporting and [format limits](SNAPSHOT_FORMAT.md) for validation details.
+
+## Community exchange and temporary keys
+
+Treat authorship and license text as user claims. Inspect every variant before remote scheduling. A valid digest cannot prevent a malicious prompt, a leaked reference or an incorrect answer key. Imported packs never select a model, authorize a request, install software or carry executable rubrics. Local versions are written exclusively under `benchmarks/`. Avoid sharing private files even when their names look harmless.
+
+A temporary desktop credential overrides the environment for its provider and operation only. The engine checks outgoing records, model settings and the plan for accidental verbatim echoes before opening a checkpoint. It rejects returned credential echoes before recording a response. These checks cannot reliably detect transformed secrets. Zeroizing the owned buffer cannot erase copies in the clipboard, operating system, HTTP stack, transient UI memory or swap. Use scoped, revocable provider keys.

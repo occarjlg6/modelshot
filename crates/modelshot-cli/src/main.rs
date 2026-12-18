@@ -286,8 +286,10 @@ fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<
 }
 
 fn plan_preview(out: &mut impl Write, model: &Model, plan: &Plan) -> Result<()> {
+    writeln!(out, "{}", modelshot_engine::display::design(plan))?;
     if model.provider.remote() || model.provider.local() {
         let preview = estimate(model, plan)?;
+        writeln!(out, "{}", preview.coverage(plan))?;
         writeln!(
             out,
             "Provider {} · requested {:?} · up to {} inference requests (including retries)",
@@ -394,7 +396,7 @@ fn recheck_plan(out: &mut impl Write, baseline: &Record, seed: Option<u64>) -> R
     }
     let requested = seed.unwrap_or(now_ms()?);
     let plan = baseline.run().plan.recheck(requested)?;
-    if requested != plan.fresh_seed {
+    if !plan.settings.pack.as_ref().is_some_and(|p| p.fixed()) && requested != plan.fresh_seed {
         writeln!(
             out,
             "Requested fresh seed {requested} repeated previous prompts. Using fresh seed {}.",

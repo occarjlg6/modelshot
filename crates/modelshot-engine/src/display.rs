@@ -142,3 +142,30 @@ pub fn amount(op: &Operations) -> String {
         )
     }
 }
+
+pub fn design(plan: &modelshot_core::bench::Plan) -> String {
+    use modelshot_core::bench::Track;
+    let counts = |track| {
+        let mut levels = [0; 3];
+        let mut n = 0;
+        for t in plan.tasks.iter().filter(|t| t.track == track) {
+            if let Some(level) = levels.get_mut(usize::from(t.difficulty.saturating_sub(1))) {
+                *level += 1;
+            }
+            n += 1;
+        }
+        (n, levels)
+    };
+    let (a, [i, j, k]) = counts(Track::Replay);
+    let (b, [l, m, n]) = counts(Track::Fresh);
+    let fresh = if b == 0 {
+        "Fresh N/A · fixed collection".into()
+    } else {
+        format!("{b} Fresh ({l}/{m}/{n})")
+    };
+    format!(
+        "{} tasks · design levels 1/2/3 · {a} Replay ({i}/{j}/{k}) · {fresh} · {} planned attempts",
+        a + b,
+        plan.requests()
+    )
+}

@@ -19,7 +19,7 @@ use modelshot_core::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::check as ensure_private;
+pub use privacy::{SessionKey, check as ensure_private};
 use provider::ClientSession;
 use std::path::{Path, PathBuf};
 
@@ -57,7 +57,7 @@ pub enum Error {
         "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
     )]
     InvalidModel,
-    #[error("provider requires {0} in the local environment")]
+    #[error("provider requires a valid {0} in the environment or temporary key field")]
     MissingKey(&'static str),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
@@ -163,7 +163,7 @@ impl Capture {
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
     ) -> Result<Record, Error> {
-        self.execute(permissions, progress, || false, None)
+        self.execute(permissions, progress, || false, None, None)
             .map(|(r, _)| r)
     }
 
@@ -176,6 +176,18 @@ impl Capture {
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
         cancelled: impl Fn() -> bool,
+    ) -> Result<(Record, PathBuf), Error> {
+        self.save_with_key(home, custom, permissions, progress, cancelled, None)
+    }
+
+    pub fn save_with_key(
+        self,
+        home: &storage::Home,
+        custom: Option<&Path>,
+        permissions: Permissions,
+        progress: impl FnMut(usize, usize, Status),
+        cancelled: impl Fn() -> bool,
+        key: Option<&SessionKey>,
     ) -> Result<(Record, PathBuf), Error> {
         if let Some(path) = custom {
             require_new(path)?;
@@ -201,7 +213,7 @@ impl Capture {
             None
         };
         let (record, journal) =
-            self.execute(permissions, progress, cancelled, pending.as_deref())?;
+            self.execute(permissions, progress, cancelled, pending.as_deref(), key)?;
         let path = home.save(&record, custom)?;
         if let Some(log) = journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
@@ -215,6 +227,7 @@ impl Capture {
         mut progress: impl FnMut(usize, usize, Status),
         cancelled: impl Fn() -> bool,
         checkpoint: Option<&Path>,
+        key: Option<&SessionKey>,
     ) -> Result<(Record, Option<checkpoint::Journal>), Error> {
         let Self {
             model,
@@ -225,6 +238,10 @@ impl Capture {
         model.validate()?;
         plan.validate()?;
         ensure_private(&(&model, &plan, &answers))?;
+        if let Some(secret) = key {
+            secret.for_provider(model.provider)?;
+            secret.check(&(&model, &plan, &answers, &parent_id))?;
+        }
         let n = plan.requests();
         if (model.provider == Provider::Manual) != answers.is_some()
             || answers.as_ref().is_some_and(|s| s.len() != n)
@@ -232,7 +249,11 @@ impl Capture {
             return Err(Error::Manual);
         }
         let mut http = if model.provider.local() || model.provider.remote() {
-            Some(ClientSession::new(&model, permissions.allow_remote)?)
+            Some(ClientSession::with_key(
+                &model,
+                permissions.allow_remote,
+                key,
+            )?)
         } else {
             None
         };
@@ -241,6 +262,11 @@ impl Capture {
             .transpose()?;
         let execute = permissions.execute_code && plan.settings.code;
         let sandbox = sandbox::Sandbox::detect(execute);
+        let replay_slots = plan
+            .tasks
+            .iter()
+            .take_while(|t| t.track == Track::Replay)
+            .count();
         let mut observations = Vec::with_capacity(n);
         let mut manual = answers.unwrap_or_default().into_iter();
         for (index, task) in plan.tasks.iter().enumerate() {
@@ -251,7 +277,7 @@ impl Capture {
                         // Deterministic fixtures are local simulations. No candidate API
                         // ever receives a reference, case list or seed.
                         let profile_index = if model.requested == "regressed" {
-                            index % (plan.tasks.len() / 2)
+                            index % replay_slots
                         } else {
                             index
                         };

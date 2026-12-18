@@ -24,13 +24,14 @@
 <h2>Operational performance</h2><div id="ops" class="panel scroll"></div><div id="settings"></div>
 </section>
 <section id="evidence"><h2>Evidence</h2>
-<p>Replay answers share a prompt. Fresh answers appear individually in their own run.</p>
+<p><span id="pairing"></span></p>
 <div class="controls">
 <input type="search" id="search" placeholder="Search task, prompt or answer" aria-label="Search">
 <select aria-label="Track" id="track"><option value="">All tracks</option><option value="replay">Replay</option><option value="fresh">Fresh</option></select>
 <select aria-label="Category" id="category"><option value="">All categories</option></select>
+<select aria-label="Skill" id="skill"><option value="">All skills</option></select>
 <select aria-label="Evaluation method" id="method"><option value="">All methods</option><option value="deterministic">Deterministic</option><option value="human">Human</option><option value="ai">AI-assisted</option></select>
-<select aria-label="Outcome" id="outcome"><option value="">All outcomes</option><option value="Regressed">Regressed</option><option value="Improved">Improved</option><option value="Failure">Failed</option><option value="Newly ungraded">Newly ungraded</option><option value="Unscored">Unscored</option></select>
+<select aria-label="Outcome" id="outcome"><option value="">All outcomes</option><option value="Failure">Failed</option><option value="Unscored">Unscored</option></select>
 <button id="clear" type="button">Reset</button></div>
 <div id="visible" aria-live="polite"></div><div id="items"></div>
 </section>

@@ -14,6 +14,7 @@ pub struct Comparison {
     pub groups: Vec<Delta>,
     pub configuration_changes: Vec<String>,
     pub warnings: Vec<String>,
+    pub fresh_mix: BTreeMap<String, (usize, usize)>,
     pub old_gap: Option<f64>,
     pub new_gap: Option<f64>,
     pub threshold: f64,
@@ -284,6 +285,16 @@ pub fn compare(
         ));
     }
     let mut warnings = Vec::new();
+    let mut fresh_mix = BTreeMap::<String, (usize, usize)>::new();
+    for (name, n) in left.plan.fresh_mix() {
+        fresh_mix.entry(name).or_default().0 = n;
+    }
+    for (name, n) in right.plan.fresh_mix() {
+        fresh_mix.entry(name).or_default().1 = n;
+    }
+    if fresh_mix.values().any(|(a, b)| a != b) {
+        warnings.push("Fresh operation counts differ within design levels. Inspect the mix before attributing changes to model behavior.".into());
+    }
     if a.id() == b.id() {
         warnings.push("Self-comparison. Both files contain the same snapshot.".into());
     } else if left.parent_id.as_deref() == Some(b.id()) {
@@ -421,7 +432,7 @@ pub fn compare(
         } else {
             ""
         };
-        warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay attempts match after removing outer whitespace or a code fence.{emphasis} Strict scores are unchanged."));
+        warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay attempts have matching content with a format violation.{emphasis} Strict scores are unchanged."));
     }
     let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>();
     if lost > 0 {
@@ -475,6 +486,7 @@ pub fn compare(
         groups,
         configuration_changes: config(a, b),
         warnings,
+        fresh_mix,
         old_gap,
         new_gap,
         threshold,

@@ -13,6 +13,14 @@ The default demo is a controlled version 2 simulation. It uses separate replay a
 
 The generator uses a versioned SHA-256 stream separated by slot. A seed fixes benchmark instances under that version. It cannot force identical answers from a model. The replay and fresh seeds, generator, tasks, reference material and rubric are stored so the claim can be checked.
 
+## Design version 2
+
+The six built-in slots start at levels 1, 2, 1, 3, 2 and 3. Each subsequent six-slot cycle advances each skill one level modulo three. Quick therefore contains two of each level per track. An explicit level still takes precedence. Version 1 plans remain on version 1 for verification and recheck.
+
+The replay seed and occurrence within level lock the math, Rust iterator and JSON sorting operations for a paired series. Independent slot streams supply new inputs. Compare shows the Fresh mix by operation and level and warns about different counts in older runs. Many features still vary within an operation. Equal counts cannot establish equal difficulty. Level 3 math tracks a warehouse across eight days of arrivals, capacity constraints, lost demand and optional expiry or delayed replenishment. An independent test computes total demand minus units served.
+
+Fixed community selections contribute only Replay. Both generation seeds are zero because all selected inputs are literal. The pack records the selection itself. Rechecks use the identical tasks. There is no Fresh estimate or gap in this design.
+
 ## Checking difficulty
 
 `modelshot calibrate` audits the proposed levels using an explicit collection of saved studies. Use the same candidate configuration, repetition count, generator, private pack and grader. Vary seeds and difficulty according to a predeclared plan. The command rejects mixed observed identities and requires agreement on available model identity fields across files. Unknown metadata can still hide a provider change.
@@ -32,7 +40,9 @@ Each active criterion is worth one point. A graded answer's fraction is its awar
 | Written | No automatic writing-quality score. Require one explained binary mark per rubric item from a human or explicitly requested judge |
 | Rust program | One point for successful execution with the correct number of lines, plus one for each of 30 exact output lines. A compile or runtime failure earns no correctness points. A missing backend or execution timeout leaves the response ungraded |
 
-**Format diagnostics.** A lower deterministic score may reflect formatting. For exact answers, the diagnostic tries outer whitespace removal and one complete recognized Markdown fence without surrounding prose. For JSON it compares the parsed fields of the extracted body with the reference. Duplicate keys, extra text and wrong fields stay failures. The original points, response and reference remain intact. Compare counts format-only misses and flags a majority among lower-scoring matched replay attempts. This suggests checking the response instructions before drawing conclusions about reasoning.
+**Difficulty signals.** The skill view reports the mean range of scores within tasks with at least two graded attempts. It excludes tasks with fewer grades. A possible ceiling or floor is flagged only for a fully graded group with at least 12 distinct tasks, all perfect or all zero, outside simulations. This is a conservative descriptive heuristic. It is not a significance threshold. Calibration groups distinct Fresh prompts by skill and design level. Synthetic runs validate arithmetic only.
+
+**Format diagnostics.** Completed deterministic answers retain their strict original points. The diagnostic considers outer whitespace and a single recognized Markdown fence. For Rust iterators it can compare an isolated final vector after an explicit answer cue, provided there is no competing vector or recognized ambiguity. This is a limited syntactic check. For built-in numeric tasks it can compare standalone integers. For JSON it checks required typed values independently of the exact key set and wrapper. Unclear cases remain unverified. Missing and truncated responses receive no diagnostic. The [BBEH selection](../examples/BBEH.md) uses its own explicit final-answer criterion. The original points, response and reference remain intact. Compare counts format-only misses and flags a majority among lower-scoring matched replay attempts. This suggests checking the response instructions before drawing conclusions about reasoning.
 
 **Extraction is rubric-specific.** A single unlabelled or Rust fence around a complete program can be removed before isolated compilation. A single unlabelled or JSON fence can wrap a judge verdict. The judge still has to meet the full schema and rubric. Neither concession changes a candidate's exact or JSON-field score.
 

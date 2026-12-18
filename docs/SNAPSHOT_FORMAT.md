@@ -102,3 +102,7 @@ Loading a legacy file already verifies its scores. It can be inspected, compared
 ## Evolution
 
 Keep historical parsers, generator versions and grade semantics when changing a contract. Pin representative digests in tests. Unknown versions fail closed. Add a migration only when there is a faithful mapping. It must create a new record with explicit lineage and preserve the original bytes. There is no general migration command or signature scheme.
+
+## 0.3.0 additions
+
+Schema 2 retains the old generator strings and omits absent manifests. Current built-ins use `modelshot/2` and `modelshot/2+repository/1`. Recheck always regenerates with the stored version. A [community manifest](BENCHMARK_PACKS.md#community-format) selects `community/1`. Fixed packs contain only Replay, with both generation seeds zero. Selection seeds are separate optional metadata. Even a single fixed problem is valid. The position in the manifest identifies the source problem behind each task slot. `bbeh_v1` is an explicit opt-in benchmark criterion. Historical exact and JSON field grading are unchanged. Older clients may reject the new generator or rubric.
