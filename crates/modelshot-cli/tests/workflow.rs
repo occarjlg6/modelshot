@@ -439,17 +439,31 @@ fn export_is_inert_and_redaction_drops_raw_text_and_identifiers() {
     dir.cli(&["export", "x.modelshot", "--out", "report.html"], false);
 }
 
+fn accept_local(socket: &std::net::TcpListener) -> std::net::TcpStream {
+    use std::time::{Duration, Instant};
+    socket.set_nonblocking(true).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        match socket.accept() {
+            Ok((s, _)) => return s,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline => {
+                std::thread::sleep(Duration::from_millis(5))
+            }
+            Err(e) => panic!("missing local request: {e}"),
+        }
+    }
+}
+
 #[test]
 fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing() {
     use modelshot_core::study::{Kind, Record, Status};
     use std::io::{BufRead, BufReader, Read, Write};
-    use std::net::{TcpListener, TcpStream};
+    use std::net::TcpListener;
     use std::process::Stdio;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
     let dir = Workspace::new();
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
-    socket.set_nonblocking(true).unwrap();
     let url = format!("http://{}", socket.local_addr().unwrap());
     let file = "trial.modelshot.pending";
     let mut child = Command::new(env!("CARGO_BIN_EXE_modelshot"))
@@ -473,22 +487,7 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
         .stderr(Stdio::null())
         .spawn()
         .unwrap();
-    let accept = || -> TcpStream {
-        let start = Instant::now();
-        loop {
-            match socket.accept() {
-                Ok((s, _)) => return s,
-                Err(e)
-                    if e.kind() == std::io::ErrorKind::WouldBlock
-                        && start.elapsed() < Duration::from_secs(10) =>
-                {
-                    std::thread::sleep(Duration::from_millis(5))
-                }
-                Err(e) => panic!("missing local request: {e}"),
-            }
-        }
-    };
-    let mut first = accept();
+    let mut first = accept_local(&socket);
     first
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
@@ -509,7 +508,7 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
     let body = r#"{"model":"test-version-1","choices":[{"message":{"content":"first answer"},"finish_reason":"stop"}]}"#;
     write!(first,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",body.len()).unwrap();
     drop(first);
-    let pending_request = accept();
+    let pending_request = accept_local(&socket);
     // An active capture must refuse concurrent recovery.
     let locked = dir.cli(&["recover", file], false);
     child.kill().unwrap();
@@ -865,10 +864,15 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
 fn dead_endpoint_stops_early_saves_evidence_and_does_not_report_success() {
     use modelshot_core::study::{Record, Status};
     let dir = Workspace::new();
-    // Bound but not listening, then closed. No dependency on a well-known port.
+    // Close three connections before sending HTTP. An unbound port can
+    // instead time out on Windows or be reused by an unrelated process.
     let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", socket.local_addr().unwrap());
-    drop(socket);
+    let server = std::thread::spawn(move || {
+        for _ in 0..3 {
+            drop(accept_local(&socket));
+        }
+    });
     let args = [
         "snapshot",
         "--model",
@@ -878,11 +882,12 @@ fn dead_endpoint_stops_early_saves_evidence_and_does_not_report_success() {
         "--endpoint",
         &url,
         "--timeout-seconds",
-        "1",
+        "5",
         "--out",
         "dead.modelshot",
     ];
     let result = dir.cli(&args, false);
+    server.join().unwrap();
     assert!(result.contains("no requests completed"));
     let r = Record::load(&dir.0.join("dead.modelshot")).unwrap();
     let op = modelshot_core::analysis::summarize(&r, None).operations;
@@ -1028,25 +1033,13 @@ fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
     use modelshot_core::study::{Record, Status};
     use std::io::{BufRead, BufReader, Read, Write};
     use std::net::TcpListener;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     const SECRET: &str = "synthetic-credential-canary";
     let dir = Workspace::new();
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", socket.local_addr().unwrap());
-    socket.set_nonblocking(true).unwrap();
     let server = std::thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(8);
-        let mut channel = loop {
-            match socket.accept() {
-                Ok((s, _)) => break s,
-                Err(e)
-                    if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
-                {
-                    std::thread::sleep(Duration::from_millis(10))
-                }
-                other => panic!("missing local request: {other:?}"),
-            }
-        };
+        let mut channel = accept_local(&socket);
         channel
             .set_read_timeout(Some(Duration::from_secs(5)))
             .unwrap();

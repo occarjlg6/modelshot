@@ -89,3 +89,33 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     assert!(home.history(false).unwrap().entries.is_empty());
     fs::remove_dir_all(root).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn history_accepts_an_aliased_parent_but_never_a_linked_database() {
+    use std::os::unix::fs::symlink;
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-alias-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(root.join("private")).unwrap();
+    symlink("private", root.join("alias")).unwrap();
+    let home = Home(root.join("alias/data"));
+    home.init().unwrap();
+    assert!(home.history(false).unwrap().cache_available);
+    let real = root.join("private/data/history.sqlite3");
+    assert!(real.is_file());
+    fs::remove_file(real).unwrap();
+
+    let other = root.join("unrelated");
+    fs::write(&other, b"").unwrap();
+    symlink(&other, home.index_path()).unwrap();
+    for rebuild in [false, true] {
+        assert!(!home.history(rebuild).unwrap().cache_available);
+        assert!(home.index_path().is_symlink());
+        assert_eq!(fs::metadata(&other).unwrap().len(), 0);
+    }
+    fs::remove_dir_all(&root).unwrap();
+}

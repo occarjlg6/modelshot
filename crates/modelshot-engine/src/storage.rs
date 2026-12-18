@@ -334,6 +334,17 @@ impl Home {
     }
 
     fn open_index(&self) -> rusqlite::Result<Connection> {
+        // SQLite's Unix NOFOLLOW also rejects aliases in ancestor paths
+        // (including /var -> /private/var on macOS). Resolve only the home,
+        // never the database itself. Keep user-facing paths unchanged.
+        #[cfg(unix)]
+        let path = self
+            .0
+            .canonicalize()
+            .map(Self)
+            .map_err(|_| rusqlite::Error::InvalidPath(self.index_path()))?
+            .index_path();
+        #[cfg(not(unix))]
         let path = self.index_path();
         // Pre-create with restricted mode even under an existing shared parent.
         let mut options = fs::File::options();
@@ -344,7 +355,8 @@ impl Home {
             options.mode(0o600);
         }
         if let Err(e) = options.open(&path)
-            && e.kind() != std::io::ErrorKind::AlreadyExists
+            && (e.kind() != std::io::ErrorKind::AlreadyExists
+                || !path.symlink_metadata().is_ok_and(|m| m.is_file()))
         {
             return Err(rusqlite::Error::InvalidPath(path));
         }

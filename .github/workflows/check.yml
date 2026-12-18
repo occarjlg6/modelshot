@@ -15,7 +15,7 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
@@ -23,3 +23,9 @@ jobs:
       - run: cargo +stable fmt --all --check
       - run: cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
       - run: python3 scripts/ci.py cargo +stable test --workspace --frozen
+      - name: Check native desktop startup on manual runs
+        if: github.event_name == 'workflow_dispatch' && runner.os != 'Linux'
+        env:
+          MODELSHOT_HOME: ${{ runner.temp }}/Modelshot checks
+        timeout-minutes: 5
+        run: python3 scripts/ci.py cargo +stable run --frozen -p modelshot-desktop -- --check-window
