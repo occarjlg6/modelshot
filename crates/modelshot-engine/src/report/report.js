@@ -233,6 +233,11 @@
     }
     const {raw,...rest}=a.response;
     fold(parent,"Completion and usage",rest);
+    if(a.counterexample) {
+      const ex=a.counterexample;
+      node(parent,"p","Smallest observed failure · "+(ex.diagnostic?"diagnostic":"scored")+" case "+ex.case_number,"label");
+      node(parent,"pre",JSON.stringify(ex.input)+" → expected "+ex.expected+", got "+JSON.stringify(ex.actual));
+    }
     if(a.execution)fold(parent,"Execution, diagnostics and recorded tests",a.execution);
     if(a.original)fold(parent,"Original judgment",a.original);
     if(a.reviews.length)fold(parent,"Review history and supporting evidence",a.reviews);

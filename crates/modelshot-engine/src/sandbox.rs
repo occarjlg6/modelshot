@@ -2,8 +2,8 @@
 //! The application is the oracle: a candidate receives inputs but never expected outputs.
 
 use modelshot_core::{
-    bench::{Case, Program, Task, cases},
-    study::{Execution, ExecutionStatus, case_seed},
+    bench::{Case, Program, Task, cases, reductions},
+    study::{Diagnostics, Execution, ExecutionStatus, case_seed},
 };
 use std::io;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -62,6 +62,7 @@ impl Sandbox {
             stdout: String::new(),
             diagnostics: self.disabled_reason.into(),
             elapsed_ms: None,
+            reductions: None,
             status: if requested {
                 ExecutionStatus::Unavailable
             } else {
@@ -71,35 +72,77 @@ impl Sandbox {
         let Some(host) = &self.host else {
             return result;
         };
-        let now = Instant::now();
-        match run(host, answer, &result.cases) {
-            Ok((code, stdout, stderr)) => {
-                result.status = match code {
-                    0 => ExecutionStatus::Ran,
-                    41 => ExecutionStatus::CompileFailed,
-                    42 => ExecutionStatus::RuntimeFailed,
-                    43 => ExecutionStatus::TimedOut,
-                    _ => ExecutionStatus::Unavailable,
-                };
-                if result.status != ExecutionStatus::Unavailable {
-                    result.stdout = stdout;
-                    result.diagnostics = stderr;
-                } else {
-                    result.diagnostics="Container failed, resource limits could not be verified or output exceeded the limit.".into();
-                }
-            }
-            Err(_) => result.diagnostics = "Sandbox I/O failed. No score.".into(),
+        let (status, stdout, diagnostics, elapsed) = execute(host, answer, &result.cases);
+        result.status = status;
+        result.stdout = stdout;
+        result.diagnostics = diagnostics;
+        result.elapsed_ms = Some(elapsed);
+        if status == ExecutionStatus::Ran {
+            // Use a fresh container. A failure during diagnostic probes must
+            // never change the grade assigned to the original batch.
+            let cases = reductions(problem, seed);
+            let (status, stdout, diagnostics, elapsed_ms) = execute(host, answer, &cases);
+            result.reductions = Some(Diagnostics {
+                status,
+                stdout,
+                diagnostics,
+                elapsed_ms,
+                cases,
+            });
         }
-        result.elapsed_ms = Some(now.elapsed().as_millis() as u64);
         result
     }
+}
+
+fn execute(host: &str, answer: &str, tests: &[Case]) -> (ExecutionStatus, String, String, u64) {
+    let now = Instant::now();
+    let (status, stdout, diagnostics) = match run(host, answer, tests) {
+        Ok((code, stdout, stderr)) => {
+            let status = match code {
+                0 => ExecutionStatus::Ran,
+                41 => ExecutionStatus::CompileFailed,
+                42 => ExecutionStatus::RuntimeFailed,
+                43 => ExecutionStatus::TimedOut,
+                _ => ExecutionStatus::Unavailable,
+            };
+            if status == ExecutionStatus::Unavailable {
+                (status, String::new(), "Container failed, resource limits could not be verified or output exceeded the limit.".into())
+            } else {
+                (status, stdout, stderr)
+            }
+        }
+        Err(_) => (
+            ExecutionStatus::Unavailable,
+            String::new(),
+            "Sandbox I/O failed. No score.".into(),
+        ),
+    };
+    (
+        status,
+        stdout,
+        diagnostics,
+        now.elapsed().as_millis() as u64,
+    )
+}
+
+fn docker_cli() -> Command {
+    let mut cmd = Command::new("docker");
+    for key in [
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENROUTER_API_KEY",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd
 }
 
 fn local_host() -> io::Result<String> {
     let host = if let Ok(host) = std::env::var("DOCKER_HOST") {
         host
     } else {
-        let output = Command::new("docker")
+        let output = docker_cli()
             .args([
                 "context",
                 "inspect",
@@ -109,7 +152,7 @@ fn local_host() -> io::Result<String> {
             .output()?;
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     };
-    if host.starts_with("unix:///") || host.starts_with("npipe://") {
+    if host.starts_with("unix:///") || host.starts_with("npipe:////./pipe/") {
         Ok(host)
     } else {
         Err(io::Error::other("a local Docker socket is required"))
@@ -117,7 +160,7 @@ fn local_host() -> io::Result<String> {
 }
 
 fn docker(host: &str) -> Command {
-    let mut cmd = Command::new("docker");
+    let mut cmd = docker_cli();
     cmd.env_remove("DOCKER_CONTEXT").args(["--host", host]);
     cmd
 }
@@ -171,6 +214,19 @@ const FLAGS: &[&str] = &[
     "--pull=never",
     "-i",
     "--network=none",
+    "--ipc=private",
+    "--cgroupns=private",
+    // The Docker client may otherwise inject proxies from the local config.
+    "--env=HTTP_PROXY=",
+    "--env=http_proxy=",
+    "--env=HTTPS_PROXY=",
+    "--env=https_proxy=",
+    "--env=ALL_PROXY=",
+    "--env=all_proxy=",
+    "--env=FTP_PROXY=",
+    "--env=ftp_proxy=",
+    "--env=NO_PROXY=",
+    "--env=no_proxy=",
     "--read-only",
     "--user=65534:65534",
     "--cap-drop=ALL",
@@ -273,6 +329,9 @@ mod tests {
         for flag in [
             "--pull=never",
             "--network=none",
+            "--env=HTTP_PROXY=",
+            "--env=https_proxy=",
+            "--env=ALL_PROXY=",
             "--read-only",
             "--user=65534:65534",
             "--cap-drop=ALL",

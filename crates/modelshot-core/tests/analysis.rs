@@ -87,3 +87,44 @@ fn reject_mismatched_seeds_and_mark_shared_fresh_prompts() {
             .any(|w| w.contains("overlap"))
     );
 }
+
+#[test]
+fn evaluation_methods_do_not_silently_change_the_fresh_estimand() {
+    let a = capture(Plan::new(Settings::default(), 42, 1).unwrap(), false);
+    let b = capture(a.run().plan.recheck(43).unwrap(), false);
+    let reviewed = b
+        .review(
+            "fresh-001",
+            1,
+            Review {
+                reviewer: "fixture".into(),
+                recorded_ms: 200,
+                judge: None,
+                verdict: Verdict {
+                    marks: vec![Mark {
+                        pass: false,
+                        evidence: "Reviewer disagreement".into(),
+                    }],
+                },
+            },
+        )
+        .unwrap();
+    let result = compare(&a, &reviewed, None, 0.05).unwrap();
+    let fresh = |result: &Comparison| {
+        result
+            .groups
+            .iter()
+            .find(|g| g.category.is_none() && g.track == Track::Fresh)
+            .unwrap()
+            .usable
+    };
+    assert_eq!(fresh(&result), 5);
+    assert!(
+        result
+            .warnings
+            .iter()
+            .any(|w| w.contains("mixed evaluation methods"))
+    );
+    let filtered = compare(&a, &reviewed, Some(Method::Deterministic), 0.05).unwrap();
+    assert_eq!(fresh(&filtered), 6);
+}

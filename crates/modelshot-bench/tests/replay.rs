@@ -129,3 +129,62 @@ fn public_order_constraints_have_a_unique_solution() {
         }
     }
 }
+
+#[test]
+fn documented_pack_is_usable_and_ambiguous_reference_keys_are_rejected() {
+    let mut pack: Pack =
+        serde_json::from_str(include_str!("../../../examples/dispatch.json")).unwrap();
+    pack.validate().unwrap();
+    let mut routes = BTreeSet::new();
+    for variant in &pack.families[0].variants {
+        let answer = json_object(&variant.reference).unwrap();
+        routes.insert(answer["route"].as_str().unwrap().to_string());
+        let north = if variant.prompt.contains("Rush hour is true") {
+            18
+        } else {
+            11
+        };
+        let south = if variant.prompt.contains("Permit present = true") {
+            12
+        } else {
+            15
+        };
+        let closed = variant
+            .prompt
+            .split_once("The ")
+            .unwrap()
+            .1
+            .split_once(" route")
+            .unwrap()
+            .0;
+        let mut open = [(north, "north"), (south, "south"), (14, "direct")];
+        open.sort_unstable();
+        let (duration, winner) = open.into_iter().find(|(_, name)| *name != closed).unwrap();
+        assert_eq!(answer["route"], winner);
+        assert_eq!(answer["minutes"], duration);
+    }
+    assert_eq!(routes.len(), 3);
+    pack.families[0].variants[0].reference = r#"{"route":"direct","route":"north"}"#.into();
+    assert!(pack.validate().is_err());
+}
+
+#[test]
+fn generator_v1_plan_has_a_stable_cross_platform_digest() {
+    use sha2::{Digest, Sha256};
+    let plan = Plan::new(
+        Settings {
+            code: true,
+            writing: true,
+            ..Default::default()
+        },
+        42,
+        1,
+    )
+    .unwrap();
+    let hash = Sha256::digest(serde_json::to_vec(&plan).unwrap());
+    // Changing this contract requires retaining the old generator for import.
+    assert_eq!(
+        format!("{hash:x}"),
+        "0a364f0b51d91a87f72ec7f0c4657079221b551a82c59aa5488c084b6df275e7"
+    );
+}

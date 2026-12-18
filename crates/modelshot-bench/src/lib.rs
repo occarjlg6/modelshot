@@ -6,8 +6,8 @@ mod code;
 mod pack;
 mod stream;
 
-pub use code::{Case, Program, cases};
-pub use pack::{Example, Family, Pack};
+pub use code::{Case, Program, cases, reductions};
+pub use pack::{Example, Family, Pack, json_object};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use stream::Stream;

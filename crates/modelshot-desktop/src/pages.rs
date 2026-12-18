@@ -774,6 +774,20 @@ fn answer(ui: &mut Ui, o: &Observation, g: &Grade) {
         ui.monospace(format!("{:#?}", o.response));
     });
     if let Some(exec) = &o.execution {
+        if let Some(ex) = exec.smallest_failure() {
+            label(
+                ui,
+                if ex.diagnostic {
+                    "SMALLEST OBSERVED FAILURE · DIAGNOSTIC"
+                } else {
+                    "SMALLEST OBSERVED FAILURE · SCORED"
+                },
+            );
+            ui.monospace(format!(
+                "{:?} → expected {}, got {:?}",
+                ex.input, ex.expected, ex.actual
+            ));
+        }
         ui.collapsing("Tests and diagnostics", |ui| {
             ui.monospace(format!("{exec:#?}"));
         });

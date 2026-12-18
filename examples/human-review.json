@@ -1,0 +1,16 @@
+{
+  "marks": [
+    {
+      "pass": true,
+      "evidence": "The answer correctly explains the membership rule and cites R1."
+    },
+    {
+      "pass": true,
+      "evidence": "The answer explains how the hold and waiver affect authorization under R2."
+    },
+    {
+      "pass": true,
+      "evidence": "The allocation agrees with the R3 cap and the answer makes no further claims."
+    }
+  ]
+}

@@ -233,6 +233,31 @@ pub fn inspect(
                 "  Diagnostics {:?}\n  Stdout {:?}",
                 exec.diagnostics, exec.stdout
             )?;
+            if let Some(example) = exec.smallest_failure() {
+                writeln!(
+                    out,
+                    "  Smallest observed failure · {} case {} · input {:?} · expected {}, got {:?}",
+                    if example.diagnostic {
+                        "diagnostic"
+                    } else {
+                        "scored"
+                    },
+                    example.case_number,
+                    example.input,
+                    example.expected,
+                    example.actual
+                )?;
+            }
+            if let Some(d) = &exec.reductions {
+                writeln!(
+                    out,
+                    "  Unscored reduction probes · {:?} · {} cases · {} ms · diagnostics {:?}",
+                    d.status,
+                    d.cases.len(),
+                    d.elapsed_ms,
+                    d.diagnostics
+                )?;
+            }
             for (i, c) in exec.cases.iter().enumerate() {
                 writeln!(out, "    Case {}: {:?} -> {}", i + 1, c.input, c.expected)?;
             }

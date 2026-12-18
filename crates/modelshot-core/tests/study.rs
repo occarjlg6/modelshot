@@ -187,3 +187,102 @@ fn failed_judge_attempt_preserves_evidence_and_never_earns_or_removes_points() {
         Err(Error::Review)
     ));
 }
+
+#[test]
+fn shrunk_failures_are_diagnostics_only_and_regrade_never_executes() {
+    use modelshot_core::bench::{cases, reductions};
+    let plan = Plan::new(
+        Settings {
+            code: true,
+            ..Default::default()
+        },
+        17,
+        1,
+    )
+    .unwrap();
+    let mut observations = Vec::new();
+    for task in &plan.tasks {
+        let response = Response::answer("fixture, never compiled".into());
+        let execution = if let Rubric::Rust { problem } = &task.rubric {
+            let seed = case_seed(
+                task,
+                if task.track == modelshot_core::bench::Track::Replay {
+                    plan.replay_seed
+                } else {
+                    plan.fresh_seed
+                },
+            );
+            let cases = cases(problem, seed);
+            let shortened = reductions(problem, seed);
+            let output = |tests: &[modelshot_core::bench::Case], fail_at: usize| {
+                tests
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| {
+                        if i == fail_at {
+                            "wrong".into()
+                        } else {
+                            c.expected.to_string()
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            };
+            let short_index = shortened.iter().position(|c| c.input.len() == 1).unwrap();
+            let mut exec = Execution {
+                backend: "trusted mock".into(),
+                status: ExecutionStatus::Ran,
+                stdout: output(&cases, cases.len() - 1),
+                diagnostics: String::new(),
+                elapsed_ms: None,
+                seed,
+                cases,
+                reductions: None,
+            };
+            let original = grade(task, &response, Some(&exec)).unwrap();
+            assert_eq!(original.points(), Some((30, 31)));
+            assert_eq!(exec.smallest_failure().unwrap().input.len(), 256);
+            exec.reductions = Some(Diagnostics {
+                status: ExecutionStatus::Ran,
+                stdout: output(&shortened, short_index),
+                diagnostics: String::new(),
+                elapsed_ms: 1,
+                cases: shortened,
+            });
+            assert_eq!(grade(task, &response, Some(&exec)).unwrap(), original);
+            let small = exec.smallest_failure().unwrap();
+            assert!(small.diagnostic);
+            assert_eq!(small.input.len(), 1);
+            assert_eq!(small.actual, "wrong");
+            Some(exec)
+        } else {
+            None
+        };
+        observations.push(Observation::new(task, 1, response, execution).unwrap());
+    }
+    let record = Record::new(
+        Model::new(Provider::Manual, "test".into()),
+        plan,
+        None,
+        observations,
+    )
+    .unwrap();
+    let copy = Record::decode(&record.encode().unwrap())
+        .unwrap()
+        .regrade()
+        .unwrap();
+    assert_eq!(copy.run().observations, record.run().observations);
+    let mut altered = record.run().clone();
+    let tests = altered.observations[6]
+        .execution
+        .as_mut()
+        .unwrap()
+        .reductions
+        .as_mut()
+        .unwrap();
+    tests.cases[0].expected += 1;
+    let bytes =
+        serde_json::to_vec(&serde_json::json!({"run":altered,"sha256":digest(&altered).unwrap()}))
+            .unwrap();
+    assert!(matches!(Record::decode(&bytes), Err(Error::Inconsistent)));
+}

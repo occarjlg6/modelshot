@@ -50,7 +50,8 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
             let effective=o.effective(t,options.method)?;
             Some(json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
-                "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution}))
+                "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
+                "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())}))
         }).collect());
     }
     Ok(data)

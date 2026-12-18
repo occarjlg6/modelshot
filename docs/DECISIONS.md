@@ -65,3 +65,11 @@ An explicit export creates a new file. The report embeds escaped JSON, a script 
 ## ADR 016 — Recover interrupted network captures offline
 
 Network-backed CLI and desktop captures hold an exclusive lock on a private .pending file next to their destination. A SHA-256 chain covers the header, row order and bytes of each completed observation. Sync each completed answer before proceeding. Success removes the checkpoint after the portable snapshot is saved. Offline recovery preserves the original, treats the first unfinished slot as unknown and subsequent slots as cancelled. Never retry a potentially billed call on recovery. Reading a truncated final line loses that incomplete observation. A checksum cannot prove origin or prevent truncation to an earlier complete prefix.
+
+## ADR 017 — Keep reduction probes separate from scored Rust tests
+
+Every successfully run Rust response gets a second, independent batch of deterministic reductions in a fresh constrained container. The replay seed fixes both sets. Prefixes, suffixes, magnitude reductions and deletions supply smaller examples. Show the shortest observed failure, breaking ties by total absolute magnitude. It can illustrate a different defect and has no guarantee of global minimality. Only the original execution and 30 scored cases affect the grade. Historical inspection never runs code.
+
+## ADR 018 — Keep private generators outside the process
+
+A trusted author can generate a JSON pack privately with any tool. The dispatch example demonstrates a Rust generator. Modelshot accepts only the resulting data and retains it in the snapshot. Reject executable rubrics. Pack validation and grading share the JSON object parser. Authors remain responsible for verifying claims in their own references and how well variant difficulties match.

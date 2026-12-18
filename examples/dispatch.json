@@ -1,0 +1,76 @@
+{
+  "name": "dispatch",
+  "version": "1",
+  "families": [
+    {
+      "category": "reasoning",
+      "skill": "route-planning",
+      "difficulty": 2,
+      "rubric": {
+        "type": "json_fields"
+      },
+      "variants": [
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The north route is closed. Rush hour is false. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":14,\"route\":\"direct\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 15 minutes. Eliminate north. The lowest remaining time is 14 via direct."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The north route is closed. Rush hour is false. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":12,\"route\":\"south\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 12 minutes. Eliminate north. The lowest remaining time is 12 via south."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The north route is closed. Rush hour is true. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":14,\"route\":\"direct\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 15 minutes. Eliminate north. The lowest remaining time is 14 via direct."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The north route is closed. Rush hour is true. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":12,\"route\":\"south\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 12 minutes. Eliminate north. The lowest remaining time is 12 via south."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The south route is closed. Rush hour is false. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":11,\"route\":\"north\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 15 minutes. Eliminate south. The lowest remaining time is 11 via north."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The south route is closed. Rush hour is false. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":11,\"route\":\"north\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 12 minutes. Eliminate south. The lowest remaining time is 11 via north."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The south route is closed. Rush hour is true. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":14,\"route\":\"direct\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 15 minutes. Eliminate south. The lowest remaining time is 14 via direct."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The south route is closed. Rush hour is true. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":14,\"route\":\"direct\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 12 minutes. Eliminate south. The lowest remaining time is 14 via direct."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The direct route is closed. Rush hour is false. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":11,\"route\":\"north\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 15 minutes. Eliminate direct. The lowest remaining time is 11 via north."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The direct route is closed. Rush hour is false. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":11,\"route\":\"north\"}",
+          "rationale": "Direct takes 14, north takes 11 and south takes 12 minutes. Eliminate direct. The lowest remaining time is 11 via north."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The direct route is closed. Rush hour is true. Permit present = false. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":15,\"route\":\"south\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 15 minutes. Eliminate direct. The lowest remaining time is 15 via south."
+        },
+        {
+          "prompt": "Find the fastest open route. Direct takes 14 minutes. North has legs of 5 and 6 minutes plus 7 minutes in rush hour. South has legs of 4 and 8 minutes plus 3 minutes without a permit. The direct route is closed. Rush hour is true. Permit present = true. Return only a JSON object with two keys, \"route\" (lowercase name) and \"minutes\" (integer).",
+          "reference": "{\"minutes\":12,\"route\":\"south\"}",
+          "rationale": "Direct takes 14, north takes 18 and south takes 12 minutes. Eliminate direct. The lowest remaining time is 12 via south."
+        }
+      ]
+    }
+  ]
+}

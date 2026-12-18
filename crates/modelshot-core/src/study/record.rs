@@ -191,6 +191,12 @@ impl Run {
                         || exec.backend.len() > 256
                         || exec.diagnostics.len() > 16384
                         || exec.stdout.len() > 16384
+                        || exec.reductions.as_ref().is_some_and(|r| {
+                            exec.status != super::ExecutionStatus::Ran
+                                || r.cases != crate::bench::reductions(problem, exec.seed)
+                                || r.stdout.len() > 16384
+                                || r.diagnostics.len() > 16384
+                        })
                     {
                         return Err(Error::Inconsistent);
                     }

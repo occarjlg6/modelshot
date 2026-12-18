@@ -1,5 +1,5 @@
 use super::{Error, Model, Provider, Response, Status};
-use crate::bench::{Case, Rubric, Task};
+use crate::bench::{Case, Rubric, Task, json_object};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -27,6 +27,75 @@ pub struct Execution {
     pub elapsed_ms: Option<u64>,
     pub seed: u64,
     pub cases: Vec<Case>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reductions: Option<Diagnostics>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Diagnostics {
+    pub status: ExecutionStatus,
+    pub stdout: String,
+    pub diagnostics: String,
+    pub elapsed_ms: u64,
+    pub cases: Vec<Case>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Counterexample<'a> {
+    pub input: &'a [i32],
+    pub expected: i64,
+    pub actual: &'a str,
+    pub case_number: usize,
+    pub diagnostic: bool,
+}
+
+impl Execution {
+    /// Rank observed failures by length, then absolute magnitude. Missing or
+    /// extra lines make the input-to-output correspondence ambiguous.
+    pub fn smallest_failure(&self) -> Option<Counterexample<'_>> {
+        fn failures<'a>(
+            cases: &'a [Case],
+            text: &'a str,
+            diagnostic: bool,
+        ) -> impl Iterator<Item = Counterexample<'a>> {
+            cases
+                .iter()
+                .zip(text.lines())
+                .enumerate()
+                .filter_map(move |(i, (case, actual))| {
+                    (case.expected.to_string() != actual).then_some(Counterexample {
+                        input: &case.input,
+                        expected: case.expected,
+                        actual,
+                        case_number: i + 1,
+                        diagnostic,
+                    })
+                })
+        }
+        if self.status != ExecutionStatus::Ran || self.stdout.lines().count() != self.cases.len() {
+            return None;
+        }
+        let mut scored = failures(&self.cases, &self.stdout, false).peekable();
+        // Diagnostic cases do not create an original scoring failure.
+        scored.peek()?;
+        let reduced = self
+            .reductions
+            .iter()
+            .filter(|r| {
+                r.status == ExecutionStatus::Ran && r.stdout.lines().count() == r.cases.len()
+            })
+            .flat_map(|r| failures(&r.cases, &r.stdout, true));
+        scored.chain(reduced).min_by_key(|c| {
+            (
+                c.input.len(),
+                c.input
+                    .iter()
+                    .map(|n| u64::from(n.unsigned_abs()))
+                    .sum::<u64>(),
+            )
+        })
+    }
 }
 
 pub fn case_seed(task: &Task, seed: u64) -> u64 {
@@ -123,31 +192,6 @@ impl Grade {
     }
 }
 
-/// A strict visitor detects duplicate top-level keys, which a JSON map would overwrite.
-fn object(input: &str) -> Option<serde_json::Map<String, serde_json::Value>> {
-    use serde::de::{Deserializer, MapAccess, Visitor};
-    struct Object;
-    impl<'de> Visitor<'de> for Object {
-        type Value = serde_json::Map<String, serde_json::Value>;
-        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            f.write_str("a JSON object")
-        }
-        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Self::Value, A::Error> {
-            let mut out = Self::Value::new();
-            while let Some((k, v)) = a.next_entry()? {
-                if out.insert(k, v).is_some() {
-                    return Err(serde::de::Error::custom("duplicate key"));
-                }
-            }
-            Ok(out)
-        }
-    }
-    let mut de = serde_json::Deserializer::from_str(input);
-    let value = (&mut de).deserialize_map(Object).ok()?;
-    de.end().ok()?;
-    Some(value)
-}
-
 pub fn grade(
     task: &Task,
     response: &Response,
@@ -174,8 +218,8 @@ pub fn grade(
             ));
         }
         Rubric::JsonFields => {
-            let reference = object(&task.reference).ok_or(Error::Inconsistent)?;
-            let actual = object(raw);
+            let reference = json_object(&task.reference).ok_or(Error::Inconsistent)?;
+            let actual = json_object(raw);
             let shape = actual
                 .as_ref()
                 .is_some_and(|o| o.keys().eq(reference.keys()));

@@ -78,10 +78,9 @@ impl Pack {
                     return Err(Error::Pack("duplicate prompt, empty or oversized field"));
                 }
                 if f.rubric == Rubric::JsonFields {
-                    let value = serde_json::from_str::<serde_json::Value>(&ex.reference).ok();
+                    let value = json_object(&ex.reference);
                     if !value
                         .as_ref()
-                        .and_then(|v| v.as_object())
                         .is_some_and(|o| (1..=12).contains(&o.len()) && o.keys().all(|k| label(k)))
                     {
                         return Err(Error::Pack(
@@ -128,4 +127,29 @@ impl Pack {
             rubric: f.rubric.clone(),
         })
     }
+}
+
+/// A strict visitor detects duplicate top-level keys, which a JSON map would overwrite.
+pub fn json_object(input: &str) -> Option<serde_json::Map<String, serde_json::Value>> {
+    use serde::de::{Deserializer, MapAccess, Visitor};
+    struct Object;
+    impl<'de> Visitor<'de> for Object {
+        type Value = serde_json::Map<String, serde_json::Value>;
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a JSON object")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Self::Value, A::Error> {
+            let mut out = Self::Value::new();
+            while let Some((k, v)) = a.next_entry()? {
+                if out.insert(k, v).is_some() {
+                    return Err(serde::de::Error::custom("duplicate key"));
+                }
+            }
+            Ok(out)
+        }
+    }
+    let mut de = serde_json::Deserializer::from_str(input);
+    let value = (&mut de).deserialize_map(Object).ok()?;
+    de.end().ok()?;
+    Some(value)
 }

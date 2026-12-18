@@ -183,6 +183,43 @@ pub fn cases(problem: &Program, seed: u64) -> Vec<Case> {
     cases
 }
 
+/// Bounded, deterministic shrinking probes. Every answer at a replay slot
+/// sees the same prefixes, suffixes, deletions and magnitude reductions.
+/// These diagnostics never add points or independent statistical observations.
+pub fn reductions(problem: &Program, seed: u64) -> Vec<Case> {
+    use std::collections::BTreeSet;
+    let original = cases(problem, seed);
+    let mut seen: BTreeSet<_> = original.iter().map(|c| c.input.clone()).collect();
+    let mut out = Vec::new();
+    let mut try_input = |input: Vec<i32>, kind: &str| {
+        if out.len() < 256 && seen.insert(input.clone()) {
+            out.push(Case {
+                expected: problem.oracle(&input),
+                input,
+                property: kind.into(),
+            });
+        }
+    };
+    for c in &original {
+        let xs = &c.input;
+        try_input(xs.iter().map(|n| n.signum()).collect(), "reduce magnitudes");
+        let mut len = xs.len() / 2;
+        while len > 0 {
+            try_input(xs[..len].to_vec(), "keep prefix");
+            try_input(xs[xs.len() - len..].to_vec(), "keep suffix");
+            len /= 2;
+        }
+    }
+    for c in original.iter().filter(|c| c.input.len() <= 12) {
+        for i in 0..c.input.len() {
+            let mut xs = c.input.clone();
+            xs.remove(i);
+            try_input(xs, "delete one element");
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -199,7 +236,15 @@ mod tests {
                 increasing: false,
             },
         ] {
+            let probes = reductions(&p, 17);
+            assert_eq!(probes, reductions(&p, 17));
+            assert!((1..=256).contains(&probes.len()));
             let suite = cases(&p, 17);
+            let mut seen = std::collections::BTreeSet::new();
+            for c in suite.iter().chain(&probes) {
+                assert!(seen.insert(&c.input));
+                assert_eq!(c.expected, p.oracle(&c.input));
+            }
             assert_eq!(suite, cases(&p, 17));
             for pair in suite[6..].as_chunks::<2>().0 {
                 assert_eq!(pair[0].expected, pair[1].expected);

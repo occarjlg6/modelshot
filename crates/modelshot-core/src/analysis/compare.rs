@@ -90,6 +90,7 @@ fn is_material(effect: f64, threshold: f64) -> bool {
 #[derive(Default)]
 struct Stratum {
     n: usize,
+    methods: BTreeSet<&'static str>,
     old: Vec<f64>,
     new: Vec<f64>,
 }
@@ -101,7 +102,7 @@ fn fresh_result(category: Option<String>, strata: Strata, overlap: bool, thresho
     let mut groups = Vec::new();
     let (mut old, mut new, mut usable) = (0.0, 0.0, 0);
     for (_, s) in strata {
-        if s.old.is_empty() || s.new.is_empty() {
+        if s.old.is_empty() || s.new.is_empty() || s.methods.len() != 1 {
             continue;
         }
         // Weight by planned slots. Do not equate two prompts within the stratum.
@@ -284,9 +285,11 @@ pub fn compare(
             Track::Fresh => {
                 let mut first = Vec::new();
                 let mut second = Vec::new();
+                let mut methods = BTreeSet::new();
                 for (t, answers, values) in [(task, aa, &mut first), (other, bb, &mut second)] {
                     for obs in answers {
-                        if let Some((_, s)) = score(t, obs, method) {
+                        if let Some((m, s)) = score(t, obs, method) {
+                            methods.insert(m.label());
                             values.push(s);
                         } else {
                             excluded += 1;
@@ -300,6 +303,7 @@ pub fn compare(
                         .entry((task.category.clone(), task.skill.clone(), task.difficulty))
                         .or_default();
                     s.n += 1;
+                    s.methods.extend(methods.iter().copied());
                     if let Some(x) = mean(first.iter().sum(), first.len()) {
                         s.old.push(x);
                     }
@@ -327,6 +331,12 @@ pub fn compare(
         if g.category.is_some() && g.exact_p.is_some() {
             g.adjusted_p = holm.next();
         }
+    }
+    if by_fresh
+        .get(&None)
+        .is_some_and(|strata| strata.values().any(|s| s.methods.len() > 1))
+    {
+        warnings.push("Fresh groups with mixed evaluation methods were excluded. Select one grading method for a comparable analysis.".into());
     }
     groups.extend(
         by_fresh
