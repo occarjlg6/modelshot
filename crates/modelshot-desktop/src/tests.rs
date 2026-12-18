@@ -416,3 +416,20 @@ fn pick_pack_prepare_and_import_a_manual_sheet() {
     assert_eq!(app.history.entries.len(), 1);
     assert!(!app.editor.consent && !app.editor.execute);
 }
+
+#[test]
+fn window_check_rejects_empty_blank_or_one_sided_frames() {
+    use egui::ColorImage;
+    assert!(!window_visible(&ColorImage::filled([0, 0], BG)));
+    let mut frame = ColorImage::filled([800, 600], BG);
+    assert!(!window_visible(&frame));
+    for row in frame.pixels_mut().as_chunks_mut::<800>().0 {
+        row[..190].fill(DARK);
+    }
+    assert!(window_visible(&frame));
+    frame.pixels_mut().fill(DARK);
+    assert!(!window_visible(&frame));
+    let icon =
+        eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png")).unwrap();
+    assert_eq!((icon.width, icon.height), (256, 256));
+}

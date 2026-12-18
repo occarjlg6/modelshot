@@ -53,23 +53,55 @@ fn launch() -> Result<()> {
             return Err("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.".into());
         }
     }
+    let first = std::env::args_os().nth(1);
+    let check_window = first.as_deref() == Some(std::ffi::OsStr::new("--check-window"));
+    let startup = first.filter(|_| !check_window).map(PathBuf::from);
+    let (sender, outcome) = mpsc::channel();
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png"))?;
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_icon(icon)
             .with_inner_size([1160., 815.])
             .with_min_inner_size([880., 600.]),
         ..Default::default()
     };
+    let home = Home::discover()?;
     eframe::run_native(
         "Modelshot",
         options,
-        Box::new(|cc| {
+        Box::new(move |cc| {
             install(&cc.egui_ctx);
-            App::new()
-                .map(|app| Box::new(app) as Box<dyn eframe::App>)
-                .map_err(|e| e.to_string().into())
+            let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
+            app.window_check = check_window.then_some(sender);
+            Ok(Box::new(app))
         }),
     )?;
+    if check_window && outcome.try_recv() != Ok(true) {
+        return Err("The renderer did not draw both the sidebar and the main panel.".into());
+    }
     Ok(())
+}
+
+// The first rendered frame must contain the dark navigation and a light work area.
+// Use a loose threshold so the check also works on scaled and color-managed displays.
+fn window_visible(frame: &egui::ColorImage) -> bool {
+    let [width, height] = frame.resolution();
+    if width < 200 || height < 150 {
+        return false;
+    }
+    let mut dark = 0;
+    let mut light = 0;
+    for row in frame.pixels().chunks_exact(width) {
+        let left = row[width / 32];
+        let right = row[width * 3 / 4];
+        if left.r().max(left.g()).max(left.b()) < 100 {
+            dark += 1;
+        }
+        if right.r().min(right.g()).min(right.b()) > 180 {
+            light += 1;
+        }
+    }
+    dark > height / 3 && light > height / 3
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -179,6 +211,7 @@ enum Event {
 }
 
 struct App {
+    window_check: Option<mpsc::Sender<bool>>,
     home: Home,
     history: History,
     editor: Editor,
@@ -205,13 +238,6 @@ struct App {
 }
 
 impl App {
-    fn new() -> Result<Self> {
-        Self::from_home(
-            Home::discover()?,
-            std::env::args_os().nth(1).map(PathBuf::from),
-        )
-    }
-
     fn from_home(home: Home, startup: Option<PathBuf>) -> Result<Self> {
         home.init()?;
         let prefs = home.settings();
@@ -219,6 +245,7 @@ impl App {
         let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
         let mut app = Self {
+            window_check: None,
             home,
             history,
             editor,
@@ -763,6 +790,14 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.frame(ui);
+        if let Some(result) = self.window_check.take() {
+            let ctx = ui.ctx().clone();
+            ui.ctx().request_screenshot(move |frame| {
+                // In-memory readback only. No desktop screenshots are saved.
+                let _ = result.send(window_visible(&frame));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            });
+        }
     }
 }
 
