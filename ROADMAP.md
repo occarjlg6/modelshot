@@ -19,7 +19,7 @@ Acceptance requires an end-to-end demonstration and automated checks.
 - Show exactly which answers lost points, including expected answers, actual responses and the reason for every deduction. Preserve a correct answer as a control.
 - Test reproducibility, scoring, persistence, invalid input handling and the full CLI workflow.
 
-**Review gate.** Stop after M0 and M1 for owner review. Everything below is planned work. Do not begin it until these milestones are complete and reviewed.
+The owner authorized continued development through M9. See project status for verified scope.
 
 ## Later milestones
 

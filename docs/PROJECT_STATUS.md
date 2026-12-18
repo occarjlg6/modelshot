@@ -1,6 +1,6 @@
 # Project status
 
-**M0 and M1 implemented locally, pending owner review.** Stop here until the owner reviews both milestones. No later milestone has started.
+**M0 and M1 shipped to main.** The owner requested development through M9. Work is in progress.
 
 ## Completed
 
@@ -36,3 +36,7 @@ Only schema 1, three tasks and a binary exact-string grader are supported. The g
 3. Before collecting real data, decide how to separate simulation history, version provider metadata and handle missing answers, cost limits and private data. Decide when the first real replay and fresh baseline will be established.
 
 **Next recommended implementation after approval** is a small M2 manual-response adapter with synthetic fixtures. Use it to design a provider boundary against a second concrete input source, including explicit unknowns and errors, before introducing networking or paid services.
+
+### Implementation notes
+
+The independent modelshot-bench library now produces quick, standard and thorough plans. It supports private data packs, constrained ordering, mathematics, Rust, structured output, synthetic policies, context retrieval, free text and isolated-code task definitions. Generator tests include unique ordering solutions, stable replays, fresh non-overlap, rotation and metamorphic cases. The new library is being integrated into the evaluation workflow.

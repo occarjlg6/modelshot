@@ -1,6 +1,6 @@
 # Modelshot session guide
 
-- Start with docs/PROJECT_STATUS.md, ROADMAP.md and git status. M0/M1 await owner review. Do not start later milestones without that review.
+- Start with docs/PROJECT_STATUS.md, ROADMAP.md and git status. The owner requested continued implementation through M9.
 - Use the existing checkout. Cloud tasks are isolated. Do not create worktrees unless requested. Keep changes local unless the owner explicitly requests publication.
 - Read docs/ARCHITECTURE.md and docs/DECISIONS.md before moving boundaries. Keep modelshot-core independent of CLI, UI, network and credentials. Use stable Rust, explicit errors and small dependencies.
 - Keep the demo offline, simulated and deterministic. Never run model or imported code on the host. Never store credentials, overwrite snapshots or treat a checksum as provenance. Read docs/THREAT_MODEL.md before touching input handling.

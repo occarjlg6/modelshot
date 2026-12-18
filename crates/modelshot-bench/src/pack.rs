@@ -1,0 +1,131 @@
+use crate::{Error, MAX_PROMPT, Rubric, Task, Track, stream::Stream};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+/// A pack is embedded in the run so it remains replayable when its author is offline.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Pack {
+    pub name: String,
+    pub version: String,
+    pub families: Vec<Family>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Family {
+    pub category: String,
+    pub skill: String,
+    pub difficulty: u8,
+    pub rubric: Rubric,
+    pub variants: Vec<Example>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Example {
+    pub prompt: String,
+    pub reference: String,
+    pub rationale: String,
+}
+
+fn label(value: &str) -> bool {
+    (1..=64).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
+}
+
+impl Pack {
+    pub fn validate(&self) -> Result<(), Error> {
+        if !label(&self.name) || !label(&self.version) || !(1..=50).contains(&self.families.len()) {
+            return Err(Error::Pack("supply a name, version and 1 to 50 families"));
+        }
+        let mut prompts = BTreeSet::new();
+        for f in &self.families {
+            if !label(&f.category)
+                || !label(&f.skill)
+                || !(1..=3).contains(&f.difficulty)
+                || !(3..=128).contains(&f.variants.len())
+            {
+                return Err(Error::Pack(
+                    "invalid category, skill, difficulty (1–3) or variant count (3–128)",
+                ));
+            }
+            match &f.rubric {
+                Rubric::Rust { .. } => {
+                    return Err(Error::Pack("executable pack content is unsupported"));
+                }
+                Rubric::Written { criteria }
+                    if !(1..=12).contains(&criteria.len())
+                        || criteria
+                            .iter()
+                            .any(|c| c.trim().is_empty() || c.len() > 1024) =>
+                {
+                    return Err(Error::Pack("written tasks need 1 to 12 explicit criteria"));
+                }
+                _ => {}
+            }
+            for ex in &f.variants {
+                if ex.prompt.trim().is_empty()
+                    || ex.prompt.len() > MAX_PROMPT
+                    || ex.reference.trim().is_empty()
+                    || ex.reference.len() > 8192
+                    || ex.rationale.trim().is_empty()
+                    || ex.rationale.len() > 4096
+                    || !prompts.insert(ex.prompt.trim())
+                {
+                    return Err(Error::Pack("duplicate prompt, empty or oversized field"));
+                }
+                if f.rubric == Rubric::JsonFields {
+                    let value = serde_json::from_str::<serde_json::Value>(&ex.reference).ok();
+                    if !value
+                        .as_ref()
+                        .and_then(|v| v.as_object())
+                        .is_some_and(|o| (1..=12).contains(&o.len()) && o.keys().all(|k| label(k)))
+                    {
+                        return Err(Error::Pack(
+                            "json_fields expects an object with 1 to 12 named fields",
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn choose(
+        &self,
+        index: usize,
+        stream: &mut Stream,
+        used: &BTreeSet<String>,
+        fresh: Option<u64>,
+    ) -> Result<Task, Error> {
+        let f = &self.families[index];
+        let available: Vec<_> = f
+            .variants
+            .iter()
+            .filter(|v| !used.contains(&v.prompt))
+            .collect();
+        if available.is_empty() {
+            return Err(Error::Duplicates);
+        }
+        let choice = match fresh {
+            None => stream.below(available.len()),
+            // Cyclic selection ensures an offset of one changes every fresh slot.
+            Some(seed) => ((seed % available.len() as u64) as usize + index) % available.len(),
+        };
+        let ex = available[choice];
+        Ok(Task {
+            id: String::new(),
+            track: Track::Replay,
+            category: f.category.clone(),
+            skill: f.skill.clone(),
+            difficulty: f.difficulty,
+            prompt: ex.prompt.clone(),
+            reference: ex.reference.clone(),
+            rationale: ex.rationale.clone(),
+            rubric: f.rubric.clone(),
+        })
+    }
+}

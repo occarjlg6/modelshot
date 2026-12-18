@@ -25,3 +25,7 @@ Executing model-written Rust conflicts with the absence of a sandbox. Ask for th
 ## ADR 006 — Local, append-only demo output
 
 Create a new directory per pair and use exclusive file creation. On collision, fail rather than overwrite existing evidence. Two file writes are not transactional. A disk failure can leave an incomplete directory. Keep valid files intact and retry in a fresh directory. Reconsider recovery and durable history indexing for long or paid runs.
+
+## ADR 007 — Version the real benchmark independently of the demo
+
+The reusable modelshot-bench crate owns task definitions and reference generation. A slot ID and seed select a reproducible SHA-256 stream. Every baseline contains replay and fresh tasks with the same category, skill and design difficulty distribution. Rechecks reject overlapping fresh prompts from the preceding run. These levels indicate structural complexity, pending empirical calibration. A private pack embeds data variants only. Consumers never run pack code.
