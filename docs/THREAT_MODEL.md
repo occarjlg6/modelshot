@@ -1,19 +1,41 @@
 # Threat model
 
-## Boundaries
+Modelshot protects the user's machine, credentials, private evaluation material, recorded answers and ability to reconstruct a score. Treat every model answer, pack, manual sheet, judgment and imported snapshot as adversarial, even with a valid digest. Trust the installed binaries, dependencies, OS account, private working directory and selected local services. A hostile administrator, compromised toolchain or malicious Docker daemon can defeat these controls.
 
-Protect local benchmark evidence, user files, secrets and the developer's machine. Trust the installed program, reviewed repository code, build toolchain and a user-controlled output directory. Treat every imported document and every model answer as adversarial, even if its digest verifies. A hostile local administrator or compromised build chain is outside the prototype's protection.
+## Boundaries and failure modes
 
-| Threat | M1 controls | Residual risk |
+| Boundary | Controls | Residual risk |
 | --- | --- | --- |
-| Code execution via model text or snapshots | Read bounded JSON as data. No shell, compiler, plug-in or code runner in the application. Only a trusted repository fixture compiles in tests. | Building arbitrary forks or executing copied text is outside this boundary. |
-| Misleading scores, altered prompts or damaged files | Validate schema, versions, simulated status, content ID, challenge equality and recalculated scores. Check pairing before reporting changes. | A forger can invent answers, timestamps and parent IDs and recompute the hash. No signature or trusted provenance. |
-| Parser and output abuse | Check regular file metadata, bound reads to 1 MiB plus one sentinel byte, use typed records and fixed counts. Quote raw responses and application versions using Rust debug formatting. Show plain prompts and rationales only after matching the built-in generator. | Unicode lookalikes can mislead readers. A size limit cannot prevent all filesystem delays or races. |
-| Overwriting historical data | New directory per run, exclusive file creation, no mutation on load. | Files are editable by the owner. A crash or full disk can leave a partial pair. The naming clock can collide. Avoid untrusted shared directories and symlink races. |
-| Secret or prompt disclosure | No network calls, telemetry, credential inputs, environment dumps or automatic sharing in the demo. Only explicit mock metadata is written. Snapshots are ignored by Git. | Plaintext files and terminal logs are visible to anyone with access. Imported answers can contain sensitive text. Git ignore rules are convenience only. |
+| Snapshot and manual inputs | Regular-file checks, bounded reads, typed JSON, schema and digest checks, regenerated plans and recalculated grades. Checkpoint rows form a SHA-256 chain. No shell, generator plug-in or code invocation during inspection, comparison, recovery or regrading. | A forger can invent responses, execution results, billing metadata and timestamps. A chain can be truncated to a complete prefix. Large or pathological inputs can consume resources. |
+| Filesystem | Exclusive evidence creation, separate child records for reviews, restricted creation modes on Unix, synced checkpoints. A local SQLite cache uses parameterized SQL with trusted schema disabled. Rebuild from files on demand. | Directories and permissions are user-controlled. Crashes can leave partial files. A metadata cache can be stale. Shared folders, cloud sync and symlink races can expose data. Use a private local path and backups. |
+| Credentials and network | No credential fields in records. Sensitive HTTP headers, fixed hosted HTTPS origins, no redirects and loopback-only custom origins without proxies. Exact echoes of bound credentials are blocked. API failures omit raw HTTP error bodies. Candidate inputs exclude oracles, hidden tests and evaluation seeds. | A provider can retain requests. Proxy and OS configuration matter. Local services may forward data. An exact match check cannot discover unknown secrets, fragments or encoded values. A malicious pack can ask for confidential information. |
+| Spending | Hosted calls require explicit runtime consent. Request counts include retries. Hosted schedules have finite run limits. Post-call stop thresholds require per-request OpenRouter evidence. Unsupported hard budgets fail before dispatch. | A timed-out call may be billable. A threshold can overshoot. Local endpoints can incur upstream charges. See [provider accounting](PROVIDERS.md). |
+| Grading | Status and score are separate. A missing backend or incomplete response cannot imply an incorrect answer. AI verdicts need an explicit request and structured evidence. The original decision survives every review. | Untrusted prose can influence an AI judge or human reviewer. Judges see the reference and answer. Pairing controls task identity, never service identity. |
+| Display and export | Terminal quoting for raw data. Inert JSON with HTML-sensitive characters escaped, DOM text insertion, hashed script policy and no external assets in generated reports. Aggregate export omits raw evidence and private group names. | Unicode lookalikes and misleading text remain possible. A malicious author can edit an HTML attachment. Aggregate statistics can disclose business information. |
+| Extensions | The application loads versioned data packs. Third-party generator code stays outside the process. | Building a community tool or executing pasted code requires a separate trust decision. Inspect data before disclosing it to a provider. |
 
-## Gates for later work
+Version 1 accepts up to 1 MiB. Version 2 and checkpoint readers cap input at 64 MiB. Private packs are limited to 4 MiB on input. HTTP bodies are bounded at 2 MiB. Limits constrain serialized data. In-memory copies and validation may require more space.
 
-- **Providers** must separate transport secrets from serializable configuration. Limit requests to intended prompts and public context. Handle provider errors without retaining authorization headers, secrets or unexpected sensitive payloads. Review cost and retry bounds first.
-- **Execution** requires disposable isolation for compilation and testing, no network or credentials, a confined filesystem and explicit time, CPU, memory, process and output limits. Fail closed when unavailable. Never run submissions directly on the host.
-- **Extensions and reporting** must treat executable generators as untrusted software. Prefer data definitions. Prevent path traversal, decompression abuse, active HTML and unwanted external fetches. Redaction and export require user intent and new artifacts.
+## Optional Rust execution
+
+Keep execution off unless the machine and data can tolerate container risk. Use a dedicated disposable Linux VM for stronger separation. A Docker socket confers substantial privileges. Install a supported local Linux container runtime with cgroup v2, CPU quota, memory and swap limits, PID limits and default seccomp. Use a trusted Docker CLI and local socket. Remote TCP daemons are rejected.
+
+The program never pulls an image. An administrator can obtain the pinned multi-platform image deliberately. This step requires network access. The ordinary offline commands work without it.
+
+```sh
+docker pull rust@sha256:996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
+modelshot sandbox
+modelshot snapshot --model mock:perfect --seed 42 --code --execute-code --out code.modelshot
+modelshot inspect code.modelshot --task replay-007
+```
+
+The last task ID assumes the quick preset. This simulation uses the project's trusted reference. Docker archives can lose the registry digest during an offline transfer. For Linux amd64 only, the pinned image configuration ID `sha256:bec52fbde938488546f305a43ec70cac665ac8c057c681038cbf1934af3d8fb2` is also accepted. Check the original registry reference and image ID on a trusted machine before transfer. Use only a trusted archive. A full reference or immutable image ID is recorded in execution evidence.
+
+1. Preflight checks the daemon, image and available resource controls. Every submission gets a fresh container with no network, no host bind mounts or sockets, a read-only image, private namespaces, all capabilities dropped, no new privileges and the numeric user 65534. Proxy variables are cleared. Provider keys are removed from the Docker CLI environment.
+2. Docker caps the container at one CPU, 768 MiB memory, zero swap, 64 tasks and a 128 MiB disposable work directory. File size, descriptors and core dumps are limited. Inside the image, `runner.sh` checks actual cgroup values, seccomp and no-new-privileges before reading the submission.
+3. Compilation and execution have separate deadlines of 15 and 3 seconds, plus one second of kill grace. Modelshot applies an outer 30-second limit to each run, bounds stdout and stderr separately at 16 KiB, and requests container removal. An unavailable backend or excessive output leaves a gap. Review Docker state after forced termination.
+4. Only numeric inputs enter the program. The external oracle checks its output. A second disposable run tests fixed reductions after successful execution. Review [the methodology](METHODOLOGY.md) for what affects points. Logged elapsed times include container and compiler overhead.
+
+A container shares the host kernel. Runtime vulnerabilities, side channels and resource contention remain possible. A malicious binary may disrupt its own test harness. These controls have no independent security certification. Never fall back to host execution. A successful trusted test confirms a working path under the tested conditions only.
+
+See [security guidance](../SECURITY.md) for reporting and [format limits](SNAPSHOT_FORMAT.md) for validation details.

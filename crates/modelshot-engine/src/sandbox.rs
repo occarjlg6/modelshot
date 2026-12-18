@@ -16,33 +16,45 @@ use std::{
 
 pub const IMAGE: &str =
     "rust@sha256:996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c";
+// "docker save" does not preserve the registry index digest on every
+// installation. The Linux/amd64 image config also commits to the filesystem
+// layer digests. Accept exactly this ID from the pinned release for air gaps.
+const AMD64_IMAGE: &str = "sha256:bec52fbde938488546f305a43ec70cac665ac8c057c681038cbf1934af3d8fb2";
 const LIMIT: usize = 16 * 1024;
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
 /// Eligibility is checked again inside each container. An accepted CLI flag
 /// alone does not demonstrate that a rootless daemon enforces cgroup quotas.
 pub struct Sandbox {
-    host: Option<String>,
+    target: Option<Target>,
     disabled_reason: &'static str,
+}
+
+struct Target {
+    host: String,
+    image: &'static str,
 }
 
 impl Sandbox {
     pub fn detect(requested: bool) -> Self {
         if !requested {
             return Self {
-                host: None,
+                target: None,
                 disabled_reason: "Code execution disabled. Opt in with --execute-code on a supported Docker host.",
             };
         }
-        let host = local_host().ok().filter(|h| supported(h));
+        let target = local_host().ok().and_then(|host| {
+            let image = supported_image(&host)?;
+            Some(Target { host, image })
+        });
         Self {
-            host,
+            target,
             disabled_reason: "Requires local Linux Docker with cgroup v2 CPU, RAM, swap and PID controls, seccomp and the pinned Rust image. No code ran.",
         }
     }
 
     pub fn available(&self) -> bool {
-        self.host.is_some()
+        self.target.is_some()
     }
 
     pub fn evaluate(
@@ -69,10 +81,11 @@ impl Sandbox {
                 ExecutionStatus::Disabled
             },
         };
-        let Some(host) = &self.host else {
+        let Some(target) = &self.target else {
             return result;
         };
-        let (status, stdout, diagnostics, elapsed) = execute(host, answer, &result.cases);
+        result.backend = format!("docker/{}", target.image);
+        let (status, stdout, diagnostics, elapsed) = execute(target, answer, &result.cases);
         result.status = status;
         result.stdout = stdout;
         result.diagnostics = diagnostics;
@@ -81,7 +94,7 @@ impl Sandbox {
             // Use a fresh container. A failure during diagnostic probes must
             // never change the grade assigned to the original batch.
             let cases = reductions(problem, seed);
-            let (status, stdout, diagnostics, elapsed_ms) = execute(host, answer, &cases);
+            let (status, stdout, diagnostics, elapsed_ms) = execute(target, answer, &cases);
             result.reductions = Some(Diagnostics {
                 status,
                 stdout,
@@ -94,9 +107,13 @@ impl Sandbox {
     }
 }
 
-fn execute(host: &str, answer: &str, tests: &[Case]) -> (ExecutionStatus, String, String, u64) {
+fn execute(
+    target: &Target,
+    answer: &str,
+    tests: &[Case],
+) -> (ExecutionStatus, String, String, u64) {
     let now = Instant::now();
-    let (status, stdout, diagnostics) = match run(host, answer, tests) {
+    let (status, stdout, diagnostics) = match run(target, answer, tests) {
         Ok((code, stdout, stderr)) => {
             let status = match code {
                 0 => ExecutionStatus::Ran,
@@ -165,31 +182,43 @@ fn docker(host: &str) -> Command {
     cmd
 }
 
-fn supported(host: &str) -> bool {
-    let Ok(result) = docker(host)
+fn supported_image(host: &str) -> Option<&'static str> {
+    let result = docker(host)
         .args(["info", "--format", "{{json .}}"])
         .output()
-    else {
-        return false;
-    };
-    let Ok(info) = serde_json::from_slice::<serde_json::Value>(&result.stdout) else {
-        return false;
-    };
-    if !result.status.success()
-        || info["OSType"] != "linux"
-        || info["CgroupVersion"] != "2"
-        || ["CpuCfsQuota", "PidsLimit", "MemoryLimit", "SwapLimit"]
-            .iter()
-            .any(|k| info[*k] != true)
-    {
-        return false;
+        .ok()?;
+    let info = serde_json::from_slice::<serde_json::Value>(&result.stdout).ok()?;
+    if !result.status.success() || !has_controls(&info) {
+        return None;
     }
-    docker(host)
-        .args(["image", "inspect", IMAGE])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    for image in [IMAGE, AMD64_IMAGE] {
+        let output = docker(host)
+            .args(["image", "inspect", "--format", "{{.Id}}", image])
+            .output()
+            .ok()?;
+        if output.status.success()
+            && (image == IMAGE || output.stdout.trim_ascii() == AMD64_IMAGE.as_bytes())
+        {
+            return Some(image);
+        }
+    }
+    None
+}
+
+fn has_controls(info: &serde_json::Value) -> bool {
+    info["OSType"] == "linux"
+        && info["CgroupVersion"] == "2"
+        && ["CpuCfsQuota", "PidsLimit", "MemoryLimit", "SwapLimit"]
+            .iter()
+            .all(|k| info[*k] == true)
+        && info["SecurityOptions"].as_array().is_some_and(|options| {
+            options.iter().any(|entry| {
+                matches!(
+                    entry.as_str(),
+                    Some("name=seccomp,profile=builtin" | "name=seccomp,profile=default")
+                )
+            })
+        })
 }
 
 fn input(tests: &[Case]) -> String {
@@ -255,19 +284,19 @@ fn capture(mut pipe: impl Read) -> io::Result<Option<String>> {
     Ok((text.len() <= LIMIT).then(|| text.into_owned()))
 }
 
-fn run(host: &str, answer: &str, tests: &[Case]) -> io::Result<(i32, String, String)> {
+fn run(target: &Target, answer: &str, tests: &[Case]) -> io::Result<(i32, String, String)> {
     let name = format!(
         "modelshot-{}-{}-{}",
         std::process::id(),
         modelshot_core::study::now_ms().map_err(io::Error::other)?,
         SERIAL.fetch_add(1, Ordering::Relaxed)
     );
-    let mut child = docker(host)
+    let mut child = docker(&target.host)
         .args(FLAGS)
         .args([
             "--name",
             &name,
-            IMAGE,
+            target.image,
             "/bin/sh",
             "-c",
             include_str!("runner.sh"),
@@ -299,7 +328,7 @@ fn run(host: &str, answer: &str, tests: &[Case]) -> io::Result<(i32, String, Str
         if start.elapsed() > Duration::from_secs(30) {
             let _ = child.kill();
             let _ = child.wait();
-            let _ = docker(host)
+            let _ = docker(&target.host)
                 .args(["rm", "-f", &name])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -324,6 +353,24 @@ fn run(host: &str, answer: &str, tests: &[Case]) -> io::Result<(i32, String, Str
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preflight_requires_every_limit_and_default_seccomp() {
+        let ready = serde_json::json!({
+            "OSType": "linux", "CgroupVersion": "2", "CpuCfsQuota": true,
+            "MemoryLimit": true, "SwapLimit": true, "PidsLimit": true,
+            "SecurityOptions": ["name=seccomp,profile=builtin","name=cgroupns"]
+        });
+        assert!(has_controls(&ready));
+        for key in ready.as_object().unwrap().keys() {
+            let mut missing = ready.clone();
+            missing.as_object_mut().unwrap().remove(key);
+            assert!(!has_controls(&missing));
+        }
+        let mut disabled = ready;
+        disabled["SecurityOptions"] = serde_json::json!(["name=seccomp,profile=unconfined"]);
+        assert!(!has_controls(&disabled));
+    }
+
     #[test]
     fn safety_profile_and_bounded_output() {
         for flag in [
