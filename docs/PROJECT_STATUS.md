@@ -35,6 +35,8 @@ The last command needs a graphical session. Use the [CLI workflow](USAGE.md#firs
 
 **Local 0.2.2 verification.** The workspace passed 100 tests on Linux during platform validation. The extracted Linux desktop rendered on a virtual X11 display. Packaged CLI checks included the independent comparison of 180 criteria. Target-specific notices include the standard library, upstream workspace texts and source download links. Review distribution rights separately.
 
+**Native review builds.** [The first packaging run](https://github.com/occarjlg6/modelshot/actions/runs/50363610973) at `7b5322b` passed release tests on both Mac architectures and Linux (100 each) and Windows (97, three Unix-only checks excluded). All four extracted apps rendered. Windows used the Direct3D 12 CPU adapter. Independent inspection of both Windows programs found a dependency on VCRUNTIME140.dll. The next packaging revision links this runtime statically and checks both import tables. Use [the owner checklist](RELEASE.md#owner-checklist) to test protected downloads on physical hardware.
+
 **0.2.1 review history.** The checks below used controlled fixtures and simulated outcomes. No paid inference, real user schedule or public release took place.
 
 - **Rust workspace.** On Linux x86-64 with Rust 1.100.1, all 98 tests passed with no failures or ignored tests. The same 98 passed in release mode from a clean Git export built in a Debian 12 container with networking disabled. Formatting, strict Clippy and Rust API docs with warnings denied passed. Workflow lint passed. The local RustSec database at `d1dd20eee` contained 1,662 advisories. The locked dependency scan reported no findings.

@@ -30,6 +30,9 @@ jobs:
             target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    env:
+      # Link the C runtime into the two Windows binaries and bundled SQLite.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-Ctarget-feature=+crt-static"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -48,9 +51,25 @@ jobs:
           test "$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')" = "$TARGET"
       - run: cargo fetch --locked
       - run: cargo fmt --all --check
-      - run: python scripts/ci.py cargo clippy --workspace --all-targets --frozen -- -D warnings
-      - run: python scripts/ci.py cargo build --release --workspace --frozen
-      - run: python scripts/ci.py cargo test --release --workspace --frozen
+      - run: python scripts/ci.py cargo clippy --workspace --all-targets --target ${{ matrix.target }} --frozen -- -D warnings
+      - run: python scripts/ci.py cargo build --release --workspace --target ${{ matrix.target }} --frozen
+      - run: python scripts/ci.py cargo test --release --workspace --target ${{ matrix.target }} --frozen
+      - name: Verify that Windows users do not need a separate Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $locator = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $tool = & $locator -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
+          if (-not $tool) { throw 'Cannot find the MSVC import inspection tool.' }
+          foreach ($name in 'modelshot.exe', 'modelshot-desktop.exe') {
+            $binary = Join-Path 'target\x86_64-pc-windows-msvc\release' $name
+            $imports = & $tool /nologo /dependents $binary
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inspect $name" }
+            $imports
+            if ($imports -match '^\s*(vcruntime|msvcp|msvcr)\d+.*\.dll\s*$') {
+              throw "Unexpected Visual C++ redistributable dependency in $name"
+            }
+          }
       - name: Install Linux graphical test prerequisites
         if: runner.os == 'Linux'
         run: |
@@ -58,10 +77,10 @@ jobs:
           sudo apt-get install -y xvfb xauth libxkbcommon-x11-0 libegl1 libgl1-mesa-dri
       - name: Test the packaged CLI and desktop offline on Linux
         if: runner.os == 'Linux'
-        run: python scripts/ci.py xvfb-run -a -s '-screen 0 1280x920x24' python scripts/package.py --smoke-test --check-window
+        run: python scripts/ci.py xvfb-run -a -s '-screen 0 1280x920x24' python scripts/package.py --target ${{ matrix.target }} --smoke-test --check-window
       - name: Test the packaged CLI and desktop offline on macOS and Windows
         if: runner.os != 'Linux'
-        run: python scripts/ci.py python scripts/package.py --smoke-test --check-window
+        run: python scripts/ci.py python scripts/package.py --target ${{ matrix.target }} --smoke-test --check-window
       - name: Attach verified files to an existing unpublished preview
         if: inputs.draft_id != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9

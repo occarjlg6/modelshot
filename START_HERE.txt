@@ -12,7 +12,8 @@ OPEN THE DESKTOP
 
   Windows   Right-click the ZIP, choose Extract All, then double-click
             modelshot-desktop.exe. The separate modelshot.exe is for
-            PowerShell or Command Prompt.
+            PowerShell or Command Prompt. On x64 Windows, use a standard
+            account and keep system protections enabled.
 
   Linux     Open modelshot-desktop from a graphical session. For setup
             help and the list of system libraries, see docs/INSTALL.md.
