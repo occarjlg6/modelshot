@@ -27,7 +27,7 @@ GUIDES = (
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
-    ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py",
+    ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py", "scripts/ci.py",
     "docs/images/comparison.png", "docs/images/desktop.png",
 )
 
