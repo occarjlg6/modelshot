@@ -2,7 +2,7 @@
 
 Reproducible AI performance snapshots. Every score explained. Every regression inspectable.
 
-**Offline prototype · M1 · simulated results only.** Modelshot generates two ordering puzzles and a Rust code-reading question, records two mock runs, and shows the evidence behind each change. No account, API key, model download, Docker, or running service is required. No submitted code runs.
+**Rust CLI · local-first storage · bring your own key.** The offline demo is simulated. Modelshot generates two ordering puzzles and a Rust code-reading question, records two mock runs, and shows the evidence behind each change. No account, API key, model download, Docker, or running service is required. No submitted code runs in the demo.
 
 ## Try it
 
@@ -38,6 +38,21 @@ With the default seed 42, the mock deliberately makes two mistakes. Each exact a
 For example, adding one to `255u8` with `checked_add` returns `None`. Rust's `filter_map` drops that item. The extra zero explains the failed answer. Inspect the snapshot for the full prompt and grading evidence.
 
 Repeating a seed reproduces the tasks. Timestamps and content IDs can differ. These examples demonstrate the audit workflow and provide no evidence about a real model.
+
+## Run an evaluation
+
+```sh
+modelshot init
+modelshot snapshot --model mock:perfect --seed 42 --out before.modelshot
+modelshot recheck before.modelshot --model mock:regressed --out after.modelshot
+modelshot compare before.modelshot after.modelshot --failures
+modelshot verify after.modelshot
+modelshot history
+```
+
+Omit `--out` to save to the personal history directory. Use `--provider ollama --model <local-id>` with your own running Ollama service. For manual evaluation use `prepare --out answers.json`, fill in the answer fields, then `import answers.json --model <name>`. Keep the private companion beside the editable file. Only copy prompts to the candidate.
+
+Hosted requests require `--allow-remote` and your own environment key. Use `--dry-run` for a no-call preview and `--max-requests` for a request count limit. Only provider-reported spending can be displayed. No client-side hard dollar budget is available. See `modelshot --help` for all commands.
 
 ## Project guide
 

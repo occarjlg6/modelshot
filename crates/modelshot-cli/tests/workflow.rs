@@ -20,6 +20,8 @@ impl Workspace {
     fn cli(&self, args: &[&str], success: bool) -> String {
         let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
             .current_dir(&self.0)
+            .env("MODELSHOT_HOME", self.0.join("personal"))
+            .env("OPENAI_API_KEY", "synthetic-credential-canary")
             .args(args)
             .output()
             .unwrap();
@@ -118,4 +120,205 @@ fn refuses_overwrites_corruption_and_incompatible_pairs() {
         dir.cli(&["inspect", "a/baseline.modelshot"], false)
             .contains("SHA-256 mismatch")
     );
+}
+
+#[test]
+fn recorded_runs_are_verifiable_comparable_and_preserved() {
+    let dir = Workspace::new();
+    dir.cli(&["init"], true);
+    for model in ["perfect", "regressed"] {
+        dir.cli(&["snapshot", "--seed", "314", "--model", model], true);
+    }
+    let history = dir.cli(&["history", "--rebuild"], true);
+    assert!(history.contains("perfect"));
+    assert!(history.contains("regressed"));
+    dir.cli(
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--writing",
+            "--seed",
+            "42",
+            "--out",
+            "a.modelshot",
+        ],
+        true,
+    );
+    let bytes = fs::read(dir.0.join("a.modelshot")).unwrap();
+    let output = dir.cli(
+        &[
+            "recheck",
+            "a.modelshot",
+            "--model",
+            "mock:regressed",
+            "--fresh-seed",
+            "2",
+            "--out",
+            "b.modelshot",
+        ],
+        true,
+    );
+    assert!(output.contains("Regressed  replay-001"));
+    assert!(!output.contains("Regressed  fresh-"));
+    assert!(
+        dir.cli(&["verify", "b.modelshot"], true)
+            .contains("Verified SHA-256")
+    );
+    assert!(
+        dir.cli(
+            &["compare", "a.modelshot", "b.modelshot", "--failures"],
+            true
+        )
+        .contains("McNemar")
+    );
+    assert!(
+        dir.cli(&["inspect", "b.modelshot", "--task", "fresh-002"], true)
+            .contains("Prompt:")
+    );
+    dir.cli(
+        &[
+            "regrade",
+            "b.modelshot",
+            "--offline",
+            "--out",
+            "derived.modelshot",
+        ],
+        true,
+    );
+    dir.cli(
+        &[
+            "regrade",
+            "b.modelshot",
+            "--offline",
+            "--out",
+            "derived.modelshot",
+        ],
+        false,
+    );
+    fs::write(dir.0.join("verdict.json"),r#"{"marks":[{"pass":false,"evidence":"R1"},{"pass":true,"evidence":"R2"},{"pass":true,"evidence":"R3"}]}"#).unwrap();
+    dir.cli(
+        &[
+            "review",
+            "a.modelshot",
+            "--task",
+            "replay-007",
+            "--reviewer",
+            "reviewer",
+            "--verdict",
+            "verdict.json",
+            "--out",
+            "reviewed.modelshot",
+        ],
+        true,
+    );
+    let review = dir.cli(
+        &["inspect", "reviewed.modelshot", "--method", "human"],
+        true,
+    );
+    assert!(review.contains("human · 2/3"));
+    assert_eq!(fs::read(dir.0.join("a.modelshot")).unwrap(), bytes);
+}
+
+#[test]
+fn manual_provider_exposes_only_prompts_and_accepts_missing_answers() {
+    let dir = Workspace::new();
+    dir.cli(&["prepare", "--seed", "988", "--out", "sheet.json"], true);
+    let path = dir.0.join("sheet.json");
+    let text = fs::read_to_string(&path).unwrap();
+    for field in [
+        "\"seed\"",
+        "reference",
+        "rationale",
+        "replay_seed",
+        "system_prompt",
+    ] {
+        assert!(!text.contains(field));
+    }
+    let mut sheet: serde_json::Value = serde_json::from_str(&text).unwrap();
+    sheet["responses"][0]["answer"] = serde_json::json!("untrusted\u{001b}[2J");
+    fs::write(&path, sheet.to_string()).unwrap();
+    dir.cli(
+        &[
+            "import",
+            "sheet.json",
+            "--model",
+            "unverified",
+            "--subject",
+            "consumer",
+            "--out",
+            "import.modelshot",
+        ],
+        true,
+    );
+    let report = dir.cli(&["inspect", "import.modelshot"], true);
+    assert!(report.contains("Missing: 11"));
+    assert!(!report.contains('\u{001b}'));
+    assert!(report.contains("version unknown"));
+    sheet["responses"][0]["prompt"] = serde_json::json!("altered");
+    fs::write(&path, sheet.to_string()).unwrap();
+    dir.cli(&["import", "sheet.json", "--model", "external"], false);
+}
+
+#[test]
+fn no_implicit_remote_inference_or_credential_echo() {
+    let dir = Workspace::new();
+    let blocked = dir.cli(
+        &["snapshot", "--provider", "openai", "--model", "example"],
+        false,
+    );
+    assert!(blocked.contains("--allow-remote"));
+    let budget = dir.cli(
+        &[
+            "snapshot",
+            "--provider",
+            "openai",
+            "--model",
+            "example",
+            "--budget",
+            "5.00",
+        ],
+        false,
+    );
+    assert!(budget.contains("No calls made"));
+    let dry = dir.cli(
+        &[
+            "snapshot",
+            "--provider",
+            "openai",
+            "--model",
+            "example",
+            "--dry-run",
+        ],
+        true,
+    );
+    assert!(dry.contains("Exact spending unavailable"));
+    let file = dir.0.join("system.txt");
+    fs::write(&file, "do not persist synthetic-credential-canary").unwrap();
+    let rejected = dir.cli(
+        &[
+            "snapshot",
+            "--provider",
+            "openai",
+            "--model",
+            "example",
+            "--system-file",
+            "system.txt",
+            "--dry-run",
+        ],
+        false,
+    );
+    assert!(rejected.contains("credential"));
+    assert!(!rejected.contains("synthetic-credential-canary"));
+}
+
+#[test]
+fn command_shapes_are_consistent() {
+    let dir = Workspace::new();
+    for name in [
+        "snapshot", "recheck", "watch", "prepare", "import", "config", "inspect", "compare",
+        "judge", "review", "history", "power", "verify", "regrade",
+    ] {
+        assert!(dir.cli(&[name, "--help"], true).contains("Usage:"));
+    }
 }

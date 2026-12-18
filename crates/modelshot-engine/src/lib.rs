@@ -28,7 +28,7 @@ pub enum Error {
     Home,
     #[error("invalid interval or run limits. Remote schedules need a finite run count.")]
     Schedule,
-    #[error("invalid legacy snapshot")]
+    #[error(transparent)]
     Legacy(#[from] modelshot_core::Error),
     #[error(transparent)]
     Core(#[from] study::Error),

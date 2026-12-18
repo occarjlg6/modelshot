@@ -1,16 +1,31 @@
+mod legacy;
+mod options;
+mod render;
+
 use clap::{Parser, Subcommand};
-use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
-use std::fs;
+use modelshot_core::{
+    analysis,
+    bench::{Plan, Preset},
+    study::{
+        self, Method, Model, Provider, Record, Review, Subject, Verdict, now_ms, read_bounded,
+    },
+};
+use modelshot_engine::{
+    Capture, Permissions, billing_note, estimate, manual, sandbox, schedule,
+    storage::{Document, Home, utc},
+};
+use options::{CaptureOptions, Suite, Target, method, preset, provider, subject};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::Instant;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[derive(Parser)]
 #[command(
     version,
-    about = "Inspect reproducible, simulated AI benchmark results offline"
+    about = "Local, reproducible model evaluations and inspectable comparisons"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -19,7 +34,22 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Save a mock baseline and a deliberately worse run, then compare them
+    /// Create a personal data directory, preferences and rebuildable history index
+    Init,
+    /// Read or set non-secret defaults
+    Config {
+        #[arg(long,value_parser=provider)]
+        provider: Option<Provider>,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long,value_parser=preset)]
+        preset: Option<Preset>,
+        #[arg(long)]
+        repeats: Option<u8>,
+        #[arg(long)]
+        max_output_tokens: Option<u32>,
+    },
+    /// Save a simulated pair and compare them entirely offline
     Demo {
         #[arg(long, default_value_t = 42)]
         seed: u64,
@@ -27,16 +57,142 @@ enum Command {
         #[arg(long)]
         out: Option<PathBuf>,
     },
-    /// Verify a snapshot and show its prompts, responses and grades
-    Inspect { file: PathBuf },
-    /// Compare identical benchmarks in chronological argument order
-    Compare {
+    /// Capture replay and fresh results. Defaults to a safe mock profile
+    Snapshot {
+        #[command(flatten)]
+        suite: Suite,
+        #[command(flatten)]
+        target: Target,
+        #[command(flatten)]
+        options: CaptureOptions,
+    },
+    /// Repeat a baseline's replay tasks and generate matched fresh tasks
+    Recheck {
         baseline: PathBuf,
-        latest: PathBuf,
-        /// Only detail challenges that failed in the second snapshot
+        #[arg(long)]
+        fresh_seed: Option<u64>,
+        #[command(flatten)]
+        target: Target,
+        #[command(flatten)]
+        options: CaptureOptions,
+    },
+    /// Schedule foreground rechecks every 30m, 6h, 7d, etc. Ctrl+C stops
+    Watch {
+        baseline: PathBuf,
+        #[arg(long)]
+        every: String,
+        /// Maximum additional snapshots. Required for remote providers
+        #[arg(long)]
+        runs: Option<u32>,
+        /// Start with a run now, instead of after the first interval
+        #[arg(long)]
+        start_now: bool,
+        #[arg(long)]
+        execute_code: bool,
+        #[command(flatten)]
+        target: Target,
+    },
+    /// Write an editable prompt sheet plus a private companion for manual import
+    Prepare {
+        #[command(flatten)]
+        suite: Suite,
+        #[arg(long,conflicts_with_all=["preset","repeats","difficulty","code","writing","pack"])]
+        baseline: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Import answers from a prepared sheet, leaving unanswered slots missing
+    Import {
+        sheet: PathBuf,
+        #[arg(long)]
+        model: String,
+        #[arg(long,value_parser=subject,default_value="unknown")]
+        subject: Subject,
+        #[arg(long)]
+        execute_code: bool,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// List personal history and descriptive trends
+    History {
+        #[arg(long)]
+        rebuild: bool,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long, default_value_t = 0.05)]
+        threshold: f64,
+    },
+    /// Verify a snapshot and display the complete grading evidence
+    Inspect {
+        file: PathBuf,
+        #[arg(long)]
+        task: Option<String>,
+        #[arg(long,value_parser=method)]
+        method: Option<Method>,
         #[arg(long)]
         failures: bool,
     },
+    /// Check schema, content hash, prompts, cases and deterministic scores
+    Verify { file: PathBuf },
+    /// Recompute scores locally, writing a derived v2 snapshot
+    Regrade {
+        file: PathBuf,
+        /// Regrading is always offline
+        #[arg(long)]
+        offline: bool,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Append a human verdict from a JSON file without changing the original
+    Review {
+        file: PathBuf,
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value_t = 1)]
+        attempt: u8,
+        #[arg(long)]
+        reviewer: String,
+        #[arg(long)]
+        verdict: PathBuf,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Send ONE written answer and its reference to an explicitly chosen judge
+    Judge {
+        file: PathBuf,
+        #[arg(long)]
+        task: String,
+        #[arg(long, default_value_t = 1)]
+        attempt: u8,
+        #[command(flatten)]
+        target: Target,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Compare replay pairs and matched fresh groups
+    Compare {
+        baseline: PathBuf,
+        latest: PathBuf,
+        /// Only detail challenges with a failed second grade
+        #[arg(long)]
+        failures: bool,
+        #[arg(long,value_parser=method)]
+        method: Option<Method>,
+        /// Minimum absolute effect considered practically relevant (0–1)
+        #[arg(long, default_value_t = 0.05)]
+        threshold: f64,
+    },
+    /// Estimate exact McNemar power from design assumptions
+    Power {
+        #[arg(long)]
+        pairs: usize,
+        #[arg(long)]
+        discordance: f64,
+        #[arg(long)]
+        effect: f64,
+    },
+    /// Check local container readiness for isolated Rust evaluation
+    Sandbox,
 }
 
 fn main() -> ExitCode {
@@ -49,161 +205,409 @@ fn main() -> ExitCode {
     }
 }
 
-fn load(path: &Path) -> Result<Snapshot> {
-    Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}").into())
+fn study(path: &Path) -> Result<Record> {
+    Record::load(path).map_err(|e| format!("cannot load v2 record {path:?}: {e}").into())
+}
+
+fn preflight_output(path: Option<&Path>) -> Result<()> {
+    if let Some(p) = path {
+        if p.try_exists()? {
+            return Err(format!("output already exists: {p:?}").into());
+        }
+        if let Some(parent) = p.parent().filter(|v| !v.as_os_str().is_empty())
+            && !parent.is_dir()
+        {
+            return Err("output directory does not exist".into());
+        }
+    }
+    Ok(())
+}
+
+fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<()> {
+    let path = Home::discover()?.save(record, custom)?;
+    writeln!(out, "Saved {path:?}")?;
+    render::summary(out, record, None, false)
+}
+
+fn plan_preview(out: &mut impl Write, model: &Model, plan: &Plan) -> Result<()> {
+    if model.provider.remote() || model.provider.local() {
+        let preview = estimate(model, plan)?;
+        writeln!(
+            out,
+            "Provider {} · requested {:?} · up to {} inference requests (including retries)",
+            model.provider.name(),
+            model.requested,
+            preview.max_requests
+        )?;
+        writeln!(
+            out,
+            "Input ≈ {} tokens at 4 UTF-8 bytes/token before wrappers (full plan). Output limit {} tokens across requests.",
+            preview.estimated_input_tokens, preview.max_output_tokens
+        )?;
+        writeln!(out, "{}", billing_note(model.provider))?;
+        if let Some(v) = model.stop_at_usd {
+            writeln!(
+                out,
+                "Stop after USD {v} reported. The final request may exceed this threshold. Missing charges halt further inference."
+            )?;
+        }
+        out.flush()?;
+    } else {
+        writeln!(
+            out,
+            "{} · {} responses · {}",
+            model.provider.name(),
+            plan.requests(),
+            billing_note(model.provider)
+        )?;
+    }
+    Ok(())
+}
+
+fn capture(
+    out: &mut impl Write,
+    job: Capture,
+    allow_remote: bool,
+    opts: &CaptureOptions,
+) -> Result<Option<Record>> {
+    plan_preview(out, &job.model, &job.plan)?;
+    if opts.dry_run {
+        return Ok(None);
+    }
+    preflight_output(opts.out.as_deref())?;
+    if opts.out.is_none() {
+        Home::discover()?.init()?;
+    }
+    let permissions = Permissions {
+        execute_code: opts.execute_code,
+        allow_remote,
+    };
+    let display = job.model.provider.remote() || job.model.provider.local();
+    let result = job.run(permissions, |i, n, s| {
+        if display {
+            eprintln!("  {i}/{n} {s:?}");
+        }
+    })?;
+    save(out, &result, opts.out.as_deref())?;
+    Ok(Some(result))
 }
 
 fn run(command: Command, out: &mut impl Write) -> Result<()> {
     match command {
-        Command::Demo {
-            seed,
-            out: directory,
-        } => {
-            let (a, b) = demo(seed)?;
-            let dir = directory.unwrap_or_else(|| {
-                Path::new("modelshot-runs").join(a.run().created_unix_ns.to_string())
-            });
-            if let Some(parent) = dir.parent() {
-                fs::create_dir_all(parent)?;
-            }
-            fs::create_dir(&dir)
-                .map_err(|e| format!("need a new output directory {dir:?}: {e}"))?;
-            let baseline = dir.join("baseline.modelshot");
-            let latest = dir.join("latest.modelshot");
-            a.save(&baseline)?;
-            b.save(&latest)?;
+        Command::Demo { seed, out: dir } => legacy::demo_pair(out, seed, dir)?,
+        Command::Init => {
+            let home = Home::discover()?;
+            home.init()?;
             writeln!(
                 out,
-                "SIMULATED demo • mock provider • offline • no API charges"
+                "Personal data: {:?}\nPreferences: {:?}\nSnapshots: {:?}\nHistory index: {:?}",
+                home.0,
+                home.preferences_path(),
+                home.snapshots(),
+                home.index_path()
             )?;
-            writeln!(out, "Saved {baseline:?}\nSaved {latest:?}")?;
-            let (a, b) = (load(&baseline)?, load(&latest)?);
-            writeln!(
-                out,
-                "Reproduced all 3 challenges independently with seed {seed}."
-            )?;
-            comparison(out, &a, &b, false)
         }
-        Command::Inspect { file } => {
-            let snapshot = load(&file)?;
-            let run = snapshot.run();
-            writeln!(out, "SIMULATED • mock/{:?} • seed {}", run.model, run.seed)?;
+        Command::Config {
+            provider,
+            model,
+            preset,
+            repeats,
+            max_output_tokens,
+        } => {
+            let home = Home::discover()?;
+            let mut prefs = home.settings()?;
+            if provider.is_some()
+                || model.is_some()
+                || preset.is_some()
+                || repeats.is_some()
+                || max_output_tokens.is_some()
+            {
+                if provider.is_some_and(|p| p != prefs.provider) && model.is_none() {
+                    return Err("supply --model when changing the default provider".into());
+                }
+                prefs.provider = provider.unwrap_or(prefs.provider);
+                prefs.model = model.unwrap_or(prefs.model);
+                prefs.preset = preset.unwrap_or(prefs.preset);
+                prefs.repeats = repeats.unwrap_or(prefs.repeats);
+                prefs.max_output_tokens = max_output_tokens.unwrap_or(prefs.max_output_tokens);
+                home.save_settings(&prefs)?;
+            }
             writeln!(
                 out,
-                "SHA-256 {} (verified)\nParent: {}",
-                snapshot.id(),
-                run.parent_id.as_deref().unwrap_or("none")
+                "{:?}\n{}",
+                home.preferences_path(),
+                serde_json::to_string_pretty(&prefs)?
+            )?;
+        }
+        Command::Snapshot {
+            suite,
+            target,
+            options,
+        } => {
+            let prefs = Home::discover()?.settings()?;
+            let job = Capture {
+                model: target.resolve(&prefs, None)?,
+                plan: suite.plan(&prefs)?,
+                parent_id: None,
+                answers: None,
+            };
+            capture(out, job, target.allow_remote, &options)?;
+        }
+        Command::Recheck {
+            baseline,
+            fresh_seed,
+            target,
+            options,
+        } => {
+            let old = study(&baseline)?;
+            let model = target.resolve(&Home::discover()?.settings()?, Some(&old))?;
+            let plan = old.run().plan.recheck(fresh_seed.unwrap_or(now_ms()?))?;
+            let job = Capture {
+                model,
+                plan,
+                parent_id: Some(old.id().into()),
+                answers: None,
+            };
+            if let Some(new) = capture(out, job, target.allow_remote, &options)? {
+                if old.run().simulated == new.run().simulated {
+                    render::comparison(out, &old, &new, None, 0.05, true)?;
+                } else {
+                    writeln!(
+                        out,
+                        "Skipped paired analysis across simulated and real runs."
+                    )?;
+                }
+            }
+        }
+        Command::Watch {
+            baseline,
+            every,
+            runs,
+            start_now,
+            execute_code,
+            target,
+        } => {
+            let mut last = study(&baseline)?;
+            let mut model = target.resolve(&Home::discover()?.settings()?, Some(&last))?;
+            if model.provider.remote() && !target.allow_remote {
+                return Err(modelshot_engine::Error::Consent.into());
+            }
+            let mut timer = schedule::Schedule::new(
+                Instant::now(),
+                schedule::interval(&every)?,
+                runs,
+                &model,
+                start_now,
             )?;
             writeln!(
                 out,
-                "Schema {} • Modelshot {:?} • Unix time (ns) {}",
-                run.schema_version, run.app_version, run.created_unix_ns
+                "Foreground snapshots every {every}. Stop with Ctrl+C. Missed intervals are skipped.\n{}",
+                billing_note(model.provider)
             )?;
-            writeln!(
-                out,
-                "Generator {} • grader {} (scores checked offline)",
-                run.generator, run.grader
-            )?;
-            for e in &run.evaluations {
+            let opts = CaptureOptions {
+                out: None,
+                execute_code,
+                dry_run: false,
+            };
+            while let Some(wait) = timer.wait(Instant::now()) {
                 writeln!(
                     out,
-                    "\n{}  {}/{}\n{}",
-                    e.challenge.id, e.score.awarded, e.score.maximum, e.challenge.prompt
+                    "Next run due {} · completed {}",
+                    utc(now_ms()? + wait.as_millis() as u64),
+                    timer.count()
                 )?;
-                evidence(out, e)?;
+                out.flush()?;
+                std::thread::sleep(wait);
+                if !timer.start(Instant::now()) {
+                    continue;
+                }
+                let plan = last.run().plan.recheck(now_ms()?)?;
+                model.stop_at_usd = timer.remaining();
+                let job = Capture {
+                    model: model.clone(),
+                    plan,
+                    parent_id: Some(last.id().into()),
+                    answers: None,
+                };
+                last = capture(out, job, target.allow_remote, &opts)?
+                    .ok_or("schedule did not capture a run")?;
+                timer.finish(Instant::now(), &analysis::summarize(&last, None).operations);
             }
-            Ok(())
+            writeln!(out, "{}", timer.stop_reason().unwrap_or("Schedule ended."))?;
+        }
+        Command::Prepare {
+            suite,
+            baseline,
+            out: file,
+        } => {
+            let (plan, parent) = if let Some(path) = baseline {
+                let r = study(&path)?;
+                (
+                    r.run().plan.recheck(suite.seed.unwrap_or(now_ms()?))?,
+                    Some(r.id().into()),
+                )
+            } else {
+                (suite.plan(&Home::discover()?.settings()?)?, None)
+            };
+            manual::prepare(&file, plan, parent)?;
+            writeln!(
+                out,
+                "Fill answer fields in {file:?}. Share only each prompt with the model.\nKeep {:?} private and beside the sheet.",
+                manual::companion(&file)
+            )?;
+        }
+        Command::Import {
+            sheet,
+            model,
+            subject,
+            execute_code,
+            out: file,
+        } => {
+            let mut m = Model::new(Provider::Manual, model);
+            m.subject = subject;
+            capture(
+                out,
+                manual::import(&sheet, m)?,
+                false,
+                &CaptureOptions {
+                    out: file,
+                    dry_run: false,
+                    execute_code,
+                },
+            )?;
+        }
+        Command::History {
+            rebuild,
+            model,
+            threshold,
+        } => {
+            let history = Home::discover()?.history(rebuild)?;
+            render::history(out, &history, model.as_deref(), threshold)?;
+        }
+        Command::Inspect {
+            file,
+            task,
+            method,
+            failures,
+        } => match Document::load(&file)? {
+            Document::Demo(r) => {
+                if task.is_some() || method.is_some() || failures {
+                    return Err("v1 demo inspection displays the entire file".into());
+                }
+                legacy::inspect(out, &r)?;
+            }
+            Document::Study(r) => render::inspect(out, &r, method, task.as_deref(), failures)?,
+        },
+        Command::Verify { file } => {
+            let id = match Document::load(&file)? {
+                Document::Demo(r) => r.id().to_owned(),
+                Document::Study(r) => r.id().to_owned(),
+            };
+            writeln!(
+                out,
+                "Verified SHA-256 {id} and grading evidence. Integrity does not authenticate provenance."
+            )?;
+        }
+        Command::Regrade {
+            file, out: path, ..
+        } => match Document::load(&file)? {
+            Document::Demo(r) => {
+                if path.is_some() {
+                    return Err(
+                        "v1 scores are recomputed on load. A derived output requires v2.".into(),
+                    );
+                }
+                legacy::inspect(out, &r)?;
+            }
+            Document::Study(r) => save(out, &r.regrade()?, path.as_deref())?,
+        },
+        Command::Review {
+            file,
+            task,
+            attempt,
+            reviewer,
+            verdict,
+            out: path,
+        } => {
+            let marks: Verdict = serde_json::from_slice(&read_bounded(&verdict, 65536)?)
+                .map_err(|_| "invalid verdict JSON")?;
+            let revised = study(&file)?.review(
+                &task,
+                attempt,
+                Review {
+                    reviewer,
+                    verdict: marks,
+                    recorded_ms: now_ms()?,
+                    judge: None,
+                },
+            )?;
+            save(out, &revised, path.as_deref())?;
+        }
+        Command::Judge {
+            file,
+            task,
+            attempt,
+            target,
+            out: path,
+        } => {
+            preflight_output(path.as_deref())?;
+            if target.provider.is_none() || target.model.is_none() {
+                return Err("select an explicit --provider and --model for judging".into());
+            }
+            let model = target.resolve(&Home::discover()?.settings()?, None)?;
+            let item = study(&file)?;
+            let (t, o) = item.run().find(&task, attempt)?;
+            let prompt = study::judge_prompt(t, o.response.raw.as_deref().unwrap_or_default());
+            writeln!(
+                out,
+                "Sending question, rubric, reference and answer to {} / {:?} · {} bytes · up to {} requests\n{}",
+                model.provider.name(),
+                model.requested,
+                prompt.len(),
+                1 + model.retries,
+                billing_note(model.provider)
+            )?;
+            out.flush()?;
+            let revised =
+                modelshot_engine::judge(&item, &task, attempt, model, target.allow_remote)?;
+            save(out, &revised, path.as_deref())?;
         }
         Command::Compare {
             baseline,
             latest,
+            method,
+            threshold,
             failures,
-        } => comparison(out, &load(&baseline)?, &load(&latest)?, failures),
-    }
-}
-
-fn evidence(out: &mut impl Write, e: &Evaluation) -> io::Result<()> {
-    writeln!(out, "  Expected: {:?}", e.challenge.expected)?;
-    // Debug quoting preserves whitespace boundaries and escapes control characters.
-    writeln!(out, "  Actual:   {:?}", e.raw_response)?;
-    writeln!(out, "  {}", e.score.explanation)?;
-    if e.score.awarded == 0 {
-        let common = e
-            .challenge
-            .expected
-            .chars()
-            .zip(e.raw_response.chars())
-            .take_while(|(a, b)| a == b)
-            .count();
-        writeln!(out, "  First difference at character {}.", common + 1)?;
-    }
-    writeln!(out, "  Reference: {}", e.challenge.rationale)
-}
-
-fn comparison(out: &mut impl Write, a: &Snapshot, b: &Snapshot, failures: bool) -> Result<()> {
-    let pairs = compare(a, b)?;
-    writeln!(
-        out,
-        "\nSIMULATED comparison • mock/{:?} -> mock/{:?} • seed {}",
-        a.run().model,
-        b.run().model,
-        a.run().seed
-    )?;
-    writeln!(
-        out,
-        "{} paired challenges: {} regressed, {} improved, {} unchanged.",
-        pairs.len(),
-        pairs
-            .iter()
-            .filter(|p| p.change == Change::Regressed)
-            .count(),
-        pairs
-            .iter()
-            .filter(|p| p.change == Change::Improved)
-            .count(),
-        pairs
-            .iter()
-            .filter(|p| p.change == Change::Unchanged)
-            .count()
-    )?;
-    if a.run().app_version != b.run().app_version {
-        writeln!(
-            out,
-            "Modelshot versions differ: {:?} -> {:?}",
-            a.run().app_version,
-            b.run().app_version
-        )?;
-    }
-    if b.run().parent_id.as_deref() != Some(a.id()) {
-        writeln!(
-            out,
-            "The first snapshot is not the recorded parent of the second."
-        )?;
-    }
-    for p in pairs {
-        let (old, new) = (p.before, p.after);
-        if failures && new.score.awarded == new.score.maximum {
-            continue;
+        } => match (Document::load(&baseline)?, Document::load(&latest)?) {
+            (Document::Demo(a), Document::Demo(b)) => legacy::comparison(out, &a, &b, failures)?,
+            (Document::Study(a), Document::Study(b)) => {
+                render::comparison(out, &a, &b, method, threshold, failures)?
+            }
+            _ => return Err("cannot compare different snapshot schemas".into()),
+        },
+        Command::Power {
+            pairs,
+            discordance,
+            effect,
+        } => {
+            let p = analysis::power(pairs, discordance, effect)
+                .ok_or("use 1–256 pairs, 0 < discordance ≤ 1 and |effect| ≤ discordance")?;
+            writeln!(
+                out,
+                "Power {:.2}% for {pairs} independent binary pairs · two-sided exact McNemar α=0.05, no multiplicity correction",
+                p * 100.
+            )?;
         }
-        writeln!(
-            out,
-            "\n{:?}  {}  {}/{} -> {}/{}",
-            p.change,
-            new.challenge.id,
-            old.score.awarded,
-            old.score.maximum,
-            new.score.awarded,
-            new.score.maximum
-        )?;
-        writeln!(out, "  Previous: {:?}", old.raw_response)?;
-        if old.score.awarded < old.score.maximum {
-            writeln!(out, "  Previous grade: {}", old.score.explanation)?;
+        Command::Sandbox => {
+            writeln!(out, "Required image: {}", sandbox::IMAGE)?;
+            if !sandbox::Sandbox::detect(true).available() {
+                return Err("sandbox unavailable: need local Linux Docker with cgroup v2 memory, swap, CPU and PID controls and pinned image".into());
+            }
+            writeln!(
+                out,
+                "Docker prerequisites available. Limits will be checked inside each container before compilation."
+            )?;
         }
-        evidence(out, new)?;
     }
-    writeln!(
-        out,
-        "\nScripted observations only. No statistical inference or real model performance claim."
-    )?;
     Ok(())
 }

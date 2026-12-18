@@ -1,0 +1,243 @@
+use crate::Result;
+use clap::Args;
+use modelshot_core::{
+    bench::{Pack, Plan, Preset, Settings},
+    study::{Method, Model, Provider, Record, Subject, Usd, now_ms, read_bounded},
+};
+use modelshot_engine::storage::Preferences;
+use std::path::PathBuf;
+
+pub fn provider(name: &str) -> std::result::Result<Provider, String> {
+    match name {
+        "mock" => Ok(Provider::Mock),
+        "manual" => Ok(Provider::Manual),
+        "ollama" => Ok(Provider::Ollama),
+        "compatible" => Ok(Provider::Compatible),
+        "openai" => Ok(Provider::Openai),
+        "openrouter" => Ok(Provider::Openrouter),
+        "gemini" => Ok(Provider::Gemini),
+        "anthropic" => Ok(Provider::Anthropic),
+        _ => Err(
+            "choose mock, manual, ollama, compatible, openai, openrouter, gemini or anthropic"
+                .into(),
+        ),
+    }
+}
+
+pub fn preset(s: &str) -> std::result::Result<Preset, String> {
+    match s {
+        "quick" => Ok(Preset::Quick),
+        "standard" => Ok(Preset::Standard),
+        "thorough" => Ok(Preset::Thorough),
+        _ => Err("choose quick, standard or thorough".into()),
+    }
+}
+
+pub fn method(s: &str) -> std::result::Result<Method, String> {
+    match s {
+        "deterministic" => Ok(Method::Deterministic),
+        "ai" => Ok(Method::Ai),
+        "human" => Ok(Method::Human),
+        _ => Err("choose deterministic, ai or human".into()),
+    }
+}
+
+pub fn subject(s: &str) -> std::result::Result<Subject, String> {
+    match s {
+        "consumer" => Ok(Subject::Consumer),
+        "local" => Ok(Subject::Local),
+        "agent" => Ok(Subject::Agent),
+        "api" => Ok(Subject::Api),
+        "unknown" => Ok(Subject::Unknown),
+        _ => Err("choose consumer, local, agent, api or unknown".into()),
+    }
+}
+
+#[derive(Args, Debug)]
+pub struct Suite {
+    /// quick (6+6), standard (25+25) or thorough (50+50)
+    #[arg(long,value_parser=preset)]
+    pub preset: Option<Preset>,
+    /// Reproducible baseline seed, generated if omitted
+    #[arg(long)]
+    pub seed: Option<u64>,
+    /// Attempts per challenge, 1–10
+    #[arg(long)]
+    pub repeats: Option<u8>,
+    /// Fix level to 1, 2 or 3 instead of cycling within families
+    #[arg(long)]
+    pub difficulty: Option<u8>,
+    /// Add one Rust program per track
+    #[arg(long)]
+    pub code: bool,
+    /// Add one open-ended question per track for a human or AI review
+    #[arg(long)]
+    pub writing: bool,
+    /// Use a private JSON benchmark pack
+    #[arg(long,conflicts_with_all=["preset","difficulty","code","writing"])]
+    pub pack: Option<PathBuf>,
+}
+
+impl Suite {
+    pub fn plan(self, prefs: &Preferences) -> Result<Plan> {
+        let settings = if let Some(path) = self.pack {
+            let pack: Pack = serde_json::from_slice(&read_bounded(&path, 4 * 1024 * 1024)?)
+                .map_err(|_| "invalid JSON benchmark pack")?;
+            Settings {
+                pack: Some(pack),
+                ..Settings::default()
+            }
+        } else {
+            Settings {
+                preset: self.preset.unwrap_or(prefs.preset),
+                difficulty: self.difficulty,
+                code: self.code,
+                writing: self.writing,
+                pack: None,
+            }
+        };
+        Ok(Plan::new(
+            settings,
+            self.seed.unwrap_or(now_ms()?),
+            self.repeats.unwrap_or(prefs.repeats),
+        )?)
+    }
+}
+
+#[derive(Args, Debug)]
+pub struct Target {
+    /// mock, ollama, compatible, openai, openrouter, anthropic or gemini
+    #[arg(long,value_parser=provider)]
+    pub provider: Option<Provider>,
+    /// Model ID. Mock profiles are perfect, regressed and flaky
+    #[arg(long)]
+    pub model: Option<String>,
+    /// Local origin only, e.g. http://127.0.0.1:8080
+    #[arg(long)]
+    pub endpoint: Option<String>,
+    /// Read the exact system prompt from a UTF-8 file
+    #[arg(long)]
+    pub system_file: Option<PathBuf>,
+    #[arg(long)]
+    pub temperature: Option<f64>,
+    #[arg(long)]
+    pub top_p: Option<f64>,
+    #[arg(long)]
+    pub reasoning_effort: Option<String>,
+    #[arg(long)]
+    pub max_output_tokens: Option<u32>,
+    #[arg(long)]
+    pub timeout_seconds: Option<u32>,
+    /// Additional attempts after transient errors, 0–3
+    #[arg(long)]
+    pub retries: Option<u8>,
+    /// Hard count of inference requests including retries, per snapshot
+    #[arg(long)]
+    pub max_requests: Option<u32>,
+    /// OpenRouter post-call USD stop threshold. Final call can exceed it
+    #[arg(long)]
+    pub stop_at: Option<Usd>,
+    /// Require a guaranteed hard USD cap. Refused before any call if unsupported
+    #[arg(long, conflicts_with = "stop_at")]
+    pub budget: Option<Usd>,
+    /// Authorize sending prompts to a paid provider with your environment key
+    #[arg(long)]
+    pub allow_remote: bool,
+}
+
+impl Target {
+    pub fn resolve(&self, prefs: &Preferences, prior: Option<&Record>) -> Result<Model> {
+        if self.budget.is_some() {
+            return Err("No supported provider guarantees a per-run hard dollar cap before dispatch. No calls made. Use provider-side limits, --max-requests or OpenRouter --stop-at (post-call).".into());
+        }
+        let base = prior.map(|s| &s.run().model);
+        let mut provider = self
+            .provider
+            .unwrap_or_else(|| base.map_or(prefs.provider, |m| m.provider));
+        let mut id = self
+            .model
+            .as_deref()
+            .unwrap_or_else(|| base.map_or(prefs.model.as_str(), |m| m.requested.as_str()));
+        if self.provider.is_none() && self.model.is_some() {
+            if let Some(name) = id.strip_prefix("mock:") {
+                provider = Provider::Mock;
+                id = name;
+            } else if id == "mock" {
+                provider = Provider::Mock;
+                id = "perfect";
+            } else if provider == Provider::Mock && !matches!(id, "perfect" | "regressed" | "flaky")
+            {
+                provider = Provider::Ollama;
+            }
+        }
+        if provider == Provider::Manual {
+            return Err("use prepare and import for manual answers".into());
+        }
+        if self.model.is_none()
+            && self.provider.is_some()
+            && provider != base.map_or(prefs.provider, |m| m.provider)
+        {
+            return Err("specify --model when switching providers".into());
+        }
+        let mut m = match base.filter(|p| p.provider == provider) {
+            Some(original) => original.clone(),
+            None => {
+                let mut m = Model::new(provider, id.into());
+                if m.max_output_tokens.is_some() {
+                    m.max_output_tokens = Some(prefs.max_output_tokens);
+                }
+                m
+            }
+        };
+        if provider.local() && m.endpoint.is_some() && self.endpoint.is_none() {
+            return Err("specify --endpoint explicitly to re-use a custom local endpoint".into());
+        }
+        m.requested = id.into();
+        if let Some(file) = &self.system_file {
+            m.system_prompt = Some(
+                String::from_utf8(read_bounded(file, 16384)?)
+                    .map_err(|_| "system prompt is not UTF-8")?,
+            );
+        }
+        m.endpoint.clone_from(&self.endpoint);
+        m.temperature = self.temperature.or(m.temperature);
+        m.top_p = self.top_p.or(m.top_p);
+        m.max_output_tokens = self.max_output_tokens.or(m.max_output_tokens);
+        m.reasoning_effort = self.reasoning_effort.clone().or(m.reasoning_effort);
+        m.timeout_seconds = self.timeout_seconds.unwrap_or(m.timeout_seconds);
+        m.retries = self.retries.unwrap_or(m.retries);
+        m.max_requests = self.max_requests.or(m.max_requests);
+        m.stop_at_usd = self.stop_at.or(m.stop_at_usd);
+        if m.stop_at_usd.is_some() && provider != Provider::Openrouter {
+            return Err(
+                "--stop-at needs request-level billing. Only OpenRouter is supported.".into(),
+            );
+        }
+        if provider == Provider::Mock
+            && (m.max_requests.is_some()
+                || m.system_prompt.is_some()
+                || m.temperature.is_some()
+                || m.max_output_tokens.is_some()
+                || m.top_p.is_some()
+                || m.retries != 0)
+        {
+            return Err("mock profiles do not support request or sampling parameters".into());
+        }
+        m.validate()?;
+        modelshot_engine::ensure_private(&m)?;
+        Ok(m)
+    }
+}
+
+#[derive(Args, Debug)]
+pub struct CaptureOptions {
+    /// Save to a new file instead of the personal history directory
+    #[arg(long)]
+    pub out: Option<PathBuf>,
+    /// Compile and run Rust submissions only with verified Docker limits
+    #[arg(long)]
+    pub execute_code: bool,
+    /// Show request counts and token bounds without contacting a model
+    #[arg(long)]
+    pub dry_run: bool,
+}
