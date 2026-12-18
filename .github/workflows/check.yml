@@ -1,0 +1,24 @@
+name: Rust checks
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: cargo +stable fetch --locked
+      - run: cargo +stable fmt --all --check
+      - run: cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
+      - run: cargo +stable test --workspace --frozen

@@ -1,0 +1,38 @@
+# Project status
+
+**M0 and M1 implemented locally, pending owner review.** Stop here until the owner reviews both milestones. No later milestone has started.
+
+## Completed
+
+- Stable Rust workspace, lockfile, CLI-independent library, CLI, project and security documents, local tests and a proposed three-platform CI workflow.
+- Two deterministic ordering puzzles with an independent solver and a Rust code-reading fixture with a tested reference. Two simulated runs, one unchanged control and two deliberate failures.
+- Versioned JSON snapshots, SHA-256 content IDs, exclusive writes, bounded reads, offline validation and reassessment of each grade. Independent inspection, paired comparison and failure filtering.
+
+## Build and verify
+
+Use current stable Rust with rustfmt and Clippy. From the repository root run the following. The first command prepares an empty dependency cache and may require network access.
+
+```sh
+cargo fetch --locked
+cargo build --workspace --frozen
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --frozen -- -D warnings
+cargo test --workspace --frozen
+cargo run --frozen -- demo
+```
+
+For installation, inspection and comparison see the [README](../README.md). For decisions read [the architecture](ARCHITECTURE.md) and [decision log](DECISIONS.md).
+
+## Evidence and limits
+
+Verified locally on Linux x86-64 with Rust 1.100.1. Formatting, Clippy, build, 11 core tests and 3 CLI integration tests passed. The installed binary ran the demo, inspected a saved snapshot and compared failures. Seed 42 yielded two simulated drops and one unchanged task. macOS, Windows and hosted CI have not been run.
+
+Only schema 1, three tasks and a binary exact-string grader are supported. The generator has a small finite space. No live providers, program submission execution, fresh track, statistical inference, migration, redaction, history index or HTML report. Imported data may be forged. Snapshot IDs establish content identity only.
+
+## Remaining work and decisions
+
+1. Review the seed-42 demo, evidence format, score semantics and safety boundaries with the owner. Resolve any M0/M1 review findings first.
+2. Select an open-source license before distribution. Establish a disclosure contact before release. Confirm the supported toolchain range and run the cross-platform checks.
+3. Before collecting real data, decide how to separate simulation history, version provider metadata and handle missing answers, cost limits and private data. Decide when the first real replay and fresh baseline will be established.
+
+**Next recommended implementation after approval** is a small M2 manual-response adapter with synthetic fixtures. Use it to design a provider boundary against a second concrete input source, including explicit unknowns and errors, before introducing networking or paid services.
