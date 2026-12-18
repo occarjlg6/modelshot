@@ -66,6 +66,14 @@ Report the signed replay-minus-fresh gap for each run. Flag an increase in its a
 
 Repeated attempts are clustered within tasks. Tasks can still be correlated through shared templates, model outages or sampling time. The bootstrap and exact test assume independent task units. Treat results cautiously, especially for small suites, sparse categories, incomplete data and repeated inspection. Replicate on independent runs before acting on a candidate regression.
 
+### Worked example with scripted responses
+
+Run [the standard mock pair](USAGE.md#first-captures) and the [independent Python check](SNAPSHOT_FORMAT.md#independent-verification). All 25 replay tasks earned full credit in the baseline. Sixteen kept it, nine lost it and none gained it. Each loss in this example earned zero. The change in mean score is therefore `16/25 − 25/25 = −0.36`, or −36 percentage points. Partial credit can make the change in mean score differ from the change in full-credit rate.
+
+McNemar's exact test conditions on the nine pairs whose full-credit status changed. Under the null hypothesis of equal directional probabilities, each independent change is as likely to be a gain as a loss. All nine pointing in the same direction has two possible outcomes among `2⁹` equally likely directional sequences. The two-sided p value is `2/512 = 0.00390625`. The 16 unchanged tasks affect the size of the observed difference. They provide no information about the direction of a change, so the conditional test excludes them.
+
+The script deliberately forces those losses. This exercise checks the arithmetic. For a real comparison, dependence between related tasks can make this calculation too optimistic, and the p value cannot tell you the probability that a provider altered its model.
+
 ## Time series and operational observations
 
 History counts each content ID once. It groups baseline and recheck records by model configuration, plan settings, replay seed, repetitions, generator and grader. The CLI describes replay trends after three observed scores. It reports the least-squares slope against run index and largest adjacent change. A threshold-sized step flags an abrupt change. Otherwise a threshold-sized fitted end-to-end change flags gradual movement. These are descriptive indicators. The index is observation order, not elapsed time. Gaps, selection and multiple looks may mislead.

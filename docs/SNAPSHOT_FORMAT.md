@@ -43,6 +43,14 @@ modelshot regrade latest.modelshot --offline --out new-grade.modelshot
 
 An independent Rust verifier can decode the typed run, serialize it with `serde_json::to_writer` in declaration order without pretty-printing, hash those bytes with SHA-256 and compare them to the enclosing ID. Decimal USD is serialized as a string. Float round-tripping matters for sampling controls. The format does not claim general-purpose canonical JSON.
 
+For the two synthetic files from the [user guide](USAGE.md#first-captures), a [standalone checker](../examples/check_pair.py) uses the Python 3.11+ standard library.
+
+```sh
+python3 examples/check_pair.py baseline.modelshot latest.modelshot
+```
+
+It checks both original writer content IDs, the parent link, replay identity and fresh group matching. It computes exact and typed JSON points from the recorded references, checks each awarded mark, averages task fractions within each track, and recomputes the two-sided paired full-credit test using integer arithmetic. For seeds 42 and 43 with the standard preset it checks 180 marks and finds nine scripted losses, no gains and an exact p value of 0.00390625. It accepts a direct mock recheck with one completed, unreviewed attempt per task, built-in generator `modelshot/1` and those two rubrics only. It stops on unsupported evidence. Use the Rust verifier for full schema checks, regenerated references and other run types.
+
 To check completed exact-answer rows of a schema 2 file using only Python 3, run the following against an unmodified CLI output. This example tests a subset of assertions. It does not validate item generation, the full schema or provenance.
 
 ```python

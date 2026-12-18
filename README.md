@@ -37,6 +37,8 @@ modelshot verify after.modelshot
 modelshot export after.modelshot --baseline before.modelshot --out comparison.html
 ```
 
+To check the two files independently using only Python 3.11 or newer, run `python3 examples/check_pair.py before.modelshot after.modelshot`. The [example checker](examples/check_pair.py) recomputes the original points, track scores and paired full-credit test from the stored answers and references.
+
 Open `comparison.html` in a browser. It works offline. Filter the evidence by outcome, category, track or grading method. This screenshot shows a simulated standard comparison with optional tasks.
 
 ![A simulated regression with the exact Rust prompt, answers and deducted point](docs/images/comparison.png)

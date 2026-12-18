@@ -10,6 +10,7 @@ from pathlib import Path
 import plistlib
 import re
 import subprocess
+import sys
 import tempfile
 import tomllib
 import zipfile
@@ -22,7 +23,7 @@ GUIDES = (
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
     "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md",
-    "examples/dispatch.json", "examples/human-review.json",
+    "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",
     ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py",
@@ -69,6 +70,14 @@ def smoke_test(bundle, stem, cli):
         latest = folder / "second run.modelshot"
         run("recheck", baseline, "--model", "mock:regressed", "--fresh-seed", "43", "--out", latest)
         run("compare", baseline, latest, "--failures", expected="Regressed")
+        # Recompute the seeded results without calling the Rust grader.
+        independent = subprocess.check_output(
+            [sys.executable, "-I", app / "examples/check_pair.py", baseline, latest],
+            cwd=folder, env=env, timeout=30, text=True, encoding="utf-8"
+        )
+        if "9 losses, 0 gains. Exact p = 0.00390625" not in independent:
+            raise SystemExit("Independent mock score check failed")
+        print(independent.strip())
         run("export", latest, "--baseline", baseline, "--out", "comparison.html")
         if "replay-001" not in (folder / "comparison.html").read_text("utf-8"):
             raise SystemExit("Full comparison is missing evidence")
