@@ -1,8 +1,10 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod capture;
 mod editor;
 mod library;
 mod pages;
+mod results;
 mod style;
 #[cfg(test)]
 mod tests;
@@ -95,7 +97,7 @@ fn launch() -> Result<()> {
         }),
     )?;
     if check_window && outcome.try_recv() != Ok(true) {
-        return Err("The renderer did not draw both the sidebar and the main panel.".into());
+        return Err("The renderer did not draw the navigation bar and main panel.".into());
     }
     Ok(())
 }
@@ -109,41 +111,24 @@ fn window_visible(frame: &egui::ColorImage) -> bool {
     }
     let mut dark = 0;
     let mut light = 0;
-    for row in frame.pixels().chunks_exact(width) {
-        let left = row[width / 32];
-        let right = row[width * 3 / 4];
-        if left.r().max(left.g()).max(left.b()) < 100 {
-            dark += 1;
-        }
-        if right.r().min(right.g()).min(right.b()) > 180 {
-            light += 1;
-        }
+    for x in 0..width {
+        let header = frame.pixels()[(height / 60) * width + x];
+        let body = frame.pixels()[(height * 3 / 4) * width + x];
+        dark += usize::from(header.r().max(header.g()).max(header.b()) < 100);
+        light += usize::from(body.r().min(body.g()).min(body.b()) > 180);
     }
-    dark > height / 3 && light > height / 3
+    dark > width / 2 && light > width / 3
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 enum Page {
-    Overview,
+    Snapshots,
     New,
     Library,
-    History,
     Inspect,
     Compare,
     Schedule,
-}
-impl Page {
-    fn title(self) -> &'static str {
-        match self {
-            Self::Overview => "Overview",
-            Self::Library => "Benchmarks",
-            Self::New => "New snapshot",
-            Self::History => "History",
-            Self::Inspect => "Evidence",
-            Self::Compare => "Compare",
-            Self::Schedule => "Schedule",
-        }
-    }
+    Confirm { schedule: bool },
 }
 
 struct Opened {
@@ -175,6 +160,7 @@ impl Opened {
 
 enum Action {
     Open(PathBuf),
+    CompareWith(PathBuf),
     Pin(PathBuf),
     Unpin,
     Dialog(Picker),
@@ -238,6 +224,8 @@ struct App {
     home: Home,
     history: History,
     editor: Editor,
+    // Preserve the user's independent new-snapshot form during a recheck.
+    draft: Option<Editor>,
     library: library::Library,
     preferences_issue: bool,
     page: Page,
@@ -252,7 +240,8 @@ struct App {
     action: Option<Action>,
     search: String,
     filter: String,
-    failed_only: bool,
+    answers: results::Answers,
+    pairs: results::Pairs,
     redact: bool,
     include_history: bool,
     every: String,
@@ -273,9 +262,10 @@ impl App {
             home,
             history,
             editor,
+            draft: None,
             library: Default::default(),
             preferences_issue,
-            page: Page::Overview,
+            page: Page::Snapshots,
             current: None,
             baseline: None,
             comparison: None,
@@ -287,7 +277,8 @@ impl App {
             action: None,
             search: String::new(),
             filter: String::new(),
-            failed_only: false,
+            answers: Default::default(),
+            pairs: Default::default(),
             redact: false,
             include_history: false,
             every: "24h".into(),
@@ -305,7 +296,7 @@ impl App {
                 app.baseline = Some(Arc::new(opened));
             } else {
                 app.status = Some((
-                    "The pinned snapshot is missing or changed. Choose a baseline in History."
+                    "The pinned snapshot is missing or changed. Choose a baseline in Snapshots."
                         .into(),
                     true,
                 ));
@@ -319,16 +310,36 @@ impl App {
         Ok(app)
     }
 
+    fn edit_recheck(&mut self, base: &Record) {
+        if self.draft.is_none() {
+            self.editor.clear_permissions();
+            self.editor.temporary = Default::default();
+            self.draft = Some(std::mem::replace(
+                &mut self.editor,
+                Editor::from(Default::default()),
+            ));
+        }
+        self.editor.load_baseline(base);
+    }
+
+    fn restore_draft(&mut self) {
+        if let Some(editor) = self.draft.take() {
+            self.editor = editor;
+        }
+    }
+
     fn set_current(&mut self, opened: Arc<Opened>) {
+        self.restore_draft();
         self.current = Some(opened);
         self.page = Page::Inspect;
         self.review = None;
         self.filter.clear();
-        self.failed_only = false;
+        self.answers = Default::default();
         self.update_comparison();
     }
 
     fn update_comparison(&mut self) {
+        self.pairs = Default::default();
         self.comparison = None;
         if let (Some(a), Some(b)) = (
             self.baseline.as_deref().and_then(Opened::study),
@@ -431,16 +442,17 @@ impl App {
                         }
                     }
                 } else {
+                    let recheck = job.base.is_some();
                     if let Some(base) = job.base {
                         self.baseline = Some(base);
                     }
                     self.set_current(opened.clone());
-                    if self.comparison.is_some() && !failed {
+                    if recheck && self.comparison.is_some() && !failed {
                         self.page = Page::Compare;
                     }
                 }
                 if failed {
-                    self.status = Some(("No completed requests. Evidence saved in History. Check endpoint, credentials and response statuses.".into(),true));
+                    self.status = Some(("No completed requests. Evidence saved in Snapshots. Check endpoint, credentials and response statuses.".into(),true));
                 }
             }
         }
@@ -497,11 +509,11 @@ impl App {
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
         match picker {
             Picker::Open => {
-                let comparing = self.page == Page::Compare;
-                self.perform(Action::Open(path))?;
-                if comparing {
-                    self.page = Page::Compare;
-                }
+                self.perform(if self.page == Page::Compare {
+                    Action::CompareWith(path)
+                } else {
+                    Action::Open(path)
+                })?;
             }
             Picker::Pin => self.perform(Action::Pin(path))?,
             Picker::ImportPack => {
@@ -596,14 +608,12 @@ impl App {
         self.status = None;
         match action {
             Action::Open(path) => self.set_current(Arc::new(Opened::load(path)?)),
+            Action::CompareWith(path) => {
+                self.set_current(Arc::new(Opened::load(path)?));
+                self.page = Page::Compare;
+            }
             Action::Pin(path) => {
                 let old = Arc::new(Opened::load(path)?);
-                if let Some(r) = old.study() {
-                    self.editor.load_baseline(r);
-                } else {
-                    self.editor.paired = false;
-                    self.editor.clear_permissions();
-                }
                 let in_history = self
                     .history
                     .entries
@@ -611,6 +621,15 @@ impl App {
                     .any(|row| row.id == old.entry.id);
                 self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.partial();
+                // Selecting a file for comparison must not silently adopt its
+                // model, system prompt, private pack or endpoint for a new run.
+                self.editor.clear_permissions();
+                self.editor.paired = false;
+                if self.page == Page::Schedule
+                    && let Some(r) = old.study()
+                {
+                    self.edit_recheck(r);
+                }
                 self.baseline = Some(old);
                 self.update_comparison();
                 let message = if partial {
@@ -618,7 +637,7 @@ impl App {
                 } else if in_history {
                     "Baseline pinned. Open another run to compare or start a recheck."
                 } else {
-                    "Pinned for this session. Only personal History pins are restored on restart."
+                    "Pinned for this session. Only personal snapshot pins are restored on restart."
                 };
                 self.status = Some((message.into(), partial));
             }
@@ -640,6 +659,10 @@ impl App {
             Action::ResetDefaults => {
                 let backup = self.home.reset_settings()?;
                 self.editor = Editor::from(self.home.settings()?);
+                self.draft = None;
+                if matches!(self.page, Page::Confirm { .. }) {
+                    self.page = Page::New;
+                }
                 self.preferences_issue = false;
                 let message = match backup {
                     Some(path) => format!(
@@ -683,26 +706,25 @@ impl App {
                 self.editor.paired = false;
                 self.editor.clear_permissions();
                 self.page = Page::Compare;
-                self.status = Some((
-                    format!("Simulated example saved separately at {}", dir.display()),
-                    false,
-                ));
             }
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
-                self.editor
-                    .load_baseline(base.study().ok_or("Use a v2 record to recheck.")?);
+                self.edit_recheck(base.study().ok_or("Use a v2 record to recheck.")?);
                 self.baseline = Some(base);
                 self.page = Page::New;
                 self.update_comparison();
             }
             Action::Capture => {
+                if self.job.is_some() {
+                    return Err("A run is already in progress.".into());
+                }
+                let model = self.editor.model()?;
                 let (plan, parent_id) = self
                     .editor
                     .plan(self.baseline.as_deref().and_then(Opened::study))?;
                 let note = self.editor.seed_note(&plan);
                 let job = Capture {
-                    model: self.editor.model()?,
+                    model,
                     plan,
                     parent_id,
                     answers: None,
@@ -748,6 +770,7 @@ impl App {
                 });
                 self.editor.temporary = Default::default();
                 self.editor.clear_permissions();
+                self.page = Page::Schedule;
             }
             Action::Stop => {
                 if let Some(job) = &self.job {
@@ -882,6 +905,7 @@ impl App {
         if let Some(action) = self.action.take() {
             let reviewing = matches!(action, Action::SubmitReview);
             if let Err(e) = self.perform(action) {
+                self.editor.clear_permissions();
                 if reviewing && let Some(form) = &mut self.review {
                     form.error = Some(e.to_string());
                 } else {
@@ -918,7 +942,11 @@ impl App {
         }
         // Neither network nor sandbox permission carries over to another operation.
         if self.page != previous_page {
+            if !matches!(self.page, Page::New | Page::Schedule | Page::Confirm { .. }) {
+                self.restore_draft();
+            }
             self.editor.clear_permissions();
+            self.editor.temporary = Default::default();
         }
     }
 }

@@ -148,6 +148,7 @@ fn capture_permissions_never_arm_a_remote_schedule_or_sandbox() {
     app.editor.consent = true;
     app.editor.settings.code = true;
     app.editor.execute = true;
+    click(&mut app, &ctx, "Tools");
     click(&mut app, &ctx, "Schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(!app.editor.consent);
@@ -169,13 +170,12 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
     let mut app =
         App::from_home(Home(workspace.0.clone()), Some(workspace.0.join("missing"))).unwrap();
     assert!(matches!(app.status, Some((_, true))));
-    assert_eq!(app.page, Page::Overview);
+    assert_eq!(app.page, Page::Snapshots);
     let ctx = Context::default();
     install(&ctx);
     for page in [
-        Page::Overview,
+        Page::Snapshots,
         Page::New,
-        Page::History,
         Page::Inspect,
         Page::Compare,
         Page::Schedule,
@@ -424,9 +424,7 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
     assert!(!window_visible(&ColorImage::filled([0, 0], BG)));
     let mut frame = ColorImage::filled([800, 600], BG);
     assert!(!window_visible(&frame));
-    for row in frame.pixels_mut().as_chunks_mut::<800>().0 {
-        row[..190].fill(DARK);
-    }
+    frame.pixels_mut()[..800 * 64].fill(DARK);
     assert!(window_visible(&frame));
     frame.pixels_mut().fill(DARK);
     assert!(!window_visible(&frame));
@@ -488,4 +486,252 @@ fn temporary_secret_is_excluded_from_saved_defaults_and_provider_changes() {
     a.perform(Action::Demo).unwrap();
     a.perform(Action::Recheck).unwrap();
     assert!(a.editor.temporary.is_empty());
+}
+
+fn visible(app: &mut App, ctx: &Context) -> String {
+    frame(app, ctx, vec![]);
+    frame(app, ctx, vec![])
+        .shapes
+        .into_iter()
+        .filter_map(|s| match s.shape {
+            Shape::Text(t) => Some(t.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn test_context() -> Context {
+    let ctx = Context::default();
+    install(&ctx);
+    ctx.global_style_mut(|s| s.animation_time = 0.);
+    ctx
+}
+
+#[test]
+fn first_run_is_offline_and_advanced_controls_are_optional() {
+    let w = Workspace::new("first-run");
+    let mut app = w.app();
+    let ctx = test_context();
+    let home = visible(&mut app, &ctx);
+    for text in ["New snapshot", "Run offline example", "Benchmarks"] {
+        assert!(home.contains(text));
+    }
+    for text in [
+        "Schedule",
+        "Replay",
+        "Compare",
+        "Evidence",
+        "API key",
+        "Rebuild index",
+        "Max requests",
+    ] {
+        assert!(!home.contains(text), "{home}");
+    }
+    click(&mut app, &ctx, "New snapshot");
+    let form = visible(&mut app, &ctx);
+    for text in [
+        "Simulation (offline)",
+        "Quick",
+        "12 questions",
+        "6 questions repeat and 6 are new.",
+        "Capture snapshot",
+    ] {
+        assert!(form.contains(text), "{form}");
+    }
+    for text in [
+        "Seed",
+        "Attempts per task",
+        "Difficulty",
+        "API key",
+        "Temperature",
+        "Run Rust",
+        "Save defaults",
+    ] {
+        assert!(!form.contains(text), "{form}");
+    }
+    click(&mut app, &ctx, "Advanced settings");
+    let advanced = visible(&mut app, &ctx);
+    assert!(advanced.contains("Attempts per task") && advanced.contains("Save defaults"));
+    click(&mut app, &ctx, "Advanced settings");
+    let plan = app.editor.preview(None).unwrap().clone();
+    click(&mut app, &ctx, "Capture snapshot");
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while app.job.is_some() && Instant::now() < deadline {
+        app.poll(&ctx).unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(app.page, Page::Inspect, "{:?}", app.status);
+    let current = app.current.as_ref().unwrap();
+    assert!(current.entry.simulated);
+    assert_eq!(current.study().unwrap().run().plan, plan);
+    let summary = visible(&mut app, &ctx);
+    assert!(summary.contains("All 12 answers earned full credit."));
+    assert!(!summary.contains("replay-001"));
+    click(&mut app, &ctx, "Show answers");
+    assert!(visible(&mut app, &ctx).contains("replay-001"));
+}
+
+#[test]
+fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key() {
+    let w = Workspace::new("review-step");
+    let mut app = w.app();
+    let ctx = test_context();
+    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "Simulation (offline)");
+    click(&mut app, &ctx, "Anthropic");
+    assert_eq!(app.editor.provider, Provider::Anthropic);
+    app.editor.name = "offline-fixture".into();
+    let setup = visible(&mut app, &ctx);
+    for label in [
+        "Temperature",
+        "Max requests",
+        "Temporary API key",
+        "I authorize",
+        "Capture snapshot",
+    ] {
+        assert!(!setup.contains(label), "{setup}");
+    }
+    let questions = app.editor.preview(None).unwrap().clone();
+    click(&mut app, &ctx, "Review snapshot");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+    let review = visible(&mut app, &ctx);
+    assert!(
+        review.contains("Up to 12 requests") && review.contains("Exact spending unavailable"),
+        "{review}"
+    );
+    assert!(review.contains("Temporary API key") && !app.editor.consent);
+    click(&mut app, &ctx, "Capture snapshot");
+    assert!(app.job.is_none() && app.history.entries.is_empty());
+    let fake = "synthetic-key-for-a-render-only-test";
+    app.editor.temporary.push_str(fake);
+    click(
+        &mut app,
+        &ctx,
+        "I authorize sending these prompts and paying for this run.",
+    );
+    assert!(app.editor.consent);
+    click(&mut app, &ctx, "Full plan");
+    frame(&mut app, &ctx, vec![Input::Text("1".into())]);
+    let limited = visible(&mut app, &ctx);
+    assert!(!limited.contains(fake));
+    assert!(
+        limited.contains("PARTIAL") && limited.contains("1/12 tasks"),
+        "{limited}"
+    );
+    assert!(!app.editor.consent);
+    assert_eq!(app.editor.preview(None).unwrap(), &questions);
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.page, Page::New);
+    assert!(app.editor.temporary.is_empty() && !app.editor.consent && !app.editor.execute);
+    assert!(app.job.is_none() && app.timer.is_none() && app.history.entries.is_empty());
+}
+
+#[test]
+fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available() {
+    let w = Workspace::new("changes");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    let first = visible(&mut app, &ctx);
+    assert!(first.contains("2 of 6 Replay questions scored lower") && first.contains("SIMULATED"));
+    assert_eq!(first.matches("replay-").count(), 2);
+    assert!(
+        first.contains("replay-001")
+            && first.contains("replay-003")
+            && !first.contains("fresh-001")
+    );
+    assert!(!first.contains("Capability changes") && !first.contains("Aggregate only"));
+    click(&mut app, &ctx, "All");
+    assert_eq!(visible(&mut app, &ctx).matches("replay-").count(), 6);
+    click(&mut app, &ctx, "Export report");
+    let export = visible(&mut app, &ctx);
+    assert!(
+        export.contains("Aggregate only") && export.contains("Full reports contain private"),
+        "{export}"
+    );
+    click(&mut app, &ctx, "Aggregate only");
+    let safe = visible(&mut app, &ctx);
+    assert!(
+        app.redact && safe.contains("Only aggregate results will be exported"),
+        "{safe}"
+    );
+    click(&mut app, &ctx, "Export comparison HTML…");
+    assert!(matches!(app.picker, Some(Picker::Export)));
+}
+
+#[test]
+fn lost_grades_are_separate_from_score_losses() {
+    let w = Workspace::new("lost-grades");
+    let mut app = w.app();
+    let (a, _) = modelshot_engine::example(13).unwrap();
+    let run = Capture {
+        model: Model::new(Provider::Mock, "flaky".into()),
+        plan: a.run().plan.recheck(14).unwrap(),
+        parent_id: Some(a.id().to_owned()),
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    app.perform(Action::Pin(app.home.save(&a, None).unwrap()))
+        .unwrap();
+    app.perform(Action::CompareWith(app.home.save(&run, None).unwrap()))
+        .unwrap();
+    let ctx = test_context();
+    let screen = visible(&mut app, &ctx);
+    assert!(
+        screen.contains("0 of 4 Replay questions scored lower") && screen.contains("PARTIAL"),
+        "{screen}"
+    );
+    assert_eq!(screen.matches("Newly ungraded").count(), 2);
+    click(&mut app, &ctx, "Below full credit");
+    assert!(!visible(&mut app, &ctx).contains("replay-"));
+    click(&mut app, &ctx, "Evidence");
+    assert!(visible(&mut app, &ctx).contains("Ungraded (4)"));
+}
+
+#[test]
+fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
+    let w = Workspace::new("keep-draft");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "my-draft".into();
+    app.editor.system = "saved only in this form".into();
+    let (a, b) = modelshot_engine::example(21).unwrap();
+    app.perform(Action::Pin(app.home.save(&a, None).unwrap()))
+        .unwrap();
+    assert_eq!(app.editor.name, "my-draft");
+    app.perform(Action::CompareWith(app.home.save(&b, None).unwrap()))
+        .unwrap();
+    click(&mut app, &ctx, "Recheck");
+    assert!(app.editor.paired && app.editor.system.is_empty());
+    assert_eq!(app.editor.name, "regressed");
+    click(&mut app, &ctx, "Start new instead");
+    assert_eq!(app.editor.name, "my-draft");
+    assert_eq!(app.editor.system, "saved only in this form");
+    assert!(!app.editor.paired && !app.editor.consent && !app.editor.execute);
+    click(&mut app, &ctx, "Tools");
+    click(&mut app, &ctx, "Schedule");
+    click(&mut app, &ctx, "Review schedule");
+    assert_eq!(app.page, Page::Confirm { schedule: true });
+    assert!(app.timer.is_none() && app.job.is_none());
+    click(&mut app, &ctx, "Snapshots");
+    assert_eq!(app.editor.name, "my-draft");
+    assert!(app.timer.is_none() && app.job.is_none());
+}
+
+#[test]
+fn comparing_without_a_baseline_keeps_recheck_accessible() {
+    let w = Workspace::new("compare-without-base");
+    let mut app = w.app();
+    let (a, _) = modelshot_engine::example(82).unwrap();
+    app.perform(Action::Open(app.home.save(&a, None).unwrap()))
+        .unwrap();
+    let ctx = test_context();
+    click(&mut app, &ctx, "Compare");
+    assert!(visible(&mut app, &ctx).contains("Choose two snapshots"));
+    click(&mut app, &ctx, "Recheck");
+    assert_eq!(app.page, Page::New);
+    assert!(app.editor.paired && app.job.is_none());
 }

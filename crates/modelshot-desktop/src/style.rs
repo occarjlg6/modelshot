@@ -8,12 +8,16 @@ pub const DARK: Color32 = Color32::from_rgb(19, 46, 45);
 pub const MINT: Color32 = Color32::from_rgb(191, 234, 216);
 pub const BAD: Color32 = Color32::from_rgb(173, 57, 44);
 pub const BG: Color32 = Color32::from_rgb(246, 248, 246);
+pub const SOFT: Color32 = Color32::from_rgb(227, 243, 235);
 pub const LINE: Color32 = Color32::from_rgb(218, 227, 221);
 pub const WHITE: Color32 = Color32::WHITE;
 
 pub fn install(ctx: &egui::Context) {
     let mut visuals = egui::Visuals::light();
     visuals.override_text_color = Some(INK);
+    visuals.hyperlink_color = ACCENT;
+    visuals.widgets.active.corner_radius = 6.into();
+    visuals.widgets.open.corner_radius = 6.into();
     visuals.panel_fill = BG;
     visuals.window_fill = WHITE;
     visuals.faint_bg_color = BG;
@@ -30,9 +34,10 @@ pub fn install(ctx: &egui::Context) {
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, LINE);
     ctx.set_visuals(visuals);
     ctx.global_style_mut(|s| {
-        s.spacing.item_spacing = vec2(10., 10.);
+        s.spacing.item_spacing = vec2(10., 12.);
         s.spacing.button_padding = vec2(12., 8.);
-        s.spacing.interact_size.y = 30.;
+        s.spacing.interact_size.y = 34.;
+        s.spacing.combo_width = 140.;
         s.text_styles
             .insert(egui::TextStyle::Body, FontId::proportional(15.));
         s.text_styles
@@ -49,7 +54,7 @@ pub fn panel(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
         .fill(WHITE)
         .stroke(Stroke::new(1.0_f32, LINE))
         .corner_radius(12)
-        .inner_margin(17)
+        .inner_margin(21)
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             contents(ui);
@@ -82,12 +87,85 @@ pub fn pct(score: Option<f64>) -> String {
     score.map_or_else(|| "—".into(), |x| format!("{:.1}%", x * 100.))
 }
 
-pub fn card(ui: &mut Ui, name: &str, value: String, caption: &str) {
-    panel(ui, |ui| {
-        label(ui, name.to_uppercase());
-        ui.label(RichText::new(value).size(28.).strong().color(INK));
-        hint(ui, caption);
+pub fn title(ui: &mut Ui, text: impl Into<String>) {
+    ui.label(RichText::new(text).size(28.).strong().color(INK));
+}
+
+/// Limit the reading measure even when the window is maximized.
+pub fn column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
+    let mut bounds = ui.available_rect_before_wrap();
+    let extra = (bounds.width() - width).max(0.) / 2.;
+    bounds.min.x += extra;
+    bounds.max.x -= extra;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
+        ui.set_min_width(bounds.width());
+        contents(ui);
     });
+}
+
+pub fn badge(ui: &mut Ui, text: &str, warning: bool) {
+    let (fg, bg) = if warning {
+        (BAD, Color32::from_rgb(255, 235, 230))
+    } else {
+        (ACCENT, SOFT)
+    };
+    egui::Frame::new()
+        .fill(bg)
+        .corner_radius(5)
+        .inner_margin(egui::Margin::symmetric(8, 4))
+        .show(ui, |ui| {
+            ui.label(RichText::new(text).color(fg).size(12.).strong());
+        });
+}
+
+pub fn nav(ui: &mut Ui, text: &str, selected: bool) -> bool {
+    ui.add(
+        egui::Button::new(
+            RichText::new(text)
+                .size(15.)
+                .color(if selected { DARK } else { WHITE }),
+        )
+        .fill(if selected { MINT } else { DARK })
+        .stroke(Stroke::NONE)
+        .corner_radius(7),
+    )
+    .clicked()
+}
+
+// The two sheets illustrate a repeated measurement, without fabricated scores.
+pub fn snapshot_mark(ui: &mut Ui) {
+    let (r, _) = ui.allocate_exact_size(vec2(180., 124.), egui::Sense::hover());
+    let p = ui.painter();
+    let at = |x, y| r.min + vec2(x, y);
+    let box_at = |x, y, w, h| egui::Rect::from_min_size(at(x, y), vec2(w, h));
+    p.circle_filled(at(89., 60.), 60., SOFT);
+    p.rect_filled(box_at(32., 13., 96., 77.), 10, MINT);
+    p.rect_stroke(
+        box_at(32., 13., 96., 77.),
+        10,
+        Stroke::new(1.5, ACCENT),
+        egui::StrokeKind::Inside,
+    );
+    p.rect_filled(box_at(51., 31., 96., 77.), 10, WHITE);
+    p.rect_stroke(
+        box_at(51., 31., 96., 77.),
+        10,
+        Stroke::new(2., DARK),
+        egui::StrokeKind::Inside,
+    );
+    for (x, w) in [(65., 27.), (97., 12.)] {
+        p.rect_filled(box_at(x, 45., w, 4.), 2, MINT);
+    }
+    let pts = [at(66., 88.), at(84., 73.), at(101., 80.), at(129., 59.)];
+    p.add(egui::Shape::line(pts.to_vec(), Stroke::new(3., ACCENT)));
+    for pt in pts {
+        p.circle_filled(pt, 3.8, ACCENT);
+    }
+    p.circle_filled(at(146., 99.), 17., ACCENT);
+    p.add(egui::Shape::line(
+        vec![at(138., 99.), at(144., 105.), at(154., 93.)],
+        Stroke::new(2.6, WHITE),
+    ));
 }
 
 pub fn logo(ui: &mut Ui) {

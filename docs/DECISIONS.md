@@ -138,3 +138,9 @@ Use a typed manifest on the existing data pack. A fixed collection has literal R
 ## ADR 034 — Scope credentials to operations
 
 Use a provider-bound key outside the model, settings and capture types. Clear the desktop input on dispatch. A worker and an optional schedule can share the same in-memory buffer. The last owner zeroizes the buffer on drop. Clear the password field undo stack and retain environment fallback. An OS vault would need a separate explicit opt-in, service identity, account deletion, locked-session handling and tested Keychain, Windows Credential Manager and Secret Service backends. Version 0.3.0 provides transient entry without persistence. Never fall back to plaintext preferences.
+
+## ADR 035 — Separate choosing a benchmark from sending requests
+
+The desktop starts with the local snapshot list or two first-run actions. A new run asks for provider, model and benchmark. Optional controls expand in place. Hosted and loopback requests go through a separate review showing request limits, coverage, destination and billing availability. A paid schedule has its own review. Navigating away clears the temporary key and permissions.
+
+The editor lends the reviewed plan for display and moves that same plan to the worker on capture. Rechecks use a separate editor while the independent draft stays in memory without credentials. A comparison pin alone never imports settings into the form. Results initially emphasize changed Replay grades and availability. Full evidence, method differences and analysis remain inspectable. The arrangement leaves both snapshot schemas and the shared scoring engine unchanged.

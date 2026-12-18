@@ -129,15 +129,27 @@ impl Draft {
                 for (title, value) in [
                     ("Name", &mut self.pack.name),
                     ("Version", &mut self.pack.version),
-                    ("Author / credits", &mut m.author),
-                    ("Source", &mut m.source),
-                    ("Reuse terms", &mut m.license),
-                    ("Selection", &mut m.selection),
                 ] {
                     ui.label(title);
                     ui.add(egui::TextEdit::singleline(value).desired_width(460.));
                     ui.end_row();
                 }
+            });
+            ui.collapsing("Credits and reuse terms", |ui| {
+                egui::Grid::new("authoring-credits")
+                    .num_columns(2)
+                    .show(ui, |ui| {
+                        for (title, value) in [
+                            ("Author / credits", &mut m.author),
+                            ("Source", &mut m.source),
+                            ("Reuse terms", &mut m.license),
+                            ("Selection", &mut m.selection),
+                        ] {
+                            ui.label(title);
+                            ui.add(egui::TextEdit::singleline(value).desired_width(460.));
+                            ui.end_row();
+                        }
+                    });
             });
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Select all").clicked() {
@@ -309,21 +321,20 @@ impl App {
                 );
                 if let Some(m) = &pack.manifest {
                     ui.label(format!("{} · {}", m.author, m.license));
-                    hint(ui, &m.source);
-                    hint(
-                        ui,
-                        format!(
-                            "{} · Sampling seed {}",
-                            m.selection,
-                            m.seed
-                                .map_or_else(|| "unspecified".into(), |x| x.to_string())
-                        ),
-                    );
-                    ui.monospace(format!("Verified SHA-256 · {}", m.sha256));
-                    hint(
-                        ui,
-                        "Integrity does not prove authorship or permission to redistribute.",
-                    );
+                    ui.collapsing("Source and verification", |ui| {
+                        hint(ui, &m.source);
+                        hint(
+                            ui,
+                            format!(
+                                "{} · Sampling seed {}",
+                                m.selection,
+                                m.seed
+                                    .map_or_else(|| "unspecified".into(), |x| x.to_string())
+                            ),
+                        );
+                        ui.monospace(format!("Verified SHA-256 · {}", m.sha256));
+                        hint(ui, "Check authorship and redistribution rights separately.");
+                    });
                 } else {
                     hint(
                         ui,
@@ -338,15 +349,18 @@ impl App {
                         "One Replay and one Fresh task per family. Check variants for equivalent difficulty."
                     },
                 );
-                ui.colored_label(BAD,"Shared files include prompts, references, explanations and criteria. Check for private text and reuse restrictions.");
+
                 ui.horizontal_wrapped(|ui| {
                     back = ui.button("Back").clicked();
                     edit = ui.button("Edit or select subset").clicked();
                     save = ui.button("Add to library").clicked();
+                    use_pack = primary(ui, "Use in new snapshot");
+                });
+                ui.collapsing("Share a copy",|ui|{
+                    ui.colored_label(BAD,"Shared files include prompts, references, explanations and criteria. Check for private text and reuse restrictions.");
                     if ui.button("Export pack…").clicked() {
                         self.action = Some(Action::Dialog(Picker::ExportPack));
                     }
-                    use_pack = primary(ui, "Use in new snapshot");
                 });
             });
             for (i, f) in pack.families.iter().enumerate() {
@@ -382,8 +396,7 @@ impl App {
                     self.status = Some(("Saved to the local library.".into(), false));
                 }
                 if use_pack {
-                    self.editor
-                        .use_pack(pack.clone(), PathBuf::from(&pack.name));
+                    self.editor.use_pack(pack.clone());
                     self.page = Page::New;
                 }
             }
@@ -407,17 +420,19 @@ impl App {
             }
             return Ok(());
         }
+        title(ui, "Benchmarks");
         panel(ui, |ui| {
-            sub(ui, "Create or share a benchmark");
-            hint(
-                ui,
-                "Design one problem or a collection. Opening a file only validates and previews it. No model is contacted.",
-            );
+            sub(ui, "Create a benchmark or open a shared file");
+            hint(ui, "Preview questions locally before choosing a model.");
             ui.horizontal_wrapped(|ui| {
-                if primary(ui, "New fixed collection") {
+                if primary(ui, "New collection") {
                     self.library.draft = Some(Draft::new(true));
                 }
-                if ui.button("New rotating families").clicked() {
+                if ui
+                    .button("New rotating collection")
+                    .on_hover_text("Use variants for Replay and Fresh.")
+                    .clicked()
+                {
                     self.library.draft = Some(Draft::new(false));
                 }
                 if ui.button("Import pack…").clicked() {

@@ -32,7 +32,7 @@ cargo install --path crates/modelshot-desktop --frozen
 modelshot-desktop
 ```
 
-For temporary desktop access use **New snapshot → Temporary API key** after selecting a hosted provider. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
+For temporary desktop access use **New snapshot → Review snapshot → Temporary API key** after selecting a hosted provider. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
 
 ## From a review package
 

@@ -35,7 +35,9 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
-| `modelshot-desktop/src/` | Native eframe application, pack editor and library, model editor, history, comparison and review pages |
+| `modelshot-desktop/src/main.rs`, `pages.rs` | Native eframe application, navigation, history, worker and schedule lifecycle |
+| `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
+| `modelshot-desktop/src/results.rs`, `library.rs` | Evidence, paired comparisons, report controls and benchmark authoring |
 
 ## What happens during capture
 

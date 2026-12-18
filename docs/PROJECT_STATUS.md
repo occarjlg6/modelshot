@@ -2,6 +2,18 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. [P2, P3 and P4](PREVIEW_BACKLOG.md) remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Desktop redesign under review
+
+This branch changes the desktop workflow described in [the user guide](USAGE.md#desktop). The existing 0.3.0 review downloads retain the prior interface. Both builds use the same Rust engine, CLI, schemas and preferences. Compare the source revisions when reporting an issue.
+
+- Snapshots combines the welcome screen and local history. Tools holds the schedule, file opening and index recovery. Results appears when a snapshot is open.
+- New snapshot starts with provider, model and benchmark. For a network run the next page reviews limits, cost availability, permissions and temporary credentials. A comparison pin leaves the independent editor draft untouched.
+- The first comparison view identifies lower Replay scores on matched attempts and distinguishes lost grades. Raw answers, metadata, analysis and export options open on demand.
+
+**Local verification.** Linux x86-64 passed 117 Rust tests including 20 desktop tests, strict Clippy, formatting and both offline demos. Under X11 with Xvfb the release build displayed the example and both lower-scoring questions after 14 resize cycles between 1160 × 815 and 880 × 600. The one-request hosted preview showed partial coverage and unavailable exact spending without dispatch. No hosted provider or real schedule was used.
+
+**Next review.** Follow the [simplified desktop exercise](QA_REVIEW.md#simplified-desktop-acceptance) on WSLg and native desktops. WSLg previously disconnected during resizing on the original 0.3.0 build. Its cause and behavior with the new interface remain unverified. Mac and Windows still need native checks. Measure usability with first-time users before making a quantitative improvement claim.
+
 ## What works
 
 - The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the five crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.

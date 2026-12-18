@@ -60,7 +60,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 cargo run --release --locked -p modelshot-desktop
 ```
 
-Choose **Run offline example** on a new workspace. The desktop uses the same snapshot files and history as the CLI. [See the desktop workflow](docs/USAGE.md#desktop).
+Choose **Run offline example** to see two simulated changes. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. [See the desktop workflow](docs/USAGE.md#desktop).
 
 ## Explore the project
 
