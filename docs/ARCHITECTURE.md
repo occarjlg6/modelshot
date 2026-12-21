@@ -38,6 +38,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/main.rs`, `pages.rs` | Native eframe application, navigation, history, worker and schedule lifecycle |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/results.rs`, `library.rs` | Evidence, paired comparisons, report controls and benchmark authoring |
+| `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs`, `diff.rs` | Presentation only: design tokens, shared controls, vector icons, trend drawing and changed-line marking for side-by-side answers |
 
 ## What happens during capture
 

@@ -4,15 +4,18 @@
 
 ## Desktop redesign under review
 
-This branch changes the desktop workflow described in [the user guide](USAGE.md#desktop). The existing 0.3.0 review downloads retain the prior interface. Both builds use the same Rust engine, CLI, schemas and preferences. Compare the source revisions when reporting an issue.
+The branch `ui/fable-visual-revamp` changes how the desktop looks and how its screens are organized, as described in [the user guide](USAGE.md#desktop). It builds on `ui/simplify-desktop`. The existing 0.3.0 review downloads retain the prior interface. All builds use the same Rust engine, CLI, schemas and preferences. Compare the source revisions when reporting an issue.
 
-- Snapshots combines the welcome screen and local history. Tools holds the schedule, file opening and index recovery. Results appears when a snapshot is open.
-- New snapshot starts with provider, model and benchmark. For a network run the next page reviews limits, cost availability, permissions and temporary credentials. A comparison pin leaves the independent editor draft untouched.
-- The first comparison view identifies lower Replay scores on matched attempts and distinguishes lost grades. Raw answers, metadata, analysis and export options open on demand.
+- A sidebar holds New snapshot, Snapshots, Benchmarks, Schedule and Tools. It becomes an icon rail in narrow windows. The open snapshot stays reachable from every page.
+- New snapshot starts with provider, model and benchmark. For a network run the next page reviews limits, cost availability, permissions and temporary credentials. Permission is never preselected and the capture button stays disabled until it is given. A comparison pin leaves the independent editor draft untouched.
+- Compare leads with the count of lower Replay scores on matched attempts and shows graded coverage under each score. A plain sentence separates the observed difference from the exact test result. Answers open side by side with changed lines marked. Raw metadata, analysis and export options open on demand.
+- Colors, spacing, type sizes and controls come from `style.rs` and `widgets.rs`. Text and control outlines were chosen for at least 4.5:1 and 3:1 contrast. Status always carries an icon or a word.
 
-**Local verification.** Linux x86-64 passed 117 Rust tests including 20 desktop tests, strict Clippy, formatting and both offline demos. Under X11 with Xvfb the release build displayed the example and both lower-scoring questions after 14 resize cycles between 1160 × 815 and 880 × 600. The one-request hosted preview showed partial coverage and unavailable exact spending without dispatch. No hosted provider or real schedule was used.
+**Local verification.** Linux x86-64 passed 126 Rust tests including 29 desktop tests, strict Clippy, formatting and both offline demos. The debug build was inspected under X11 with Xvfb and software rendering at 880 × 600, 1160 × 815, 1366 × 768 and 1920 × 1080, and at 1.5 scale. Checks covered the offline example, simulated captures of up to 1000 attempts, partial results, a long model ID, benchmark editing and keyboard focus. The one-request hosted preview showed partial coverage and unavailable exact spending without dispatch. No hosted provider, credential or real schedule was used.
 
-**Next review.** Follow the [simplified desktop exercise](QA_REVIEW.md#simplified-desktop-acceptance) on WSLg and native desktops. WSLg previously disconnected during resizing on the original 0.3.0 build. Its cause and behavior with the new interface remain unverified. Mac and Windows still need native checks. Measure usability with first-time users before making a quantitative improvement claim.
+**Known limits.** There is one light theme. The bundled fonts have no bold weight, and adding one is a licensing decision for the owner. The file dialog keeps the dark colors of its library. Screen readers were not tested. `START_HERE.txt` ships with the 0.3.0 packages and still uses the labels of that build. Update it when a package with this interface is prepared.
+
+**Next review.** Follow the [simplified desktop exercise](QA_REVIEW.md#simplified-desktop-acceptance) on WSLg and native desktops. WSLg previously disconnected during resizing on the original 0.3.0 build. Its cause and behavior with the new interface remain unverified. Mac, Windows and Wayland still need native checks. Measure usability with first-time users before making a quantitative improvement claim.
 
 ## What works
 

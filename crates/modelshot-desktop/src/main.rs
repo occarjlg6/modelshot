@@ -1,14 +1,19 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod capture;
+mod charts;
+mod diff;
 mod editor;
+mod icons;
 mod library;
 mod pages;
 mod results;
 mod style;
 #[cfg(test)]
 mod tests;
+mod widgets;
 
+use charts::*;
 use editor::Editor;
 use eframe::egui;
 use egui_file_dialog::FileDialog;
@@ -29,6 +34,7 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 use style::*;
+use widgets::*;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -102,22 +108,26 @@ fn launch() -> Result<()> {
     Ok(())
 }
 
-// The first rendered frame must contain the dark navigation and a light work area.
-// Use a loose threshold so the check also works on scaled and color-managed displays.
+// The first rendered frame must contain the tinted navigation sidebar beside
+// a lighter work area. Compare the two medians on one empty row, with loose
+// thresholds so the check also works on scaled and color-managed displays.
 fn window_visible(frame: &egui::ColorImage) -> bool {
     let [width, height] = frame.resolution();
     if width < 200 || height < 150 {
         return false;
     }
-    let mut dark = 0;
-    let mut light = 0;
-    for x in 0..width {
-        let header = frame.pixels()[(height / 60) * width + x];
-        let body = frame.pixels()[(height * 3 / 4) * width + x];
-        dark += usize::from(header.r().max(header.g()).max(header.b()) < 100);
-        light += usize::from(body.r().min(body.g()).min(body.b()) > 180);
-    }
-    dark > width / 2 && light > width / 3
+    let row = &frame.pixels()[(height * 3 / 4) * width..][..width];
+    let median = |pixels: &[egui::Color32]| {
+        let mut levels = pixels
+            .iter()
+            .map(|p| u32::from(p.r()) + u32::from(p.g()) + u32::from(p.b()))
+            .collect::<Vec<_>>();
+        levels.sort_unstable();
+        levels[levels.len() / 2]
+    };
+    let sidebar = median(&row[2..(width / 20).clamp(8, 40)]);
+    let work = median(&row[width / 2..]);
+    sidebar > 3 * 150 && work > 3 * 200 && work >= sidebar + 3 * 4
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -488,7 +498,21 @@ impl App {
             self.home.snapshots()
         };
         self.picker = Some(picker);
+        let title = match picker {
+            Picker::Open => "Open snapshot",
+            Picker::Pin => "Choose baseline snapshot",
+            Picker::Export => "Export report",
+            Picker::SelectPack => "Choose benchmark pack",
+            Picker::ImportPack => "Import benchmark pack",
+            Picker::ExportPack => "Export benchmark pack",
+            Picker::Prepare => "Save answer sheet",
+            Picker::Import => "Import answer sheet",
+        };
+        // Presentation only: a named dialog in the middle of the window.
         self.file_dialog = FileDialog::new()
+            .title(title)
+            .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
+            .default_size([720., 460.])
             .initial_directory(destination)
             .allow_file_overwrite(false);
         match picker {
@@ -914,10 +938,29 @@ impl App {
             }
         }
         if self.picker.is_some() {
-            // The picker paints the search field with a fixed black canvas.
-            // Use matching high-contrast visuals only inside that dialog.
+            // The picker paints its path and search fields on a fixed black
+            // canvas, so it needs dark visuals. Keep them inside that dialog
+            // and carry over the accent, radius and focus ring.
             let previous = ctx.global_style();
-            ctx.global_style_mut(|s| s.visuals = egui::Visuals::dark());
+            ctx.global_style_mut(|s| {
+                let mut dark = egui::Visuals::dark();
+                dark.selection.bg_fill = ACCENT;
+                dark.selection.stroke = egui::Stroke::new(1.0_f32, WHITE);
+                dark.window_corner_radius = RADIUS_LARGE.into();
+                dark.window_shadow = s.visuals.window_shadow;
+                dark.widgets.active.bg_stroke = egui::Stroke::new(2.0_f32, ACCENT_SOFT);
+                for state in [
+                    &mut dark.widgets.noninteractive,
+                    &mut dark.widgets.inactive,
+                    &mut dark.widgets.hovered,
+                    &mut dark.widgets.active,
+                    &mut dark.widgets.open,
+                ] {
+                    state.corner_radius = RADIUS.into();
+                }
+                s.visuals = dark;
+                s.interaction.selectable_labels = false;
+            });
             self.file_dialog.update(ctx);
             ctx.set_global_style(previous);
             if matches!(

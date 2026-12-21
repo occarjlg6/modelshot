@@ -114,7 +114,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
             .0
             .contains("No changes to save")
     );
-    click(&mut app, &ctx, "Evidence");
+    click(&mut app, &ctx, "This snapshot");
     assert_eq!(app.page, Page::Inspect);
     app.perform(Action::PrepareReview("replay-001".into(), 1))
         .unwrap();
@@ -148,7 +148,6 @@ fn capture_permissions_never_arm_a_remote_schedule_or_sandbox() {
     app.editor.consent = true;
     app.editor.settings.code = true;
     app.editor.execute = true;
-    click(&mut app, &ctx, "Tools");
     click(&mut app, &ctx, "Schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(!app.editor.consent);
@@ -276,7 +275,7 @@ fn comparison_metadata_controls_are_independent() {
         };
         (visible("perfect"), visible("regressed"))
     };
-    assert_eq!(press("replay-001 #1", 0), (false, false));
+    assert_eq!(press("replay-001", 0), (false, false));
     assert_eq!(press("Response metadata", 0), (true, false));
     assert_eq!(press("Response metadata", 1), (true, true));
     assert_eq!(press("Response metadata", 0), (false, true));
@@ -424,13 +423,60 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
     assert!(!window_visible(&ColorImage::filled([0, 0], BG)));
     let mut frame = ColorImage::filled([800, 600], BG);
     assert!(!window_visible(&frame));
-    frame.pixels_mut()[..800 * 64].fill(DARK);
+    for row in frame.pixels_mut().chunks_mut(800) {
+        row[..RAIL_WIDTH as usize].fill(SIDEBAR);
+    }
     assert!(window_visible(&frame));
-    frame.pixels_mut().fill(DARK);
+    frame.pixels_mut().fill(SIDEBAR);
+    assert!(!window_visible(&frame));
+    frame.pixels_mut().fill(egui::Color32::BLACK);
     assert!(!window_visible(&frame));
     let icon =
         eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png")).unwrap();
     assert_eq!((icon.width, icon.height), (256, 256));
+}
+
+#[test]
+fn the_first_real_frame_passes_the_window_check_at_every_supported_width() {
+    // Paint the welcome screen without a GPU and confirm that the sidebar
+    // and the work area land where the startup check samples them.
+    let w = Workspace::new("window-check");
+    let mut app = w.app();
+    let ctx = test_context();
+    for width in [880., 1160., 1920.] {
+        let mut sidebar = Vec::new();
+        for _ in 0..2 {
+            let input = RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(width, 600.))),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.frame(ui));
+            output.textures_delta.clear();
+            sidebar = output
+                .shapes
+                .iter()
+                .filter_map(|s| match &s.shape {
+                    Shape::Rect(r) if r.fill == SIDEBAR && r.rect.height() > 500. => {
+                        Some((r.rect.left(), r.rect.right()))
+                    }
+                    _ => None,
+                })
+                .collect();
+        }
+        let edge = if width < RAIL_BELOW {
+            RAIL_WIDTH
+        } else {
+            SIDEBAR_WIDTH
+        };
+        assert!(
+            sidebar
+                .iter()
+                .any(|(left, right)| *left <= 0. && (right - edge).abs() < 1.5),
+            "sidebar missing at {width}: {sidebar:?}"
+        );
+        // The startup check reads the first 40 columns and the right half.
+        assert!(edge > 40. && edge < width / 2.);
+    }
 }
 
 #[test]
@@ -441,7 +487,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     let ctx = Context::default();
     install(&ctx);
     click(&mut a, &ctx, "Benchmarks");
-    click(&mut a, &ctx, "Review BBEH · Modelshot subset · 30 problems");
+    click(&mut a, &ctx, "BBEH · Modelshot subset");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
     assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
@@ -518,7 +564,6 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
         assert!(home.contains(text));
     }
     for text in [
-        "Schedule",
         "Replay",
         "Compare",
         "Evidence",
@@ -634,7 +679,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
     let first = visible(&mut app, &ctx);
-    assert!(first.contains("2 of 6 Replay questions scored lower") && first.contains("SIMULATED"));
+    assert!(first.contains("2 of 6 Replay questions scored lower") && first.contains("Simulated"));
     assert_eq!(first.matches("replay-").count(), 2);
     assert!(
         first.contains("replay-001")
@@ -642,7 +687,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
             && !first.contains("fresh-001")
     );
     assert!(!first.contains("Capability changes") && !first.contains("Aggregate only"));
-    click(&mut app, &ctx, "All");
+    click(&mut app, &ctx, "All (6)");
     assert_eq!(visible(&mut app, &ctx).matches("replay-").count(), 6);
     click(&mut app, &ctx, "Export report");
     let export = visible(&mut app, &ctx);
@@ -680,13 +725,13 @@ fn lost_grades_are_separate_from_score_losses() {
     let ctx = test_context();
     let screen = visible(&mut app, &ctx);
     assert!(
-        screen.contains("0 of 4 Replay questions scored lower") && screen.contains("PARTIAL"),
+        screen.contains("0 of 4 Replay questions scored lower") && screen.contains("Partial"),
         "{screen}"
     );
     assert_eq!(screen.matches("Newly ungraded").count(), 2);
-    click(&mut app, &ctx, "Below full credit");
+    click(&mut app, &ctx, "Below full credit (0)");
     assert!(!visible(&mut app, &ctx).contains("replay-"));
-    click(&mut app, &ctx, "Evidence");
+    click(&mut app, &ctx, "This snapshot");
     assert!(visible(&mut app, &ctx).contains("Ungraded (4)"));
 }
 
@@ -711,7 +756,6 @@ fn pin_and_recheck_do_not_replace_the_new_snapshot_draft() {
     assert_eq!(app.editor.name, "my-draft");
     assert_eq!(app.editor.system, "saved only in this form");
     assert!(!app.editor.paired && !app.editor.consent && !app.editor.execute);
-    click(&mut app, &ctx, "Tools");
     click(&mut app, &ctx, "Schedule");
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Confirm { schedule: true });
@@ -734,4 +778,191 @@ fn comparing_without_a_baseline_keeps_recheck_accessible() {
     click(&mut app, &ctx, "Recheck");
     assert_eq!(app.page, Page::New);
     assert!(app.editor.paired && app.job.is_none());
+}
+
+#[test]
+fn dates_and_changes_read_naturally_and_keep_their_sign() {
+    assert_eq!(when(0), "1 Jan 1970, 00:00 UTC");
+    assert_eq!(when(951_782_400_000), "29 Feb 2000, 00:00 UTC");
+    assert_eq!(when(1_797_637_789_070), "18 Dec 2026, 23:49 UTC");
+    assert_eq!(points(-0.333), "−33.3 pp");
+    assert_eq!(points(0.25), "+25.0 pp");
+    assert_eq!(points(0.0001), "0.0 pp");
+    assert_eq!(pct(None), "—");
+    assert_eq!(provider_name("mock"), "Simulation");
+    assert_eq!(provider_name("future-provider"), "future-provider");
+}
+
+fn shortcut(app: &mut App, ctx: &Context, key: egui::Key) {
+    let modifiers = egui::Modifiers::COMMAND;
+    let events = [true, false].map(|pressed| Input::Key {
+        key,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers,
+    });
+    for event in events {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1160., 815.))),
+            events: vec![event],
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app.frame(ui));
+        output.textures_delta.clear();
+    }
+}
+
+#[test]
+fn keyboard_shortcuts_reach_each_destination_without_granting_permissions() {
+    let w = Workspace::new("shortcuts");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.consent = true;
+    app.editor.execute = true;
+    shortcut(&mut app, &ctx, egui::Key::N);
+    assert_eq!(app.page, Page::New);
+    assert!(!app.editor.consent && !app.editor.execute);
+    shortcut(&mut app, &ctx, egui::Key::Num2);
+    assert_eq!(app.page, Page::Library);
+    shortcut(&mut app, &ctx, egui::Key::Num3);
+    assert_eq!(app.page, Page::Schedule);
+    shortcut(&mut app, &ctx, egui::Key::Num1);
+    assert_eq!(app.page, Page::Snapshots);
+    shortcut(&mut app, &ctx, egui::Key::O);
+    assert!(matches!(app.picker, Some(Picker::Open)));
+    assert!(app.job.is_none() && app.timer.is_none());
+}
+
+#[test]
+fn narrow_windows_keep_every_destination_in_the_icon_rail() {
+    let w = Workspace::new("rail");
+    let mut app = w.app();
+    let ctx = test_context();
+    let draw = |app: &mut App, events: Vec<Input>| {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(880., 600.))),
+            events,
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app.frame(ui));
+        output.textures_delta.clear();
+        output
+    };
+    draw(&mut app, vec![]);
+    let text = draw(&mut app, vec![])
+        .shapes
+        .into_iter()
+        .filter_map(|s| match s.shape {
+            Shape::Text(t) => Some(t.galley.text().to_owned()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    // The rail shows icons only. The first-run actions stay in the page.
+    assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
+    assert!(text.iter().any(|s| s == "Run offline example"));
+    // The second and third rail items sit below the new snapshot button.
+    for (y, page) in [
+        (164., Page::Library),
+        (198., Page::Schedule),
+        (79., Page::New),
+    ] {
+        let pos = Pos2::new(RAIL_WIDTH / 2., y);
+        for pressed in [true, false] {
+            draw(
+                &mut app,
+                vec![
+                    Input::PointerMoved(pos),
+                    Input::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        draw(&mut app, vec![]);
+        assert_eq!(app.page, page);
+    }
+}
+
+#[test]
+fn human_review_is_a_dialog_that_escape_closes_without_saving() {
+    let w = Workspace::new("review-dialog");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.page = Page::Inspect;
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    let dialog = visible(&mut app, &ctx);
+    for text in [
+        "Review answer",
+        "Did not pass",
+        "Passed",
+        "Save review",
+        "Cancel",
+    ] {
+        assert!(dialog.contains(text), "{dialog}");
+    }
+    // Nothing is preselected in favor of the answer.
+    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+    frame(
+        &mut app,
+        &ctx,
+        vec![Input::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        }],
+    );
+    assert!(app.review.is_none());
+    assert!(app.history.entries.is_empty());
+}
+
+#[test]
+fn leaving_a_benchmark_draft_asks_before_discarding_it() {
+    let w = Workspace::new("discard-draft");
+    let mut app = w.app();
+    let ctx = test_context();
+    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "New collection");
+    let editor = visible(&mut app, &ctx);
+    assert!(editor.contains("Edit benchmark") && editor.contains("1 of 1 selected"));
+    assert!(!editor.contains("Discard draft"));
+    click(&mut app, &ctx, "All benchmarks");
+    assert!(visible(&mut app, &ctx).contains("Discard this draft?"));
+    click(&mut app, &ctx, "Keep editing");
+    let kept = visible(&mut app, &ctx);
+    assert!(kept.contains("Edit benchmark") && !kept.contains("Discard this draft?"));
+    click(&mut app, &ctx, "All benchmarks");
+    click(&mut app, &ctx, "Discard draft");
+    let library = visible(&mut app, &ctx);
+    assert!(library.contains("Your library") && !library.contains("Edit benchmark"));
+    assert!(app.home.library().unwrap().is_empty());
+}
+
+#[test]
+fn comparison_states_reliability_beside_the_observed_change() {
+    let w = Workspace::new("reliability");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    let screen = visible(&mut app, &ctx);
+    // The statistical reading sits next to the scores, not behind a menu,
+    // and a simulated comparison says so in words.
+    for text in [
+        "observed differences",
+        "McNemar",
+        "inconclusive at the 5% level",
+        "Simulated data",
+        "6/6 graded in each run",
+        "−33.3 pp",
+    ] {
+        assert!(screen.contains(text), "missing {text:?} in {screen}");
+    }
+    assert!(!screen.contains("significant"), "{screen}");
 }
