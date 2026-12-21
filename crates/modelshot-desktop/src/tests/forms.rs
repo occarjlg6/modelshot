@@ -1,0 +1,287 @@
+//! Forms, dialogs and menus: what they offer, what they leave off until it is
+//! chosen, and how they look in the theme of the application.
+use super::*;
+use modelshot_core::bench::Preset;
+
+#[test]
+fn a_built_in_benchmark_opens_the_form_with_that_choice() {
+    let w = Workspace::new("built-in");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.consent = true;
+    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "Standard");
+    assert_eq!(app.page, Page::New);
+    assert_eq!(app.editor.settings.preset, Preset::Standard);
+    assert!(visible(&mut app, &ctx).contains("50\nquestions"));
+    // Choosing questions neither starts a run nor permits one.
+    assert!(app.job.is_none() && !app.editor.consent && !app.editor.execute);
+}
+
+#[test]
+fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
+    let w = Workspace::new("section");
+    let mut app = w.app();
+    let ctx = test_context();
+    click(&mut app, &ctx, "Benchmarks");
+    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
+    // Coming back from elsewhere finds the preview as it was left.
+    click(&mut app, &ctx, "Schedule");
+    click(&mut app, &ctx, "Benchmarks");
+    assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
+    click(&mut app, &ctx, "Benchmarks");
+    assert!(visible(&mut app, &ctx).contains("Your library"));
+
+    click(&mut app, &ctx, "New collection");
+    for _ in 0..2 {
+        click(&mut app, &ctx, "Benchmarks");
+        let page = visible(&mut app, &ctx);
+        assert!(page.contains("Edit benchmark") && !page.contains("Your library"));
+    }
+}
+
+#[test]
+fn choosing_a_provider_lets_the_model_be_typed_at_once() {
+    let w = Workspace::new("model-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    let typed = |app: &mut App, text: &str| {
+        frame(app, &ctx, vec![Input::Text(text.into())]);
+        app.editor.name.clone()
+    };
+    for provider in ["Anthropic", "Ollama"] {
+        click(&mut app, &ctx, provider);
+        assert_eq!(typed(&mut app, "first-try"), "first-try", "{provider}");
+    }
+    // From the keyboard: back to the tile before the field, and choose it.
+    frame(
+        &mut app,
+        &ctx,
+        vec![Input::Key {
+            key: egui::Key::Tab,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::SHIFT,
+        }],
+    );
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.editor.provider, Provider::Manual);
+    assert_eq!(typed(&mut app, "by-keyboard"), "by-keyboard");
+    // A simulation has nothing to type. Its choices come next.
+    click(&mut app, &ctx, "Simulation");
+    assert_eq!(typed(&mut app, "ignored"), "perfect");
+}
+
+#[test]
+fn number_fields_move_in_round_steps_and_stop_at_their_limits() {
+    let ctx = test_context();
+    let area = Rect::from_min_size(Pos2::new(20., 20.), vec2(120., CONTROL));
+    let press = |value: &mut u32, x: f32| {
+        let pos = Pos2::new(x, area.center().y);
+        for pressed in [true, false] {
+            let button = Input::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let input = RawInput {
+                events: vec![Input::PointerMoved(pos), button],
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| {
+                let builder = egui::UiBuilder::new().max_rect(area);
+                ui.scope_builder(builder, |ui| number(ui, value, 1..=1000, 128.));
+            });
+            output.textures_delta.clear();
+        }
+    };
+    let (less, more) = (area.left() + 14., area.right() - 14.);
+    let mut value = 500;
+    // The first frame only finds out where the buttons are.
+    press(&mut value, 0.);
+    for (x, expected) in [
+        (more, 512),
+        (more, 640),
+        (less, 512),
+        (less, 384),
+        (less, 256),
+        (less, 128),
+        (less, 1),
+        (less, 1),
+        (more, 128),
+    ] {
+        press(&mut value, x);
+        assert_eq!(value, expected);
+    }
+    value = 990;
+    press(&mut value, more);
+    press(&mut value, more);
+    assert_eq!(value, 1000);
+}
+
+#[test]
+fn human_review_shows_the_answer_beside_the_form() {
+    let w = Workspace::new("review-evidence");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.page = Page::Inspect;
+    app.perform(Action::PrepareReview("replay-003".into(), 1))
+        .unwrap();
+    let dialog = visible(&mut app, &ctx);
+    let current = app.current.clone().unwrap();
+    let (task, answer) = current
+        .study()
+        .unwrap()
+        .run()
+        .find("replay-003", 1)
+        .unwrap();
+    let response = answer.response.raw.as_deref().unwrap();
+    for text in [
+        "Model response",
+        response.lines().next().unwrap(),
+        "Expected answer",
+        task.reference.lines().next().unwrap(),
+        "Saving creates a new snapshot. The original verdict is preserved.",
+    ] {
+        assert!(dialog.contains(text), "missing {text:?} in {dialog}");
+    }
+    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+}
+
+#[test]
+fn code_execution_is_explained_and_stays_off_until_it_is_chosen() {
+    let w = Workspace::new("sandbox");
+    let mut app = w.app();
+    let ctx = test_context();
+    const PERMISSION: &str = "Run Rust submissions only with verified Docker limits";
+    app.page = Page::New;
+    assert!(!visible(&mut app, &ctx).contains(PERMISSION));
+    app.editor.settings.code = true;
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains(PERMISSION) && form.contains("never directly on this computer"));
+    assert!(!app.editor.execute);
+    // Hosted runs ask for it on the review page, beside the payment consent.
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name = "offline-fixture".into();
+    assert!(!visible(&mut app, &ctx).contains(PERMISSION));
+    click(&mut app, &ctx, "Review snapshot");
+    let review = visible(&mut app, &ctx);
+    assert!(review.contains(PERMISSION), "{review}");
+    assert!(!app.editor.execute && !app.editor.consent);
+    click(&mut app, &ctx, PERMISSION);
+    assert!(app.editor.execute && !app.editor.consent && app.job.is_none());
+}
+
+#[test]
+fn the_review_page_names_what_a_paid_run_still_needs() {
+    let w = Workspace::new("still-needs");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name = "offline-fixture".into();
+    app.page = Page::New;
+    click(&mut app, &ctx, "Review snapshot");
+    let environment = std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|s| !s.is_empty());
+    for (typed, consent) in [(false, false), (false, true), (true, false), (true, true)] {
+        app.editor.temporary = Default::default();
+        if typed {
+            app.editor.temporary.push_str("synthetic-render-only-key");
+        }
+        app.editor.consent = consent;
+        let expected = match (typed || environment, consent) {
+            (false, false) => Some("Still needs an API key and your authorization."),
+            (false, true) => Some("Still needs an API key."),
+            (true, false) => Some("Still needs your authorization."),
+            (true, true) => None,
+        };
+        assert_eq!(app.editor.missing(), expected);
+        let page = visible(&mut app, &ctx);
+        assert_eq!(page.contains("Still needs"), expected.is_some(), "{page}");
+        if let Some(text) = expected {
+            assert!(page.contains(text), "{page}");
+            // The button is there to be seen, and does nothing yet.
+            click(&mut app, &ctx, "Capture snapshot");
+            frame(&mut app, &ctx, vec![]);
+            assert!(app.job.is_none() && app.page == Page::Confirm { schedule: false });
+        }
+    }
+}
+
+#[test]
+fn a_local_server_is_never_presented_as_private() {
+    let w = Workspace::new("local-server");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    for provider in ["Ollama", "Local server"] {
+        app.page = Page::New;
+        click(&mut app, &ctx, provider);
+        app.editor.name = "local-model".into();
+        for _ in 0..2 {
+            // Modelshot cannot know what a separate program does next.
+            let page = visible(&mut app, &ctx);
+            assert!(page.contains("could pass prompts on"), "{page}");
+            assert!(!page.contains("Stays on this computer"), "{page}");
+            if app.page == Page::New {
+                click(&mut app, &ctx, "Review snapshot");
+                assert_eq!(app.page, Page::Confirm { schedule: false });
+            }
+        }
+    }
+}
+
+#[test]
+fn the_tools_menu_switches_the_theme() {
+    let w = Workspace::new("appearance");
+    let mut app = w.app();
+    let ctx = test_context();
+    assert_eq!(ctx.theme(), egui::Theme::Light);
+    click(&mut app, &ctx, "Tools");
+    let menu = visible(&mut app, &ctx);
+    for text in [
+        "Open snapshot…",
+        "Rebuild index",
+        "Appearance",
+        "About Modelshot",
+    ] {
+        assert!(menu.contains(text), "missing {text:?} in {menu}");
+    }
+    click(&mut app, &ctx, "Dark");
+    assert_eq!(ctx.theme(), egui::Theme::Dark);
+    let page = frame(&mut app, &ctx, vec![]).shapes;
+    let filled = |color| {
+        page.iter()
+            .any(|s| matches!(&s.shape, Shape::Rect(r) if r.fill == color))
+    };
+    assert!(filled(DARK.sheet) && filled(DARK.chrome) && !filled(LIGHT.sheet));
+}
+
+#[test]
+fn the_file_dialog_uses_the_colors_of_the_theme() {
+    let w = Workspace::new("dialog-colors");
+    let mut app = w.app();
+    for (theme, c) in [(egui::Theme::Light, &LIGHT), (egui::Theme::Dark, &DARK)] {
+        let ctx = test_context();
+        ctx.set_theme(theme);
+        app.action = Some(Action::Dialog(Picker::Open));
+        frame(&mut app, &ctx, vec![]);
+        frame(&mut app, &ctx, vec![]);
+        let output = frame(&mut app, &ctx, vec![]);
+        // The dialog paints its fields on a canvas of its own.
+        let canvas = egui::Frame::dark_canvas(&ctx.global_style()).fill;
+        let count = |color| {
+            let filled = |s: &&egui::epaint::ClippedShape| matches!(&s.shape, Shape::Rect(r) if r.fill == color);
+            output.shapes.iter().filter(filled).count()
+        };
+        assert_eq!(count(canvas), 0, "{theme:?}");
+        assert!(count(c.raised) >= 2, "{theme:?}");
+        let shown = texts(output);
+        assert!(shown.iter().any(|s| s == "Open snapshot"), "{shown:?}");
+    }
+}

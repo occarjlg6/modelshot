@@ -1,0 +1,624 @@
+//! Every page and dialog at every supported size, checked on the shapes egui
+//! paints. This needs no display and finds what a compiler cannot: text cut
+//! at the edge of the window, labels on top of each other, colors too close
+//! to read and a main action that scrolled away.
+use super::*;
+use egui::{FullOutput, Theme, epaint::TextShape};
+use modelshot_core::bench::{Plan, Preset, Settings};
+use std::path::Path;
+
+const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
+
+const SIZES: [Vec2; 7] = [
+    // The smallest window the application allows.
+    vec2(880., 600.),
+    // The narrowest one with the whole sidebar.
+    vec2(RAIL_BELOW, 640.),
+    WINDOW,
+    vec2(1366., 768.),
+    vec2(1920., 1080.),
+    vec2(2560., 1440.),
+    // What is left of the first window at 150% zoom.
+    vec2(WINDOW.x / 1.5, WINDOW.y / 1.5),
+];
+
+/// Saved snapshots in the states that change a page. All of them are
+/// simulated or typed in, so nothing here contacts a provider.
+struct Fixture {
+    empty: Workspace,
+    home: Workspace,
+    pair: [PathBuf; 2],
+    partial: PathBuf,
+    large: [PathBuf; 2],
+    named: [PathBuf; 2],
+    first_version: PathBuf,
+}
+
+impl Fixture {
+    fn new(name: &str) -> Self {
+        let home = Workspace::new(name);
+        let store = home.app().home;
+        let save = |record: &Record| store.save(record, None).unwrap();
+        let answer = |plan: Plan, model: &str| {
+            let capture = Capture {
+                model: Model::new(Provider::Mock, model.into()),
+                plan,
+                parent_id: None,
+                answers: None,
+            };
+            capture.run(Permissions::default(), |_, _, _| {}).unwrap()
+        };
+        let (a, b) = modelshot_engine::example(11).unwrap();
+        let again = a.run().plan.recheck(12).unwrap();
+        let settings = Settings {
+            preset: Preset::Thorough,
+            ..Default::default()
+        };
+        let many = Plan::new(settings, 3, 2).unwrap();
+        let more = many.recheck(5).unwrap();
+        let quick = Plan::new(Settings::default(), 6, 1).unwrap();
+        let typed = |plan: Plan, answer: &str| {
+            let capture = Capture {
+                model: Model::new(Provider::Manual, LONG_NAME.into()),
+                answers: Some(vec![Some(answer.into()); plan.requests()]),
+                plan,
+                parent_id: None,
+            };
+            capture.run(Permissions::default(), |_, _, _| {}).unwrap()
+        };
+        let first = typed(quick, "A typed answer");
+        let second = typed(first.run().plan.recheck(7).unwrap(), "Another answer");
+        let first_version = home.0.join("first-version.json");
+        modelshot_core::demo(9)
+            .unwrap()
+            .1
+            .save(&first_version)
+            .unwrap();
+        Self {
+            pair: [save(&a), save(&b)],
+            partial: save(&answer(again, "flaky")),
+            large: [
+                save(&answer(many, "perfect")),
+                save(&answer(more, "regressed")),
+            ],
+            named: [save(&first), save(&second)],
+            first_version,
+            empty: Workspace::new(&format!("{name}-empty")),
+            home,
+        }
+    }
+}
+
+struct Screen {
+    name: &'static str,
+    /// The control that has to stay in view at every size.
+    action: &'static str,
+    /// It floats above another page, which shows through around it.
+    floats: bool,
+    prepare: fn(&Fixture, &mut App, &Context),
+}
+
+fn screen(
+    name: &'static str,
+    action: &'static str,
+    prepare: fn(&Fixture, &mut App, &Context),
+) -> Screen {
+    Screen {
+        name,
+        action,
+        floats: false,
+        prepare,
+    }
+}
+
+fn floating(
+    name: &'static str,
+    action: &'static str,
+    prepare: fn(&Fixture, &mut App, &Context),
+) -> Screen {
+    Screen {
+        floats: true,
+        ..screen(name, action, prepare)
+    }
+}
+
+fn compare(app: &mut App, [a, b]: &[PathBuf; 2]) {
+    app.perform(Action::Pin(a.clone())).unwrap();
+    app.perform(Action::CompareWith(b.clone())).unwrap();
+    assert_eq!(app.page, Page::Compare);
+}
+
+fn open(app: &mut App, path: &Path) {
+    app.perform(Action::Open(path.to_owned())).unwrap();
+    app.page = Page::Inspect;
+}
+
+fn hosted(app: &mut App) {
+    app.editor.provider = Provider::Openrouter;
+    app.editor.name = "example-lab/model".into();
+}
+
+/// A run on screen, without a worker behind it.
+fn job(app: &mut App, scheduled: bool) {
+    let (sender, events) = mpsc::channel();
+    // Keep the channel open, as a worker that is still busy would.
+    std::mem::forget(sender);
+    app.job = Some(Job {
+        events,
+        cancel: Arc::new(false.into()),
+        scheduled,
+        progress: 4,
+        total: 12,
+        base: None,
+    });
+}
+
+fn screens() -> Vec<Screen> {
+    vec![
+        screen("welcome", "Run offline example", |_, _, _| {}),
+        screen("snapshots", "", |f, app, _| {
+            app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+            app.page = Page::Snapshots;
+        }),
+        screen("damaged files", "", |_, app, _| {
+            app.preferences_issue = true;
+            app.status = Some(("A long problem report. ".repeat(12), true));
+            let path = |name: &str| app.home.snapshots().join(name);
+            app.history.pending = vec![path("interrupted.partial")];
+            app.history.invalid = vec![path(&format!("{LONG_NAME}.modelshot"))];
+        }),
+        screen("new", "Capture snapshot", |_, app, _| app.page = Page::New),
+        screen("new, hosted", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+        }),
+        screen("new, manual", "Import answers…", |_, app, _| {
+            app.page = Page::New;
+            app.editor.provider = Provider::Manual;
+            app.editor.name = "typed by hand".into();
+        }),
+        screen("recheck", "Capture snapshot", |f, app, _| {
+            open(app, &f.pair[0]);
+            app.perform(Action::Recheck).unwrap();
+        }),
+        screen("schedule", "Review schedule", |f, app, _| {
+            app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, empty", "Choose baseline…", |_, app, _| {
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, running", "Stop schedule", |f, app, _| {
+            // The state of an armed schedule, built by hand. Nothing polls it.
+            let model = Model::new(Provider::Mock, "perfect".into());
+            let day = Duration::from_secs(86_400);
+            app.timer = Some(Timer {
+                clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                key: None,
+                model,
+                permissions: Permissions::default(),
+                previous: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+            });
+            app.page = Page::Schedule;
+        }),
+        screen("review", "Capture snapshot", |_, app, _| {
+            hosted(app);
+            app.editor.name = LONG_NAME.into();
+            app.editor.settings.code = true;
+            app.page = Page::Confirm { schedule: false };
+        }),
+        screen("review, schedule", "Start schedule", |f, app, _| {
+            app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+            let base = app.baseline.clone().unwrap();
+            app.edit_recheck(base.study().unwrap());
+            app.page = Page::Confirm { schedule: true };
+        }),
+        screen("run", "Stop after request", |_, app, _| {
+            app.editor.name = LONG_NAME.into();
+            job(app, false);
+        }),
+        screen("scheduled run", "Stop after request", |_, app, _| {
+            job(app, true);
+        }),
+        screen("benchmarks", "New collection", |_, app, _| {
+            app.page = Page::Library;
+        }),
+        screen("benchmark", "Use in new snapshot", |_, app, ctx| {
+            app.page = Page::Library;
+            click(app, ctx, "BBEH · Modelshot subset");
+        }),
+        screen("benchmark draft", "Validate and preview", |_, app, ctx| {
+            app.page = Page::Library;
+            click(app, ctx, "New rotating collection");
+        }),
+        screen("comparison", "Read 2 changed answers", |f, app, _| {
+            compare(app, &f.pair);
+        }),
+        screen("comparison, answers", "", |f, app, _| {
+            compare(app, &f.pair);
+            app.reading.open(None, None);
+        }),
+        screen("comparison, analysis", "", |f, app, _| {
+            compare(app, &f.pair);
+            app.reading.tab = results::Tab::Details;
+        }),
+        screen(
+            "comparison, partial",
+            "Read 2 changed answers",
+            |f, app, _| {
+                compare(app, &[f.pair[0].clone(), f.partial.clone()]);
+            },
+        ),
+        screen("comparison, missing answer", "", |f, app, _| {
+            compare(app, &[f.pair[0].clone(), f.partial.clone()]);
+            app.reading.open(Some(view::Filter::Ungraded), None);
+        }),
+        screen("comparison, 100 questions", "", |f, app, _| {
+            compare(app, &f.large);
+        }),
+        screen("comparison, incompatible", "", |f, app, _| {
+            compare(app, &[f.pair[0].clone(), f.named[0].clone()]);
+            assert!(app.comparison.is_none());
+        }),
+        screen("comparison, long names", "", |f, app, _| {
+            compare(app, &f.named);
+        }),
+        screen("comparison, long names, answers", "", |f, app, _| {
+            compare(app, &f.named);
+            app.reading.open(Some(view::Filter::All), None);
+        }),
+        screen("comparison, one snapshot", "", |f, app, _| {
+            open(app, &f.named[0]);
+            app.page = Page::Compare;
+        }),
+        screen("snapshot", "", |f, app, _| open(app, &f.named[0])),
+        screen("snapshot, answers", "", |f, app, _| {
+            open(app, &f.named[0]);
+            app.reading.open(None, None);
+        }),
+        screen("snapshot, details", "", |f, app, _| {
+            open(app, &f.named[0]);
+            app.reading.tab = results::Tab::Details;
+        }),
+        screen("snapshot, first version", "", |f, app, _| {
+            open(app, &f.first_version);
+        }),
+        floating("jump list", "", |_, app, _| {
+            app.shell.jump = Some(Default::default());
+        }),
+        floating("shortcuts", "Keyboard shortcuts", |_, app, _| {
+            app.shell.dialog = Some(overlay::Dialog::Keys);
+        }),
+        floating("about", "About Modelshot", |_, app, _| {
+            app.shell.dialog = Some(overlay::Dialog::About);
+        }),
+        floating("human review", "Save review", |f, app, _| {
+            open(app, &f.pair[1]);
+            app.perform(Action::PrepareReview("replay-001".into(), 1))
+                .unwrap();
+        }),
+    ]
+}
+
+/// Draw a screen until its layout is stable.
+fn settle(app: &mut App, ctx: &Context, size: Vec2) -> FullOutput {
+    for _ in 0..2 {
+        frame_at(app, ctx, size, vec![]);
+    }
+    frame_at(app, ctx, size, vec![])
+}
+
+fn each_screen(fixture: &Fixture, ctx: &Context, mut check: impl FnMut(&Screen, &mut App)) {
+    for screen in screens() {
+        let mut app = if screen.name == "welcome" {
+            fixture.empty.app()
+        } else {
+            fixture.home.app()
+        };
+        (screen.prepare)(fixture, &mut app, ctx);
+        // Confirmations float over the page until they are dismissed.
+        app.status = app.status.take().filter(|(_, error)| *error);
+        check(&screen, &mut app);
+        // Reading the typeface is slow, so the screens share a context. Each
+        // one forgets what the last one left behind.
+        ctx.memory_mut(|memory| {
+            let options = std::mem::take(&mut memory.options);
+            *memory = Default::default();
+            memory.options = options;
+        });
+    }
+}
+
+/// The text a frame shows, without what a page below a dialog shows.
+fn shown<'a>(
+    screen: &Screen,
+    output: &'a FullOutput,
+    size: Vec2,
+) -> Vec<(usize, &'a TextShape, Rect)> {
+    let window = Rect::from_min_size(Pos2::ZERO, size);
+    let backdrop = output.shapes.iter().rposition(|s| {
+        matches!(&s.shape, Shape::Rect(r) if r.fill.a() < 255 && r.fill.a() > 0 && r.rect.contains_rect(window))
+    });
+    let from = backdrop.filter(|_| screen.floats).map_or(0, |i| i + 1);
+    let mut found = Vec::new();
+    for (i, clipped) in output.shapes.iter().enumerate().skip(from) {
+        let Shape::Text(text) = &clipped.shape else {
+            continue;
+        };
+        if text.galley.text().trim().is_empty() {
+            continue;
+        }
+        let rect = text.visual_bounding_rect();
+        let part = rect.intersect(clipped.clip_rect).intersect(window);
+        if part.height() > 2. {
+            found.push((i, text, clipped.clip_rect.intersect(window)));
+        }
+    }
+    found
+}
+
+fn check_layout(screen: &Screen, size: Vec2, output: &FullOutput) {
+    let place = format!("{} at {}×{}", screen.name, size.x, size.y);
+    let texts = shown(screen, output, size);
+    assert!(!texts.is_empty(), "{place} is empty");
+    let mut parts: Vec<(&str, Rect)> = Vec::new();
+    for (_, text, clip) in &texts {
+        let content = text.galley.text();
+        assert!(!content.contains("use of widget ID"), "{place}: {content}");
+        let rect = text.visual_bounding_rect();
+        assert!(
+            rect.left() >= clip.left() - 1. && rect.right() <= clip.right() + 1.,
+            "{place}: {content:?} is cut, {rect:?} in {clip:?}"
+        );
+        // A name can give way to the room there is. Half a time or half a
+        // score would read as another one.
+        let exact =
+            content.contains(" UTC") || content.contains('%') || content.starts_with("Search ");
+        assert!(
+            !(exact && text.galley.elided),
+            "{place}: {content:?} is shortened"
+        );
+        let part = rect.intersect(*clip);
+        for (other, area) in &parts {
+            let common = part.intersect(*area);
+            assert!(
+                common.width() < 2. || common.height() < 3.,
+                "{place}: {content:?} covers {other:?} by {:?}",
+                common.size()
+            );
+        }
+        parts.push((content, part));
+    }
+    if !screen.action.is_empty() {
+        let whole = texts.iter().any(|(_, text, clip)| {
+            text.galley.text() == screen.action && clip.contains_rect(text.visual_bounding_rect())
+        });
+        assert!(whole, "{place}: {:?} is out of view", screen.action);
+    }
+}
+
+#[test]
+fn every_page_fits_every_supported_window() {
+    let ctx = test_context();
+    each_screen(&Fixture::new("layout"), &ctx, |screen, app| {
+        for size in SIZES {
+            check_layout(screen, size, &settle(app, &ctx, size));
+        }
+    });
+}
+
+#[test]
+fn a_list_of_long_names_stays_in_the_window_with_every_date() {
+    let ctx = test_context();
+    let fixture = Fixture::new("picker");
+    for size in SIZES {
+        let mut app = fixture.home.app();
+        open(&mut app, &fixture.named[0]);
+        app.page = Page::Compare;
+        settle(&mut app, &ctx, size);
+        let find = |output: &FullOutput, wanted: &str| {
+            let found = output.shapes.iter().find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
+                _ => None,
+            });
+            found.unwrap_or_else(|| panic!("no {wanted:?} at {size}"))
+        };
+        let closed = settle(&mut app, &ctx, size);
+        let picker = find(&closed, "Select a saved snapshot").center();
+        let count = |output: &FullOutput| {
+            let dates = output.shapes.iter().filter(|s| match &s.shape {
+                Shape::Text(t) => {
+                    let whole = Rect::from_min_size(Pos2::ZERO, size);
+                    t.galley.text().starts_with("·  ")
+                        && !t.galley.elided
+                        && whole.contains_rect(t.visual_bounding_rect())
+                }
+                _ => false,
+            });
+            dates.count()
+        };
+        let before = count(&closed);
+        press_at(&mut app, &ctx, size, picker);
+        let open = settle(&mut app, &ctx, size);
+        assert_eq!(count(&open), before + app.history.entries.len(), "{size}");
+        ctx.memory_mut(|memory| {
+            let options = std::mem::take(&mut memory.options);
+            *memory = Default::default();
+            memory.options = options;
+        });
+    }
+}
+
+fn luminance(color: Color32) -> f32 {
+    let linear = |value: u8| {
+        let x = f32::from(value) / 255.;
+        if x <= 0.04045 {
+            x / 12.92
+        } else {
+            ((x + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r()) + 0.7152 * linear(color.g()) + 0.0722 * linear(color.b())
+}
+
+/// The contrast ratio of WCAG 2.
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let (a, b) = (luminance(a), luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// The colors the letters of a text are painted in.
+fn inks(text: &TextShape) -> Vec<Color32> {
+    let mut found = Vec::new();
+    for row in &text.galley.rows {
+        let visuals = &row.visuals;
+        for vertex in &visuals.mesh.vertices[visuals.glyph_vertex_range.clone()] {
+            let color =
+                text.override_text_color
+                    .unwrap_or(if vertex.color == Color32::PLACEHOLDER {
+                        text.fallback_color
+                    } else {
+                        vertex.color
+                    });
+            if !found.contains(&color) {
+                found.push(color);
+            }
+        }
+    }
+    found
+}
+
+fn check_readable(screen: &Screen, theme: Theme, output: &FullOutput) {
+    for (index, text, clip) in shown(screen, output, WINDOW) {
+        let at = text.visual_bounding_rect().intersect(clip).center();
+        let mut below = Color32::BLACK;
+        for clipped in &output.shapes[..index] {
+            // A frame with a shadow paints both as one shape.
+            let parts = match &clipped.shape {
+                Shape::Vec(parts) => parts.as_slice(),
+                shape => std::slice::from_ref(shape),
+            };
+            for part in parts {
+                if let Shape::Rect(r) = part
+                    && r.rect.contains(at)
+                    && clipped.clip_rect.contains(at)
+                {
+                    below = below.blend(r.fill);
+                }
+            }
+        }
+        for ink in inks(text) {
+            // Controls that are off fade on purpose. WCAG exempts them, but
+            // their words should still be legible.
+            let least = if ink.a() < 255 { 2.5 } else { 4.5 };
+            let ratio = contrast(below.blend(ink), below);
+            assert!(
+                ratio >= least,
+                "{} in {theme:?}: {:?} has a contrast of {ratio:.2} ({ink:?} on {below:?})",
+                screen.name,
+                text.galley.text()
+            );
+        }
+    }
+}
+
+#[test]
+fn every_text_is_readable_in_both_themes() {
+    let ctx = test_context();
+    let fixture = Fixture::new("contrast");
+    // The toolkit draws its letters again after every change of theme.
+    for theme in [Theme::Light, Theme::Dark] {
+        ctx.set_theme(theme);
+        each_screen(&fixture, &ctx, |screen, app| {
+            check_readable(screen, theme, &settle(app, &ctx, WINDOW));
+        });
+    }
+}
+
+#[test]
+fn marks_outlines_and_notices_stand_out_in_both_themes() {
+    for (theme, c) in [("light", &LIGHT), ("dark", &DARK)] {
+        let at_least = |least: f32, what: &str, top: Color32, below: Color32| {
+            let ratio = contrast(top, below);
+            assert!(
+                ratio >= least,
+                "{theme}: {what} has a contrast of {ratio:.2}"
+            );
+        };
+        // WCAG asks for 3:1 where a shape carries meaning, 4.5:1 for text.
+        for below in [c.sheet, c.raised, c.sunken] {
+            at_least(3., "the outline of a field", c.control, below);
+            at_least(3., "the focus ring", c.accent, below);
+            for mark in [c.good_mark, c.bad_mark, c.warn_mark] {
+                at_least(3., "a mark", mark, below);
+            }
+        }
+        for mark in [c.good_mark, c.bad_mark, c.warn_mark] {
+            at_least(3., "the icon on a mark", c.on_mark, mark);
+        }
+        for tone in [
+            Tone::Neutral,
+            Tone::Accent,
+            Tone::Good,
+            Tone::Warn,
+            Tone::Bad,
+        ] {
+            at_least(4.5, "a tag", tone.ink(c), tone.soft(c));
+            at_least(4.5, "a notice", c.ink, tone.soft(c));
+        }
+        for below in [c.differs, c.differs_words] {
+            at_least(4.5, "text that differs", c.ink, below);
+        }
+    }
+}
+
+/// The outline of what a sign paints, without any of its colors.
+fn silhouette(shape: &Shape) -> String {
+    let points = |points: &[Pos2]| {
+        let rounded = points.iter().map(|p| format!("{:.1},{:.1}", p.x, p.y));
+        rounded.collect::<Vec<_>>().join(" ")
+    };
+    match shape {
+        Shape::Vec(parts) => parts.iter().map(silhouette).collect(),
+        Shape::Rect(r) => format!("rect {:?} {};", r.fill.a() > 0, r.stroke.width > 0.),
+        Shape::Circle(r) => format!("circle {:?} {};", r.fill.a() > 0, r.stroke.width > 0.),
+        Shape::Path(path) => format!("path {} {};", path.fill.a() > 0, points(&path.points)),
+        Shape::LineSegment { points: ends, .. } => format!("line {};", points(ends)),
+        other => format!("{other:?};"),
+    }
+}
+
+#[test]
+fn every_sign_can_be_told_apart_without_color() {
+    let ctx = test_context();
+    let signs = [
+        Sign::Lower,
+        Sign::Higher,
+        Sign::Full,
+        Sign::Below,
+        Sign::Format,
+        Sign::Ungraded,
+        Sign::Lost,
+        Sign::Gained,
+    ];
+    // The largest and the two smallest sizes of the answer map.
+    for side in [24., 11., 8.] {
+        let mut seen: Vec<(String, Sign)> = Vec::new();
+        for sign in signs {
+            let mut output = ctx.run_ui(RawInput::default(), |ui| {
+                let rect = Rect::from_min_size(Pos2::new(40., 40.), vec2(side, side));
+                sign.paint(ui.painter(), rect, &LIGHT);
+            });
+            output.textures_delta.clear();
+            let drawn: String = output.shapes.iter().map(|s| silhouette(&s.shape)).collect();
+            assert!(!drawn.is_empty(), "{sign:?} at {side}");
+            for (other, same) in &seen {
+                assert!(
+                    *other != drawn,
+                    "{sign:?} looks like {same:?} at {side}: {drawn}"
+                );
+            }
+            seen.push((drawn, sign));
+        }
+    }
+}

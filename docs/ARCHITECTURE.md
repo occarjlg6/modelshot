@@ -35,10 +35,13 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
-| `modelshot-desktop/src/main.rs`, `pages.rs` | Native eframe application, navigation, history, worker and schedule lifecycle |
+| `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, jump list, dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
-| `modelshot-desktop/src/results.rs`, `library.rs` | Evidence, paired comparisons, report controls and benchmark authoring |
-| `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs`, `diff.rs` | Presentation only: design tokens, shared controls, vector icons, trend drawing and changed-line marking for side-by-side answers |
+| `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
+| `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
+| `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
+| `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons and charts |
+| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |
 
 ## What happens during capture
 

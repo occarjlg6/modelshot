@@ -1,569 +1,133 @@
-//! The application shell: sidebar, notices, the running state, the welcome
-//! screen, snapshot history and the human review dialog.
+//! The start of the application: the welcome screen of a new installation
+//! and the history of saved snapshots.
 use super::*;
 use crate::icons::{self, Icon};
-use eframe::egui::{
-    self, Align, Color32, FontId, Key, KeyboardShortcut, Layout, Margin, Modifiers, Response,
-    RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
-};
+use crate::shell::{Edges, page_bar, scroll_page};
+use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
+use modelshot_core::analysis::Coverage;
 use modelshot_engine::storage::utc;
 
-const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
-const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
-const GO_SNAPSHOTS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num1);
-const GO_BENCHMARKS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num2);
-const GO_SCHEDULE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num3);
+const HOUR: u64 = 3_600_000;
+/// Rolling windows, which mean the same in every time zone.
+const AGES: [(&str, u64); 4] = [
+    ("Last 24 hours", 24 * HOUR),
+    ("Last 7 days", 7 * 24 * HOUR),
+    ("Last 30 days", 30 * 24 * HOUR),
+    ("Older", u64::MAX),
+];
 
-/// One destination in the sidebar. In the narrow rail only the icon shows
-/// and the name moves to a tooltip.
-fn nav_item(
-    ui: &mut Ui,
-    icon: Icon,
-    text: &str,
-    selected: bool,
-    rail: bool,
-    note: Option<&str>,
-) -> Response {
-    let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(vec2(width, 32.), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let painter = ui.painter();
-        if selected {
-            painter.rect(
-                rect,
-                RADIUS,
-                SURFACE,
-                Stroke::new(1.0_f32, LINE),
-                StrokeKind::Inside,
-            );
-        } else if response.hovered() || response.has_focus() {
-            painter.rect_filled(rect, RADIUS, SIDEBAR_HOVER);
+/// Where the values of a history row sit, measured from its right edge.
+struct Columns {
+    replay: f32,
+    fresh: f32,
+    /// Room for the model name, from the left edge.
+    name: f32,
+    meters: bool,
+}
+
+impl Columns {
+    const ROW: f32 = 58.;
+    const LEFT: f32 = 58.;
+
+    fn new(width: f32) -> Self {
+        let meters = width >= 660.;
+        let each = if meters { 146. } else { 92. };
+        let fresh = 92.;
+        let replay = fresh + each;
+        Self {
+            replay,
+            fresh,
+            name: width - replay - each - Self::LEFT,
+            meters,
         }
-        if response.has_focus() {
-            painter.rect_stroke(
-                rect,
-                RADIUS,
-                Stroke::new(2.0_f32, ACCENT),
-                StrokeKind::Inside,
-            );
-        }
-        let center = if rail {
-            rect.center()
-        } else {
-            pos2(rect.left() + 18., rect.center().y)
-        };
-        let slot = egui::Rect::from_center_size(center, vec2(16., 16.));
-        icons::paint(
-            painter,
-            slot,
-            icon,
-            if selected { ACCENT } else { SECONDARY },
-        );
-        if rail {
-            if note.is_some() {
-                painter.circle_filled(slot.right_top() + vec2(2., 0.), 3.5, ACCENT);
-            }
-        } else {
-            let mut room = width - 46.;
-            if let Some(note) = note {
-                let galley =
-                    painter.layout_no_wrap(note.to_owned(), FontId::proportional(11.5), ACCENT);
-                room -= galley.size().x + 8.;
-                painter.galley(
-                    pos2(
-                        rect.right() - 10. - galley.size().x,
-                        rect.center().y - galley.size().y / 2.,
-                    ),
-                    galley,
-                    ACCENT,
-                );
-            }
-            let galley = truncated(ui, text, FontId::proportional(13.5), INK, room);
-            painter.galley(
-                pos2(rect.left() + 36., rect.center().y - galley.size().y / 2.),
-                galley,
-                INK,
-            );
-        }
-    }
-    if rail {
-        response.on_hover_text(text)
-    } else {
-        response
     }
 }
 
 impl App {
-    pub(super) fn navigate(&mut self, page: Page) {
-        self.status = None;
-        self.page = page;
-        self.restore_draft();
-    }
-
-    fn shortcuts(&mut self, ctx: &egui::Context) {
-        let pressed = |shortcut: &KeyboardShortcut| ctx.input_mut(|i| i.consume_shortcut(shortcut));
-        if pressed(&NEW_SNAPSHOT) {
-            self.navigate(Page::New);
-        } else if pressed(&OPEN_FILE) {
-            self.action = Some(Action::Dialog(Picker::Open));
-        } else if pressed(&GO_SNAPSHOTS) {
-            self.navigate(Page::Snapshots);
-        } else if pressed(&GO_BENCHMARKS) {
-            self.navigate(Page::Library);
-        } else if pressed(&GO_SCHEDULE) {
-            self.navigate(Page::Schedule);
-        }
-    }
-
-    fn sidebar(&mut self, ui: &mut Ui, rail: bool) {
-        let hotkey = |shortcut: &KeyboardShortcut| ui.ctx().format_shortcut(shortcut);
-        let keys = [
-            hotkey(&NEW_SNAPSHOT),
-            hotkey(&GO_SNAPSHOTS),
-            hotkey(&GO_BENCHMARKS),
-            hotkey(&GO_SCHEDULE),
-            hotkey(&OPEN_FILE),
-        ];
-        ui.spacing_mut().item_spacing.y = 2.;
-        ui.horizontal(|ui| {
-            ui.add_space(if rail { 5. } else { 6. });
-            logo(ui);
-            if !rail {
-                ui.add_space(2.);
-                ui.label(RichText::new("Modelshot").size(16.).color(INK));
-            }
-        });
-        ui.add_space(space::L);
-
-        // The persistent way to start the main task, from any screen.
+    fn welcome(&mut self, ui: &mut Ui) {
+        const TEXT: f32 = 430.;
         let width = ui.available_width();
-        let (rect, new) = ui.allocate_exact_size(vec2(width, 34.), Sense::click());
-        if ui.is_rect_visible(rect) {
-            let painter = ui.painter();
-            let (fill, stroke) = if new.has_focus() {
-                (SURFACE, Stroke::new(2.0_f32, ACCENT))
-            } else if new.hovered() {
-                (SUNKEN, Stroke::new(1.0_f32, MUTED))
+        let beside = width >= 700.;
+        // A little above the middle of the window, where the eye lands first.
+        let spare = ui.ctx().content_rect().height() - 430.;
+        ui.add_space((spare * 0.34).clamp(8., 360.));
+        ui.horizontal_top(|ui| {
+            let column = if beside {
+                TEXT.min(width * 0.56)
             } else {
-                (SURFACE, Stroke::new(1.0_f32, LINE_STRONG))
+                width
             };
-            painter.rect(rect, RADIUS, fill, stroke, StrokeKind::Inside);
-            if rail {
-                icons::paint(
-                    painter,
-                    egui::Rect::from_center_size(rect.center(), vec2(16., 16.)),
-                    Icon::Plus,
-                    ACCENT,
-                );
-            } else {
-                let galley = painter.layout_no_wrap(
-                    "New snapshot".to_owned(),
-                    FontId::proportional(13.5),
-                    INK,
-                );
-                let total = 16. + 7. + galley.size().x;
-                let left = rect.center().x - total / 2.;
-                icons::paint(
-                    painter,
-                    egui::Rect::from_center_size(pos2(left + 8., rect.center().y), vec2(16., 16.)),
-                    Icon::Plus,
-                    ACCENT,
-                );
-                painter.galley(
-                    pos2(left + 23., rect.center().y - galley.size().y / 2.),
-                    galley,
-                    INK,
-                );
-            }
-        }
-        if new
-            .on_hover_text(format!("New snapshot  ({})", keys[0]))
-            .clicked()
-        {
-            self.navigate(Page::New);
-        }
-        ui.add_space(space::L);
-
-        for (icon, name, page, key) in [
-            (Icon::Snapshots, "Snapshots", Page::Snapshots, &keys[1]),
-            (Icon::Benchmarks, "Benchmarks", Page::Library, &keys[2]),
-            (Icon::Schedule, "Schedule", Page::Schedule, &keys[3]),
-        ] {
-            let selected = self.page == page
-                || page == Page::Schedule && self.page == (Page::Confirm { schedule: true });
-            let note = (page == Page::Schedule && self.timer.is_some()).then_some("Active");
-            let item = nav_item(ui, icon, name, selected, rail, note);
-            let tip = if note.is_some() {
-                format!("{name} · active  ({key})")
-            } else {
-                format!("{name}  ({key})")
-            };
-            if (if rail { item } else { item.on_hover_text(tip) }).clicked() {
-                self.navigate(page);
-            }
-        }
-
-        if let Some(open) = self.current.clone() {
-            ui.add_space(space::L);
-            if !rail {
-                ui.horizontal(|ui| {
-                    ui.add_space(10.);
-                    overline(ui, "Open");
-                });
-                ui.add_space(2.);
-            }
-            let selected = matches!(self.page, Page::Inspect | Page::Compare);
-            let item = nav_item(ui, Icon::Document, &open.entry.model, selected, rail, None);
-            let detail = format!(
-                "{} · {}",
-                provider_name(&open.entry.provider),
-                when(open.entry.time_ms)
-            );
-            if item.on_hover_text(detail).clicked() {
-                self.navigate(if self.comparison.is_some() {
-                    Page::Compare
-                } else {
-                    Page::Inspect
-                });
-            }
-        }
-
-        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            let tools = nav_item(ui, Icon::Tools, "Tools", false, rail, None);
-            egui::Popup::menu(&tools).show(|ui| {
-                ui.set_min_width(210.);
-                if ui
-                    .add(egui::Button::new("Open snapshot…").shortcut_text(keys[4].clone()))
-                    .clicked()
-                {
-                    ui.close();
-                    self.action = Some(Action::Dialog(Picker::Open));
-                }
-                if ui.button("Run offline example").clicked() {
-                    ui.close();
-                    self.action = Some(Action::Demo);
-                }
-                if ui
-                    .button("Rebuild index")
-                    .on_hover_text("Read every snapshot file again and rebuild the history list.")
-                    .clicked()
-                {
-                    ui.close();
-                    self.action = Some(Action::Refresh);
-                }
-                ui.separator();
-                ui.horizontal(|ui| {
-                    ui.add_space(6.);
-                    hint(ui, format!("Modelshot v{}", env!("CARGO_PKG_VERSION")));
-                });
-            });
-        });
-    }
-
-    pub fn display(&mut self, root: &mut Ui) {
-        let ctx = root.ctx().clone();
-        // While a capture runs the worker owns the reviewed plan, so the
-        // rest of the application waits. Scheduled runs stay in the background.
-        let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-        if !blocked && self.review.is_none() && self.picker.is_none() {
-            self.shortcuts(&ctx);
-        }
-        let rail = ctx.content_rect().width() < RAIL_BELOW;
-        egui::Panel::left("navigation")
-            .exact_size(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH })
-            .resizable(false)
-            .frame(
-                egui::Frame::new()
-                    .fill(SIDEBAR)
-                    .inner_margin(Margin::symmetric(10, 14)),
-            )
-            .show(root, |ui| {
-                // A hairline gives the sidebar a definite edge on displays
-                // where the two surface tints are hard to tell apart.
-                let edge = ui.max_rect().expand2(vec2(10., 14.));
-                ui.painter().vline(
-                    edge.right() - 0.5,
-                    edge.y_range(),
-                    Stroke::new(1.0_f32, LINE),
-                );
-                ui.add_enabled_ui(!blocked, |ui| self.sidebar(ui, rail));
-            });
-        egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(BG))
-            .show(root, |ui| {
-                let width = match self.page {
-                    Page::New | Page::Confirm { .. } | Page::Schedule => FORM_WIDTH,
-                    _ => PAGE_WIDTH,
-                };
-                if self.preferences_issue
-                    || self.status.is_some()
-                    || self.job.as_ref().is_some_and(|job| job.scheduled)
-                {
-                    egui::Frame::new()
-                        .inner_margin(Margin {
-                            left: 28,
-                            right: 28,
-                            top: 14,
-                            bottom: 0,
-                        })
-                        .show(ui, |ui| column(ui, width, |ui| self.notifications(ui)));
-                }
-                if blocked {
-                    self.running(ui);
-                    return;
-                }
-                let result = if matches!(self.page, Page::Compare | Page::Inspect) {
-                    self.current.as_ref().map(|o| o.entry.id.as_str())
-                } else {
-                    None
-                };
-                egui::ScrollArea::vertical()
-                    .id_salt(("main-page", self.page, result))
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        egui::Frame::new()
-                            .inner_margin(Margin {
-                                left: 28,
-                                right: 28,
-                                top: 22,
-                                bottom: 32,
-                            })
-                            .show(ui, |ui| {
-                                column(ui, width, |ui| match self.page {
-                                    Page::Snapshots => self.snapshots(ui),
-                                    Page::Library => self.library_page(ui),
-                                    Page::New => self.editor_page(ui, false),
-                                    Page::Schedule => self.editor_page(ui, true),
-                                    Page::Confirm { schedule } => self.confirm_page(ui, schedule),
-                                    Page::Inspect | Page::Compare => self.results(ui),
-                                });
-                            });
-                    });
-            });
-        self.review_dialog(&ctx);
-    }
-
-    /// Feedback that must stay visible while the page below scrolls.
-    fn notifications(&mut self, ui: &mut Ui) {
-        if self.preferences_issue {
-            let idle = self.job.is_none() && self.timer.is_none();
-            callout_with(
-                ui,
-                Tone::Warn,
-                "Could not read preferences.json. Started with offline defaults.",
+            ui.allocate_ui_with_layout(
+                vec2(column, 0.),
+                egui::Layout::top_down(egui::Align::Min),
                 |ui| {
-                    let reset = ui.add_enabled_ui(idle, |ui| {
-                        secondary(ui, "Keep old file and reset defaults").clicked()
-                    });
-                    if reset.inner {
-                        self.action = Some(Action::ResetDefaults);
-                    }
+                    ui.set_width(column);
+                    self.invitation(ui);
                 },
             );
-        }
-        if let Some((text, error)) = &self.status {
-            let tone = if *error { Tone::Bad } else { Tone::Accent };
-            let mut close = false;
-            egui::Frame::new()
-                .fill(tone.soft())
-                .corner_radius(8)
-                .inner_margin(Margin::symmetric(12, 7))
-                .show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.horizontal_top(|ui| {
-                        ui.add_space(1.);
-                        ui.vertical(|ui| {
-                            ui.add_space(5.);
-                            let icon = if *error { Icon::Warning } else { Icon::Info };
-                            icons::icon(ui, icon, 16., tone.ink());
-                        });
-                        let room = (ui.available_width() - 84.).max(80.);
-                        ui.allocate_ui_with_layout(
-                            vec2(room, 0.),
-                            Layout::top_down(Align::Min),
-                            |ui| {
-                                ui.set_width(room);
-                                ui.add_space(5.);
-                                selectable(ui, |ui| ui.label(RichText::new(text).color(INK)));
-                                ui.add_space(3.);
-                            },
-                        );
-                        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                            close = quiet(ui, "Dismiss").clicked();
-                        });
-                    });
+            if beside {
+                let room = ui.available_width();
+                let art = (room - 24.).min(400.);
+                ui.add_space(room - art);
+                ui.vertical(|ui| {
+                    ui.add_space(4.);
+                    illustration(ui, art);
                 });
-            if close {
-                self.status = None;
             }
-        }
-        if let Some(job) = &self.job
-            && job.scheduled
-        {
-            egui::Frame::new()
-                .fill(SUNKEN)
-                .corner_radius(8)
-                .inner_margin(Margin::symmetric(12, 7))
-                .show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        ui.spinner();
-                        ui.label(format!(
-                            "Scheduled recheck · evaluating {} / {}",
-                            job.progress, job.total
-                        ));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if secondary(ui, "Stop after request").clicked() {
-                                self.action = Some(Action::Stop);
-                            }
-                        });
-                    });
-                });
-        }
-    }
-
-    /// A capture in progress replaces the page, so its state is unmistakable.
-    fn running(&mut self, ui: &mut Ui) {
-        let Some(job) = &self.job else {
-            return;
-        };
-        ui.add_space((ui.available_height() * 0.26).max(24.));
-        ui.vertical_centered(|ui| {
-            ui.spacing_mut().item_spacing.y = 10.;
-            ui.add(egui::Spinner::new().size(22.).color(ACCENT));
-            ui.label(
-                RichText::new(format!("Evaluating {} / {}", job.progress, job.total))
-                    .size(size::TITLE)
-                    .color(INK),
-            );
-            hint(
-                ui,
-                format!(
-                    "{}  /  {}",
-                    editor::provider_label(self.editor.provider),
-                    self.editor.name
-                ),
-            );
-            ui.add(
-                egui::ProgressBar::new(job.progress as f32 / job.total.max(1) as f32)
-                    .desired_width(340.)
-                    .desired_height(6.)
-                    .fill(ACCENT),
-            );
-            ui.add_space(4.);
-            if secondary(ui, "Stop after request").clicked() {
-                self.action = Some(Action::Stop);
-            }
-            ui.scope(|ui| {
-                ui.set_max_width(400.);
-                hint(
-                    ui,
-                    "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge.",
-                );
-            });
         });
-    }
-
-    fn welcome(&mut self, ui: &mut Ui) {
-        ui.add_space((ui.ctx().content_rect().height() * 0.08).clamp(4., 80.));
-        ui.vertical_centered(|ui| {
-            snapshot_mark(ui);
-            ui.add_space(space::M);
-            ui.label(
-                RichText::new("See when your model changes")
-                    .size(26.)
-                    .color(INK),
-            );
-            ui.scope(|ui| {
-                ui.set_max_width(500.);
-                ui.label(
-                    RichText::new("Modelshot asks a model a set of questions and saves the answers. Ask again later and it shows exactly which answers changed, and why.")
-                        .color(SECONDARY),
-                );
-            });
-            ui.add_space(space::M);
-            let font = egui::TextStyle::Button.resolve(ui.style());
-            let measure = |text: &str| {
-                ui.painter()
-                    .layout_no_wrap(text.to_owned(), font.clone(), INK)
-                    .size()
-                    .x
-                    + 2. * ui.spacing().button_padding.x
-            };
-            let total = measure("Run offline example").max(96.) + space::S + measure("New snapshot");
-            ui.allocate_ui(vec2(total, CONTROL + 2.), |ui| {
-                ui.horizontal(|ui| {
-                    if primary(ui, "Run offline example").clicked() {
-                        self.action = Some(Action::Demo);
-                    }
-                    if companion(ui, "New snapshot").clicked() {
-                        self.navigate(Page::New);
-                    }
-                });
-            });
-            hint(
-                ui,
-                "The example compares two simulated snapshots. No account, key or network needed.",
-            );
-            ui.add_space(space::XL);
-            ui.allocate_ui(vec2(620_f32.min(ui.available_width()), 0.), |ui| {
-                ui.columns(3, |columns| {
-                    for (column, (number, name, detail)) in columns.iter_mut().zip([
-                        (
-                            "1",
-                            "Take a snapshot",
-                            "Pick a model and a benchmark. Questions, answers and scores are saved on this computer.",
-                        ),
-                        (
-                            "2",
-                            "Recheck later",
-                            "Repeat the same questions, together with newly generated ones.",
-                        ),
-                        (
-                            "3",
-                            "See what changed",
-                            "Read each changed answer beside the original, with the reason for every lost point.",
-                        ),
-                    ]) {
-                        column.vertical_centered(|ui| {
-                            ui.spacing_mut().item_spacing.y = 5.;
-                            let (rect, _) =
-                                ui.allocate_exact_size(vec2(22., 22.), Sense::hover());
-                            ui.painter().circle_filled(rect.center(), 11., ACCENT_SOFT);
-                            ui.painter().text(
-                                rect.center(),
-                                egui::Align2::CENTER_CENTER,
-                                number,
-                                FontId::proportional(12.5),
-                                ACCENT,
-                            );
-                            ui.label(RichText::new(name).color(INK));
-                            ui.label(RichText::new(detail).size(size::SMALL).color(MUTED));
-                        });
-                    }
-                });
-            });
-            ui.add_space(space::L);
-            if ui
-                .link(RichText::new("Open a snapshot file…").size(13.))
-                .on_hover_text("You can also drop a .modelshot file anywhere on this window.")
-                .clicked()
-            {
+        ui.add_space(44.);
+        steps(ui);
+        ui.add_space(space::L);
+        ui.horizontal(|ui| {
+            if overview::link(ui, "Open a snapshot file…").clicked() {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
+            small(ui, "You can also drop one anywhere on this window.");
         });
+    }
+
+    fn invitation(&mut self, ui: &mut Ui) {
+        let c = colors(ui);
+        ui.spacing_mut().item_spacing.y = 10.;
+        ui.label(words(
+            "See when your model changes",
+            Weight::Display,
+            30.,
+            c.ink,
+        ));
+        ui.label(
+            words(
+                "Modelshot asks a model a set of questions and saves the answers. Ask again later and it shows exactly which answers changed, and why.",
+                Weight::Regular,
+                15.,
+                c.secondary,
+            )
+            .line_height(Some(23.)),
+        );
+        ui.add_space(space::S);
+        ui.horizontal_wrapped(|ui| {
+            if primary(ui, "Run offline example").clicked() {
+                self.action = Some(Action::Demo);
+            }
+            if companion(ui, "New snapshot").clicked() {
+                self.navigate(Page::New);
+            }
+        });
+        hint(
+            ui,
+            "The example compares two simulated snapshots. No account, key or network needed.",
+        );
     }
 
     /// Problems with local files come before everything else on the page.
     fn storage_notices(&mut self, ui: &mut Ui) {
         for path in &self.history.pending {
-            callout_with(
+            file_notice(
                 ui,
                 Tone::Warn,
-                &format!(
-                    "Unfinished snapshot · {}\nWhen the run has stopped you can save the answers collected so far. No new requests will be sent.",
-                    path.display()
-                ),
+                "A run was interrupted",
+                "Once it has stopped you can save the answers collected so far. No new requests are sent.",
+                path,
                 |ui| {
                     if secondary(ui, "Recover offline").clicked() {
                         self.action = Some(Action::Recover(path.clone()));
@@ -579,10 +143,13 @@ impl App {
             );
         }
         for path in &self.history.invalid {
-            callout(
+            file_notice(
                 ui,
                 Tone::Bad,
-                &format!("Invalid snapshot · {}", path.display()),
+                "Invalid snapshot",
+                "This file could not be verified, so it is left out of the list.",
+                path,
+                |_| {},
             );
         }
         if !self.history.duplicates.is_empty() {
@@ -602,287 +169,427 @@ impl App {
         }
     }
 
-    fn snapshots(&mut self, ui: &mut Ui) {
-        self.storage_notices(ui);
+    pub(super) fn snapshots(&mut self, ui: &mut Ui) {
         if self.history.entries.is_empty() {
-            self.welcome(ui);
+            scroll_page(ui, "welcome", 900., |ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                self.storage_notices(ui);
+                self.welcome(ui);
+            });
             return;
         }
-        page_header(ui, "Snapshots", |ui| {
-            if primary(ui, "New snapshot").clicked() {
-                self.navigate(Page::New);
-            }
-            if secondary(ui, "Compare")
-                .on_hover_text("Choose two saved snapshots and compare them.")
-                .clicked()
-            {
-                self.navigate(Page::Compare);
-            }
-            if icon_button(ui, Icon::Folder, "Open file…", false)
-                .on_hover_text("Open a snapshot stored outside this history.")
-                .clicked()
-            {
-                self.action = Some(Action::Dialog(Picker::Open));
-            }
-        });
-        ui.add_space(space::XS);
-        let rows = &self.history.entries;
-        ui.horizontal(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.search)
-                    .hint_text("Search model or provider")
-                    .desired_width(260.),
-            );
-            ui.label(
-                RichText::new(format!("{} saved locally", rows.len()))
-                    .size(13.)
-                    .color(MUTED),
-            )
-            .on_hover_text(self.home.snapshots().display().to_string());
-        });
-        if let Some(base) = &self.baseline {
-            ui.add_space(space::XS);
-            egui::Frame::new()
-                .fill(SUNKEN)
-                .corner_radius(8)
-                .inner_margin(Margin::symmetric(12, 4))
-                .show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.horizontal_wrapped(|ui| {
-                        icons::icon(ui, Icon::Baseline, 16., ACCENT);
-                        ui.label(
-                            RichText::new(if base.entry.partial() {
-                                "Partial baseline"
-                            } else {
-                                "Baseline"
-                            })
-                            .color(SECONDARY),
-                        );
-                        ui.label(&base.entry.model);
-                        ui.label(
-                            RichText::new(when(base.entry.time_ms))
-                                .size(13.)
-                                .color(MUTED),
-                        )
-                        .on_hover_text(utc(base.entry.time_ms));
-                        if quiet(ui, "Unpin")
-                            .on_hover_text("Stop comparing new snapshots against this one.")
-                            .clicked()
-                        {
-                            self.action = Some(Action::Unpin);
-                        }
-                    });
-                });
-        }
-        if let Some(last) = rows.last()
-            && last.series.is_some()
-        {
-            let series = rows
-                .iter()
-                .filter(|e| e.series == last.series)
-                .collect::<Vec<_>>();
-            if series.len() >= 2 {
-                ui.add_space(space::S);
-                card(ui, |ui| trend_chart(ui, &series));
-            }
-        }
-        ui.add_space(space::S);
-        let query = self.search.trim().to_lowercase();
-        let baseline = self.baseline.as_ref().map(|b| b.entry.id.clone());
-        let mut found = false;
-        egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(Stroke::new(1.0_f32, LINE))
-            .corner_radius(RADIUS_LARGE)
-            .inner_margin(4)
-            .show(ui, |ui| {
-                ui.set_min_width(ui.available_width());
-                ui.spacing_mut().item_spacing.y = 0.;
-                for entry in rows.iter().rev().filter(|e| {
-                    query.is_empty()
-                        || format!("{} {}", e.model, e.provider)
-                            .to_lowercase()
-                            .contains(&query)
-                }) {
-                    if found {
-                        ui.add_space(1.);
-                        divider(ui);
-                        ui.add_space(1.);
-                    }
-                    found = true;
-                    let pinned = baseline.as_deref() == Some(entry.id.as_str());
-                    if let Some(action) = history_row(ui, entry, pinned) {
-                        self.action = Some(action);
-                    }
+        let rail = ui.ctx().content_rect().width() < RAIL_BELOW;
+        let count = self.history.entries.len();
+        let folder = self.home.snapshots().display().to_string();
+        let mut create = false;
+        let mut compare = false;
+        let mut open = false;
+        page_bar(
+            ui,
+            Edges::column(ui, PAGE_WIDTH),
+            |ui| {
+                title(ui, "Snapshots");
+                small(ui, format!("{count} saved on this computer")).on_hover_text(folder);
+            },
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                // The sidebar names this action when it has the room.
+                if rail {
+                    create = primary(ui, "New snapshot").clicked();
                 }
-                if !found {
-                    ui.add_space(space::M);
-                    ui.horizontal(|ui| {
-                        ui.add_space(space::M);
-                        hint(ui, "No matching snapshots.");
-                    });
-                    ui.add_space(space::M);
-                }
-            });
+                compare = Push::new(Look::Secondary, "Compare")
+                    .icon(Icon::Compare)
+                    .show(ui)
+                    .on_hover_text("Choose two saved snapshots and compare them.")
+                    .clicked();
+                open = icon_button(ui, Icon::Folder, "Open a snapshot file…").clicked();
+                let width = if rail { 190. } else { 230. };
+                search(ui, &mut self.search, "Search snapshots", width);
+            },
+        );
+        if create {
+            self.navigate(Page::New);
+        } else if compare {
+            self.navigate(Page::Compare);
+        } else if open {
+            self.action = Some(Action::Dialog(Picker::Open));
+        }
+        scroll_page(ui, "snapshots", PAGE_WIDTH, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            self.storage_notices(ui);
+            self.score_history(ui);
+            self.history_list(ui);
+        });
     }
 
-    fn review_dialog(&mut self, ctx: &egui::Context) {
-        let Some(form) = &mut self.review else {
+    /// Scores of the newest series, once it has something to compare.
+    fn score_history(&mut self, ui: &mut Ui) {
+        let rows = &self.history.entries;
+        let Some(last) = rows.last().filter(|e| e.series.is_some()) else {
             return;
         };
-        let mut close = false;
-        let mut submit = false;
-        let frame = egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(Stroke::new(1.0_f32, LINE_STRONG))
-            .corner_radius(12)
-            .shadow(ctx.global_style().visuals.window_shadow)
-            .inner_margin(22);
-        let limit = ctx.content_rect().size();
-        egui::Modal::new(egui::Id::unique("human-review"))
-            .frame(frame)
-            .backdrop_color(Color32::from_black_alpha(70))
-            .show(ctx, |ui| {
-                ui.set_width(520_f32.min(limit.x - 80.));
-                ui.spacing_mut().item_spacing.y = 8.;
-                heading(ui, "Review answer");
-                hint(ui, format!("{} · attempt {}", form.task, form.attempt));
-                ui.add_space(2.);
-                field(ui, "Reviewer name", |ui| {
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut form.name)
-                                .hint_text("Your name or initials")
-                                .desired_width(280.),
-                        )
-                        .changed()
-                    {
-                        form.error = None;
-                    }
-                });
-                egui::ScrollArea::vertical()
-                    .max_height((limit.y - 380.).max(140.))
-                    .show(ui, |ui| {
-                        for (i, (rule, mark)) in form.rules.iter().zip(&mut form.marks).enumerate()
-                        {
-                            ui.add_space(4.);
-                            ui.label(RichText::new(format!("{}  {rule}", i + 1)).color(INK));
-                            ui.push_id(("criterion", i), |ui| {
-                                segmented(
-                                    ui,
-                                    &mut mark.pass,
-                                    &[(false, "Did not pass".into()), (true, "Passed".into())],
-                                );
-                                let evidence = egui::TextEdit::multiline(&mut mark.evidence)
-                                    .desired_rows(2)
-                                    .desired_width(f32::INFINITY)
-                                    .hint_text("Supporting evidence required for each decision");
-                                if ui.add(evidence).changed() {
-                                    form.error = None;
-                                }
-                            });
-                        }
-                    });
-                hint(
-                    ui,
-                    "Saving creates a new snapshot. The original verdict is preserved.",
-                );
-                if let Some(error) = &form.error {
-                    callout(ui, Tone::Bad, error);
-                }
-                ui.add_space(2.);
-                ui.horizontal(|ui| {
-                    submit = primary(ui, "Save review").clicked();
-                    close = companion(ui, "Cancel").clicked();
-                });
-            });
-        if submit {
-            self.action = Some(Action::SubmitReview);
+        let series: Vec<&Entry> = rows.iter().filter(|e| e.series == last.series).collect();
+        if series.len() < 2 {
+            return;
         }
-        if close || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
-            self.review = None;
+        let open = self.current.as_ref().map(|o| o.entry.id.as_str());
+        let picked = card(ui, |ui| {
+            ui.horizontal(|ui| {
+                heading(ui, last.model.as_str());
+                small(ui, format!("{} comparable snapshots", series.len()));
+            });
+            ui.add_space(space::XS);
+            trend(ui, &series, open)
+        });
+        if let Some(index) = picked {
+            self.action = Some(Action::Open(series[index].path.clone()));
+        }
+        ui.add_space(space::S);
+    }
+
+    fn history_list(&mut self, ui: &mut Ui) {
+        let now = now_ms().unwrap_or_default();
+        let query = self.search.trim().to_lowercase();
+        let matches = |e: &Entry| {
+            query.is_empty()
+                || format!("{} {} {}", e.model, e.provider, provider_name(&e.provider))
+                    .to_lowercase()
+                    .contains(&query)
+        };
+        let baseline = self.baseline.as_ref().map(|b| &b.entry);
+        let mut groups: Vec<(&str, Vec<&Entry>)> = Vec::new();
+        if let Some(base) = baseline.filter(|e| matches(e)) {
+            groups.push(("Baseline", vec![base]));
+        }
+        let mut from = 0;
+        for (name, until) in AGES {
+            let found: Vec<&Entry> = self
+                .history
+                .entries
+                .iter()
+                .rev()
+                .filter(|e| baseline.is_none_or(|b| b.id != e.id) && matches(e))
+                .filter(|e| (from..until).contains(&now.saturating_sub(e.time_ms)))
+                .collect();
+            from = until;
+            if !found.is_empty() {
+                groups.push((name, found));
+            }
+        }
+        if groups.is_empty() {
+            empty(
+                ui,
+                Icon::Search,
+                "No matching snapshots.",
+                "Search looks at model and provider names.",
+            );
+            return;
+        }
+        let mut action = None;
+        for (i, (name, entries)) in groups.iter().enumerate() {
+            if i > 0 {
+                ui.add_space(space::M);
+            }
+            let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.), Sense::hover());
+            let c = colors(ui);
+            ui.painter().text(
+                head.left_center() + vec2(4., 0.),
+                Align2::LEFT_CENTER,
+                *name,
+                medium(size::SMALL),
+                c.secondary,
+            );
+            if i == 0 {
+                // The rows stand inside the frame of the list.
+                const INSET: f32 = 6.;
+                let columns = Columns::new(head.width() - 2. * INSET);
+                for (track, right) in [("Replay", columns.replay), ("Fresh", columns.fresh)] {
+                    ui.painter().text(
+                        pos2(head.right() - INSET - right, head.center().y),
+                        Align2::RIGHT_CENTER,
+                        track,
+                        medium(size::SMALL),
+                        c.muted,
+                    );
+                }
+            }
+            list(ui, |ui| {
+                for (n, entry) in entries.iter().enumerate() {
+                    if n > 0 {
+                        list_divider(ui);
+                    }
+                    let pinned = baseline.is_some_and(|b| b.id == entry.id);
+                    let result = history_row(ui, entry, pinned, baseline.is_some(), now);
+                    action = action.take().or(result);
+                }
+            });
+        }
+        if action.is_some() {
+            self.action = action;
         }
     }
 }
 
-/// One saved snapshot. A click anywhere on the row opens it.
-fn history_row(ui: &mut Ui, entry: &Entry, pinned: bool) -> Option<Action> {
-    let mut action = None;
-    let response = row(ui, egui::Id::unique(("history", &entry.id)), |ui| {
-        let scores = [
-            ("Replay", entry.replay, entry.replay_coverage),
-            ("Fresh", entry.fresh, entry.fresh_coverage),
-        ];
-        let reserved = 2. * 112. + 132.;
-        let room = (ui.available_width() - reserved).max(140.);
-        ui.allocate_ui_with_layout(vec2(room, 40.), Layout::top_down(Align::Min), |ui| {
-            ui.set_width(room);
-            ui.spacing_mut().item_spacing.y = 2.;
-            ui.horizontal(|ui| {
-                ui.add(
-                    egui::Label::new(RichText::new(&entry.model).size(14.5).color(INK)).truncate(),
-                );
-                if entry.simulated {
-                    tag(ui, "Simulated", Tone::Neutral);
-                }
-                if entry.partial() {
-                    tag(ui, "Partial", Tone::Warn);
-                }
-            });
-            ui.label(
-                RichText::new(format!(
-                    "{}  ·  {}",
-                    provider_name(&entry.provider),
-                    when(entry.time_ms)
-                ))
-                .size(size::SMALL)
-                .color(MUTED),
-            );
-        });
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+/// What a snapshot is, in three steps separated by hairlines.
+fn steps(ui: &mut Ui) {
+    let c = colors(ui);
+    const GAP: f32 = 40.;
+    let width = ui.available_width();
+    let each = ((width - 2. * GAP) / 3.).floor();
+    let top = ui.cursor().min.y;
+    let mut edges = Vec::new();
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.;
+        for (i, (icon, name, detail)) in [
+            (
+                Icon::Snapshots,
+                "Take a snapshot",
+                "Pick a model and a benchmark. Questions, answers and scores are saved on this computer.",
+            ),
+            (
+                Icon::Recheck,
+                "Recheck later",
+                "Repeat the same questions, together with newly generated ones.",
+            ),
+            (
+                Icon::Compare,
+                "Read what changed",
+                "Open each changed answer beside the original, with the reason for every lost point.",
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if i > 0 {
+                ui.add_space(GAP);
+                edges.push(ui.cursor().min.x - GAP / 2.);
+            }
             ui.allocate_ui_with_layout(
-                vec2(124., 30.),
-                Layout::right_to_left(Align::Center),
+                vec2(each, 0.),
+                egui::Layout::top_down(egui::Align::Min),
                 |ui| {
-                    ui.set_min_size(vec2(124., 30.));
-                    if pinned {
-                        ui.add_space(space::S);
-                        tag(ui, "Baseline", Tone::Accent);
-                    } else if quiet(ui, "Pin as baseline")
-                        .on_hover_text("Compare later snapshots against this one.")
-                        .clicked()
-                    {
-                        action = Some(Action::Pin(entry.path.clone()));
-                    }
+                    ui.set_width(each);
+                    ui.spacing_mut().item_spacing = vec2(8., 6.);
+                    ui.horizontal(|ui| {
+                        icons::icon(ui, icon, 16., c.accent);
+                        heading(ui, format!("{}. {name}", i + 1));
+                    });
+                    hint(ui, detail);
                 },
             );
-            for (name, score, coverage) in scores.into_iter().rev() {
-                ui.allocate_ui_with_layout(vec2(104., 40.), Layout::top_down(Align::Min), |ui| {
-                    ui.set_width(104.);
-                    ui.spacing_mut().item_spacing.y = 2.;
-                    if coverage.total == 0 {
-                        return;
-                    }
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 6.;
-                        ui.label(RichText::new(name).size(size::SMALL).color(MUTED));
-                        ui.label(mono(pct(score)));
-                    });
-                    ui.label(
-                        RichText::new(format!("{}/{} graded", coverage.graded, coverage.total))
-                            .size(size::SMALL)
-                            .color(if coverage.partial() { WARN } else { MUTED }),
-                    )
-                    .on_hover_text(coverage.label());
-                });
-            }
-        });
+        }
     });
-    if response
-        .on_hover_cursor(egui::CursorIcon::PointingHand)
-        .clicked()
-    {
-        action = Some(Action::Open(entry.path.clone()));
+    let bottom = ui.min_rect().bottom();
+    for x in edges {
+        ui.painter()
+            .vline(x, top..=bottom, Stroke::new(1.0_f32, c.line));
+    }
+}
+
+/// One saved snapshot. A click anywhere on the row opens it.
+fn history_row(
+    ui: &mut Ui,
+    entry: &Entry,
+    pinned: bool,
+    comparable: bool,
+    now: u64,
+) -> Option<Action> {
+    let c = colors(ui);
+    let width = ui.available_width();
+    let columns = Columns::new(width);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, Columns::ROW), Sense::click());
+    if !ui.is_rect_visible(rect) {
+        return None;
+    }
+    let mut action = response.clicked().then(|| Action::Open(entry.path.clone()));
+    let age = ago(entry.time_ms, now);
+    response.widget_info(|| {
+        WidgetInfo::labeled(
+            Role::Button,
+            true,
+            format!("Open {}, {age}, Replay {}", entry.model, pct(entry.replay)),
+        )
+    });
+    let near = hover_fade(ui, &response);
+    let painter = ui.painter();
+    painter.rect_filled(rect, RADIUS + 1, c.hover.gamma_multiply(near * 0.8));
+    if response.has_focus() {
+        focus_ring(painter, rect.shrink(1.5), RADIUS, c);
+    }
+
+    // Where the answers came from, as a sign that needs no reading.
+    let badge = Rect::from_center_size(pos2(rect.left() + 30., rect.center().y), vec2(32., 32.));
+    let (fill, tint) = if pinned {
+        (c.accent_soft, c.accent)
+    } else {
+        (c.hover, c.secondary)
+    };
+    painter.rect_filled(badge, 9, fill);
+    icons::paint_at(painter, badge.center(), 17., origin(entry), tint);
+
+    let left = rect.left() + Columns::LEFT;
+    let (upper, lower) = (rect.top() + 20., rect.top() + 39.);
+    let mut tags = Vec::new();
+    if entry.simulated {
+        tags.push(("Simulated", Tone::Neutral));
+    }
+    if entry.partial() {
+        tags.push(("Partial", Tone::Warn));
+    }
+    let taken = tags.len() as f32 * 76.;
+    let name = truncated(
+        ui,
+        &entry.model,
+        medium(14.),
+        c.ink,
+        (columns.name - taken).max(60.),
+    );
+    let mut x = left + name.size().x + 9.;
+    painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
+    for (text, tone) in tags {
+        let ink = tone.ink(c);
+        let galley = painter.layout_no_wrap(text.into(), medium(11.), ink);
+        let around = Rect::from_min_size(pos2(x, upper - 9.), vec2(galley.size().x + 11., 18.));
+        painter.rect_filled(around, 5, tone.soft(c));
+        painter.galley(around.center() - galley.size() / 2., galley, ink);
+        x = around.right() + 5.;
+    }
+    let detail = format!("{}  ·  {age}", provider_name(&entry.provider));
+    let detail = truncated(ui, &detail, regular(size::SMALL), c.muted, columns.name);
+    let place = Rect::from_min_size(pos2(left, lower - detail.size().y / 2.), detail.size());
+    painter.galley(place.min, detail, c.muted);
+
+    for (right, score, coverage) in [
+        (columns.replay, entry.replay, entry.replay_coverage),
+        (columns.fresh, entry.fresh, entry.fresh_coverage),
+    ] {
+        let edge = rect.right() - right;
+        track_score(ui, edge, (upper, lower), score, coverage, columns.meters);
+    }
+    ui.interact(place, response.id.with("time"), Sense::hover())
+        .on_hover_text(utc(entry.time_ms));
+
+    // Always visible, because a pointer or a keyboard must be able to find them.
+    let mut inside = |n: f32, icon: Icon, name: &str, on: bool| {
+        let slot = Rect::from_center_size(
+            pos2(rect.right() - 24. - n * 32., rect.center().y),
+            vec2(CONTROL, CONTROL),
+        );
+        // A child of its own, so the buttons do not move the next row.
+        let mut inner = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(slot)
+                .scope_id(Id::unique((&entry.id, icon as u8))),
+        );
+        toggle_icon(&mut inner, icon, name, on).clicked()
+    };
+    if pinned {
+        if inside(
+            0.,
+            Icon::BaselineSet,
+            "Unpin. New snapshots stop being compared with this one.",
+            true,
+        ) {
+            action = Some(Action::Unpin);
+        }
+    } else {
+        if inside(
+            0.,
+            Icon::Baseline,
+            "Pin as baseline. Later snapshots are compared with it.",
+            false,
+        ) {
+            action = Some(Action::Pin(entry.path.clone()));
+        }
+        if comparable && inside(1., Icon::Compare, "Compare with the baseline", false) {
+            action = Some(Action::CompareWith(entry.path.clone()));
+        }
     }
     action
+}
+
+/// A score with the coverage it rests on.
+fn track_score(
+    ui: &Ui,
+    right: f32,
+    (upper, lower): (f32, f32),
+    score: Option<f64>,
+    coverage: Coverage,
+    meter: bool,
+) {
+    let c = colors(ui);
+    let painter = ui.painter();
+    if coverage.total == 0 {
+        painter.text(
+            pos2(right, upper),
+            Align2::RIGHT_CENTER,
+            "—",
+            regular(size::LABEL),
+            c.muted,
+        );
+        return;
+    }
+    let value = figures(ui, &pct(score), &medium(size::LABEL), c.ink);
+    painter.galley(
+        pos2(right - value.size().x, upper - value.size().y / 2.),
+        value,
+        c.ink,
+    );
+    if meter {
+        let track = Rect::from_x_y_ranges(right - 114.0..=right - 58., upper - 2.5..=upper + 2.5);
+        painter.rect_filled(track, 3, c.pressed);
+        if let Some(score) = score {
+            let mut bar = track;
+            bar.set_width(track.width() * score.clamp(0., 1.) as f32);
+            painter.rect_filled(bar, 3, c.accent);
+        }
+    }
+    painter.text(
+        pos2(right, lower),
+        Align2::RIGHT_CENTER,
+        format!("{}/{} graded", coverage.graded, coverage.total),
+        regular(11.5),
+        if coverage.partial() { c.warn } else { c.muted },
+    );
+}
+
+/// The kind of source an answer came from.
+fn origin(entry: &Entry) -> Icon {
+    match entry.provider.as_str() {
+        "openai" | "openrouter" | "anthropic" | "gemini" => Icon::Cloud,
+        "ollama" | "compatible" => Icon::Computer,
+        "mock" => Icon::Simulation,
+        _ => Icon::Sheet,
+    }
+}
+
+/// A problem with one local file: what happened, what helps, and which file.
+fn file_notice(
+    ui: &mut Ui,
+    tone: Tone,
+    title: &str,
+    detail: &str,
+    path: &std::path::Path,
+    actions: impl FnOnce(&mut Ui),
+) {
+    let c = colors(ui);
+    callout_frame(ui, tone, |ui| {
+        ui.spacing_mut().item_spacing.y = 3.;
+        ui.label(words(title, Weight::Semibold, size::LABEL, c.ink));
+        ui.label(words(detail, Weight::Regular, size::LABEL, c.ink));
+        let name = path.file_name().unwrap_or(path.as_os_str());
+        ui.add(
+            egui::Label::new(words(
+                name.to_string_lossy(),
+                Weight::Regular,
+                size::SMALL,
+                c.secondary,
+            ))
+            .truncate(),
+        )
+        .on_hover_text(path.display().to_string());
+        ui.add_space(4.);
+        actions(ui);
+    });
+    ui.add_space(space::S);
 }

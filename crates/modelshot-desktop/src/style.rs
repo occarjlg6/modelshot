@@ -1,49 +1,159 @@
-//! Design tokens and the egui theme.
+//! Design tokens: colors for both themes, type, spacing and the egui style.
 //!
 //! Every color, type size, radius and spacing step used by the desktop is
 //! defined here, so the look of the whole application changes in one place.
 //! Reusable components built from these tokens live in `widgets`.
-use eframe::egui::{self, Color32, FontId, RichText, Stroke, Ui, vec2};
+use eframe::egui::{
+    self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
+    epaint::text::VariationCoords, vec2,
+};
+use std::sync::{Arc, LazyLock};
 
-// Surfaces, from the window chrome inward.
-pub const SIDEBAR: Color32 = Color32::from_rgb(237, 241, 238);
-pub const SIDEBAR_HOVER: Color32 = Color32::from_rgb(225, 231, 227);
-pub const BG: Color32 = Color32::from_rgb(251, 252, 251);
-pub const SURFACE: Color32 = Color32::WHITE;
-pub const SUNKEN: Color32 = Color32::from_rgb(243, 245, 243);
-pub const HOVER: Color32 = Color32::from_rgb(235, 239, 236);
-pub const LINE: Color32 = Color32::from_rgb(224, 229, 225);
-pub const LINE_STRONG: Color32 = Color32::from_rgb(196, 204, 199);
-/// Outline of text fields, menus and checkboxes. Nothing but the outline shows
-/// where these controls are, so it keeps a 3:1 contrast with every surface.
-pub const CONTROL_LINE: Color32 = Color32::from_rgb(130, 143, 137);
+/// The colors of one theme. Names say what a color is for, never its hue.
+///
+/// Text tones keep at least 4.5:1 contrast on every surface of their theme.
+/// `control` and the marks keep 3:1, because they carry meaning on their own.
+pub struct Palette {
+    /// The window behind the page, where navigation lives.
+    pub chrome: Color32,
+    /// The page itself.
+    pub sheet: Color32,
+    /// Panels that stand on the page.
+    pub raised: Color32,
+    /// Wells inside the page: evidence, side panels, quiet notices.
+    pub sunken: Color32,
+    pub hover: Color32,
+    pub pressed: Color32,
+    pub line: Color32,
+    pub line_strong: Color32,
+    /// Outline of fields and checkboxes. Nothing else shows where they are.
+    pub control: Color32,
 
-// Text. Each tone keeps at least 4.5:1 contrast on every surface above.
-pub const INK: Color32 = Color32::from_rgb(21, 31, 29);
-pub const SECONDARY: Color32 = Color32::from_rgb(60, 74, 71);
-pub const MUTED: Color32 = Color32::from_rgb(92, 105, 102);
+    pub ink: Color32,
+    pub secondary: Color32,
+    pub muted: Color32,
 
-// One brand accent and three semantic tones. A tone is always paired with
-// an icon or a word, never used as the only signal.
-pub const ACCENT: Color32 = Color32::from_rgb(14, 104, 90);
-pub const ACCENT_HOVER: Color32 = Color32::from_rgb(10, 86, 74);
-pub const ACCENT_SOFT: Color32 = Color32::from_rgb(223, 240, 234);
-pub const GOOD: Color32 = Color32::from_rgb(21, 115, 69);
-pub const GOOD_SOFT: Color32 = Color32::from_rgb(226, 242, 232);
-pub const BAD: Color32 = Color32::from_rgb(176, 50, 38);
-pub const BAD_SOFT: Color32 = Color32::from_rgb(252, 235, 231);
-pub const WARN: Color32 = Color32::from_rgb(128, 80, 0);
-pub const WARN_SOFT: Color32 = Color32::from_rgb(252, 242, 216);
-pub const WHITE: Color32 = Color32::WHITE;
+    pub accent: Color32,
+    pub accent_soft: Color32,
+    pub primary: Color32,
+    pub primary_hover: Color32,
+    pub on_primary: Color32,
 
-/// Type scale in points.
+    // Three tones with meaning. `soft` is a tint behind text, `mark` a solid
+    // shape. A tone always comes with an icon or a word.
+    pub good: Color32,
+    pub good_soft: Color32,
+    pub good_mark: Color32,
+    pub bad: Color32,
+    pub bad_soft: Color32,
+    pub bad_mark: Color32,
+    pub warn: Color32,
+    pub warn_soft: Color32,
+    pub warn_mark: Color32,
+    /// Icons on top of a mark.
+    pub on_mark: Color32,
+
+    /// Behind a line, and behind the words of it, that differ between answers.
+    pub differs: Color32,
+    pub differs_words: Color32,
+
+    pub shadow: Color32,
+    pub backdrop: Color32,
+}
+
+const fn hex(value: u32) -> Color32 {
+    Color32::from_rgb((value >> 16) as u8, (value >> 8) as u8, value as u8)
+}
+
+pub static LIGHT: Palette = Palette {
+    chrome: hex(0xF1F4F2),
+    sheet: hex(0xFFFFFF),
+    raised: hex(0xFFFFFF),
+    sunken: hex(0xF6F8F7),
+    hover: hex(0xEDF1EF),
+    pressed: hex(0xE4EAE7),
+    line: hex(0xE3E8E5),
+    line_strong: hex(0xCBD3CF),
+    control: hex(0x80908A),
+    ink: hex(0x0F1A17),
+    secondary: hex(0x41504B),
+    muted: hex(0x61706B),
+    accent: hex(0x0E7A66),
+    accent_soft: hex(0xE0F3EC),
+    primary: hex(0x12302B),
+    primary_hover: hex(0x1F4A42),
+    on_primary: hex(0xFFFFFF),
+    good: hex(0x0B6E5B),
+    good_soft: hex(0xDDF3EA),
+    good_mark: hex(0x00806A),
+    bad: hex(0xB4301A),
+    bad_soft: hex(0xFDEAE5),
+    bad_mark: hex(0xC6301C),
+    warn: hex(0x7F5200),
+    warn_soft: hex(0xFCF1D9),
+    warn_mark: hex(0xA86F06),
+    on_mark: hex(0xFFFFFF),
+    differs: hex(0xFBF3DF),
+    differs_words: hex(0xF3D48F),
+    shadow: Color32::from_rgba_premultiplied(3, 5, 4, 38),
+    backdrop: Color32::from_rgba_premultiplied(4, 8, 7, 90),
+};
+
+/// Selected against its own surfaces, not an inversion of the light theme.
+pub static DARK: Palette = Palette {
+    chrome: hex(0x0C1110),
+    sheet: hex(0x141A18),
+    raised: hex(0x1A211F),
+    sunken: hex(0x0F1513),
+    hover: hex(0x212927),
+    pressed: hex(0x2A3431),
+    line: hex(0x26302D),
+    line_strong: hex(0x3A4642),
+    control: hex(0x6C7D77),
+    ink: hex(0xEDF3F0),
+    secondary: hex(0xB7C4BF),
+    muted: hex(0x8D9C96),
+    accent: hex(0x5CD0B3),
+    accent_soft: hex(0x163229),
+    primary: hex(0xC4EFDE),
+    primary_hover: hex(0xDDF8EC),
+    on_primary: hex(0x0E2822),
+    good: hex(0x63D3B4),
+    good_soft: hex(0x15322A),
+    good_mark: hex(0x12A085),
+    bad: hex(0xFF9580),
+    bad_soft: hex(0x3B1D17),
+    bad_mark: hex(0xDE4E36),
+    warn: hex(0xEFC06A),
+    warn_soft: hex(0x33270F),
+    warn_mark: hex(0xC59430),
+    on_mark: hex(0x08110E),
+    differs: hex(0x272011),
+    differs_words: hex(0x5F4713),
+    shadow: Color32::from_rgba_premultiplied(0, 0, 0, 120),
+    backdrop: Color32::from_rgba_premultiplied(0, 0, 0, 140),
+};
+
+/// The palette of the theme this part of the interface is painted in.
+pub fn colors(ui: &Ui) -> &'static Palette {
+    if ui.visuals().dark_mode {
+        &DARK
+    } else {
+        &LIGHT
+    }
+}
+
+/// Type sizes in points.
 pub mod size {
-    pub const DISPLAY: f32 = 30.;
-    pub const TITLE: f32 = 22.;
-    pub const HEADING: f32 = 16.;
-    pub const BODY: f32 = 14.;
-    pub const SMALL: f32 = 12.5;
-    pub const TINY: f32 = 11.;
+    /// Scores.
+    pub const DISPLAY: f32 = 32.;
+    /// The finding at the top of a result, and the welcome title.
+    pub const HEADLINE: f32 = 24.;
+    pub const TITLE: f32 = 17.;
+    pub const HEADING: f32 = 14.5;
+    pub const BODY: f32 = 13.5;
+    pub const LABEL: f32 = 13.;
+    pub const SMALL: f32 = 12.;
     pub const MONO: f32 = 12.5;
 }
 
@@ -53,151 +163,261 @@ pub mod space {
     pub const S: f32 = 8.;
     pub const M: f32 = 12.;
     pub const L: f32 = 16.;
-    pub const XL: f32 = 24.;
     pub const XXL: f32 = 32.;
 }
 
-pub const RADIUS: u8 = 6;
-pub const RADIUS_LARGE: u8 = 10;
+pub const RADIUS: u8 = 7;
+pub const RADIUS_LARGE: u8 = 11;
 /// Height shared by buttons, inputs, tabs and menu rows.
 pub const CONTROL: f32 = 30.;
 
-/// Reading measures. Forms stay narrow, evidence gets room for two columns.
-pub const FORM_WIDTH: f32 = 640.;
-pub const PAGE_WIDTH: f32 = 960.;
+/// Reading measures. Forms stay narrow, evidence uses the room it gets.
+pub const FORM_WIDTH: f32 = 620.;
+pub const PAGE_WIDTH: f32 = 1120.;
+/// Results put more things side by side instead of stopping at one column.
+pub const RESULTS_WIDTH: f32 = 1800.;
+/// From this width on, notes stand beside what they are about.
+pub const WITH_NOTES: f32 = 1240.;
 
-pub const SIDEBAR_WIDTH: f32 = 212.;
-pub const RAIL_WIDTH: f32 = 56.;
+pub const SIDEBAR_WIDTH: f32 = 224.;
+pub const RAIL_WIDTH: f32 = 60.;
 /// Below this window width the sidebar becomes an icon rail.
 pub const RAIL_BELOW: f32 = 1000.;
+/// The gap that separates the page from the window edges.
+pub const SHEET_MARGIN: f32 = 8.;
+/// The least room between the edges of the page and its contents.
+pub const PAGE_MARGIN: f32 = 28.;
 
-pub fn install(ctx: &egui::Context) {
-    let mut v = egui::Visuals::light();
+/// Weights of the bundled typeface.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Weight {
+    Regular,
+    Medium,
+    Semibold,
+    /// Tighter shapes for large sizes.
+    Display,
+}
+
+static FAMILIES: LazyLock<[FontFamily; 3]> =
+    LazyLock::new(|| ["medium", "semibold", "display"].map(|name| FontFamily::Name(name.into())));
+
+pub fn font(weight: Weight, size: f32) -> FontId {
+    let family = match weight {
+        Weight::Regular => FontFamily::Proportional,
+        Weight::Medium => FAMILIES[0].clone(),
+        Weight::Semibold => FAMILIES[1].clone(),
+        Weight::Display => FAMILIES[2].clone(),
+    };
+    FontId::new(size, family)
+}
+
+pub fn regular(size: f32) -> FontId {
+    font(Weight::Regular, size)
+}
+
+pub fn medium(size: f32) -> FontId {
+    font(Weight::Medium, size)
+}
+
+pub fn semibold(size: f32) -> FontId {
+    font(Weight::Semibold, size)
+}
+
+/// Inter, one variable file with a weight and an optical size axis. The
+/// license ships in `assets/fonts/OFL.txt` and is shown under Tools, About.
+static INTER: &[u8] = include_bytes!("../assets/fonts/InterVariable.ttf");
+pub static INTER_LICENSE: &str = include_str!("../assets/fonts/OFL.txt");
+
+fn fonts() -> FontDefinitions {
+    let mut fonts = FontDefinitions::default();
+    // The toolkit fonts stay behind Inter for symbols and scripts it lacks.
+    let fallback = fonts.families[&FontFamily::Proportional].clone();
+    for (weight, name, wght, opsz) in [
+        (Weight::Regular, "inter", 430., 14.),
+        (Weight::Medium, "inter-medium", 540., 14.),
+        (Weight::Semibold, "inter-semibold", 640., 14.),
+        (Weight::Display, "inter-display", 640., 32.),
+    ] {
+        let data = FontData::from_static(INTER).tweak(FontTweak {
+            coords: VariationCoords::new([(b"wght", wght), (b"opsz", opsz)]),
+            ..Default::default()
+        });
+        fonts.font_data.insert(name.into(), Arc::new(data));
+        let mut chain = vec![name.to_owned()];
+        chain.extend(fallback.iter().cloned());
+        fonts.families.insert(font(weight, 1.).family, chain);
+    }
+    fonts
+}
+
+fn visuals(dark: bool) -> egui::Visuals {
+    let c = if dark { &DARK } else { &LIGHT };
+    let mut v = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
     v.override_text_color = None;
-    v.hyperlink_color = ACCENT;
-    v.warn_fg_color = WARN;
-    v.error_fg_color = BAD;
-    v.panel_fill = BG;
-    v.faint_bg_color = SUNKEN;
-    v.extreme_bg_color = SURFACE;
-    v.text_edit_bg_color = Some(SURFACE);
-    v.window_fill = SURFACE;
-    v.window_stroke = Stroke::new(1.0_f32, LINE_STRONG);
+    v.hyperlink_color = c.accent;
+    v.warn_fg_color = c.warn;
+    v.error_fg_color = c.bad;
+    v.panel_fill = c.sheet;
+    v.faint_bg_color = c.sunken;
+    v.extreme_bg_color = c.sheet;
+    v.text_edit_bg_color = Some(c.raised);
+    v.window_fill = c.raised;
+    v.window_stroke = Stroke::new(1.0_f32, c.line_strong);
     v.window_corner_radius = RADIUS_LARGE.into();
-    v.menu_corner_radius = 8.into();
+    v.menu_corner_radius = 9.into();
     v.window_shadow = egui::Shadow {
-        offset: [0, 10],
-        blur: 28,
+        offset: [0, 14],
+        blur: 40,
         spread: 0,
-        color: Color32::from_black_alpha(36),
+        color: c.shadow,
     };
     v.popup_shadow = egui::Shadow {
-        offset: [0, 4],
-        blur: 14,
+        offset: [0, 6],
+        blur: 18,
         spread: 0,
-        color: Color32::from_black_alpha(26),
+        color: c.shadow,
     };
-    v.selection.bg_fill = ACCENT_SOFT;
+    v.selection.bg_fill = c.accent_soft;
     // Also the outline of a focused text field.
-    v.selection.stroke = Stroke::new(2.0_f32, ACCENT);
+    v.selection.stroke = Stroke::new(2.0_f32, c.accent);
     v.indent_has_left_vline = false;
     v.collapsing_header_frame = false;
+    // Disabled controls also turn gray, so they can stay readable.
+    v.disabled_alpha = 0.72;
 
     let w = &mut v.widgets;
-    w.noninteractive.bg_fill = BG;
-    w.noninteractive.weak_bg_fill = BG;
-    w.noninteractive.bg_stroke = Stroke::new(1.0_f32, LINE);
-    w.noninteractive.fg_stroke = Stroke::new(1.0_f32, INK);
-    w.inactive.bg_fill = SURFACE;
-    w.inactive.weak_bg_fill = SURFACE;
-    w.inactive.bg_stroke = Stroke::new(1.0_f32, CONTROL_LINE);
-    w.inactive.fg_stroke = Stroke::new(1.0_f32, INK);
-    w.hovered.bg_fill = SUNKEN;
-    w.hovered.weak_bg_fill = SUNKEN;
-    w.hovered.bg_stroke = Stroke::new(1.0_f32, MUTED);
-    w.hovered.fg_stroke = Stroke::new(1.0_f32, INK);
-    // Keyboard focus and a pressed control share this state in egui.
-    // A two point accent outline keeps the focused control easy to find.
-    w.active.bg_fill = HOVER;
-    w.active.weak_bg_fill = HOVER;
-    w.active.bg_stroke = Stroke::new(2.0_f32, ACCENT);
-    w.active.fg_stroke = Stroke::new(1.0_f32, INK);
-    w.open.bg_fill = SUNKEN;
-    w.open.weak_bg_fill = SUNKEN;
-    w.open.bg_stroke = Stroke::new(1.0_f32, MUTED);
-    w.open.fg_stroke = Stroke::new(1.0_f32, INK);
-    for state in [
-        &mut w.noninteractive,
-        &mut w.inactive,
-        &mut w.hovered,
-        &mut w.active,
-        &mut w.open,
+    for (state, fill, stroke) in [
+        (&mut w.noninteractive, c.sheet, Stroke::new(1.0_f32, c.line)),
+        (&mut w.inactive, c.raised, Stroke::new(1.0_f32, c.control)),
+        (&mut w.hovered, c.hover, Stroke::new(1.0_f32, c.muted)),
+        // Keyboard focus and a pressed control share this state in egui.
+        // A two point accent outline keeps the focused control easy to find.
+        (&mut w.active, c.hover, Stroke::new(2.0_f32, c.accent)),
+        (&mut w.open, c.hover, Stroke::new(1.0_f32, c.muted)),
     ] {
+        state.bg_fill = fill;
+        state.weak_bg_fill = fill;
+        state.bg_stroke = stroke;
+        state.fg_stroke = Stroke::new(1.0_f32, c.ink);
         state.corner_radius = RADIUS.into();
         state.expansion = 0.;
     }
-    ctx.set_visuals(v);
+    v
+}
 
-    ctx.global_style_mut(|s| {
-        s.spacing.item_spacing = vec2(space::S, space::S);
-        s.spacing.button_padding = vec2(space::M, 6.);
-        s.spacing.interact_size = vec2(36., CONTROL);
-        s.spacing.indent = 20.;
-        s.spacing.icon_width = 16.;
-        s.spacing.icon_width_inner = 9.;
-        s.spacing.icon_spacing = 7.;
-        s.spacing.combo_width = 140.;
-        s.spacing.menu_margin = egui::Margin::same(6);
-        s.spacing.window_margin = egui::Margin::same(20);
-        s.spacing.tooltip_width = 340.;
-        s.spacing.scroll.bar_width = 8.;
-        // Interface labels behave like a native application. Only evidence
-        // text opts in to selection, see `widgets::selectable`.
-        s.interaction.selectable_labels = false;
-        s.interaction.tooltip_delay = 0.35;
-        s.animation_time = 0.12;
-        for (style, font) in [
-            (egui::TextStyle::Heading, FontId::proportional(size::TITLE)),
-            (egui::TextStyle::Body, FontId::proportional(size::BODY)),
-            (egui::TextStyle::Button, FontId::proportional(13.5)),
-            (egui::TextStyle::Small, FontId::proportional(size::SMALL)),
-            (egui::TextStyle::Monospace, FontId::monospace(size::MONO)),
-        ] {
-            s.text_styles.insert(style, font);
-        }
-    });
+pub fn install(ctx: &egui::Context) {
+    ctx.set_fonts(fonts());
+    // Follow the system. Desktops that do not report a theme get the light one.
+    ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        ctx.set_visuals_of(theme, visuals(theme == egui::Theme::Dark));
+        ctx.style_mut_of(theme, |s| {
+            s.spacing.item_spacing = vec2(space::S, space::S);
+            s.spacing.button_padding = vec2(space::M, 6.);
+            s.spacing.interact_size = vec2(36., CONTROL);
+            s.spacing.indent = 20.;
+            s.spacing.icon_width = 16.;
+            s.spacing.icon_width_inner = 9.;
+            s.spacing.icon_spacing = 8.;
+            s.spacing.combo_width = 140.;
+            s.spacing.menu_margin = egui::Margin::same(6);
+            s.spacing.window_margin = egui::Margin::same(20);
+            s.spacing.tooltip_width = 340.;
+            s.spacing.scroll.bar_width = 9.;
+            s.spacing.scroll.floating_width = 5.;
+            s.spacing.scroll.dormant_handle_opacity = 0.18;
+            s.spacing.scroll.active_handle_opacity = 0.3;
+            s.spacing.scroll.interact_handle_opacity = 0.6;
+            // Interface labels behave like a native application. Only evidence
+            // text opts in to selection, see `widgets::selectable`.
+            s.interaction.selectable_labels = false;
+            s.interaction.tooltip_delay = 0.4;
+            s.animation_time = 0.13;
+            for (style, font) in [
+                (egui::TextStyle::Heading, semibold(size::TITLE)),
+                (egui::TextStyle::Body, regular(size::BODY)),
+                (egui::TextStyle::Button, medium(size::LABEL)),
+                (egui::TextStyle::Small, regular(size::SMALL)),
+                (egui::TextStyle::Monospace, FontId::monospace(size::MONO)),
+            ] {
+                s.text_styles.insert(style, font);
+            }
+        });
+    }
+}
+
+/// Body text in a given weight.
+pub fn words(text: impl Into<String>, weight: Weight, size: f32, color: Color32) -> RichText {
+    RichText::new(text).font(font(weight, size)).color(color)
 }
 
 pub fn title(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(size::TITLE).color(INK));
+    let ink = colors(ui).ink;
+    ui.label(words(text, Weight::Semibold, size::TITLE, ink));
+}
+
+pub fn headline(ui: &mut Ui, text: impl Into<String>) {
+    let ink = colors(ui).ink;
+    ui.label(words(text, Weight::Display, size::HEADLINE, ink));
 }
 
 pub fn heading(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(size::HEADING).color(INK));
+    let ink = colors(ui).ink;
+    ui.label(words(text, Weight::Semibold, size::HEADING, ink));
 }
 
 /// Supporting text. Wraps, and never competes with the content it explains.
 pub fn hint(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(13.).color(MUTED));
+    let muted = colors(ui).muted;
+    ui.label(words(text, Weight::Regular, size::LABEL, muted));
 }
 
-/// A caption above a form control.
-pub fn field_label(ui: &mut Ui, text: impl Into<String>) {
-    ui.label(RichText::new(text).size(size::SMALL).color(SECONDARY));
+/// The smallest text: coverage, times and units beside a value.
+pub fn small(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
+    let muted = colors(ui).muted;
+    ui.label(words(text, Weight::Regular, size::SMALL, muted))
 }
 
-/// A small spaced caption that names a block of evidence.
-pub fn overline(ui: &mut Ui, text: &str) {
-    ui.label(
-        RichText::new(text.to_uppercase())
-            .size(size::TINY)
-            .color(MUTED)
-            .extra_letter_spacing(0.7),
-    );
+/// The name of a form control or of a block of evidence.
+pub fn caption(ui: &mut Ui, text: impl Into<String>) {
+    let secondary = colors(ui).secondary;
+    ui.label(words(text, Weight::Medium, size::SMALL, secondary));
 }
 
-pub fn mono(text: impl Into<String>) -> RichText {
-    RichText::new(text).monospace().color(INK)
+pub fn mono(text: impl Into<String>, color: Color32) -> RichText {
+    RichText::new(text).monospace().color(color)
+}
+
+/// Text whose digits all take the same room, so numbers line up in columns.
+/// The typeface has proportional digits and the toolkit cannot switch them.
+pub fn figures(ui: &Ui, text: &str, font: &FontId, color: Color32) -> Arc<egui::Galley> {
+    ui.fonts_mut(|fonts| {
+        let slot = ('0'..='9')
+            .map(|digit| fonts.glyph_width(font, digit))
+            .fold(0., f32::max);
+        let mut job = egui::text::LayoutJob::default();
+        let mut carry = 0.;
+        let mut buffer = [0; 4];
+        for c in text.chars() {
+            let side = if c.is_ascii_digit() {
+                (slot - fonts.glyph_width(font, c)) / 2.
+            } else {
+                0.
+            };
+            job.append(
+                c.encode_utf8(&mut buffer),
+                carry + side,
+                egui::TextFormat::simple(font.clone(), color),
+            );
+            carry = side;
+        }
+        job.wrap.max_width = f32::INFINITY;
+        fonts.layout_job(job)
+    })
 }
 
 pub fn pct(score: Option<f64>) -> String {
@@ -214,6 +434,33 @@ pub fn points(change: f64) -> String {
     } else {
         format!("+{value:.1} pp")
     }
+}
+
+/// A whole number with its thousands apart, for amounts that are read once.
+pub fn grouped(n: impl Into<u128>) -> String {
+    let digits = n.into().to_string();
+    let mut out = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+/// The engine's coverage in sentence case: "Partial, 5/6 graded".
+pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
+    let label = coverage.label();
+    match label.strip_prefix("PARTIAL ") {
+        Some(rest) => format!("Partial, {rest}"),
+        None => label,
+    }
+}
+
+/// A count with its noun: "1 answer", "4 answers".
+pub fn counted(n: usize, noun: &str) -> String {
+    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }
 
 /// A compact UTC time for lists and headings. Hover text carries the exact
@@ -246,6 +493,44 @@ pub fn when(ms: u64) -> String {
     )
 }
 
+/// The same time without its year, for a column too narrow for all of it.
+pub fn when_short(ms: u64) -> String {
+    let full = when(ms);
+    match full.split_once(", ") {
+        Some((date, time)) => {
+            let day = date.rsplit_once(' ').map_or(date, |(day, _)| day);
+            format!("{day}, {time}")
+        }
+        None => full,
+    }
+}
+
+/// Two times on one line. A shared date is written once.
+pub fn between(first: u64, second: u64) -> String {
+    let (first, second) = (when(first), when(second));
+    let start = first.trim_end_matches(" UTC");
+    match (first.split_once(", "), second.split_once(", ")) {
+        (Some((day, _)), Some((other, time))) if day == other => format!("{start}  →  {time}"),
+        _ => format!("{start}  →  {second}"),
+    }
+}
+
+/// How long ago something happened, which reads the same in every time zone.
+/// Older dates and clocks that disagree fall back to the date itself.
+pub fn ago(ms: u64, now: u64) -> String {
+    let Some(minutes) = now.checked_sub(ms).map(|age| age / 60_000) else {
+        return when(ms);
+    };
+    match minutes {
+        0 => "Just now".into(),
+        1..=59 => format!("{minutes} min ago"),
+        60..=1439 => format!("{} h ago", minutes / 60),
+        1440..=2879 => "1 day ago".into(),
+        2880..=43_199 => format!("{} days ago", minutes / 1440),
+        _ => when(ms).split(',').next().unwrap_or_default().to_owned(),
+    }
+}
+
 /// The provider name people recognize, for a stored provider key.
 pub fn provider_name(key: &str) -> &str {
     match key {
@@ -261,14 +546,35 @@ pub fn provider_name(key: &str) -> &str {
     }
 }
 
-/// Limit the reading measure even when the window is maximized.
-pub fn column(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
-    let mut bounds = ui.available_rect_before_wrap();
-    let extra = (bounds.width() - width).max(0.) / 2.;
-    bounds.min.x += extra;
-    bounds.max.x -= extra;
-    ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
-        ui.set_min_width(bounds.width());
-        contents(ui);
-    });
+pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
+    match track {
+        modelshot_core::bench::Track::Replay => "Replay",
+        modelshot_core::bench::Track::Fresh => "Fresh",
+    }
+}
+
+/// A category or skill key as words: "multistep_arithmetic" reads as
+/// "Multistep arithmetic". The recorded key stays in tooltips and exports.
+pub fn readable(key: &str) -> String {
+    let words: Vec<String> = key
+        .split(['_', '-', ' '])
+        .enumerate()
+        .map(|(i, word)| {
+            let mut letters = word.chars();
+            match word {
+                "api" | "css" | "csv" | "html" | "json" | "sql" | "xml" => word.to_uppercase(),
+                _ if i > 0 => word.to_owned(),
+                _ => letters
+                    .next()
+                    .map(|first| first.to_uppercase().chain(letters).collect())
+                    .unwrap_or_default(),
+            }
+        })
+        .collect();
+    words.join(" ")
+}
+
+/// How far a column of this width moves in to stand in the middle of the room.
+pub fn inset(room: f32, width: f32) -> f32 {
+    ((room - width) / 2.).round().max(0.)
 }

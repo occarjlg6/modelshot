@@ -1,5 +1,6 @@
+use crate::icons::{self, Icon};
 use crate::{Result, style::*, widgets::*};
-use eframe::egui::{self, Ui};
+use eframe::egui::Ui;
 use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
@@ -243,132 +244,132 @@ impl Editor {
     }
 
     pub fn provider_ui(&mut self, ui: &mut Ui) {
+        const GAP: f32 = 8.;
+        let c = colors(ui);
         let old = self.provider;
-        ui.columns(2, |cols| {
-            cols[0].spacing_mut().item_spacing.y = 5.;
-            cols[1].spacing_mut().item_spacing.y = 5.;
-            field_label(&mut cols[0], "Provider");
-            combo("provider")
-                .height(385.)
-                .width(cols[0].available_width())
-                .selected_text(provider_label(self.provider))
-                .show_ui(&mut cols[0], |ui| {
-                    for p in [
-                        Provider::Mock,
-                        Provider::Anthropic,
-                        Provider::Openai,
-                        Provider::Gemini,
-                        Provider::Openrouter,
-                        Provider::Ollama,
-                        Provider::Compatible,
-                        Provider::Manual,
-                    ] {
-                        ui.selectable_value(&mut self.provider, p, provider_label(p));
+        let width = ui.available_width();
+        // Two full rows of four, or four rows of two. Never a lonely tile.
+        let columns = if width >= 540. { 4 } else { 2 };
+        let each = ((width - GAP * (columns - 1) as f32) / columns as f32).floor();
+        // Grouped by where the prompts go, which matters more than the brand.
+        for (icon, place, detail, providers) in [
+            (
+                Icon::Cloud,
+                "Cloud",
+                "may charge your account",
+                [
+                    Provider::Anthropic,
+                    Provider::Openai,
+                    Provider::Gemini,
+                    Provider::Openrouter,
+                ],
+            ),
+            (
+                Icon::Computer,
+                "On this computer",
+                "",
+                [
+                    Provider::Mock,
+                    Provider::Ollama,
+                    Provider::Compatible,
+                    Provider::Manual,
+                ],
+            ),
+        ] {
+            line(ui, 20., |ui| {
+                ui.spacing_mut().item_spacing.x = 6.;
+                icons::icon(ui, icon, 14., c.muted);
+                caption(ui, place);
+                if !detail.is_empty() {
+                    small(ui, detail);
+                }
+            });
+            for providers in providers.chunks(columns) {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    for provider in providers.iter().copied() {
+                        let (name, tip) = tile_label(provider);
+                        let tile = Tile {
+                            width: each,
+                            selected: self.provider == provider,
+                            icon: None,
+                            name,
+                            detail: "",
+                        };
+                        if tile.show(ui).on_hover_text(tip).clicked() {
+                            self.provider = provider;
+                        }
                     }
                 });
-            if old != self.provider {
-                self.temporary = Default::default();
-                self.name = if self.provider == Provider::Mock {
-                    "perfect".into()
-                } else {
-                    String::new()
-                };
-                self.clear_permissions();
-                self.endpoint.clear();
-                self.effort.clear();
-                self.stop_at.clear();
-                self.system.clear();
             }
-            if self.provider == Provider::Mock {
-                field_label(&mut cols[1], "Simulated responses");
-                combo("profile")
-                    .width(cols[1].available_width())
-                    .selected_text(profile_label(&self.name))
-                    .show_ui(&mut cols[1], |ui| {
-                        for profile in ["perfect", "regressed", "flaky"] {
-                            ui.selectable_value(
-                                &mut self.name,
-                                profile.to_owned(),
-                                profile_label(profile),
-                            );
-                        }
-                    });
+            ui.add_space(space::XS);
+        }
+        let chosen = old != self.provider;
+        if chosen {
+            self.temporary = Default::default();
+            self.name = if self.provider == Provider::Mock {
+                "perfect".into()
             } else {
-                let manual = self.provider == Provider::Manual;
-                field_label(
-                    &mut cols[1],
-                    if manual {
-                        "Model name"
-                    } else {
-                        "Model identifier"
-                    },
+                String::new()
+            };
+            self.clear_permissions();
+            self.endpoint.clear();
+            self.effort.clear();
+            self.stop_at.clear();
+            self.system.clear();
+        }
+        if self.provider == Provider::Mock {
+            field(ui, "Simulated responses", |ui| {
+                let mut profile = ["perfect", "regressed", "flaky"]
+                    .into_iter()
+                    .position(|name| name == self.name);
+                let before = profile;
+                segmented(
+                    ui,
+                    &mut profile,
+                    &[
+                        (Some(0), profile_label("perfect").into()),
+                        (Some(1), profile_label("regressed").into()),
+                        (Some(2), profile_label("flaky").into()),
+                    ],
                 );
-                cols[1].add(
+                if profile != before
+                    && let Some(index) = profile
+                {
+                    self.name = ["perfect", "regressed", "flaky"][index].into();
+                }
+            });
+        } else {
+            let (name, prompt) = if self.provider == Provider::Manual {
+                ("Model name", "Label for imported answers")
+            } else {
+                ("Model identifier", "Exact model ID")
+            };
+            field(ui, name, |ui| {
+                let model = ui.add(
                     input(&mut self.name)
-                        .hint_text(if manual {
-                            "Label for imported answers"
-                        } else {
-                            "Exact model ID"
-                        })
+                        .hint_text(prompt)
                         .desired_width(f32::INFINITY),
                 );
-            }
-        });
-        // One plain sentence on where the prompts go, before any choice is made.
-        let name = provider_label(self.provider);
-        let note = match self.provider {
-            Provider::Mock => {
-                "Scripted answers produced on this computer. Nothing is sent and nothing is billed.".to_owned()
-            }
-            Provider::Manual => {
-                "You collect the answers yourself and import them for grading. Modelshot sends nothing.".to_owned()
-            }
-            p if p.local() => {
-                "Requests go to a model server on this computer. You review them before anything is sent.".to_owned()
-            }
-            _ => format!(
-                "Prompts are sent to {name}, which may charge your account. You review the requests and limits before anything is sent."
-            ),
-        };
-        hint(ui, note);
+                if chosen {
+                    // Only the name is missing now, so typing can start.
+                    model.request_focus();
+                }
+            });
+        }
     }
 
-    pub fn benchmark_ui(&mut self, ui: &mut Ui) -> bool {
-        if let Some(pack) = &self.settings.pack {
-            let name = format!("{} · v{}", pack.name, pack.version);
-            let detail = format!(
-                "{} problems · {}",
-                pack.families.len(),
-                if pack.fixed() {
-                    "fixed questions"
-                } else {
-                    "rotating variants"
-                }
-            );
-            let mut builtin = false;
-            egui::Frame::new()
-                .fill(SURFACE)
-                .stroke(egui::Stroke::new(1.0_f32, LINE_STRONG))
-                .corner_radius(8)
-                .inner_margin(egui::Margin::symmetric(12, 8))
-                .show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(name);
-                        ui.label(egui::RichText::new(detail).size(13.).color(MUTED));
-                        builtin = quiet(ui, "Use built-in")
-                            .on_hover_text(
-                                "Return to the built-in Quick, Standard and Thorough benchmarks.",
-                            )
-                            .clicked();
-                    });
-                });
-            if builtin {
-                self.settings.pack = None;
-                self.clear_permissions();
-            }
-            return false;
+    /// Choose a built-in benchmark, in place of a file if there was one.
+    pub fn use_preset(&mut self, preset: Preset) {
+        if self.settings.pack.take().is_some() {
+            self.clear_permissions();
         }
+        self.settings.preset = preset;
+    }
+
+    /// True when the reader wants to choose a benchmark file.
+    pub fn benchmark_ui(&mut self, ui: &mut Ui) -> bool {
+        const GAP: f32 = 8.;
         let extras = [
             self.settings.code,
             self.settings.writing,
@@ -378,27 +379,78 @@ impl Editor {
         .filter(|v| *v)
         .count()
             * 2;
-        let gap = ui.spacing().item_spacing.x;
-        let width = ((ui.available_width() - 2. * gap) / 3.).floor().max(96.);
-        ui.horizontal(|ui| {
-            for preset in [Preset::Quick, Preset::Standard, Preset::Thorough] {
-                let (name, detail) = preset_label(preset, extras);
-                if tile(ui, width, self.settings.preset == preset, name, &detail).clicked() {
-                    self.settings.preset = preset;
-                }
-            }
-        });
+        let width = ui.available_width();
+        let columns = if width >= 480. { 4 } else { 2 };
+        let each = ((width - GAP * (columns - 1) as f32) / columns as f32).floor();
+        let own = self
+            .settings
+            .pack
+            .as_ref()
+            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "problem")));
         let mut pick = false;
-        ui.horizontal_wrapped(|ui| {
-            hint(
+        let mut preset = None;
+        let choices = [
+            Some(Preset::Quick),
+            Some(Preset::Standard),
+            Some(Preset::Thorough),
+            None,
+        ];
+        for choices in choices.chunks(columns) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP;
+                for choice in choices.iter().copied() {
+                    let (selected, name, detail) = match (choice, &own) {
+                        (Some(option), _) => {
+                            let (name, detail) = preset_label(option, extras);
+                            let selected = own.is_none() && self.settings.preset == option;
+                            (selected, name.to_owned(), detail)
+                        }
+                        (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
+                        (None, None) => (false, "Your own".into(), "Choose a file…".into()),
+                    };
+                    let tile = Tile {
+                        width: each,
+                        selected,
+                        icon: None,
+                        name: &name,
+                        detail: &detail,
+                    }
+                    .show(ui);
+                    match choice {
+                        Some(option) if tile.clicked() => preset = Some(option),
+                        None if tile
+                            .on_hover_text("Use a benchmark file instead of a built-in one.")
+                            .clicked() =>
+                        {
+                            pick = true;
+                        }
+                        _ => {}
+                    }
+                }
+            });
+        }
+        if let Some(preset) = preset {
+            self.use_preset(preset);
+        }
+        match &self.settings.pack {
+            Some(pack) => hint(
+                ui,
+                format!(
+                    "{} v{}, {}. Choose a built-in benchmark to stop using this file.",
+                    pack.name,
+                    pack.version,
+                    if pack.fixed() {
+                        "fixed questions"
+                    } else {
+                        "rotating variants"
+                    }
+                ),
+            ),
+            None => hint(
                 ui,
                 "More questions take longer and give narrower uncertainty.",
-            );
-            pick = ui
-                .link(egui::RichText::new("Choose pack…").size(13.))
-                .on_hover_text("Use your own benchmark file instead of a built-in one.")
-                .clicked();
-        });
+            ),
+        }
         pick
     }
 
@@ -406,7 +458,7 @@ impl Editor {
         ui.spacing_mut().item_spacing.x = space::M;
         if !scheduling {
             if !self.paired && self.settings.pack.is_none() {
-                field_label(ui, "Extra tasks · each adds two questions");
+                caption(ui, "Extra tasks · each adds two questions");
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut self.settings.writing, "Written rubric");
                     if ui
@@ -442,7 +494,7 @@ impl Editor {
                 }
                 if !self.paired {
                     cell(ui, 140., "Attempts per task", |ui| {
-                        number(ui, &mut self.repeats, 1..=10);
+                        number(ui, &mut self.repeats, 1..=10, 1.);
                     });
                 }
                 if !fixed {
@@ -475,13 +527,13 @@ impl Editor {
         if self.provider.local() || self.provider.remote() {
             ui.horizontal_wrapped(|ui| {
                 cell(ui, 140., "Output token cap", |ui| {
-                    number(ui, &mut self.max_output, 1..=32768);
+                    number(ui, &mut self.max_output, 1..=32768, 128.);
                 });
                 cell(ui, 140., "Retries", |ui| {
-                    number(ui, &mut self.retries, 0..=3);
+                    number(ui, &mut self.retries, 0..=3, 1.);
                 });
                 cell(ui, 140., "Timeout (s)", |ui| {
-                    number(ui, &mut self.timeout, 1..=900);
+                    number(ui, &mut self.timeout, 1..=900, 10.);
                 });
                 cell(ui, 140., "Temperature", |ui| {
                     ui.add(
@@ -510,7 +562,7 @@ impl Editor {
                     });
                 }
             });
-            field_label(ui, "System prompt (optional, saved with the snapshot)");
+            caption(ui, "System prompt (optional, saved with the snapshot)");
             ui.add(text_area(&mut self.system, 2));
         }
     }
@@ -554,65 +606,85 @@ impl Editor {
         }
     }
 
-    pub fn authorize(&mut self, ui: &mut Ui, schedule: bool) -> bool {
-        let name = match self.provider {
-            Provider::Openai => "OPENAI_API_KEY",
-            Provider::Openrouter => "OPENROUTER_API_KEY",
-            Provider::Anthropic => "ANTHROPIC_API_KEY",
-            Provider::Gemini => "GEMINI_API_KEY",
-            _ => return true,
+    /// The environment variable that may hold the key of a hosted provider.
+    fn variable(&self) -> Option<&'static str> {
+        match self.provider {
+            Provider::Openai => Some("OPENAI_API_KEY"),
+            Provider::Openrouter => Some("OPENROUTER_API_KEY"),
+            Provider::Anthropic => Some("ANTHROPIC_API_KEY"),
+            Provider::Gemini => Some("GEMINI_API_KEY"),
+            _ => None,
+        }
+    }
+
+    /// What a run still lacks, in words. For a hosted provider that is a key
+    /// and the consent given on this visit. Nothing can start before `None`.
+    pub fn missing(&self) -> Option<&'static str> {
+        let name = self.variable()?;
+        let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
+        let key = present || !self.temporary.is_empty();
+        match (key, self.consent) {
+            (true, true) => None,
+            (true, false) => Some("Still needs your authorization."),
+            (false, true) => Some("Still needs an API key."),
+            (false, false) => Some("Still needs an API key and your authorization."),
+        }
+    }
+
+    /// The key, the spending terms and the consent, beside the button they
+    /// unlock. Providers on this computer need none of them.
+    pub fn authorize(&mut self, ui: &mut Ui, schedule: bool) {
+        let Some(name) = self.variable() else {
+            return;
         };
         let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
-        ui.add_space(space::XS);
-        card(ui, |ui| {
-            heading(ui, "Authorize");
-            ui.add_space(2.);
-            field_label(ui, "Temporary API key");
-            ui.horizontal(|ui| {
-                let width = (ui.available_width() - 96.).clamp(160., 380.);
-                let mut field = input(&mut *self.temporary)
-                    .password(true)
-                    .hint_text(if present {
-                        "Use environment key"
-                    } else {
-                        "Paste provider key"
-                    })
-                    .char_limit(4096)
-                    .desired_width(width)
-                    .show(ui);
-                field.state.clear_undoer();
-                field.state.store(ui.ctx(), field.response.id);
-                if field.response.changed() {
-                    self.clear_permissions();
-                }
-                if !self.temporary.is_empty() && secondary(ui, "Clear key").clicked() {
-                    self.temporary = Default::default();
-                    self.clear_permissions();
-                }
-            });
-            let entered = !self.temporary.is_empty();
-            let source = if entered {
-                "Temporary key · never saved".to_owned()
-            } else if present {
-                format!("Using {name} from the environment")
-            } else {
-                format!("Enter a key or set {name}")
-            };
-            hint(ui, format!("{source}. Authentication is unchecked."));
-            ui.add_space(space::XS);
-            divider(ui);
-            ui.add_space(space::XS);
-            // Consent starts unchecked on every visit and is never restored.
-            ui.checkbox(
-                &mut self.consent,
-                if schedule {
-                    "I authorize sending prompts and paying for all runs in this schedule."
+        field(ui, "Temporary API key", |ui| {
+            let mut field = input(&mut *self.temporary)
+                .password(true)
+                .hint_text(if present {
+                    "Use environment key"
                 } else {
-                    "I authorize sending these prompts and paying for this run."
-                },
-            );
-            self.consent && (entered || present)
-        })
+                    "Paste provider key"
+                })
+                .char_limit(4096)
+                .desired_width(f32::INFINITY)
+                .show(ui);
+            field.state.clear_undoer();
+            field.state.store(ui.ctx(), field.response.id);
+            if field.response.changed() {
+                self.clear_permissions();
+            }
+        });
+        let entered = !self.temporary.is_empty();
+        let source = if entered {
+            "Temporary key, never saved".to_owned()
+        } else if present {
+            format!("Using {name} from the environment")
+        } else {
+            format!("Enter a key or set {name}")
+        };
+        small(ui, format!("{source}. Authentication is unchecked."));
+        if entered && secondary(ui, "Clear key").clicked() {
+            self.temporary = Default::default();
+            self.clear_permissions();
+        }
+        ui.add_space(space::XS);
+        // Spending terms stay in view at the point of decision.
+        callout(
+            ui,
+            Tone::Warn,
+            modelshot_engine::billing_note(self.provider),
+        );
+        ui.add_space(space::XS);
+        // Consent starts unchecked on every visit and is never restored.
+        ui.checkbox(
+            &mut self.consent,
+            if schedule {
+                "I authorize sending prompts and paying for all runs in this schedule."
+            } else {
+                "I authorize sending these prompts and paying for this run."
+            },
+        );
     }
 }
 
@@ -629,6 +701,38 @@ pub fn provider_label(provider: Provider) -> &'static str {
     }
 }
 
+/// A name short enough for a tile, and what choosing it means.
+fn tile_label(provider: Provider) -> (&'static str, &'static str) {
+    match provider {
+        Provider::Mock => (
+            "Simulation",
+            "Scripted answers produced on this computer. Nothing is sent and nothing is billed.",
+        ),
+        Provider::Manual => (
+            "Manual import",
+            "Collect the answers yourself and import them for grading. Modelshot sends nothing.",
+        ),
+        Provider::Compatible => (
+            "Local server",
+            "Any server on this computer with an OpenAI-compatible endpoint.",
+        ),
+        Provider::Ollama => ("Ollama", "The Ollama server on this computer."),
+        Provider::Openai => ("OpenAI", "Prompts are sent to OpenAI with your API key."),
+        Provider::Gemini => (
+            "Google Gemini",
+            "Prompts are sent to Google with your API key.",
+        ),
+        Provider::Openrouter => (
+            "OpenRouter",
+            "Prompts are sent to OpenRouter with your API key.",
+        ),
+        Provider::Anthropic => (
+            "Anthropic",
+            "Prompts are sent to Anthropic with your API key.",
+        ),
+    }
+}
+
 fn profile_label(name: &str) -> &str {
     match name {
         "perfect" => "All correct",
@@ -638,7 +742,7 @@ fn profile_label(name: &str) -> &str {
     }
 }
 
-fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {
+pub fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {
     let name = match preset {
         Preset::Quick => "Quick",
         Preset::Standard => "Standard",

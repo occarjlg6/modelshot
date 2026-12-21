@@ -1,6 +1,12 @@
 use super::*;
-use egui::{Context, Event as Input, PointerButton, Pos2, RawInput, Rect, Shape, vec2};
+use egui::{
+    Color32, Context, Event as Input, PointerButton, Pos2, RawInput, Rect, Shape, Vec2, vec2,
+};
 use std::fs;
+
+mod forms;
+mod layout;
+mod reading;
 
 struct Workspace(PathBuf);
 impl Workspace {
@@ -24,9 +30,16 @@ impl Drop for Workspace {
     }
 }
 
+/// The window size the application starts with.
+const WINDOW: Vec2 = vec2(1160., 815.);
+
 fn frame(app: &mut App, ctx: &Context, events: Vec<Input>) -> egui::FullOutput {
+    frame_at(app, ctx, WINDOW, events)
+}
+
+fn frame_at(app: &mut App, ctx: &Context, size: Vec2, events: Vec<Input>) -> egui::FullOutput {
     let input = RawInput {
-        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1160., 815.))),
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
         events,
         ..Default::default()
     };
@@ -50,21 +63,30 @@ fn click(app: &mut App, ctx: &Context, title: &str) {
             _ => None,
         })
         .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page));
+    press_at(app, ctx, WINDOW, pos);
+}
+
+fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
     for pressed in [true, false] {
-        frame(
-            app,
-            ctx,
-            vec![
-                Input::PointerMoved(pos),
-                Input::PointerButton {
-                    pos,
-                    button: PointerButton::Primary,
-                    pressed,
-                    modifiers: egui::Modifiers::NONE,
-                },
-            ],
-        );
+        let button = Input::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame_at(app, ctx, size, vec![Input::PointerMoved(pos), button]);
     }
+}
+
+fn key(app: &mut App, ctx: &Context, key: egui::Key) {
+    let event = Input::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame(app, ctx, vec![event]);
 }
 
 #[test]
@@ -220,6 +242,7 @@ fn comparison_metadata_controls_are_independent() {
     let workspace = Workspace::new("columns");
     let mut app = workspace.app();
     app.perform(Action::Demo).unwrap();
+    app.reading.open(None, None);
     let ctx = Context::default();
     install(&ctx);
     ctx.global_style_mut(|s| s.animation_time = 0.);
@@ -420,14 +443,15 @@ fn pick_pack_prepare_and_import_a_manual_sheet() {
 #[test]
 fn window_check_rejects_empty_blank_or_one_sided_frames() {
     use egui::ColorImage;
-    assert!(!window_visible(&ColorImage::filled([0, 0], BG)));
-    let mut frame = ColorImage::filled([800, 600], BG);
+    let (navigation, page) = (LIGHT.chrome, LIGHT.sheet);
+    assert!(!window_visible(&ColorImage::filled([0, 0], page)));
+    let mut frame = ColorImage::filled([800, 600], page);
     assert!(!window_visible(&frame));
     for row in frame.pixels_mut().chunks_mut(800) {
-        row[..RAIL_WIDTH as usize].fill(SIDEBAR);
+        row[..RAIL_WIDTH as usize].fill(navigation);
     }
     assert!(window_visible(&frame));
-    frame.pixels_mut().fill(SIDEBAR);
+    frame.pixels_mut().fill(navigation);
     assert!(!window_visible(&frame));
     frame.pixels_mut().fill(egui::Color32::BLACK);
     assert!(!window_visible(&frame));
@@ -438,44 +462,33 @@ fn window_check_rejects_empty_blank_or_one_sided_frames() {
 
 #[test]
 fn the_first_real_frame_passes_the_window_check_at_every_supported_width() {
-    // Paint the welcome screen without a GPU and confirm that the sidebar
-    // and the work area land where the startup check samples them.
+    // Paint the welcome screen without a GPU, rebuild the row of pixels that
+    // the startup check samples, and give it to the check itself.
     let w = Workspace::new("window-check");
     let mut app = w.app();
     let ctx = test_context();
-    for width in [880., 1160., 1920.] {
-        let mut sidebar = Vec::new();
-        for _ in 0..2 {
-            let input = RawInput {
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(width, 600.))),
-                ..Default::default()
+    for size in [vec2(880., 600.), WINDOW, vec2(1920., 1080.)] {
+        frame_at(&mut app, &ctx, size, vec![]);
+        let output = frame_at(&mut app, &ctx, size, vec![]);
+        let [width, height] = [size.x as usize, size.y as usize];
+        let mut image = egui::ColorImage::filled([width, height], Color32::BLACK);
+        let row = height * 3 / 4;
+        let pixels = &mut image.pixels_mut()[row * width..][..width];
+        for clipped in &output.shapes {
+            let Shape::Rect(r) = &clipped.shape else {
+                continue;
             };
-            let mut output = ctx.run_ui(input, |ui| app.frame(ui));
-            output.textures_delta.clear();
-            sidebar = output
-                .shapes
-                .iter()
-                .filter_map(|s| match &s.shape {
-                    Shape::Rect(r) if r.fill == SIDEBAR && r.rect.height() > 500. => {
-                        Some((r.rect.left(), r.rect.right()))
-                    }
-                    _ => None,
-                })
-                .collect();
+            let area = r.rect.intersect(clipped.clip_rect);
+            if r.fill.a() < 255 || !area.y_range().contains(row as f32 + 0.5) {
+                continue;
+            }
+            for (x, pixel) in pixels.iter_mut().enumerate() {
+                if area.x_range().contains(x as f32 + 0.5) {
+                    *pixel = r.fill;
+                }
+            }
         }
-        let edge = if width < RAIL_BELOW {
-            RAIL_WIDTH
-        } else {
-            SIDEBAR_WIDTH
-        };
-        assert!(
-            sidebar
-                .iter()
-                .any(|(left, right)| *left <= 0. && (right - edge).abs() < 1.5),
-            "sidebar missing at {width}: {sidebar:?}"
-        );
-        // The startup check reads the first 40 columns and the right half.
-        assert!(edge > 40. && edge < width / 2.);
+        assert!(window_visible(&image), "{size:?}");
     }
 }
 
@@ -534,23 +547,39 @@ fn temporary_secret_is_excluded_from_saved_defaults_and_provider_changes() {
     assert!(a.editor.temporary.is_empty());
 }
 
-fn visible(app: &mut App, ctx: &Context) -> String {
-    frame(app, ctx, vec![]);
-    frame(app, ctx, vec![])
+fn texts(output: egui::FullOutput) -> Vec<String> {
+    output
         .shapes
         .into_iter()
         .filter_map(|s| match s.shape {
             Shape::Text(t) => Some(t.galley.text().to_owned()),
             _ => None,
         })
-        .collect::<Vec<_>>()
-        .join("\n")
+        .collect()
+}
+
+fn visible(app: &mut App, ctx: &Context) -> String {
+    frame(app, ctx, vec![]);
+    texts(frame(app, ctx, vec![])).join("\n")
+}
+
+/// The answers in the list, by the identifier each row shows on its own.
+fn listed(app: &mut App, ctx: &Context) -> Vec<String> {
+    frame(app, ctx, vec![]);
+    let mut rows = texts(frame(app, ctx, vec![]));
+    rows.retain(|s| {
+        ["replay-", "fresh-"]
+            .iter()
+            .filter_map(|track| s.strip_prefix(track))
+            .any(|n| n.len() == 3 && n.chars().all(|c| c.is_ascii_digit()))
+    });
+    rows
 }
 
 fn test_context() -> Context {
     let ctx = Context::default();
     install(&ctx);
-    ctx.global_style_mut(|s| s.animation_time = 0.);
+    ctx.all_styles_mut(|s| s.animation_time = 0.);
     ctx
 }
 
@@ -576,10 +605,11 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     click(&mut app, &ctx, "New snapshot");
     let form = visible(&mut app, &ctx);
     for text in [
-        "Simulation (offline)",
+        "Simulation",
+        "Scripted answers. Nothing is sent and nothing is billed.",
         "Quick",
-        "12 questions",
-        "6 questions repeat and 6 are new.",
+        "12\nquestions",
+        "6 repeat on every recheck\n6 new on every recheck",
         "Capture snapshot",
     ] {
         assert!(form.contains(text), "{form}");
@@ -611,7 +641,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     assert!(current.entry.simulated);
     assert_eq!(current.study().unwrap().run().plan, plan);
     let summary = visible(&mut app, &ctx);
-    assert!(summary.contains("All 12 answers earned full credit."));
+    assert!(summary.contains("All 12 answers earned full credit"));
     assert!(!summary.contains("replay-001"));
     click(&mut app, &ctx, "Show answers");
     assert!(visible(&mut app, &ctx).contains("replay-001"));
@@ -623,7 +653,6 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     let mut app = w.app();
     let ctx = test_context();
     click(&mut app, &ctx, "New snapshot");
-    click(&mut app, &ctx, "Simulation (offline)");
     click(&mut app, &ctx, "Anthropic");
     assert_eq!(app.editor.provider, Provider::Anthropic);
     app.editor.name = "offline-fixture".into();
@@ -641,10 +670,9 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::Confirm { schedule: false });
     let review = visible(&mut app, &ctx);
-    assert!(
-        review.contains("Up to 12 requests") && review.contains("Exact spending unavailable"),
-        "{review}"
-    );
+    for text in ["12\nrequests at most", "Exact spending unavailable"] {
+        assert!(review.contains(text), "missing {text:?} in {review}");
+    }
     assert!(review.contains("Temporary API key") && !app.editor.consent);
     click(&mut app, &ctx, "Capture snapshot");
     assert!(app.job.is_none() && app.history.entries.is_empty());
@@ -678,17 +706,18 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
     let mut app = w.app();
     let ctx = test_context();
     app.perform(Action::Demo).unwrap();
-    let first = visible(&mut app, &ctx);
-    assert!(first.contains("2 of 6 Replay questions scored lower") && first.contains("Simulated"));
-    assert_eq!(first.matches("replay-").count(), 2);
+    let summary = visible(&mut app, &ctx);
     assert!(
-        first.contains("replay-001")
-            && first.contains("replay-003")
-            && !first.contains("fresh-001")
+        summary.contains("2 of 6 Replay questions scored lower") && summary.contains("Simulated"),
+        "{summary}"
     );
-    assert!(!first.contains("Capability changes") && !first.contains("Aggregate only"));
-    click(&mut app, &ctx, "All (6)");
-    assert_eq!(visible(&mut app, &ctx).matches("replay-").count(), 6);
+    click(&mut app, &ctx, "Read 2 changed answers");
+    assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
+    let first = visible(&mut app, &ctx);
+    assert!(!first.contains("Question details") && !first.contains("Aggregate only"));
+    click(&mut app, &ctx, "All 6");
+    let all = listed(&mut app, &ctx);
+    assert!(all.len() == 6 && all.iter().all(|id| id.starts_with("replay-")));
     click(&mut app, &ctx, "Export report");
     let export = visible(&mut app, &ctx);
     assert!(
@@ -724,15 +753,26 @@ fn lost_grades_are_separate_from_score_losses() {
         .unwrap();
     let ctx = test_context();
     let screen = visible(&mut app, &ctx);
-    assert!(
-        screen.contains("0 of 4 Replay questions scored lower") && screen.contains("Partial"),
-        "{screen}"
-    );
-    assert_eq!(screen.matches("Newly ungraded").count(), 2);
-    click(&mut app, &ctx, "Below full credit (0)");
-    assert!(!visible(&mut app, &ctx).contains("replay-"));
+    for text in [
+        "All 4 comparable questions kept their score",
+        "2 answers lost their grade and are left out.",
+        "Partial coverage. Missing answers may bias the comparison.",
+        "6/6 graded before, 4/6 after",
+    ] {
+        assert!(screen.contains(text), "missing {text:?} in {screen}");
+    }
+    assert!(!screen.contains("scored lower"), "{screen}");
+    click(&mut app, &ctx, "Read 2 changed answers");
+    let changed = visible(&mut app, &ctx);
+    assert_eq!(changed.matches("Newly ungraded").count(), 2, "{changed}");
+    // Nothing fell below full credit, so that list is not even offered.
+    assert!(!changed.contains("Below full credit"), "{changed}");
     click(&mut app, &ctx, "This snapshot");
-    assert!(visible(&mut app, &ctx).contains("Ungraded (4)"));
+    let single = visible(&mut app, &ctx);
+    assert!(
+        single.contains("Ungraded 4") && !single.contains("Below full credit"),
+        "{single}"
+    );
 }
 
 #[test]
@@ -785,6 +825,7 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     assert_eq!(when(0), "1 Jan 1970, 00:00 UTC");
     assert_eq!(when(951_782_400_000), "29 Feb 2000, 00:00 UTC");
     assert_eq!(when(1_797_637_789_070), "18 Dec 2026, 23:49 UTC");
+    assert_eq!(when_short(1_797_637_789_070), "18 Dec, 23:49 UTC");
     assert_eq!(points(-0.333), "−33.3 pp");
     assert_eq!(points(0.25), "+25.0 pp");
     assert_eq!(points(0.0001), "0.0 pp");
@@ -839,52 +880,43 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     let w = Workspace::new("rail");
     let mut app = w.app();
     let ctx = test_context();
-    let draw = |app: &mut App, events: Vec<Input>| {
-        let input = RawInput {
-            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(880., 600.))),
-            events,
-            ..Default::default()
-        };
-        let mut output = ctx.run_ui(input, |ui| app.frame(ui));
-        output.textures_delta.clear();
-        output
-    };
-    draw(&mut app, vec![]);
-    let text = draw(&mut app, vec![])
-        .shapes
-        .into_iter()
-        .filter_map(|s| match s.shape {
-            Shape::Text(t) => Some(t.galley.text().to_owned()),
-            _ => None,
-        })
-        .collect::<Vec<_>>();
+    let small = vec2(880., 600.);
+    frame_at(&mut app, &ctx, small, vec![]);
+    let text = texts(frame_at(&mut app, &ctx, small, vec![]));
     // The rail shows icons only. The first-run actions stay in the page.
     assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
     assert!(text.iter().any(|s| s == "Run offline example"));
-    // The second and third rail items sit below the new snapshot button.
-    for (y, page) in [
-        (164., Page::Library),
-        (198., Page::Schedule),
-        (79., Page::New),
-    ] {
+    // Icons carry no text on screen, so every one has to report its name.
+    let mut press = |y: f32| {
         let pos = Pos2::new(RAIL_WIDTH / 2., y);
+        frame_at(&mut app, &ctx, small, vec![Input::PointerMoved(pos)]);
+        let mut name = None;
         for pressed in [true, false] {
-            draw(
-                &mut app,
-                vec![
-                    Input::PointerMoved(pos),
-                    Input::PointerButton {
-                        pos,
-                        button: PointerButton::Primary,
-                        pressed,
-                        modifiers: egui::Modifiers::NONE,
-                    },
-                ],
-            );
+            let button = Input::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            let output = frame_at(&mut app, &ctx, small, vec![button]);
+            for event in output.platform_output.events {
+                if let egui::output::OutputEvent::Clicked(info) = event {
+                    name = info.label;
+                }
+            }
         }
-        draw(&mut app, vec![]);
-        assert_eq!(app.page, page);
+        (name.unwrap_or_default(), app.page)
+    };
+    for (y, name, page) in [
+        (191., "Benchmarks", Page::Library),
+        (224., "Schedule", Page::Schedule),
+        (159., "Snapshots", Page::Snapshots),
+        (79., "New snapshot", Page::New),
+    ] {
+        assert_eq!(press(y), (name.to_owned(), page));
     }
+    assert_eq!(press(125.).0, "Jump to…");
+    assert!(app.shell.jump.is_some() && app.job.is_none());
 }
 
 #[test]
@@ -933,12 +965,12 @@ fn leaving_a_benchmark_draft_asks_before_discarding_it() {
     let editor = visible(&mut app, &ctx);
     assert!(editor.contains("Edit benchmark") && editor.contains("1 of 1 selected"));
     assert!(!editor.contains("Discard draft"));
-    click(&mut app, &ctx, "All benchmarks");
+    click(&mut app, &ctx, "Back");
     assert!(visible(&mut app, &ctx).contains("Discard this draft?"));
     click(&mut app, &ctx, "Keep editing");
     let kept = visible(&mut app, &ctx);
     assert!(kept.contains("Edit benchmark") && !kept.contains("Discard this draft?"));
-    click(&mut app, &ctx, "All benchmarks");
+    click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard draft");
     let library = visible(&mut app, &ctx);
     assert!(library.contains("Your library") && !library.contains("Edit benchmark"));
@@ -955,9 +987,9 @@ fn comparison_states_reliability_beside_the_observed_change() {
     // The statistical reading sits next to the scores, not behind a menu,
     // and a simulated comparison says so in words.
     for text in [
-        "observed differences",
+        "How sure is this?",
+        "Inconclusive",
         "McNemar",
-        "inconclusive at the 5% level",
         "Simulated data",
         "6/6 graded in each run",
         "−33.3 pp",

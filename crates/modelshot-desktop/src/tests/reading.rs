@@ -1,0 +1,261 @@
+//! Finding and reading answers: the map, the list beside the evidence, the
+//! keyboard, the jump list and the words used for what is missing.
+use super::*;
+use egui::{Id, Key};
+use modelshot_core::bench::{Plan, Preset, Settings};
+use results::Tab;
+
+fn selected(app: &App) -> &str {
+    app.reading.selected.as_ref().map_or("", |(id, _)| id)
+}
+
+fn mock(plan: Plan, model: &str) -> Record {
+    let capture = Capture {
+        model: Model::new(Provider::Mock, model.into()),
+        plan,
+        parent_id: None,
+        answers: None,
+    };
+    capture.run(Permissions::default(), |_, _, _| {}).unwrap()
+}
+
+#[test]
+fn the_answer_map_opens_the_answer_behind_a_sign() {
+    let w = Workspace::new("map");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    let output = frame(&mut app, &ctx, vec![]);
+    // With the pointer, on the second solid sign.
+    let changed: Vec<Rect> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Rect(r) if r.fill == LIGHT.bad_mark && r.rect.width() > 18. => Some(r.rect),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(changed.len(), 2, "{changed:?}");
+    press_at(&mut app, &ctx, WINDOW, changed[1].center());
+    assert_eq!(
+        (app.reading.tab, selected(&app)),
+        (Tab::Answers, "replay-003")
+    );
+
+    // With the keyboard, starting on the first change.
+    key(&mut app, &ctx, Key::Num1);
+    assert_eq!(app.reading.tab, Tab::Overview);
+    let view = app.view().unwrap();
+    let map = Id::unique(("answer-map", &view.key));
+    ctx.memory_mut(|m| m.request_focus(map));
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Enter);
+    assert_eq!(
+        (app.reading.tab, selected(&app)),
+        (Tab::Answers, "replay-001")
+    );
+
+    // A Fresh answer has no counterpart, so it opens on its own.
+    key(&mut app, &ctx, Key::Num1);
+    ctx.memory_mut(|m| m.request_focus(map));
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::ArrowRight);
+    key(&mut app, &ctx, Key::Enter);
+    assert_eq!(app.page, Page::Inspect);
+    assert!(selected(&app).starts_with("fresh-"), "{}", selected(&app));
+}
+
+#[test]
+fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
+    let w = Workspace::new("keys");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.reading.open(Some(view::Filter::All), None);
+    visible(&mut app, &ctx);
+    for (pressed, expected) in [
+        (Key::ArrowDown, "replay-002"),
+        (Key::J, "replay-003"),
+        (Key::K, "replay-002"),
+        (Key::ArrowUp, "replay-001"),
+        (Key::ArrowUp, "replay-001"),
+    ] {
+        key(&mut app, &ctx, pressed);
+        assert_eq!(selected(&app), expected);
+    }
+
+    // Letters and digits belong to the search field while it has the focus.
+    click(&mut app, &ctx, "Search answers");
+    assert!(ctx.text_edit_focused());
+    for pressed in [Key::J, Key::Num1, Key::Num3] {
+        key(&mut app, &ctx, pressed);
+        assert_eq!(
+            (app.reading.tab, selected(&app)),
+            (Tab::Answers, "replay-001")
+        );
+    }
+    frame(&mut app, &ctx, vec![Input::Text("precedence".into())]);
+    assert_eq!(listed(&mut app, &ctx), ["replay-003"]);
+    assert_eq!(selected(&app), "replay-003");
+    app.filter = "nothing like this".into();
+    assert!(visible(&mut app, &ctx).contains("No matching answers"));
+    app.filter.clear();
+
+    key(&mut app, &ctx, Key::Escape);
+    for (pressed, tab) in [
+        (Key::Num1, Tab::Overview),
+        (Key::Num3, Tab::Details),
+        (Key::Num2, Tab::Answers),
+    ] {
+        key(&mut app, &ctx, pressed);
+        assert_eq!(app.reading.tab, tab);
+    }
+}
+
+#[test]
+fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
+    let w = Workspace::new("jump");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(33).unwrap();
+    app.home.save(&a, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.editor.provider = Provider::Openai;
+    app.editor.name = "offline-fixture".into();
+    let jump = |app: &mut App, query: &str| {
+        shortcut(app, &ctx, Key::K);
+        assert!(app.shell.jump.is_some());
+        frame(app, &ctx, vec![Input::Text(query.into())]);
+        let shown = visible(app, &ctx);
+        key(app, &ctx, Key::Enter);
+        shown
+    };
+    for (query, page) in [
+        ("sched", Page::Schedule),
+        ("bench", Page::Library),
+        ("compare", Page::Compare),
+        ("new snap", Page::New),
+        ("snapshots", Page::Snapshots),
+    ] {
+        jump(&mut app, query);
+        assert_eq!(
+            (app.page, app.shell.jump.is_none()),
+            (page, true),
+            "{query}"
+        );
+    }
+    jump(&mut app, "perfect");
+    assert_eq!(app.page, Page::Inspect);
+    assert_eq!(app.current.as_ref().unwrap().entry.id, a.id());
+    jump(&mut app, "dark");
+    assert_eq!(ctx.theme(), egui::Theme::Dark);
+    for query in ["capture", "authorize", "start schedule", "delete"] {
+        let shown = jump(&mut app, query);
+        assert!(shown.contains("Nothing matches."), "{query}: {shown}");
+        key(&mut app, &ctx, Key::Escape);
+        assert!(app.shell.jump.is_none());
+    }
+    // Whatever the Tools menu offers is found here under the same name.
+    let offered = [
+        "Open snapshot…",
+        "Run offline example",
+        "Rebuild index",
+        "Keyboard shortcuts",
+        "About Modelshot",
+    ];
+    let page = visible(&mut app, &ctx);
+    click(&mut app, &ctx, "Tools");
+    let menu = visible(&mut app, &ctx);
+    key(&mut app, &ctx, Key::Escape);
+    for name in offered {
+        assert!(menu.contains(name) && !page.contains(name), "{name}");
+        shortcut(&mut app, &ctx, Key::K);
+        frame(&mut app, &ctx, vec![Input::Text(name.into())]);
+        // Once in the search field and once in the list below it.
+        let shown = visible(&mut app, &ctx);
+        assert_eq!(shown.matches(name).count(), 2, "{name}: {shown}");
+        key(&mut app, &ctx, Key::Escape);
+    }
+    assert!(app.job.is_none() && app.timer.is_none());
+    assert!(!app.editor.consent && !app.editor.execute);
+}
+
+#[test]
+fn missing_answers_are_explained_and_never_called_wrong() {
+    let w = Workspace::new("missing");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = Plan::new(Settings::default(), 13, 1).unwrap();
+    let path = app.home.save(&mock(plan, "flaky"), None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let overview = visible(&mut app, &ctx);
+    for text in [
+        "All 8 graded answers earned full credit",
+        "4 of 12 have no grade. Scores exclude missing and ungraded answers.",
+        "Partial",
+    ] {
+        assert!(overview.contains(text), "missing {text:?} in {overview}");
+    }
+    click(&mut app, &ctx, "See 4 ungraded answers");
+    let answer = visible(&mut app, &ctx);
+    assert!(
+        answer.contains("Left out of the score. A missing answer does not count as wrong."),
+        "{answer}"
+    );
+    assert!(answer.contains("No response") && answer.contains("No grade"));
+    assert!(
+        !answer.contains("Below full credit") && !answer.contains("0.0%"),
+        "{answer}"
+    );
+}
+
+#[test]
+fn snapshots_that_cannot_be_paired_name_what_differs() {
+    let w = Workspace::new("mismatch");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(8).unwrap();
+    let settings = Settings {
+        preset: Preset::Standard,
+        ..Default::default()
+    };
+    let other = mock(Plan::new(settings, 8, 1).unwrap(), "perfect");
+    let first = app.home.save(&a, None).unwrap();
+    app.perform(Action::Pin(first)).unwrap();
+    let second = app.home.save(&other, None).unwrap();
+    app.perform(Action::CompareWith(second)).unwrap();
+    assert!(app.comparison.is_none());
+    let shown = visible(&mut app, &ctx);
+    for text in [
+        "These snapshots cannot be paired",
+        "Quick, 12 questions",
+        "Standard, 50 questions",
+        "Differs",
+        "Same",
+    ] {
+        assert!(shown.contains(text), "missing {text:?} in {shown}");
+    }
+}
+
+#[test]
+fn first_version_snapshots_stay_readable() {
+    let w = Workspace::new("first-version");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, record) = modelshot_core::demo(5).unwrap();
+    let path = w.0.join("first-version.json");
+    record.save(&path).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let shown = visible(&mut app, &ctx);
+    for text in [
+        "answers earned full credit",
+        "Written by the first version of Modelshot.",
+        "Question",
+        "Expected answer",
+        "Model response",
+        "Export report",
+    ] {
+        assert!(shown.contains(text), "missing {text:?} in {shown}");
+    }
+    assert!(!shown.contains("Recheck"), "{shown}");
+}

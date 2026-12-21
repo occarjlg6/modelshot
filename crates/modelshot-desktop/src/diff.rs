@@ -1,25 +1,82 @@
-//! Line differences between two recorded answers.
+//! Differences between two recorded answers.
 //!
 //! This is a reading aid for the side by side view. It never feeds scoring,
 //! and both answers are always shown in full next to the highlight.
 use std::collections::HashSet;
+use std::ops::Range;
 
-/// Largest table the exact comparison may allocate, in cells.
+/// Largest table an exact comparison may allocate, in cells.
 const EXACT_LIMIT: usize = 1_000_000;
+/// Below this share of common text two lines are different lines, and
+/// marking single words in them would only add noise.
+const RELATED: f32 = 0.35;
 
-/// For each line of `before` and of `after`, whether it has no counterpart
-/// in the longest common subsequence of lines.
-pub fn changed_lines(before: &str, after: &str) -> (Vec<bool>, Vec<bool>) {
+/// How one line compares with the other answer.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct Line {
+    pub changed: bool,
+    /// The parts that differ from the line's counterpart, as byte ranges.
+    /// Empty when the whole line is new or unrelated.
+    pub words: Vec<Range<usize>>,
+}
+
+#[derive(Default)]
+pub struct Diff {
+    pub before: Vec<Line>,
+    pub after: Vec<Line>,
+}
+
+pub fn compare(before: &str, after: &str) -> Diff {
     let a: Vec<&str> = before.lines().collect();
     let b: Vec<&str> = after.lines().collect();
-    if a.len().saturating_mul(b.len()) > EXACT_LIMIT {
+    let lines = |flags: Vec<bool>| {
+        flags
+            .into_iter()
+            .map(|changed| Line {
+                changed,
+                words: Vec::new(),
+            })
+            .collect::<Vec<_>>()
+    };
+    let Some((left, right)) = unmatched(&a, &b) else {
         // Very long answers fall back to membership, which ignores order.
         let in_a: HashSet<&str> = a.iter().copied().collect();
         let in_b: HashSet<&str> = b.iter().copied().collect();
-        return (
-            a.iter().map(|line| !in_b.contains(line)).collect(),
-            b.iter().map(|line| !in_a.contains(line)).collect(),
-        );
+        return Diff {
+            before: lines(a.iter().map(|line| !in_b.contains(line)).collect()),
+            after: lines(b.iter().map(|line| !in_a.contains(line)).collect()),
+        };
+    };
+    let mut diff = Diff {
+        before: lines(left),
+        after: lines(right),
+    };
+    // Lines between two matches replace one another in order, so the first
+    // changed line on one side is read against the first on the other.
+    let (mut i, mut j) = (0, 0);
+    while i < a.len() && j < b.len() {
+        match (diff.before[i].changed, diff.after[j].changed) {
+            (true, true) => {
+                (diff.before[i].words, diff.after[j].words) = words(a[i], b[j]);
+                i += 1;
+                j += 1;
+            }
+            (true, false) => i += 1,
+            (false, true) => j += 1,
+            (false, false) => {
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    diff
+}
+
+/// For each item of both lists, whether it is missing from their longest
+/// common subsequence. `None` when the table would be too large.
+fn unmatched(a: &[&str], b: &[&str]) -> Option<(Vec<bool>, Vec<bool>)> {
+    if a.len().saturating_mul(b.len()) > EXACT_LIMIT {
+        return None;
     }
     let width = b.len() + 1;
     let mut table = vec![0_u32; (a.len() + 1) * width];
@@ -46,26 +103,99 @@ pub fn changed_lines(before: &str, after: &str) -> (Vec<bool>, Vec<bool>) {
             j += 1;
         }
     }
-    (left, right)
+    Some((left, right))
+}
+
+/// Split a line into words, runs of spaces and single symbols.
+fn tokens(line: &str) -> Vec<&str> {
+    let kind = |c: char| {
+        if c.is_alphanumeric() || c == '_' {
+            0
+        } else if c.is_whitespace() {
+            1
+        } else {
+            2
+        }
+    };
+    let mut found = Vec::new();
+    let mut start = 0;
+    let mut previous = None;
+    for (at, c) in line.char_indices() {
+        let now = kind(c);
+        if previous.is_some_and(|last| last != now || now == 2) {
+            found.push(&line[start..at]);
+            start = at;
+        }
+        previous = Some(now);
+    }
+    if start < line.len() {
+        found.push(&line[start..]);
+    }
+    found
+}
+
+/// The parts of two related lines that differ.
+fn words(before: &str, after: &str) -> (Vec<Range<usize>>, Vec<Range<usize>>) {
+    let (a, b) = (tokens(before), tokens(after));
+    let Some((left, right)) = unmatched(&a, &b) else {
+        return Default::default();
+    };
+    let common: usize = a
+        .iter()
+        .zip(&left)
+        .filter(|(token, changed)| !**changed && !token.trim().is_empty())
+        .map(|(token, _)| token.len())
+        .sum();
+    let longest = before.trim().len().max(after.trim().len()).max(1);
+    if (common as f32) < RELATED * longest as f32 {
+        return Default::default();
+    }
+    (ranges(&a, &left), ranges(&b, &right))
+}
+
+/// Join neighboring changes, including the spaces between them, so a changed
+/// phrase reads as one highlight.
+fn ranges(tokens: &[&str], changed: &[bool]) -> Vec<Range<usize>> {
+    let mut found: Vec<Range<usize>> = Vec::new();
+    let mut at = 0;
+    let mut gap_is_space = true;
+    for (token, changed) in tokens.iter().zip(changed) {
+        let end = at + token.len();
+        if *changed {
+            match found.last_mut() {
+                Some(last) if gap_is_space => last.end = end,
+                _ => found.push(at..end),
+            }
+            gap_is_space = true;
+        } else if !token.trim().is_empty() {
+            gap_is_space = false;
+        }
+        at = end;
+    }
+    found
 }
 
 #[cfg(test)]
 mod tests {
-    use super::changed_lines;
+    use super::*;
+
+    fn flags(lines: &[Line]) -> Vec<bool> {
+        lines.iter().map(|line| line.changed).collect()
+    }
 
     #[test]
     fn marks_only_lines_without_a_counterpart() {
-        let (a, b) = changed_lines("fn main() {\n    one();\n}", "fn main() {\n    two();\n}");
-        assert_eq!(a, [false, true, false]);
-        assert_eq!(b, [false, true, false]);
-        let (a, b) = changed_lines("same\ntext", "same\ntext");
-        assert!(a.iter().chain(&b).all(|changed| !changed));
-        let (a, b) = changed_lines("", "added");
-        assert!(a.is_empty());
-        assert_eq!(b, [true]);
-        let (a, b) = changed_lines("x\ny\nz", "y");
-        assert_eq!(a, [true, false, true]);
-        assert_eq!(b, [false]);
+        let d = compare("fn main() {\n    one();\n}", "fn main() {\n    two();\n}");
+        assert_eq!(flags(&d.before), [false, true, false]);
+        assert_eq!(flags(&d.after), [false, true, false]);
+        let d = compare("same\ntext", "same\ntext");
+        assert!(d.before.iter().chain(&d.after).all(|line| !line.changed));
+        let d = compare("", "added");
+        assert!(d.before.is_empty());
+        assert_eq!(flags(&d.after), [true]);
+        let d = compare("x\ny\nz", "y");
+        assert_eq!(flags(&d.before), [true, false, true]);
+        assert_eq!(flags(&d.after), [false]);
     }
 
     #[test]
@@ -75,9 +205,30 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         let after = format!("{before}\nextra");
-        let (a, b) = changed_lines(&before, &after);
-        assert!(a.iter().all(|changed| !changed));
-        assert_eq!(b.iter().filter(|changed| **changed).count(), 1);
-        assert!(b[1100]);
+        let d = compare(&before, &after);
+        assert!(d.before.iter().all(|line| !line.changed));
+        assert_eq!(d.after.iter().filter(|line| line.changed).count(), 1);
+        assert!(d.after[1100].changed);
+    }
+
+    #[test]
+    fn related_lines_mark_words_and_unrelated_lines_stay_whole() {
+        let (before, after) = ("let total = items.len();", "let total = items.len() + 1;");
+        let d = compare(before, after);
+        assert!(d.before[0].words.is_empty());
+        let marked: Vec<_> = d.after[0].words.iter().map(|r| &after[r.clone()]).collect();
+        assert_eq!(marked, [" + 1"]);
+        let (before, after) = ("answer: 14 minutes", "answer: 41 minutes");
+        let d = compare(before, after);
+        assert_eq!(d.before[0].words, vec![8..10]);
+        assert_eq!(d.after[0].words, vec![8..10]);
+        let d = compare("the quick brown fox", "[]");
+        assert!(d.before[0].changed && d.before[0].words.is_empty());
+        // Ranges always fall on character boundaries.
+        let (before, after) = ("café está listo", "café está lista ✓");
+        let d = compare(before, after);
+        for (text, line) in [(before, &d.before[0]), (after, &d.after[0])] {
+            assert!(line.words.iter().all(|r| text.get(r.clone()).is_some()));
+        }
     }
 }

@@ -1,16 +1,24 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod answers;
 mod capture;
 mod charts;
 mod diff;
 mod editor;
 mod icons;
 mod library;
+mod map;
+mod overlay;
+mod overview;
 mod pages;
+mod reader;
 mod results;
+mod shell;
+mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
+mod view;
 mod widgets;
 
 use charts::*;
@@ -97,6 +105,10 @@ fn launch() -> Result<()> {
                 );
             }
             install(&cc.egui_ctx);
+            if check_window {
+                // The check below expects a light page beside a tinted sidebar.
+                cc.egui_ctx.set_theme(egui::Theme::Light);
+            }
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
             app.window_check = check_window.then_some(sender);
             Ok(Box::new(app))
@@ -250,8 +262,8 @@ struct App {
     action: Option<Action>,
     search: String,
     filter: String,
-    answers: results::Answers,
-    pairs: results::Pairs,
+    reading: results::Reading,
+    shell: shell::Shell,
     redact: bool,
     include_history: bool,
     every: String,
@@ -287,8 +299,8 @@ impl App {
             action: None,
             search: String::new(),
             filter: String::new(),
-            answers: Default::default(),
-            pairs: Default::default(),
+            reading: Default::default(),
+            shell: Default::default(),
             redact: false,
             include_history: false,
             every: "24h".into(),
@@ -344,12 +356,12 @@ impl App {
         self.page = Page::Inspect;
         self.review = None;
         self.filter.clear();
-        self.answers = Default::default();
+        self.reading = Default::default();
         self.update_comparison();
     }
 
     fn update_comparison(&mut self) {
-        self.pairs = Default::default();
+        self.reading.restart();
         self.comparison = None;
         if let (Some(a), Some(b)) = (
             self.baseline.as_deref().and_then(Opened::study),
@@ -512,7 +524,7 @@ impl App {
         self.file_dialog = FileDialog::new()
             .title(title)
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
-            .default_size([720., 460.])
+            .modal_overlay_color(LIGHT.backdrop)
             .initial_directory(destination)
             .allow_file_overwrite(false);
         match picker {
@@ -938,31 +950,11 @@ impl App {
             }
         }
         if self.picker.is_some() {
-            // The picker paints its path and search fields on a fixed black
-            // canvas, so it needs dark visuals. Keep them inside that dialog
-            // and carry over the accent, radius and focus ring.
-            let previous = ctx.global_style();
-            ctx.global_style_mut(|s| {
-                let mut dark = egui::Visuals::dark();
-                dark.selection.bg_fill = ACCENT;
-                dark.selection.stroke = egui::Stroke::new(1.0_f32, WHITE);
-                dark.window_corner_radius = RADIUS_LARGE.into();
-                dark.window_shadow = s.visuals.window_shadow;
-                dark.widgets.active.bg_stroke = egui::Stroke::new(2.0_f32, ACCENT_SOFT);
-                for state in [
-                    &mut dark.widgets.noninteractive,
-                    &mut dark.widgets.inactive,
-                    &mut dark.widgets.hovered,
-                    &mut dark.widgets.active,
-                    &mut dark.widgets.open,
-                ] {
-                    state.corner_radius = RADIUS.into();
-                }
-                s.visuals = dark;
-                s.interaction.selectable_labels = false;
-            });
+            let room = ctx.content_rect().size();
+            self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
+                .clamp([720., 460.].into(), [920., 580.].into());
             self.file_dialog.update(ctx);
-            ctx.set_global_style(previous);
+            overlay::recolor_canvas(ctx, self.file_dialog.get_window_id());
             if matches!(
                 self.file_dialog.state(),
                 egui_file_dialog::DialogState::Cancelled

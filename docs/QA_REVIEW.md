@@ -64,9 +64,9 @@ See [verification results and open decisions](PROJECT_STATUS.md), [platform prer
 Use an empty personal folder and a new process with no provider credentials. Keep network access off.
 
 1. At 880 × 600, choose **New snapshot**. Check the three primary inputs and open **Advanced settings** to find seed and repetitions. Return to Snapshots and run the offline example.
-2. The comparison should show two lower-scoring Replay questions. Open both, then switch to **All** to see six pairs. Open **Export report** and check the privacy warning before exporting.
+2. The comparison should show two lower-scoring Replay questions. Choose **Read 2 changed answers** and move between them with the arrow keys, then switch to **All** to see six pairs. Open **Export report** and check the privacy warning before exporting.
 3. Choose Anthropic and a synthetic model ID. Open **Review snapshot**, enter a request cap of one, and look for partial coverage and unavailable exact spending. Use **Back** to cancel. No snapshot or worker should appear.
-4. Capture an offline simulation, then recheck with **Some unavailable**. Confirm that two previously graded Replay attempts became ungraded and that none of the four matched questions scored lower. Verify that **Schedule** in the sidebar requires a separate review. Leave without starting it.
+4. Capture an offline simulation. Choose **Recheck**, open **Change model** and recheck with **Some unavailable**. Confirm that two previously graded Replay attempts became ungraded and that none of the four matched questions scored lower. Verify that **Schedule** in the sidebar requires a separate review. Leave without starting it.
 
 ## 0.3.0 acceptance from the desktop review
 

@@ -1,0 +1,598 @@
+//! The first thing a result shows: the finding in one sentence, the scores
+//! beside how sure they are, and the map that leads to every answer.
+use super::*;
+use crate::charts::{chance_scale, meter};
+use crate::icons::{self, Icon};
+use crate::map;
+use crate::view::{Filter, Row, View};
+use eframe::egui::{self, Color32, Ui, vec2};
+use modelshot_core::{
+    analysis::{Coverage, Delta},
+    bench::{Plan, Track},
+};
+use modelshot_engine::display;
+
+const REPLAY_HELP: &str = "Replay repeats the same questions on every recheck, so each answer can be compared with the earlier answer to the identical question.";
+const FRESH_HELP: &str = "Fresh uses newly generated questions of the same kind on every recheck. Its score compares groups of questions, never individual answers.";
+const TEST_HELP: &str = "McNemar's exact test looks only at answers that moved between full credit and less. It asks how often a split at least this uneven would appear if losses and gains were equally likely. The scores themselves are observed differences between two runs.";
+
+const SIMULATED: &str =
+    "Simulated data illustrates the method only. It says nothing about a real model.";
+
+/// A score with its coverage, and the baseline's when there is one.
+struct Score {
+    track: Track,
+    before: Option<(Option<f64>, Coverage)>,
+    now: (Option<f64>, Coverage),
+    effect: Option<f64>,
+}
+
+/// How the paired questions moved. Counts questions, not attempts.
+struct Moves {
+    lower: usize,
+    higher: usize,
+    same: usize,
+    matched: usize,
+    /// Attempts that had a grade and no longer do.
+    lost: usize,
+}
+
+impl Moves {
+    fn count(cmp: &Comparison) -> Self {
+        let count = |test: fn(f64, f64) -> bool| {
+            cmp.paired
+                .iter()
+                .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
+                .count()
+        };
+        Self {
+            lower: count(|x, y| y < x),
+            higher: count(|x, y| y > x),
+            same: count(|x, y| x == y),
+            matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
+            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
+        }
+    }
+
+    fn headline(&self) -> String {
+        let n = self.matched;
+        match (self.lower, self.higher) {
+            _ if n == 0 => "No comparable Replay scores".into(),
+            (0, 0) if n == 1 => "The one comparable question kept its score".into(),
+            (0, 0) => format!("All {n} comparable questions kept their score"),
+            (0, up) => format!("{up} of {n} Replay questions scored higher"),
+            (down, _) => format!("{down} of {n} Replay questions scored lower"),
+        }
+    }
+
+    fn sentence(&self) -> String {
+        let lost = match self.lost {
+            0 => return self.outcome(),
+            1 => "1 answer lost its grade and is left out.".to_owned(),
+            n => format!("{n} answers lost their grade and are left out."),
+        };
+        if self.lower + self.higher == 0 {
+            lost
+        } else {
+            format!("{} {lost}", self.outcome())
+        }
+    }
+
+    fn outcome(&self) -> String {
+        let rest = |n: usize| match n {
+            0 => String::new(),
+            1 => "The other one kept its score.".into(),
+            _ => format!("The other {n} kept their score."),
+        };
+        match (self.lower, self.higher) {
+            _ if self.matched == 0 => {
+                "None of the repeated questions has a score in both snapshots.".into()
+            }
+            (0, 0) => {
+                "The wording of the answers may still differ. Open any of them to compare the text."
+                    .into()
+            }
+            (0, _) | (_, 0) => {
+                let rest = rest(self.same);
+                if rest.is_empty() {
+                    "No repeated question kept its score.".into()
+                } else {
+                    rest
+                }
+            }
+            (_, up) => format!("{up} scored higher and {} kept their score.", self.same),
+        }
+    }
+}
+
+impl App {
+    pub(super) fn overview(&mut self, ui: &mut Ui, view: &View) {
+        ui.spacing_mut().item_spacing.y = 14.;
+        if view.pair() {
+            self.pair_overview(ui, view);
+        } else {
+            self.single_overview(ui, view);
+        }
+    }
+
+    fn pair_overview(&mut self, ui: &mut Ui, view: &View) {
+        let (Some(a), Some(b)) = (self.baseline.clone(), self.current.clone()) else {
+            return;
+        };
+        let Some(cmp) = self.comparison.take() else {
+            return;
+        };
+        let moves = Moves::count(&cmp);
+        let changed = view.count(Filter::Changed);
+        let next = match changed {
+            0 => "Read the answers".to_owned(),
+            1 => "Read the changed answer".to_owned(),
+            n => format!("Read {n} changed answers"),
+        };
+        if verdict(ui, &moves.headline(), &moves.sentence(), &next) {
+            let filter = (changed > 0).then_some(Filter::Changed);
+            self.reading.open(filter, None);
+        }
+        let mut warnings = Vec::new();
+        if a.entry.id == b.entry.id {
+            warnings.push("Both selections are the same snapshot.".to_owned());
+        }
+        if a.entry.partial() || b.entry.partial() {
+            warnings.push("Partial coverage. Missing answers may bias the comparison.".into());
+        }
+        if !warnings.is_empty() {
+            callout(ui, Tone::Warn, &warnings.join(" "));
+        }
+
+        let simulated = a.entry.simulated || b.entry.simulated;
+        let scores: Vec<Score> = cmp
+            .groups
+            .iter()
+            .filter(|d| d.category.is_none() && d.before_coverage.total > 0)
+            .map(|d| Score {
+                track: d.track,
+                before: Some((d.before, d.before_coverage)),
+                now: (d.after, d.after_coverage),
+                effect: d.effect,
+            })
+            .collect();
+        let replay = cmp
+            .groups
+            .iter()
+            .find(|d| d.category.is_none() && d.track == Track::Replay)
+            .filter(|_| moves.matched > 0);
+        panel(ui, &scores, |ui| {
+            if let Some(delta) = replay {
+                certainty(ui, delta, view.repeats);
+            }
+        });
+
+        let mut opened = None;
+        let mut settings = false;
+        let room = ui.available_width();
+        if room >= WITH_NOTES {
+            const GAP: f32 = 32.;
+            let notes = (room * 0.3).clamp(380., 520.);
+            arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
+                0 => opened = map_card(ui, view, &map::compared(&cmp)),
+                _ => {
+                    ui.add_space(16.);
+                    settings = cautions(ui, &cmp, simulated);
+                }
+            });
+        } else {
+            opened = map_card(ui, view, &map::compared(&cmp));
+            settings = cautions(ui, &cmp, simulated);
+        }
+        if let Some(row) = opened {
+            // Fresh answers have no counterpart, so they open on their own.
+            if row.track == Track::Fresh {
+                self.page = Page::Inspect;
+            }
+            let key = (row.id.clone(), row.attempt);
+            self.reading
+                .open((!row.changed).then_some(Filter::All), Some(key));
+        }
+        if settings {
+            self.reading.tab = results::Tab::Details;
+        }
+        self.comparison = Some(cmp);
+    }
+
+    fn single_overview(&mut self, ui: &mut Ui, view: &View) {
+        let Some(opened) = self.current.clone() else {
+            return;
+        };
+        let (Some(record), Some(summary)) = (opened.study(), &opened.summary) else {
+            return;
+        };
+        let coverage = summary.coverage();
+        let below = view.count(Filter::Below);
+        let ungraded = view.count(Filter::Ungraded);
+        let headline = if coverage.graded == 0 {
+            "No answer has a score yet".to_owned()
+        } else if below > 0 {
+            format!(
+                "{below} of {} answers fell below full credit",
+                coverage.graded
+            )
+        } else if coverage.partial() {
+            format!("All {} graded answers earned full credit", coverage.graded)
+        } else {
+            format!("All {} answers earned full credit", coverage.total)
+        };
+        let sentence = if ungraded > 0 {
+            format!(
+                "{ungraded} of {} have no grade. Scores exclude missing and ungraded answers.",
+                coverage.total
+            )
+        } else if below > 0 {
+            "Open one to see the question, the expected answer and the reason for every lost point."
+                .into()
+        } else {
+            "Recheck later to see whether that still holds.".into()
+        };
+        let next = match below {
+            0 if ungraded > 0 => format!("See {}", counted(ungraded, "ungraded answer")),
+            0 => "Show answers".into(),
+            1 => "Read the answer".into(),
+            n => format!("Read {n} answers"),
+        };
+        if verdict(ui, &headline, &sentence, &next) {
+            self.reading.open(None, None);
+        }
+        let row = &opened.entry;
+        let mut scores = vec![Score {
+            track: Track::Replay,
+            before: None,
+            now: (row.replay, row.replay_coverage),
+            effect: None,
+        }];
+        if row.fresh_coverage.total > 0 {
+            scores.push(Score {
+                track: Track::Fresh,
+                before: None,
+                now: (row.fresh, row.fresh_coverage),
+                effect: None,
+            });
+        }
+        panel(ui, &scores, |ui| {
+            run_summary(ui, record, summary, row.simulated)
+        });
+        if let Some(row) = map_card(ui, view, &map::single(summary)) {
+            let key = (row.id.clone(), row.attempt);
+            self.reading.open(Some(Filter::All), Some(key));
+        }
+        if row.simulated {
+            bullet(ui, SIMULATED);
+        }
+    }
+}
+
+/// The finding and the one next step. True when the step was taken.
+fn verdict(ui: &mut Ui, title: &str, sentence: &str, next: &str) -> bool {
+    let c = colors(ui);
+    let mut taken = false;
+    ui.add_space(2.);
+    egui::Sides::new().height(50.).shrink_left().show(
+        ui,
+        |ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 3.;
+                headline(ui, title);
+                ui.label(words(sentence, Weight::Regular, size::BODY, c.secondary));
+            });
+        },
+        |ui| taken = primary(ui, next).clicked(),
+    );
+    taken
+}
+
+/// One surface with a column for each track and one for certainty. The two
+/// scores stay apart, because they answer different questions.
+fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 6.;
+        let beside = ui.available_width() >= 760.;
+        let mut aside = Some(aside);
+        columns(ui, scores.len() + usize::from(beside), 36., |ui, i| {
+            if let Some(score) = scores.get(i) {
+                score_column(ui, score);
+            } else if let Some(aside) = aside.take() {
+                aside(ui);
+            }
+        });
+        if let Some(aside) = aside {
+            ui.add_space(6.);
+            divider(ui);
+            ui.add_space(6.);
+            aside(ui);
+        }
+    });
+}
+
+fn score_column(ui: &mut Ui, score: &Score) {
+    let c = colors(ui);
+    ui.spacing_mut().item_spacing.y = 5.;
+    let (name, detail, help) = if score.track == Track::Replay {
+        ("Replay", "same questions", REPLAY_HELP)
+    } else {
+        ("Fresh", "new questions", FRESH_HELP)
+    };
+    line(ui, 20., |ui| {
+        ui.spacing_mut().item_spacing.x = 6.;
+        ui.label(words(name, Weight::Semibold, size::LABEL, c.ink));
+        small(ui, detail);
+        explain(ui, help);
+    });
+    let (value, coverage) = score.now;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.;
+        ui.label(words(pct(value), Weight::Display, size::DISPLAY, c.ink));
+        if let Some(effect) = score.effect {
+            let sign = if effect < -1e-12 {
+                Sign::Lower
+            } else if effect > 1e-12 {
+                Sign::Higher
+            } else {
+                Sign::Same
+            };
+            ui.add_space(2.);
+            mark_sized(ui, sign, 18.);
+            ui.label(words(
+                points(effect),
+                Weight::Semibold,
+                size::BODY,
+                sign.tone().ink(c),
+            ));
+        }
+    });
+    let before = score.before.and_then(|b| b.0);
+    meter(ui, ui.available_width(), value, before);
+    if let Some((old, earlier)) = score.before {
+        small(ui, format!("Was {}", pct(old)));
+        let same = earlier.graded == coverage.graded && earlier.total == coverage.total;
+        let text = if same {
+            format!("{}/{} graded in each run", coverage.graded, coverage.total)
+        } else {
+            format!(
+                "{}/{} graded before, {}/{} after",
+                earlier.graded, earlier.total, coverage.graded, coverage.total
+            )
+        };
+        graded(ui, &text, earlier.partial() || coverage.partial());
+    } else {
+        graded(ui, &graded_of(coverage), coverage.partial());
+    }
+}
+
+/// Coverage always sits beside its score. Missing answers add a warning sign.
+fn graded(ui: &mut Ui, text: &str, partial: bool) {
+    let c = colors(ui);
+    if !partial {
+        small(ui, text);
+        return;
+    }
+    line(ui, 16., |ui| {
+        ui.spacing_mut().item_spacing.x = 5.;
+        icons::icon(ui, Icon::Warning, 13., c.warn);
+        ui.label(words(text, Weight::Medium, size::SMALL, c.warn));
+    });
+}
+
+/// How far the Replay result can be trusted, in plain words. An observed
+/// difference, an exact test and an interval are kept apart.
+fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
+    let c = colors(ui);
+    ui.spacing_mut().item_spacing.y = 5.;
+    line(ui, 20., |ui| {
+        ui.spacing_mut().item_spacing.x = 6.;
+        ui.label(words(
+            "How sure is this?",
+            Weight::Semibold,
+            size::LABEL,
+            c.ink,
+        ));
+        explain(ui, TEST_HELP);
+    });
+    let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
+    let (verdict, reason) = match d.exact_p {
+        None if repeats > 1 => (
+            "No exact test",
+            "It needs a single attempt per question, and these runs have several.".to_owned(),
+        ),
+        None => (
+            "No exact test",
+            "No question has a grade in both runs.".to_owned(),
+        ),
+        Some(_) if lost + gained == 0 => (
+            "Nothing to test",
+            "No answer moved between full credit and less.".to_owned(),
+        ),
+        Some(p) => (
+            if d.adjusted_p.unwrap_or(p) <= 0.05 {
+                "Unlikely if nothing changed"
+            } else {
+                "Inconclusive"
+            },
+            format!(
+                "{} lost full credit and {gained} gained it. With losses and gains equally likely, a split this uneven appears {} of the time (McNemar, {}).",
+                counted(lost, "answer"),
+                share(p),
+                p_value(p)
+            ),
+        ),
+    };
+    ui.label(words(verdict, Weight::Semibold, size::TITLE, c.ink));
+    if let Some(p) = d.exact_p.filter(|_| lost + gained > 0) {
+        ui.add_space(1.);
+        chance_scale(ui, p);
+    }
+    small(ui, reason);
+    small(
+        ui,
+        match d.interval {
+            Some(interval) => format!(
+                "Exploratory 95% interval: {} to {}.",
+                points(interval.low),
+                points(interval.high)
+            ),
+            None => format!(
+                "No 95% interval: {}.",
+                d.interval_reason.unwrap_or("insufficient information")
+            ),
+        },
+    );
+}
+
+/// A probability in words a reader can picture, never rounded to certainty.
+fn share(p: f64) -> String {
+    if p >= 0.9995 {
+        "all".into()
+    } else if p < 0.0001 {
+        "less than 0.01%".into()
+    } else if p < 0.01 {
+        format!("{:.2}%", p * 100.)
+    } else if p < 0.1 {
+        format!("{:.1}%", p * 100.)
+    } else {
+        format!("{:.0}%", p * 100.)
+    }
+}
+
+pub(super) fn p_value(p: f64) -> String {
+    if p < 0.0001 {
+        "p < 0.0001".into()
+    } else {
+        format!("p = {p:.4}")
+    }
+}
+
+/// The name of a benchmark, as its author or the form calls it.
+pub(super) fn benchmark(plan: &Plan) -> String {
+    match &plan.settings.pack {
+        Some(pack) => format!("{} v{}", pack.name, pack.version),
+        None => editor::preset_label(plan.settings.preset, 0).0.into(),
+    }
+}
+
+/// What this run was, for a snapshot shown on its own.
+fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool) {
+    let c = colors(ui);
+    ui.spacing_mut().item_spacing.y = 6.;
+    line(ui, 20., |ui| {
+        ui.label(words("This run", Weight::Semibold, size::LABEL, c.ink));
+    });
+    let plan = &record.run().plan;
+    let mut rows = vec![
+        ("Benchmark", benchmark(plan)),
+        (
+            "Questions",
+            if plan.repeats > 1 {
+                format!("{}, {} attempts each", plan.tasks.len(), plan.repeats)
+            } else {
+                plan.tasks.len().to_string()
+            },
+        ),
+    ];
+    rows.push((
+        "Spending",
+        if simulated {
+            "None, simulated".into()
+        } else {
+            display::amount(&summary.operations)
+        },
+    ));
+    for (name, value) in rows {
+        ui.horizontal_top(|ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(74., 15.), egui::Sense::hover());
+            ui.painter().text(
+                rect.left_center(),
+                egui::Align2::LEFT_CENTER,
+                name,
+                regular(size::SMALL),
+                c.muted,
+            );
+            ui.add(egui::Label::new(words(value, Weight::Regular, size::SMALL, c.ink)).wrap());
+        });
+    }
+}
+
+fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
+    card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 6.;
+        line(ui, 22., |ui| {
+            heading(ui, "Every answer");
+            small(
+                ui,
+                if view.pair() {
+                    "Solid signs differ from the baseline. Select one to read it."
+                } else {
+                    "Select one to read it."
+                },
+            );
+        });
+        map::legend(ui, view);
+        ui.add_space(6.);
+        map::show(ui, view, scores)
+    })
+}
+
+/// What the numbers above do not show. True to see the settings that differ.
+fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
+    let mut notes = Vec::new();
+    if simulated {
+        notes.push(SIMULATED.to_owned());
+    }
+    // The rest of the engine's warnings already have a place above.
+    notes.extend(
+        cmp.warnings
+            .iter()
+            .filter(|w| {
+                !["SIMULATED", "PARTIAL", "Self-comparison"]
+                    .iter()
+                    .any(|known| w.starts_with(known))
+            })
+            .cloned(),
+    );
+    notes.push(
+        "One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds."
+            .into(),
+    );
+    heading(ui, "Before you conclude");
+    let mut follow = false;
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.y = 7.;
+        ui.add_space(-6.);
+        for note in &notes {
+            bullet(ui, note);
+        }
+        let text = match cmp.configuration_changes.len() {
+            0 => return,
+            1 => "1 setting differs between the two runs.".to_owned(),
+            n => format!("{n} settings differ between the two runs."),
+        };
+        line(ui, 18., |ui| {
+            bullet(ui, &text);
+            follow = link(ui, "See which").clicked();
+        });
+    });
+    follow
+}
+
+/// One caveat in a short list.
+pub(super) fn bullet(ui: &mut Ui, text: &str) {
+    let c = colors(ui);
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 9.;
+        let (rect, _) = ui.allocate_exact_size(vec2(6., 18.), egui::Sense::hover());
+        ui.painter().circle_filled(rect.center(), 2., c.muted);
+        ui.add(egui::Label::new(words(text, Weight::Regular, size::LABEL, c.secondary)).wrap());
+    });
+}
+
+/// A text link in the accent color.
+pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
+    let accent: Color32 = colors(ui).accent;
+    ui.link(words(text, Weight::Medium, size::LABEL, accent))
+}

@@ -1,9 +1,14 @@
 //! Drafts are separate from validated, shareable selections. Opening a file
 //! never adds it to the library, runs it or changes the current capture.
 use super::*;
-use crate::icons::Icon;
-use egui::{Align, Layout, RichText, Ui};
-use modelshot_core::bench::{Example, Family, Manifest, Pack, Rubric};
+use crate::icons::{self, Icon};
+use crate::reader::passage;
+use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
+use egui::{Align, Layout, Role, Ui, WidgetInfo};
+use modelshot_core::bench::{Example, Family, Manifest, Pack, Preset, Rubric};
+
+/// Width of the library, the preview and the editor.
+const WIDTH: f32 = 920.;
 
 #[derive(Default)]
 pub(super) struct Library {
@@ -139,100 +144,102 @@ impl Draft {
             self.view.keys.push(self.view.next);
             self.view.next += 1;
         }
-        let Some(m) = &mut self.pack.manifest else {
-            return Outcome::Stay;
-        };
         let mut outcome = Outcome::Stay;
-        if icon_button(ui, Icon::Back, "All benchmarks", false)
-            .on_hover_text("Leave this draft")
-            .clicked()
-        {
-            self.view.discard = true;
-        }
-        if self.view.discard {
-            callout_with(
-                ui,
-                Tone::Warn,
-                "Discard this draft? Edits that were not added to the library are lost.",
-                |ui| {
-                    ui.horizontal(|ui| {
-                        if secondary(ui, "Discard draft").clicked() {
-                            outcome = Outcome::Discard;
-                        }
-                        if quiet(ui, "Keep editing").clicked() {
-                            self.view.discard = false;
-                        }
-                    });
-                },
-            );
-        }
-        page_header(ui, "Edit benchmark", |ui| {
-            if primary(ui, "Validate and preview").clicked() {
-                outcome = Outcome::Preview;
-            }
-        });
-        ui.horizontal_wrapped(|ui| {
-            tag(
-                ui,
-                if m.fixed {
-                    "Fixed problems · Replay only"
-                } else {
-                    "Families · Replay and Fresh"
-                },
-                Tone::Neutral,
-            );
-            hint(
-                ui,
-                if m.fixed {
-                    "Every selected problem is asked in every snapshot."
-                } else {
-                    "Each problem holds several variants. One repeats and another is drawn fresh."
-                },
-            );
-        });
-        ui.add_space(space::XS);
-        card(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = space::M;
-                cell(ui, 300., "Name", |ui| {
-                    ui.add(input(&mut self.pack.name).desired_width(f32::INFINITY));
-                });
-                cell(ui, 120., "Version", |ui| {
-                    ui.add(input(&mut self.pack.version).desired_width(f32::INFINITY));
-                });
-            });
-            hint(
-                ui,
-                "Names, versions, IDs, categories and skills use 1–64 letters (ASCII), digits, hyphens, underscores or dots. Save edits under a new version.",
-            );
-            disclosure(
-                ui,
-                ("draft-credits", self.view.token),
-                "Credits and reuse terms",
-                |ui| {
-                    for (title, value) in [
-                        ("Author / credits", &mut m.author),
-                        ("Source", &mut m.source),
-                        ("Reuse terms", &mut m.license),
-                        ("Selection", &mut m.selection),
-                    ] {
-                        field(ui, title, |ui| {
-                            ui.add(input(value).desired_width(460_f32.min(ui.available_width())));
+        let back = page_bar_back(
+            ui,
+            Edges::column(ui, WIDTH),
+            |ui| title(ui, "Edit benchmark"),
+            |ui| {
+                if primary(ui, "Validate and preview").clicked() {
+                    outcome = Outcome::Preview;
+                }
+            },
+        );
+        self.view.discard |= back;
+        let mut add = false;
+        scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            if self.view.discard {
+                callout_with(
+                    ui,
+                    Tone::Warn,
+                    "Discard this draft? Edits that were not added to the library are lost.",
+                    |ui| {
+                        ui.horizontal(|ui| {
+                            if secondary(ui, "Discard draft").clicked() {
+                                outcome = Outcome::Discard;
+                            }
+                            if quiet(ui, "Keep editing").clicked() {
+                                self.view.discard = false;
+                            }
                         });
-                    }
-                },
-            );
+                    },
+                );
+            }
+            add = self.form(ui, &mut outcome);
         });
-        section(ui, "Problems");
+        if add {
+            self.add();
+        }
+        outcome
+    }
+
+    /// Everything below the page bar. True to append a problem.
+    fn form(&mut self, ui: &mut Ui, outcome: &mut Outcome) -> bool {
+        let c = colors(ui);
+        let Some(m) = &mut self.pack.manifest else {
+            return false;
+        };
         ui.horizontal_wrapped(|ui| {
-            ui.label(
-                RichText::new(format!(
+            ui.spacing_mut().item_spacing.x = space::M;
+            cell(ui, 320., "Name", |ui| {
+                ui.add(input(&mut self.pack.name).desired_width(f32::INFINITY));
+            });
+            cell(ui, 110., "Version", |ui| {
+                ui.add(input(&mut self.pack.version).desired_width(f32::INFINITY));
+            });
+        });
+        small(
+            ui,
+            "Names, versions, IDs, categories and skills use 1–64 letters (ASCII), digits, hyphens, underscores or dots. Save edits under a new version.",
+        );
+        disclosure(
+            ui,
+            ("draft-credits", self.view.token),
+            "Credits and reuse terms",
+            |ui| {
+                for (title, value) in [
+                    ("Author / credits", &mut m.author),
+                    ("Source", &mut m.source),
+                    ("Reuse terms", &mut m.license),
+                    ("Selection", &mut m.selection),
+                ] {
+                    field(ui, title, |ui| {
+                        ui.add(input(value).desired_width(460_f32.min(ui.available_width())));
+                    });
+                }
+            },
+        );
+        section(ui, "Problems");
+        hint(
+            ui,
+            if m.fixed {
+                "Fixed problems, Replay only. Every selected problem is asked in every snapshot."
+            } else {
+                "Families of variants, for Replay and Fresh. One variant repeats and another is drawn fresh."
+            },
+        );
+        ui.horizontal(|ui| {
+            ui.label(words(
+                format!(
                     "{} of {} selected",
                     self.checked.iter().filter(|v| **v).count(),
                     self.checked.len()
-                ))
-                .color(SECONDARY),
-            );
+                ),
+                Weight::Medium,
+                size::LABEL,
+                c.secondary,
+            ));
             if quiet(ui, "Select all").clicked() {
                 self.checked.fill(true);
             }
@@ -267,17 +274,23 @@ impl Draft {
                     fold(
                         ui,
                         ui.scope_id().with("fold"),
+                        &name,
                         single,
                         |ui| {
-                            ui.checkbox(checked, "")
+                            let include = ui
+                                .checkbox(checked, "")
                                 .on_hover_text("Include this problem in the validated selection");
-                            ui.label(mono(name));
-                            ui.label(RichText::new(detail).size(13.).color(MUTED));
+                            include.widget_info(|| {
+                                let name = format!("Include {name}");
+                                WidgetInfo::selected(Role::CheckBox, true, *checked, name)
+                            });
+                            ui.label(mono(&name, c.ink));
+                            small(ui, detail);
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if quiet(ui, "Remove").clicked() {
+                                if icon_button(ui, Icon::Close, "Remove").clicked() {
                                     remove = Some(i);
                                 }
-                                if i > 0 && quiet(ui, "Move up").clicked() {
+                                if i > 0 && icon_button(ui, Icon::Up, "Move up").clicked() {
                                     move_up = Some(i);
                                 }
                             });
@@ -305,15 +318,16 @@ impl Draft {
         ui.add_space(space::XS);
         let mut add = false;
         ui.horizontal(|ui| {
-            add = self.checked.len() < 50 && secondary(ui, "Add problem").clicked();
-            if secondary(ui, "Preview selected problems").clicked() {
-                outcome = Outcome::Preview;
+            add = self.checked.len() < 50
+                && Push::new(Look::Secondary, "Add problem")
+                    .icon(Icon::Plus)
+                    .show(ui)
+                    .clicked();
+            if quiet(ui, "Preview selected problems").clicked() {
+                *outcome = Outcome::Preview;
             }
         });
-        if add {
-            self.add();
-        }
-        outcome
+        add
     }
 }
 
@@ -330,11 +344,11 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
                 ui.add(input(text).desired_width(f32::INFINITY));
             });
         }
-        cell(ui, 70., "Level", |ui| {
-            number(ui, &mut f.difficulty, 1..=3);
+        cell(ui, 100., "Level", |ui| {
+            number(ui, &mut f.difficulty, 1..=3, 1.);
         });
     });
-    field_label(ui, "Grading");
+    caption(ui, "Grading");
     let current = match f.rubric {
         Rubric::Exact => 0,
         Rubric::JsonFields => 1,
@@ -393,24 +407,27 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
         if !fixed {
             ui.add_space(space::XS);
             ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(format!("Variant {}", j + 1))
-                        .size(15.)
-                        .color(INK),
-                );
+                heading(ui, format!("Variant {}", j + 1));
                 if quiet(ui, "Remove variant").clicked() {
                     delete = Some(j);
                 }
             });
         }
-        for (title, text) in [
-            ("Prompt sent to model", &mut e.prompt),
-            ("Reference (private during evaluation)", &mut e.reference),
-            ("Explanation", &mut e.rationale),
-        ] {
-            field(ui, title, |ui| {
-                ui.add(text_area(text, 2).font(egui::TextStyle::Monospace));
-            });
+        let area = |ui: &mut Ui, text: &mut String, rows| {
+            ui.add(text_area(text, rows).font(egui::TextStyle::Monospace));
+        };
+        field(ui, "Prompt sent to model", |ui| area(ui, &mut e.prompt, 3));
+        let mut other = |ui: &mut Ui, i| match i {
+            0 => field(ui, "Reference (private during evaluation)", |ui| {
+                area(ui, &mut e.reference, 2);
+            }),
+            _ => field(ui, "Explanation", |ui| area(ui, &mut e.rationale, 2)),
+        };
+        if ui.available_width() >= 560. {
+            beside(ui, 2, space::M, other);
+        } else {
+            other(ui, 0);
+            other(ui, 1);
         }
     }
     if let Some(j) = delete {
@@ -433,29 +450,144 @@ fn rubric_name(rubric: &Rubric) -> String {
     }
 }
 
+/// A benchmark file that opens its preview.
+fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str) -> bool {
+    let c = colors(ui);
+    row(ui, id, name, |ui| {
+        icons::icon(ui, Icon::Benchmarks, 16., c.secondary);
+        ui.add(egui::Label::new(words(name, Weight::Medium, size::BODY, c.ink)).truncate());
+        small(ui, detail);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            icons::icon(ui, Icon::Forward, 14., c.muted);
+        });
+    })
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
+    .clicked()
+}
+
+/// Every problem of a benchmark file, closed until it is needed.
+fn pack_problems(ui: &mut Ui, pack: &Pack) {
+    let c = colors(ui);
+    list(ui, |ui| {
+        for (i, f) in pack.families.iter().enumerate() {
+            if i > 0 {
+                list_divider(ui);
+            }
+            let id = pack
+                .manifest
+                .as_ref()
+                .map_or_else(|| format!("#{}", i + 1), |m| m.ids[i].clone());
+            let row = egui::Id::unique(("pack-problem", i));
+            fold(
+                ui,
+                row,
+                &id,
+                false,
+                |ui| {
+                    ui.label(mono(&id, c.ink));
+                    small(
+                        ui,
+                        format!("{} / {}", readable(&f.category), readable(&f.skill)),
+                    );
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        small(
+                            ui,
+                            format!(
+                                "level {}, {}",
+                                f.difficulty,
+                                counted(f.variants.len(), "variant")
+                            ),
+                        );
+                    });
+                },
+                |ui| {
+                    list_detail(ui, |ui| {
+                        hint(ui, format!("Grading · {}", rubric_name(&f.rubric)));
+                        if let Rubric::Written { criteria } = &f.rubric {
+                            for c in criteria {
+                                hint(ui, format!("• {c}"));
+                            }
+                        }
+                        for (j, e) in f.variants.iter().enumerate() {
+                            passage(ui, row.with(("prompt", j)), "Prompt", &e.prompt, None);
+                            passage(
+                                ui,
+                                row.with(("reference", j)),
+                                "Reference",
+                                &e.reference,
+                                None,
+                            );
+                            selectable(ui, |ui| hint(ui, &e.rationale));
+                        }
+                    });
+                },
+            );
+        }
+    });
+}
+
 impl App {
     pub(super) fn library_page(&mut self, ui: &mut Ui) {
-        if let Err(e) = self.show_library(ui) {
+        let shown = if self.library.review.is_some() {
+            self.pack_preview(ui)
+        } else if let Some(draft) = &mut self.library.draft {
+            let outcome = draft.show(ui);
+            self.draft_outcome(outcome)
+        } else {
+            self.library_list(ui)
+        };
+        if let Err(e) = shown {
             self.status = Some((e.to_string(), true));
         }
     }
 
-    fn show_library(&mut self, ui: &mut Ui) -> Result<()> {
-        if let Some(pack) = &self.library.review {
-            let mut edit = false;
-            let mut save = false;
-            let mut use_pack = false;
-            let back = icon_button(ui, Icon::Back, "Back", false).clicked();
-            selectable(ui, |ui| title(ui, &pack.name));
+    fn draft_outcome(&mut self, outcome: Outcome) -> Result<()> {
+        match outcome {
+            Outcome::Discard => self.library.draft = None,
+            Outcome::Preview => {
+                let draft = self.library.draft.as_ref().ok_or("Open a draft first.")?;
+                let selection = draft.selection()?;
+                self.guard_pack(&selection)?;
+                self.library.review = Some(selection);
+            }
+            Outcome::Stay => {}
+        }
+        Ok(())
+    }
+
+    /// A benchmark file before it is used, saved, edited or shared.
+    fn pack_preview(&mut self, ui: &mut Ui) -> Result<()> {
+        let Some(pack) = &self.library.review else {
+            return Ok(());
+        };
+        let c = colors(ui);
+        let mut edit = false;
+        let mut save = false;
+        let mut use_pack = false;
+        let mut share = false;
+        let back = page_bar_back(
+            ui,
+            Edges::column(ui, WIDTH),
+            |ui| title(ui, "Benchmark"),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                use_pack = primary(ui, "Use in new snapshot").clicked();
+                save = companion(ui, "Add to library")
+                    .on_hover_text("Keep this version in your local library.")
+                    .clicked();
+                edit = companion(ui, "Edit or select subset").clicked();
+            },
+        );
+        scroll_page(ui, "pack-preview", WIDTH, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            selectable(ui, |ui| headline(ui, &pack.name));
             ui.horizontal_wrapped(|ui| {
-                ui.label(
-                    RichText::new(format!(
-                        "v{} · {} problems",
-                        pack.version,
-                        pack.families.len()
-                    ))
-                    .color(SECONDARY),
-                );
+                ui.label(words(
+                    format!("v{} · {} problems", pack.version, pack.families.len()),
+                    Weight::Medium,
+                    size::BODY,
+                    c.secondary,
+                ));
                 tag(
                     ui,
                     if pack.fixed() { "Fixed" } else { "Rotating" },
@@ -468,19 +600,11 @@ impl App {
             hint(
                 ui,
                 if pack.fixed() {
-                    "Replay only · every selected problem runs."
+                    "Replay only. Every selected problem runs in every snapshot."
                 } else {
                     "One Replay and one Fresh task per family. Check variants for equivalent difficulty."
                 },
             );
-            ui.add_space(space::XS);
-            ui.horizontal_wrapped(|ui| {
-                use_pack = primary(ui, "Use in new snapshot").clicked();
-                save = companion(ui, "Add to library")
-                    .on_hover_text("Keep this version in your local library.")
-                    .clicked();
-                edit = companion(ui, "Edit or select subset").clicked();
-            });
             ui.add_space(space::XS);
             if let Some(m) = &pack.manifest {
                 disclosure(ui, "pack-source", "Source and verification", |ui| {
@@ -495,7 +619,7 @@ impl App {
                                     .map_or_else(|| "unspecified".into(), |x| x.to_string())
                             ),
                         );
-                        ui.label(mono(format!("Verified SHA-256 · {}", m.sha256)));
+                        ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
                     });
                     hint(ui, "Check authorship and redistribution rights separately.");
                 });
@@ -511,147 +635,129 @@ impl App {
                     ui,
                     Tone::Warn,
                     "Shared files include prompts, references, explanations and criteria. Check for private text and reuse restrictions.",
-                    |ui| {
-                        if secondary(ui, "Export pack…").clicked() {
-                            self.action = Some(Action::Dialog(Picker::ExportPack));
-                        }
-                    },
+                    |ui| share = secondary(ui, "Export pack…").clicked(),
                 );
             });
             section(ui, "Problems");
-            list(ui, |ui| {
-                for (i, f) in pack.families.iter().enumerate() {
-                    if i > 0 {
-                        list_divider(ui);
-                    }
-                    let id = pack
-                        .manifest
-                        .as_ref()
-                        .map_or_else(|| format!("#{}", i + 1), |m| m.ids[i].clone());
-                    let row = egui::Id::unique(("pack-problem", i));
-                    fold(
-                        ui,
-                        row,
-                        false,
-                        |ui| {
-                            ui.label(mono(&id));
-                            ui.label(
-                                RichText::new(format!("{} / {}", f.category, f.skill))
-                                    .color(SECONDARY),
-                            );
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                ui.label(
-                                    RichText::new(format!(
-                                        "level {} · {} variant(s)",
-                                        f.difficulty,
-                                        f.variants.len()
-                                    ))
-                                    .size(13.)
-                                    .color(MUTED),
-                                );
-                            });
-                        },
-                        |ui| {
-                            list_detail(ui, |ui| {
-                                hint(ui, format!("Grading · {}", rubric_name(&f.rubric)));
-                                if let Rubric::Written { criteria } = &f.rubric {
-                                    for c in criteria {
-                                        hint(ui, format!("• {c}"));
-                                    }
-                                }
-                                for (j, e) in f.variants.iter().enumerate() {
-                                    overline(ui, "Prompt");
-                                    code(ui, row.with(("prompt", j)), &e.prompt, None);
-                                    overline(ui, "Reference");
-                                    code(ui, row.with(("reference", j)), &e.reference, None);
-                                    selectable(ui, |ui| hint(ui, &e.rationale));
-                                }
-                            });
-                        },
-                    );
-                }
-            });
-            if save || use_pack {
-                self.guard_pack(pack)?;
-                if save {
-                    self.home.add_pack(pack)?;
-                    self.library.files = None;
-                    self.status = Some(("Saved to the local library.".into(), false));
-                }
-                if use_pack {
-                    self.editor.use_pack(pack.clone());
-                    self.page = Page::New;
-                }
-            }
-            if edit {
-                self.library.draft = self.library.review.take().map(Draft::edit);
-            }
-            if back {
-                self.library.review = None;
-            }
-            return Ok(());
-        }
-        if let Some(draft) = &mut self.library.draft {
-            match draft.show(ui) {
-                Outcome::Discard => self.library.draft = None,
-                Outcome::Preview => {
-                    let selection = draft.selection()?;
-                    self.guard_pack(&selection)?;
-                    self.library.review = Some(selection);
-                }
-                Outcome::Stay => {}
-            }
-            return Ok(());
-        }
-        page_header(ui, "Benchmarks", |ui| {
-            if primary(ui, "New collection").clicked() {
-                self.library.draft = Some(Draft::new(true));
-            }
-            if secondary(ui, "New rotating collection")
-                .on_hover_text("Use variants for Replay and Fresh.")
-                .clicked()
-            {
-                self.library.draft = Some(Draft::new(false));
-            }
-            if icon_button(ui, Icon::Folder, "Import pack…", false)
-                .on_hover_text(
-                    "Open a shared benchmark file. It is previewed before anything is added.",
-                )
-                .clicked()
-            {
-                self.action = Some(Action::Dialog(Picker::ImportPack));
-            }
+            pack_problems(ui, pack);
         });
-        hint(
+        if share {
+            self.action = Some(Action::Dialog(Picker::ExportPack));
+        }
+        if save || use_pack {
+            self.guard_pack(pack)?;
+            if save {
+                self.home.add_pack(pack)?;
+                self.library.files = None;
+                self.status = Some(("Saved to the local library.".into(), false));
+            }
+            if use_pack {
+                self.editor.use_pack(pack.clone());
+                self.page = Page::New;
+            }
+        }
+        if edit {
+            self.library.draft = self.library.review.take().map(Draft::edit);
+        }
+        if back {
+            self.library.review = None;
+        }
+        Ok(())
+    }
+
+    fn library_list(&mut self, ui: &mut Ui) -> Result<()> {
+        let mut create = None;
+        let mut import = false;
+        page_bar(
             ui,
-            "Question sets you can run against any model. Preview questions locally before choosing a model.",
+            Edges::column(ui, WIDTH),
+            |ui| title(ui, "Benchmarks"),
+            |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                if primary(ui, "New collection")
+                    .on_hover_text("A fixed set of problems, asked again in every snapshot.")
+                    .clicked()
+                {
+                    create = Some(true);
+                }
+                if companion(ui, "New rotating collection")
+                    .on_hover_text("Use variants for Replay and Fresh.")
+                    .clicked()
+                {
+                    create = Some(false);
+                }
+                import = Push::new(Look::Secondary, "Import pack…")
+                    .icon(Icon::Folder)
+                    .height(CONTROL + 2.)
+                    .show(ui)
+                    .on_hover_text(
+                        "Open a shared benchmark file. It is previewed before anything is added.",
+                    )
+                    .clicked();
+            },
         );
+        if let Some(fixed) = create {
+            self.library.draft = Some(Draft::new(fixed));
+        }
+        if import {
+            self.action = Some(Action::Dialog(Picker::ImportPack));
+        }
         if self.library.files.is_none() {
             self.library.files = Some(self.home.library()?);
         }
-        ui.add_space(space::XS);
-        egui::Sides::new().height(CONTROL).show(
-            ui,
-            |ui| ui.label(RichText::new("Your library").size(size::HEADING).color(INK)),
-            |ui| {
-                if quiet(ui, "Refresh")
-                    .on_hover_text("Read the library folder again.")
-                    .clicked()
-                {
-                    self.library.files = None;
-                }
-            },
-        );
+        let mut refresh = false;
         let mut open = None;
-        if let Some(files) = &self.library.files {
+        let mut example = false;
+        let mut preset = None;
+        let files = self.library.files.as_deref().unwrap_or_default();
+        scroll_page(ui, "library", WIDTH, |ui| {
+            let c = colors(ui);
+            ui.spacing_mut().item_spacing.y = space::S;
+            hint(
+                ui,
+                "Question sets you can run against any model. Preview questions locally before choosing a model.",
+            );
+            section(ui, "Built in");
+            list(ui, |ui| {
+                let all = [Preset::Quick, Preset::Standard, Preset::Thorough];
+                for (i, option) in all.into_iter().enumerate() {
+                    if i > 0 {
+                        list_divider(ui);
+                    }
+                    let (name, detail) = editor::preset_label(option, 0);
+                    let id = egui::Id::unique(("built-in", name));
+                    if pack_row(ui, id, name, &detail) {
+                        preset = Some(option);
+                    }
+                }
+            });
+            hint(
+                ui,
+                "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it.",
+            );
+            ui.add_space(space::M);
+            egui::Sides::new().height(CONTROL).show(
+                ui,
+                |ui| heading(ui, "Your library"),
+                |ui| {
+                    refresh = quiet(ui, "Refresh")
+                        .on_hover_text("Read the library folder again.")
+                        .clicked();
+                },
+            );
             if files.is_empty() {
                 egui::Frame::new()
-                    .fill(SUNKEN)
+                    .fill(c.sunken)
                     .corner_radius(RADIUS_LARGE)
-                    .inner_margin(16)
+                    .inner_margin(18)
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
-                        ui.label(RichText::new("No saved benchmarks yet").color(INK));
+                        ui.label(words(
+                            "No saved benchmarks yet",
+                            Weight::Medium,
+                            size::BODY,
+                            c.ink,
+                        ));
                         hint(
                             ui,
                             "Use Add to library from a preview to keep a local version.",
@@ -664,44 +770,43 @@ impl App {
                             list_divider(ui);
                         }
                         let name = path.file_name().unwrap_or_default().to_string_lossy();
-                        let response = row(ui, egui::Id::unique(("library-file", path)), |ui| {
-                            crate::icons::icon(ui, Icon::Benchmarks, 16., SECONDARY);
-                            ui.add(egui::Label::new(RichText::new(name).color(INK)).truncate());
-                        });
-                        if response
-                            .on_hover_cursor(egui::CursorIcon::PointingHand)
-                            .clicked()
-                        {
+                        let id = egui::Id::unique(("library-file", path));
+                        if pack_row(ui, id, &name, "") {
                             open = Some(path.clone());
                         }
                     }
                 });
             }
+            section(ui, "Public example");
+            list(ui, |ui| {
+                example = pack_row(
+                    ui,
+                    egui::Id::unique("library-example"),
+                    "BBEH · Modelshot subset",
+                    "30 problems",
+                );
+            });
+            hint(
+                ui,
+                "10 each of multi-step arithmetic, spatial reasoning and temporal sequences. Unofficial fixed subset. Public material can be familiar to a model.",
+            );
+        });
+        if refresh {
+            self.library.files = None;
+        }
+        if let Some(preset) = preset {
+            self.navigate(Page::New);
+            self.editor.use_preset(preset);
         }
         if let Some(path) = open {
             self.library.review = Some(modelshot_engine::load_pack(&path)?);
         }
-        section(ui, "Public example");
-        let mut example = false;
-        list(ui, |ui| {
-            example = row(ui, egui::Id::unique("library-example"), |ui| {
-                crate::icons::icon(ui, Icon::Benchmarks, 16., SECONDARY);
-                ui.label(RichText::new("BBEH · Modelshot subset").color(INK));
-                ui.label(RichText::new("30 problems").size(13.).color(MUTED));
-            })
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .clicked();
-        });
         if example {
             let pack: Pack =
                 serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack"))?;
             pack.validate()?;
             self.library.review = Some(pack);
         }
-        hint(
-            ui,
-            "10 each of multi-step arithmetic, spatial reasoning and temporal sequences. Unofficial fixed subset. Public material can be familiar to a model.",
-        );
         Ok(())
     }
 
