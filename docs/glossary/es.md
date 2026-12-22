@@ -10,6 +10,7 @@ Part of the [glossary of Modelshot](README.md).
 - Agreement: instantánea, respuesta, pregunta, solicitud, puntuación and ejecución are feminine; benchmark, prompt, token, modelo and ajuste are masculine. A tag agrees with the thing it stands beside, so a snapshot is Simulada and a benchmark is Fijo.
 - What has just happened goes in the present perfect, as people speak in Spain: ha cambiado, se ha guardado, ha bajado. The simple past only with a finished time: se leyó hace 3 h.
 - Four verbs that must not be mixed: revisar (the plan, before sending), volver a comprobar (ask the model again), calificar (give points), evaluar (a person or the judge model decides). The noun comprobación is only the recheck. What the application checks is verificar. An order to the person may use the everyday verb: Comprueba la conexión a internet. Valoración is only for the marketplace.
+- A sentence that says what a control does does not begin with a verb in the third person, which reads like an order: «Se guardan estos valores…», or «Este perfil establece…», not «Guarda estos valores…».
 - Permission and money: may is «puede», never «podría» or «va a». Keep both halves of «Autorizo el envío… y el pago…». Amounts are written 5 USD, not USD 5. Coste, not costo.
 - Statistics: never write «significativo», «demuestra» or «el modelo ha cambiado» where the English only says unlikely, inconclusive or exploratory.
 - Open and close question and exclamation marks (¿…?, ¡…!), also in short titles: ¿Cerrar Modelshot? Avoid exclamation marks.
@@ -193,3 +194,7 @@ Part of the [glossary of Modelshot](README.md).
 | subject | tipo de sistema (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | sandbox | entorno aislado (m) |  |  | Where the program of an answer runs. |  |
 | running | en marcha |  |  | Of a schedule. |  |
+| credit (the author) | reconocer la autoría |  |  | What a license asks for. | citar |
+| Some unavailable | Faltan respuestas |  |  | Of a comparison. |  |
+| failed (a comparison) | no hay coincidencia |  |  | «Ha fallado» only for something that broke or a test case that did not pass. |  |
+| to test (statistics) | poner a prueba / prueba |  |  |  | probar (also means to prove) |

@@ -185,10 +185,13 @@ Part of the [glossary of Modelshot](README.md).
 | How sure you can be | quanta certeza você pode ter |  |  |  |  |
 | report (a benchmark in the marketplace) | denunciar |  |  | Never the word for the HTML report. |  |
 | review (the page before sending) | revisão |  |  |  |  |
-| Best rated | Classificação |  |  |  |  |
+| Best rated | Mais bem classificados |  |  |  |  |
 | build from source | compilar a partir do código-fonte |  |  |  |  |
 | Passwords and Keys | Senhas e chaves |  |  |  |  |
 | checkpoint | arquivo de recuperação (m) |  |  | The file that lets a stopped run go on. |  |
 | sandbox | sandbox (f) |  |  | Where the program of an answer runs. |  |
 | subject | alvo (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | running | em execução |  |  | Of a schedule. A single run is "em andamento", because "esta execução em execução" repeats itself. |  |
+| Stop after request | Parar após esta solicitação |  |  | Without «esta» it would mean at the request of somebody. |  |
+| hidden character | caractere invisível |  |  |  | caractere oculto |
+| key of a provider with its name in braces | chave {provider} |  |  | Without a preposition, because the article (da OpenAI, do OpenRouter) follows the name. |  |

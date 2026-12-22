@@ -22,6 +22,7 @@ Part of the [glossary of Modelshot](README.md).
 - Quotation marks: « … » with a no-break space (U+00A0) inside; for a quote inside a quote “…”
 - Ellipsis: … (one character, U+2026), joined to the word before it: Importer les réponses…
 - Percent: 66,7 % (decimal comma, narrow no-break space U+202F before the sign)
+- Sizes of files: Ko, Mo, Kio, Mio with a no-break space (U+00A0) before them, never KB or MB
 - Numbers: 1 204 (narrow no-break space U+202F between thousands; decimal comma: 0,50)
 - Dates: 22 déc. 2026, 14:05 (no zero before the day, month in lower case; the first of the month may be written 1er)
 - Months: janv., févr., mars, avr., mai, juin, juil., août, sept., oct., nov., déc.
@@ -192,3 +193,6 @@ Part of the [glossary of Modelshot](README.md).
 | subject | élément testé (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | group (statistics) | ensemble de questions (m) |  |  | 'Groupe' alone is Répétées or Nouvelles. |  |
 | running | en cours |  |  | Of a schedule. |  |
+| spreadsheet | tableur / feuille de calcul |  |  | The program is the tableur, the document the feuille de calcul. |  |
+| changes (made by a person) | modifications |  |  | « Enregistrer les modifications ». Changement and a changé are for models, answers and scores. | changements |
+| highlighted text | texte surligné |  |  | The background is coloured, not the letters. |  |

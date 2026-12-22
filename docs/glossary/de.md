@@ -25,7 +25,7 @@ Part of the [glossary of Modelshot](README.md).
 - Numbers: 1.204 (full stop for thousands, comma for decimals: 0,50). Minus is − (U+2212). Values that users type or that stand in files are not changed. Money: the amount before the currency, with a no-break space: 0,12 USD, never USD 0,12.
 - Dates: 22. Dez. 2026, 14:05 (24 hours, no Uhr in tables; UTC stays UTC)
 - Months: Jan., Feb., März, Apr., Mai, Juni, Juli, Aug., Sept., Okt., Nov., Dez.
-- Time ago: vor 3 Std., vor 2 Tagen, vor 1 Tag, vor 5 Min., Gerade eben (inside a sentence: gerade eben). No-break space between number and unit. If the text ends with Std. or Min., no second full stop.
+- Time ago: vor 3 h, vor 2 Tagen, vor 1 Tag, vor 5 min, Gerade eben (inside a sentence: gerade eben). No-break space between number and unit. The signs h and min have no full stop.
 - Keys: Strg, Umschalt, Esc, Eingabe, Tab, Leertaste. Combinations with a plus sign without spaces: Strg+K. Arrow keys: Pfeiltasten.
 - Plural: Singular only for exactly 1: 1 Frage, 0 Fragen, 1,5 Fragen, 2 Fragen. The verb follows: 1 Durchlauf ist übrig, 3 Durchläufe sind übrig.
 
@@ -191,3 +191,9 @@ Part of the [glossary of Modelshot](README.md).
 | sandbox | Sandbox (f) |  |  | Where the program of an answer runs. |  |
 | subject | Testgegenstand (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | running | läuft |  |  | Of a schedule. |  |
+| publisher | Veröffentlicht von / Herausgeber |  |  | The noun where the verb form gets clumsy, or where the benchmark still waits for approval. |  |
+| Timing | Zeitplanung |  |  | A heading on the page of a schedule. |  |
+| Rate limited | Ratenlimit |  |  | The state of an answer. |  |
+| Integer reasoning, Precedence | Rechnen mit ganzen Zahlen, Reihenfolge |  |  | Names of built-in skills. |  |
+| evidence (of a run) | Einzelheiten |  |  | Beleg stays for judgments. |  |
+| share alike | unter diesen Bedingungen weitergeben |  |  | What a license asks for. | teilen |

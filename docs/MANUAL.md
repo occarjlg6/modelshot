@@ -3229,7 +3229,7 @@ The language that the application speaks: English, Spanish, French, German, Port
 
 To choose another one, open **Settings** and take it from the list beside **Language**, under **Appearance**. Before you have a snapshot, the six languages also stand at the bottom of the **Snapshots** page. Each one has the name that its speakers give it, so you find your own even if you cannot read the rest of the page. The change works at once.
 
-It changes the menus, the buttons, the explanations, the messages, and the way dates and numbers are written. These stay as they are:
+It changes the menus, the buttons, the explanations, the messages, and the way dates and numbers are written. In a field for a number, such as **Temperature**, you can type a comma or a period before the decimals. These stay as they are:
 
 - What a model receives. A question in other words is another question, and you could no longer compare its answers with the earlier ones.
 - Questions, answers, reviews and names, which stay in the language in which somebody wrote them.

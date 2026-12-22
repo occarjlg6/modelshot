@@ -184,7 +184,7 @@ Part of the [glossary of Modelshot](README.md).
 | How sure you can be | quanto è certo il risultato |  |  |  |  |
 | report (a benchmark in the marketplace) | segnala |  |  | Never the word for the HTML report. |  |
 | review (the page before sending) | verifica |  |  |  |  |
-| Best rated | Più votati |  |  |  |  |
+| Best rated | Voto più alto |  |  |  |  |
 | build from source | compilare dal codice sorgente |  |  |  |  |
 | Passwords and Keys | Password e chiavi |  |  |  |  |
 | checkpoint | punto di salvataggio (m) |  |  | The file that lets a stopped run go on. |  |
@@ -192,3 +192,6 @@ Part of the [glossary of Modelshot](README.md).
 | subject | oggetto del test (m) |  |  | What was tested: API, local model, simulation and so on. |  |
 | running | in corso |  |  | Of a schedule. |  |
 | date in a sentence | in data {date} |  |  | Never «il {date}» or «del {date}», because it is l’8 and l’11. A noun with a colon also works. |  |
+| deprecated (model) | in dismissione |  |  |  | deprecato (means disapproved outside of programming) |
+| Attempts (label of a row) | Numero di prove |  |  | Beside Prove per domanda. |  |
+| name of a provider in braces | il provider {provider} |  |  | Or in brackets after a label: ID del modello ({provider}). «a {provider}» is fine too. |  |

@@ -11,7 +11,8 @@ Each language has a page of its own with its rules, the short form for narrow pl
 - One idea has one word, on every screen and in every text.
 - Sentences about money and permission say exactly the same as the English, neither softer nor stronger. Translate them clause by clause.
 - Statistics stay as careful as the English. “Unlikely if nothing changed” never becomes “significant” or “the model changed”.
-- Never translated: Modelshot, names of models and providers, BBEH, SHA-256, Docker, Rust, GitHub, JSON, HTML, CSV, units (MB, not Mo), file names, commands, and `The answer is:`, the exact words that are sent to models.
+- Never translated: Modelshot, names of models and providers, BBEH, SHA-256, Docker, Rust, GitHub, JSON, HTML, CSV, file names, commands, and `The answer is:`, the exact words that are sent to models.
+- Units keep their signs (MB, MiB, ms). Only French writes Ko, Mo, Kio and Mio.
 - Everything that is sent, saved or exported stays in English. Replay and Fresh keep their English names in the files and on the command line.
 
 ## Terms
@@ -73,7 +74,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | API key | clave de API | clé API | API-Schlüssel | chave de API | chiave API |
 | password store | almacén de contraseñas | trousseau de mots de passe | Passwortspeicher | cofre de senhas | archivio delle password |
 | request | solicitud | requête | Anfrage | solicitação | richiesta |
-| Max requests, request cap | máximo de solicitudes / límite de solicitudes | nombre maximal de requêtes / limite de requêtes | Max. Anfragen / Anfragelimit | máximo de solicitações / limite de solicitações | max richieste / limite di richieste |
+| Max requests, request cap | máximo de solicitudes / límite de solicitudes | limite de requêtes | Max. Anfragen / Anfragelimit | máximo de solicitações / limite de solicitações | max richieste / limite di richieste |
 | spending stop, stop after reported USD | parada por gasto / detener al llegar a este coste comunicado (USD) | seuil de dépenses / arrêt après ce coût communiqué (USD) | Kostenstopp / Stopp ab gemeldeten Kosten (USD) | parada por gasto / parar após gasto informado (USD) | soglia di spesa / arresta dopo questo costo comunicato (USD) |
 | charge, bill, billing | hacer un cargo / cobrar / facturación | facturer, frais / facturer / facturation | belasten / in Rechnung stellen / Abrechnung | fazer uma cobrança / cobrar / cobrança | addebita, addebito / fattura / fatturazione |
 | limits | límites / limitaciones (de una comparación) | limites | Limits | limites | limiti |
@@ -169,7 +170,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | How sure you can be | cuánta certeza puedes tener | degré de certitude | wie sicher Sie sich sein können | quanta certeza você pode ter | quanto è certo il risultato |
 | report (a benchmark in the marketplace) | avisar de un problema | signaler | melden | denunciar | segnala |
 | review (the page before sending) | revisión | vérification | Prüfung | revisão | verifica |
-| Best rated | Mejor valorados | Les mieux notés | Am besten bewertet | Classificação | Più votati |
+| Best rated | Mejor valorados | Les mieux notés | Am besten bewertet | Mais bem classificados | Voto più alto |
 | build from source | compilar desde el código fuente | compiler à partir du code source | aus dem Quellcode kompilieren | compilar a partir do código-fonte | compilare dal codice sorgente |
 | Passwords and Keys | Contraseñas y claves | Mots de passe et clés | Passwörter und Schlüssel | Senhas e chaves | Password e chiavi |
 
