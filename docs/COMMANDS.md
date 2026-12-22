@@ -10,7 +10,7 @@ This page lists every command of the terminal program and every option. The manu
 - [Ask a model](#ask-a-model): [snapshot](#modelshot-snapshot), [recheck](#modelshot-recheck), [watch](#modelshot-watch), [prepare](#modelshot-prepare), [import](#modelshot-import), [recover](#modelshot-recover)
 - [Read and compare results](#read-and-compare-results): [history](#modelshot-history), [baseline](#modelshot-baseline), [trend](#modelshot-trend), [inspect](#modelshot-inspect), [compare](#modelshot-compare), [find](#modelshot-find), [verify](#modelshot-verify)
 - [Grade answers](#grade-answers): [regrade](#modelshot-regrade), [review](#modelshot-review), [judge](#modelshot-judge)
-- [Share results](#share-results): [export](#modelshot-export)
+- [Share results](#share-results): [share](#modelshot-share), [export](#modelshot-export)
 - [Plan a study](#plan-a-study): [calibrate](#modelshot-calibrate), [power](#modelshot-power), [sandbox](#modelshot-sandbox)
 - [Options for the model](#options-for-the-model)
 - [Environment variables](#environment-variables)
@@ -957,7 +957,25 @@ It also takes these [options for the model](#options-for-the-model): `--provider
 
 ## Share results
 
-Write a report that others can read without Modelshot.
+Make an image for a post, or write a report that others can read without Modelshot.
+
+### modelshot share
+
+Make an image of a result for a post, or copy it to paste.
+
+```sh
+modelshot share [OPTIONS] <SNAPSHOT>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
+| `--baseline SNAPSHOT` |  | Earlier run to show the change from. |
+| `--copy` | Off | Copy the image, ready to paste into a post. |
+| `--text` | Off | Print the same result as text, to go beside the image. |
+| `--dark` | Off | Draw the image on a dark page. |
+| `--benchmark-name WHEN` |  | Whether the image names a benchmark that somebody wrote (default: show it when its terms let others share it).<br>`show`: Its name and version.<br>`hide`: "A private benchmark". |
+| `--out FILE` |  | New PNG file, or a folder for one with a name by the time (default without --copy and --text: beside a snapshot named by its file, otherwise in the exports folder). |
 
 ### modelshot export
 

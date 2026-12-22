@@ -5,6 +5,7 @@ pub mod asking;
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
+pub mod clipboard;
 pub mod diff;
 pub mod display;
 pub mod draft;
@@ -23,6 +24,7 @@ pub mod sandbox;
 pub mod saved;
 pub mod schedule;
 pub mod search;
+pub mod share;
 pub mod sheet;
 pub mod storage;
 pub mod told;
@@ -30,6 +32,7 @@ pub mod vault;
 pub mod view;
 
 pub use budget::{Estimate, billing_note, estimate, sendable};
+pub use modelshot_card as card;
 use modelshot_core::{
     bench::{Plan, Rubric, Track},
     study::{

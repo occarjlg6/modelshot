@@ -123,6 +123,7 @@ topics! {
     Limits "limits-of-a-comparison",
     Operations "fresh-operations",
     Export "export-a-report",
+    Share "share-an-image",
 
     Benchmarks "benchmarks-page",
     BuiltIn "built-in-benchmarks",

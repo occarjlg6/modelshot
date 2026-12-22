@@ -22,6 +22,7 @@ pub(super) enum Dialog {
     About,
     Models,
     Profiles,
+    Share,
 }
 
 impl Dialog {
@@ -31,13 +32,14 @@ impl Dialog {
             Self::About => "About Modelshot",
             Self::Models => "Saved models",
             Self::Profiles => "Settings profiles",
+            Self::Share => "Share an image",
         }
     }
 
     fn width(self) -> f32 {
         match self {
             Self::Keys | Self::About => 420.,
-            Self::Models | Self::Profiles => 640.,
+            Self::Models | Self::Profiles | Self::Share => 640.,
         }
     }
 }
@@ -187,6 +189,7 @@ impl App {
                     Dialog::About => Topic::Tools,
                     Dialog::Models => Topic::SavedModels,
                     Dialog::Profiles => Topic::Profiles,
+                    Dialog::Share => Topic::Share,
                 };
                 egui::Sides::new().height(CONTROL).show(
                     ui,
@@ -202,6 +205,7 @@ impl App {
                     Dialog::About => about(ui),
                     Dialog::Models => self.models_dialog(ui),
                     Dialog::Profiles => self.profiles_dialog(ui),
+                    Dialog::Share => self.share_dialog(ui),
                 }
                 help::page(ui, ui.min_rect(), topic);
                 close
@@ -211,6 +215,7 @@ impl App {
         if modal.inner || done {
             self.shelf.leave_form();
             self.shell.dialog = None;
+            self.sharing = None;
         }
     }
 

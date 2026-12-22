@@ -2014,6 +2014,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "modelshot-card"
+version = "0.3.0"
+dependencies = [
+ "harfrust",
+ "png",
+ "skrifa",
+ "vello_cpu",
+]
+
+[[package]]
 name = "modelshot-core"
 version = "0.3.0"
 dependencies = [
@@ -2044,9 +2054,11 @@ dependencies = [
 name = "modelshot-engine"
 version = "0.3.0"
 dependencies = [
+ "arboard",
  "base64 0.22.1",
  "directories",
  "keyring-core",
+ "modelshot-card",
  "modelshot-core",
  "reqwest",
  "rusqlite",

@@ -113,6 +113,8 @@ enum Command {
     Judge(grading::Judge),
     /// Write a report to read in a browser, or as JSON for programs
     Export(share::Export),
+    /// Make an image of a result for a post, or copy it to paste
+    Share(share::Share),
     /// See whether the harder questions really were harder for a model
     Calibrate(planning::Calibrate),
     /// Estimate how often a comparison would notice a change of a given size
@@ -129,6 +131,9 @@ enum Command {
     /// Write the reference of every command as Markdown
     #[command(hide = true)]
     Reference,
+    /// Keep a copied picture until something else is copied
+    #[command(hide = true)]
+    HoldPicture(share::Hold),
 }
 
 /// Standard output whose reader may leave early, as `head` does. The text that
@@ -306,11 +311,13 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         Command::Review(args) => args.run(out),
         Command::Judge(args) => args.run(out),
         Command::Export(args) => args.run(out),
+        Command::Share(args) => args.run(out),
         Command::Calibrate(args) => args.run(out),
         Command::Power(args) => args.run(out),
         Command::Sandbox => setup::sandbox(out),
         Command::Marketplace { command } => marketplace::run(command, out),
         Command::Manual(args) => args.run(out),
+        Command::HoldPicture(args) => args.run(out),
         Command::Reference => {
             write!(out, "{}", reference::markdown(Cli::command()))?;
             Ok(())

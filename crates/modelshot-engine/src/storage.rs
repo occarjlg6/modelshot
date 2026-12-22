@@ -807,6 +807,11 @@ pub fn utc(ms: u64) -> String {
 /// A name for a report exported at this moment. It sorts by time and is free
 /// in `folder`. The time is UTC, written without the colons Windows refuses.
 pub fn report_name(folder: &Path, ms: u64) -> Result<String, Error> {
+    timed_name(folder, ms, "html")
+}
+
+/// The same for a file of another kind.
+pub fn timed_name(folder: &Path, ms: u64, ending: &str) -> Result<String, Error> {
     let time = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
         .map_err(|_| Error::Options)?;
     let stem = format!(
@@ -819,7 +824,7 @@ pub fn report_name(folder: &Path, ms: u64) -> Result<String, Error> {
         time.second(),
         time.millisecond()
     );
-    Ok(free_name(folder, &stem, "html"))
+    Ok(free_name(folder, &stem, ending))
 }
 
 /// This name, or the next one with a number that `folder` does not hold yet.

@@ -153,7 +153,7 @@ Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Ma
 | Group | What it holds |
 | --- | --- |
 | **Go to** | Every page, a comparison and this manual. |
-| **Settings** | The options of a snapshot, of a schedule and of the settings page. With a snapshot open also **Recheck**, **Export report** and the parts of its result. |
+| **Settings** | The options of a snapshot, of a schedule and of the settings page. With a snapshot open also **Recheck**, **Share**, **Export report** and the parts of its result. |
 | **Saved snapshots** | Every snapshot listed in **Snapshots**, newest first, with its benchmark, its provider and its age. |
 | **Saved models** | The models you keep in a list. See [Saved models](#saved-models). |
 | **Settings profiles** | Your saved groups of options. See [Settings profiles](#settings-profiles). |
@@ -1671,6 +1671,7 @@ At the top of the page:
 - The model name, the provider and the time. The time is in UTC, so it can differ from your clock. Rest the pointer on the name to see all of it.
 - **Simulated** marks scripted answers. **Partial** marks a run with missing or ungraded answers. **Recovered** marks a run that was put together again after an interruption and has every grade. See [Simulated and partial tags](#simulated-and-partial-tags).
 - **Recheck** opens the form to ask the same questions again. See [Recheck](#recheck).
+- **Share** makes an image for a post. See [Share an image](#share-an-image).
 - **Export report** saves the result as one file. See [Export a report](#export-a-report).
 - The bookmark sign pins this snapshot as the [baseline](#baseline). On the baseline itself, choosing it changes nothing. You remove the pin on the [Snapshots page](#snapshots-page).
 - **This snapshot** and **Compare** change between one and two snapshots. See [Compare two snapshots](#compare-two-snapshots).
@@ -2329,6 +2330,38 @@ The report is one page with **Overview**, **Metrics** and **Evidence**, and a **
 A report is for reading. Modelshot cannot open or recheck it, so keep the snapshot too. For a JSON file, use the command `modelshot export`. See [Export and history commands](#export-and-history-commands).
 
 In the terminal, `modelshot export SNAPSHOT` writes it, and `--redact` leaves only the totals.
+
+### Share an image
+
+Makes an image of a result that you can paste into a post. It shows the scores and how they were measured, and never a question or an answer.
+
+1. Open a snapshot or a comparison and choose **Share**. You see the image exactly as others will.
+2. Choose **Light** or **Dark**.
+3. Choose **Copy image** and paste it into your post, or choose **Save image…** to get a PNG file.
+
+**Share** is missing while two snapshots cannot be compared, and for files of the first version. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
+
+> On Linux, paste the image before you close Modelshot. Most systems forget it when the window closes.
+
+If a website does not accept a pasted image, save it and upload the file. If the system has no clipboard for images, a line says so, and **Save image…** still works. The file name is the time in UTC, and an existing file is never replaced.
+
+**Copy text** copies the same result in words. Put it into the post as well, because some people cannot see images.
+
+| Part of the image | What it tells |
+| --- | --- |
+| Sentence at the top | How many answers earned full credit. For a comparison, whether the score changed clearly. It says **No clear difference** unless the [exact test](#how-sure-a-comparison-is) finds one. |
+| Score | The average, with the number of graded answers. If some have no grade, it is a range, such as `64–100%`, because those could be right or wrong. |
+| Scale | The change and its 95% interval, for a comparison. |
+| Squares | One for each answer, with the signs of the [answer map](#answer-map). |
+| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model and the date in UTC. |
+
+Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**.
+
+What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. If a model is named by its file, only the name of the file is shown. The image is in English in every language of Modelshot, like the reports.
+
+**Show the name of the benchmark** is there for a benchmark from a file. It is off for one that you wrote or changed yourself, and the image then says **A private benchmark**. It is on for one whose [terms of reuse](#version-and-credits) let others share it.
+
+In the terminal, `modelshot share SNAPSHOT` saves the image, `--baseline BASELINE` shows the change, and `--copy` puts it on the clipboard. `--text` prints the words.
 
 ## Benchmarks
 

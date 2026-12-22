@@ -380,10 +380,15 @@ impl App {
         report: &mut (bool, bool),
     ) -> Option<Action> {
         let mut action = None;
+        // The names and dates beside the buttons go first.
+        let roomy = ui.max_rect().width() > 800.;
+        let push = |text, icon| match Push::new(Look::Secondary, text) {
+            button if roomy => button.icon(icon),
+            button => button,
+        };
         ui.spacing_mut().item_spacing.x = 7.;
         if current.study().is_some() {
-            let recheck = Push::new(Look::Secondary, "Recheck")
-                .icon(Icon::Recheck)
+            let recheck = push("Recheck", Icon::Recheck)
                 .show(ui)
                 .about(ui, Topic::Recheck)
                 .on_hover_text(
@@ -394,11 +399,24 @@ impl App {
                 action = Some(Action::Recheck);
             }
         }
+        if self.sharable() {
+            let share = if roomy {
+                push("Share", Icon::Share).show(ui)
+            } else {
+                bordered_icon(ui, Icon::Share, "Share")
+            };
+            let share = share.about(ui, Topic::Share);
+            if share
+                .on_hover_text("Make an image of this result for a post.")
+                .clicked()
+            {
+                action = Some(Action::Share);
+            }
+        }
         let legacy_pair = self.baseline.as_ref().is_some_and(|o| o.study().is_none())
             && current.study().is_none();
         if self.page == Page::Inspect || self.comparison.is_some() || legacy_pair {
-            let export = Push::new(Look::Secondary, "Export report")
-                .icon(Icon::Export)
+            let export = push("Export report", Icon::Export)
                 .show(ui)
                 .about(ui, Topic::Export);
             // A plain popup, not a menu: menus draw their controls without

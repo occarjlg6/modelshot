@@ -22,6 +22,7 @@ mod reader;
 mod results;
 mod saved;
 mod settings;
+mod share;
 mod shell;
 mod stats;
 mod style;
@@ -45,7 +46,7 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home, downloads, free_name, report_name},
+    storage::{Document, Entry, History, Home, downloads, free_name, report_name, timed_name},
 };
 use shell::{Closing, READ};
 use std::path::PathBuf;
@@ -268,6 +269,7 @@ enum Action {
     Regrade,
     SubmitReview,
     PrepareReview(String, u8),
+    Share,
 }
 #[derive(Clone, Copy)]
 enum Picker {
@@ -280,6 +282,7 @@ enum Picker {
     Prepare,
     Import,
     Manual,
+    Picture,
 }
 
 /// What a reviewer says about one criterion. No verdict is chosen for them.
@@ -402,6 +405,8 @@ struct App {
     schedule_end: Option<(String, bool)>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
+    sharing: Option<share::Sharing>,
+    clipboard: Option<share::Clipboard>,
     /// Where the last benchmark was opened from, for the next one.
     folder: Option<PathBuf>,
     action: Option<Action>,
@@ -456,6 +461,8 @@ impl App {
             schedule_end: None,
             file_dialog: FileDialog::new(),
             picker: None,
+            sharing: None,
+            clipboard: None,
             folder: None,
             action: None,
             search: String::new(),
@@ -820,6 +827,7 @@ impl App {
             Picker::Prepare => "Save answer sheet",
             Picker::Import => "Import answer sheet",
             Picker::Manual => "Save the manual as PDF",
+            Picker::Picture => "Save image",
         };
         // Presentation only: a named dialog in the middle of the window.
         self.file_dialog = FileDialog::new()
@@ -857,7 +865,11 @@ impl App {
                 .default_file_filter(name);
         }
         match picker {
-            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Manual => {
+            Picker::Export
+            | Picker::ExportPack
+            | Picker::Prepare
+            | Picker::Manual
+            | Picker::Picture => {
                 let name = match picker {
                     // Every report gets a name of its own, by the time it was
                     // exported. It can be edited, and never replaces a file.
@@ -872,6 +884,7 @@ impl App {
                         )
                     }
                     Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
+                    Picker::Picture => timed_name(&destination, now_ms()?, "png")?,
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -892,6 +905,7 @@ impl App {
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
             Picker::Manual => ending(path, "pdf"),
+            Picker::Picture => ending(path, "png"),
             _ => path,
         };
         match picker {
@@ -918,6 +932,7 @@ impl App {
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
             }
+            Picker::Picture => self.save_picture(&path)?,
             Picker::Export => {
                 require_new(&path)?;
                 let current = self.current.as_ref().ok_or("Open a snapshot.")?;
@@ -1166,6 +1181,7 @@ impl App {
                 self.page = Page::Compare;
             }
             Action::Tour => self.take_tour()?,
+            Action::Share => self.share()?,
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
                 let record = base.study().ok_or("Use a v2 record to recheck.")?;
@@ -1473,8 +1489,10 @@ impl App {
             if matches!(
                 self.file_dialog.state(),
                 egui_file_dialog::DialogState::Cancelled
-            ) {
-                self.picker = None;
+            ) && let Some(Picker::Picture) = self.picker.take()
+            {
+                // Nothing was saved, so the picture is still being shared.
+                self.shell.dialog = Some(overlay::Dialog::Share);
             }
         }
         if let Some(path) = self.file_dialog.take_picked()
