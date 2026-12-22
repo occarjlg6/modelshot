@@ -1,7 +1,7 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files. The other commands work on local files only.
 use crate::{
-    benchmark::unique,
+    benchmark::{show, unique},
     common::{Result, json, plain, preflight_output},
 };
 use clap::{Args, Subcommand};
@@ -17,7 +17,7 @@ use modelshot_engine::{
     catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
     display::{counted, path as shown},
     library, load_pack,
-    names::sentence,
+    names::{grouped, sentence},
     storage::{Home, save_pack, utc},
 };
 use std::io::{self, Write};
@@ -144,11 +144,27 @@ impl Reading {
         Ok(())
     }
 
+    /// The benchmark itself, which an old copy of the list cannot give.
+    fn download(&self, entry: &Entry) -> Result<Listing> {
+        self.source.download(entry).map_err(|e| match e {
+            // The list was read a moment ago, so reading it again changes nothing.
+            Error::Differs => "this benchmark differs from the one in the list, so nothing was saved. Try again later. If it stays like that, tell whoever runs the marketplace".into(),
+            e => e.into(),
+        })
+    }
+
     /// The entry that somebody asked for as NAME or NAME@VERSION.
     fn choose(&self, name: &str, version: Option<&str>) -> Result<&Entry> {
-        let (name, version) = match name.split_once('@') {
-            Some((name, typed)) if version.is_none() => (name, Some(typed)),
-            _ => (name, version),
+        let (name, version) = match (name.split_once('@'), version) {
+            (Some((name, typed)), None) => (name, Some(typed)),
+            (Some((name, typed)), Some(version)) if typed == version => (name, Some(typed)),
+            (Some((name, typed)), Some(version)) => {
+                return Err(format!(
+                    "you ask for two versions, {typed} and {version}. Use only {name}@{version}"
+                )
+                .into());
+            }
+            (None, version) => (name, version),
         };
         self.catalog.find(name, version).ok_or_else(|| {
             let versions = self.catalog.versions(name).join(", ");
@@ -301,7 +317,7 @@ fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Resu
     };
     writeln!(
         out,
-        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {}",
+        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {}{}",
         e.name,
         e.version,
         e.title,
@@ -309,9 +325,18 @@ fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Resu
         counted(e.questions as usize, "question"),
         language(&e.language),
         e.license,
-        e.author
+        e.author,
+        rating(e).map_or_else(String::new, |rating| format!(" · {rating}"))
     )?;
     Ok(())
+}
+
+/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`.
+fn rating(entry: &Entry) -> Option<String> {
+    let community = entry.community.as_ref()?;
+    let average = community.average()?;
+    let count = counted(community.ratings as usize, "rating");
+    Some(format!("{average:.1} of 5, {count}"))
 }
 
 /// Another version of a benchmark that the library has.
@@ -376,6 +401,9 @@ pub struct Show {
     /// An earlier version instead of the newest one
     #[arg(long)]
     version: Option<String>,
+    /// Print every question with its answer. It downloads the benchmark and saves nothing
+    #[arg(long, conflicts_with = "offline")]
+    questions: bool,
     /// Read the copy of the last list and contact nobody
     #[arg(long)]
     offline: bool,
@@ -389,11 +417,17 @@ impl Show {
         let reading = Reading::new(&self.place, &home, self.offline)?;
         reading.warn()?;
         let e = reading.choose(&self.name, self.version.as_deref())?;
+        let listing = self.questions.then(|| reading.download(e)).transpose()?;
         writeln!(out, "{}\n{}\n", e.title, e.summary)?;
         for (key, value) in facts(e, &reading.catalog, &home) {
-            writeln!(out, "{key:<10} {value}")?;
+            writeln!(out, "{key:<12} {value}")?;
         }
-        writeln!(out, "\nFirst question\n{}\n", plain(&e.sample))?;
+        if let Some(listing) = listing {
+            show::every(out, &show::of_pack(&listing.pack), false)?;
+            writeln!(out)?;
+        } else {
+            writeln!(out, "\nFirst question\n{}\n", plain(&e.sample))?;
+        }
         writeln!(out, "{TRUST}")?;
         if reading.source.official() {
             let url = catalog::report_url(e);
@@ -403,10 +437,16 @@ impl Show {
         if path.is_file() {
             writeln!(out, "{}", try_it(&short(&home, &path)))?;
         } else {
+            let name = format!("{}@{}{}", e.name, e.version, reading.again);
+            if !self.questions {
+                writeln!(
+                    out,
+                    "Read all of its questions with modelshot marketplace show {name} --questions"
+                )?;
+            }
             writeln!(
                 out,
-                "Add it to your library with modelshot marketplace get {}@{}{}",
-                e.name, e.version, reading.again
+                "Add it to your library with modelshot marketplace get {name}"
             )?;
         }
         Ok(())
@@ -425,6 +465,16 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
         ("Name", format!("{} {}", e.name, e.version)),
         ("Versions", catalog.versions(&e.name).join(", ")),
         ("Author", e.author.clone()),
+    ];
+    if let Some(community) = &e.community {
+        let rated = rating(e).unwrap_or_else(|| "Not rated yet".into());
+        rows.extend([
+            ("Published by", format!("{} on GitHub", community.publisher)),
+            ("Rating", rated),
+            ("Downloads", grouped(community.downloads)),
+        ]);
+    }
+    rows.extend([
         ("Terms", terms(&e.license)),
         ("Language", language(&e.language)),
         ("Topics", e.tags.join(", ")),
@@ -433,7 +483,7 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
             "Levels",
             format!("{easy} easy, {medium} medium, {hard} hard"),
         ),
-    ];
+    ]);
     for (i, key) in e.grading.iter().enumerate() {
         let text = format!("{}. {}", grading_name(key), grading_detail(key));
         rows.push((if i == 0 { "Grading" } else { "" }, text));
@@ -533,8 +583,8 @@ impl Get {
         }
         // An old copy of the list is enough to find a benchmark that is here.
         // Anything else needs the marketplace itself.
-        if let Some(problem) = reading.problem {
-            return Err(problem.into());
+        if let Some(problem) = &reading.problem {
+            return Err(problem.to_string().into());
         }
         if self.out.is_none() && !self.keep_both {
             unique(
@@ -543,11 +593,7 @@ impl Get {
                 "Write this one to a file with --out FILE",
             )?;
         }
-        let listing = reading.source.download(entry).map_err(|e| match e {
-            // The list was read a moment ago, so reading it again changes nothing.
-            Error::Differs => "this benchmark differs from the one in the list, so nothing was saved. Try again later. If it stays like that, tell whoever runs the marketplace".into(),
-            e => Box::<dyn std::error::Error>::from(e),
-        })?;
+        let listing = reading.download(entry)?;
         let (path, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
             let pack = shown(&path);

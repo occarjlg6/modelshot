@@ -131,13 +131,13 @@ fn a_description_is_explained_in_words() {
     let dir = Workspace::new();
     let show = market(&dir, &["show", "read-sql@1"], true);
     for text in [
-        "Terms      CC-BY-4.0. Anyone may use",
-        "Language   English (en)",
+        "Terms        CC-BY-4.0. Anyone may use",
+        "Language     English (en)",
         "18, fixed. Every snapshot asks the same ones.",
         " easy, ",
-        "Final answer. Only the text after",
-        "Size       24 KB",
-        "In library no",
+        "Short answer. Only the text after",
+        "Size         24 KB",
+        "In library   no",
         "never programs",
         "modelshot marketplace get read-sql@1 --from",
     ] {
@@ -163,6 +163,70 @@ fn a_description_is_explained_in_words() {
     let list = dir.cli(&["marketplace", "list", "--offline"], true);
     assert!(list.contains("The list comes from GitHub and was read "));
     assert!(list.contains(" days ago, at 2025-12-17 "), "{list}");
+}
+
+#[test]
+fn every_question_can_be_read_before_anything_is_kept() {
+    let dir = Workspace::new();
+    let server = Server::start(|_, request| file(request));
+    let show = |args: &[&str], success| {
+        let all = [
+            &["marketplace", "show"],
+            args,
+            &["--from", &server.address][..],
+        ];
+        dir.cli(&all.concat(), success)
+    };
+    let first = show(&["read-sql"], true);
+    assert!(first.contains("marketplace show read-sql@1 --from "));
+    assert!(first.contains(" --questions\n") && !first.contains("Question 18"));
+    let all = show(&["read-sql", "--questions"], true);
+    assert!(all.contains("Question 18 · "), "{all}");
+    assert_eq!(all.matches("  Correct answer\n").count(), 18);
+    assert!(library(&dir).is_empty());
+    assert!(show(&["read-sql", "--questions", "--offline"], false).contains("cannot be used with"));
+
+    // One version is enough, and two that differ are a mistake.
+    show(&["read-sql@1", "--version", "1"], true);
+    for version in ["1", "7"] {
+        let told = show(&["read-sql@2", "--version", version], false);
+        assert!(told.contains("two versions, 2 and "), "{told}");
+    }
+}
+
+#[test]
+fn what_other_people_think_of_a_benchmark_is_shown() {
+    let dir = Workspace::new();
+    let index = fs::read_to_string(Path::new(CATALOG).join("index.json")).unwrap();
+    let mut index: serde_json::Value = serde_json::from_str(&index).unwrap();
+    index["accounts"] = true.into();
+    for entry in index["entries"].as_array_mut().unwrap() {
+        let rated = u32::from(entry["name"] == "read-sql");
+        entry["community"] = serde_json::json!({
+            "publisher": "ana-lab", "downloads": 1234, "ratings": 12 * rated, "stars": 54 * rated,
+        });
+    }
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    fs::write(dir.0.join("shelf/index.json"), index.to_string()).unwrap();
+    let run = |args: &[&str]| {
+        let all = [&["marketplace"], args, &["--from", "shelf"]].concat();
+        dir.cli(&all, true)
+    };
+    let show = run(&["show", "read-sql"]);
+    for text in [
+        "Published by ana-lab on GitHub\n",
+        "Rating       4.5 of 5, 12 ratings\n",
+        "Downloads    1,234\n",
+    ] {
+        assert!(show.contains(text), "{text}: {show}");
+    }
+    let list = run(&["list"]);
+    assert_eq!(list.matches(" · 4.5 of 5, 12 ratings\n").count(), 1);
+    assert_eq!(list.matches(" of 5, ").count(), 1, "{list}");
+    let other = index["entries"].as_array().unwrap();
+    let other = other.iter().find(|e| e["name"] != "read-sql").unwrap();
+    let show = run(&["show", other["name"].as_str().unwrap()]);
+    assert!(show.contains("Rating       Not rated yet\n"), "{show}");
 }
 
 #[test]
@@ -234,7 +298,7 @@ fn another_version_in_the_library_is_named() {
     run(&["get", "puzzles"]);
     publish("2");
     assert!(run(&["list"]).contains("Hard puzzles · version 1 is in your library\n"));
-    assert!(run(&["show", "puzzles"]).contains("In library no, but version 1 is\n"));
+    assert!(run(&["show", "puzzles"]).contains("In library   no, but version 1 is\n"));
     assert!(run(&["get", "puzzles"]).ends_with("--pack puzzles\n"));
     // The name alone means the highest version.
     assert!(run(&["get", "puzzles@1"]).ends_with("--pack puzzles@1\n"));

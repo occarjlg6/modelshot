@@ -569,13 +569,13 @@ pub fn grading_key(rubric: &Rubric) -> &'static str {
     }
 }
 
-/// What people call a grading rule.
+/// What people call a grading rule, in the words of the editor.
 pub fn grading_name(key: &str) -> &'static str {
     match key {
-        "exact" => "Exact match",
+        "exact" => "Exact text",
         "json-fields" => "JSON fields",
-        "final-answer" => "Final answer",
-        "written" => "Written review",
+        "final-answer" => "Short answer",
+        "written" => "Judged by a person",
         "rust" => "Rust submission",
         _ => "Another rule",
     }
