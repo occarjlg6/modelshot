@@ -203,6 +203,18 @@ fn plain(tokens: TokenStream, place: &str, found: &mut Vec<String>) {
             i += if test { body.unwrap_or(1) + 1 } else { 2 };
             continue;
         }
+        // A comment on the file itself.
+        if let [
+            TokenTree::Punct(sign),
+            TokenTree::Punct(bang),
+            TokenTree::Group(_),
+            ..,
+        ] = rest
+            && (sign.as_char(), bang.as_char()) == ('#', '!')
+        {
+            i += 3;
+            continue;
+        }
         if let [TokenTree::Ident(name), after @ ..] = rest {
             let name = name.to_string();
             let bang = matches!(after.first(), Some(TokenTree::Punct(p)) if p.as_char() == '!');
