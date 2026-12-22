@@ -367,12 +367,16 @@ impl App {
         }
     }
 
-    /// What ends when the window closes, and whether to close it anyway.
-    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
-        if self.shell.closing.is_none() {
-            return;
-        }
+    /// What is lost or ends when the window closes.
+    pub(super) fn ends_with_window(&self) -> Vec<String> {
         let mut facts = Vec::new();
+        if let Some(draft) = self.library.draft.as_ref().filter(|draft| draft.changed()) {
+            facts.push(match (draft.content.name.trim(), draft.existing) {
+                ("", _) => "The benchmark you are writing is not saved yet.".to_owned(),
+                (name, false) => format!("Your benchmark “{}” is not saved yet.", short(name, 40)),
+                (name, true) => format!("Your changes to “{}” are not saved yet.", short(name, 40)),
+            });
+        }
         if let Some(timer) = &self.timer {
             let left = self.count.saturating_sub(timer.clock.count());
             facts.push(match left {
@@ -384,12 +388,34 @@ impl App {
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
             facts.push("Your judgment of an answer is not saved yet.".to_owned());
         }
-        if facts.is_empty() {
-            // A last run finished in the meantime.
-            self.shell.closing = None;
+        facts
+    }
+
+    /// The question whether to close the window, and what ends with it. After
+    /// a yes it may have to wait for a request in progress.
+    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
+        let Some(closing) = &mut self.shell.closing else {
+            return;
+        };
+        let sure = match closing {
+            Closing::Sure => true,
+            Closing::Asked(seen) => {
+                seen.get_or_insert_with(Instant::now);
+                false
+            }
+        };
+        let facts = if sure {
+            vec!["The request in progress ends first, so its answer is saved.".to_owned()]
+        } else {
+            self.ends_with_window()
+        };
+        if facts.is_empty() || sure && self.job.is_none() {
+            // A last run finished in the meantime, or the window is closing.
+            if !sure {
+                self.shell.closing = None;
+            }
             return;
         }
-        self.shell.closing = Some(true);
         let (mut stay, mut close) = (false, false);
         let modal = egui::Modal::new(Id::unique("closing"))
             .frame(surface(ctx, 22))
@@ -397,7 +423,14 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(380.);
                 ui.spacing_mut().item_spacing.y = space::S;
-                title(ui, "Close Modelshot?");
+                title(
+                    ui,
+                    if sure {
+                        "Closing Modelshot"
+                    } else {
+                        "Close Modelshot?"
+                    },
+                );
                 for fact in facts {
                     ui.label(words(
                         fact,
@@ -412,11 +445,13 @@ impl App {
                     |_| {},
                     |ui| {
                         stay = primary(ui, "Keep it open").clicked();
-                        close = companion(ui, "Close").clicked();
+                        close = !sure && companion(ui, "Close").clicked();
                     },
                 );
             });
         if close {
+            // A scheduled run in progress is stopped first.
+            self.shell.closing = Some(Closing::Sure);
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if stay || modal.should_close() {
             self.shell.closing = None;
@@ -560,20 +595,16 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         choice.icon,
         if on { c.accent } else { c.secondary },
     );
-    let detail = painter.layout_no_wrap(choice.detail.clone(), regular(size::SMALL), c.muted);
+    let room = rect.width() - 60.;
+    let small = regular(size::SMALL);
+    let detail = truncated(ui, &choice.detail, small, c.muted, room * 0.7);
     let taken = detail.size().x;
     painter.galley(
         pos2(rect.right() - 12. - taken, middle - detail.size().y / 2.),
         detail,
         c.muted,
     );
-    let name = truncated(
-        ui,
-        &choice.name,
-        medium(size::BODY),
-        c.ink,
-        rect.width() - 60. - taken,
-    );
+    let name = truncated(ui, &choice.name, medium(size::BODY), c.ink, room - taken);
     painter.galley(
         pos2(rect.left() + 38., middle - name.size().y / 2.),
         name,

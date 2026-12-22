@@ -489,6 +489,60 @@ fn first_version_snapshots_stay_readable() {
     assert!(!shown.contains("Recheck"), "{shown}");
 }
 
+/// Answers by hand to a benchmark with this content.
+fn answered(app: &mut App, ctx: &Context, content: draft::Content, answers: &[&str]) {
+    app.write_benchmark();
+    click(app, ctx, "I will judge the answers myself");
+    app.library.draft.as_mut().unwrap().content = content;
+    click(app, ctx, "Save benchmark");
+    click(app, ctx, "Use in new snapshot");
+    app.editor.repeats = 1;
+    let plan = app.editor.plan(None).unwrap().0;
+    assert_eq!(plan.requests(), answers.len());
+    let capture = Capture {
+        model: Model::new(Provider::Manual, "by hand".into()),
+        plan,
+        parent_id: None,
+        answers: Some(answers.iter().map(|a| Some((*a).to_owned())).collect()),
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.page = Page::Inspect;
+}
+
+#[test]
+fn a_judgment_comes_before_the_answers_that_lost_points() {
+    let w = Workspace::new("judge-first");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut draft = draft::Draft::new(draft::Grading::Final);
+    let first = &mut draft.content.questions[0];
+    first.versions[0].prompt = "Capital of France?".into();
+    first.versions[0].reference = "Paris".into();
+    let second = draft.add(draft::Grading::Written);
+    second.versions[0].prompt = "Explain the tides.".into();
+    second.criteria = vec!["Names the moon".into()];
+    draft.content.name = "Mixed".into();
+    answered(
+        &mut app,
+        &ctx,
+        draft.content.clone(),
+        &["The answer is: Rome", "The moon pulls the sea."],
+    );
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("1 of 1 answers fell below full credit"),
+        "{page}"
+    );
+    let sentence = "1 answer waits for your judgment. Scores leave it out until then.";
+    assert!(page.contains(sentence), "{page}");
+    click(&mut app, &ctx, "Judge 1 answer");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Judge this answer"), "{page}");
+    assert!(page.contains("The moon pulls the sea."), "{page}");
+}
+
 #[test]
 fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
     let w = Workspace::new("to-judge");

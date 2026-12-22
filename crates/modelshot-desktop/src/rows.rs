@@ -117,7 +117,12 @@ fn separator(text: &str) -> Separator {
         }
     };
     let (tight, loose) = (best(true), best(false));
-    if tight.0 > 0 { tight.1 } else { loose.1 }
+    // A header has no spaces, so one line alone says nothing about the rest.
+    if tight.0 > 0 && tight.0 >= loose.0 {
+        tight.1
+    } else {
+        loose.1
+    }
 }
 
 /// The end of a cell in quotes that starts at `text`, and what it holds. A
@@ -206,6 +211,32 @@ mod tests {
             "Question\tAnswer\r\nCapital of France?\tParis\r\n2 + 2, in digits?\t4\r\n",
             "\u{feff}pregunta;respuesta\nCapital of France?;Paris\n2 + 2, in digits?;4\n",
             "question,answer\nCapital of France?,Paris\n\"2 + 2, in digits?\",4",
+        ] {
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn a_space_after_the_sign_is_read_below_a_header_without_one() {
+        for (text, wanted) in [
+            (
+                "question,answer\nCapital of Spain?, Madrid\nCapital of Italy?, Rome",
+                vec![
+                    pair("Capital of Spain?", "Madrid"),
+                    pair("Capital of Italy?", "Rome"),
+                ],
+            ),
+            (
+                "pregunta; respuesta\n¿Capital de Francia?; París\n¿Cuánto es 0,5 + 0,5?; 1",
+                vec![
+                    pair("¿Capital de Francia?", "París"),
+                    pair("¿Cuánto es 0,5 + 0,5?", "1"),
+                ],
+            ),
+            (
+                "question,answer\n\"Which is larger, 2 or 3?\", 3",
+                vec![pair("Which is larger, 2 or 3?", "3")],
+            ),
         ] {
             assert_eq!(pairs(text), wanted, "{text:?}");
         }

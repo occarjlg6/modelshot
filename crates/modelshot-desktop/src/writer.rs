@@ -16,8 +16,6 @@ pub(super) struct View {
     token: usize,
     /// The author asked to leave and has not confirmed yet.
     leaving: bool,
-    /// That question was on the screen.
-    asked: bool,
     /// The author asked to save, so what is missing is shown from now on.
     tried: bool,
     /// The control to take the author to.
@@ -27,7 +25,7 @@ pub(super) struct View {
     pub removed: Vec<(usize, Question)>,
     /// How often something moved up into the place of a text that was
     /// removed. Undo in a text box must not bring back that other text.
-    turn: usize,
+    pub turn: usize,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -38,7 +36,6 @@ impl Default for View {
         Self {
             token: DRAFTS.fetch_add(1, Ordering::Relaxed),
             leaving: false,
-            asked: false,
             tried: false,
             go: None,
             paste: None,
@@ -51,12 +48,22 @@ impl Default for View {
 
 struct Paste {
     text: String,
+    /// The same as it is in the file it came from. Nothing of that is lost.
+    file: String,
     rows: rows::Rows,
     finish: bool,
     /// The draft was opened for this, so the way back leaves it.
     first: bool,
+    /// Its page is on the screen. The way back keeps the text for later.
+    open: bool,
     /// The name of the file it came from.
     name: String,
+}
+
+impl Paste {
+    fn changed(&self) -> bool {
+        !self.text.trim().is_empty() && self.text != self.file
+    }
 }
 
 /// How a new benchmark begins.
@@ -228,7 +235,7 @@ pub(super) fn grading_name(grading: Grading) -> &'static str {
 fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
-            "Modelshot reads what follows “The answer is:” at the end of the reply. Capital letters, bold text and a final dot do not matter. Accents do."
+            "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter. Accents do."
         }
         Grading::Exact => {
             "The whole reply must be this text, with the same spaces and capital letters."
@@ -243,25 +250,33 @@ fn grading_hint(grading: Grading) -> &'static str {
 }
 
 impl Draft {
-    /// Start at the paste page.
+    /// Open the paste page, with what was left on it.
     pub fn pasting(&mut self, first: bool) {
-        self.view.paste = Some(Paste {
+        let paste = self.view.paste.get_or_insert_with(|| Paste {
             text: String::new(),
+            file: String::new(),
             rows: Default::default(),
             finish: true,
             first,
+            open: true,
             name: String::new(),
         });
+        paste.open = true;
+    }
+
+    /// Whether leaving would lose anything.
+    pub fn changed(&self) -> bool {
+        let paste = self.view.paste.as_ref();
+        paste.is_some_and(|paste| paste.open && paste.changed()) || self.written()
     }
 
     /// The contents of a file, to look at before anything is added.
     pub fn pasted(&mut self, name: &str, text: String) {
-        if self.view.paste.is_none() {
-            self.pasting(false);
-        }
+        self.pasting(false);
         if let Some(paste) = &mut self.view.paste {
             paste.rows = rows::read(&text);
-            paste.text = text;
+            paste.text.clone_from(&text);
+            paste.file = text;
             paste.name = name.into();
         }
     }
@@ -285,21 +300,30 @@ impl Draft {
         self.view.go.is_none()
     }
 
-    /// Ask before what was written is lost. False when nothing would be, or
-    /// when the question is on screen already.
-    pub fn hold(&mut self) -> bool {
-        let ask = self.changed() && !(self.view.leaving && self.view.asked);
-        if ask {
-            // A copy of what is in the spreadsheet. The question comes first.
-            self.view.paste = None;
-            self.view.leaving = true;
-            self.view.asked = false;
-        }
-        ask
+    /// Show the question whether to leave this draft.
+    pub fn ask(&mut self) {
+        self.view.leaving = true;
+    }
+
+    /// That question, where it was asked.
+    fn leaving(&mut self, ui: &mut Ui, edges: Edges, outcome: &mut Outcome) {
+        page_notice(ui, edges, |ui| {
+            let text = "Leave without saving? What you wrote will be lost.";
+            callout_with(ui, Tone::Warn, text, |ui| {
+                ui.horizontal(|ui| {
+                    if secondary(ui, "Discard draft").clicked() {
+                        *outcome = Outcome::Leave;
+                    }
+                    if quiet(ui, "Keep editing").clicked() {
+                        self.view.leaving = false;
+                    }
+                });
+            });
+        });
     }
 
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
-        if self.view.paste.is_some() {
+        if self.view.paste.as_ref().is_some_and(|paste| paste.open) {
             return self.paste_page(ui);
         }
         let mut outcome = Outcome::Stay;
@@ -331,25 +355,8 @@ impl Draft {
             Vec::new()
         };
         // Both stay in sight while the page scrolls.
-        self.view.asked = self.view.leaving;
         if self.view.leaving {
-            page_notice(ui, edges, |ui| {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "Leave without saving? What you wrote will be lost.",
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            if secondary(ui, "Discard draft").clicked() {
-                                outcome = Outcome::Leave;
-                            }
-                            if quiet(ui, "Keep editing").clicked() {
-                                self.view.leaving = false;
-                            }
-                        });
-                    },
-                );
-            });
+            self.leaving(ui, edges, &mut outcome);
         } else if let Some(next) = gaps.first() {
             page_notice(ui, edges, |ui| {
                 let text = format!(
@@ -391,7 +398,7 @@ impl Draft {
         });
         let saved = label(&self.content.name);
         if !saved.is_empty() && saved != self.content.name.trim() {
-            small(ui, format!("Its file will be named {saved}."));
+            small(ui, format!("It will be shown as “{saved}”."));
         }
 
         section(ui, "Questions");
@@ -600,6 +607,12 @@ impl Draft {
                 });
             },
         );
+        if self.view.leaving {
+            self.leaving(ui, edges, &mut outcome);
+        }
+        let Some(paste) = &mut self.view.paste else {
+            return outcome;
+        };
         let id = Id::unique(("paste", self.view.token));
         scroll_page(ui, id, WIDTH, |ui| {
             let c = colors(ui);
@@ -709,20 +722,14 @@ impl Draft {
                 self.view.go = Some(Place::Name);
             }
         } else if back {
-            let first = self.view.paste.take().is_some_and(|paste| paste.first);
-            if first && !self.changed() {
-                return Outcome::Leave;
+            let written = self.written();
+            match &mut self.view.paste {
+                Some(paste) if !paste.first || written => paste.open = false,
+                Some(paste) if paste.changed() => self.view.leaving = true,
+                _ => return Outcome::Leave,
             }
         }
         outcome
-    }
-}
-
-/// The start of a text, cut at a letter.
-fn short(text: &str, most: usize) -> String {
-    match text.char_indices().nth(most) {
-        Some((end, _)) => format!("{}…", text[..end].trim_end()),
-        None => text.to_owned(),
     }
 }
 
@@ -901,9 +908,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         });
         match q.try_out() {
             Some(Ok(())) => verdict(ui, Icon::Check, Tone::Good, "Right. It gets full credit."),
-            Some(Err(why)) => {
-                verdict(ui, Icon::Cross, Tone::Bad, &format!("No credit. {why}"));
-            }
+            Some(Err(why)) => verdict(ui, Icon::Cross, Tone::Bad, &why),
             None => {}
         }
     }

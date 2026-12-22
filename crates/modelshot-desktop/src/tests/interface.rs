@@ -422,3 +422,102 @@ fn a_window_smaller_than_any_page_shows_a_part_of_it() {
         }
     }
 }
+
+#[test]
+fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
+    let w = Workspace::new("size-while-typing");
+    let mut app = w.app();
+    let ctx = test_context();
+    // At 140% the page fits this window and at 150% it does not.
+    let desk = Desk::new(vec2(1200., 800.));
+    app.interface.text_size = Some(130);
+    app.write_benchmark();
+    for _ in 0..3 {
+        desk.frame(&mut app, &ctx, vec![]);
+    }
+    click(&mut app, &ctx, "Each question has one short answer");
+    desk.frame(&mut app, &ctx, vec![]);
+    desk.frame(&mut app, &ctx, vec![]);
+    let mut sizes = Vec::new();
+    for letter in ["a", "b", "c", "d"] {
+        desk.frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+        let larger = press(egui::Key::Plus, Modifiers::CTRL | Modifiers::COMMAND);
+        desk.frame(&mut app, &ctx, vec![larger]);
+        desk.frame(&mut app, &ctx, vec![]);
+        let room = ctx.content_rect().size();
+        sizes.push(room.x >= window::LEAST.x && room.y >= window::LEAST.y);
+    }
+    assert!(sizes.contains(&true) && sizes.contains(&false), "{sizes:?}");
+    let draft = app.library.draft.as_ref().unwrap();
+    assert_eq!(draft.content.name, "abcd");
+}
+
+#[test]
+fn a_part_of_a_page_follows_the_keyboard_and_a_new_page_starts_at_its_top() {
+    let w = Workspace::new("small-window-keys");
+    let mut app = w.app();
+    let ctx = test_context();
+    let size = vec2(640., 340.);
+    let whole = Rect::from_min_size(Pos2::ZERO, size);
+    app.navigate(Page::New);
+    for _ in 0..3 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    let mut seen = 0;
+    for step in 0..30 {
+        frame_at(
+            &mut app,
+            &ctx,
+            size,
+            vec![press(egui::Key::Tab, Modifiers::NONE)],
+        );
+        // It scrolls to the control in a few steps.
+        for _ in 0..4 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        let Some(id) = ctx.memory(|m| m.focused()) else {
+            continue;
+        };
+        let at = ctx.read_response(id).map(|r| r.rect).unwrap();
+        seen += 1;
+        assert!(
+            whole.expand(1.).contains(at.center()),
+            "step {step}: {at:?} is out of sight"
+        );
+    }
+    assert!(seen > 20, "{seen}");
+    // Somewhere down there. The next page is not opened in its middle.
+    turn_wheel(&mut app, &ctx, size, -4000.);
+    app.navigate(Page::Settings);
+    for _ in 0..3 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let title = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == "Settings" => Some(t.visual_bounding_rect()),
+        _ => None,
+    });
+    assert!(whole.contains_rect(title.unwrap()), "{title:?}");
+}
+
+#[test]
+fn a_window_that_is_maximized_already_gets_no_other_size() {
+    let w = Workspace::new("maximized-elsewhere");
+    let ctx = test_context();
+    let mut app = w.app();
+    // It was left on a larger display than this one.
+    app.interface.window = Some(Window {
+        width: 1624,
+        height: 1141,
+        maximized: true,
+    });
+    app.window = window::Keeper::new(app.interface.clone());
+    let mut desk = Desk::new(vec2(1536., 820.));
+    desk.display = Some(vec2(1536., 864.));
+    desk.maximized = true;
+    for _ in 0..6 {
+        let commands = desk.frame(&mut app, &ctx, vec![]);
+        let sized = |c: &ViewportCommand| matches!(c, ViewportCommand::InnerSize(_));
+        assert!(!commands.iter().any(sized), "{commands:?}");
+    }
+}
