@@ -1,0 +1,24 @@
+---
+interface Props { name: keyof typeof paths; size?: number }
+// Lines of 1.6 on a grid of 20, as in the application.
+const paths = {
+  search: '<circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 4 4"/>',
+  menu: '<path d="M3 6h14M3 10h14M3 14h14"/>',
+  close: '<path d="m5 5 10 10M15 5 5 15"/>',
+  theme: '<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5v13a6.5 6.5 0 0 0 0-13Z" fill="currentColor"/>',
+  globe: '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2 2 2.8 4.4 2.8 7S12 15 10 17c-2-2-2.8-4.4-2.8-7S8 5 10 3Z"/>',
+  download: '<path d="M10 3v9.5M6 8.8l4 4 4-4M4 16.5h12"/>',
+  copy: '<rect x="7" y="7" width="9.5" height="9.5" rx="2"/><path d="M4.8 12.8A1.6 1.6 0 0 1 3.5 11V5A1.5 1.5 0 0 1 5 3.5h6c.8 0 1.5.6 1.7 1.3"/>',
+  check: '<path d="m4 10.5 4 4 8-9"/>',
+  down: '<path d="m5.5 8 4.5 4.5L14.5 8"/>',
+  file: '<path d="M5 3h6.5L15 6.5V17H5zM11.5 3v3.5H15M7.5 10h5M7.5 13h5"/>',
+  star: '<path d="m10 2.8 2.2 4.6 5 .7-3.6 3.5.8 5-4.4-2.4-4.4 2.4.8-5L2.8 8.1l5-.7Z"/>',
+  folder: '<path d="M2.8 5.5v9.8h14.4V7H9.6L8 5H2.8Z"/>',
+  person: '<circle cx="10" cy="7" r="3.2"/><path d="M4 16.5c.8-3 3-4.5 6-4.5s5.200 1.500 6 4.500"/>',
+  code: '<path d="m7 6-4 4 4 4M13 6l4 4-4 4"/>',
+  edit: '<path d="M4 16h3l8.500-8.500-3-3L4 13zM11 6l3 3"/>',
+  left: '<path d="M16 10H4M9 5l-5 5 5 5"/>',
+};
+const { name, size = 20 } = Astro.props;
+---
+<svg width={size} height={size} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={paths[name]} />

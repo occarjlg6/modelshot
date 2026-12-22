@@ -1,0 +1,38 @@
+---
+import '../styles/prose.css';
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { contact } from '../../site.config.mjs';
+import { accounts } from '../lib/docs';
+import { fill, path, tag, use } from '../lib/i18n';
+const { code, name } = Astro.props as { code: string; name: 'terms' | 'privacy' };
+const t = use(code).legal;
+const entry = (await getEntry('legal', `${code}/${name}`))!;
+const { Content } = await render(entry);
+const place = `/marketplace/${name}/`;
+const { title, version, untranslated } = entry.data;
+const day = new Intl.DateTimeFormat(tag(code), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(version));
+const lang = untranslated ? 'en' : undefined;
+// The terms already describe the first release, and the source code of today does not have it all.
+const [soon, end] = t.soon.split('{contact}') as [string, string];
+---
+<Base code={code} page={place} title={title} description={title}>
+  <article>
+    <h1 lang={lang}>{title}</h1>
+    <p class="muted">{fill(t.version, { date: day })}</p>
+    {code !== 'en' && !untranslated && <p class="notice">{t.english} <a href={place} hreflang="en">{t.englishLink}</a></p>}
+    {!accounts && <p class="notice">{soon}<a href={`mailto:${contact}`}>{contact}</a>{end}</p>}
+    <div class="prose" lang={lang}><Content /></div>
+    {name === 'privacy' && <div class="prose site"><h2>{t.website}</h2><p>{t.websiteText}</p></div>}
+    <p class="other"><a class="more" href={path(code, `/marketplace/${name === 'terms' ? 'privacy' : 'terms'}/`)}>{name === 'terms' ? t.privacy : t.terms}</a></p>
+  </article>
+</Base>
+
+<style>
+  article { width: min(100% - 2 * var(--gap), 720px); margin-inline: auto; padding-block: clamp(40px, 6vw, 72px) 88px; }
+  h1 { font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem); margin-bottom: 10px; }
+  .notice { display: block; margin-top: 22px; }
+  .prose { margin-top: 30px; }
+  .site { margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--line-strong); }
+  .other { margin-top: 44px; }
+</style>

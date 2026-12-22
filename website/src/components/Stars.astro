@@ -1,0 +1,10 @@
+---
+import Icon from './Icon.astro';
+const { count, label } = Astro.props as { count: number; label: string };
+---
+<span class="stars" role="img" aria-label={label}>{[1, 2, 3, 4, 5].map((n) => <span class:list={{ on: n <= Math.round(count) }}><Icon name="star" size={16} /></span>)}</span>
+<style>
+  .stars { display: inline-flex; gap: 1px; color: var(--line-strong); }
+  .on { color: var(--accent); }
+  .on :global(path) { fill: currentColor; }
+</style>

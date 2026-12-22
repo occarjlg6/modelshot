@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { language, path, use } from '../lib/i18n';
+export const prerender = false;
+const code = language(Astro.url.pathname.split('/')[1]) ?? 'en';
+const t = use(code).missing;
+---
+<Base code={code} page="/" title={t.title} description={t.text} index={false}>
+  <section class="paper">
+    <div class="wrap">
+      <!-- A floor plan with one tile missing. -->
+      <svg viewBox="0 0 156 92" width="234" height="138" aria-hidden="true">
+        {Array.from({ length: 15 }, (_, i) => <rect class={i === 7 ? 'gone' : undefined} x={(i % 5) * 32 + 1} y={Math.floor(i / 5) * 32 + 1} width="26" height="26" rx="5" />)}
+      </svg>
+      <h1>{t.title}</h1>
+      <p class="lead">{t.text}</p>
+      <p class="links"><a class="button primary" href={path(code)}>{t.home}</a><button class="button" type="button" data-search>{t.docs}</button></p>
+    </div>
+  </section>
+</Base>
+<style>
+  section { min-height: 62vh; display: grid; align-items: center; padding-block: 64px; }
+  .wrap { display: grid; gap: 18px; justify-items: start; }
+  svg { margin-bottom: 14px; }
+  rect { fill: light-dark(#bfe6d5, #2b6656); stroke: light-dark(#4f9a82, #69bfa5); }
+  .gone { fill: none; stroke: var(--bad); stroke-dasharray: 3 3; }
+  .links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+</style>

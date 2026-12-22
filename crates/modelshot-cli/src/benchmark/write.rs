@@ -3,6 +3,7 @@
 //! is missing or refused is decided by the draft that the application uses.
 use super::{called, keep, line, place, short, show, size, used};
 use crate::common::{Result, folder, plain, preflight_kind};
+use crate::options::no_key;
 use clap::Args;
 use modelshot_core::{
     bench::Pack,
@@ -92,6 +93,7 @@ impl New {
     }
 
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_key("--name", self.name.as_deref().unwrap_or_default())?;
         let path = self.out.as_deref().map(new_sheet).transpose()?;
         if path.is_none() && self.from.is_none() && !self.example && !self.dry_run {
             return Err("there is nothing to save yet. Add --out quiz.json to write your questions in that file, --from FILE to take them from a spreadsheet, or --example to start from three finished ones".into());
@@ -527,6 +529,7 @@ pub struct Edit {
 
 impl Edit {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_key("--name", self.name.as_deref().unwrap_or_default())?;
         let path = self.out.as_deref().map(new_sheet).transpose()?;
         if path.is_none()
             && self.only.is_none()
