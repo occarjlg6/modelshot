@@ -1,0 +1,113 @@
+---
+import '../../../../styles/prose.css';
+import { render } from 'astro:content';
+import Icon from '../../../../components/Icon.astro';
+import Topics from '../../../../components/Topics.astro';
+import Base from '../../../../layouts/Base.astro';
+import { languages, repo } from '../../../../../site.config.mjs';
+import { accounts, address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
+import { path, use } from '../../../../lib/i18n';
+import release from '../../../../data/release.json';
+
+export async function getStaticPaths() {
+  const all = await Promise.all(languages.map(async ({ code }) => ({ code, list: await pages(code) })));
+  // In which languages each page has its own text.
+  const written = (id: string) => all.filter(({ list }) => list.some((d) => `${d.data.chapter}/${d.data.slug}` === id && !d.data.untranslated)).map((l) => l.code);
+  return all.flatMap(({ code, list }) =>
+    list.map((doc, i) => ({
+      params: { lang: code === 'en' ? undefined : code, chapter: doc.data.chapter, page: doc.data.slug },
+      props: { code, doc, before: list[i - 1], after: list[i + 1], written: written(`${doc.data.chapter}/${doc.data.slug}`) },
+    })),
+  );
+}
+const { code, doc, before, after, written } = Astro.props;
+const t = use(code);
+const { Content } = await render(doc);
+const list = await topics(code);
+const chapter = list.find((c) => c.slug === doc.data.chapter)!;
+const name = title(doc, code);
+const place = `/docs/${doc.data.chapter}/${doc.data.slug}/`;
+const { sections, untranslated, englishOnly, source } = doc.data;
+// The guides explain the installer, which has nothing to install before the first release.
+const early = !release && (doc.data.chapter === 'setup' ? doc.data.slug !== 'from-source' : doc.data.slug === 'first-five-minutes');
+// Until the manual has the chapter about accounts, it describes the list without them.
+const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chapter === 'command-line' && doc.data.slug === 'marketplace'));
+---
+<Base code={code} page={place} title={`${name} · ${t.docs.title}`} description={doc.data.description} written={written}>
+  <div class="docs">
+    <Topics code={code} list={list} now={address(doc, code)} />
+    <article data-pagefind-body>
+      <header>
+        <p class="chapter small" data-pagefind-meta="chapter" data-pagefind-ignore>{chapter.title}</p>
+        <h1 lang={titleLanguage(doc)} data-pagefind-meta="title">{name}</h1>
+        <div class="acts no-print" data-pagefind-ignore>
+          <button class="button" type="button" data-copy-from={`${address(doc, code).slice(0, -1)}.md`}><Icon name="copy" /><span>{t.docs.markdown}</span></button>
+        </div>
+      </header>
+      {untranslated && <p class="notice" data-pagefind-ignore>{englishOnly ? t.docs.englishOnly : t.docs.untranslated}</p>}
+      {early && (
+        <div class="notice early" data-pagefind-ignore>
+          <b>{t.download.none.heading}</b>
+          <p>{t.download.none.text} <a href={path(code, '/docs/setup/from-source/')}>{t.download.none.build}</a></p>
+        </div>
+      )}
+      {other && <p class="notice" data-pagefind-ignore>{t.docs.before}</p>}
+      <div class={`prose ${doc.data.slug}`} lang={untranslated ? 'en' : undefined}><Content /></div>
+      <footer class="no-print" data-pagefind-ignore>
+        {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}
+        <nav aria-label={`${t.docs.previous}, ${t.docs.next}`}>
+          {before && <a class="plain" rel="prev" href={address(before, code)}><span class="small muted">{t.docs.previous}</span><b>{title(before, code)}</b></a>}
+          {after && <a class="plain next" rel="next" href={address(after, code)}><span class="small muted">{t.docs.next}</span><b>{title(after, code)}</b></a>}
+        </nav>
+      </footer>
+    </article>
+    <div class="toc no-print">
+      {sections.length > 1 && (
+        <nav data-toc aria-labelledby="on-page">
+          <h2 id="on-page">{t.docs.onPage}</h2>
+          <ul role="list" lang={untranslated ? 'en' : undefined}>{sections.map((s) => <li><a class="plain" href={`#${s.id}`}>{s.title}</a></li>)}</ul>
+        </nav>
+      )}
+    </div>
+  </div>
+</Base>
+
+<style>
+  .docs { width: min(100% - 2 * var(--gap), 1360px); margin-inline: auto; display: grid; grid-template-columns: 264px minmax(0, 1fr) 208px; gap: clamp(28px, 4vw, 64px); align-items: start; }
+  article { max-width: 760px; width: 100%; margin-inline: auto; padding-block: 40px 72px; min-width: 0; }
+  header { margin-bottom: 30px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem); letter-spacing: -0.03em; }
+  .chapter { color: var(--muted); margin-bottom: 8px; }
+  .acts { margin-top: 18px; }
+  .acts .button { min-height: 34px; padding: 0 12px 0 9px; font-size: 0.8125rem; font-weight: 520; color: var(--soft); }
+  .acts .button :global(svg) { width: 16px; height: 16px; }
+  .acts .button[data-done] { color: var(--good); border-color: var(--good); }
+  .notice { margin-bottom: 26px; }
+  article footer { margin-top: 56px; }
+  .edit { display: inline-flex; align-items: center; gap: 7px; }
+  article footer nav { display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  article footer nav a { display: grid; gap: 2px; padding: 16px 20px; }
+  article footer nav a:hover b { color: var(--accent); }
+  .next { grid-column: 2; text-align: right; border-left: 1px solid var(--line-strong); }
+  article footer b { font-weight: 600; line-height: 1.35; }
+
+  .toc { position: sticky; top: var(--header); max-height: calc(100dvh - var(--header)); overflow-y: auto; padding-block: 48px 32px; font-size: 0.875rem; }
+  .toc h2 { font-size: 0.875rem; letter-spacing: 0; margin-bottom: 10px; }
+  .toc a { display: block; padding: 5px 0 5px 14px; border-left: 1px solid var(--line-strong); line-height: 1.4; color: var(--soft); }
+  .toc a:hover { color: var(--ink); }
+  .toc a[data-now] { color: var(--ink); font-weight: 560; border-left-color: var(--accent); box-shadow: inset 1px 0 var(--accent); }
+
+  @media (max-width: 1180px) {
+    .docs { grid-template-columns: 248px minmax(0, 1fr); }
+    .toc { display: none; }
+  }
+  @media (max-width: 860px) {
+    .docs { display: block; }
+    article { padding-top: 24px; }
+  }
+  @media (max-width: 480px) {
+    article footer nav { grid-template-columns: 1fr; }
+    .next { grid-column: auto; text-align: left; border-left: 0; }
+    article footer nav a + a { border-top: 1px solid var(--line-strong); }
+  }
+</style>

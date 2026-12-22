@@ -1,0 +1,119 @@
+---
+import ListingCard from '../../../components/ListingCard.astro';
+import Icon from '../../../components/Icon.astro';
+import Base from '../../../layouts/Base.astro';
+import { fill, language, path, spoken, tag, use } from '../../../lib/i18n';
+import { market, search } from '../../../lib/market';
+import release from '../../../data/release.json';
+export const prerender = false;
+
+const code = language(Astro.params.lang);
+if (!code) return new Response(null, { status: 404 });
+const t = use(code).market;
+const { listings, live } = await market();
+
+const ask = (key: string) => (Astro.url.searchParams.get(key) ?? '').trim().slice(0, 80);
+const sorts = Object.keys(t.sorts) as (keyof typeof t.sorts)[];
+const query = { text: ask('q'), language: ask('language'), tag: ask('topic'), sort: ask('sort') };
+const found = search(listings, query);
+const filtered = !!(query.text || query.language || query.tag);
+
+const tally = (values: string[]) => {
+  const counts = new Map<string, number>();
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
+const languages = tally(listings.map((l) => l.language));
+const topics = tally(listings.flatMap((l) => l.tags));
+const here = path(code, '/marketplace/');
+/** The same search with another topic, or without it if it is the chosen one. */
+const topic = (name: string) => {
+  const next = new URLSearchParams(Object.entries({ q: query.text, language: query.language, sort: query.sort, topic: name === query.tag ? '' : name }).filter(([, v]) => v));
+  return next.size ? `${here}?${next}` : here;
+};
+const usable = live ? sorts : (['new', 'title'] as const);
+Astro.response.headers.set('cache-control', 'public, max-age=120');
+---
+<Base code={code} page="/marketplace/" title={t.title} description={t.description}>
+  <section class="top paper">
+    <div class="wrap">
+      <h1>{t.title}</h1>
+      <p class="lead">{t.lead}</p>
+      <form action={here} method="get" role="search">
+        <label class="words"><span class="sr">{t.search}</span><Icon name="search" /><input class="field" type="search" name="q" value={query.text} placeholder={t.search} maxlength="80" /></label>
+        <label><span class="small">{t.language}</span>
+          <select class="field" name="language">
+            <option value="">{t.allLanguages}</option>
+            {languages.map(([l, n]) => <option value={l} selected={l === query.language}>{spoken(code, l)} ({n})</option>)}
+          </select>
+        </label>
+        <label><span class="small">{t.sort}</span>
+          <select class="field" name="sort">{usable.map((s, i) => <option value={i ? s : ''} selected={s === query.sort}>{t.sorts[s]}</option>)}</select>
+        </label>
+        {query.tag && <input type="hidden" name="topic" value={query.tag} />}
+        <button class="button primary" type="submit">{t.searchButton}</button>
+      </form>
+    </div>
+  </section>
+
+  <div class="wrap body">
+    <aside>
+      <h2>{t.topic}</h2>
+      <ul role="list">{topics.slice(0, 24).map(([name, n]) => <li><a class="plain" href={topic(name)} aria-current={name === query.tag ? 'true' : undefined}>{name}<span>{n}</span></a></li>)}</ul>
+    </aside>
+    <div>
+      {!live && <p class="notice small">{t.offline}</p>}
+      <div class="count">
+        <h2>{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{query.tag}</span>}</h2>
+        {filtered && <a href={here}>{t.clear}</a>}
+      </div>
+      {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} />)}</div> : <p class="none">{t.none}</p>}
+      <section class="share">
+        <h2>{t.publish.heading}</h2>
+        <p>{release ? t.publish.text : t.publish.soon}</p>
+        <a class="more" href={path(code, '/docs/write/new-benchmark/')}>{t.publish.link}</a>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .top { padding-block: clamp(40px, 5vw, 64px); border-bottom: 1px solid var(--line); }
+  h1 { margin-bottom: 14px; font-size: clamp(2rem, 1.5rem + 2vw, 2.875rem); }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) 210px 200px auto; gap: 12px; align-items: end; margin-top: 30px; }
+  label { display: grid; gap: 5px; font-weight: 520; }
+  .words { position: relative; }
+  .words :global(svg) { position: absolute; left: 14px; bottom: 12px; color: var(--muted); }
+  .words input { padding-left: 44px; }
+  .body { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: clamp(28px, 4vw, 56px); padding-block: 40px 88px; align-items: start; }
+  h2 { font-size: 1.125rem; letter-spacing: -0.012em; }
+  aside { position: sticky; top: calc(var(--header) + 32px); }
+  aside h2 { font-size: 0.9375rem; margin-bottom: 8px; }
+  aside ul { border-left: 1px solid var(--line-strong); }
+  aside a { display: flex; justify-content: space-between; gap: 12px; margin-left: -1px; padding: 5px 0 5px 14px; border-left: 1px solid transparent; font-size: 0.9375rem; color: var(--soft); }
+  aside a:hover { color: var(--ink); border-left-color: var(--muted); }
+  aside a[aria-current] { color: var(--ink); font-weight: 580; border-left-color: var(--accent); box-shadow: inset 1px 0 var(--accent); }
+  aside span { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .notice { margin-bottom: 24px; }
+  .count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; margin-bottom: 18px; }
+  .tag { margin-left: 10px; padding: 3px 9px; border-radius: 6px; background: var(--accent-soft); font-size: 0.875rem; font-weight: 520; letter-spacing: 0; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
+  .none { padding: 48px 24px; border: 1px dashed var(--line-strong); border-radius: var(--radius-large); text-align: center; color: var(--soft); }
+  .share { margin-top: 48px; padding: 26px 28px; border: 1px solid var(--line-strong); display: grid; gap: 8px; justify-items: start; }
+  .share p { color: var(--soft); max-width: 40em; }
+  @media (max-width: 980px) {
+    form { grid-template-columns: 1fr 1fr; }
+    .words { grid-column: 1 / -1; }
+    form .button { grid-column: 1 / -1; }
+  }
+  @media (max-width: 460px) {
+    form { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .body { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+    aside { position: static; }
+    aside ul { display: flex; gap: 8px; border: 0; overflow-x: auto; margin-inline: calc(-1 * var(--gap)); padding: 2px var(--gap) 8px; scrollbar-width: none; }
+    aside a, aside a[aria-current] { margin: 0; padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: none; white-space: nowrap; gap: 8px; }
+    aside a[aria-current] { border-color: var(--accent); background: var(--accent-soft); }
+  }
+</style>

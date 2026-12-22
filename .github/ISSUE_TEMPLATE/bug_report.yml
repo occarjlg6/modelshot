@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: Modelshot version or ZIP filename
-      description: Check the bottom of the desktop sidebar, BUILD_INFO.json or modelshot --version.
-      placeholder: modelshot-0.2.2-aarch64-apple-darwin.zip
+      description: In the application, open Tools and choose About Modelshot. In a terminal, run modelshot --version.
+      placeholder: "0.3.0"
     validations:
       required: true
   - type: input
