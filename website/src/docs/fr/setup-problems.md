@@ -1,6 +1,6 @@
 ---
 title: Dépannage de l’installation
-description: Messages du programme d’installation, erreurs de PATH, avertissements du système et problèmes d’affichage, avec leurs solutions.
+description: Messages du programme d’installation, erreurs de compilation et de PATH, avertissements du système et problèmes d’affichage, avec leurs solutions.
 ---
 
 Le programme d’installation ne modifie rien tant que toutes les vérifications n’ont pas réussi. Vous pouvez donc le relancer sans risque.
@@ -58,6 +58,22 @@ Votre utilisateur n’a pas le droit d’écrire dans le dossier, ou le disque e
 ### The installed copy is in use
 
 Windows ne peut pas remplacer un programme en cours d’exécution. Fermez Modelshot et tout terminal qui exécute `modelshot`, puis relancez le programme d’installation.
+
+## Erreurs de compilation sur Windows
+
+### `error calling dlltool 'dlltool.exe': program not found`
+
+Rust utilise la chaîne d’outils GNU, qui a besoin du fichier `dlltool.exe` de MinGW-w64. Passez à la [chaîne d’outils MSVC](page:setup-from-source#windows-toolchain), puis relancez la compilation :
+
+```powershell
+rustup default stable-msvc
+```
+
+Si `rustc -vV` affiche toujours un `host` qui se termine par `windows-gnu`, une autre copie de Rust est prioritaire dans le `PATH`. Affichez toutes les copies avec `where.exe rustc`, puis désinstallez l’autre ou retirez-la du `PATH`. Si `rustup` est introuvable, installez Rust avec [rustup](https://rustup.rs/).
+
+### `` linker `link.exe` not found ``
+
+Les outils C++ de Visual Studio sont absents. Installez [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) avec la charge de travail **Développement Desktop en C++**, qui inclut l’éditeur de liens et le SDK Windows, puis relancez la compilation.
 
 ## Commande introuvable
 
