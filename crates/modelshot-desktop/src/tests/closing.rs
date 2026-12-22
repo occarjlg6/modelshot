@@ -1,6 +1,7 @@
 //! What closing the window would end or lose, and the question about it.
 use super::*;
 use egui::{Key, ViewportCommand, ViewportEvent, ViewportId};
+use std::sync::mpsc::Sender;
 
 /// Ask the window to close, and return what is asked of the window. Nothing
 /// is painted, as when the next request comes before the next picture.
@@ -8,15 +9,33 @@ fn request(app: &mut App, ctx: &Context) -> Vec<ViewportCommand> {
     let mut input = RawInput::default();
     let window = input.viewports.get_mut(&ViewportId::ROOT).unwrap();
     window.events.push(ViewportEvent::Close);
+    ticked(app, ctx, input)
+}
+
+/// One step without a request.
+fn step(app: &mut App, ctx: &Context) -> Vec<ViewportCommand> {
+    ticked(app, ctx, RawInput::default())
+}
+
+fn ticked(app: &mut App, ctx: &Context, input: RawInput) -> Vec<ViewportCommand> {
     let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
     output.textures_delta.clear();
     output.viewport_output[&ViewportId::ROOT].commands.clone()
 }
 
-/// The same. True when it stays open.
+/// The same as a request. True when the window stays open.
 fn stays(app: &mut App, ctx: &Context) -> bool {
     let asked = request(app, ctx);
     asked.contains(&ViewportCommand::CancelClose)
+}
+
+/// Let the question stand long enough to be read.
+fn wait(app: &mut App) {
+    let since = Instant::now().checked_sub(shell::READ);
+    match &mut app.shell.closing {
+        Some(Closing::Asked(seen @ Some(_))) => *seen = since,
+        other => panic!("nothing on the screen to read: {other:?}"),
+    }
 }
 
 fn arm(app: &mut App) {
@@ -26,6 +45,36 @@ fn arm(app: &mut App) {
     app.perform(Action::Pin(path)).unwrap();
     app.edit_recheck(&a);
     app.perform(Action::Arm).unwrap();
+}
+
+/// A run whose worker is this test.
+fn busy(app: &mut App, scheduled: bool) -> (Sender<Event>, Arc<AtomicBool>) {
+    let (sender, events) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    app.job = Some(Job {
+        events,
+        cancel: Arc::clone(&cancel),
+        scheduled,
+        provider: Provider::Mock,
+        progress: 1,
+        total: 4,
+        base: None,
+    });
+    (sender, cancel)
+}
+
+/// A file as the window hands it over.
+#[derive(Debug)]
+struct Fallen(PathBuf);
+
+impl egui::DroppedFile for Fallen {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> std::result::Result<Vec<u8>, String> {
+        fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }
 
 fn write(app: &mut App, ctx: &Context) {
@@ -47,17 +96,185 @@ fn a_draft_is_never_lost_in_silence() {
     assert!(!app.library.draft.as_ref().unwrap().changed());
     assert!(!stays(&mut app, &ctx));
     app.library.draft.as_mut().unwrap().content.name = name;
+    // The question comes where the person is, and names what it is about.
     click(&mut app, &ctx, "Snapshots");
     assert!(stays(&mut app, &ctx));
-    // A second request before the question was on the screen is no answer.
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Close Modelshot?"), "{page}");
+    let fact = "Your benchmark “Mine” is not saved yet.";
+    assert!(page.contains(fact), "{page}");
+    click(&mut app, &ctx, "Keep it open");
+    assert_eq!(app.page, Page::Snapshots);
+    assert!(app.library.draft.as_ref().unwrap().changed());
     assert!(stays(&mut app, &ctx));
-    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
-    // Out of sight the question does not count as answered either.
-    click(&mut app, &ctx, "Snapshots");
+    frame(&mut app, &ctx, vec![]);
+    wait(&mut app);
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
+fn a_double_click_on_the_close_button_is_not_an_answer() {
+    let w = Workspace::new("close-double");
+    let mut app = w.app();
+    let ctx = test_context();
+    write(&mut app, &ctx);
     assert!(stays(&mut app, &ctx));
-    assert_eq!(app.page, Page::Library);
+    assert!(stays(&mut app, &ctx), "nobody has seen the question yet");
+    frame(&mut app, &ctx, vec![]);
+    // Neither are keys that repeat because someone holds them down.
+    for _ in 0..3 {
+        assert!(stays(&mut app, &ctx), "it was there for a moment only");
+        frame(&mut app, &ctx, vec![]);
+    }
+    wait(&mut app);
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
+fn text_on_the_spreadsheet_page_is_not_lost_either() {
+    let w = Workspace::new("close-paste");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Paste questions from a spreadsheet");
     frame(&mut app, &ctx, vec![]);
     assert!(!stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    assert!(stays(&mut app, &ctx));
+    let page = visible(&mut app, &ctx);
+    let fact = "The benchmark you are writing is not saved yet.";
+    assert!(page.contains(fact), "{page}");
+    key(&mut app, &ctx, Key::Escape);
+    assert!(visible(&mut app, &ctx).contains("2 questions found"));
+
+    // The way back asks as well, on the same page.
+    click(&mut app, &ctx, "Back");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Leave without saving?"), "{page}");
+    assert!(page.contains("2 questions found"), "{page}");
+    click(&mut app, &ctx, "Keep editing");
+    click(&mut app, &ctx, "Add 2 questions");
+    // From a benchmark with questions it leads back to them, and the text
+    // is there again the next time.
+    click(&mut app, &ctx, "Paste from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Paste("One more?\tYes".into())]);
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("New benchmark"));
+    click(&mut app, &ctx, "Paste from a spreadsheet");
+    assert!(visible(&mut app, &ctx).contains("1 question found"));
+}
+
+#[test]
+fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
+    let w = Workspace::new("close-waiting");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Paste from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    // Back twice, as with a double click, does not lose them.
+    click(&mut app, &ctx, "Back");
+    let waiting = "2 pasted questions are not added yet.";
+    assert!(visible(&mut app, &ctx).contains(waiting));
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Keep editing");
+    assert!(stays(&mut app, &ctx));
+    click(&mut app, &ctx, "Keep it open");
+
+    // Neither does saving what stands in the form.
+    let draft = app.library.draft.as_mut().unwrap();
+    draft.content.name = "Quiz".into();
+    draft.content.questions[0].versions[0].prompt = "Capital of Spain?".into();
+    draft.content.questions[0].versions[0].reference = "Madrid".into();
+    click(&mut app, &ctx, "Save benchmark");
+    let page = visible(&mut app, &ctx);
+    let left = format!("1 thing left before it can be saved. {waiting}");
+    assert!(page.contains(&left), "{page}");
+    assert!(app.home.library().unwrap().is_empty());
+
+    // A file does not take their place.
+    let file = w.0.join("more.csv");
+    fs::write(&file, "Capital of Peru?;Lima\n").unwrap();
+    let error = app.dropped(file).unwrap_err().to_string();
+    assert!(error.contains("A file would replace them"), "{error}");
+    click(&mut app, &ctx, "Show");
+    assert!(visible(&mut app, &ctx).contains("2 questions found"));
+    click(&mut app, &ctx, "Choose a CSV file…");
+    assert!(app.picker.is_none() && app.status.as_ref().unwrap().1);
+
+    // Either answer lets it go on.
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Discard");
+    assert!(!visible(&mut app, &ctx).contains("not added yet"));
+    click(&mut app, &ctx, "Save benchmark");
+    assert_eq!(app.home.library().unwrap().len(), 1);
+}
+
+#[test]
+fn adding_the_rows_answers_the_question_whether_to_leave() {
+    let w = Workspace::new("close-added");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Paste questions from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Add 2 questions");
+    assert!(!visible(&mut app, &ctx).contains("Leave without saving?"));
+    // Save shows what is missing, also after a way back that was not taken.
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Save benchmark");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("1 thing left"), "{page}");
+}
+
+#[test]
+fn a_key_that_answers_the_question_leaves_the_judgment_below() {
+    let w = Workspace::new("close-escape");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.page = Page::Inspect;
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    app.review.as_mut().unwrap().marks[0].evidence = "It forgets the second bus.".into();
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    for _ in 0..3 {
+        key(&mut app, &ctx, Key::Escape);
+    }
+    assert!(app.shell.closing.is_none());
+    let form = app.review.as_ref().expect("the judgment is kept");
+    assert_eq!(form.marks[0].evidence, "It forgets the second bus.");
+    assert!(visible(&mut app, &ctx).contains("choose Cancel to discard it"));
+}
+
+#[test]
+fn a_run_by_hand_that_fails_leaves_the_schedule() {
+    let w = Workspace::new("close-manual-fails");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    app.page = Page::Snapshots;
+    for (scheduled, goes_on) in [(false, true), (true, false)] {
+        let (worker, _) = busy(&mut app, scheduled);
+        let why = "The disk is full.";
+        worker.send(Event::Done(Err(why.into()))).unwrap();
+        step(&mut app, &ctx);
+        assert!(app.status.as_ref().unwrap().0.contains(why));
+        assert_eq!(app.timer.is_some(), goes_on);
+    }
 }
 
 #[test]
@@ -76,7 +293,6 @@ fn a_schedule_ends_only_with_an_answer() {
     ] {
         assert!(asked.contains(&wanted), "{wanted:?} in {asked:?}");
     }
-    assert!(stays(&mut app, &ctx), "nobody has seen the question yet");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Close Modelshot?"), "{page}");
     assert!(
@@ -86,17 +302,76 @@ fn a_schedule_ends_only_with_an_answer() {
     key(&mut app, &ctx, Key::Escape);
     assert!(app.timer.is_some() && app.shell.closing.is_none());
 
-    // It asks again the next time, and "Close" is an answer.
-    assert!(stays(&mut app, &ctx));
-    frame(&mut app, &ctx, vec![]);
-    click(&mut app, &ctx, "Keep it open");
-    assert!(app.timer.is_some() && app.shell.closing.is_none());
+    // It asks again the next time, and "Close" is an answer at once.
     assert!(stays(&mut app, &ctx));
     frame(&mut app, &ctx, vec![]);
     click(&mut app, &ctx, "Close");
     assert!(app.timer.is_some(), "the window has not closed yet");
     assert!(!stays(&mut app, &ctx));
     assert!(app.timer.is_none());
+}
+
+#[test]
+fn a_run_by_hand_is_stopped_and_leaves_the_schedule_alone() {
+    let w = Workspace::new("close-manual");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    app.page = Page::Snapshots;
+    let (worker, cancel) = busy(&mut app, false);
+    assert!(stays(&mut app, &ctx));
+    assert!(cancel.load(Ordering::Acquire));
+    assert!(app.timer.is_some() && app.shell.closing.is_none());
+    drop(worker);
+    let commands = step(&mut app, &ctx);
+    assert!(app.job.is_none());
+    assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
+}
+
+#[test]
+fn a_yes_during_a_scheduled_run_closes_when_its_answer_is_saved() {
+    let w = Workspace::new("close-later");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    app.page = Page::Snapshots;
+    let (worker, cancel) = busy(&mut app, true);
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    click(&mut app, &ctx, "Close");
+    assert!(stays(&mut app, &ctx) && cancel.load(Ordering::Acquire));
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Closing Modelshot"), "{page}");
+    assert!(
+        page.contains("The request in progress ends first"),
+        "{page}"
+    );
+    assert!(!step(&mut app, &ctx).contains(&ViewportCommand::Close));
+
+    let (record, _) = modelshot_engine::example(5).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    worker.send(Event::Done(Ok(path))).unwrap();
+    let commands = step(&mut app, &ctx);
+    assert!(commands.contains(&ViewportCommand::Close), "{commands:?}");
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
+fn a_run_that_could_not_be_saved_keeps_the_window_open_to_say_so() {
+    let w = Workspace::new("close-failed");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    let (worker, _) = busy(&mut app, true);
+    app.shell.closing = Some(Closing::Sure);
+    assert!(stays(&mut app, &ctx));
+    app.page = Page::Snapshots;
+    let why = "The disk is full.";
+    worker.send(Event::Done(Err(why.into()))).unwrap();
+    let commands = step(&mut app, &ctx);
+    assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
+    assert!(visible(&mut app, &ctx).contains(why));
+    assert!(app.shell.closing.is_none());
 }
 
 #[test]
@@ -123,22 +398,38 @@ fn a_judgment_in_progress_is_kept_until_it_is_let_go() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("It forgets the second bus."), "{page}");
     assert!(page.contains("Save review"), "{page}");
-    assert!(stays(&mut app, &ctx));
-    frame(&mut app, &ctx, vec![]);
-    assert!(!stays(&mut app, &ctx));
+
+    // A file that falls on the window does not take its place.
+    let file = w.0.join("capitals.csv");
+    fs::write(&file, "Capital of Spain?;Madrid\n").unwrap();
+    let mut input = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, window::OPENING)),
+        ..Default::default()
+    };
+    input.dropped_files.push(Arc::new(Fallen(file)));
+    let mut output = ctx.run_ui(input, |ui| app.frame(ui));
+    output.textures_delta.clear();
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("It forgets the second bus."), "{page}");
+    assert!(
+        page.contains("Save or cancel this review, then drop the file again."),
+        "{page}"
+    );
+    assert!(app.library.draft.is_none());
 }
 
 #[test]
-fn a_draft_and_a_schedule_are_asked_about_one_after_the_other() {
+fn a_draft_and_a_schedule_are_in_the_same_question() {
     let w = Workspace::new("close-both");
     let mut app = w.app();
     let ctx = test_context();
     arm(&mut app);
     write(&mut app, &ctx);
     assert!(stays(&mut app, &ctx));
-    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
-    assert!(stays(&mut app, &ctx) && app.timer.is_some());
-    assert!(visible(&mut app, &ctx).contains("Close Modelshot?"));
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("“Mine” is not saved yet."), "{page}");
+    assert!(page.contains("This ends the schedule."), "{page}");
+    wait(&mut app);
     assert!(!stays(&mut app, &ctx) && app.timer.is_none());
 }
 

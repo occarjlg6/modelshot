@@ -517,8 +517,7 @@ fn history_row(
         painter.galley(around.center() - galley.size() / 2., galley, ink);
         x = around.right() + 5.;
     }
-    let detail = format!("{}  ·  {age}", editor::asked(entry));
-    let detail = truncated(ui, &detail, regular(size::SMALL), c.muted, columns.name);
+    let detail = asked_when(ui, entry, &age, columns.name);
     let place = Rect::from_min_size(pos2(left, lower - detail.size().y / 2.), detail.size());
     painter.galley(place.min, detail, c.muted);
 
@@ -578,6 +577,27 @@ fn history_row(
         }
     }
     action
+}
+
+/// What was asked, of whom and when, in one line. The name of a benchmark can
+/// be long and gives way to the other two.
+fn asked_when(ui: &Ui, entry: &Entry, age: &str, width: f32) -> std::sync::Arc<egui::Galley> {
+    let (font, ink) = (regular(size::SMALL), colors(ui).muted);
+    let mut line = format!("{}  ·  {age}", editor::asked(entry));
+    if let Some(name) = &entry.benchmark {
+        let rest = line[name.len()..].to_owned();
+        let fits = |line: &str| {
+            let text = line.to_owned();
+            let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
+            galley.size().x <= width
+        };
+        let mut most = name.chars().count();
+        while most > 6 && !fits(&line) {
+            most -= 1;
+            line = format!("{}{rest}", short(name, most));
+        }
+    }
+    truncated(ui, &line, font, ink, width)
 }
 
 /// A score with the coverage it rests on.

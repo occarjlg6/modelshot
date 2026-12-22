@@ -432,6 +432,8 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
     } else {
         headed(ui, "Changes by task group", Topic::TaskGroups);
         help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
+        ui.add_space(space::M);
+        headed(ui, "How to read this", Topic::Limits);
         limits(ui, cmp);
     }
 }

@@ -947,6 +947,14 @@ pub fn truncated(
     ui.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
+/// The start of a text that may be long, for use inside a sentence.
+pub fn short(text: &str, most: usize) -> String {
+    match text.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", text[..end].trim_end()),
+        None => text.to_owned(),
+    }
+}
+
 /// A centered message for a screen with nothing to list yet.
 pub fn empty(ui: &mut Ui, icon: Icon, title: &str, detail: &str) {
     let c = colors(ui);

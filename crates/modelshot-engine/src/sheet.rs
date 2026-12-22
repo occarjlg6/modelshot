@@ -64,7 +64,7 @@ impl Rule {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Short => {
-                "Modelshot reads what follows “The answer is:” at the end of the reply, or a reply that is only the answer. Capital letters in the answer, bold text and a final dot do not matter. Accents do."
+                "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold, or a reply that is only the answer. In the answer itself, capital letters and a final dot do not matter. Accents do."
             }
             Self::Exact => {
                 "The whole reply must be this text, with the same spaces and capital letters."
@@ -417,7 +417,7 @@ impl Asked {
             difficulty: self.level,
             grading: self.rule.grading(),
             criteria,
-            finish: self.rule == Rule::Short && self.ask_to_finish.unwrap_or(true),
+            finish: self.ask_to_finish.unwrap_or(true),
             versions: examples,
             selected: true,
             trial: String::new(),

@@ -770,14 +770,19 @@ pub fn report_name(folder: &Path, ms: u64) -> Result<String, Error> {
         time.second(),
         time.millisecond()
     );
-    let mut name = format!("{stem}.html");
+    Ok(free_name(folder, &stem, "html"))
+}
+
+/// This name, or the next one with a number that `folder` does not hold yet.
+pub fn free_name(folder: &Path, stem: &str, ending: &str) -> String {
+    let mut name = format!("{stem}.{ending}");
     let mut next = 2;
     // A link without a target takes up its name as well.
     while folder.join(&name).symlink_metadata().is_ok() {
-        name = format!("{stem}-{next}.html");
+        name = format!("{stem}-{next}.{ending}");
         next += 1;
     }
-    Ok(name)
+    name
 }
 
 impl Home {

@@ -950,6 +950,20 @@ fn counts_and_messages_are_whole_sentences() {
 }
 
 #[test]
+fn an_interval_reads_as_people_say_it() {
+    for (typed, words) in [
+        ("24h", "day"),
+        ("1h", "hour"),
+        ("90m", "1 h 30 min"),
+        ("26h", "1 d 2 h"),
+        ("7d", "7 days"),
+        ("not one", "not one"),
+    ] {
+        assert_eq!(capture::spelled(typed), words, "{typed}");
+    }
+}
+
+#[test]
 fn columns_fill_their_row_and_cells_complete_their_lines() {
     for (room, count) in [(100., 3), (541., 4), (300., 1)] {
         let widths = shares(room, count, 8.);

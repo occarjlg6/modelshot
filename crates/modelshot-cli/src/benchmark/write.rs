@@ -4,10 +4,7 @@
 use super::{keep, line, place, short, show, size, used};
 use crate::common::{Result, plain, preflight_output};
 use clap::Args;
-use modelshot_core::{
-    bench::{Pack, json_object},
-    study::read_bounded,
-};
+use modelshot_core::{bench::Pack, study::read_bounded};
 use modelshot_engine::{
     Error,
     display::{counted, path as shown},
@@ -675,18 +672,8 @@ impl Try {
                 writeln!(out, "Right. It gets full credit.")?;
                 Ok(())
             }
-            Some(Err(lost)) => {
-                // One point for the shape of an object and one for each field.
-                let most = match question.grading {
-                    Grading::Fields => 1 + json_object(&reference).map_or(0, |o| o.len()),
-                    _ => 1,
-                };
-                let why: Vec<String> = lost.iter().map(ToString::to_string).collect();
-                let why = plain(&why.join(" "));
-                match most.saturating_sub(lost.len()) {
-                    0 => writeln!(out, "No credit. {why}")?,
-                    some => writeln!(out, "Part of the credit, {some} of {most} points. {why}")?,
-                }
+            Some(Err(short)) => {
+                writeln!(out, "{}", plain(&short.to_string()))?;
                 Err("this reply does not get full credit".into())
             }
         }

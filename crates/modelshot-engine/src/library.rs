@@ -11,19 +11,13 @@ use modelshot_core::{bench::Pack, study::read_bounded};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+/// The ending of a finished benchmark.
+pub const PACK: &str = "modelshot-pack";
+
 /// The files that a person may bring, by the ending of their name: a
 /// benchmark, three with questions, and those of spreadsheet programs, which
 /// have to be saved as CSV first.
-pub const KINDS: [&str; 8] = [
-    "modelshot-pack",
-    "csv",
-    "tsv",
-    "txt",
-    "xlsx",
-    "xls",
-    "ods",
-    "numbers",
-];
+pub const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
 /// More than fifty questions need, and little enough to show in a field.
 const MOST: u64 = 1024 * 1024;
 
