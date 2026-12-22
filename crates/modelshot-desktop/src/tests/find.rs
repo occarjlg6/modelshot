@@ -79,7 +79,8 @@ fn text_is_found_without_regard_to_case_line_or_language() {
     assert_eq!(find("ÁRBOL", "un árbol y otro Árbol"), ["árbol", "Árbol"]);
     assert_eq!(find("是不", "这是不是"), ["是不"]);
     assert_eq!(find("aa", "aaaaa"), ["aa", "aa"]);
-    assert_eq!(find("i̇x", "İX and i̇x"), ["i̇x"]);
+    // The dot is an accent like any other.
+    assert_eq!(find("i̇x", "İX and i̇x"), ["İX", "i̇x"]);
     // Capitals copied from a text find that text.
     assert_eq!(
         find("İSTANBUL", "İstanbul, İSTANBUL"),

@@ -63,7 +63,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Close` `Keep it open` | Ctrl+C stops after the request in progress and saves, a second one quits at once. |
+| `Close` `Close now` `Keep it open` | Ctrl+C stops after the request in progress and saves, a second one quits at once. |
 
 ## [Snapshots page](MANUAL.md#snapshots-page)
 
