@@ -4,7 +4,7 @@ The 0.2.0 audit reported two high, ten medium and fourteen low priority findings
 
 ## What to try first
 
-Start with the desktop **Run offline example** or the CLI workflow below. Use an empty working directory and a temporary absolute `MODELSHOT_HOME`. All results here are simulated. No credentials, payments, network access, daemon or compiler are needed with a built CLI.
+Start with the desktop **Take the tour**, **Tools → Run offline example** or the CLI workflow below. Use an empty working directory and a temporary absolute `MODELSHOT_HOME`. All results here are simulated. No credentials, payments, network access, daemon or compiler are needed with a built CLI.
 
 ```sh
 modelshot demo --out demo
@@ -63,10 +63,12 @@ See [verification results and open decisions](PROJECT_STATUS.md), [platform prer
 
 Use an empty personal folder and a new process with no provider credentials. Keep network access off.
 
-1. At 880 × 600, choose **New snapshot**. Check the three primary inputs and open **Advanced settings** to find seed and repetitions. Return to Snapshots and run the offline example.
+1. At 880 × 600, choose **New snapshot**. Check the three primary inputs and open **Advanced settings** to find seed and repetitions. Return to Snapshots and choose **Take the tour**. Go through its eight steps with the arrow keys, then choose **Tools → Run offline example**.
 2. The comparison should show two lower-scoring Replay questions. Choose **Read 2 changed answers** and move between them with the arrow keys, then switch to **All** to see six pairs. Open **Export report** and check the privacy warning before exporting.
 3. Choose Anthropic and a synthetic model ID. Open **Review snapshot**, enter a request cap of one, and look for partial coverage and unavailable exact spending. Use **Back** to cancel. No snapshot or worker should appear.
 4. Capture an offline simulation. Choose **Recheck**, open **Change model** and recheck with **Some unavailable**. Confirm that two previously graded Replay attempts became ungraded and that none of the four matched questions scored lower. Verify that **Schedule** in the sidebar requires a separate review. Leave without starting it.
+5. Hold Ctrl and turn the mouse wheel. The size appears on screen for a moment and the text follows. Choose the dark theme in **Settings**, quit and start again. Size, theme and window are as you left them. **Restore defaults** returns to the size that suits the display.
+6. Choose **Benchmarks → New benchmark → Each question has one short answer** and then **Save benchmark** at once. Follow **Take me there** until nothing is missing. Use the saved benchmark in a simulated snapshot. Paste two columns from a spreadsheet into another one and check the preview.
 
 ## 0.3.0 acceptance from the desktop review
 
@@ -76,7 +78,8 @@ Use an empty personal folder and a new process with no provider credentials. Kee
 | 06, 07, 08 | Preview Quick with one authorized request, without sending it. Check the planned one of twelve tasks and the temporary credential warning. Restart and confirm that the key and permission have gone. |
 | 20, 22, 23 | Confirm two tasks per level per Quick track. Compare a recheck, expand the operation mix and check repeated-attempt coverage by skill. Verify a generator 1 record and its original strict grades. |
 | 17, 18, 19 | Export an individual snapshot and a comparison. Check that the change filters require pairs and disappear on Fresh. Expand a category and jump to a skill. Run `python3 scripts/check_reports.py target/debug/modelshot` with optional Playwright and Chromium. |
-| 21, 24 | Create a fixed problem, save a rotating pack, and exchange one and ten selected problems between data folders. Use the BBEH pilot offline with mock answers. Check the selection hash, previous version, missing Fresh track and rejection of altered data. |
+| 02 | Change the text size with the wheel, the keys and Settings. Look for cut text at 200% in a small window, and check that Tab still reaches every control. |
+| 21, 24 | Create a benchmark, save one with several versions of each question, and exchange one and ten selected problems between data folders. Use the BBEH pilot offline with mock answers. Check the selection hash, previous version, missing Fresh track and rejection of altered data. |
 | 10 | Verify the extracted package and compare all four downloaded archives against the candidate revision as described in [release preparation](RELEASE.md#download-verification-for-maintainers). |
 
 The [remaining proposals](PREVIEW_BACKLOG.md) keep their original P2–P4 IDs.

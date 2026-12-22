@@ -31,6 +31,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/interface.rs` | Settings of the desktop interface, kept apart from the shared preferences |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
@@ -38,10 +39,13 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, jump list, dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
-| `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
+| `modelshot-desktop/src/library.rs`, `writer.rs` | The benchmark list, preview, import and export, and the pages that write one |
+| `modelshot-desktop/src/draft.rs`, `rows.rs` | A benchmark being written, what is missing in it, and questions from a spreadsheet. No drawing |
+| `modelshot-desktop/src/guide.rs` | The tour and the first steps |
+| `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons and charts |
-| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |
+| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading, forms, benchmarks, settings and the tour |
 
 ## What happens during capture
 

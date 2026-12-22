@@ -4,11 +4,19 @@
 
 ## Desktop
 
-Start `modelshot-desktop`. Choose **Run offline example** on the welcome screen or under **Tools**. Two simulated snapshots open as a comparison. Choose **Read 2 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
+Start `modelshot-desktop` and choose **Take the tour**.
 
-![Modelshot welcome screen. Run offline example is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
+![Modelshot welcome screen. Take the tour is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
 
-The sidebar holds **New snapshot**, **Jump to…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. **Jump to…** finds a page, a saved snapshot or an action by name. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
+In eight steps the tour points at the parts of a simulated comparison and of the form for your own snapshot. It needs no account, key or network, and it sends nothing. Move with **Next** and **Previous** or the arrow keys, and leave with Escape. The tour is also under **Tools** and **Settings**.
+
+![The second step of the tour. The page is dark except for the two scores of a comparison, and a card beside them explains Replay and Fresh](images/tour.png)
+
+To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **Read 2 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
+
+After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
+
+The sidebar holds **New snapshot**, **Jump to…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. **Jump to…** finds a page, a saved snapshot or an action by name.
 
 | Keys | Action |
 | --- | --- |
@@ -18,9 +26,25 @@ The sidebar holds **New snapshot**, **Jump to…**, the three destinations **Sna
 | **1**, **2**, **3** | Overview, Answers and the last tab of an open result |
 | **Up** and **Down**, or **K** and **J** | Previous and next answer |
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
+| Ctrl with the mouse wheel | Larger or smaller text |
+| Ctrl or Cmd with **+**, **-**, **0** | Larger or smaller text, or the size that suits the display |
+| Ctrl or Cmd with **,** | Settings |
 | Ctrl or Cmd with **/** | Show every shortcut |
 
 Tab moves a visible focus ring between controls. No shortcut grants permission to send requests or run code.
+
+### Make it yours
+
+**Settings** holds the choices about the interface. They apply at once and are still there after a restart.
+
+- **Text size** goes from 80% to 200%. **Automatic** chooses a size from the height of your display. Text, controls and spacing grow together, and the window grows when a page would no longer fit in it. On a display that is too small for that, the page scrolls.
+- **Theme** follows the system or stays light or dark. **Sidebar** can show icons only. **Reduce motion** stops fading and sliding.
+- **First page** opens Snapshots, New snapshot or Benchmarks. **Remember the window** opens with the last size, and maximized if you left it so. The width of the answer list is kept as well.
+- **Restore defaults** undoes these choices. It leaves snapshots, benchmarks and the defaults of a capture alone.
+
+They are saved in `interface.json` in the data folder. Permissions, keys and model names are never part of it.
+
+![The Settings page in the dark theme with text size, theme, sidebar, motion, first page, window and tour](images/settings.png)
 
 ### Take a snapshot
 
@@ -31,20 +55,21 @@ Tab moves a visible focus ring between controls. No shortcut grants permission t
 
 ### Read and compare results
 
-- **Snapshots** lists your local history with both scores and their graded coverage. Click a row to open it, or open an external file with the folder button, **Tools**, drag and drop, or `modelshot-desktop before.modelshot`. The bookmark on a row or on an open result pins it as the baseline. A personal pin survives restart after file verification. External pins last for the session. Pinning leaves your new-snapshot form alone.
+- **Snapshots** lists your local history with the benchmark of each run, both scores and their graded coverage. The search finds names of models, providers and benchmarks. Click a row to open it, or open an external file with the folder button, **Tools**, drag and drop, or `modelshot-desktop before.modelshot`. The bookmark on a row or on an open result pins it as the baseline. A personal pin survives restart after file verification. External pins last for the session. Pinning leaves your new-snapshot form alone.
 - **This snapshot** reads one run and **Compare** reads it against the baseline. Both start on **Overview**. It states the result in one sentence, shows each score with its graded coverage and draws every answer as one sign in a map. Choose a sign to read that answer.
-- **Answers** keeps the list beside the evidence of the selected answer. The evidence holds the prompt, the expected answer, the original response, the criteria, response metadata and reviews. **Changed** holds changed scores, grading methods and availability. **Below full credit**, **Ungraded** and **All** give other views. Each filter shows its count. Search finds question IDs, categories and skills. Drag the line beside the list to change its width, or reach it with Tab and press the left and right arrow keys. **Review answer** opens a dialog that saves an explained override in a new child snapshot. Escape closes it without saving.
+- **Answers** keeps the list beside the evidence of the selected answer. The evidence holds the prompt, the expected answer, the original response, the criteria, response metadata and reviews. **Changed** holds changed scores, grading methods and availability. **Below full credit**, **Ungraded** and **All** give other views. Each filter shows its count. Search finds question IDs, categories and skills. Drag the line beside the list to change its width, or reach it with Tab and press the left and right arrow keys. **Review answer** opens a dialog that saves an explained override in a new child snapshot. No verdict is chosen beforehand. Escape closes it without saving. Answers that only a person can score are marked **To judge**. The overview says how many wait, and its main action leads to them.
 - **Details** contains the file path, configuration, per-skill results and **Regrade offline**. In a comparison this tab becomes **Analysis** and shows intervals, exact tests, warnings and configuration differences for every task group.
 - **How sure is this?** places the exact test against the 5% level. It tells how often a split at least this uneven would appear if losses and gains were equally likely. This is not the probability that the model changed. A lower score on one run alone cannot establish lasting degradation.
-- **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. To compare two other files, choose the names at the top of a comparison. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
+- **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. Opening its form does not change your baseline. Only a finished recheck is compared with the snapshot it repeats. To compare two other files, choose the names at the top of a comparison. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
 - Missing answers stay outside the scores and are never shown as wrong. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
 - **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. Save to a new filename in `exports/` or another folder.
 
 ### Other tasks
 
-- **Benchmarks** lets you [create, import and share question sets](BENCHMARK_PACKS.md). Fixed collections have Replay only. Leaving an unsaved draft asks before discarding it.
-- **Schedule** sets automatic rechecks. Select a baseline, interval and run count. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open. Scheduled results enter Snapshots without changing the open page.
-- **Tools** contains **Open snapshot…**, **Run offline example**, **Rebuild index**, the appearance setting, the shortcut list and **About Modelshot** with the license of the bundled typeface.
+- **Benchmarks** lets you [write, import and share your own questions](BENCHMARK_PACKS.md). You can also paste them from a spreadsheet. Leaving an unsaved draft asks before it is lost.
+- **Schedule** sets automatic rechecks. Choose one of your snapshots to repeat, an interval and the number of runs. **Choose another** returns to the list of snapshots. A simulation can only be repeated by a simulation, so the first snapshot with your model comes before its schedule. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open, because closing it ends the schedule. Scheduled results enter Snapshots without changing the open page.
+- **Closing the window** asks first when a benchmark, a judgment or a schedule would be lost with it. Closing it once more confirms.
+- **Tools** contains **Open snapshot…**, **Take the tour**, **Run offline example**, **Rebuild index**, the theme, the shortcut list and **About Modelshot** with the license of the bundled typeface.
 
 ## Local storage
 
@@ -62,6 +87,7 @@ Earlier development builds used an extra organization component on some platform
 | --- | --- | --- |
 | `snapshots/*.modelshot` | Self-contained JSON records with answers, evidence and seeds | Keep these |
 | `preferences.json` | Editable non-secret defaults shared by both clients | Keep if desired |
+| `interface.json` | Desktop interface settings, such as text size and theme. A damaged one is put aside | Optional |
 | `history.sqlite3` | Rebuildable local index with filenames, timestamps, model labels and summary scores | Safe to rebuild |
 | `baseline.id` | Desktop pin, limited to a verified content ID from History | Optional |
 | `examples/`, `exports/` | Desktop examples and chosen reports or manual sheets | Treat exports as private |
