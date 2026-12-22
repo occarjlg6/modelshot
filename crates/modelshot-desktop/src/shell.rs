@@ -77,15 +77,52 @@ pub(super) struct Shell {
     /// changed.
     part: Option<Part>,
     parts: u32,
-    /// The control with the cursor, and what covers its page since then.
-    cursor: Option<(Page, Id)>,
-    covered: bool,
+    /// Who has the cursor on the page, and in a review over it.
+    page_cursor: Cursor,
+    form_cursor: Cursor,
     /// Frames until the cursor has left a list that closed.
     listed: u8,
+    /// The title of a comparison, which opens the choice of its snapshots.
+    pub title: Option<Id>,
+    /// Whether the open snapshot was last read by itself, and not compared.
+    pub alone: bool,
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
     pub book: Book,
+}
+
+/// The control with the cursor, and whether something covers it since then.
+#[derive(Default)]
+struct Cursor {
+    at: Option<(Page, Id)>,
+    covered: bool,
+}
+
+impl Cursor {
+    /// Give the cursor back once nothing covers the control any more. The key
+    /// that uncovered it must not press the control that comes back. If a
+    /// choice took the control away, the `heir` gets the cursor.
+    fn follow(&mut self, ctx: &egui::Context, page: Page, covered: bool, heir: Option<Id>) {
+        let held = ctx.input(|i| i.key_down(Key::Enter) || i.key_down(Key::Space));
+        let before = self.covered;
+        self.covered = covered || before && held;
+        if self.covered {
+            return;
+        }
+        let focused = ctx.memory(|m| m.focused());
+        if before
+            && focused.is_none()
+            && let Some((shown, id)) = self.at
+            && shown == page
+        {
+            let there = |id: &Id| ctx.read_response(*id).is_some();
+            let to = Some(id).filter(there).or(heir).unwrap_or(id);
+            ctx.memory_mut(|m| m.request_focus(to));
+            return;
+        }
+        self.at = focused.map(|id| (page, id));
+    }
 }
 
 /// What fills the window: the page, whether a run or the manual has taken its
@@ -116,6 +153,7 @@ impl Shell {
         match page {
             Page::Confirm { .. } => self.reviews += 1,
             Page::New | Page::Schedule if !back => self.forms += 1,
+            Page::Inspect | Page::Compare => self.alone = page == Page::Inspect,
             _ => {}
         }
         self.choosing = false;
@@ -712,9 +750,12 @@ impl App {
         }
         match opened {
             Some((true, path)) => {
-                // Whoever reads this snapshot by itself stays there, also
-                // with the second click of a double click.
-                let alone = self.page == Page::Inspect;
+                // As it was left, also by the second click of a double click.
+                let alone = match self.page {
+                    Page::Inspect => true,
+                    Page::Compare => false,
+                    _ => self.shell.alone,
+                };
                 // Leaving a recheck form brings the earlier baseline back.
                 self.navigate(Page::Inspect);
                 let itself = self.baseline.as_ref().is_some_and(|b| b.entry.path == path);
@@ -867,30 +908,27 @@ impl App {
         } else {
             listed.saturating_sub(1)
         };
-        let covers =
-            self.shell.covers() || self.picker.is_some() || self.reviewing() || self.floating(ctx);
-        // egui keeps the page out of reach for a frame after a dialog, and the
-        // key that closed it must not press the control that comes back.
-        let fading = ctx.memory(|m| m.top_modal_layer().is_some());
-        let held = ctx.input(|i| i.key_down(Key::Enter) || i.key_down(Key::Space));
-        let before = self.shell.covered;
-        self.shell.covered = covers || fading || listed > 0 || before && held;
-        if self.shell.covered {
-            if !covers && self.shell.listed < 2 {
-                ctx.request_repaint();
-            }
-            return;
+        let above = self.shell.covers() || self.picker.is_some() || self.floating(ctx);
+        // egui keeps what is below a dialog out of reach for one more frame.
+        let top = ctx.memory(|m| m.top_modal_layer());
+        let form = self.reviewing();
+        let covered = above || form || top.is_some() || listed > 0;
+        let title = self.shell.title.take();
+        self.shell
+            .page_cursor
+            .follow(ctx, self.page, covered, title);
+        let mut waits = self.shell.page_cursor.covered && !form;
+        if form {
+            let fading = top.is_some_and(|layer| layer.id != overlay::review_id());
+            let cursor = &mut self.shell.form_cursor;
+            cursor.follow(ctx, self.page, above || fading, None);
+            waits = cursor.covered;
+        } else {
+            self.shell.form_cursor = Cursor::default();
         }
-        let focused = ctx.memory(|m| m.focused());
-        if before
-            && focused.is_none()
-            && let Some((page, id)) = self.shell.cursor
-            && page == self.page
-        {
-            ctx.memory_mut(|m| m.request_focus(id));
-            return;
+        if waits && !above && self.shell.listed < 2 {
+            ctx.request_repaint();
         }
-        self.shell.cursor = focused.map(|id| (self.page, id));
     }
 
     fn window(&mut self, root: &mut Ui) {

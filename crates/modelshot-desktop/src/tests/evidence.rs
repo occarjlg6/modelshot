@@ -5,7 +5,7 @@ use modelshot_engine::view::{Filter, Row, View};
 use results::Tab;
 
 /// Every place a text is painted beside the rail, from the top.
-fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
+pub(super) fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
     frame(app, ctx, vec![]);
     let output = frame(app, ctx, vec![]);
     let mut found: Vec<Pos2> = output
@@ -364,6 +364,11 @@ fn a_recheck_with_written_answers_offers_to_judge_them() {
     let sentence = "1 answer waits for your judgment and is left out.";
     assert!(page.contains(sentence), "{page}");
     assert!(!page.contains("lost its grade"), "{page}");
+    // The analysis, the report and the terminal say the same.
+    let told = app.comparison.as_ref().unwrap().warnings.join("\n");
+    let same = "PARTIAL. 1 replay answer that had a grade waits for a judgment now.";
+    assert!(told.contains(same), "{told}");
+    assert!(!told.contains("now ungraded"), "{told}");
     app.read(Some(Filter::Changed), Some((essay.clone(), 1)));
     let page = visible(&mut app, &ctx);
     assert!(
@@ -543,4 +548,86 @@ fn the_smallest_list_keeps_the_attempt_and_shortens_the_id() {
         let shown = rect(&format!(" · {attempt}"));
         assert!(shown.right() < note.left(), "{attempt}: {shown:?} {note:?}");
     }
+}
+
+#[test]
+fn the_open_snapshot_returns_as_it_was_left() {
+    let w = Workspace::new("recent-view");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    open_pair(&mut app, &a, &b);
+    let name = crate::model_name(&app.current.as_ref().unwrap().entry).to_owned();
+    for (view, tab) in [(Page::Compare, "Compare"), (Page::Inspect, "This snapshot")] {
+        click(&mut app, &ctx, tab);
+        assert_eq!(app.page, view);
+        frame(&mut app, &ctx, vec![]);
+        app.navigate(Page::Library);
+        frame(&mut app, &ctx, vec![]);
+        let output = frame(&mut app, &ctx, vec![]);
+        let recent = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == name && t.pos.x < 150. => {
+                Some(t.visual_bounding_rect().center())
+            }
+            _ => None,
+        });
+        press_at(&mut app, &ctx, WINDOW, recent.unwrap());
+        assert_eq!(app.page, view);
+    }
+    // The example of the tour is a comparison, which was not left open.
+    app.take_tour().unwrap();
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.page, Page::Compare);
+    frame(&mut app, &ctx, vec![]);
+    app.end_tour(&ctx, true);
+    assert!(app.shell.alone);
+}
+
+#[test]
+fn the_review_of_another_answer_starts_at_its_first_line() {
+    let w = Workspace::new("review-scroll");
+    let mut app = w.app();
+    let ctx = test_context();
+    let record = sheet(&quick(), "long", |_| "a line of the answer\n".repeat(60));
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let title = "Model response";
+    let height = |app: &mut App| {
+        (0..40).for_each(|_| drop(frame(app, &ctx, vec![])));
+        text_place(&frame(app, &ctx, vec![]), title).map(|r| r.top())
+    };
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    let top = height(&mut app).unwrap();
+    // The answer to be judged moves with the keyboard, and the form stays.
+    key(&mut app, &ctx, egui::Key::PageDown);
+    assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
+    assert!(visible(&mut app, &ctx).contains("Reviewer name"));
+    app.perform(Action::PrepareReview("replay-002".into(), 1))
+        .unwrap();
+    let again = height(&mut app).unwrap();
+    assert!((again - top).abs() < 60., "{again} after {top}");
+    // So does the answer to the same question in another snapshot, while the
+    // manual beside it stands still.
+    key(&mut app, &ctx, egui::Key::PageDown);
+    assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
+    app.review = None;
+    let next = sheet(&quick(), "next", |_| "a line of the answer\n".repeat(60));
+    let path = app.home.save(&next, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.shell.book.read(modelshot_guide::Place::default());
+    app.perform(Action::PrepareReview("replay-002".into(), 1))
+        .unwrap();
+    let again = height(&mut app).unwrap();
+    assert!((again - top).abs() < 60., "{again} after {top}");
+    assert!(app.shell.book.is_open());
+    let first = |app: &mut App| {
+        let heading = "Start here";
+        text_place(&frame(app, &ctx, vec![]), heading).map(|r| r.top())
+    };
+    let stands = first(&mut app);
+    assert!(stands.is_some(), "{}", visible(&mut app, &ctx));
+    key(&mut app, &ctx, egui::Key::PageDown);
+    assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
+    assert_eq!(first(&mut app), stands);
 }

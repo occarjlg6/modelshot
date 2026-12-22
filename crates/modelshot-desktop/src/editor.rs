@@ -85,6 +85,9 @@ pub struct Editor {
     left_behind: Option<(Provider, String)>,
     /// The extra tasks and the seed that an own benchmark took the place of.
     built_in: Option<(Settings, String)>,
+    /// Why the prompt cannot be sent: it holds a key typed in this session.
+    /// The engine only knows those of the environment.
+    pub leak: Option<String>,
 }
 
 impl Editor {
@@ -123,6 +126,7 @@ impl Editor {
             typed: BTreeMap::new(),
             left_behind: None,
             built_in: None,
+            leak: None,
         }
     }
 
@@ -375,6 +379,11 @@ impl Editor {
         }
         modelshot_engine::sendable(&m)?;
         ensure_private(&m)?;
+        if m.system_prompt.is_some()
+            && let Some(leak) = &self.leak
+        {
+            return Err(leak.clone().into());
+        }
         Ok(m)
     }
 
@@ -809,7 +818,7 @@ impl Editor {
                                     .difficulty
                                     .map_or(mixed.into(), |x| x.to_string()),
                             )
-                            .show_ui(ui, |ui| {
+                            .show_list(ui, |ui| {
                                 option(ui, &mut self.settings.difficulty, None, mixed);
                                 for i in 1..=3 {
                                     option(
@@ -881,7 +890,8 @@ impl Editor {
                     });
                 }
             });
-            let valid = self.accepts(&self.system, |m, v| m.system_prompt = v);
+            let valid =
+                self.leak.is_none() && self.accepts(&self.system, |m, v| m.system_prompt = v);
             let name = (
                 t!("System prompt (optional, saved with the snapshot)"),
                 Topic::SystemPrompt,
@@ -995,11 +1005,13 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         egui::ScrollArea::vertical()
             .max_height(7. * CONTROL)
             .show(ui, |ui| {
-                for one in saved.iter().filter(|s| s.questions.is_some()) {
-                    if menu_item(ui, &one.name, &library::detail(one)).clicked() {
-                        chosen = Some(Own::Saved(one.path.clone()));
+                follow_focus(ui, |ui| {
+                    for one in saved.iter().filter(|s| s.questions.is_some()) {
+                        if menu_item(ui, &one.name, &library::detail(one)).clicked() {
+                            chosen = Some(Own::Saved(one.path.clone()));
+                        }
                     }
-                }
+                });
             });
         setting_divider(ui);
     }
@@ -1029,7 +1041,7 @@ pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
     combo(salt)
         .width(ui.available_width())
         .selected_text(shown)
-        .show_ui(ui, |ui| {
+        .show_list(ui, |ui| {
             option(ui, chosen, String::new(), t!("Default" as setting));
             for effort in EFFORTS {
                 option(ui, chosen, effort.into(), effort);

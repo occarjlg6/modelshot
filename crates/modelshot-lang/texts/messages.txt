@@ -50,6 +50,8 @@ Fresh prompts overlap. Fresh values are descriptive only.
 1/1 lower-scoring replay attempt has matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
+PARTIAL. 1 replay answer that had a grade waits for a judgment now. Judge it before interpreting the score.
+PARTIAL. {count} replay answers that had a grade wait for a judgment now. Judge them before interpreting the score.
 PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availability and grading before interpreting the score.
 PARTIAL. {count} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score.
 Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.

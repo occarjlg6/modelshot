@@ -64,11 +64,19 @@ pub fn not_executed(out: &mut impl Write, r: &Record) -> Result<()> {
 
 fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<()> {
     let op = &summary.operations;
+    // Questions that nobody asked have no response to count.
+    let unasked = [
+        Status::Missing,
+        Status::BudgetSkipped,
+        Status::Cancelled,
+        Status::NotSent,
+    ];
+    let unasked: usize = unasked.iter().filter_map(|s| op.status.get(s)).sum();
     writeln!(
         out,
         "{} · responses {} · retries {} · {}",
         summary.coverage().label(),
-        op.responses,
+        op.responses - unasked,
         op.retries,
         statuses(op)
     )?;

@@ -902,10 +902,18 @@ pub fn timed_name(folder: &Path, ms: u64, ending: &str) -> Result<String, Error>
 
 /// This name, or the next one with a number that `folder` does not hold yet.
 pub fn free_name(folder: &Path, stem: &str, ending: &str) -> String {
+    first_name(stem, ending, |name| taken(&folder.join(name)))
+}
+
+/// A link without a target takes up its name as well.
+pub(crate) fn taken(path: &Path) -> bool {
+    path.symlink_metadata().is_ok()
+}
+
+pub(crate) fn first_name(stem: &str, ending: &str, taken: impl Fn(&str) -> bool) -> String {
     let mut name = format!("{stem}.{ending}");
     let mut next = 2;
-    // A link without a target takes up its name as well.
-    while folder.join(&name).symlink_metadata().is_ok() {
+    while taken(&name) {
         name = format!("{stem}-{next}.{ending}");
         next += 1;
     }

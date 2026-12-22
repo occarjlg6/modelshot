@@ -338,7 +338,8 @@ fn a_long_model_name_leaves_room_for_what_belongs_to_it() {
     app.perform(Action::Refresh).unwrap();
     for (page, wanted) in [
         (Page::Snapshots, "2 comparable snapshots"),
-        (Page::Schedule, "Just now"),
+        // Two of the same moment show it as a date.
+        (Page::Schedule, " UTC"),
     ] {
         app.navigate(page);
         frame(&mut app, &ctx, vec![]);
@@ -356,4 +357,69 @@ fn a_long_model_name_leaves_room_for_what_belongs_to_it() {
         });
         assert!(beyond <= WINDOW.x, "{page:?}: {beyond}");
     }
+}
+
+#[test]
+fn the_end_of_a_schedule_is_seen_above_a_form_that_was_scrolled() {
+    let w = Workspace::new("schedule-end-seen");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Schedule);
+    let low = vec2(1160., 460.);
+    let shows = |app: &mut App, text: &str| {
+        for _ in 0..3 {
+            frame_at(app, &ctx, low, vec![]);
+        }
+        text_place(&frame_at(app, &ctx, low, vec![]), text)
+    };
+    let change = shows(&mut app, "Change model").unwrap();
+    press_at(&mut app, &ctx, low, change.center());
+    turn_wheel(&mut app, &ctx, low, -2000.);
+    assert!(shows(&mut app, "Questions to repeat").is_none());
+    (app.count, app.start_now) = (2, false);
+    app.perform(Action::Arm).unwrap();
+    assert!(shows(&mut app, "Questions to repeat").is_none());
+    let end = "The schedule stopped. An example.";
+    app.end_schedule(Box::new(|| end.into()), true);
+    assert!(shows(&mut app, end).is_some());
+    // Also when its snapshot was unpinned meanwhile, and there is no form.
+    app.perform(Action::Arm).unwrap();
+    app.perform(Action::Unpin).unwrap();
+    app.navigate(Page::Schedule);
+    app.end_schedule(Box::new(|| end.into()), true);
+    assert!(shows(&mut app, "Which snapshot should it repeat?").is_some());
+    assert!(shows(&mut app, end).is_some());
+}
+
+#[test]
+fn runs_of_one_model_are_told_apart_by_their_time_in_any_room() {
+    let w = Workspace::new("asked-when");
+    let app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    let mut entry = app.home.history(false).unwrap().entries.remove(0);
+    assert_eq!(entry.path, path);
+    entry.provider = Provider::Compatible.name().into();
+    let mut lines = Vec::new();
+    let mut output = ctx.run_ui(RawInput::default(), |ui| {
+        for name in [
+            None,
+            Some("kind-notes"),
+            Some("a-benchmark-with-a-long-name"),
+        ] {
+            entry.benchmark = name.map(str::to_owned);
+            for width in [90., 140., 180., 600.] {
+                lines.push(crate::pages::asked_when(ui, &entry, "18 min ago", width));
+            }
+        }
+    });
+    output.textures_delta.clear();
+    for line in &lines {
+        assert!(line.ends_with("·  18 min ago"), "{line}");
+    }
+    let whole = "a-benchmark-with-a-long-name  ·  Local OpenAI-compatible  ·  18 min ago";
+    assert_eq!(lines.last().unwrap(), whole);
 }

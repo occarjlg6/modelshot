@@ -243,13 +243,15 @@ impl App {
             let room = ui.available_width() - tagged;
             let mut report = (self.redact, self.include_history);
             let mut choosing = self.reading.choosing && comparing;
+            let mut title = None;
             let (chosen, wanted) = egui::Sides::new().height(42.).shrink_left().show(
                 ui,
-                |ui| self.identity(ui, current, &mut choosing),
+                |ui| self.identity(ui, current, &mut choosing, &mut title),
                 |ui| self.result_actions(ui, current, &mut report, room),
             );
             (self.redact, self.include_history) = report;
             self.reading.choosing = choosing;
+            self.shell.title = title;
             if let Some(action) = chosen.or(wanted) {
                 self.action = Some(action);
             }
@@ -304,7 +306,13 @@ impl App {
 
     /// What is open. In a comparison the name is also the way to change
     /// either snapshot.
-    fn identity(&self, ui: &mut Ui, current: &Arc<Opened>, choosing: &mut bool) -> Option<Action> {
+    fn identity(
+        &self,
+        ui: &mut Ui,
+        current: &Arc<Opened>,
+        choosing: &mut bool,
+        title: &mut Option<Id>,
+    ) -> Option<Action> {
         let mut action = None;
         let pair = self
             .baseline
@@ -368,6 +376,7 @@ impl App {
         };
         let response = nameplate(ui, &name, detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
+            *title = Some(response.id);
             if response.clicked() {
                 *choosing = !*choosing;
             }
@@ -386,7 +395,9 @@ impl App {
                 .close_behavior(closes)
                 .show(|ui| {
                     egui::Frame::new().inner_margin(10).show(ui, |ui| {
-                        ui.set_width(430.);
+                        // Room for a model, its benchmark and the whole date.
+                        let window = ui.ctx().content_rect().width();
+                        ui.set_width(560_f32.min(window - 60.));
                         ui.with_layout(Layout::top_down(Align::Min), |ui| {
                             action = self.choose_pair(ui);
                             help::explains(ui, ui.min_rect(), Topic::Compare);
@@ -642,7 +653,7 @@ impl App {
                                     label(&o.entry)
                                 }),
                         )
-                        .show_ui(ui, |ui| {
+                        .show_list(ui, |ui| {
                             let entries = &self.history.entries;
                             if entries.is_empty() {
                                 hint(ui, t!("No saved snapshots yet."));

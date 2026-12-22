@@ -328,6 +328,22 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert_eq!(draft(&app).content.questions.len(), 2);
     app.library.draft = None;
 
+    // Choices beside the answer are not asked, so that is said.
+    app.write_benchmark();
+    click(&mut app, &ctx, "Paste questions from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    let cells = "My quiz\t\t\nQuestion\tAnswer\tOptions\nCapital of France?\tParis\tParis or Rome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    let page = visible(&mut app, &ctx);
+    for told in [
+        "1 question found",
+        "The column “Options” is read as the reason and not sent to the model.",
+        "1 line without a question or an answer is left out: “My quiz”.",
+    ] {
+        assert!(page.contains(told), "{told}: {page}");
+    }
+    app.library.draft = None;
+
     let file = w.0.join("capitals.csv");
     fs::write(&file, "question;answer\nCapital of Spain?;Madrid\n").unwrap();
     app.dropped(file.clone()).unwrap();

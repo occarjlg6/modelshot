@@ -1,6 +1,6 @@
 use super::{Coverage, Identity, Interval, mean, operations, stats};
-use crate::bench::Track;
-use crate::study::{Method, Observation, Record};
+use crate::bench::{Rubric, Track};
+use crate::study::{Method, Observation, Record, Status};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -328,7 +328,7 @@ pub fn compare(
     let mut by_fresh = BTreeMap::<Option<String>, Strata>::new();
     let n = usize::from(left.plan.repeats);
     let mut excluded = 0;
-    let (mut scored_drops, mut format_drops) = (0, 0);
+    let (mut scored_drops, mut format_drops, mut waiting) = (0, 0, 0);
     for (i, (task, other)) in left.plan.tasks.iter().zip(&right.plan.tasks).enumerate() {
         let aa = &left.observations[i * n..(i + 1) * n];
         let bb = &right.observations[i * n..(i + 1) * n];
@@ -367,6 +367,12 @@ pub fn compare(
                     } else {
                         if matches!(scores, (Some(_), None)) {
                             lost_attempts.push(y.attempt);
+                            // An answer that only a judgment can grade did not
+                            // lose the one of another answer.
+                            let written = matches!(task.rubric, Rubric::Written { .. });
+                            let arrived = y.response.status == Status::Complete;
+                            let judged = score(task, y, None).is_some();
+                            waiting += usize::from(written && arrived && !judged);
                         }
                         excluded += 1;
                     }
@@ -439,7 +445,15 @@ pub fn compare(
         };
         warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay {attempts} matching content with a format violation.{emphasis} Strict scores are unchanged."));
     }
-    let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>();
+    if waiting > 0 {
+        let (answers, them) = if waiting == 1 {
+            ("answer that had a grade waits", "it")
+        } else {
+            ("answers that had a grade wait", "them")
+        };
+        warnings.push(format!("PARTIAL. {waiting} replay {answers} for a judgment now. Judge {them} before interpreting the score."));
+    }
+    let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>() - waiting;
     if lost > 0 {
         let gone = match lost {
             1 => "1 previously graded replay attempt is".to_owned(),

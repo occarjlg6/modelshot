@@ -580,6 +580,8 @@ fn history_row(
         x = around.right() + 5.;
     }
     let detail = asked_when(ui, entry, &age, columns.name);
+    let small = regular(size::SMALL);
+    let detail = truncated(ui, &detail, small, c.muted, columns.name);
     let place = Rect::from_min_size(pos2(left, lower - detail.size().y / 2.), detail.size());
     painter.galley(place.min, detail, c.muted);
 
@@ -642,33 +644,38 @@ fn history_row(
 }
 
 /// What was asked, of whom and when, in one line. The name of a benchmark can
-/// be long and gives way first, then the provider.
-fn asked_when(ui: &Ui, entry: &Entry, age: &str, width: f32) -> std::sync::Arc<egui::Galley> {
+/// be long and gives way to the other two, and the provider to the time, which
+/// is all that tells two runs of a model apart.
+pub(super) fn asked_when(ui: &Ui, entry: &Entry, age: &str, width: f32) -> String {
     let (font, ink) = (regular(size::SMALL), colors(ui).muted);
+    let provider = provider_name(&entry.provider);
+    let name = entry.benchmark.as_deref().map(editor::benchmark_label);
+    let line = |name: Option<&str>, provider: &str| match name {
+        Some(name) => format!("{name}  ·  {provider}  ·  {age}"),
+        None => format!("{provider}  ·  {age}"),
+    };
     let fits = |line: &str| {
         let text = line.to_owned();
         let galley = ui.painter().layout_no_wrap(text, font.clone(), ink);
         galley.size().x <= width
     };
-    let mut asked = editor::asked(entry);
-    let whole = |asked: &str| format!("{asked}  ·  {age}");
-    if let Some(name) = &entry.benchmark {
-        let name = editor::benchmark_label(name);
-        let rest = asked[name.len()..].to_owned();
-        let mut most = name.chars().count();
-        while most > 6 && !fits(&whole(&asked)) {
+    let mut whole = line(name, provider);
+    let mut name = name.map(str::to_owned);
+    if let Some(name) = &mut name {
+        let all = name.clone();
+        let mut most = all.chars().count();
+        while most > 6 && !fits(&whole) {
             most -= 1;
-            asked = format!("{}{rest}", short(name, most));
+            *name = short(&all, most);
+            whole = line(Some(name), provider);
         }
     }
-    // Without its end nobody could tell minutes from days.
-    let mut most = asked.chars().count();
-    let mut line = whole(&asked);
-    while most > 6 && !fits(&line) {
+    let mut most = provider.chars().count();
+    while most > 5 && !fits(&whole) {
         most -= 1;
-        line = whole(&short(&asked, most));
+        whole = line(name.as_deref(), &short(provider, most));
     }
-    truncated(ui, &line, font, ink, width)
+    whole
 }
 
 /// A score with the coverage it rests on.

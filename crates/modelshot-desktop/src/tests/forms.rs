@@ -540,6 +540,34 @@ fn a_number_typed_with_a_separator_is_read_whole() {
     key(&mut app, &ctx, egui::Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.editor.max_output, 4096);
+    // The start of a text that is no number was chosen by nobody.
+    for (typed, wanted) in [
+        ("4k", 4096),
+        ("12,5", 4096),
+        ("40,96", 4096),
+        ("2.5", 4096),
+        ("inf", 4096),
+        ("700", 700),
+    ] {
+        let shown = app.editor.max_output.to_string();
+        click(&mut app, &ctx, &shown);
+        for letter in typed.chars() {
+            frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+        }
+        assert_eq!(app.editor.max_output, wanted, "while typing {typed}");
+        key(&mut app, &ctx, egui::Key::Enter);
+        frame(&mut app, &ctx, vec![]);
+        assert_eq!(app.editor.max_output, wanted, "{typed}");
+    }
+    // A step with the keyboard counts as chosen, also for what follows it.
+    click(&mut app, &ctx, "700");
+    key(&mut app, &ctx, egui::Key::ArrowUp);
+    let stepped = app.editor.max_output;
+    assert!(stepped > 700, "{stepped}");
+    frame(&mut app, &ctx, vec![Input::Text("x".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.editor.max_output, stepped);
 }
 
 #[test]
@@ -618,13 +646,18 @@ fn a_visit_to_other_questions_keeps_the_seed_and_the_extra_tasks() {
 /// Tab until the cursor is on the control with this text, and say where it is.
 fn tab_to(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     let spot = place(app, ctx, title);
+    tab_until(app, ctx, spot);
+    spot
+}
+
+fn tab_until(app: &mut App, ctx: &Context, spot: Pos2) {
     for _ in 0..120 {
         if cursor_at(ctx, spot) {
-            return spot;
+            return;
         }
         key(app, ctx, egui::Key::Tab);
     }
-    panic!("no way to {title} with the keyboard");
+    panic!("no way to {spot:?} with the keyboard");
 }
 
 fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
@@ -645,22 +678,7 @@ fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     click(&mut app, &ctx, "Advanced settings");
     let choose = |app: &mut App, list: &str, entry: &str| {
         let opener = tab_to(app, &ctx, list);
-        key(app, &ctx, egui::Key::Enter);
-        frame(app, &ctx, vec![]);
-        assert!(egui::Popup::is_any_open(&ctx), "{list}");
-        tab_to(app, &ctx, entry);
-        key(app, &ctx, egui::Key::Enter);
-        let up = Input::Key {
-            key: egui::Key::Enter,
-            physical_key: None,
-            pressed: false,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        };
-        for events in [vec![up], vec![], vec![]] {
-            frame(app, &ctx, events);
-        }
-        assert!(!egui::Popup::is_any_open(&ctx), "{list}");
+        choose_with_keys(app, &ctx, entry, 0);
         // The next Tab goes on from there and not from the sidebar.
         assert!(cursor_at(&ctx, opener), "{list}");
         assert_eq!(app.page, Page::New);
@@ -669,4 +687,91 @@ fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     assert_eq!(app.editor.settings.difficulty, Some(2));
     choose(&mut app, "Your own", &pack.name);
     assert!(app.editor.settings.pack.is_some());
+}
+
+/// Open the list with the cursor on it, go to an entry and choose it. The
+/// same text can stand on the page `before` it.
+fn choose_with_keys(app: &mut App, ctx: &Context, entry: &str, before: usize) {
+    key(app, ctx, egui::Key::Enter);
+    frame(app, ctx, vec![]);
+    assert!(egui::Popup::is_any_open(ctx), "{entry}");
+    let spot = evidence::places(app, ctx, entry)[before];
+    tab_until(app, ctx, spot);
+    key(app, ctx, egui::Key::Enter);
+    let up = Input::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed: false,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for events in [vec![up], vec![], vec![], vec![]] {
+        frame(app, ctx, events);
+    }
+    assert!(!egui::Popup::is_any_open(ctx), "{entry}");
+}
+
+#[test]
+fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
+    let w = Workspace::new("keyboard-pair");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(19).unwrap();
+    for record in [&a, &b] {
+        app.home.save(record, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    // The page without a comparison, and then the lists behind its title.
+    app.navigate(Page::Compare);
+    let title = "All correct → Some incorrect";
+    let (first, second) = ("All correct  ·  Quick", "Some incorrect  ·  Quick");
+    for (list, entry) in [
+        ("Select a saved snapshot", first),
+        ("Select a saved snapshot", second),
+    ] {
+        tab_to(&mut app, &ctx, list);
+        choose_with_keys(&mut app, &ctx, entry, 0);
+    }
+    assert!(app.comparison.is_some());
+    let at = place(&mut app, &ctx, title);
+    assert!(cursor_at(&ctx, at), "the page before a comparison");
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.reading.choosing);
+    tab_to(&mut app, &ctx, second);
+    choose_with_keys(&mut app, &ctx, second, 1);
+    assert!(app.comparison.is_some() && !app.reading.choosing);
+    let at = place(&mut app, &ctx, title);
+    assert!(cursor_at(&ctx, at), "the lists behind the title");
+}
+
+#[test]
+fn a_long_list_follows_the_keyboard() {
+    let w = Workspace::new("long-own-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let pack = modelshot_engine::load_pack(&examples.join("dispatch.json")).unwrap();
+    for n in 0..14 {
+        let mut pack = pack.clone();
+        pack.name = format!("own-{n:02}");
+        app.home.add_pack(&pack).unwrap();
+    }
+    app.navigate(Page::New);
+    tab_to(&mut app, &ctx, "Your own");
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    // The newest one comes first.
+    assert!(text_place(&frame(&mut app, &ctx, vec![]), "own-00").is_none());
+    let mut reached = false;
+    for _ in 0..16 {
+        key(&mut app, &ctx, egui::Key::Tab);
+        // The list glides to its entry.
+        for _ in 0..30 {
+            frame(&mut app, &ctx, vec![]);
+        }
+        let spot = text_place(&frame(&mut app, &ctx, vec![]), "own-00");
+        reached |= spot.is_some_and(|rect| cursor_at(&ctx, rect.center()));
+    }
+    assert!(reached, "the last entry was never in view with the cursor");
 }

@@ -457,9 +457,20 @@ fn a_refused_start_keeps_the_questions_that_were_reviewed() {
     assert!(app.job.is_none());
     assert_eq!(app.editor.preview(None).unwrap(), &reviewed);
 
-    // A run that starts uses them up.
+    // Neither does one that ends before anything was sent.
     app.editor.provider = Provider::Mock;
     app.editor.name = "perfect".into();
+    let ctx = test_context();
+    app.page = Page::Confirm { schedule: false };
+    let events = pretend(&mut app, false);
+    events
+        .send(Event::Done(Err("Read-only file system".into())))
+        .unwrap();
+    visible(&mut app, &ctx);
+    assert!(app.job.is_none());
+    assert_eq!(app.editor.preview(None).unwrap(), &reviewed);
+
+    // A run that leaves a snapshot uses them up.
     app.perform(Action::Capture).unwrap();
     wait(&mut app);
     assert_ne!(app.editor.preview(None).unwrap(), &reviewed);
@@ -617,4 +628,31 @@ fn answers_that_a_stop_leaves_out_are_not_counted() {
     let cancelled = answers.filter(|s| *s == modelshot_core::study::Status::Cancelled);
     assert_eq!(arrived + cancelled.count(), run.observations.len());
     assert!(arrived < run.observations.len());
+}
+
+#[test]
+fn one_escape_leaves_a_save_dialog_that_was_only_opened() {
+    let w = Workspace::new("save-escape");
+    let mut app = w.app();
+    let ctx = test_context();
+    let open = |app: &mut App| {
+        app.perform(Action::Dialog(Picker::Prepare)).unwrap();
+        for _ in 0..3 {
+            frame(app, &ctx, vec![]);
+        }
+        assert!(ctx.text_edit_focused());
+    };
+    open(&mut app);
+    key(&mut app, &ctx, egui::Key::Escape);
+    assert!(app.picker.is_none());
+    // What was typed is worth a second one.
+    let composed = egui::ImeEvent::Commit("名前".into());
+    for typed in [Input::Text("my".into()), Input::Ime(composed)] {
+        open(&mut app);
+        frame(&mut app, &ctx, vec![typed]);
+        key(&mut app, &ctx, egui::Key::Escape);
+        assert!(app.picker.is_some());
+        key(&mut app, &ctx, egui::Key::Escape);
+        assert!(app.picker.is_none());
+    }
 }

@@ -276,6 +276,7 @@ impl App {
         if blank {
             shell::scroll_page(ui, "no-baseline", PAGE_WIDTH, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
+                self.ended(ui);
                 help::about(ui, Topic::Baseline, |ui| self.choose_baseline(ui));
             });
             return;
@@ -303,6 +304,17 @@ impl App {
             },
             |app, ui| app.capture_step(ui, scheduling, base),
         );
+    }
+
+    /// How the last schedule ended, until it is read or the next one starts.
+    fn ended(&mut self, ui: &mut Ui) {
+        if let Some((text, failed)) = &self.schedule_end {
+            let tone = if *failed { Tone::Bad } else { Tone::Neutral };
+            if shell::message(ui, tone, &text()) {
+                self.schedule_end = None;
+            }
+            ui.add_space(space::S);
+        }
     }
 
     /// A recheck needs a snapshot to repeat: one of the saved ones, or a first
@@ -350,11 +362,19 @@ impl App {
         let current = self.baseline.as_ref().map(|b| b.entry.id.as_str());
         list(ui, |ui| {
             let newest = self.history.entries.iter().rev().take(SHOWN);
+            let seen = |e| (model_name(e), editor::asked(e), ago(e.time_ms, now));
+            let rows: Vec<_> = newest.clone().map(seen).collect();
             for (i, entry) in newest.enumerate() {
                 if i > 0 {
                     list_divider(ui);
                 }
-                let age = ago(entry.time_ms, now);
+                // Rows that look the same are told apart by the time.
+                let alike = rows.iter().filter(|row| **row == rows[i]).count() > 1;
+                let age = if alike {
+                    when_short(entry.time_ms)
+                } else {
+                    rows[i].2.clone()
+                };
                 let id = egui::Id::unique(("repeat", &entry.id));
                 let name = t!(
                     "Repeat {model}, {benchmark_and_provider}, {age}",
@@ -373,8 +393,13 @@ impl App {
                         |ui| {
                             let c = colors(ui);
                             let name = model_name(entry);
-                            let what = format!("{}  ·  {age}", editor::asked(entry));
-                            let room = figures(ui, &what, &regular(size::SMALL), c.muted).size().x;
+                            let wide =
+                                |text: &str, font| figures(ui, text, &font, c.muted).size().x;
+                            // The model and the time tell the rows apart.
+                            let left = ui.available_width() - ui.spacing().item_spacing.x;
+                            let left = (left - wide(name, medium(size::BODY))).max(left * 0.5);
+                            let what = pages::asked_when(ui, entry, &age, left);
+                            let room = wide(&what, regular(size::SMALL));
                             yielding(ui, words(name, Weight::Medium, size::BODY, c.ink), room);
                             small(ui, what);
                         },
@@ -390,6 +415,7 @@ impl App {
                         },
                     );
                 });
+                let chosen = chosen.on_hover_text(utc(entry.time_ms));
                 if chosen.clicked() {
                     self.action = Some(Action::Pin(entry.path.clone()));
                 }
@@ -421,12 +447,8 @@ impl App {
         let provider = self.editor.provider;
         // What is unfolded in one form stays folded in the others.
         let form = (scheduling, paired);
-        if scheduling && let Some((text, failed)) = &self.schedule_end {
-            let tone = if *failed { Tone::Bad } else { Tone::Neutral };
-            if shell::message(ui, tone, &text()) {
-                self.schedule_end = None;
-            }
-            ui.add_space(space::S);
+        if scheduling {
+            self.ended(ui);
         }
         if paired && let Some(b) = baseline {
             headed(ui, t!("Questions to repeat"), Topic::Baseline);
@@ -1692,7 +1714,14 @@ fn amounts(ui: &mut Ui, shown: &[(String, String, String)]) {
         columns(ui, shown.len(), 28., |ui, i| {
             let (value, unit, detail) = &shown[i];
             ui.spacing_mut().item_spacing.y = 2.;
-            ui.label(words(value, Weight::Display, size::HEADLINE, c.ink));
+            // A figure is never cut or broken, so a long one is smaller.
+            let figure = |size| words(value, Weight::Display, size, c.ink);
+            let extend = Some(egui::TextWrapMode::Extend);
+            let whole = egui::WidgetText::from(figure(size::HEADLINE));
+            let whole = whole.into_galley(ui, extend, f32::INFINITY, egui::TextStyle::Body);
+            let fits = whole.size().x <= ui.available_width();
+            let size = if fits { size::HEADLINE } else { size::HEADING };
+            ui.add(egui::Label::new(figure(size)).extend());
             ui.label(words(unit, Weight::Medium, size::BODY, c.ink));
             small(ui, detail);
         });

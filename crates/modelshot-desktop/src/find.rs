@@ -270,12 +270,14 @@ pub static PLACES: &[Place] = &[
     place(
         At::Model,
         mark!("API key"),
-        mark!("password secret token temporary remember environment"),
+        mark!(
+            "password secret token temporary remember save securely keyring keychain credential manager environment"
+        ),
     ),
     place(
         At::Model,
         mark!("Simulated responses"),
-        mark!("all correct some incorrect unstable offline"),
+        mark!("all correct some incorrect unavailable unstable offline"),
     ),
     place(
         At::Benchmark,

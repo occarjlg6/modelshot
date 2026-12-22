@@ -236,6 +236,7 @@ impl App {
         }
         let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let mut asked = help::asked(ctx);
+        let mut whole = false;
         // The question before the window closes lies over a manual that was
         // open already.
         let behind = self.shell.closing.is_some() && !self.shell.book.over;
@@ -245,7 +246,10 @@ impl App {
             if shown || floating {
                 self.close_book(ctx);
             } else {
-                asked = help::here(ctx).or(Some(Topic::Window));
+                let (topic, one) = help::here(ctx).unwrap_or((Topic::Window, false));
+                asked = Some(topic);
+                // Nobody asked for the title of a page that is scrolled.
+                whole = !one;
             }
         }
         if let Some(place) = asked.and_then(Topic::place) {
@@ -260,7 +264,7 @@ impl App {
                 ));
             }
             self.shell.book.read(place);
-            help::reveal(ctx, asked);
+            help::reveal(ctx, asked.filter(|_| !whole));
         }
         // What was opened last closes first.
         let mine = !behind && self.floating(ctx) || !self.dialog_open();
@@ -836,7 +840,8 @@ fn jump_to(ui: &Ui, rect: Rect) {
 
 /// Page Up, Page Down, Home and End, while nothing is being typed.
 fn scroll_keys(ui: &mut Ui, view: Rect) {
-    if ui.ctx().text_edit_focused() {
+    let ctx = ui.ctx();
+    if ctx.text_edit_focused() || !ctx.memory(|m| m.allows_interaction(ui.layer_id())) {
         return;
     }
     let pressed = |key| ui.input_mut(|i| i.consume_key(Modifiers::NONE, key));

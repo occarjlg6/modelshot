@@ -161,6 +161,8 @@ fn a_list_has_one_line_for_each_chosen_answer() {
     let waiting = dir.cli(&with(&one, &["--only", "waiting", "--list"]), true);
     assert!(waiting.contains("1 answer waits for your judgment. Scores leave it out"));
     assert!(waiting.contains("1 of 3 answers shown."), "{waiting}");
+    let read = dir.cli(&with(&PAIR, &["--task", "replay-003"]), true);
+    assert!(read.contains("To judge  replay-003 #1"), "{read}");
     let none = dir.cli(&with(&one, &["--search", "zebra", "--list"]), true);
     assert!(none.contains("use modelshot find"), "{none}");
     // The benchmark has names of its own, and a question can have a number.

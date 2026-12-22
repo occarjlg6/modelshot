@@ -235,7 +235,7 @@ impl App {
                 ui,
                 (t!("First steps"), Topic::FirstSteps),
                 &t!(
-                    "A short list on {snapshots}, until every step is done.",
+                    "A short list on {snapshots}, up to the fifth snapshot.",
                     snapshots = t!("Snapshots")
                 ),
                 |ui| {

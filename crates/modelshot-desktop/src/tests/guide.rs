@@ -193,6 +193,14 @@ fn a_schedule_without_a_baseline_offers_what_there_is() {
     assert!(page.contains("Which snapshot should it repeat?"), "{page}");
     assert!(page.contains("All correct") && page.contains("Some incorrect"));
     assert!(!page.contains("perfect") && !page.contains("regressed"));
+    // Two that would look the same say when they were taken.
+    assert!(
+        page.contains("Just now") && !page.contains(" UTC"),
+        "{page}"
+    );
+    saved(&mut app, 9);
+    let page = visible(&mut app, &ctx);
+    assert_eq!(page.matches(" UTC").count(), 4, "{page}");
     app.perform(Action::Pin(a.clone())).unwrap();
     assert!(visible(&mut app, &ctx).contains("Review schedule"));
     assert!(app.timer.is_none() && !app.editor.consent);
