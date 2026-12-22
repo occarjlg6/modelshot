@@ -39,6 +39,15 @@ test('every link leads to a page or file of the site, and to a heading in it', (
   }
   assert.deepEqual(broken, []);
 });
+// The frame of the page calls its own parts site-…, because a heading of the manual can have any other name.
+test('every name in a page is there once', () => {
+  const twice = [];
+  for (const [at, html] of pages) {
+    const names = all(html, /<[^>]*\sid="([^"]+)"/g);
+    for (const name of new Set(names)) if (names.indexOf(name) !== names.lastIndexOf(name)) twice.push(`${at}#${name}`);
+  }
+  assert.deepEqual(twice, []);
+});
 test('links to other places use HTTPS or mail', () => {
   const other = [...pages.values()].flatMap((html) => all(html, /\shref="([a-z]+:[^"]*)"/g));
   assert.deepEqual([...new Set(other)].filter((l) => !/^(https|mailto):/.test(l)), []);

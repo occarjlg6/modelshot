@@ -25,7 +25,7 @@ Needs Node 22. The search only works after a build, with `npm run preview`.
 | Benchmarks | The marketplace server. [`catalog/index.json`](../catalog/index.json) stands in while it does not answer |
 | Current version | `src/data/release.json`, written by `node scripts/release.mjs` from the releases on GitHub. `null` means that nothing is published, and the pages say so |
 | Address, name and contact | `site.config.mjs` |
-| Pictures of the application | `src/assets/app/`. `node scripts/pictures.mjs` makes the icons and the picture for social networks |
+| Pictures of the application | `src/assets/app/`, one folder for each language, from the real window with simulated snapshots. Take them again after a visible change. `node scripts/pictures.mjs` makes the icons and the picture for social networks |
 
 Rules that a change has to keep:
 
