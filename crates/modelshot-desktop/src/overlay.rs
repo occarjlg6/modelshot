@@ -844,6 +844,7 @@ fn keys(ui: &mut Ui) {
     ];
     let room = (ui.ctx().content_rect().height() - 170.).max(200.);
     let list = egui::ScrollArea::vertical()
+        .auto_shrink([false, true])
         .max_height(room)
         .min_scrolled_height(room);
     list.show(ui, |ui| {

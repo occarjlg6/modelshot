@@ -949,7 +949,12 @@ impl App {
             }
             Picker::Manual => {
                 require_new(&path)?;
-                write_new(&path, &Self::book_pdf())?;
+                write_new(&path, &Self::book_pdf()).map_err(|e| match e {
+                    modelshot_core::study::Error::Io(e) => {
+                        format!("Could not save the manual to {path:?}. {e}").into()
+                    }
+                    e => Box::<dyn std::error::Error>::from(e),
+                })?;
                 self.status = Some((format!("Saved the manual to {}", path.display()), false));
             }
             Picker::Import => {

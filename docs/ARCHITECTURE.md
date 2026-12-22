@@ -16,7 +16,7 @@ modelshot CLI         modelshot-desktop
     modelshot-bench   versioned plans, generators, packs, oracles
 ```
 
-Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others and has no dependencies.
+Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
 
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
@@ -40,7 +40,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
-| `modelshot-guide/src/lib.rs`, `text.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer |
+| `modelshot-guide/src/lib.rs`, `text.rs`, `search.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |

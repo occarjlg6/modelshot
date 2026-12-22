@@ -24,10 +24,10 @@ Keep Gatekeeper, SmartScreen and antivirus protection enabled.
 
 READ THE MANUAL
 
-MANUAL.pdf in this folder explains every option. The same text is in the
-app. Choose the ? beside an option, or hold Ctrl (Command on a Mac) and
-click the option itself. F1 explains the page. In a terminal, run
-./modelshot manual.
+The manual explains every option. It is in the app and in this folder, as
+MANUAL.pdf or docs/MANUAL.md. Choose the ? beside an option, or hold Ctrl
+(Command on a Mac) and click the option itself. F1 explains the page.
+In a terminal, run ./modelshot manual.
 
 TRY THE EXAMPLE
 
