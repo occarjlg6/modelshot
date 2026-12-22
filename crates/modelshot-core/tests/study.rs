@@ -47,6 +47,32 @@ fn an_unavailable_answer_never_earns_zero() {
 }
 
 #[test]
+fn an_answer_that_never_came_keeps_the_reason_that_older_files_hold() {
+    let plan = Plan::new(Settings::default(), 7, 1).unwrap();
+    // The digest covers these words, so another text would damage old files.
+    // What the application shows for a status is free to change.
+    for (status, recorded) in [
+        (
+            Status::NotSent,
+            "Not sent after endpoint or credential failure",
+        ),
+        (
+            Status::UnknownFinish,
+            "Unknown finish reason (completion unconfirmed)",
+        ),
+        (
+            Status::CredentialBlocked,
+            "Credential echo blocked (response discarded)",
+        ),
+        (Status::BudgetSkipped, "No score for BudgetSkipped."),
+    ] {
+        let response = Response::unavailable(status);
+        let o = Observation::new(&plan.tasks[0], 1, response, None).unwrap();
+        assert_eq!(o.original.unscored.as_deref(), Some(recorded));
+    }
+}
+
+#[test]
 fn review_and_regrade_retain_the_original() {
     let record = manual();
     let review = Review {
