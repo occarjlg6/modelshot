@@ -9,6 +9,7 @@ use modelshot_engine::interface::Sidebar;
 use std::path::Path;
 
 mod book;
+mod parity;
 mod states;
 
 pub(super) const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";

@@ -8,6 +8,8 @@ mod legacy;
 mod marketplace;
 mod models;
 mod options;
+#[cfg(test)]
+mod parity;
 mod planning;
 mod reading;
 mod reference;
