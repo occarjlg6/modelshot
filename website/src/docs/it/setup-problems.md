@@ -1,6 +1,6 @@
 ---
 title: Problemi di installazione
-description: Messaggi del programma di installazione, errori del PATH, avvisi del sistema e problemi dell’interfaccia grafica, con le soluzioni.
+description: Messaggi del programma di installazione, errori di compilazione e del PATH, avvisi del sistema e problemi dell’interfaccia grafica, con le soluzioni.
 ---
 
 Il programma di installazione non modifica nulla finché tutti i controlli non sono superati, quindi puoi eseguirlo di nuovo senza rischi.
@@ -58,6 +58,22 @@ In `~/.local/bin` c’è un file `modelshot` di altra origine, che il programma 
 ### The installed copy is in use
 
 Windows non può sostituire un programma in esecuzione. Chiudi Modelshot e i terminali che stanno eseguendo `modelshot`, poi esegui di nuovo il programma di installazione.
+
+## Errori di compilazione su Windows
+
+### `error calling dlltool 'dlltool.exe': program not found`
+
+Rust sta usando la toolchain GNU, che richiede `dlltool.exe` di MinGW-w64. Passa alla [toolchain MSVC](page:setup-from-source#windows-toolchain) e compila di nuovo:
+
+```powershell
+rustup default stable-msvc
+```
+
+Se `rustc -vV` mostra ancora un `host` che termina con `windows-gnu`, un’altra copia di Rust viene prima nel `PATH`. Elenca tutte le copie con `where.exe rustc`, poi disinstalla l’altra o rimuovila dal `PATH`. Se `rustup` non viene trovato, installa Rust con [rustup](https://rustup.rs/).
+
+### `` linker `link.exe` not found ``
+
+Mancano gli strumenti C++ di Visual Studio. Installa [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) con il carico di lavoro **Sviluppo di applicazioni desktop con C++**, che include il linker e l’SDK di Windows, poi compila di nuovo.
 
 ## Comando non trovato
 
