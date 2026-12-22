@@ -228,6 +228,7 @@ fn a_recheck_that_brings_no_answers_keeps_the_baseline() {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 0,
         total: 12,

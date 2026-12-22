@@ -7,7 +7,7 @@
 use super::*;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
-use crate::view::{Filter, View};
+use crate::view::{Filter, Row, View};
 use eframe::egui::{
     self, Align, Id, IntoAtoms, Layout, Margin, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2,
     vec2,
@@ -33,6 +33,8 @@ pub(super) struct Reading {
     pub selected: Option<(String, u8)>,
     /// Bring the selection into view in the list on the next frame.
     pub reveal: bool,
+    /// The panel with both snapshots of a comparison is open.
+    pub choosing: bool,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<crate::diff::Diff>)>,
 }
@@ -55,6 +57,38 @@ impl Reading {
 }
 
 impl App {
+    /// Go to a list of answers, or to one of them. A search typed earlier
+    /// must not hide what was asked for.
+    pub(super) fn read(&mut self, filter: Option<Filter>, selected: Option<(String, u8)>) {
+        self.filter.clear();
+        self.reading.open(filter, selected);
+    }
+
+    /// Show the snapshot that a review was saved to, where the reviewer left
+    /// the last one. When its answer has left the list, the next one opens.
+    pub(super) fn resume(&mut self, saved: Arc<Opened>, (task, attempt): (String, u8)) {
+        let alone = self.page == Page::Inspect;
+        let filter = self.reading.filter.filter(|_| alone);
+        let search = std::mem::take(&mut self.filter);
+        self.set_current(saved);
+        self.filter = search;
+        self.reading.open(filter.or(Some(Filter::All)), None);
+        let Some(view) = self.view() else { return };
+        let key = |row: &Row| (row.id.clone(), row.attempt);
+        let at = view
+            .rows
+            .iter()
+            .find(|row| key(row) == (task.clone(), attempt))
+            .map(|row| row.index);
+        let shown = view.listed(self.reading.filter.unwrap_or(Filter::All), &self.filter);
+        let next = shown
+            .iter()
+            .find(|row| Some(row.index) >= at)
+            .or(shown.last());
+        self.reading.selected = next.map(|row| key(row));
+        self.reading.reveal = true;
+    }
+
     /// Everything the open snapshot, or pair, shows about its answers.
     pub(super) fn view(&mut self) -> Option<Arc<View>> {
         let current = self.current.clone()?;
@@ -155,6 +189,7 @@ impl App {
             || self.picker.is_some()
             || self.shell.covers()
             || self.book_covers(ctx)
+            || self.reading.choosing
             || egui::Popup::is_any_open(ctx)
     }
 
@@ -187,12 +222,14 @@ impl App {
         egui::Frame::new().inner_margin(frame).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.;
             let mut report = (self.redact, self.include_history);
+            let mut choosing = self.reading.choosing && comparing;
             let (chosen, wanted) = egui::Sides::new().height(42.).shrink_left().show(
                 ui,
-                |ui| self.identity(ui, current),
+                |ui| self.identity(ui, current, &mut choosing),
                 |ui| self.result_actions(ui, current, &mut report),
             );
             (self.redact, self.include_history) = report;
+            self.reading.choosing = choosing;
             if let Some(action) = chosen.or(wanted) {
                 self.action = Some(action);
             }
@@ -243,7 +280,7 @@ impl App {
 
     /// What is open. In a comparison the name is also the way to change
     /// either snapshot.
-    fn identity(&self, ui: &mut Ui, current: &Arc<Opened>) -> Option<Action> {
+    fn identity(&self, ui: &mut Ui, current: &Arc<Opened>, choosing: &mut bool) -> Option<Action> {
         let mut action = None;
         let pair = self
             .baseline
@@ -255,9 +292,12 @@ impl App {
             let meaning = "Scripted answers. They say nothing about a real model.";
             tags.push(("Simulated", Tone::Neutral, meaning));
         }
-        if entries.clone().any(|o| o.entry.partial()) {
+        if entries.clone().any(|o| o.entry.gaps()) {
             let meaning = "Some planned answers are missing or ungraded.";
             tags.push(("Partial", Tone::Warn, meaning));
+        } else if entries.clone().any(|o| o.entry.partial()) {
+            let meaning = "Put together from an interrupted run, with every answer graded. Trends leave it out.";
+            tags.push(("Recovered", Tone::Neutral, meaning));
         }
         // The name and the time get all the room the tags leave.
         let gap = ui.spacing().item_spacing.x;
@@ -289,10 +329,22 @@ impl App {
         };
         let response = nameplate(ui, &name, &detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
-            egui::Popup::from_toggle_button_response(&response)
+            if response.clicked() {
+                *choosing = !*choosing;
+            }
+            // Its lists are popups too, and egui remembers only one popup at
+            // a time. So this panel keeps its own state, and a click that
+            // closes one of its lists leaves the panel open.
+            let closes = if egui::Popup::is_any_open(ui.ctx()) {
+                egui::PopupCloseBehavior::IgnoreClicks
+            } else {
+                egui::PopupCloseBehavior::CloseOnClickOutside
+            };
+            egui::Popup::from_response(&response)
+                .open_bool(choosing)
                 .align(egui::RectAlign::BOTTOM_START)
                 .gap(4.)
-                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .close_behavior(closes)
                 .show(|ui| {
                     egui::Frame::new().inner_margin(10).show(ui, |ui| {
                         ui.set_width(430.);
@@ -417,12 +469,20 @@ impl App {
                 Tone::Warn,
                 "Full reports contain private prompts, responses, settings and review evidence.",
             );
-            ui.checkbox(history, "Include history");
+            let points = self
+                .current
+                .as_ref()
+                .map_or(0, |o| o.entry.trend(&self.history.entries).count());
+            ui.add_enabled(points > 1, egui::Checkbox::new(history, "Include history"));
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.;
                 hint(
                     ui,
-                    "History adds trend values only. It does not add other snapshots’ answers.",
+                    if points > 1 {
+                        "History adds trend values only. It does not add other snapshots’ answers."
+                    } else {
+                        "There is no history to add yet. It needs two complete snapshots of the same questions and settings."
+                    },
                 );
             });
         }
@@ -530,6 +590,7 @@ impl App {
                                     });
                                 }
                             }
+                            help::explains(ui, ui.min_rect(), Topic::Compare);
                         });
                 });
                 let name = format!("Choose {} file…", role.to_lowercase());

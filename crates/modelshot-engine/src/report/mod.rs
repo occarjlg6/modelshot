@@ -56,7 +56,7 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
             .filter_map(|(t, o)| {
                 let effective = o.effective(t, options.method)?;
                 Some(
-                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
+                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"unscored":o.unscored(&effective),"grade":effective,
                 "format_only":o.format_only(t,options.method), "diagnostic":o.diagnostic(t,options.method),
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
                 "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
@@ -114,10 +114,7 @@ pub fn comparable<'a>(current: &Document, history: &'a [Entry]) -> Result<Vec<&'
         return Ok(Vec::new());
     };
     let this = Entry::from_record(record, Default::default())?;
-    Ok(history
-        .iter()
-        .filter(|h| h.series.is_some() && h.series == this.series && h.time_ms <= this.time_ms)
-        .collect())
+    Ok(this.trend(history).collect())
 }
 
 /// JSON.parse uses IEEE 754 doubles for all numbers. A 64-bit diagnostic seed

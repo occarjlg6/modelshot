@@ -248,10 +248,22 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     for query in ["capture", "authorize", "start schedule", "delete"] {
         let shown = jump(&mut app, query);
-        assert!(shown.contains("Nothing matches."), "{query}: {shown}");
+        // At most the manual says something about it.
+        let (_, found) = shown.split_once(&format!("{query}\n")).unwrap();
+        assert!(
+            found == "Nothing matches." || found.starts_with("In the manual\n"),
+            "{query}: {shown}"
+        );
+        app.shell.book.close();
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
+    jump(&mut app, "how sure a comparison");
+    assert_eq!(app.page, Page::Settings);
+    let place = app.shell.book.place;
+    let read = modelshot_guide::manual().section(place).unwrap();
+    assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");
+    app.shell.book.close();
     let shown = {
         shortcut(&mut app, &ctx, Key::K);
         frame(&mut app, &ctx, vec![Input::Text("import benchmark".into())]);
@@ -277,13 +289,44 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         assert!(menu.contains(name) && !page.contains(name), "{name}");
         shortcut(&mut app, &ctx, Key::K);
         frame(&mut app, &ctx, vec![Input::Text(name.into())]);
-        // Once in the search field and once in the list below it.
+        // Once in the search field and once in the list below it, before
+        // what the manual says about it.
         let shown = visible(&mut app, &ctx);
-        assert_eq!(shown.matches(name).count(), 2, "{name}: {shown}");
+        let found = shown.split("In the manual").next().unwrap();
+        assert_eq!(found.matches(name).count(), 2, "{name}: {shown}");
         key(&mut app, &ctx, Key::Escape);
     }
     assert!(app.job.is_none() && app.timer.is_none());
     assert!(!app.editor.consent && !app.editor.execute);
+}
+
+#[test]
+fn one_answer_is_not_written_as_many() {
+    let w = Workspace::new("one-answer");
+    let mut app = w.app();
+    let ctx = test_context();
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
+    app.picked(Picker::SelectPack, pack).unwrap();
+    app.editor.name = "answer sheet".into();
+    app.editor.provider = Provider::Manual;
+    let path = app.home.exports().unwrap().join("answers.json");
+    app.picked(Picker::Prepare, path.clone()).unwrap();
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    sheet["responses"][0]["answer"] = serde_json::Value::String("{}".into());
+    fs::write(&path, serde_json::to_vec(&sheet).unwrap()).unwrap();
+    app.picked(Picker::Import, path).unwrap();
+    let limit = Instant::now() + Duration::from_secs(10);
+    while app.job.is_some() && Instant::now() < limit {
+        app.poll(&ctx).unwrap();
+        std::thread::yield_now();
+    }
+    let overview = visible(&mut app, &ctx);
+    for text in [
+        "The only graded answer fell below full credit",
+        "1 of 2 has no grade.",
+    ] {
+        assert!(overview.contains(text), "missing {text:?} in {overview}");
+    }
 }
 
 #[test]

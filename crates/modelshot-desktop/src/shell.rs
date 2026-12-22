@@ -111,6 +111,7 @@ pub(super) fn scroll_between(
         .id_salt(("page", salt))
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            page_keys(ui);
             ui.add_space(18.);
             let mut bounds = ui.available_rect_before_wrap();
             bounds.min.x += edges.left;
@@ -121,6 +122,29 @@ pub(super) fn scroll_between(
             });
             ui.add_space(space::XXL);
         });
+}
+
+/// Scroll the area around `ui` with the keyboard. A text field keeps these
+/// keys for its cursor, and so does whatever floats above.
+pub(super) fn page_keys(ui: &Ui) {
+    let ctx = ui.ctx();
+    if ctx.text_edit_focused() || !ctx.memory(|m| m.allows_interaction(ui.layer_id())) {
+        return;
+    }
+    let page = (ui.clip_rect().height() - 40.).max(40.);
+    let distance = ctx.input(|i| {
+        [
+            (Key::PageUp, page),
+            (Key::PageDown, -page),
+            (Key::Home, f32::MAX),
+            (Key::End, f32::MIN),
+        ]
+        .into_iter()
+        .find_map(|(key, distance)| i.key_pressed(key).then_some(distance))
+    });
+    if let Some(y) = distance {
+        ui.scroll_with_delta(vec2(0., y.clamp(-1e6, 1e6)));
+    }
 }
 
 /// Where the contents of a page bar start and end, measured from the edges of
@@ -508,8 +532,24 @@ impl App {
                 Topic::Marketplace,
             ),
         ] {
-            let active = page == Page::Schedule && self.timer.is_some();
-            let tip = format!("{name}  ({})", key(ui, shortcut));
+            // The run in progress is told here, where it moves nothing on
+            // the page that is being read.
+            let run = self.job.as_ref().filter(|job| job.scheduled);
+            let run = run.filter(|_| page == Page::Schedule).map(|job| {
+                if job.stopping() {
+                    ("Stopping".to_owned(), "Stopping…".to_owned())
+                } else {
+                    let (done, total) = (job.progress, job.total);
+                    let sentence = format!("Scheduled recheck, answer {done} of {total}");
+                    (format!("{done}/{total}"), sentence)
+                }
+            });
+            let active = page == Page::Schedule && (self.timer.is_some() || run.is_some());
+            let state = run.as_ref().map_or("Active", |(short, _)| short);
+            let mut tip = format!("{name}  ({})", key(ui, shortcut));
+            if let Some((_, sentence)) = &run {
+                tip = format!("{tip}\n{sentence}");
+            }
             let item = Item {
                 icon,
                 text: name,
@@ -518,7 +558,7 @@ impl App {
                         || page == Page::Schedule
                             && self.page == (Page::Confirm { schedule: true })),
                 rail,
-                note: active.then_some(("Active", c.accent)),
+                note: active.then_some((state, c.accent)),
                 marked: active,
             }
             .show(ui, &tip)
@@ -594,14 +634,13 @@ impl App {
             }
         }
         match opened {
-            Some((true, _)) => {
-                // The form of a recheck compares the snapshot with itself.
-                self.restore_draft();
-                self.navigate(if self.comparison.is_some() {
-                    Page::Compare
-                } else {
-                    Page::Inspect
-                });
+            Some((true, path)) => {
+                // Leaving a recheck form brings the earlier baseline back.
+                self.navigate(Page::Inspect);
+                let itself = self.baseline.as_ref().is_some_and(|b| b.entry.path == path);
+                if self.comparison.is_some() && !itself {
+                    self.page = Page::Compare;
+                }
             }
             Some((false, path)) => self.action = Some(Action::Open(path)),
             None => {}
@@ -729,6 +768,10 @@ impl App {
             });
         if let Shape::Docked(width) = book {
             self.book_beside(root, width);
+        } else {
+            // What follows keeps its identity when the manual comes and goes,
+            // so somebody who is typing goes on typing.
+            root.skip_ahead_auto_ids(1);
         }
         let mut sheet = Rect::NOTHING;
         egui::CentralPanel::default()
@@ -760,12 +803,14 @@ impl App {
                 });
             });
         self.toast(&ctx, sheet);
-        if self.reviewing() && self.shell.closing.is_none() {
-            self.review_dialog(&ctx);
+        // The file dialog lies below other panels, so they wait for it.
+        if self.picker.is_none() {
+            if self.reviewing() && self.shell.closing.is_none() {
+                self.review_dialog(&ctx);
+            }
+            self.overlays(&ctx);
         }
-        self.overlays(&ctx);
         match book {
-            // The file dialog lies below what floats, so the manual waits.
             Shape::Floating(width) if self.picker.is_none() => self.book_over(&ctx, width),
             Shape::Closed => help::reading(&ctx, None),
             _ => {}
@@ -822,11 +867,10 @@ impl App {
         }
     }
 
-    /// Problems and background work, above the page so they stay in view.
+    /// Problems, above the page so they stay in view.
     fn notices(&mut self, ui: &mut Ui) {
         let error = self.status.as_ref().is_some_and(|(_, error)| *error);
-        let scheduled = self.job.as_ref().is_some_and(|job| job.scheduled);
-        if !self.preferences_issue && !error && !scheduled {
+        if !self.preferences_issue && !error {
             return;
         }
         egui::Frame::new()
@@ -865,31 +909,6 @@ impl App {
                     if message(ui, tone, text) {
                         self.status = None;
                     }
-                }
-                if let Some(job) = &self.job
-                    && job.scheduled
-                {
-                    let c = colors(ui);
-                    let background = egui::Frame::new()
-                        .fill(c.sunken)
-                        .corner_radius(9)
-                        .inner_margin(Margin::symmetric(12, 7))
-                        .show(ui, |ui| {
-                            ui.set_min_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                ui.add(egui::Spinner::new().size(15.).color(c.accent));
-                                ui.label(format!(
-                                    "Scheduled recheck, answer {} of {}",
-                                    job.progress, job.total
-                                ));
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if secondary(ui, "Stop after request").clicked() {
-                                        self.action = Some(Action::Stop);
-                                    }
-                                });
-                            });
-                        });
-                    background.response.about(ui, Topic::ActiveSchedule);
                 }
             });
     }
@@ -987,17 +1006,28 @@ impl App {
                 format!("{}:{:02} elapsed", seconds / 60, seconds % 60),
             );
             ui.add_space(space::M);
-            if companion(ui, "Stop after request")
-                .about(ui, Topic::Running)
-                .clicked()
-            {
-                self.action = Some(Action::Stop);
-            }
+            let stopping = job.stopping();
+            ui.add_enabled_ui(!stopping, |ui| {
+                let text = if stopping {
+                    "Stopping…"
+                } else {
+                    "Stop after request"
+                };
+                if companion(ui, text).about(ui, Topic::Running).clicked() {
+                    self.action = Some(Action::Stop);
+                }
+            });
             ui.scope(|ui| {
                 ui.set_max_width(400_f32.min(ui.available_width()));
                 hint(
                     ui,
-                    "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge.",
+                    if job.provider.remote() {
+                        "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge."
+                    } else if job.provider.local() {
+                        "Stopping cancels the remaining requests. A request already in flight may still finish."
+                    } else {
+                        "Stopping cancels the remaining answers. Nothing is sent and nothing is billed."
+                    },
                 );
             });
         });
@@ -1005,7 +1035,7 @@ impl App {
 }
 
 /// A banner with its own close button. True when it was dismissed.
-fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
+pub(super) fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
     let c = colors(ui);
     let mut close = false;
     egui::Frame::new()

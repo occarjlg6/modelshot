@@ -325,6 +325,14 @@ impl App {
             });
             return;
         }
+        // Files of the first version can be read, not repeated.
+        if self.baseline.as_ref().is_some_and(|b| b.study().is_none()) {
+            callout(
+                ui,
+                Tone::Neutral,
+                "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one.",
+            );
+        }
         heading(ui, "Which snapshot should it repeat?");
         small(
             ui,
@@ -395,6 +403,13 @@ impl App {
         let provider = self.editor.provider;
         // What is unfolded in one form stays folded in the others.
         let form = (scheduling, paired);
+        if scheduling && let Some((text, failed)) = &self.schedule_end {
+            let tone = if *failed { Tone::Bad } else { Tone::Neutral };
+            if shell::message(ui, tone, text) {
+                self.schedule_end = None;
+            }
+            ui.add_space(space::S);
+        }
         if paired && let Some(b) = baseline {
             headed(ui, "Questions to repeat", Topic::Baseline);
             let choose = |ui: &mut Ui| baseline_card(ui, b, scheduling);
@@ -407,6 +422,9 @@ impl App {
                 let m = &r.run().model;
                 m.provider == self.editor.provider && m.requested == self.editor.name.trim()
             });
+            // Choosing another provider drops the prompt, which is private.
+            let bare = self.editor.system.is_empty()
+                && base.is_some_and(|r| r.run().model.system_prompt.is_some());
             headed(ui, "Model to ask", Topic::Recheck);
             ui.label(words(
                 format!(
@@ -423,8 +441,14 @@ impl App {
             ));
             hint(
                 ui,
-                if same {
+                if same && bare {
+                    "The same model as the baseline, without its system prompt."
+                } else if same {
                     "The same model as the baseline."
+                } else if self.mixed(base) {
+                    "Not the model of the baseline."
+                } else if bare {
+                    "Not the model of the baseline, and without its system prompt. The result will compare two models."
                 } else {
                     "Not the model of the baseline. The result will compare two models."
                 },
@@ -492,7 +516,10 @@ impl App {
                         // In its own column, so a second line stays beside the button.
                         ui.vertical(|ui| {
                             ui.add_space(6.);
-                            hint(ui, "Remembers this form, without its permissions or keys.");
+                            hint(
+                                ui,
+                                "Keeps the model, benchmark, extra tasks, attempts and token cap.",
+                            );
                         });
                     });
                     row.response.about(ui, Topic::SaveDefaults);
@@ -613,9 +640,16 @@ impl App {
                 "A simulation cannot be compared with a real run.",
             );
         }
-        if !scheduling && code && !provider.remote() && !provider.local() {
+        // An answer sheet has questions of its own, whatever this form says.
+        let sheet = provider == Provider::Manual;
+        if !scheduling && (sheet || code && provider == Provider::Mock) {
+            let what = if sheet && !code {
+                "An answer sheet can include Rust submissions."
+            } else {
+                RUST_INCLUDED
+            };
             ui.add_space(space::S);
-            sandbox(ui, &mut self.editor.execute);
+            sandbox(ui, what, &mut self.editor.execute);
         }
     }
 
@@ -776,13 +810,14 @@ impl App {
             ui.set_max_width(FORM_WIDTH);
             ui.spacing_mut().item_spacing.y = space::S;
             ui.add_space(space::S);
+            let running = self.job.as_ref().is_some_and(|job| job.scheduled);
             let next = timer.clock.wait(Instant::now());
-            small(ui, "Next run");
+            small(ui, if running { "This run" } else { "Next run" });
             ui.label(words(
                 match next {
+                    _ if running => "Running now".to_owned(),
                     Some(delay) if delay.as_secs() > 0 => format!("in {}", span(delay)),
-                    Some(_) => "Starting".to_owned(),
-                    None => "Running now".to_owned(),
+                    _ => "Starting".to_owned(),
                 },
                 Weight::Display,
                 size::DISPLAY,
@@ -790,9 +825,15 @@ impl App {
             ));
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
+            if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
+                small(ui, format!("Answer {} of {}", job.progress, job.total));
+            }
             hint(
                 ui,
-                format!("{done} of {planned} runs started, one every {}", self.every),
+                format!(
+                    "{done} of {planned} runs started, one every {}",
+                    spelled(&self.every)
+                ),
             );
             ui.add_space(space::M);
             divider(ui);
@@ -917,7 +958,7 @@ impl App {
                     }
                 }
                 if code {
-                    sandbox(ui, &mut app.editor.execute);
+                    sandbox(ui, RUST_INCLUDED, &mut app.editor.execute);
                     ui.add_space(space::XS);
                     divider(ui);
                     ui.add_space(space::XS);
@@ -942,13 +983,21 @@ impl App {
                     } else {
                         "Capture snapshot"
                     };
-                    if Push::new(Look::Primary, text)
+                    let start = Push::new(Look::Primary, text)
                         .height(36.)
                         .width(wide)
                         .show(ui)
-                        .about(ui, Topic::Authorize)
-                        .clicked()
-                    {
+                        .about(
+                            ui,
+                            if app.editor.provider.remote() {
+                                Topic::Authorize
+                            } else {
+                                Topic::Review
+                            },
+                        );
+                    // This button can appear right under the one that opened
+                    // the review. A double click there must not send anything.
+                    if start.clicked() && !hasty(ui) {
                         app.action = Some(if schedule {
                             Action::Arm
                         } else {
@@ -983,7 +1032,7 @@ impl App {
             ));
         });
         ui.add_space(space::S);
-        let (every, count, now) = (self.every.clone(), self.count, self.start_now);
+        let (every, count, now) = (spelled(&self.every), self.count, self.start_now);
         let runs = schedule.then(|| Runs {
             count,
             when: format!(
@@ -1007,7 +1056,10 @@ impl App {
         // The limits stay in reach of a plan they made impossible.
         if sends {
             section(ui, ("Limits", Topic::MaxRequests));
-            self.editor.limits(ui);
+            // A notice above comes and goes with the number being typed. An
+            // identity of their own lets the fields keep the keyboard.
+            let place = egui::UiBuilder::new().scope_id(egui::Id::unique("review-limits"));
+            ui.scope_builder(place, |ui| self.editor.limits(ui));
             hint(
                 ui,
                 if self.editor.provider.remote() {
@@ -1066,7 +1118,7 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                     if choose {
                         change = secondary(ui, "Choose another").clicked();
                     }
-                    if b.entry.partial() {
+                    if b.entry.gaps() {
                         tag(ui, "Partial", Tone::Warn);
                     }
                     if b.entry.simulated {
@@ -1244,6 +1296,11 @@ fn span(duration: Duration) -> String {
     }
 }
 
+/// A typed interval in words, such as "6 hours" for "6h".
+fn spelled(every: &str) -> String {
+    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), span)
+}
+
 /// When the first and the last run would start.
 fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     let c = colors(ui);
@@ -1307,13 +1364,17 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
     }
 }
 
+const RUST_INCLUDED: &str = "This benchmark includes Rust submissions written by the model.";
+
 /// Code execution is a separate, explicit permission. It is never preselected.
-fn sandbox(ui: &mut Ui, allowed: &mut bool) {
+fn sandbox(ui: &mut Ui, what: &str, allowed: &mut bool) {
     help::about(ui, Topic::CodeExecution, |ui| {
         headed(ui, "Code execution", Topic::CodeExecution);
         small(
             ui,
-            "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them.",
+            format!(
+                "{what} They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+            ),
         );
         ui.checkbox(
             allowed,

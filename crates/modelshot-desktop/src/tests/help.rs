@@ -73,7 +73,8 @@ fn paid_review(app: &mut App) {
     app.editor.provider = Provider::Anthropic;
     app.editor.name = "example-model".into();
     app.page = Page::Confirm { schedule: false };
-    *app.editor.temporary = "sk-synthetic-000111222".into();
+    app.connections
+        .enter(Provider::Anthropic, "sk-ant-synthetic-000111222");
 }
 
 #[test]
@@ -87,7 +88,7 @@ fn asking_about_permission_or_the_start_of_a_run_gives_and_starts_nothing() {
     assert_eq!(section(&app), "Authorize a run");
     assert!(!app.editor.consent && app.job.is_none());
     assert_eq!(app.page, Page::Confirm { schedule: false });
-    assert_eq!(app.editor.temporary.as_str(), "sk-synthetic-000111222");
+    assert_eq!(app.connections.entered().count(), 1);
     // The same click without Ctrl is an ordinary one again.
     let area = find(&mut app, &ctx, WINDOW, consent);
     press_at(&mut app, &ctx, WINDOW, area.center());
@@ -225,6 +226,7 @@ fn escape_closes_the_manual_before_the_dialog_it_explains() {
     app.perform(Action::PrepareReview("replay-001".into(), 1))
         .unwrap();
     app.review.as_mut().unwrap().name = "Ana".into();
+    app.review.as_mut().unwrap().marks[0].evidence = "Wrong total".into();
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![]);
     key(&mut app, &ctx, Key::F1);
@@ -234,10 +236,13 @@ fn escape_closes_the_manual_before_the_dialog_it_explains() {
     key(&mut app, &ctx, Key::Escape);
     assert!(!app.shell.book.is_open());
     let review = app.review.as_ref();
-    assert_eq!(review.map(|r| r.name.as_str()), Some("Ana"));
+    assert!(review.is_some_and(|r| r.name == "Ana" && r.error.is_none()));
+    // The next one is for the review, which keeps what was written in it.
     frame(&mut app, &ctx, vec![]);
     key(&mut app, &ctx, Key::Escape);
-    assert!(app.review.is_none());
+    let review = app.review.as_ref().unwrap();
+    assert!(review.error.as_ref().unwrap().contains("Cancel to discard"));
+    assert_eq!(review.marks[0].evidence, "Wrong total");
 }
 
 #[test]
@@ -247,6 +252,7 @@ fn links_lead_on_and_back_leads_back() {
     let ctx = test_context();
     app.page = Page::New;
     app.shell.book.read(Topic::Retries.place().unwrap());
+    // Reading on moves the place that a link leads back to.
     let focus = |app: &mut App, wanted: &str| {
         for _ in 0..200 {
             let tab = Input::Key {
@@ -269,12 +275,14 @@ fn links_lead_on_and_back_leads_back() {
         panic!("Tab does not reach {wanted:?}");
     };
     focus(&mut app, "Max requests");
+    frame(&mut app, &ctx, vec![]);
+    let from = app.shell.book.here();
     key(&mut app, &ctx, Key::Enter);
     assert_eq!(section(&app), "Max requests");
     assert_eq!(app.page, Page::New);
     focus(&mut app, "Back");
     key(&mut app, &ctx, Key::Enter);
-    assert_eq!(section(&app), "Retries");
+    assert_eq!(app.shell.book.place, from);
 }
 
 #[test]
@@ -310,7 +318,7 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     let shown = visible(&mut app, &ctx);
     assert!(shown.contains("Capture snapshot") && !shown.contains("Start here"));
     // Reading is no reason to forget what was typed and allowed.
-    assert!(app.editor.consent && !app.editor.temporary.is_empty());
+    assert!(app.editor.consent && app.connections.entered().count() == 1);
     // Going to a page closes the book, like turning to something else.
     click(&mut app, &ctx, "Manual");
     click(&mut app, &ctx, "Benchmarks");
@@ -327,13 +335,14 @@ fn a_run_goes_on_beside_the_manual_with_its_stop_button() {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 4,
         total: 12,
         base: None,
     });
     for size in [WINDOW, SMALL] {
-        let manual = Pos2::new(30., size.y - 62.);
+        let manual = Pos2::new(30., size.y - 97.);
         frame_at(&mut app, &ctx, size, vec![]);
         press_at(&mut app, &ctx, size, manual);
         assert!(app.shell.book.is_open(), "{size}");
@@ -396,4 +405,222 @@ fn holding_ctrl_shows_what_can_be_asked_and_a_shortcut_does_not() {
     };
     shapes(&mut app, vec![press, key]);
     assert_eq!(shapes(&mut app, vec![]), plain);
+}
+
+fn write(app: &mut App, ctx: &Context, size: Vec2, text: &str) {
+    frame_at(app, ctx, size, vec![Input::Text(text.into())]);
+}
+
+/// The buttons of the manual have a picture and a name for screen readers.
+fn reaches(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) -> bool {
+    for _ in 0..90 {
+        let tab = Input::Key {
+            key: Key::Tab,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        };
+        let output = frame_at(app, ctx, size, vec![tab]);
+        let named = output.platform_output.events.iter().any(|event| {
+            matches!(event, egui::output::OutputEvent::FocusGained(_))
+                && event.widget_info().label.as_deref() == Some(wanted)
+        });
+        if named {
+            return true;
+        }
+    }
+    false
+}
+
+#[test]
+fn typing_goes_on_while_the_manual_opens_and_closes_beside_the_page() {
+    let w = Workspace::new("typing");
+    for width in [1160., 1280., 1440., 1920.] {
+        let mut app = w.app();
+        let ctx = test_context();
+        let size = vec2(width, 815.);
+        app.page = Page::New;
+        app.editor.provider = Provider::Openrouter;
+        app.editor.name = "example-lab/model".into();
+        let field = find(&mut app, &ctx, size, "example-lab/model");
+        press_at(&mut app, &ctx, size, field.right_center());
+        write(&mut app, &ctx, size, "-a");
+        for (pressed, open, text) in [
+            (Key::F1, true, "-b"),
+            (Key::Escape, false, "-c"),
+            (Key::F1, true, "-d"),
+        ] {
+            let event = Input::Key {
+                key: pressed,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            };
+            frame_at(&mut app, &ctx, size, vec![event]);
+            frame_at(&mut app, &ctx, size, vec![]);
+            assert_eq!(app.shell.book.is_open(), open, "{width}");
+            write(&mut app, &ctx, size, text);
+        }
+        assert_eq!(app.editor.name, "example-lab/model-a-b-c-d", "{width}");
+    }
+}
+
+#[test]
+fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
+    let w = Workspace::new("lists");
+    let mut app = w.app();
+    let ctx = test_context();
+    let tall = vec2(WINDOW.x, 1500.);
+    app.page = Page::New;
+    let more = find(&mut app, &ctx, tall, "Advanced settings");
+    press_at(&mut app, &ctx, tall, more.center());
+    let list = find(&mut app, &ctx, tall, "Mixed");
+    press_at(&mut app, &ctx, tall, list.center());
+    let level = find(&mut app, &ctx, tall, "3");
+    ask_at(&mut app, &ctx, tall, level.center());
+    assert_eq!(section(&app), "Difficulty");
+    assert_eq!(app.editor.settings.difficulty, None);
+    app.shell.book.close();
+    // The two snapshots of a comparison are chosen in lists as well.
+    app.perform(Action::Demo).unwrap();
+    click(&mut app, &ctx, "All correct → Some incorrect");
+    let list = find(&mut app, &ctx, WINDOW, "Baseline");
+    let below = list.left_bottom() + vec2(60., 22.);
+    press_at(&mut app, &ctx, WINDOW, below);
+    let pinned = app.baseline.as_ref().unwrap().entry.id.clone();
+    let entry = find(&mut app, &ctx, WINDOW, "Some incorrect");
+    ask_at(&mut app, &ctx, WINDOW, entry.center());
+    assert_eq!(section(&app), "Compare two snapshots");
+    assert_eq!(app.baseline.as_ref().unwrap().entry.id, pinned);
+}
+
+#[test]
+fn over_a_dialog_or_beside_a_run_the_manual_offers_nothing_that_hides_them() {
+    let w = Workspace::new("free");
+    let mut app = w.app();
+    let ctx = test_context();
+    const TAKES_ROOM: [&str; 2] = ["Read the whole manual", "Save as PDF…"];
+    app.page = Page::Library;
+    app.shell.book.read(Topic::Library.place().unwrap());
+    for name in TAKES_ROOM {
+        assert!(reaches(&mut app, &ctx, WINDOW, name), "{name}");
+    }
+    app.shell.book.close();
+    app.perform(Action::Demo).unwrap();
+    app.page = Page::Inspect;
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::F1);
+    assert_eq!(section(&app), "Review an answer");
+    for name in TAKES_ROOM {
+        assert!(!reaches(&mut app, &ctx, WINDOW, name), "{name}");
+    }
+    assert!(reaches(&mut app, &ctx, WINDOW, "Contents"));
+    // Read as a page before, it still answers on top of a dialog.
+    app.review = None;
+    app.shell.book.close();
+    app.shell.book.open_page();
+    frame(&mut app, &ctx, vec![]);
+    app.shell.dialog = Some(crate::overlay::Dialog::Keys);
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::F1);
+    assert_eq!(section(&app), "Keyboard shortcuts");
+    assert!(matches!(app.book_shape(WINDOW.x), Room::Floating(_)));
+}
+
+#[test]
+fn closing_the_manual_presses_nothing_on_the_page_below() {
+    let w = Workspace::new("held");
+    let mut app = w.app();
+    let ctx = test_context();
+    paid_review(&mut app);
+    let consent = "I authorize sending these prompts and paying for this run.";
+    assert!(reaches(&mut app, &ctx, SMALL, consent));
+    let area = find(&mut app, &ctx, SMALL, consent);
+    let used = ctx.memory(|m| m.focused());
+    ask_at(&mut app, &ctx, SMALL, area.center());
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    assert!(matches!(app.book_shape(SMALL.x), Room::Floating(_)));
+    assert!(reaches(&mut app, &ctx, SMALL, "Close the manual"));
+    let space = |pressed, repeat| Input::Key {
+        key: Key::Space,
+        physical_key: None,
+        pressed,
+        repeat,
+        modifiers: Modifiers::NONE,
+    };
+    frame_at(&mut app, &ctx, SMALL, vec![space(true, false)]);
+    for _ in 0..6 {
+        frame_at(&mut app, &ctx, SMALL, vec![space(true, true)]);
+    }
+    assert!(!app.shell.book.is_open() && !app.editor.consent);
+    frame_at(&mut app, &ctx, SMALL, vec![space(false, false)]);
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    assert_eq!(ctx.memory(|m| m.focused()), used);
+    assert!(used.is_some() && !app.editor.consent && app.job.is_none());
+}
+
+#[test]
+fn a_control_used_before_does_not_get_the_keyboard_back_much_later() {
+    let w = Workspace::new("later");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    app.editor.provider = Provider::Openrouter;
+    app.editor.name = "example-lab/model".into();
+    let size = vec2(1600., 900.);
+    let field = find(&mut app, &ctx, size, "example-lab/model");
+    press_at(&mut app, &ctx, size, field.center());
+    ask_at(&mut app, &ctx, size, field.center());
+    assert_eq!(section(&app), "Model identifier");
+    let model = ctx.memory(|m| m.focused());
+    assert!(model.is_some());
+    // The sidebar opens the whole manual and closes it again.
+    let manual = Pos2::new(60., size.y - 97.);
+    press_at(&mut app, &ctx, size, manual);
+    assert!(app.shell.book.is_page());
+    press_at(&mut app, &ctx, size, manual);
+    assert!(!app.shell.book.is_open());
+    for _ in 0..3 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    assert_ne!(ctx.memory(|m| m.focused()), model);
+}
+
+#[test]
+fn after_a_question_the_page_scrolls_like_before() {
+    let w = Workspace::new("scroll");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    click(&mut app, &ctx, "Advanced settings");
+    ask(&mut app, &ctx, "OpenRouter");
+    assert_eq!(section(&app), "Provider");
+    for _ in 0..8 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    let before = find(&mut app, &ctx, WINDOW, "Advanced settings").top();
+    let wheel = |app: &mut App| {
+        let wheel = Input::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0., -160.),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: Modifiers::NONE,
+        };
+        let over = Input::PointerMoved(Pos2::new(420., 500.));
+        frame(app, &ctx, vec![over, wheel]);
+        for _ in 0..30 {
+            frame(app, &ctx, vec![]);
+        }
+    };
+    wheel(&mut app);
+    let after = find(&mut app, &ctx, WINDOW, "Advanced settings").top();
+    assert!(after < before - 30., "{before} {after}");
 }

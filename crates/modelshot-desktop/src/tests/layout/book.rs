@@ -146,10 +146,11 @@ fn every_control_leads_to_a_section_and_every_topic_is_on_some_screen() {
         }
     });
     assert!(bare.is_empty(), "{}\n{}", bare.len(), bare.join("\n"));
-    for topic in Topic::ALL {
-        assert!(topic.place().is_some(), "{topic:?} has no section");
-        assert!(seen.contains(topic), "{topic:?} is on no screen");
-    }
+    let all = Topic::ALL.iter();
+    let lost: Vec<_> = all.clone().filter(|t| t.place().is_none()).collect();
+    assert!(lost.is_empty(), "without a section: {lost:?}");
+    let hidden: Vec<_> = all.filter(|t| !seen.contains(t)).collect();
+    assert!(hidden.is_empty(), "on no screen: {hidden:?}");
 }
 
 #[test]

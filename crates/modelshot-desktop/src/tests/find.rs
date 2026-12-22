@@ -375,7 +375,8 @@ fn nothing_of_a_snapshot_is_offered_before_one_is_open() {
     let ctx = test_context();
     let mut app = w.app();
     let shown = search(&mut app, &ctx, "export");
-    assert!(shown.contains("Nothing matches."), "{shown}");
+    let (_, found) = shown.split_once("export\n").unwrap();
+    assert!(found.starts_with("In the manual\n"), "{shown}");
     key(&mut app, &ctx, Key::Escape);
     let shown = search(&mut app, &ctx, "schedule count");
     assert!(shown.contains("Choose a baseline first."), "{shown}");
@@ -706,7 +707,7 @@ fn whole_phrases_come_first_and_attempts_can_be_told_apart() {
     let shown = search(&mut app, &ctx, "I am sure");
     assert!(shown.contains("sure the answer is 7"), "{shown}");
     app.set_current(Arc::new(Opened::load(second).unwrap()));
-    assert!(visible(&mut app, &ctx).contains("Nothing matches."));
+    assert!(!visible(&mut app, &ctx).contains("sure the answer is 7"));
     key(&mut app, &ctx, Key::Escape);
 
     let shown = search(&mut app, &ctx, "İzmir number");

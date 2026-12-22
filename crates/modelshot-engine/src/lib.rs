@@ -16,7 +16,7 @@ pub mod saved;
 pub mod schedule;
 pub mod storage;
 
-pub use budget::{Estimate, billing_note, estimate};
+pub use budget::{Estimate, billing_note, estimate, sendable};
 use modelshot_core::{
     bench::{Plan, Rubric, Track},
     study::{
@@ -332,7 +332,7 @@ impl Capture {
                     _ => http
                         .as_mut()
                         .ok_or(Error::InvalidModel)?
-                        .complete(&task.prompt)?,
+                        .complete(&task.prompt, &cancelled)?,
                 };
                 response.validate(&model)?;
                 let execution = match (&task.rubric, response.status, &response.raw) {
@@ -396,6 +396,60 @@ pub fn no_completions(record: &Record) -> bool {
             .any(|o| o.response.status == Status::Complete)
 }
 
+/// What stopped a capture that has no completed answer, and what to check.
+/// The first request that failed says it. Those after it were often not sent.
+pub fn failure(record: &Record) -> Option<String> {
+    if !no_completions(record) {
+        return None;
+    }
+    let run = record.run();
+    let remote = run.model.provider.remote();
+    let sent = |r: &&Response| {
+        !matches!(
+            r.status,
+            Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
+        )
+    };
+    let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    // The recorded reason is "HTTP 404" for an answer that was an error.
+    let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
+    let why = match first.status {
+        Status::Truncated => {
+            "The answers were cut off at the output token cap. Raise it to give the model room."
+                .into()
+        }
+        Status::Refused => "The provider reported a refusal instead of an answer.".into(),
+        Status::RateLimited => {
+            "The provider turned the request away because of its rate limit. Wait, or check the quota of the account."
+                .into()
+        }
+        Status::Timeout => {
+            "The model did not answer in time. Check the server, or allow a longer timeout.".into()
+        }
+        Status::TransportError if remote => {
+            "The provider could not be reached. Check the connection.".into()
+        }
+        Status::TransportError => {
+            "The local server did not answer. Check that it is running and its address.".into()
+        }
+        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+            format!("The provider did not accept the API key ({http}).")
+        }
+        Status::ProviderError if http == "HTTP 404" => {
+            format!("The model or the address was not found ({http}). Check the model identifier.")
+        }
+        Status::ProviderError => format!("The provider returned an error ({http})."),
+        Status::CredentialBlocked => {
+            "The reply repeated a credential, so it was discarded.".into()
+        }
+        Status::UnknownFinish => {
+            "The provider did not confirm that its answer was complete.".into()
+        }
+        _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
+    };
+    Some(format!("No answer could be graded. {why}"))
+}
+
 /// A judge is a separate, explicitly authorized request. Store the exact
 /// question, candidate evidence, rubric, settings and structured verdict.
 pub fn judge(
@@ -414,7 +468,7 @@ pub fn judge(
     }
     ensure_private(record.run())?;
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
-    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt)?;
+    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt, &|| false)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

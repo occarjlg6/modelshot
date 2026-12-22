@@ -419,8 +419,8 @@ fn capture(
     if opts.execute_code {
         render::not_executed(out, &result)?;
     }
-    if modelshot_engine::no_completions(&result) {
-        return Err(format!("no requests completed. Check the endpoint, credentials and response statuses. Evidence saved at {path:?}").into());
+    if let Some(why) = modelshot_engine::failure(&result) {
+        return Err(format!("{why} Evidence saved at {path:?}").into());
     }
     Ok(Some(result))
 }

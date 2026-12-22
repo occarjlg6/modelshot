@@ -43,6 +43,8 @@ pub struct Editor {
     effort: String,
     max_requests: String,
     pub stop_at: String,
+    /// The spending stop as the baseline recorded it.
+    inherited: String,
     retries: u8,
     timeout: u32,
     /// The profile chosen last. The fields above may have changed since.
@@ -87,6 +89,7 @@ impl Editor {
             effort: String::new(),
             max_requests: String::new(),
             stop_at: String::new(),
+            inherited: String::new(),
             retries: 0,
             timeout: 90,
             profile: None,
@@ -130,6 +133,7 @@ impl Editor {
         self.clear_permissions();
         self.endpoint = m.endpoint.clone().unwrap_or_default();
         self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
+        self.inherited.clone_from(&self.stop_at);
         self.profile = None;
         self.before = None;
         self.replaced = None;
@@ -344,7 +348,7 @@ impl Editor {
         if let Some(problem) = problem {
             return Err(problem.into());
         }
-        m.validate()?;
+        modelshot_engine::sendable(&m)?;
         ensure_private(&m)?;
         Ok(m)
     }
@@ -417,7 +421,7 @@ impl Editor {
         let value = text.parse().ok();
         let read = value.is_some();
         set(&mut m, value);
-        read && m.validate().is_ok()
+        read && modelshot_engine::sendable(&m).is_ok()
     }
 
     /// Whether the seed is a number, or left to the application.
@@ -467,10 +471,17 @@ impl Editor {
         Ok(&self.preview.as_ref().ok_or("Missing plan")?.2)
     }
 
+    /// The questions on screen, and the snapshot they repeat. They stay until
+    /// `renew`, so a start that was refused can be tried again as reviewed.
     pub fn plan(&mut self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         self.planned(old)?;
-        let (_, parent, plan) = self.preview.take().ok_or("Missing plan")?;
+        let (_, parent, plan) = self.preview.clone().ok_or("Missing plan")?;
         Ok((plan, parent))
+    }
+
+    /// The questions were used. The next plan draws new ones.
+    pub fn renew(&mut self) {
+        self.preview = None;
     }
 
     pub fn seed_note(&self, plan: &Plan) -> String {
@@ -493,7 +504,7 @@ impl Editor {
             now_ms()?
         } else {
             seed.parse()
-                .map_err(|_| "Seed must be a whole number of at most 19 digits")?
+                .map_err(|_| "Seed must be a whole number from 0 to 18446744073709551615")?
         };
         if self.paired {
             let previous = old.ok_or("Choose a baseline first.")?;
@@ -540,7 +551,7 @@ impl Editor {
                 ],
             ),
         ] {
-            help::about(ui, Topic::Destination, |ui| {
+            help::about(ui, Topic::Provider, |ui| {
                 line(ui, 20., |ui| {
                     ui.spacing_mut().item_spacing.x = 6.;
                     icons::icon(ui, icon, 14., c.muted);
@@ -550,25 +561,29 @@ impl Editor {
                     }
                 });
             });
-            for providers in providers.chunks(columns) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = GAP;
-                    for (provider, &width) in providers.iter().copied().zip(&widths) {
-                        let (name, tip) = tile_label(provider);
-                        let tile = Tile {
-                            width,
-                            selected: self.provider == provider,
-                            mark: Some(provider.into()),
-                            name,
-                            detail: "",
-                        };
-                        let tile = tile.show(ui).about(ui, Topic::Provider);
-                        if tile.on_hover_text(tip).clicked() && provider != old {
-                            self.choose(provider);
+            // One group, however many rows it takes, so that what follows it
+            // keeps its identity when the page gets narrower.
+            ui.vertical(|ui| {
+                for providers in providers.chunks(columns) {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = GAP;
+                        for (provider, &width) in providers.iter().copied().zip(&widths) {
+                            let (name, tip) = tile_label(provider);
+                            let tile = Tile {
+                                width,
+                                selected: self.provider == provider,
+                                mark: Some(provider.into()),
+                                name,
+                                detail: "",
+                            };
+                            let tile = tile.show(ui).about(ui, Topic::Provider);
+                            if tile.on_hover_text(tip).clicked() && provider != old {
+                                self.choose(provider);
+                            }
                         }
-                    }
-                });
-            }
+                    });
+                }
+            });
             ui.add_space(space::XS);
         }
         old != self.provider
@@ -649,38 +664,40 @@ impl Editor {
             Some(Preset::Thorough),
             None,
         ];
-        for choices in choices.chunks(columns) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP;
-                for (choice, &width) in choices.iter().copied().zip(&widths) {
-                    let (selected, name, detail) = match (choice, &own) {
-                        (Some(option), _) => {
-                            let (name, detail) = preset_label(option, extras);
-                            let selected = own.is_none() && self.settings.preset == option;
-                            (selected, name.to_owned(), detail)
+        ui.vertical(|ui| {
+            for choices in choices.chunks(columns) {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    for (choice, &width) in choices.iter().copied().zip(&widths) {
+                        let (selected, name, detail) = match (choice, &own) {
+                            (Some(option), _) => {
+                                let (name, detail) = preset_label(option, extras);
+                                let selected = own.is_none() && self.settings.preset == option;
+                                (selected, name.to_owned(), detail)
+                            }
+                            (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
+                            (None, None) => (false, "Your own".into(), "Choose one…".into()),
+                        };
+                        let tile = Tile {
+                            width,
+                            selected,
+                            mark: None,
+                            name: &name,
+                            detail: &detail,
                         }
-                        (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                        (None, None) => (false, "Your own".into(), "Choose one…".into()),
-                    };
-                    let tile = Tile {
-                        width,
-                        selected,
-                        mark: None,
-                        name: &name,
-                        detail: &detail,
-                    }
-                    .show(ui);
-                    match choice {
-                        Some(option) if tile.clicked() => preset = Some(option),
-                        Some(_) => {}
-                        None => {
-                            let tile = tile.on_hover_text("Ask your own questions.");
-                            egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
+                        .show(ui);
+                        match choice {
+                            Some(option) if tile.clicked() => preset = Some(option),
+                            Some(_) => {}
+                            None => {
+                                let tile = tile.on_hover_text("Ask your own questions.");
+                                egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
+                            }
                         }
                     }
-                }
-            });
-        }
+                });
+            }
+        });
         if let Some(preset) = preset {
             self.use_preset(preset);
         }
@@ -740,6 +757,7 @@ impl Editor {
                                         i.to_string(),
                                     );
                                 }
+                                help::explains(ui, ui.min_rect(), Topic::Difficulty);
                             });
                     });
                 }
@@ -837,8 +855,14 @@ impl Editor {
         if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
             hint(
                 ui,
-                "Checked after each call. The last call may exceed this amount. Missing charges stop the run.",
+                "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried.",
             );
+            if self.paired && self.stop_at == self.inherited {
+                hint(
+                    ui,
+                    "This amount comes from the baseline. In a schedule that is the balance left for its last run.",
+                );
+            }
         }
     }
 
@@ -911,6 +935,7 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     if menu_item(ui, "Choose a file…", "").clicked() {
         chosen = Some(Own::File);
     }
+    help::explains(ui, ui.min_rect(), Topic::BenchmarkSize);
     chosen
 }
 
@@ -932,6 +957,7 @@ pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
             for effort in EFFORTS {
                 ui.selectable_value(chosen, effort.into(), effort);
             }
+            help::explains(ui, ui.min_rect(), Topic::Effort);
         });
 }
 

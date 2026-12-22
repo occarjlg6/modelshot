@@ -552,7 +552,9 @@ impl Draft {
         disclosure(ui, salt, ("More options", Topic::PackOptions), |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             let version = input(&mut self.content.version).desired_width(120.);
-            guide.text(ui, Place::Version, "Version", version);
+            help::about(ui, Topic::PackOptions, |ui| {
+                guide.text(ui, Place::Version, "Version", version);
+            });
             let saved = label(&self.content.version);
             if !saved.is_empty() && saved != self.content.version.trim() {
                 small(ui, format!("Written as {saved}."));
@@ -585,7 +587,7 @@ impl Draft {
                     // of a checksum matters as much as its start.
                     let width = 460_f32.min(ui.available_width());
                     let area = text_area(value, 1).desired_width(width).return_key(None);
-                    let response = ui.add(area);
+                    let response = ui.add(area).about(ui, Topic::PackOptions);
                     if response.changed() {
                         *value = value.replace(['\n', '\r', '\t'], " ");
                     }

@@ -116,19 +116,30 @@ fn a_removed_question_comes_back_where_it_was() {
     click(&mut app, &ctx, "Change a finished example");
     let before = draft(&app).content.clone();
     app.library.draft.as_mut().unwrap().remove(1);
-    let page = visible(&mut app, &ctx);
+    let tall = vec2(WINDOW.x, 1600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(
         page.contains("Removed “Which of these is a mammal?"),
         "{page}"
     );
-    click(&mut app, &ctx, "Undo");
+    let undo = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        let output = frame_at(app, &ctx, tall, vec![]);
+        let found = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == "Undo" => Some(t.visual_bounding_rect().center()),
+            _ => None,
+        });
+        press_at(app, &ctx, tall, found.unwrap());
+    };
+    undo(&mut app);
     assert_eq!(draft(&app).content, before);
     // Every one that was removed comes back, the last one first.
     for i in [0, 1, 0] {
         app.library.draft.as_mut().unwrap().remove(i);
     }
     for _ in 0..3 {
-        click(&mut app, &ctx, "Undo");
+        undo(&mut app);
     }
     assert_eq!(draft(&app).content, before);
     assert!(!visible(&mut app, &ctx).contains("Undo"));

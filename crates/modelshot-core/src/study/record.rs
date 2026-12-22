@@ -52,9 +52,10 @@ pub fn write_new(path: &Path, bytes: &[u8]) -> Result<(), Error> {
         options.mode(0o600);
     }
     let mut file = options.open(path)?;
-    if let Err(e) = file.write_all(bytes).and_then(|()| file.sync_all()) {
-        // Half a file would take the name of the whole one. It is ours, because
-        // it did not exist a moment ago.
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
+    if let Err(e) = written {
+        // This call created the file, so what a full disk cut off can go. It
+        // would only be reported as a damaged snapshot from then on.
         drop(file);
         let _ = std::fs::remove_file(path);
         return Err(e.into());

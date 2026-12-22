@@ -64,6 +64,8 @@ pub(super) struct Book {
     passing: Option<usize>,
     /// The control the keyboard was on when the manual covered the page.
     focus: Option<Id>,
+    /// The control it was on before Escape, which takes it away from there.
+    used: Option<Id>,
     /// It was asked for from a dialog, so it lies on top of that dialog.
     over: bool,
 }
@@ -91,14 +93,29 @@ impl Book {
     /// Read a place beside the page, or in the book when it is open.
     pub fn read(&mut self, place: Place) {
         if self.view.is_some() && self.place != place && !self.contents {
-            self.back.push(self.place);
+            self.back.push(self.here());
         }
         self.view.get_or_insert(View::Beside);
         self.place = place;
+        self.passing = None;
         self.arrive = 3;
         self.arrived = None;
         self.query.clear();
         self.contents = false;
+    }
+
+    /// The section in view, which is no longer the one that was asked for
+    /// once somebody reads on.
+    pub fn here(&self) -> Place {
+        let section = match (self.passing, self.place.section) {
+            // The words before the first section belong to the chapter.
+            (Some(0), None) => None,
+            (passing, asked) => passing.or(asked),
+        };
+        Place {
+            section,
+            ..self.place
+        }
     }
 
     /// Open the book where it was left.
@@ -130,6 +147,7 @@ impl Book {
         self.view = None;
         self.back.clear();
         self.query.clear();
+        self.focus = None;
     }
 
     /// Somebody went to another page, so the book makes room for it.
@@ -148,13 +166,14 @@ impl App {
         };
         // A run in progress keeps its Stop button in view.
         let running = self.running_alone();
-        if view == View::Page && !running {
+        // A question asked from a dialog is answered on top of that dialog.
+        let above = self.shell.book.over && self.dialog_open();
+        if view == View::Page && !running && !above {
             return Shape::Page;
         }
         let around = 2. * SHEET_MARGIN;
         let room = window - RAIL_WIDTH - PAGE_LEAST - around;
         let wide = room.clamp(PANEL_LEAST, PANEL_MOST);
-        let above = self.shell.book.over && self.dialog_open();
         if above || room < PANEL_LEAST && !running {
             Shape::Floating(wide.min(window - 2. * SHEET_MARGIN))
         } else {
@@ -168,7 +187,7 @@ impl App {
     }
 
     fn dialog_open(&self) -> bool {
-        self.review.is_some() || self.shell.covers()
+        self.reviewing() || self.shell.covers()
     }
 
     /// Whether the manual keeps the keyboard to itself.
@@ -186,7 +205,9 @@ impl App {
             && let Some(id) = self.shell.book.focus
         {
             let cover = egui::LayerId::new(Order::Foreground, Id::unique("manual-over"));
-            if ctx.memory(|m| m.top_modal_layer()) == Some(cover) {
+            // The key that closed it must be up, or it would press the control.
+            let held = |i: &egui::InputState| i.key_down(Key::Enter) || i.key_down(Key::Space);
+            if ctx.memory(|m| m.top_modal_layer()) == Some(cover) || ctx.input(held) {
                 ctx.request_repaint();
             } else {
                 self.shell.book.focus = None;
@@ -196,10 +217,14 @@ impl App {
         if !self.dialog_open() {
             self.shell.book.over = false;
         }
+        // The toolkit lets go of the control in use when Escape is pressed.
+        if !ctx.input(|i| i.key_pressed(Key::Escape)) {
+            self.shell.book.used = ctx.memory(|m| m.focused());
+        }
         let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let mut asked = help::asked(ctx);
         if pressed(Key::F1) {
-            let shown = self.shell.book.is_page();
+            let shown = self.shell.book.is_page() && !self.dialog_open();
             if shown || self.floating(ctx) {
                 self.close_book(ctx);
             } else {
@@ -221,6 +246,11 @@ impl App {
             && !egui::Popup::is_any_open(ctx)
             && pressed(Key::Escape)
         {
+            if !self.floating(ctx)
+                && let Some(id) = self.shell.book.used
+            {
+                ctx.memory_mut(|m| m.request_focus(id));
+            }
             self.close_book(ctx);
         }
     }
@@ -235,10 +265,9 @@ impl App {
 
     fn close_book(&mut self, ctx: &egui::Context) {
         // Beside the page the manual never took the keyboard away.
-        if !self.floating(ctx) {
-            self.shell.book.focus = None;
-        }
+        let focus = self.shell.book.focus.filter(|_| self.floating(ctx));
         self.shell.book.close();
+        self.shell.book.focus = focus;
     }
 
     fn book_step(&mut self, ctx: &egui::Context, step: Step) {
@@ -249,17 +278,20 @@ impl App {
                 if let Some(place) = book.back.pop() {
                     book.contents = false;
                     book.place = place;
+                    book.passing = None;
                     book.arrive = 3;
                     book.arrived = None;
                 }
             }
             Step::Contents => book.contents = !book.contents,
             Step::Widen => {
+                book.place = book.here();
                 book.view = Some(View::Page);
                 book.contents = false;
                 book.arrive = 3;
             }
             Step::Narrow => {
+                book.place = book.here();
                 book.view = Some(View::Beside);
                 book.arrive = 3;
             }
@@ -311,6 +343,7 @@ impl App {
             .order(Order::Foreground)
             .anchor(egui::Align2::RIGHT_TOP, vec2(-SHEET_MARGIN, SHEET_MARGIN));
         let mut step = None;
+        let free = !self.shell.book.over;
         let modal = egui::Modal::new(Id::unique("manual-over"))
             .area(area)
             .frame(crate::overlay::surface(ctx, 0))
@@ -320,7 +353,7 @@ impl App {
                 let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
                 ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                     ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-                    step = self.shell.book.panel(ui, true);
+                    step = self.shell.book.panel(ui, free);
                 });
             });
         if modal.backdrop_response.clicked() {
@@ -413,8 +446,10 @@ impl App {
 }
 
 impl Book {
-    /// The narrow manual: one column with its own bar on top.
-    fn panel(&mut self, ui: &mut Ui, widens: bool) -> Option<Step> {
+    /// The narrow manual: one column with its own bar on top. While the page
+    /// is not `free`, because a run or a dialog holds it, nothing is offered
+    /// that would take its place or cover it.
+    fn panel(&mut self, ui: &mut Ui, free: bool) -> Option<Step> {
         ui.spacing_mut().item_spacing.y = 0.;
         let mut step = None;
         let mut back = false;
@@ -431,10 +466,10 @@ impl Book {
                 if icon_button(ui, Icon::Close, "Close the manual").clicked() {
                     step = Some(Step::Close);
                 }
-                if widens && icon_button(ui, Icon::Widen, "Read the whole manual").clicked() {
+                if free && icon_button(ui, Icon::Widen, "Read the whole manual").clicked() {
                     step = Some(Step::Widen);
                 }
-                if icon_button(ui, Icon::Export, "Save as PDF…").clicked() {
+                if free && icon_button(ui, Icon::Export, "Save as PDF…").clicked() {
                     step = Some(Step::Save);
                 }
                 if toggle_icon(ui, Icon::Benchmarks, "Contents", self.contents).clicked() {

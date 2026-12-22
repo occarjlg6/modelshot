@@ -222,13 +222,20 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                 );
             }
             if long {
-                let label = if expanded {
+                let below = marks.is_some_and(|marks| {
+                    let seen = shown.lines().count();
+                    marks.iter().skip(seen).any(|line| line.changed)
+                });
+                let mut label = if expanded {
                     "Show less".to_owned()
                 } else if lines > PREVIEW_LINES {
                     format!("Show all {lines} lines")
                 } else {
                     "Show the whole text".to_owned()
                 };
+                if below {
+                    label.push_str("  ·  more differences below");
+                }
                 if ui
                     .link(words(label, Weight::Medium, size::SMALL, c.accent))
                     .clicked()

@@ -8,6 +8,9 @@ use modelshot_core::{
 };
 use std::time::{Duration, Instant};
 
+/// Why a schedule ended when nothing went wrong.
+pub const COMPLETE: &str = "Run limit reached.";
+
 pub fn interval(text: &str) -> Result<Duration, Error> {
     let text = text.trim();
     let Some((index, unit)) = text.char_indices().last() else {
@@ -127,7 +130,7 @@ impl Schedule {
             );
         }
         if self.stop_reason.is_none() && self.limit.is_some_and(|n| self.count >= n) {
-            self.stop_reason = Some("Run limit reached.");
+            self.stop_reason = Some(COMPLETE);
         }
         if self.stop_reason.is_some() {
             self.next_due = None;
@@ -158,7 +161,16 @@ mod tests {
         assert!(s.start(start + Duration::from_secs(1200)));
         s.finish(start + Duration::from_secs(1210), &Operations::default());
         assert!(s.wait(start).is_none());
-        for s in ["0s", "3", "1.5d", "-1w", "999999999999999999999d", "🧭"] {
+        assert_eq!(interval(" 24h ").unwrap(), interval("1d").unwrap());
+        for s in [
+            "0s",
+            "3",
+            "1 h",
+            "1.5d",
+            "-1w",
+            "999999999999999999999d",
+            "🧭",
+        ] {
             assert!(interval(s).is_err());
         }
     }

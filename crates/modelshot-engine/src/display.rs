@@ -126,14 +126,16 @@ pub fn amount(op: &Operations) -> String {
     };
     let mut reasons = Vec::new();
     if op.unreported != 0 {
-        reasons.push(format!("{} unreported attempts", op.unreported));
+        let plural = if op.unreported == 1 { "" } else { "s" };
+        reasons.push(format!("{} unreported attempt{plural}", op.unreported));
     }
     if op.linked_billing {
         reasons.push("linked accounts may bill separately".into());
     }
     if reasons.is_empty() {
+        let plural = if op.charges == 1 { "" } else { "s" };
         format!(
-            "USD {usd} reported by OpenRouter for {} responses",
+            "USD {usd} reported by OpenRouter for {} response{plural}",
             op.charges
         )
     } else {

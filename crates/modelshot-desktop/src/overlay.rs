@@ -13,6 +13,7 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_engine::interface::Theme;
+use modelshot_guide::manual;
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,8 @@ pub(super) struct Jump {
     query: String,
     index: usize,
     answers: Answers,
+    /// Sections of the manual, with the words they were found for.
+    sections: (String, Vec<modelshot_guide::Hit>),
 }
 
 #[cfg(test)]
@@ -74,6 +77,7 @@ struct Answers {
 enum Target {
     Page(Page),
     Manual,
+    Section(modelshot_guide::Place),
     Act(Action),
     Dialog(Dialog),
     Theme(Theme),
@@ -127,16 +131,17 @@ pub(super) fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     }
 }
 
-/// The file dialog paints its path and search fields on a fixed black
-/// canvas. Give them the field color of the current theme instead. It also
-/// writes the name of the chosen file in the color that marks a selection,
-/// which is too pale for text.
-pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
+/// The file dialog paints its path and search fields on a fixed black canvas,
+/// and the name of the chosen file in the pale color of a selected row. Give
+/// them the field and text colors of the current theme instead.
+pub(super) fn recolor_dialog(ctx: &egui::Context, window: Id) {
     let style = ctx.global_style();
     let canvas = egui::Frame::dark_canvas(&style).fill;
     let field = style.visuals.text_edit_bg_color();
-    let pale = style.visuals.selection.bg_fill;
-    let ink = style.visuals.selection.stroke.color;
+    let (pale, ink) = (
+        style.visuals.selection.bg_fill,
+        style.visuals.strong_text_color(),
+    );
     ctx.graphics_mut(|graphics| {
         let layer = egui::LayerId::new(egui::Order::Middle, window);
         let Some(list) = graphics.get_mut(layer) else {
@@ -265,7 +270,10 @@ impl App {
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
         .collect();
-        found.push(Choice::new("Go to", Icon::Manual, "Manual", Target::Manual));
+        found.push(Choice {
+            detail: "Help".into(),
+            ..Choice::new("Go to", Icon::Manual, "Manual", Target::Manual)
+        });
         if !query.is_empty() {
             let wanted = |place: &&Place| {
                 self.offers(place) && query.split_whitespace().all(|word| place.matches(word))
@@ -373,6 +381,23 @@ impl App {
             detail: hit.quote.clone(),
             marked: Some(hit.marked.clone()),
             ..Choice::new(group, Icon::Sheet, &hit.name, Target::Answer(i))
+        }));
+        if jump.sections.0 != typed {
+            // One or two letters are in nearly every section.
+            let mut found = Vec::new();
+            if typed.chars().count() > 2 {
+                found = manual().search(typed);
+                found.truncate(5);
+            }
+            jump.sections = (typed.into(), found);
+        }
+        choices.extend(jump.sections.1.iter().filter_map(|hit| {
+            let title = &manual().section(hit.place)?.title;
+            let to = Target::Section(hit.place);
+            Some(Choice {
+                detail: manual().chapters.get(hit.place.chapter)?.title.clone(),
+                ..Choice::new("In the manual", Icon::Manual, title, to)
+            })
         }));
         // The keyboard belongs to the manual while it lies over the list.
         let covered = self.floating(ctx);
@@ -501,6 +526,7 @@ impl App {
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
             Target::Manual => self.shell.book.open_page(),
+            Target::Section(place) => self.shell.book.read(place),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => self.interface.theme = theme,
@@ -657,8 +683,18 @@ impl App {
         if submit {
             self.action = Some(Action::SubmitReview);
         }
-        if close || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        if close {
             self.review = None;
+        } else if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // A key pressed in passing never discards what was written.
+            if let Some(form) = self.review.take_if(|form| form.begun()) {
+                self.review = Some(ReviewForm {
+                    error: Some("Save this review, or choose Cancel to discard it.".into()),
+                    ..form
+                });
+            } else {
+                self.review = None;
+            }
         }
     }
 }
@@ -784,6 +820,7 @@ fn keys(ui: &mut Ui) {
             "Interface",
             vec![
                 ("Move between controls", words("Tab then Space")),
+                ("Scroll a page", words("PgUp PgDn Home End")),
                 (
                     "Text larger, smaller or automatic",
                     words(&format!("{command} + − 0")),
@@ -810,6 +847,9 @@ fn keys(ui: &mut Ui) {
         .max_height(room)
         .min_scrolled_height(room);
     list.show(ui, |ui| {
+        shell::page_keys(ui);
+        // Beside the scroll bar, which floats over the content.
+        ui.set_max_width(ui.available_width() - 14.);
         ui.spacing_mut().item_spacing.y = 0.;
         for (i, (name, rows)) in groups.iter().enumerate() {
             if i > 0 {
@@ -889,7 +929,10 @@ fn about(ui: &mut Ui) {
             egui::ScrollArea::vertical()
                 .max_height(room)
                 .min_scrolled_height(room)
-                .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+                .show(ui, |ui| {
+                    shell::page_keys(ui);
+                    selectable(ui, |ui| small(ui, INTER_LICENSE));
+                });
         });
     });
 }

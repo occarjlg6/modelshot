@@ -7,15 +7,18 @@ use std::fs;
 mod benchmarks;
 mod closing;
 pub(super) mod connect;
+mod evidence;
 mod find;
 mod forms;
 mod guide;
 mod help;
+mod history;
 mod interface;
 mod layout;
 mod market;
 mod partial;
 mod reading;
+mod runs;
 mod saved;
 
 struct Workspace(PathBuf);
@@ -357,6 +360,7 @@ fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled: true,
         progress: 1,
         total: 1,
@@ -403,6 +407,7 @@ fn close_during_capture_requests_stop_and_waits_for_the_worker() {
     app.job = Some(Job {
         events,
         cancel: Arc::clone(&cancel),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 1,
         total: 4,
@@ -437,6 +442,7 @@ fn a_panic_during_capture_waits_for_the_request_in_flight() {
     app.job = Some(Job {
         events,
         cancel: Arc::clone(&cancel),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 1,
         total: 4,
@@ -1077,17 +1083,12 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     click(&mut app, &ctx, "Save review");
     let error = app.review.as_ref().unwrap().error.clone().unwrap();
     assert_eq!(error, "Say whether the answer passed criterion 1.");
-    frame(
-        &mut app,
-        &ctx,
-        vec![Input::Key {
-            key: egui::Key::Escape,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        }],
-    );
+    // A key pressed in passing does not discard what was written.
+    key(&mut app, &ctx, egui::Key::Escape);
+    let error = app.review.as_ref().unwrap().error.clone().unwrap();
+    assert!(error.contains("choose Cancel to discard it"), "{error}");
+    app.review.as_mut().unwrap().name.clear();
+    key(&mut app, &ctx, egui::Key::Escape);
     assert!(app.review.is_none());
     assert!(app.history.entries.is_empty());
 }

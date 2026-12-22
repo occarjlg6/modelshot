@@ -354,8 +354,15 @@ impl App {
                 right.show(ui, id.with("after"));
             }
         }
-        if difference.is_some() {
-            difference_key(ui);
+        if let Some(difference) = &difference {
+            if difference.visible() {
+                difference_key(ui);
+            } else {
+                hint(
+                    ui,
+                    "The words are identical. Only line breaks differ, such as one at the end.",
+                );
+            }
         } else if before.response.raw.is_some() && before.response.raw == after.response.raw {
             hint(ui, "Both responses are identical, character by character.");
         }
@@ -749,7 +756,7 @@ impl<'a> Side<'a> {
                 ui.label(words(d.label(), Weight::Medium, size::BODY, c.ink));
             }
             let response = &self.observation.response;
-            match &g.unscored {
+            match self.observation.unscored(g) {
                 None => {}
                 Some(reason) if response.status == Status::Complete => {
                     callout(ui, Tone::Warn, reason);

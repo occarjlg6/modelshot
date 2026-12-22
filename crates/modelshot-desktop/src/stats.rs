@@ -537,7 +537,9 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
     let before = name_room + 66.;
     let after = before + 76.;
     let change = after + 88.;
-    let test = width - 116.;
+    // A large zoom leaves no room for the chart. The numbers say the same.
+    let drawn = width - 116. - change >= 130.;
+    let test = if drawn { width - 116. } else { change + 24. };
     let chart = change + 22.0..=test - 20.;
     let header = |ui: &Ui, rect: Rect, x: f32, align: Align2, text: &str| {
         ui.painter().text(

@@ -39,10 +39,11 @@
     }
   }
   $("print").onclick = () => window.print();
+  const changed = field => old && old[field] !== run[field] ? old[field] + " → " + run[field] : run[field];
   $("title").textContent = redacted ? "Evaluation summary" :
     old ? old.name + " → " + run.name : run.name;
   $("subtitle").textContent = redacted ? "Aggregate results only. Source text, identity, billing and configuration omitted." :
-    [run.provider, run.time, run.meta.generator, run.meta.grader].join("   ·   ");
+    [changed("provider"), changed("time"), run.meta.generator, run.meta.grader].join("   ·   ");
   function card(name,main,description,compact=false) {
     const el = node($("cards"), "article", null, "card");
     node(el, "span", name, "label");
@@ -310,7 +311,7 @@
     const score=fraction(a);
     node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
     node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
-    if(a.grade.unscored)node(parent,"p",a.response.status==="complete"?a.grade.unscored:"No complete answer, so no score.");
+    if(a.grade.unscored)node(parent,"p",a.response.status==="complete"?a.unscored:"No complete answer, so no score.");
     if(a.diagnostic){
       const match=v=>v==null?"unverified":v?"match":"mismatch";
       const d=a.diagnostic;

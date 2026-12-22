@@ -199,6 +199,7 @@ fn job(app: &mut App, scheduled: bool) {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled,
         progress: 4,
         total: 12,
@@ -290,7 +291,8 @@ fn usual() -> Vec<Screen> {
             app.editor.name = LONG_NAME.into();
             job(app, false);
         }),
-        screen("scheduled run", "Stop after request", |_, app, _| {
+        screen("scheduled run", "", |f, app, _| {
+            open(app, &f.pair[0]);
             job(app, true);
         }),
         screen("benchmarks", "New benchmark", |_, app, _| {

@@ -228,24 +228,23 @@ impl App {
                 .selected_text(shown)
                 .height(320.)
                 .show_ui(ui, |ui| {
-                    help::about(ui, Topic::SavedModels, |ui| {
-                        ui.set_max_width(room);
-                        for provider in PROVIDERS {
-                            let models = self.shelf.data.models().iter();
-                            let mut models = models.filter(|m| m.provider == provider).peekable();
-                            if models.peek().is_none() {
-                                continue;
-                            }
-                            group(ui, provider);
-                            for model in models {
-                                let on = model.same(&now);
-                                let label = egui::Button::selectable(on, titled(model)).truncate();
-                                if ui.add(label).on_hover_text(&model.id).clicked() {
-                                    chosen = Some(model.clone());
-                                }
+                    ui.set_max_width(room);
+                    for provider in PROVIDERS {
+                        let models = self.shelf.data.models().iter();
+                        let mut models = models.filter(|m| m.provider == provider).peekable();
+                        if models.peek().is_none() {
+                            continue;
+                        }
+                        group(ui, provider);
+                        for model in models {
+                            let on = model.same(&now);
+                            let label = egui::Button::selectable(on, titled(model)).truncate();
+                            if ui.add(label).on_hover_text(&model.id).clicked() {
+                                chosen = Some(model.clone());
                             }
                         }
-                    })
+                    }
+                    help::explains(ui, ui.min_rect(), Topic::SavedModels);
                 });
             help::sign(ui, Topic::SavedModels);
             manage = quiet(ui, "Manage…").clicked();
@@ -362,22 +361,20 @@ impl App {
                 .selected_text(&shown)
                 .height(320.)
                 .show_ui(ui, |ui| {
-                    help::about(ui, Topic::Profiles, |ui| {
-                        ui.set_max_width(320.);
-                        let named =
-                            |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
-                        let plain = self.editor.profile.is_none() && self.editor.plain();
-                        if ui.selectable_label(plain, "Default settings").clicked() {
-                            chosen = Some(None);
+                    ui.set_max_width(320.);
+                    let named = |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
+                    let plain = self.editor.profile.is_none() && self.editor.plain();
+                    if ui.selectable_label(plain, "Default settings").clicked() {
+                        chosen = Some(None);
+                    }
+                    for profile in self.shelf.data.profiles() {
+                        let label =
+                            egui::Button::selectable(named(profile), &profile.name).truncate();
+                        if ui.add(label).on_hover_text(summary(profile)).clicked() {
+                            chosen = Some(Some(profile.clone()));
                         }
-                        for profile in self.shelf.data.profiles() {
-                            let label =
-                                egui::Button::selectable(named(profile), &profile.name).truncate();
-                            if ui.add(label).on_hover_text(summary(profile)).clicked() {
-                                chosen = Some(Some(profile.clone()));
-                            }
-                        }
-                    })
+                    }
+                    help::explains(ui, ui.min_rect(), Topic::Profiles);
                 });
             keep = secondary(ui, "Save as profile…").clicked();
             manage = quiet(ui, "Manage…").clicked();
@@ -969,7 +966,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
         callout(ui, Tone::Bad, error);
     }
     ui.add_space(space::XS);
-    ui.horizontal(|ui| {
+    let ends = ui.horizontal(|ui| {
         if primary(ui, "Save profile").clicked() {
             ask = Some(match form.read() {
                 Ok(new) => match form.old.clone() {
@@ -983,6 +980,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
             ask = Some(Ask::Cancel);
         }
     });
+    help::explains(ui, ends.response.rect, Topic::Profiles);
     ask
 }
 
