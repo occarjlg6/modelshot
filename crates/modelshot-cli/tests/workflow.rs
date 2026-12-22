@@ -46,6 +46,25 @@ impl Drop for Workspace {
     }
 }
 
+/// Windows gives the first thread of a program 1 MiB of stack. This asks for the
+/// same here, so that a command too many is noticed on any computer.
+#[cfg(unix)]
+#[test]
+fn the_program_starts_with_the_stack_that_windows_gives() {
+    let dir = Workspace::new();
+    for args in [["demo", "--legacy"], ["marketplace", "--help"]] {
+        let output = Command::new("sh")
+            .args(["-c", "ulimit -s 1024 && exec \"$0\" \"$@\""])
+            .arg(env!("CARGO_BIN_EXE_modelshot"))
+            .args(args)
+            .current_dir(&dir.0)
+            .env("MODELSHOT_HOME", dir.0.join("personal"))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+    }
+}
+
 #[test]
 fn legacy_demo_persists_a_pair_and_repeats_safely() {
     let dir = Workspace::new();
