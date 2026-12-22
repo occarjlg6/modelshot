@@ -129,6 +129,38 @@ fn a_judgment_in_progress_is_kept_until_it_is_let_go() {
 }
 
 #[test]
+fn a_publication_that_someone_began_is_not_lost_in_silence() {
+    let w = Workspace::new("close-publication");
+    let mut app = w.app();
+    let ctx = test_context();
+    let pack = include_str!("../../../../examples/bbeh-30.modelshot-pack");
+    let pack: modelshot_core::bench::Pack = serde_json::from_str(pack).unwrap();
+    let mut other = pack.clone();
+    other.name = "Another one".into();
+    app.publish(pack.clone());
+    // Nobody has written anything yet.
+    assert!(!stays(&mut app, &ctx));
+    let form = app.market.desk.form.as_mut().unwrap();
+    form.entitle("My questions");
+    // It also counts while the form of another benchmark is open.
+    app.publish(other);
+    app.page = Page::Snapshots;
+    assert!(stays(&mut app, &ctx));
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("A publication you began is not sent yet."),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Keep it open");
+    app.publish(pack);
+    let form = app.market.desk.form.as_ref().unwrap();
+    assert_eq!(form.facts().0, "My questions");
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
 fn a_draft_and_a_schedule_are_asked_about_one_after_the_other() {
     let w = Workspace::new("close-both");
     let mut app = w.app();

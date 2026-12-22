@@ -23,7 +23,7 @@ const AGAIN: Duration = Duration::from_secs(24 * 60 * 60);
 const ROWS: usize = 60;
 const TOPICS: usize = 40;
 /// The second click of a double click arrives well before this.
-const SETTLE: Duration = Duration::from_millis(600);
+pub(super) const SETTLE: Duration = Duration::from_millis(600);
 
 pub(super) type Answer<T> = mpsc::Receiver<std::result::Result<T, modelshot_engine::Error>>;
 
@@ -156,7 +156,8 @@ impl Market {
     /// Count a rating of this reader at once. The list has it a little later.
     pub fn rated(&mut self, name: &str, before: Option<u8>, after: Option<u8>) {
         let listed = self.offer.iter_mut().flat_map(|o| &mut o.latest);
-        for entry in listed.chain(&mut self.open).filter(|e| e.name == name) {
+        let same = |e: &&mut Item| e.name.eq_ignore_ascii_case(name);
+        for entry in listed.chain(&mut self.open).filter(same) {
             if let Some(community) = &mut entry.community {
                 let count = |stars: Option<u8>| u32::from(stars.is_some());
                 let stars = |stars: Option<u8>| stars.map_or(0, u32::from);
@@ -557,6 +558,7 @@ impl App {
                             for (order, name) in ORDERS {
                                 ui.selectable_value(&mut filter.order, order, name);
                             }
+                            help::explains(ui, ui.min_rect(), Topic::MarketFilters);
                         });
                 }
                 help::sign(ui, Topic::MarketFilters);

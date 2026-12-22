@@ -1136,6 +1136,10 @@ fn lists_and_menus() -> Vec<Screen> {
             press(app, ctx, "Delete your account");
             press(app, ctx, "Delete my account…");
         }),
+        screen("account, one to delete", "Sign out", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            press(app, ctx, "Delete its text…");
+        }),
         screen("account, not available", "Try again", |_, app, _| {
             community::crowded(app, View::Account);
             app.market.desk.profile = None;
@@ -1184,6 +1188,9 @@ fn lists_and_menus() -> Vec<Screen> {
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
             app.review.as_mut().unwrap().marks[0].pass = Some(true);
+            let mut form = crate::community::Form::new(pack(), String::new(), "");
+            form.entitle("Not sent");
+            app.market.desk.form = Some(form);
             app.shell.closing = Some(false);
         }),
         menu("tools", "About Modelshot", |_, app, ctx| {
