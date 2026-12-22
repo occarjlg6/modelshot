@@ -7,11 +7,11 @@ use modelshot_core::{
 use modelshot_engine::{
     billing_note,
     display::{amount, counted, metadata, number, settings, statuses, value},
-    storage::{History, utc},
+    storage::utc,
 };
 use std::io::Write;
 
-fn percent(p: Option<f64>) -> String {
+pub fn percent(p: Option<f64>) -> String {
     p.map(|x| format!("{:.1}%", x * 100.))
         .unwrap_or_else(|| "—".into())
 }
@@ -611,91 +611,5 @@ pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<
         )?;
     }
     writeln!(out, "{}", profile.limitations)?;
-    Ok(())
-}
-
-pub fn history(
-    out: &mut impl Write,
-    history: &History,
-    model: Option<&str>,
-    threshold: f64,
-) -> Result<()> {
-    if !history.cache_available {
-        writeln!(
-            out,
-            "Index unavailable. Read snapshots directly. Use history --rebuild to recover."
-        )?;
-    }
-    for file in &history.pending {
-        writeln!(
-            out,
-            "In progress or interrupted · {file:?} · after stopping, use modelshot recover {file:?}"
-        )?;
-    }
-    let mut series = std::collections::BTreeMap::new();
-    for row in &history.entries {
-        if model.is_some_and(|s| s != row.model) {
-            continue;
-        }
-        writeln!(
-            out,
-            "{} {}{} / {:?} · {} · replay {} ({}) · fresh {} ({}) · {:?}",
-            utc(row.time_ms),
-            if row.simulated { "SIMULATED " } else { "" },
-            row.provider,
-            row.model,
-            if row.partial() {
-                format!("{} · PARTIAL", row.kind)
-            } else {
-                row.kind.clone()
-            },
-            percent(row.replay),
-            row.replay_coverage.label(),
-            percent(row.fresh),
-            row.fresh_coverage.label(),
-            row.path
-        )?;
-        if let (Some(key), Some(score)) = (&row.series, row.replay) {
-            let scores = series.entry((&row.model, key)).or_insert_with(Vec::new);
-            scores.push(score);
-        }
-    }
-    if history.entries.is_empty() {
-        writeln!(out, "No snapshots in the personal history directory.")?;
-    } else if let Some(name) = model
-        && !history.entries.iter().any(|row| row.model == name)
-    {
-        writeln!(
-            out,
-            "No snapshots of model {name:?}. Leave out --model to list every name."
-        )?;
-    }
-    for ((name, _), scores) in series {
-        if let Some(t) = analysis::trend(&scores, threshold) {
-            writeln!(
-                out,
-                "Trend {name:?} ({} comparable runs) · slope {:+.2} pp/run · largest step {:+.1} pp · max drawdown {:.1} pp · {} (descriptive only)",
-                scores.len(),
-                100. * t.slope_per_run,
-                100. * t.largest_step,
-                100. * t.max_drawdown,
-                if t.abrupt {
-                    "abrupt change"
-                } else if t.gradual {
-                    "gradual change"
-                } else if t.drawdown {
-                    "peak-to-trough drop"
-                } else {
-                    "below threshold"
-                }
-            )?;
-        }
-    }
-    for path in &history.duplicates {
-        writeln!(out, "Duplicate snapshot counted once · {path:?}")?;
-    }
-    for path in &history.invalid {
-        writeln!(out, "Invalid or unreadable snapshot: {path:?}")?;
-    }
     Ok(())
 }

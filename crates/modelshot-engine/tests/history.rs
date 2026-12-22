@@ -2,7 +2,10 @@ use modelshot_core::{
     bench::{Plan, Settings},
     study::{Model, Provider},
 };
-use modelshot_engine::{Capture, Permissions, storage::Home};
+use modelshot_engine::{
+    Capture, Permissions,
+    storage::{Entry, Home, ago, since, utc},
+};
 use std::fs;
 
 #[test]
@@ -68,6 +71,8 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     assert!(!home.history(false).unwrap().cache_available);
     let restored = home.history(true).unwrap();
     assert!(restored.cache_available);
+    let kept = restored.damaged.unwrap();
+    assert_eq!(fs::read(kept).unwrap(), b"invalid database");
     assert_eq!(restored.entries.len(), 1);
     assert_eq!(fs::read(&path).unwrap(), baseline);
     let copy = home.snapshots().join("z-copy.modelshot");
@@ -137,4 +142,55 @@ fn a_run_in_progress_is_not_an_interrupted_one() {
     drop(writer);
     assert_eq!(home.history(true).unwrap().pending, [pending]);
     fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn a_snapshot_is_found_by_the_words_that_either_client_shows() {
+    let record = Capture {
+        model: Model::new(Provider::Mock, "regressed".into()),
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    };
+    let record = record.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let mut entry = Entry::from_record(&record, "x".into()).unwrap();
+    entry.benchmark = Some("Lógica básica".into());
+    entry.time_ms = 1_764_547_200_000;
+    for typed in [
+        "",
+        "REGRESSED mock",
+        "some incorrect",
+        "simulation logica",
+        "baseline 2025-12",
+    ] {
+        assert!(entry.matches(typed), "{typed}");
+    }
+    assert!(!entry.matches("regressed ollama"));
+    entry.provider = "gemini".into();
+    assert!(entry.matches("google"));
+    assert_eq!(entry.short(), &record.id()[..8]);
+}
+
+#[test]
+fn an_age_and_a_date_name_a_time_and_a_time_has_an_age() {
+    const DAY: u64 = 86_400_000;
+    let day = 1_764_547_200_000;
+    assert_eq!(utc(day), "2025-12-01T00:00:00Z");
+    let now = day + 10 * DAY;
+    assert_eq!(since("7d", now), Some(now - 7 * DAY));
+    assert_eq!(since(" 2025-12-01 ", now), Some(day));
+    assert_eq!(since(&utc(day + 5), now), Some(day + 5));
+    for wrong in ["", "7", "2025-13-01", "yesterday", "400d", "1969-01-01"] {
+        assert_eq!(since(wrong, now), None, "{wrong}");
+    }
+    for (age, words) in [
+        (59_999, "just now"),
+        (60_000, "1 min ago"),
+        (DAY - 1, "23 h ago"),
+        (DAY, "1 day ago"),
+        (40 * DAY, "40 days ago"),
+    ] {
+        assert_eq!(ago(now - age, now).as_deref(), Some(words));
+    }
+    assert_eq!(ago(now + 1, now), None);
 }

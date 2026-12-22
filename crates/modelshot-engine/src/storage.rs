@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private};
+use crate::{Error, ensure_private, names, schedule, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -83,13 +83,14 @@ impl Default for Preferences {
 impl Preferences {
     fn validate(&self) -> Result<(), Error> {
         if !(1..=10).contains(&self.repeats) {
-            return Err(
-                modelshot_core::study::Error::Settings("repeats must be between 1 and 10").into(),
-            );
+            return Err(modelshot_core::study::Error::Settings(
+                "attempts per task must be between 1 and 10",
+            )
+            .into());
         }
         if !(1..=32768).contains(&self.max_output_tokens) {
             return Err(modelshot_core::study::Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "the output token limit must be between 1 and 32768",
             )
             .into());
         }
@@ -428,8 +429,9 @@ impl Home {
             let backup = self
                 .0
                 .join(format!("history-damaged-{}.sqlite3", now_ms()?));
-            if !backup.try_exists()? && fs::rename(self.index_path(), backup).is_ok() {
+            if !backup.try_exists()? && fs::rename(self.index_path(), &backup).is_ok() {
                 db = self.open_index().ok();
+                history.damaged = Some(backup);
             }
         }
         let tx = db.as_mut().and_then(|db| db.transaction().ok());
@@ -544,6 +546,16 @@ pub struct History {
     /// Checkpoints of interrupted runs. A run in progress is not one of them.
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
+    /// Where a rebuild put an index that could not be read.
+    pub damaged: Option<PathBuf>,
+}
+
+impl History {
+    /// The newest run whose scores can be followed. A run with gaps does not
+    /// hide the others.
+    pub fn newest_run(&self) -> Option<&Entry> {
+        self.entries.iter().rev().find(|e| e.series.is_some())
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -571,6 +583,41 @@ fn valid_id(s: &str) -> bool {
 }
 
 impl Entry {
+    /// The start of the ID, enough to name the snapshot in a command.
+    pub fn short(&self) -> &str {
+        self.id.get(..8).unwrap_or(&self.id)
+    }
+
+    /// Whether the model, the provider, the benchmark, the kind and the date
+    /// together hold every word. Both the recorded names and those that the
+    /// application shows count.
+    pub fn matches(&self, typed: &str) -> bool {
+        let known = serde_json::from_value(self.provider.clone().into());
+        let provider = known.map_or(self.provider.as_str(), |p| names::provider(p));
+        let date = utc(self.time_ms);
+        let mut texts = vec![&*self.model, &self.provider, provider, &self.kind, &date];
+        if self.simulated {
+            texts.push(names::simulation(&self.model));
+        }
+        texts.extend(self.benchmark.as_deref());
+        typed
+            .split_whitespace()
+            .all(|word| texts.iter().any(|text| search::contains(text, word)))
+    }
+
+    /// Why this snapshot belongs to no series.
+    pub fn alone(&self) -> Option<&'static str> {
+        if self.series.is_some() {
+            return None;
+        }
+        Some(match self.kind.as_str() {
+            "Demo" => "It uses the first snapshot format.",
+            "Baseline" | "Recheck" => "Some of its answers are missing or have no grade.",
+            "Recovery" => "It was put together again after an interruption.",
+            _ => "It holds the answers of an earlier run with other grades.",
+        })
+    }
+
     /// The complete snapshots of the same series up to this one.
     pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
         history
@@ -669,6 +716,33 @@ impl Entry {
             },
         })
     }
+}
+
+/// The time that `7d` or `2026-12-01` stands for: an age before `now`, or a
+/// date or time as `utc` writes it.
+pub fn since(text: &str, now: u64) -> Option<u64> {
+    let text = text.trim();
+    if let Ok(age) = schedule::interval(text) {
+        return now.checked_sub(age.as_millis().try_into().ok()?);
+    }
+    let format = &time::format_description::well_known::Rfc3339;
+    let date = time::OffsetDateTime::parse(text, format)
+        .or_else(|_| time::OffsetDateTime::parse(&format!("{text}T00:00:00Z"), format))
+        .ok()?;
+    (date.unix_timestamp_nanos() / 1_000_000).try_into().ok()
+}
+
+/// How long ago that was, in the words of the application. Nothing for a time
+/// that has not come yet, as after a clock was set back.
+pub fn ago(ms: u64, now: u64) -> Option<String> {
+    let minutes = now.checked_sub(ms)? / 60_000;
+    Some(match minutes {
+        0 => "just now".into(),
+        1..=59 => format!("{minutes} min ago"),
+        60..=1439 => format!("{} h ago", minutes / 60),
+        1440..=2879 => "1 day ago".into(),
+        _ => format!("{} days ago", minutes / 1440),
+    })
 }
 
 pub fn utc(ms: u64) -> String {
