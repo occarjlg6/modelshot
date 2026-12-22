@@ -22,6 +22,8 @@ cargo run --frozen -- demo
 
 An empty cache requires a registry connection for the first command. All subsequent commands work with cached dependencies and the committed lockfile. Tests use synthetic data, loopback HTTP fixtures, fake elapsed times and headless GUI input. They need no provider credentials, Docker daemon or display. Do not put keys in a test process or use a live paid service for a routine check. A local `cargo run` tests this checkout. Reinstall binaries after edits.
 
+The layout tests paint every page in six languages. Set `CARGO_PROFILE_DEV_OPT_LEVEL=1` and `CARGO_PROFILE_TEST_OPT_LEVEL=1` to run them several times faster, as the workflow does.
+
 Use `cargo test -p modelshot --tests --frozen` for the tests of the command line. They never reach a provider or the password store of the person who runs them. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
 
 ## Reporting preview problems
