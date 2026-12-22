@@ -1,78 +1,78 @@
 ---
-title: Installation problems
-description: What each message of the installer means, and what to do when Modelshot does not open.
+title: Installation troubleshooting
+description: Installer messages, PATH problems, system warnings and display errors, with their solutions.
 ---
 
-Look for the message you see. The installer changes nothing until every check has passed, so you can always run it again.
+The installer makes no changes until all checks pass, so it is safe to run it again.
 
-## Messages of the installer
+## Installer messages
 
 ### There is no public release yet
 
-The packages have not been published. You can [build Modelshot from the source code](page:setup-from-source) in the meantime.
+No packages have been published. [Build from source](page:setup-from-source) instead.
 
 ### GitHub did not answer
 
-The installer reads the packages from `github.com`. Check your connection. On a company network, a proxy or a filter may block it. The installer for Linux and macOS uses the proxy in the variable `https_proxy`. PowerShell uses the proxy of Windows.
+The installer downloads the packages from `github.com`. Check your connection, and any proxy or firewall that may block it. On Linux and macOS, the installer uses the proxy set in `https_proxy`. PowerShell uses the Windows proxy settings.
 
 ### The package differs from its SHA-256
 
-The file changed on its way to you, so the installer did not open it. Run the command again. If the message returns, do not install the package. Check whether your network replaces downloads, and [tell us]({repo}/issues/new?template=bug_report.yml).
+The downloaded file does not match the published checksum, so it was not opened. Run the installer again. If the message returns, do not install the package. Check whether a proxy modifies downloads, and [report the issue]({repo}/issues/new?template=bug_report.yml).
 
 ### There is no package for this processor
 
-This stands for “There is no Linux package for the processor … yet”, “There is no package for a Mac with the processor …” and “Modelshot needs a 64-bit Windows”. There are packages for x86-64 on Linux and Windows, and for Apple silicon and Intel on macOS. On other processors, [build Modelshot from the source code](page:setup-from-source).
+This covers “There is no Linux package for the processor … yet”, “There is no package for a Mac with the processor …” and “Modelshot needs a 64-bit Windows”. Packages are available for x86-64 on Linux and Windows, and for Apple silicon and Intel on macOS. For other processors, [build from source](page:setup-from-source).
 
 ### The package needs glibc
 
-This message comes in two forms. If it says **2.35 or newer**, your Linux is older than the one the package was built on. Update the system or [build from the source code](page:setup-from-source). If it says that your system **does not use** glibc, as on Alpine, you have to build it.
+If the message says **2.35 or newer**, the installed glibc is too old. Upgrade the distribution or [build from source](page:setup-from-source). If it says that your system **does not use** glibc, as on Alpine Linux, build from source.
 
 ### Install the program unzip first
 
-The message names the program that is missing. The installer needs `curl` or `wget` to download, `sha256sum`, `shasum` or `openssl` to compare, and `unzip` or `python3` to open the package. On Debian and Ubuntu, run `sudo apt-get install curl coreutils unzip`. Then run the installer again.
+The message names the missing program. The installer requires `curl` or `wget`, one of `sha256sum`, `shasum` or `openssl`, and `unzip` or `python3`. On Debian and Ubuntu, run `sudo apt-get install curl coreutils unzip`, then run the installer again.
 
 ### … is not a version
 
-Write the version as the [releases page]({repo}/releases) shows it, for example `0.3.0`.
+Enter the version as shown on the [releases page]({repo}/releases), for example `0.3.0`.
 
 ### … could not be downloaded from the release
 
-If you asked for one version, check its number on the [releases page]({repo}/releases). A new release can also need a few minutes until its package for your system is there.
+If you requested a specific version, check that it exists on the [releases page]({repo}/releases). Packages for a new release can take a few minutes to appear.
 
 ### The package does not have the expected files
 
-The package was not put together correctly, so the installer changed nothing. [Tell us]({repo}/issues/new?template=bug_report.yml) which version it was.
+The package is incomplete. The installer made no changes. [Report the issue]({repo}/issues/new?template=bug_report.yml) and include the version.
 
 ### The program does not start on this system
 
-The installer starts the new program once before it changes anything. Here it did not start, and the lines above the message say why. Usually a system library is missing or too old. Compare your system with [what Modelshot needs](page:setup-overview#what-your-computer-needs) and [tell us]({repo}/issues/new?template=bug_report.yml) if it should work.
+The installer runs the new version once before it changes anything. The lines above the message contain the error, usually a missing or outdated system library. Check the [system requirements](page:setup-overview#system-requirements). If your system meets them, [report the issue]({repo}/issues/new?template=bug_report.yml).
 
 ### The folder … could not be written
 
-Your user cannot write in the folder that the message names, or the disk is full. The copy that was installed before is still in place. Make the folder writable for your user again or free some space, and run the installer again.
+Your user has no write permission for the folder, or the disk is full. The previous installation is unchanged. Fix the permissions or free some space, then run the installer again.
 
 ### modelshot exists and does not belong to this installer
 
-Something else already put a `modelshot` in `~/.local/bin`. The installer does not replace what it did not write. Move that file away and run the installer again.
+`~/.local/bin` contains a `modelshot` file from another source, and the installer does not overwrite it. Move the file, then run the installer again.
 
 ### The installed copy is in use
 
-Windows cannot replace a program that is running. Close Modelshot and every terminal that runs `modelshot`, then run the installer again.
+Windows cannot replace a running program. Close Modelshot and any terminal that is running `modelshot`, then run the installer again.
 
-## The command is not found
+## Command not found
 
-If the terminal says `modelshot: command not found`, `command not found: modelshot` or that the term is not recognized:
+If the terminal reports `modelshot: command not found`, `command not found: modelshot` or that the term is not recognized:
 
-1. Open a new terminal. One that was already open keeps the old `PATH`.
-2. On Linux and macOS, look at your `PATH` with `echo $PATH`. If `.local/bin` is not in it, add this line to the profile of your shell, such as `~/.zprofile` or `~/.profile`:
+1. Open a new terminal. Terminals that were already open keep the old `PATH`.
+2. On Linux and macOS, run `echo $PATH`. If the output does not include `.local/bin`, add this line to your shell profile, such as `~/.zprofile` or `~/.profile`:
 
    ```sh
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. On Linux, sign out and in again if the menu entry does not start the application.
+3. On Linux, if the menu entry does not start the app, sign out and sign in again.
 
-If the wrong version answers, you have two copies. This shows where they are:
+If the terminal runs the wrong version, two copies are installed. List them with:
 
 ```sh
 type -a modelshot
@@ -80,26 +80,26 @@ type -a modelshot
 
 In PowerShell, use `Get-Command modelshot -All`.
 
-## Your system warns you
+## Security warnings
 
-The packages do not carry a verified publisher signature yet, so your system may stop a package that you downloaded with a browser. The [installer](page:setup-overview) avoids the question, because the mark that starts that check comes from the browser. It compares the SHA-256 instead.
+The packages do not carry a verified publisher signature yet, so the system may block a package downloaded in a browser. The [install script](page:setup-overview) does not trigger this check, because only browsers mark downloaded files for it. The script verifies the SHA-256 checksum instead.
 
-Never turn off the protection of your system. If a warning says that the application is damaged or contains malware, delete the package.
+Do not disable the security features of your system. If a warning says that the app is damaged or contains malware, delete the package.
 
-## The window does not open
+## The desktop app does not open
 
-Start it from a terminal to read the reason:
+Start it from a terminal to see the error:
 
 ```sh
 modelshot-desktop
 ```
 
-- **On Linux**, install the [libraries for the window](page:setup-linux#libraries-for-the-window). An error with **glutin** or **winit** points to the graphics driver.
-- **On Windows**, the window needs Direct3D 12. Update the graphics driver.
-- **Without a screen**, for example on a server, use the [command](#command-line-basics).
+- **Linux:** install the [desktop app dependencies](page:setup-linux#desktop-app-dependencies). Errors that mention **glutin** or **winit** point to the graphics driver.
+- **Windows:** the desktop app requires Direct3D 12. Update the graphics driver.
+- **No graphical desktop:** use the [command line](#command-line-basics).
 
-The manual explains every message: [The app does not start](#the-app-does-not-start).
+For individual messages, see [The app does not start](#the-app-does-not-start).
 
-## Still stuck
+## Report an issue
 
-[Open a report]({repo}/issues/new?template=bug_report.yml) with your system, the version of Modelshot and the exact message. Leave out API keys, snapshots and personal paths, because reports are public. For a security problem, use the [security page]({repo}/security) instead.
+[Open an issue]({repo}/issues/new?template=bug_report.yml) with your operating system, the Modelshot version and the exact message. Issues are public: do not include API keys, snapshots or personal paths. Report vulnerabilities through the [security page]({repo}/security).

@@ -1,41 +1,41 @@
 ---
-title: Modelshot unter Linux
-description: Wie Sie Modelshot unter Linux mit einem Befehl oder aus dem Paket installieren und welche Bibliotheken das Fenster braucht.
+title: Installation unter Linux
+description: Installieren Sie Modelshot unter Linux mit dem Skript oder aus dem Paket, einschließlich der Bibliotheken für die grafische Oberfläche.
 ---
 
-Das Paket ist für Systeme mit einem 64-Bit-Prozessor von Intel oder AMD (x86-64) und glibc 2.35 oder neuer. Ubuntu 22.04, Debian 12, Fedora 36 und alle neueren Versionen erfüllen das.
+Das Paket unterstützt 64-Bit-Prozessoren von Intel und AMD (x86-64) mit glibc 2.35 oder neuer. Dazu gehören Ubuntu 22.04, Debian 12, Fedora 36 und neuere Versionen.
 
-## Mit einem Befehl installieren
+## Installationsskript
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-Das Installationsskript braucht `curl` oder `wget` und zum Öffnen des Pakets `unzip` oder `python3`. Öffnen Sie danach ein neues Terminal, um den Befehl `modelshot` zu verwenden.
+Das Skript benötigt `curl` oder `wget` sowie `unzip` oder `python3`. Öffnen Sie nach der Installation ein neues Terminal, um den Befehl `modelshot` zu verwenden.
 
-Das Skript schreibt Folgendes, alles in Ihren persönlichen Ordner:
+Es schreibt folgende Dateien, alle in Ihrem Home-Verzeichnis:
 
-| Ort | Was es ist |
+| Pfad | Inhalt |
 | --- | --- |
-| `~/.local/lib/modelshot` | Die Programme, die Anleitungen und die Lizenzen |
-| `~/.local/bin/modelshot` und `modelshot-desktop` | Links auf die beiden Programme |
-| `~/.local/share/applications` | Der Eintrag im Menü |
-| `~/.local/share/icons` | Das Symbol |
-| Das Profil Ihrer Shell | Eine Zeile, die `~/.local/bin` in den `PATH` aufnimmt, nur wenn der Ordner dort gefehlt hat |
+| `~/.local/lib/modelshot` | Programme, Dokumentation und Lizenzen |
+| `~/.local/bin/modelshot` und `modelshot-desktop` | Verknüpfungen zu beiden Programmen |
+| `~/.local/share/applications` | Menüeintrag |
+| `~/.local/share/icons` | Symbol |
+| Profil Ihrer Shell | Eine Zeile, die `~/.local/bin` zum `PATH` hinzufügt, sofern sie fehlt |
 
-Optionen schreiben Sie hinter `sh -s --`:
+Optionen stehen nach `sh -s --`:
 
 ```sh
-# Eine bestimmte Version statt der neuesten
+# Eine bestimmte Version installieren
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 
-# Das Profil der Shell nicht ändern
+# Das Shell-Profil nicht ändern
 curl -fsSL {site}/install.sh | sh -s -- --no-path
 ```
 
-## Bibliotheken für das Fenster
+## Bibliotheken für die grafische Oberfläche
 
-Die meisten Desktop-Umgebungen haben sie schon. Das Installationsskript sagt Ihnen, wenn welche fehlen. Unter Debian und Ubuntu:
+Die meisten Desktop-Umgebungen enthalten diese Bibliotheken bereits. Fehlende nennt das Skript. Unter Debian und Ubuntu:
 
 ```sh
 sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
@@ -43,18 +43,18 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-Bei anderen Distributionen suchen Sie nach den Paketen, die `libxkbcommon-x11.so.0`, `libEGL.so.1` und `libGL.so.1` enthalten. Der Befehl `modelshot` braucht keine davon.
+Installieren Sie unter anderen Distributionen die Pakete mit `libxkbcommon-x11.so.0`, `libEGL.so.1` und `libGL.so.1`. Der Befehl `modelshot` benötigt keine davon.
 
-## Von Hand installieren
+## Manuelle Installation
 
-1. Laden Sie von der [Seite mit den Versionen]({repo}/releases) die Datei herunter, die auf `x86_64-unknown-linux-gnu.zip` endet, und die `.sha256`-Datei daneben.
-2. Vergleichen Sie die beiden Dateien im Ordner des Downloads. Die Ausgabe muss auf `OK` enden:
+1. Laden Sie von der [Seite mit den Versionen]({repo}/releases) die Datei mit der Endung `x86_64-unknown-linux-gnu.zip` und die zugehörige `.sha256`-Datei herunter.
+2. Prüfen Sie die Prüfsumme im Download-Verzeichnis. Die Ausgabe muss auf `OK` enden:
 
    ```sh
    sha256sum -c modelshot-*-x86_64-unknown-linux-gnu.zip.sha256
    ```
 
-3. Entpacken Sie das Paket und starten Sie die Anwendung:
+3. Entpacken Sie das Paket und starten Sie die App:
 
    ```sh
    unzip modelshot-*-x86_64-unknown-linux-gnu.zip
@@ -62,14 +62,16 @@ Bei anderen Distributionen suchen Sie nach den Paketen, die `libxkbcommon-x11.so
    ./modelshot-desktop
    ```
 
-Die Programme funktionieren in jedem Ordner. Wenn das Terminal `Permission denied` meldet (auf Deutsch `Keine Berechtigung`), führen Sie zuerst `chmod u+x modelshot modelshot-desktop` aus.
+Die Programme laufen aus jedem Verzeichnis. Meldet die Shell `Permission denied`, führen Sie zuerst `chmod u+x modelshot modelshot-desktop` aus.
 
-## Windows-Subsystem für Linux
+## Windows Subsystem for Linux
 
-Verwenden Sie denselben Befehl in der Linux-Distribution. Das Fenster braucht WSLg, das zu Windows 11 und zu aktuellen Versionen von WSL gehört. In einer frühen Vorabversion schloss sich das Fenster unter WSLg, wenn seine Größe geändert wurde. Bisher hat niemand geprüft, ob das noch passiert. Falls ja, verwenden Sie stattdessen das [Windows-Paket](page:setup-windows).
+Führen Sie das Installationsskript innerhalb der Linux-Distribution aus. Die Desktop-App erfordert WSLg, das in Windows 11 und aktuellen WSL-Versionen enthalten ist.
+
+Eine frühe Vorabversion wurde unter WSLg beim Ändern der Fenstergröße beendet. Das wurde nicht erneut getestet. Verwenden Sie in diesem Fall das [Windows-Paket](page:setup-windows).
 
 ## Nächste Schritte
 
-- [Ihre ersten fünf Minuten](#your-first-five-minutes)
-- Modelshot [aktualisieren](page:setup-update) oder [entfernen](page:setup-uninstall)
-- [Probleme bei der Installation](page:setup-problems)
+- [Schnellstart](#your-first-five-minutes)
+- [Aktualisieren](page:setup-update) oder [deinstallieren](page:setup-uninstall)
+- [Fehlerbehebung bei der Installation](page:setup-problems)

@@ -1,58 +1,58 @@
 ---
-title: Modelshot sur Windows
-description: Comment installer Modelshot sur Windows depuis PowerShell ou à partir du paquet, sans droits d’administrateur.
+title: Installer sur Windows
+description: Installez Modelshot sur Windows depuis PowerShell ou à partir du paquet, sans droits d’administrateur.
 ---
 
-Le paquet est destiné à Windows 64 bits avec Direct3D 12. Il contient tout ce dont il a besoin. Vous n’avez donc pas à installer Visual C++, WSL ni Rust.
+Le paquet prend en charge Windows 64 bits. L’application de bureau nécessite Direct3D 12. Visual C++, WSL et Rust ne sont pas nécessaires.
 
-## Installer avec une seule commande
+## Script d’installation
 
-Ouvrez **PowerShell** depuis le menu Démarrer et collez ceci :
+Exécutez dans **PowerShell** :
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Ouvrez ensuite **Modelshot** depuis le menu Démarrer. La commande `modelshot` fonctionne tout de suite dans le même terminal, ainsi que dans les nouveaux.
+Ouvrez ensuite **Modelshot** depuis le menu Démarrer. La commande `modelshot` est disponible dans le terminal actuel et dans les nouveaux.
 
-Voici ce que le programme d’installation écrit, uniquement pour votre compte utilisateur :
+Le script effectue les modifications suivantes, toutes pour l’utilisateur actuel :
 
 | Emplacement | Contenu |
 | --- | --- |
-| `%LOCALAPPDATA%\Programs\Modelshot` | Les programmes, les guides et les licences |
-| Le menu Démarrer | Un raccourci |
-| Le `PATH` de votre compte utilisateur | Le dossier des programmes |
-| **Paramètres → Applications** | Une entrée, pour voir la version et pour désinstaller Modelshot |
+| `%LOCALAPPDATA%\Programs\Modelshot` | Programmes, documentation et licences |
+| Menu Démarrer | Un raccourci |
+| `PATH` de l’utilisateur | Le dossier des programmes |
+| **Paramètres → Applications** | Une entrée qui indique la version et permet de désinstaller Modelshot |
 
-Pour installer une version précise au lieu de la dernière :
+Pour installer une version précise :
 
 ```powershell
 $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-> Les programmes ne portent pas encore la signature d’un éditeur vérifié. Windows contrôle les fichiers téléchargés avec un navigateur, et PowerShell ne marque pas ses téléchargements pour ce contrôle. L’application s’ouvre donc sans question si vous l’installez avec la commande ci-dessus, et Windows peut afficher un avertissement si vous téléchargez le paquet avec un navigateur. Utilisez uniquement l’adresse de cette page.
+> Les programmes ne portent pas encore de signature vérifiée. Windows contrôle les fichiers téléchargés par un navigateur, mais pas ceux téléchargés par PowerShell. L’application installée avec le script s’ouvre donc sans avertissement, alors que Windows peut en afficher un pour un paquet téléchargé dans un navigateur. N’exécutez le script que depuis l’adresse indiquée sur cette page.
 
-## Installer à la main
+## Installation manuelle
 
-1. Depuis la [page des versions]({repo}/releases), téléchargez le fichier qui se termine par `x86_64-pc-windows-msvc.zip` et le fichier `.sha256` placé à côté.
-2. Dans PowerShell, comparez les deux valeurs dans le dossier où vous avez téléchargé les fichiers. Elles doivent être identiques. La différence entre majuscules et minuscules n’a pas d’importance :
+1. Depuis la [page des versions]({repo}/releases), téléchargez le fichier dont le nom se termine par `x86_64-pc-windows-msvc.zip` et son fichier `.sha256`.
+2. Comparez les deux valeurs dans PowerShell, dans le dossier de téléchargement. Elles doivent être identiques, sans tenir compte de la casse :
 
    ```powershell
    (Get-FileHash modelshot-*-windows-msvc.zip).Hash
    Get-Content modelshot-*-windows-msvc.zip.sha256
    ```
 
-3. Faites un clic droit sur le fichier ZIP, choisissez **Extraire tout** et ouvrez `modelshot-desktop.exe` dans le nouveau dossier. `modelshot.exe` est la commande, pour un terminal.
+3. Faites un clic droit sur le fichier ZIP, sélectionnez **Extraire tout** et ouvrez `modelshot-desktop.exe` dans le nouveau dossier. `modelshot.exe` est le programme en ligne de commande.
 
-Ne démarrez pas les programmes depuis le fichier ZIP sans l’avoir extrait.
+Extrayez le fichier ZIP avant d’exécuter les programmes.
 
 ## Windows sur Arm
 
-Il n’existe pas de paquet pour les processeurs Arm. Windows 11 peut exécuter sur ces processeurs des programmes conçus pour Intel, et le programme d’installation utilise alors le paquet pour Intel. Personne n’a encore testé Modelshot sur un tel ordinateur.
+Il n’existe pas de paquet pour Arm. Le script installe le paquet pour Intel, que Windows 11 exécute par émulation. Cette configuration n’a pas été testée.
 
 ## Étapes suivantes
 
-- [Vos cinq premières minutes](#your-first-five-minutes)
-- [Mettre à jour](page:setup-update) ou [désinstaller](page:setup-uninstall) Modelshot
-- [Problèmes d’installation](page:setup-problems)
+- [Démarrage rapide](#your-first-five-minutes)
+- [Mettre à jour](page:setup-update) ou [désinstaller](page:setup-uninstall)
+- [Dépannage de l’installation](page:setup-problems)

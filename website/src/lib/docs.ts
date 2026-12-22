@@ -5,8 +5,8 @@ import { split } from './manual';
 import manual from '../../../docs/MANUAL.md?raw';
 
 export type Doc = CollectionEntry<'docs'>;
-/** `lang` marks a title that is not translated yet. */
-export interface Topic { slug: string; title: string; lang?: string; pages: { href: string; title: string; lang?: string; description: string }[] }
+/** `lang` marks a title that is not translated yet, and `english` a page with a text in English behind a translated title. */
+export interface Topic { slug: string; title: string; lang?: string; pages: { href: string; title: string; lang?: string; english: boolean; description: string }[] }
 
 const translated = import.meta.glob<string>('../../../docs/manual/*.md', { eager: true, query: '?raw', import: 'default' });
 const english = split(manual);
@@ -43,6 +43,6 @@ export async function topics(code: string): Promise<Topic[]> {
     lang: chapter.group && !own && code !== 'en' ? 'en' : undefined,
     pages: all
       .filter((d) => d.data.chapter === chapter.slug)
-      .map((d) => ({ href: address(d, code), title: title(d, code), lang: titleLanguage(d), description: d.data.description })),
+      .map((d) => ({ href: address(d, code), title: title(d, code), lang: titleLanguage(d), english: d.data.untranslated, description: d.data.description })),
   }));
 }

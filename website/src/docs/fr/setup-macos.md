@@ -1,55 +1,55 @@
 ---
-title: Modelshot sur macOS
-description: Comment installer Modelshot sur un Mac à puce Apple ou à processeur Intel, avec une seule commande ou à partir du paquet.
+title: Installer sur macOS
+description: Installez Modelshot sur un Mac avec Apple Silicon ou Intel, avec le script ou à partir du paquet.
 ---
 
-Il existe un paquet pour les puces Apple et un autre pour les processeurs Intel. Le programme d’installation choisit le bon.
+Il existe un paquet pour Apple Silicon et un autre pour Intel. Le script d’installation choisit le bon.
 
-## Installer avec une seule commande
+## Script d’installation
 
-Ouvrez **Terminal** et collez ceci :
+Exécutez dans **Terminal** :
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-Ouvrez ensuite **Modelshot** depuis Applications ou avec Spotlight. Ouvrez un nouveau terminal pour utiliser la commande `modelshot`.
+Ouvrez ensuite **Modelshot** depuis Applications ou Spotlight. Pour utiliser la commande `modelshot`, ouvrez un nouveau terminal.
 
-Voici ce que le programme d’installation écrit :
+Le script écrit les fichiers suivants :
 
-| Emplacement | Contenu |
+| Chemin | Contenu |
 | --- | --- |
-| `/Applications/Modelshot.app` | L’application. Elle va dans `~/Applications` si votre compte utilisateur ne peut pas écrire dans le premier dossier |
-| `~/.local/lib/modelshot` | La commande, les guides et les licences |
-| `~/.local/bin/modelshot` | Un lien vers la commande |
-| Le profil de votre shell | Une ligne qui ajoute `~/.local/bin` au `PATH`, seulement si elle manquait |
+| `/Applications/Modelshot.app` | Application de bureau. Installée dans `~/Applications` si votre utilisateur ne peut pas écrire dans `/Applications` |
+| `~/.local/lib/modelshot` | Commande, documentation et licences |
+| `~/.local/bin/modelshot` | Lien vers la commande |
+| Profil de votre shell | Une ligne qui ajoute `~/.local/bin` au `PATH`, seulement si elle est absente |
 
-Ajoutez les options après `sh -s --` :
+Les options se placent après `sh -s --` :
 
 ```sh
-# Une version précise au lieu de la dernière
+# Installer une version précise
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 
-# Ne pas toucher au profil du shell
+# Ne pas modifier le profil du shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path
 ```
 
-> L’application n’est pas encore signée avec un Developer ID d’Apple, ni notarisée. macOS contrôle ces deux points pour les fichiers téléchargés avec un navigateur, et un terminal ne marque pas ses téléchargements pour ce contrôle. L’application s’ouvre donc sans question si vous l’installez avec la commande ci-dessus, et macOS peut la bloquer si vous téléchargez le paquet avec un navigateur. Utilisez uniquement l’adresse de cette page.
+> L’application n’est pas encore signée avec un Apple Developer ID ni notariée. macOS effectue ce contrôle sur les fichiers téléchargés par un navigateur, mais pas sur ceux téléchargés depuis un terminal. L’application installée avec le script s’ouvre donc sans avertissement, alors que macOS peut bloquer celle d’un paquet téléchargé dans un navigateur. N’exécutez le script que depuis l’adresse indiquée sur cette page.
 
-## Installer à la main
+## Installation manuelle
 
-1. Ouvrez **menu Pomme → À propos de ce Mac**. Pour une puce de la série M, prenez le fichier qui se termine par `aarch64-apple-darwin.zip`. Pour un processeur Intel, prenez `x86_64-apple-darwin.zip`. Les deux se trouvent sur la [page des versions]({repo}/releases). Téléchargez aussi le fichier `.sha256` placé à côté.
-2. Comparez le paquet à ce fichier, dans le dossier où vous les avez téléchargés. La réponse doit se terminer par `OK` :
+1. Depuis la [page des versions]({repo}/releases), téléchargez le paquet pour votre Mac et son fichier `.sha256` : `aarch64-apple-darwin.zip` pour Apple Silicon ou `x86_64-apple-darwin.zip` pour Intel. **Menu Pomme → À propos de ce Mac** indique le processeur.
+2. Vérifiez la somme de contrôle dans le dossier de téléchargement. Le résultat doit se terminer par `OK` :
 
    ```sh
    shasum -a 256 -c modelshot-*-apple-darwin.zip.sha256
    ```
 
-3. Extrayez le paquet et faites glisser **Modelshot.app** vers **Applications**. L’autre fichier, `modelshot`, est la commande.
-4. Si macOS ne vous laisse pas ouvrir l’application, lisez exactement ce que dit le message. Apple explique [comment ouvrir une application d’un développeur inconnu](https://support.apple.com/102445). Si un avertissement indique que l’application est endommagée ou qu’elle contient un logiciel malveillant, supprimez-la.
+3. Extrayez le paquet et faites glisser **Modelshot.app** dans **Applications**. Le fichier `modelshot` séparé est la commande.
+4. Si macOS bloque l’application, lisez le message exact. Consultez le guide d’Apple pour [ouvrir une app d’un développeur non identifié](https://support.apple.com/102445). Si le message indique que l’application est endommagée ou contient un logiciel malveillant, supprimez-la.
 
 ## Étapes suivantes
 
-- [Vos cinq premières minutes](#your-first-five-minutes)
-- [Mettre à jour](page:setup-update) ou [désinstaller](page:setup-uninstall) Modelshot
-- [Problèmes d’installation](page:setup-problems)
+- [Démarrage rapide](#your-first-five-minutes)
+- [Mettre à jour](page:setup-update) ou [désinstaller](page:setup-uninstall)
+- [Dépannage de l’installation](page:setup-problems)

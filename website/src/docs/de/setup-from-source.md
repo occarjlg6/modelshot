@@ -1,17 +1,17 @@
 ---
 title: Aus dem Quellcode kompilieren
-description: Kompilieren und installieren Sie Modelshot mit Rust, für Prozessoren und Systeme, für die es kein Paket gibt.
+description: Kompilieren und installieren Sie Modelshot mit Cargo, für Prozessoren und Systeme ohne Paket.
 ---
 
-Kompilieren Sie Modelshot selbst, wenn es kein Paket für Ihr System gibt oder wenn Sie zuerst den Code lesen möchten. Dafür brauchen Sie ein paar Minuten und die aktuelle stabile Version von Rust.
+Zum Kompilieren benötigen Sie die aktuelle stabile Version von Rust, einen C-Compiler und Git.
 
-## System vorbereiten
+## Voraussetzungen
 
-Installieren Sie Rust mit [rustup](https://rustup.rs/). Sie brauchen außerdem einen C-Compiler, weil der Index des Verlaufs SQLite verwendet.
+Installieren Sie Rust mit [rustup](https://rustup.rs/) und anschließend die Abhängigkeiten für Ihr System:
 
-| System | Zuerst installieren |
+| Betriebssystem | Abhängigkeiten |
 | --- | --- |
-| Debian oder Ubuntu | `sudo apt-get install build-essential pkg-config` und die [Bibliotheken für das Fenster](page:setup-linux#libraries-for-the-window) |
+| Debian oder Ubuntu | `sudo apt-get install build-essential pkg-config` und die [Bibliotheken für die grafische Oberfläche](page:setup-linux#desktop-app-dependencies) |
 | macOS | `xcode-select --install` |
 | Windows | Visual Studio C++ Build Tools und ein Windows SDK, mit der MSVC-Toolchain von Rust |
 
@@ -25,11 +25,11 @@ cargo install --path crates/modelshot-cli --frozen
 cargo install --path crates/modelshot-desktop --frozen
 ```
 
-`cargo fetch` lädt die Abhängigkeiten herunter. Die beiden Befehle danach brauchen keine Internetverbindung. Lassen Sie den letzten weg, wenn Sie nur den Befehl `modelshot` möchten.
+`cargo fetch` lädt die Abhängigkeiten herunter. Die beiden Befehle `cargo install` funktionieren offline. Lassen Sie den letzten weg, um nur die Befehlszeile zu installieren.
 
-Cargo legt beide Programme in `~/.cargo/bin` ab, unter Windows in `%USERPROFILE%\.cargo\bin`. Dieser Ordner muss in Ihrem `PATH` stehen. Dafür sorgt normalerweise rustup.
+Cargo installiert beide Programme in `~/.cargo/bin`, unter Windows in `%USERPROFILE%\.cargo\bin`. rustup fügt dieses Verzeichnis normalerweise zum `PATH` hinzu.
 
-## Prüfen, ob es funktioniert
+## Installation prüfen
 
 ```sh
 modelshot --version
@@ -37,11 +37,11 @@ modelshot demo
 modelshot-desktop
 ```
 
-`modelshot demo` führt ohne Internetverbindung ein simuliertes Beispiel aus und zeigt an, wie es zu lesen ist.
+`modelshot demo` erstellt offline ein simuliertes Beispiel und gibt den Vergleich aus.
 
-## Aktualisieren und entfernen
+## Aktualisieren oder deinstallieren
 
-Zum Aktualisieren führen Sie diese Befehle im Ordner des Quellcodes aus:
+Zum Aktualisieren im Verzeichnis des Repositorys ausführen:
 
 ```sh
 git pull
@@ -49,10 +49,10 @@ cargo install --path crates/modelshot-cli --locked
 cargo install --path crates/modelshot-desktop --locked
 ```
 
-So entfernen Sie die Programme und behalten Ihre Daten:
+So deinstallieren Sie die Programme und behalten Ihre Daten:
 
 ```sh
 cargo uninstall modelshot modelshot-desktop
 ```
 
-Wenn Sie auch das Installationsskript dieser Website verwenden, gibt es zwei Kopien. Gestartet wird die Kopie, die in Ihrem `PATH` zuerst kommt.
+Ist Modelshot zusätzlich aus einem Paket installiert, führt die Shell die Kopie aus, die im `PATH` zuerst steht.

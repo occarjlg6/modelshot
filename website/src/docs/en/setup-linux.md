@@ -1,41 +1,41 @@
 ---
-title: Modelshot on Linux
-description: Install Modelshot on Linux with one command or from the package, and the libraries that its window needs.
+title: Install on Linux
+description: Install Modelshot on Linux with the install script or from the package, and its desktop dependencies.
 ---
 
-The package is for 64-bit Intel and AMD processors (x86-64) with glibc 2.35 or newer. Ubuntu 22.04, Debian 12, Fedora 36 and everything newer have it.
+The package supports 64-bit Intel and AMD processors (x86-64) with glibc 2.35 or later, which includes Ubuntu 22.04, Debian 12, Fedora 36 and later releases.
 
-## Install with one command
+## Install script
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-The installer needs `curl` or `wget`, and `unzip` or `python3` to open the package. Open a new terminal afterwards to use the command `modelshot`.
+The script requires `curl` or `wget`, and `unzip` or `python3`. After the installation, open a new terminal to use the `modelshot` command.
 
-What it writes, all inside your home folder:
+It writes these files, all in your home directory:
 
-| Place | What it is |
+| Path | Contents |
 | --- | --- |
-| `~/.local/lib/modelshot` | The programs, the guides and the licenses |
+| `~/.local/lib/modelshot` | Programs, documentation and licenses |
 | `~/.local/bin/modelshot` and `modelshot-desktop` | Links to the two programs |
-| `~/.local/share/applications` | The entry in the menu |
-| `~/.local/share/icons` | The icon |
-| The profile of your shell | One line that adds `~/.local/bin` to the `PATH`, only if it was missing |
+| `~/.local/share/applications` | Menu entry |
+| `~/.local/share/icons` | Icon |
+| Your shell profile | One line that adds `~/.local/bin` to `PATH`, only if it is missing |
 
-Add options after `sh -s --`:
+Pass options after `sh -s --`:
 
 ```sh
-# One version instead of the latest
+# Install a specific version
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 
-# Leave the profile of the shell alone
+# Do not modify the shell profile
 curl -fsSL {site}/install.sh | sh -s -- --no-path
 ```
 
-## Libraries for the window
+## Desktop app dependencies
 
-Most desktops have them already. The installer tells you if some are missing. On Debian and Ubuntu:
+Most desktop environments include these libraries. The script lists any that are missing. On Debian and Ubuntu:
 
 ```sh
 sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
@@ -43,18 +43,18 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-On other distributions, look for the packages with `libxkbcommon-x11.so.0`, `libEGL.so.1` and `libGL.so.1`. The command `modelshot` needs none of them.
+On other distributions, install the packages that provide `libxkbcommon-x11.so.0`, `libEGL.so.1` and `libGL.so.1`. The `modelshot` command requires none of them.
 
-## Install by hand
+## Manual installation
 
-1. Download the file that ends in `x86_64-unknown-linux-gnu.zip` and the `.sha256` file beside it from the [releases page]({repo}/releases).
-2. Compare the two in the folder of the download. The answer must end in `OK`:
+1. Download the file that ends in `x86_64-unknown-linux-gnu.zip` and its `.sha256` file from the [releases page]({repo}/releases).
+2. Verify the checksum in the download directory. The output must end in `OK`:
 
    ```sh
    sha256sum -c modelshot-*-x86_64-unknown-linux-gnu.zip.sha256
    ```
 
-3. Extract the package and start the application:
+3. Extract the package and start the app:
 
    ```sh
    unzip modelshot-*-x86_64-unknown-linux-gnu.zip
@@ -62,14 +62,16 @@ On other distributions, look for the packages with `libxkbcommon-x11.so.0`, `lib
    ./modelshot-desktop
    ```
 
-The programs work from any folder. If the terminal answers `Permission denied`, run `chmod u+x modelshot modelshot-desktop` first.
+The programs run from any directory. If the shell reports `Permission denied`, run `chmod u+x modelshot modelshot-desktop` first.
 
 ## Windows Subsystem for Linux
 
-Use the same command inside the Linux distribution. The window needs WSLg, which comes with Windows 11 and current versions of WSL. In an early preview, the window closed when it was resized under WSLg. Nobody has checked yet whether that still happens. If it does, use the [Windows package](page:setup-windows) instead.
+Run the install script inside the Linux distribution. The desktop app requires WSLg, which is included in Windows 11 and in current versions of WSL.
 
-## Next
+An early preview closed when its window was resized under WSLg. This has not been retested. If it happens, use the [Windows package](page:setup-windows).
 
-- [Your first five minutes](#your-first-five-minutes)
-- [Update](page:setup-update) or [remove](page:setup-uninstall) Modelshot
-- [Installation problems](page:setup-problems)
+## Next steps
+
+- [Quickstart](#your-first-five-minutes)
+- [Update](page:setup-update) or [uninstall](page:setup-uninstall)
+- [Installation troubleshooting](page:setup-problems)

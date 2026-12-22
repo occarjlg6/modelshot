@@ -1,55 +1,64 @@
 ---
 title: Install Modelshot
-description: One command installs Modelshot on Linux, macOS and Windows, without administrator rights.
+description: Install the Modelshot desktop app and command line on Linux, macOS and Windows.
 ---
 
-Modelshot is one desktop application and one command, `modelshot`. Both come in the same package and use the same files. You need no account and no administrator rights.
+The package contains the desktop app and the `modelshot` command, which use the same files. Installation requires no account and no administrator rights.
 
-## Install with one command
+## Install script
 
-On Linux and macOS, paste this into a terminal:
+On Linux and macOS, run in a terminal:
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-On Windows, paste this into PowerShell:
+On Windows, run in PowerShell:
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Then open **Modelshot** from the menu of your system and choose **Run offline example**. It needs no key and no network. See [Your first five minutes](#your-first-five-minutes).
+To check the installation, open **Modelshot** and select **Tools → Run offline example**. It opens a simulated comparison and requires no API key or network connection. To create your own snapshots, follow the [Quickstart](#your-first-five-minutes).
 
-Each system has its own page, with what the installer changes and how to install by hand: [Linux](page:setup-linux), [macOS](page:setup-macos) and [Windows](page:setup-windows).
+For installed files, options and manual installation, see [Linux](page:setup-linux), [macOS](page:setup-macos) or [Windows](page:setup-windows).
 
-## What the installer does
+## Installation steps
 
-1. It looks up the latest release on GitHub and downloads the package for your system.
-2. It compares the package with its SHA-256. If they differ, it stops and opens nothing.
-3. It starts the new program once to check that it runs here.
-4. It puts the application in a folder of your user, or in Applications on a Mac, adds it to the menu and makes the command `modelshot` available in new terminals.
+1. The script finds the latest release on GitHub and downloads the package for your system.
+2. It compares the SHA-256 checksum of the package with the published value. If they differ, the installation stops.
+3. It runs the new version once to check that it starts.
+4. It installs the app for the current user, adds a menu entry and makes the `modelshot` command available in new terminals. On macOS, the app goes to Applications.
 
-If any step fails, nothing changes, and a copy that was already installed keeps working. Run the same command again to [update](page:setup-update).
+If a step fails, an existing installation is left unchanged. To [update](page:setup-update), run the same command again.
 
-You can read the script before you run it: [install.sh]({site}/install.sh) and [install.ps1]({site}/install.ps1).
+The source of both scripts is public: [install.sh]({site}/install.sh) and [install.ps1]({site}/install.ps1).
 
-> The SHA-256 shows that the download is complete and unaltered since it was published. It does not prove who published it. The packages do not carry a verified publisher signature yet.
+> The checksum confirms that the download matches the published file. It does not identify the publisher. The packages do not carry a verified publisher signature yet.
 
-## What your computer needs
+## System requirements
 
-| System | Needed |
+Modelshot uses about 50 MB of disk space. The command line also runs on servers without a graphical desktop.
+
+| Operating system | Requirements |
 | --- | --- |
-| Linux | A 64-bit Intel or AMD processor (x86-64), glibc 2.35 or newer as in Ubuntu 22.04, and X11 or Wayland with OpenGL for the window |
-| macOS | Apple silicon or Intel. The packages are built and tested on macOS 26 for Apple silicon and macOS 15 for Intel |
-| Windows | A 64-bit Windows with Direct3D 12. The package is tested on Windows Server 2025 |
+| Linux | 64-bit Intel or AMD processor (x86-64) and glibc 2.35 or later. The desktop app also requires X11 or Wayland with OpenGL |
+| macOS | Apple silicon or Intel processor |
+| Windows | 64-bit Windows on an Intel or AMD processor. The desktop app also requires Direct3D 12 |
 
-The program takes about 50 MB of space. The command works without a screen, for example on a server. Docker is needed only to [run Rust programs that a model writes](#code-execution).
+### Tested configurations
 
-To ask a real model you also need an account with a provider, or a model server on your computer. See [Provider](#provider).
+The packages are built and tested on Ubuntu 22.04, macOS 26 (Apple silicon), macOS 15 (Intel) and Windows Server 2025.
 
-## Other ways to install
+### Optional dependencies
 
-- **By hand.** Download a package from the [releases page]({repo}/releases), compare its checksum and extract it. The page of each system explains how.
-- **From the source code.** For other processors and older systems. See [Build from the source code](page:setup-from-source).
-- **On a computer without internet.** Download the package on another computer and copy it over. After that, Modelshot needs the network only to ask a cloud provider or to open the marketplace.
+- **Docker**, to [run Rust code generated by a model](#code-execution).
+- **An API key or a local model server**, to test a real model. See [Provider](#provider).
+
+The offline example requires neither.
+
+## Other installation methods
+
+- **Manual installation.** Download a package from the [releases page]({repo}/releases), verify its checksum and extract it. The page for each system lists the steps.
+- **Build from source.** For other processors and older systems. See [Build from source](page:setup-from-source).
+- **Offline installation.** Download the package on another computer and copy it over. After installation, only cloud providers and the marketplace require a network connection.

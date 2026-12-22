@@ -1,41 +1,41 @@
 ---
-title: Modelshot en Linux
-description: Cómo instalar Modelshot en Linux con un comando o desde el paquete, y qué bibliotecas necesita su ventana.
+title: Instalar en Linux
+description: Instala Modelshot en Linux con el script o desde el paquete, y las dependencias de la interfaz gráfica.
 ---
 
-El paquete es para procesadores Intel y AMD de 64 bits (x86-64) con glibc 2.35 o posterior. La incluyen Ubuntu 22.04, Debian 12, Fedora 36 y todas las versiones posteriores.
+El paquete es compatible con procesadores Intel y AMD de 64 bits (x86-64) y glibc 2.35 o posterior, que incluyen Ubuntu 22.04, Debian 12, Fedora 36 y versiones posteriores.
 
-## Instalar con un comando
+## Script de instalación
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-El instalador necesita `curl` o `wget`, y `unzip` o `python3` para abrir el paquete. Cuando termine, abre una terminal nueva para usar el comando `modelshot`.
+El script requiere `curl` o `wget`, y `unzip` o `python3`. Al terminar, abre una terminal nueva para usar el comando `modelshot`.
 
-Esto es lo que escribe, todo dentro de tu carpeta personal:
+Escribe estos archivos, todos en tu carpeta personal:
 
-| Lugar | Qué es |
+| Ruta | Contenido |
 | --- | --- |
-| `~/.local/lib/modelshot` | Los programas, las guías y las licencias |
+| `~/.local/lib/modelshot` | Programas, documentación y licencias |
 | `~/.local/bin/modelshot` y `modelshot-desktop` | Enlaces a los dos programas |
-| `~/.local/share/applications` | La entrada del menú |
-| `~/.local/share/icons` | El icono |
-| El perfil de tu shell | Una línea que añade `~/.local/bin` al `PATH`, solo si faltaba |
+| `~/.local/share/applications` | Entrada del menú |
+| `~/.local/share/icons` | Icono |
+| Perfil de tu shell | Una línea que añade `~/.local/bin` al `PATH`, solo si falta |
 
-Añade las opciones después de `sh -s --`:
+Las opciones se pasan después de `sh -s --`:
 
 ```sh
-# Una versión concreta en vez de la última
+# Instalar una versión concreta
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 
-# Sin tocar el perfil de tu shell
+# No modificar el perfil de la shell
 curl -fsSL {site}/install.sh | sh -s -- --no-path
 ```
 
-## Bibliotecas para la ventana
+## Dependencias de la interfaz gráfica
 
-La mayoría de los escritorios ya las tienen. El instalador te avisa si falta alguna. En Debian y Ubuntu:
+La mayoría de los escritorios ya incluyen estas bibliotecas. El script indica las que faltan. En Debian y Ubuntu:
 
 ```sh
 sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
@@ -43,12 +43,12 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-En otras distribuciones, busca los paquetes que contienen `libxkbcommon-x11.so.0`, `libEGL.so.1` y `libGL.so.1`. El comando `modelshot` no necesita ninguna.
+En otras distribuciones, instala los paquetes que contienen `libxkbcommon-x11.so.0`, `libEGL.so.1` y `libGL.so.1`. El comando `modelshot` no necesita ninguna.
 
-## Instalar a mano
+## Instalación manual
 
-1. Descarga de la [página de versiones]({repo}/releases) el archivo que termina en `x86_64-unknown-linux-gnu.zip` y el archivo `.sha256` que está a su lado.
-2. Compara los dos en la carpeta de la descarga. La respuesta tiene que terminar en `OK`:
+1. Descarga de la [página de versiones]({repo}/releases) el archivo que termina en `x86_64-unknown-linux-gnu.zip` y su archivo `.sha256`.
+2. Verifica la suma en la carpeta de descarga. La salida debe terminar en `OK`:
 
    ```sh
    sha256sum -c modelshot-*-x86_64-unknown-linux-gnu.zip.sha256
@@ -62,14 +62,16 @@ En otras distribuciones, busca los paquetes que contienen `libxkbcommon-x11.so.0
    ./modelshot-desktop
    ```
 
-Los programas funcionan desde cualquier carpeta. Si la terminal responde `Permission denied` (permiso denegado), ejecuta antes `chmod u+x modelshot modelshot-desktop`.
+Los programas funcionan desde cualquier carpeta. Si la shell muestra `Permission denied`, ejecuta antes `chmod u+x modelshot modelshot-desktop`.
 
-## Subsistema de Windows para Linux
+## Windows Subsystem for Linux
 
-Usa el mismo comando dentro de la distribución de Linux. La ventana necesita WSLg, que viene con Windows 11 y con las versiones actuales de WSL. En una de las primeras versiones preliminares, la ventana se cerraba al cambiarla de tamaño con WSLg. Todavía nadie ha probado si sigue ocurriendo. Si te pasa, usa en su lugar el [paquete para Windows](page:setup-windows).
+Ejecuta el script de instalación dentro de la distribución de Linux. La aplicación de escritorio requiere WSLg, incluido en Windows 11 y en las versiones actuales de WSL.
+
+En una versión preliminar, la aplicación se cerraba al cambiar el tamaño de la ventana con WSLg. No se ha vuelto a probar. Si ocurre, usa el [paquete para Windows](page:setup-windows).
 
 ## Siguientes pasos
 
-- [Tus primeros cinco minutos](#your-first-five-minutes)
-- [Actualizar](page:setup-update) o [desinstalar](page:setup-uninstall) Modelshot
+- [Inicio rápido](#your-first-five-minutes)
+- [Actualizar](page:setup-update) o [desinstalar](page:setup-uninstall)
 - [Problemas de instalación](page:setup-problems)

@@ -201,7 +201,7 @@ export function assemble(language: string): Entry[] {
       all.push({
         chapter: chapter.slug,
         slug: page.slug,
-        title: alone ? sections[0]!.title : named(page),
+        title: page.title ? named(page) : sections[0]!.title,
         description: summary(sections[0]!.body),
         body: link(
           alone ? sections[0]!.body : sections.map((s) => `## ${s.title}\n\n${s.body}`).join('\n\n'),

@@ -43,6 +43,16 @@ export function path(code: string, page = '/'): string {
   return code === 'en' ? page : `/${code}${page}`;
 }
 
+/** The text of a link, which says when it leads to a page in English. */
+export function marked(code: string, title: string, english = true): string {
+  return english ? fill(use(code).docs.inEnglish, { title }) : title;
+}
+
+/** The text of a link to a page of the manual, which some languages do not have yet. */
+export function guide(code: string, title: string): string {
+  return marked(code, title, code !== 'en' && !(import.meta.env.MANUALS as string[]).includes(code));
+}
+
 /** Fills `{name}` in a text. */
 export function fill(text: string, values: Record<string, string | number>): string {
   return text.replace(/\{(\w+)\}/g, (whole, key: string) => String(values[key] ?? whole));
@@ -61,6 +71,12 @@ export function spoken(code: string, language: string): string {
   return name.charAt(0).toLocaleUpperCase(own) + name.slice(1);
 }
 
+/** A topic of the marketplace. Publishers write their own, and the address keeps what they wrote. */
+export function topicName(code: string, name: string): string {
+  const known: Record<string, string> = use(code).market.topics;
+  return Object.hasOwn(known, name) ? known[name]! : name;
+}
+
 /** A short date without numbers for the month, such as `22. Dez. 2026`. */
 export function day(code: string, value: string | number): string {
   const date = new Date(value);
@@ -68,6 +84,13 @@ export function day(code: string, value: string | number): string {
   const text = new Intl.DateTimeFormat(tag(code), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
   // Portuguese adds "de" twice, which the application leaves out.
   return code === 'pt' ? text.replaceAll(' de ', ' ') : text;
+}
+
+/** The size of a file. French counts in octets, so it writes Ko and Mo. */
+export function size(code: string, bytes: number): string {
+  const large = bytes >= 1e6;
+  const number = new Intl.NumberFormat(tag(code), { maximumFractionDigits: 1 }).format(large ? bytes / 1e6 : Math.ceil(bytes / 1e3));
+  return `${number}\u00a0${large ? 'M' : 'K'}${code === 'fr' ? 'o' : 'B'}`;
 }
 
 export const prefixes = languages.map(({ code }) => ({
