@@ -3070,7 +3070,8 @@ How the lines are read:
 - Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings, or in a `.csv` file because it splits every line and the tab does not. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
 - The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it.
-- A first column with numbers is left out if its heading is `No`, `Nr`, `#`, `ID` or a similar word, or if every cell in it is empty or a number such as `1` or `q-1`. You then read **The first column, “No”, is left out. If the questions need it, write it into them.** If that column holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question. The same happens with headings such as `Input`, `Question` and `Answer`.
+- A first column that only numbers the questions is left out. Its heading is `No`, `Nr`, `#`, `ID` or a similar word, or every cell below another heading is empty or a number such as `1` or `q-1`. Without headings it has to count the lines, such as 1, 2 and 3. You then read **The first column, “No”, is left out. If the questions need it, write it into them.**
+- If a column with another heading, such as `Topic`, stands before the question and holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question. The same happens with headings such as `Input`, `Question` and `Answer`.
 
 New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
 
@@ -3696,14 +3697,14 @@ What you can do in the window, you can do here. Most sections of this manual hav
 
 - A run starts as soon as you press Enter. No command asks "are you sure", so all of them work in a script.
 - A cloud provider is used only with `--allow-remote`. A server on this computer needs no such option.
-- Do not type a key into a command, because terminals keep a list of what you typed. If you do, the command is refused, does not repeat the key and tells you to replace it. Only a name for `--out` is not checked. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
+- Do not type a key into a command, because terminals keep a list of what you typed. If you do, the command is refused or finds nothing, and it does not repeat the key. Create a new one at the provider then. Only a name for `--out` is not checked. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
 
 **Files**
 
 - A result never replaces a file. For a name that is taken you read **already exists. Choose a new filename to preserve the original**.
 - The folder for a result has to exist. Only `demo` creates its folder.
-- A name with the ending of another kind of file is refused, such as `answers.csv` for a snapshot or `quiz.modelshot` for a sheet. The ending `.json` works for all of them except a copy from `benchmark export`. A name without an ending stays as it is, or gets the usual one where this chapter says so.
-- `export` and `benchmark export` take a folder too and choose the name. Any other command says that it **is a folder** and shows a full name.
+- A name with the ending of another kind of file is refused, such as `answers.csv` for a snapshot or `quiz.modelshot` for a sheet. The ending `.json` works for all of them except a copy from `benchmark export` and the PDF of `manual`. A name without an ending stays as it is, or gets the usual one where this chapter says so.
+- `export` and `benchmark export` take a folder too and choose the name. Any other command that saves a snapshot, a sheet or a benchmark says that it **is a folder** and shows a full name.
 - Without `--out`, a new snapshot goes to your `snapshots` folder. If the file cannot be written when the run ends, for example because another one took its name, the answers stay in a file beside it that ends in `.pending`, and the message names the command that saves them. If that file is gone too, the snapshot goes to your `snapshots` folder, and the message names the place.
 
 **Output and exit codes**
@@ -4080,7 +4081,7 @@ The list shows the snapshots in your `snapshots` folder, the oldest first. Each 
 - **largest step** is the biggest move between two runs in a row.
 - **largest fall from an earlier high** is the most that a score lay below the best one before it.
 
-The last words name the first of these that reaches `--threshold`: **abrupt change** for the largest step, **gradual change** for the change per run over all runs together, and **fall from an earlier high** for the largest fall. Otherwise you read **below threshold**.
+The last words compare these numbers with `--threshold`, in this order. **abrupt change** means that the largest step reaches it. **gradual change** means that no single step does, but the change per run, added up from the first run to the last, does. **fall from an earlier high** means that only the largest fall does. Otherwise you read **below threshold**.
 
 `recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file, or with the name that you gave to `--out`, it makes a snapshot of it:
 
@@ -4507,15 +4508,15 @@ These messages appear only in a terminal:
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
 - **specify --model when switching providers** names the option that you have to add. **this snapshot was taken at** and an address ask you to say with `--endpoint` whether the same server should answer again.
 - **a simulation sends no requests** and an option mean that your model is a simulation, which takes no settings. Choose a real model, or leave that option out. **reasoning-effort is unsupported by this provider** also asks you to leave it out.
-- **is the short name of a model you saved** asks for `--saved-model` in place of `--model`. If you mean another model with exactly this ID, save that one too with the command in the message.
+- **is the short name of a model you saved** asks for `--saved-model` in place of `--model`. If you mean another model with exactly this ID, add `--provider` as well. The message then names the command that saves it.
 - **this name is taken by** and a file that ends in `.pending` mean that an earlier run with this name was interrupted, or is still going on. [Recover it](#export-and-history-commands) and delete that file, or choose another name.
 - **cannot save a file in the folder** and the reason often come before the first request, and then **Nothing was sent**. Make room, or choose another folder. After a request, the message says what is kept and what is lost.
 - **The judge answered, but its verdict could not be kept.** No file took it, and the request can have cost money. **The last answer is lost** says the same of the last answer of a run, and the command behind it saves the answers before that one. **no answer of this run is kept** means that nothing is left to save.
-- **the output could not be written** and a reason, such as a full disk, mean that only the text for the screen or for your file was cut off. The snapshot is saved, and the message names it.
+- **the output could not be written** and a reason, such as a full disk, mean that the text for the screen or for your file was cut off. If the message names a snapshot, that one is saved. If it names none, no snapshot was made.
 - **the snapshot could not be saved in the file you named, so it is in your history** means that no answer is lost. The message names the file.
 - **the run ended early, because the file for its answers took no more** often means a full disk. The answers that had arrived are saved. Make room and take a new snapshot.
 - **the snapshot is saved in** a file, **but the file with the answers of its run could not be moved away** means that nothing is missing. Delete the file that ends in `.pending`.
-- **the schedule ended after 1 of 3 runs** and a reason come at the end of `watch`. The message ends with the command that goes on with the runs that are left. Add the other options you gave.
+- **the schedule ended after 1 of 3 runs** and a reason appear when `watch` ends early. The message then names the command that goes on with the runs that are left. Add the other options you gave. If the amount of `--stop-at` is used up, there is no such command.
 
 ### Requests fail
 

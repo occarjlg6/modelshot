@@ -284,7 +284,8 @@ fn table(text: &str, separator: Separator) -> (Vec<Vec<String>>, Option<String>)
     let numbers = first
         .map(|line| line[0].trim().to_owned())
         .filter(|name| !among(&ANSWERED, name))
-        .filter(|name| among(&NUMBERED, name) || lines.iter().skip(1).all(|line| number(&line[0])));
+        .filter(|name| among(&NUMBERED, name) || lines.iter().skip(1).all(|line| number(&line[0])))
+        .or_else(|| counted(&lines).then(String::new));
     if numbers.is_some() {
         for line in &mut lines {
             // A line without columns is told as one that is not complete.
@@ -294,6 +295,23 @@ fn table(text: &str, separator: Separator) -> (Vec<Vec<String>>, Option<String>)
         }
     }
     (lines, numbers)
+}
+
+/// Whether the first column of a table without headings counts its lines, as
+/// 1, 2, 3 do. A question in words and its answer have to stand behind it.
+fn counted(lines: &[Vec<String>]) -> bool {
+    let empty = |line: &&Vec<String>| line.iter().all(|cell| cell.trim().is_empty());
+    let full: Vec<_> = lines.iter().filter(|line| !empty(line)).collect();
+    let number = |line: &Vec<String>| line[0].trim().parse::<u32>().ok();
+    let from = full.first().and_then(|line| number(line));
+    from.is_some_and(|from| {
+        (full.len() > 1 || from == 1)
+            && full.iter().all(|line| columns(line) > 2)
+            && full
+                .iter()
+                .all(|line| line[1].contains(char::is_alphabetic))
+            && (from..).zip(&full).all(|(n, line)| number(line) == Some(n))
+    })
 }
 
 /// Whether a line is only a part of a cell in quotes, which begins or ends on
@@ -481,6 +499,24 @@ mod tests {
                 pair("Capital of Spain?", "Madrid"),
             ];
             assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+        // Without headings only a column that counts the lines says what it is.
+        for text in [
+            "1,Capital of France?,Paris\n2,Capital of Spain?,Madrid",
+            "1\tCapital of France?\tParis\tIt is.",
+        ] {
+            let rows = read(text);
+            assert_eq!(rows.numbers.as_deref(), Some(""), "{text:?}");
+            assert_eq!(rows.found[0].question, "Capital of France?");
+            assert_eq!(rows.found[0].answer, "Paris");
+        }
+        for text in [
+            "12,144,It is the square.\n13,169,It is too.",
+            "7,seven\n8,eight",
+            "7,seven,It is so.\n9,nine,It is so.",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.numbers), (2, None), "{text}");
         }
         let rows = read("Pregunta;Enunciado;Respuesta\n1;¿Capital de Francia?;París");
         assert_eq!(rows.numbers.as_deref(), Some("Pregunta"));
