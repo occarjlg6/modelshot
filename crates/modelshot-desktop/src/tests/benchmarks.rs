@@ -5,7 +5,7 @@ fn type_in(app: &mut App, ctx: &Context, text: &str) {
     frame(app, ctx, vec![Input::Text(text.into())]);
 }
 
-fn draft(app: &App) -> &draft::Draft {
+fn draft(app: &App) -> &crate::writer::Writing {
     app.library.draft.as_ref().unwrap()
 }
 

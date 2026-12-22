@@ -1,7 +1,7 @@
 //! The editable sheet contains public prompts only. The private sibling
 //! contains the reproducibility data and never goes to the candidate.
 
-use crate::{Capture, Error, ensure_private};
+use crate::{Capture, Error, display::path as shown, ensure_private};
 use modelshot_core::{
     bench::Plan,
     study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, write_new},
@@ -75,24 +75,27 @@ pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
     if model.provider != Provider::Manual {
         return Err(Error::Manual);
     }
-    let private: PrivatePlan = crate::read_input(&companion(path), MAX_DOCUMENT)?;
+    // The sheet goes first, so that an error names the file that was typed.
     let sheet: Sheet = crate::read_input(path, MAX_DOCUMENT)?;
-    private.plan.validate()?;
-    if sheet.plan_id != digest(&private)? {
-        return Err(Error::Input(
-            path.into(),
-            "plan ID does not match the private companion".into(),
-        ));
-    }
-    if sheet.responses.len() != private.plan.requests() {
+    let beside = companion(path);
+    if !beside.exists() {
         return Err(Error::Input(
             path.into(),
             format!(
-                "expected {} entries, found {}",
-                private.plan.requests(),
-                sheet.responses.len()
+                "it needs the file {} that was made with it. Put both in one folder",
+                shown(&beside)
             ),
         ));
+    }
+    let private: PrivatePlan = crate::read_input(&beside, MAX_DOCUMENT)?;
+    private.plan.validate()?;
+    if sheet.plan_id != digest(&private)? {
+        return Err(Error::SheetPair(path.into()));
+    }
+    if sheet.responses.len() != private.plan.requests() {
+        let found = sheet.responses.len();
+        let wanted = private.plan.requests();
+        return Err(Error::SheetEntries(path.into(), found, wanted));
     }
     let mut answers = Vec::with_capacity(sheet.responses.len());
     let repeats = usize::from(private.plan.repeats);

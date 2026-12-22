@@ -8,8 +8,6 @@ mod charts;
 mod clicks;
 mod community;
 mod connect;
-mod diff;
-mod draft;
 mod editor;
 mod find;
 mod guide;
@@ -25,7 +23,6 @@ mod pages;
 mod reader;
 mod refusals;
 mod results;
-mod rows;
 mod saved;
 mod settings;
 mod shell;
@@ -33,8 +30,6 @@ mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
-mod vault;
-mod view;
 mod widgets;
 mod window;
 mod writer;
@@ -51,7 +46,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Permissions,
     interface::{Interface, Start},
-    manual, no_completions, report, require_new,
+    manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, free_name, report_name},
 };
@@ -65,9 +60,6 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use style::*;
 use widgets::*;
-
-/// The extension of a benchmark file.
-const PACK: &str = "modelshot-pack";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -879,7 +871,7 @@ impl App {
                         free_name(
                             &destination,
                             &format!("{}-{}", pack.name, pack.version),
-                            PACK,
+                            library::PACK,
                         )
                     }
                     Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
@@ -899,7 +891,7 @@ impl App {
         }
         // A name that was typed without its ending gets it.
         let path = match picker {
-            Picker::ExportPack => ending(path, "modelshot-pack"),
+            Picker::ExportPack => ending(path, library::PACK),
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
             Picker::Manual => ending(path, "pdf"),
@@ -1095,15 +1087,19 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err("Enter a model name before saving these defaults.".into());
                 }
-                if connect::is_key(&self.editor.name) {
+                if modelshot_engine::keys::is_key(&self.editor.name) {
                     return Err("The model identifier looks like an API key. Type the name of a model before saving these defaults.".into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
+                // The terminal changes one value at a time and may be at it.
+                let _held = self.home.lock()?;
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.".into(),false));
             }
             Action::ResetDefaults => {
+                let held = self.home.lock()?;
                 let backup = self.home.reset_settings()?;
+                drop(held);
                 self.restore_draft();
                 self.editor = Editor::from(self.home.settings()?);
                 if matches!(self.page, Page::Confirm { .. }) {

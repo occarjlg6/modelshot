@@ -1,137 +1,207 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files, and `prepare`, `accept` and `index` work on local files only.
 //! `account` holds what needs an account.
-use crate::Result;
-use crate::account::{self, Account};
-use crate::render::counted;
-use clap::Subcommand;
+use crate::{
+    account::{self, Account},
+    benchmark::{show, unique},
+    common::{Result, json, plain, preflight_output},
+};
+use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
-    bench::{Pack, Rubric},
-    listing::{Entry, Listing, Order, earlier_author, grading_key, topics, unseen},
+    bench::Pack,
+    listing::{
+        Entry, LICENSES, Listing, Order, Part, earlier_author, grading_detail, grading_name,
+        language_code, language_name, topic, topics,
+    },
     study::now_ms,
 };
 use modelshot_engine::{
-    catalog::{self, Catalog, Shelf, Source},
+    Error,
+    catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
+    display::{counted, path as shown, typed},
+    library, load_pack,
+    names::{grouped, sentence},
     storage::{Home, save_pack, utc},
 };
-use std::io::Write;
-use std::path::PathBuf;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
+#[command(
+    after_help = "The list and the files are public. Reading them sends no snapshot, no benchmark and no key."
+)]
 pub enum Marketplace {
     /// List the published benchmarks
-    List {
-        /// Show only benchmarks that mention every one of these words
-        #[arg(long)]
-        search: Option<String>,
-        /// Show only one language, such as en or es
-        #[arg(long)]
-        language: Option<String>,
-        /// newest, downloads or rating
-        #[arg(long, value_parser = order, default_value = "newest")]
-        sort: Order,
-        /// Another marketplace: an https address or a local folder
-        #[arg(long)]
-        from: Option<String>,
-    },
+    List(List),
     /// Describe one benchmark and show its first question
-    Show {
-        name: String,
-        /// An earlier version instead of the newest one
-        #[arg(long)]
-        version: Option<String>,
-        /// Show every question and answer, without adding it to your library
-        #[arg(long)]
-        questions: bool,
-        #[arg(long)]
-        from: Option<String>,
-    },
+    Show(Show),
     /// Download one benchmark, verify it and add it to your library
-    Get {
-        name: String,
-        #[arg(long)]
-        version: Option<String>,
-        /// Write the benchmark to a new file instead of the library
-        #[arg(long)]
-        out: Option<PathBuf>,
-        #[arg(long)]
-        from: Option<String>,
-    },
+    Get(Get),
     /// Describe one of your benchmarks and write the file that a marketplace publishes
-    Prepare {
-        /// A benchmark pack
-        pack: PathBuf,
-        #[arg(long)]
-        title: String,
-        /// What it tests, in one or two sentences
-        #[arg(long)]
-        summary: String,
-        /// The name shown as author, public
-        #[arg(long)]
-        author: String,
-        /// Up to five topics, such as "math, logic"
-        #[arg(long)]
-        topics: String,
-        /// The language of the questions
-        #[arg(long, default_value = "en")]
-        language: String,
-        /// CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0
-        #[arg(long, default_value = "CC-BY-4.0")]
-        terms: String,
-        /// Another name than the one in the pack
-        #[arg(long)]
-        name: Option<String>,
-        /// Another version than the one in the pack
-        #[arg(long)]
-        version: Option<String>,
-        /// It is your own work, so leave out the earlier author that the pack names
-        #[arg(long)]
-        own_work: bool,
-        #[arg(long)]
-        out: PathBuf,
-    },
+    Prepare(Prepare),
     #[command(flatten)]
     Account(Account),
     /// Add a prepared file to a marketplace folder and update its list
-    Accept {
-        file: PathBuf,
-        #[arg(long)]
-        catalog: PathBuf,
-    },
+    Accept(Accept),
     /// Rebuild the list of a marketplace folder from its files
-    Index {
-        #[arg(long)]
-        catalog: PathBuf,
-        /// Only verify that every file and the list agree
-        #[arg(long)]
-        check: bool,
-    },
+    Index(Index),
 }
 
-pub fn source(from: Option<&str>) -> Result<Source> {
-    Ok(match from {
-        Some(place) => Source::parse(place)?,
-        None => Source::discover()?,
-    })
+pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
+    match command {
+        Marketplace::List(args) => args.run(out),
+        Marketplace::Show(args) => args.run(out),
+        Marketplace::Get(args) => args.run(out),
+        Marketplace::Prepare(args) => args.run(out),
+        Marketplace::Account(command) => account::run(command, out),
+        Marketplace::Accept(args) => args.run(out),
+        Marketplace::Index(args) => args.run(out),
+    }
 }
 
-/// A command for someone to run, in the same marketplace as this one. Without
-/// `--from` it would go to another one.
-pub fn command(what: &str, from: Option<&str>) -> String {
-    let from = from.map(|place| format!(" --from {}", quoted(place)));
-    format!("modelshot marketplace {what}{}", from.unwrap_or_default())
+#[derive(Args)]
+pub struct Place {
+    /// Another marketplace: a folder, an https address or an http address on this computer.
+    /// Without it, the public one, or the one that MODELSHOT_MARKETPLACE names
+    #[arg(long, value_name = "PLACE")]
+    from: Option<String>,
 }
 
-/// A value as a shell takes it. The brackets of an address and the spaces of a
-/// folder mean something else to it.
-fn quoted(value: &str) -> String {
-    let bare = |c: char| c.is_ascii_alphanumeric() || "-_./:@%+=,".contains(c);
-    if !value.is_empty() && value.chars().all(bare) {
-        value.into()
-    } else if cfg!(windows) {
-        format!("\"{value}\"")
-    } else {
-        format!("'{}'", value.replace('\'', r"'\''"))
+impl Place {
+    pub fn source(&self) -> Result<Source> {
+        Ok(match &self.from {
+            Some(place) => Source::parse(place)?,
+            None => Source::discover()?,
+        })
+    }
+
+    /// What a printed command has to repeat to go to the same marketplace.
+    pub fn again(&self) -> String {
+        let from = self.from.as_ref();
+        from.map_or_else(String::new, |place| format!(" --from {}", typed(place)))
+    }
+}
+
+const NO_COPY: &str =
+    "there is no copy of this list on this computer yet. Run the command once without --offline";
+/// Said once about every benchmark, before anybody relies on it.
+const TRUST: &str = "A benchmark holds questions and answers, never programs. Modelshot compares the file with its SHA-256 and refuses one that differs. It does not check whether every answer is right, so read the questions before you rely on a score.";
+const PUBLIC: &str = "every question and answer, and both become public when it is published.";
+
+/// A list, where it comes from and why it is an old copy, if it is one.
+pub struct Reading {
+    pub source: Source,
+    pub catalog: Catalog,
+    copy: bool,
+    pub problem: Option<Error>,
+    /// What a command has to repeat to read the same marketplace.
+    again: String,
+}
+
+impl Reading {
+    pub fn new(place: &Place, home: &Home, offline: bool) -> Result<Self> {
+        let source = place.source()?;
+        let (catalog, problem) = if offline {
+            (source.cached(home).ok_or(NO_COPY)?, None)
+        } else {
+            source.list_or_copy(home)?
+        };
+        Ok(Self {
+            copy: offline || problem.is_some(),
+            again: place.again(),
+            source,
+            catalog,
+            problem,
+        })
+    }
+
+    /// Say on standard error that this is the last list and not a new one.
+    fn warn(&self) -> Result<()> {
+        if let Some(problem) = &self.problem {
+            writeln!(
+                io::stderr(),
+                "modelshot: {} This is the last list, read {}.",
+                sentence(&problem.to_string()),
+                read(self.catalog.fetched_ms)
+            )?;
+        }
+        Ok(())
+    }
+
+    /// The end of a list: what is missing, where it comes from and how old it is.
+    fn origin(&self, out: &mut impl Write) -> Result<()> {
+        let place = match &self.source {
+            Source::Folder(folder) => format!("the folder {}", shown(folder)),
+            source => source.name(),
+        };
+        let skipped = self.catalog.skipped;
+        if skipped > 0 {
+            let need = if skipped == 1 { "needs" } else { "need" };
+            let those = if self.catalog.entries.is_empty() {
+                counted(skipped, "benchmark")
+            } else {
+                format!("{skipped} more")
+            };
+            writeln!(out, "{those} {need} a newer version of Modelshot")?;
+        }
+        let read = read(self.catalog.fetched_ms);
+        writeln!(out, "The list comes from {place} and was read {read}.")?;
+        Ok(())
+    }
+
+    /// The benchmark itself, which an old copy of the list cannot give.
+    fn download(&self, entry: &Entry) -> Result<Listing> {
+        self.source.download(entry).map_err(|e| match e {
+            // The list was read a moment ago, so reading it again changes nothing.
+            Error::Differs => "this benchmark differs from the one in the list, so nothing was saved. Try again later. If it stays like that, tell whoever runs the marketplace".into(),
+            e => e.into(),
+        })
+    }
+
+    /// The entry that somebody asked for as NAME or NAME@VERSION.
+    pub fn choose(&self, name: &str, version: Option<&str>) -> Result<&Entry> {
+        let (name, version) = match (name.split_once('@'), version) {
+            (Some((name, typed)), None) => (name, Some(typed)),
+            (Some((name, typed)), Some(version)) if typed == version => (name, Some(typed)),
+            (Some((name, typed)), Some(version)) => {
+                return Err(format!(
+                    "you ask for two versions, {typed} and {version}. Use only {name}@{version}"
+                )
+                .into());
+            }
+            (None, version) => (name, version),
+        };
+        self.catalog.find(name, version).ok_or_else(|| {
+            let versions = self.catalog.versions(name).join(", ");
+            if versions.is_empty() {
+                format!(
+                    "the marketplace has no benchmark {name:?}. Run modelshot marketplace list{}",
+                    self.again
+                )
+            } else {
+                format!("{name} has no such version. Available: {versions}")
+            }
+            .into()
+        })
+    }
+}
+
+/// When a list was read: `just now`, or its age with the exact time.
+fn read(ms: u64) -> String {
+    let time = format!(
+        "{} UTC",
+        utc(ms).replacen('T', " ", 1).get(..16).unwrap_or_default()
+    );
+    let age = now_ms().ok().and_then(|now| now.checked_sub(ms));
+    match age.map(|age| age / 60_000) {
+        Some(0) => "just now".into(),
+        Some(minutes @ 1..=59) => format!("{} ago, at {time}", counted(minutes as usize, "minute")),
+        Some(minutes @ 60..=1439) => {
+            format!("{} ago, at {time}", counted(minutes as usize / 60, "hour"))
+        }
+        Some(minutes) => format!("{} ago, at {time}", counted(minutes as usize / 1440, "day")),
+        // The clock has been put right since.
+        None => format!("at {time}"),
     }
 }
 
@@ -139,26 +209,250 @@ fn today() -> Result<String> {
     Ok(utc(now_ms()?).chars().take(10).collect())
 }
 
-fn order(name: &str) -> std::result::Result<Order, String> {
-    match name {
-        "newest" => Ok(Order::Newest),
-        "downloads" => Ok(Order::Downloads),
-        "rating" => Ok(Order::Rating),
-        _ => Err("use newest, downloads or rating".into()),
+/// A language with the code that `--language` takes, such as `Spanish (es)`.
+fn language(code: &str) -> String {
+    let name = language_name(code);
+    if name.eq_ignore_ascii_case(code) {
+        code.into()
+    } else {
+        format!("{name} ({code})")
     }
 }
 
-/// What people think of it, "4.5 of 5, 12 ratings". Only a marketplace with
-/// accounts knows it.
-fn opinion(entry: &Entry) -> Option<String> {
-    let community = entry.community.as_ref()?;
-    Some(match community.average() {
-        Some(average) => {
-            let ratings = counted(community.ratings, "rating");
-            format!("{average:.1} of 5, {ratings}")
+fn terms(license: &str) -> String {
+    let known = LICENSES.iter().find(|(id, _)| *id == license);
+    known.map_or_else(|| license.into(), |(id, text)| format!("{id}. {text}."))
+}
+
+/// `listing::Order`, as somebody types it.
+#[derive(Clone, Copy, ValueEnum)]
+enum Sort {
+    /// The latest additions first
+    Newest,
+    /// The most downloaded first
+    Downloads,
+    /// The best rated first. A few ratings count little
+    Rating,
+}
+
+impl Sort {
+    fn order(self) -> Order {
+        match self {
+            Self::Newest => Order::Newest,
+            Self::Downloads => Order::Downloads,
+            Self::Rating => Order::Rating,
         }
-        None => "not rated yet".into(),
-    })
+    }
+}
+
+#[derive(Args)]
+pub struct List {
+    /// Show only benchmarks that mention every one of these words
+    #[arg(long, value_name = "WORDS")]
+    search: Option<String>,
+    /// Show only one language, by its code or its English name, such as es or Spanish
+    #[arg(long)]
+    language: Option<String>,
+    /// Show only benchmarks about this topic. Repeat it to ask for several topics at once
+    #[arg(long, value_name = "NAME")]
+    topic: Vec<String>,
+    /// Show the languages and the topics instead, with how many benchmarks each has
+    #[arg(long)]
+    topics: bool,
+    /// What comes first. Only a marketplace with accounts knows downloads and ratings
+    #[arg(long, value_enum, default_value = "newest", value_name = "ORDER")]
+    sort: Sort,
+    /// Read the copy of the last list and contact nobody
+    #[arg(long)]
+    offline: bool,
+    /// Write JSON for programs
+    #[arg(long)]
+    json: bool,
+    #[command(flatten)]
+    place: Place,
+}
+
+impl List {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        let reading = Reading::new(&self.place, &home, self.offline)?;
+        reading.warn()?;
+        let filter = Filter {
+            query: self.search.clone().unwrap_or_default(),
+            language: self.language.as_deref().map(language_code),
+            topics: self.topic.iter().flat_map(|t| topics(t)).collect(),
+        };
+        let all = reading.catalog.latest();
+        let mut found: Vec<&Entry> = all.iter().filter(|e| filter.keeps(e)).copied().collect();
+        found.sort_by_key(|e| std::cmp::Reverse(self.sort.order().score(e)));
+        if self.json {
+            let value = if self.topics {
+                tallies(&found)
+            } else {
+                entries(&reading, &home, &found)?
+            };
+            writeln!(out, "{}", json(&value)?)?;
+            return Ok(());
+        }
+        if self.topics && !found.is_empty() {
+            list_topics(out, &found)?;
+        } else {
+            for entry in &found {
+                line(out, entry, &reading.catalog, &home)?;
+            }
+        }
+        writeln!(out, "{}", counted(found.len(), "benchmark"))?;
+        // The last lines say it when there are only those of a newer version.
+        if found.is_empty() && !(all.is_empty() && reading.catalog.skipped > 0) {
+            writeln!(out, "{}", self.nothing(&filter, &all))?;
+        }
+        reading.origin(out)
+    }
+
+    /// Why the list is empty, and what there is instead.
+    fn nothing(&self, filter: &Filter, all: &[&Entry]) -> String {
+        if all.is_empty() {
+            return "Nobody has published a benchmark there yet.".into();
+        }
+        let languages = tally(all.iter().map(|e| &e.language));
+        if let (Some(code), Some(typed)) = (&filter.language, &self.language)
+            && !languages.iter().any(|(known, _)| known == code)
+        {
+            let known: Vec<_> = languages.iter().map(|(code, _)| language(code)).collect();
+            return format!(
+                "No benchmark has the language {typed:?}. The list has {}.",
+                known.join(", ")
+            );
+        }
+        let unknown = |t: &&String| !all.iter().any(|e| e.tags.contains(t));
+        if let Some(topic) = filter.topics.iter().find(unknown) {
+            return format!(
+                "No benchmark has the topic {topic:?}. See all topics with modelshot marketplace list --topics{}",
+                self.place.again()
+            );
+        }
+        let are = if all.len() == 1 { "is" } else { "are" };
+        let count = counted(all.len(), "benchmark");
+        format!("Nothing matches. {count} {are} published.")
+    }
+}
+
+fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Result<()> {
+    let mark = if owned(home, e) {
+        " · in your library".into()
+    } else if let Some(other) = other_version(e, catalog, home) {
+        format!(" · version {other} is in your library")
+    } else {
+        String::new()
+    };
+    writeln!(
+        out,
+        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {}{}",
+        e.name,
+        e.version,
+        e.title,
+        e.summary,
+        counted(e.questions as usize, "question"),
+        language(&e.language),
+        e.license,
+        e.author,
+        opinion(e)
+    )?;
+    Ok(())
+}
+
+/// What people think of it, only where a marketplace with accounts knows it.
+fn opinion(entry: &Entry) -> String {
+    let Some(community) = &entry.community else {
+        return String::new();
+    };
+    let rating = rating(entry).unwrap_or_else(|| "not rated yet".into());
+    let downloads = if community.downloads == 1 {
+        "1 download".into()
+    } else {
+        format!("{} downloads", grouped(community.downloads))
+    };
+    format!(" · {rating} · {downloads}")
+}
+
+/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`.
+fn rating(entry: &Entry) -> Option<String> {
+    let community = entry.community.as_ref()?;
+    let average = community.average()?;
+    let count = counted(community.ratings as usize, "rating");
+    Some(format!("{average:.1} of 5, {count}"))
+}
+
+/// Another version of a benchmark that the library has.
+fn other_version<'a>(entry: &Entry, catalog: &'a Catalog, home: &Home) -> Option<&'a str> {
+    let mut others = catalog.entries.iter();
+    others
+        .find(|e| e.series() == entry.series() && owned(home, e))
+        .map(|e| e.version.as_str())
+}
+
+fn list_topics(out: &mut impl Write, found: &[&Entry]) -> Result<()> {
+    writeln!(out, "Languages")?;
+    for (code, n) in tally(found.iter().map(|e| &e.language)) {
+        writeln!(out, "  {} · {}", language(code), counted(n, "benchmark"))?;
+    }
+    writeln!(out, "\nTopics")?;
+    for (topic, n) in tally(found.iter().flat_map(|e| &e.tags)) {
+        writeln!(out, "  {topic} · {}", counted(n, "benchmark"))?;
+    }
+    writeln!(out)?;
+    Ok(())
+}
+
+fn tallies(found: &[&Entry]) -> serde_json::Value {
+    let languages = tally(found.iter().map(|e| &e.language));
+    let languages: Vec<_> = languages
+        .into_iter()
+        .map(|(code, n)| {
+            serde_json::json!({"language": code, "name": language_name(code), "benchmarks": n})
+        })
+        .collect();
+    let topics = tally(found.iter().flat_map(|e| &e.tags));
+    let topics: Vec<_> = topics
+        .into_iter()
+        .map(|(topic, n)| serde_json::json!({"topic": topic, "benchmarks": n}))
+        .collect();
+    serde_json::json!({"languages": languages, "topics": topics})
+}
+
+/// Each benchmark has the names of the public list, and whether it is in the
+/// library.
+fn entries(reading: &Reading, home: &Home, found: &[&Entry]) -> Result<serde_json::Value> {
+    let mut benchmarks = Vec::new();
+    for entry in found {
+        let mut value = serde_json::to_value(entry)?;
+        value["in_library"] = owned(home, entry).into();
+        benchmarks.push(value);
+    }
+    Ok(serde_json::json!({
+        "source": reading.source.name(),
+        "read": utc(reading.catalog.fetched_ms),
+        "from_copy": reading.copy,
+        "need_newer_version": reading.catalog.skipped,
+        "benchmarks": benchmarks,
+    }))
+}
+
+#[derive(Args)]
+pub struct Show {
+    /// The name in the list, or NAME@VERSION
+    name: String,
+    /// An earlier version instead of the newest one
+    #[arg(long)]
+    version: Option<String>,
+    /// Print every question with its answer. It downloads the benchmark and saves nothing
+    #[arg(long, conflicts_with = "offline")]
+    questions: bool,
+    /// Read the copy of the last list and contact nobody
+    #[arg(long)]
+    offline: bool,
+    #[command(flatten)]
+    place: Place,
 }
 
 /// The credits of a benchmark, which can say anything and reach everyone who
@@ -168,58 +462,279 @@ pub fn questions(out: &mut impl Write, pack: &Pack) -> Result<()> {
         writeln!(out, "\nCredits in the file")?;
         for (key, value) in [
             ("Author", &credits.author),
-            ("License", &credits.license),
+            ("Terms", &credits.license),
             ("Source", &credits.source),
             ("Selection", &credits.selection),
         ] {
-            writeln!(out, "{key:<10} {}", plain(value))?;
+            writeln!(out, "{key:<12} {}", plain(value))?;
         }
     }
-    let ids = pack.manifest.as_ref().map(|m| &m.ids);
-    for (i, family) in pack.families.iter().enumerate() {
-        let id = ids.and_then(|ids| ids.get(i));
-        writeln!(
-            out,
-            "\nQuestion {} of {}{}\nLevel {} · {} / {} · graded by {}",
-            i + 1,
-            pack.families.len(),
-            id.map(|id| format!(" · {}", plain(id))).unwrap_or_default(),
-            family.difficulty,
-            plain(&family.category),
-            plain(&family.skill),
-            grading_key(&family.rubric)
-        )?;
-        if let Rubric::Written { criteria } = &family.rubric {
-            for criterion in criteria {
-                writeln!(out, "  - {}", plain(criterion))?;
-            }
-        }
-        for example in &family.variants {
-            writeln!(
-                out,
-                "{}\nAnswer: {}",
-                plain(&example.prompt),
-                plain(&example.reference)
-            )?;
-            if !example.rationale.trim().is_empty() {
-                writeln!(out, "Explanation: {}", plain(&example.rationale))?;
-            }
-        }
-    }
-    Ok(())
+    show::every(out, &show::of_pack(pack), false)
 }
 
-/// A terminal obeys control characters and marks that reorder a line, so none
-/// of them gets through.
-pub fn plain(text: &str) -> String {
-    text.replace("\r\n", "\n")
-        .chars()
-        .map(|c| match c {
-            '\n' | '\t' => c,
-            c if unseen(c) => '\u{fffd}',
-            c => c,
-        })
-        .collect()
+impl Show {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        let reading = Reading::new(&self.place, &home, self.offline)?;
+        reading.warn()?;
+        let e = reading.choose(&self.name, self.version.as_deref())?;
+        let listing = self.questions.then(|| reading.download(e)).transpose()?;
+        writeln!(out, "{}\n{}\n", e.title, e.summary)?;
+        for (key, value) in facts(e, &reading.catalog, &home) {
+            writeln!(out, "{key:<12} {value}")?;
+        }
+        if let Some(listing) = listing {
+            questions(out, &listing.pack)?;
+            writeln!(out)?;
+        } else {
+            writeln!(out, "\nFirst question\n{}\n", plain(&e.sample))?;
+        }
+        writeln!(out, "{TRUST}")?;
+        if reading.catalog.accounts {
+            writeln!(
+                out,
+                "Tell the moderators what is wrong with it with modelshot marketplace report {}{} --reason REASON --detail TEXT",
+                e.name, reading.again
+            )?;
+        }
+        let path = library_path(&home, e);
+        if path.is_file() {
+            writeln!(out, "{}", try_it(&short(&home, &path)))?;
+        } else {
+            let name = format!("{}@{}{}", e.name, e.version, reading.again);
+            if !self.questions {
+                writeln!(
+                    out,
+                    "Read all of its questions with modelshot marketplace show {name} --questions"
+                )?;
+            }
+            writeln!(
+                out,
+                "Add it to your library with modelshot marketplace get {name}"
+            )?;
+        }
+        Ok(())
+    }
+}
+
+/// The description of a benchmark, one fact per line.
+fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String)> {
+    let [easy, medium, hard] = e.levels;
+    let asked = if e.fixed {
+        "fixed. Every snapshot asks the same ones."
+    } else {
+        "rotating. Each has variants, so a recheck can ask new ones."
+    };
+    let mut rows = vec![
+        ("Name", format!("{} {}", e.name, e.version)),
+        ("Versions", catalog.versions(&e.name).join(", ")),
+        ("Author", e.author.clone()),
+    ];
+    // The file said something else before its publisher described it.
+    let earlier = |what: &str, text: &Option<String>| {
+        let text = text.as_ref()?;
+        Some(("", format!("Earlier {what}: {text}")))
+    };
+    rows.extend(earlier("author", &e.earlier_author));
+    if let Some(community) = &e.community {
+        let rated = rating(e).unwrap_or_else(|| "Not rated yet".into());
+        rows.extend([
+            ("Published by", format!("{} on GitHub", community.publisher)),
+            ("Rating", rated),
+            ("Downloads", grouped(community.downloads)),
+        ]);
+    }
+    rows.push(("Terms", terms(&e.license)));
+    rows.extend(earlier("terms", &e.earlier_terms));
+    rows.extend([
+        ("Language", language(&e.language)),
+        ("Topics", e.tags.join(", ")),
+        ("Questions", format!("{}, {asked}", e.questions)),
+        (
+            "Levels",
+            format!("{easy} easy, {medium} medium, {hard} hard"),
+        ),
+    ]);
+    for (i, key) in e.grading.iter().enumerate() {
+        let text = format!("{}. {}", grading_name(key), grading_detail(key));
+        rows.push((if i == 0 { "Grading" } else { "" }, text));
+    }
+    let library = if owned(home, e) {
+        "yes".into()
+    } else if let Some(other) = other_version(e, catalog, home) {
+        format!("no, but version {other} is")
+    } else {
+        "no".into()
+    };
+    rows.extend([
+        ("Added", e.added.clone()),
+        ("Size", format!("{} KB", e.bytes.div_ceil(1000))),
+        ("In library", library),
+        ("SHA-256", e.sha256.clone()),
+    ]);
+    rows
+}
+
+/// What to type after `--pack`: the name, or as much more as it takes to
+/// mean this very file.
+fn short(home: &Home, path: &Path) -> String {
+    let saved = home.benchmarks().unwrap_or_default();
+    let this = saved.iter().find(|s| s.path == path);
+    this.map_or_else(|| typed(path), |this| library::typed(&saved, this))
+}
+
+fn try_it(pack: &str) -> String {
+    format!("Try it offline with modelshot snapshot --model mock:perfect --pack {pack}")
+}
+
+#[derive(Args)]
+pub struct Get {
+    /// The name in the list, or NAME@VERSION
+    name: String,
+    /// An earlier version instead of the newest one
+    #[arg(long)]
+    version: Option<String>,
+    /// Write the benchmark to a new file instead of the library
+    #[arg(long, value_name = "FILE")]
+    out: Option<PathBuf>,
+    /// Add it although another benchmark has the same name and version
+    #[arg(long)]
+    keep_both: bool,
+    #[command(flatten)]
+    place: Place,
+}
+
+/// What the library has where this benchmark belongs.
+enum Kept {
+    Nothing,
+    Whole,
+    Damaged,
+}
+
+fn kept(path: &Path, entry: &Entry) -> Result<Kept> {
+    if !path.is_file() {
+        return Ok(Kept::Nothing);
+    }
+    match load_pack(path) {
+        Ok(pack) if pack.fingerprint()? == entry.digest => Ok(Kept::Whole),
+        Ok(_) => Err(format!(
+            "somebody changed the copy in your library, {}. Move it to another folder first, or use --out FILE",
+            shown(path)
+        )
+        .into()),
+        Err(_) => Ok(Kept::Damaged),
+    }
+}
+
+impl Get {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        preflight_output(self.out.as_deref())?;
+        let home = Home::discover()?;
+        let reading = Reading::new(&self.place, &home, false)?;
+        let entry = reading.choose(&self.name, self.version.as_deref())?;
+        let what = format!(
+            "{} ({}, {})",
+            entry.title,
+            counted(entry.questions as usize, "question"),
+            entry.license
+        );
+        let place = library_path(&home, entry);
+        let kept = match self.out {
+            Some(_) => Kept::Nothing,
+            None => kept(&place, entry)?,
+        };
+        if matches!(kept, Kept::Whole) {
+            writeln!(
+                out,
+                "{what} is already in your library, in {}",
+                shown(&place)
+            )?;
+            writeln!(out, "{}", try_it(&short(&home, &place)))?;
+            return Ok(());
+        }
+        // An old copy of the list is enough to find a benchmark that is here.
+        // Anything else needs the marketplace itself.
+        if let Some(problem) = &reading.problem {
+            return Err(problem.to_string().into());
+        }
+        let alone = self.out.is_none() && !self.keep_both;
+        let free = || {
+            unique(
+                &home.benchmarks()?,
+                [&entry.name, &entry.version, &entry.digest],
+                "Write this one to a file with --out FILE",
+            )
+        };
+        if alone {
+            free()?;
+        }
+        let listing = reading.download(entry)?;
+        let (path, pack) = if let Some(path) = self.out {
+            save_pack(&path, &listing.pack)?;
+            let pack = typed(&path);
+            (path, pack)
+        } else {
+            // Only now, because nobody else can save while this is held.
+            let _held = home.lock()?;
+            if alone {
+                free()?;
+            }
+            let path = home.add_pack(&listing.pack)?;
+            let pack = short(&home, &path);
+            (path, pack)
+        };
+        if matches!(kept, Kept::Damaged) {
+            let aside = shown(&place.with_extension("damaged"));
+            writeln!(
+                out,
+                "The copy in your library was damaged. It is now {aside}"
+            )?;
+        }
+        writeln!(out, "Saved {what} to {}", shown(&path))?;
+        writeln!(out, "Read the questions first. {}", try_it(&pack))?;
+        Ok(())
+    }
+}
+
+#[derive(Args)]
+pub struct Prepare {
+    /// Your benchmark: a file, a NAME or NAME@VERSION of your library, or example
+    #[arg(value_name = "BENCHMARK")]
+    pack: PathBuf,
+    /// The title in the list, in 3 to 80 characters
+    #[arg(long)]
+    title: String,
+    /// What it tests, in one or two sentences
+    #[arg(long)]
+    summary: String,
+    /// The name shown as author, public. Without it, the author that the benchmark names
+    #[arg(long)]
+    author: Option<String>,
+    /// Up to five topics, such as "math, logic"
+    #[arg(long)]
+    topics: String,
+    /// The language of the questions, by its code or its English name, such as es or Spanish
+    #[arg(long, default_value = "en")]
+    language: String,
+    /// CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0. Without it, the terms of the
+    /// benchmark, or CC-BY-4.0 when it has none of these
+    #[arg(long)]
+    terms: Option<String>,
+    /// Publish it under this name instead of its own
+    #[arg(long)]
+    name: Option<String>,
+    /// Publish it as this version, for example for a correction
+    #[arg(long)]
+    version: Option<String>,
+    /// It is your own work, so leave out the earlier author that the benchmark names
+    #[arg(long)]
+    own_work: bool,
+    /// The new file to write
+    #[arg(long, value_name = "FILE", required_unless_present = "dry_run")]
+    out: Option<PathBuf>,
+    /// Check everything and write nothing
+    #[arg(long)]
+    dry_run: bool,
 }
 
 /// Someone's words at the end of a sentence. Many bring their own period.
@@ -232,236 +747,182 @@ fn ended(text: &str) -> String {
     plain(text) + period
 }
 
-pub fn choose<'a>(
-    catalog: &'a Catalog,
-    name: &str,
-    version: Option<&str>,
-    from: Option<&str>,
-) -> Result<&'a Entry> {
-    catalog.find(name, version).ok_or_else(|| {
-        let versions = catalog.versions(name).join(", ");
-        if versions.is_empty() {
-            let list = command("list", from);
-            format!("the marketplace has no benchmark {name:?}. Run {list}")
-        } else {
-            format!("{name} has no such version. Available: {versions}")
+impl Prepare {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        preflight_output(self.out.as_deref())?;
+        let file = self.out.clone().filter(|_| !self.dry_run);
+        let (listing, before) = self.listing()?;
+        let remarks = listing.remarks();
+        let secrets = remarks.iter().filter(|r| r.secret);
+        let secrets: Vec<_> = secrets.map(|r| format!("{r}.")).collect();
+        if !secrets.is_empty() {
+            let found = secrets.join(" ");
+            return Err(format!("{found} Remove it first. Nothing was saved.").into());
         }
-        .into()
-    })
+        if let Some(path) = file {
+            catalog::save(&listing, &path)?;
+            writeln!(out, "Saved {}. It contains {PUBLIC}", shown(&path))?;
+        } else {
+            catalog::encode(&listing)?;
+            writeln!(
+                out,
+                "Checked, and nothing was saved. The file would contain {PUBLIC}"
+            )?;
+        }
+        writeln!(
+            out,
+            "{} {} · {} · {} · {} · by {}",
+            listing.pack.name,
+            listing.pack.version,
+            counted(listing.pack.families.len(), "question"),
+            language(&listing.language),
+            listing.tags.join(", "),
+            plain(listing.author().unwrap_or("nobody"))
+        )?;
+        writeln!(out, "Terms · {}", terms(&listing.license))?;
+        for remark in &remarks {
+            writeln!(out, "Check before you share it: {remark}.")?;
+        }
+        if let Some(name) = before {
+            writeln!(
+                out,
+                "The file also names its earlier author, {} If that is you, prepare it again with --own-work.",
+                ended(&name)
+            )?;
+        }
+        if let Some(terms) = listing.earlier_terms() {
+            writeln!(
+                out,
+                "The file also names its earlier terms, {} They stay in it and in the list.",
+                ended(&terms)
+            )?;
+        }
+        Ok(())
+    }
+
+    /// The benchmark with its description and the earlier author that it
+    /// names, or everything that is missing.
+    fn listing(self) -> Result<(Listing, Option<String>)> {
+        let home = Home::discover()?;
+        let mut pack = match home.benchmark_file(&self.pack)? {
+            Some(path) => catalog::unprepared(&path)?,
+            None => library::example()?,
+        };
+        if let Some(manifest) = pack.manifest.as_mut().filter(|_| self.own_work) {
+            manifest.author.clear();
+        }
+        let before = pack.manifest.clone();
+        let mut listing = Listing::new(pack);
+        // Pasted text often brings a space along.
+        listing.title = self.title.trim().into();
+        listing.summary = self.summary.trim().into();
+        listing.language = language_code(&self.language);
+        listing.tags = topics(&self.topics);
+        if let Some(typed) = self.terms {
+            let typed = typed.trim();
+            let mut all = LICENSES.iter();
+            let known = all.find(|(id, _)| id.eq_ignore_ascii_case(typed));
+            listing.license = known.map_or(typed, |(id, _)| id).into();
+        }
+        listing.pack.name = self.name.unwrap_or(listing.pack.name);
+        listing.pack.version = self.version.unwrap_or(listing.pack.version);
+        let author = self.author.or_else(|| listing.author().map(str::to_owned));
+        let author = author.unwrap_or_default();
+        let earlier = before.as_ref().and_then(|m| earlier_author(m, &author));
+        match listing.credit(&author) {
+            Ok(()) => Ok((listing, earlier.map(str::to_owned))),
+            Err(e) => Err(incomplete(&listing).unwrap_or_else(|| e.to_string()).into()),
+        }
+    }
 }
 
-pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
-    match command {
-        Marketplace::List {
-            search,
-            language,
-            sort,
-            from,
-        } => {
-            let catalog = source(from.as_deref())?.list(&Home::discover()?)?;
-            let query = search.unwrap_or_default();
-            let mut found: Vec<_> = catalog
-                .latest()
-                .into_iter()
-                .filter(|e| e.matches(&query))
-                .filter(|e| language.as_ref().is_none_or(|l| *l == e.language))
-                .collect();
-            found.sort_by_key(|e| std::cmp::Reverse(sort.score(e)));
-            for e in &found {
-                let facts = e.community.iter().map(|c| {
-                    let opinion = opinion(e).unwrap_or_default();
-                    format!(" · {opinion} · {}", counted(c.downloads, "download"))
-                });
-                writeln!(
-                    out,
-                    "{} {}  {}\n    {}\n    {} · {} · {} · {}{}",
-                    e.name,
-                    e.version,
-                    e.title,
-                    e.summary,
-                    counted(e.questions, "question"),
-                    e.language,
-                    e.license,
-                    e.author,
-                    facts.collect::<String>()
-                )?;
-            }
-            writeln!(out, "{}", counted(found.len(), "benchmark"))?;
-            match catalog.skipped {
-                0 => {}
-                1 => writeln!(out, "1 more needs a newer version of Modelshot")?,
-                n => writeln!(out, "{n} more need a newer version of Modelshot")?,
-            }
+/// Everything that is wrong with a description, each with the option that
+/// puts it right.
+fn incomplete(listing: &Listing) -> Option<String> {
+    let problems = listing.problems();
+    if problems.is_empty() {
+        return None;
+    }
+    let mut text = "this description is not complete. Nothing was saved.".to_owned();
+    for (part, problem) in problems {
+        text += &format!("\n  {}  {problem}", option(part));
+        let wrong: Vec<_> = listing.tags.iter().filter(|t| !topic(t)).collect();
+        if part == Part::Topics && !wrong.is_empty() {
+            let wrong: Vec<_> = wrong.iter().map(|t| format!("{t:?}")).collect();
+            text += &format!(" Not usable: {}.", wrong.join(", "));
         }
-        Marketplace::Show {
-            name,
-            version,
-            questions: all,
-            from,
-        } => {
-            let source = source(from.as_deref())?;
-            let catalog = source.list(&Home::discover()?)?;
-            let e = choose(&catalog, &name, version.as_deref(), from.as_deref())?;
-            writeln!(out, "{}\n{}\n", e.title, e.summary)?;
-            // The file said something else before its publisher described it.
-            let below = |what: &str, text: &Option<String>| match text {
-                Some(text) => format!("\n{:<10} Earlier {what}: {text}", ""),
-                None => String::new(),
-            };
-            for (key, value) in [
-                ("Name", format!("{} {}", e.name, e.version)),
-                ("Versions", catalog.versions(&e.name).join(", ")),
-                (
-                    "Author",
-                    e.author.clone() + &below("author", &e.earlier_author),
-                ),
-                (
-                    "Terms",
-                    e.license.clone() + &below("terms", &e.earlier_terms),
-                ),
-                ("Language", e.language.clone()),
-                ("Topics", e.tags.join(", ")),
-                (
-                    "Questions",
-                    format!(
-                        "{}, {}",
-                        e.questions,
-                        if e.fixed { "fixed" } else { "rotating" }
-                    ),
-                ),
-                (
-                    "Levels",
-                    format!("{} / {} / {}", e.levels[0], e.levels[1], e.levels[2]),
-                ),
-                ("Grading", e.grading.join(", ")),
-                ("Added", e.added.clone()),
-                ("SHA-256", e.sha256.clone()),
-            ] {
-                writeln!(out, "{key:<10} {value}")?;
-            }
-            if let Some(community) = &e.community {
-                for (key, value) in [
-                    ("Publisher", format!("{} on GitHub", community.publisher)),
-                    ("Rating", opinion(e).unwrap_or_default()),
-                    ("Downloads", community.downloads.to_string()),
-                ] {
-                    writeln!(out, "{key:<10} {value}")?;
-                }
-            }
-            if all {
-                questions(out, &source.download(e)?.pack)?;
-            } else {
-                writeln!(out, "\nFirst question\n{}", plain(&e.sample))?;
-            }
+        if part == Part::Topics {
+            text += "\n    See the topics of others with modelshot marketplace list --topics";
         }
-        Marketplace::Get {
-            name,
-            version,
-            out: path,
-            from,
-        } => {
-            let source = source(from.as_deref())?;
-            let home = Home::discover()?;
-            let catalog = source.list(&home)?;
-            let entry = choose(&catalog, &name, version.as_deref(), from.as_deref())?;
-            let listing = source.download(entry)?;
-            let path = match path {
-                Some(path) => {
-                    save_pack(&path, &listing.pack)?;
-                    path
-                }
-                None => home.add_pack(&listing.pack)?,
-            };
-            writeln!(
-                out,
-                "Saved {} ({}, {}) to {path:?}",
-                listing.title,
-                counted(listing.pack.families.len(), "question"),
-                listing.license
-            )?;
-            writeln!(
-                out,
-                "Read the questions first. Try it offline with modelshot snapshot --model mock:perfect --pack {path:?}"
-            )?;
-        }
-        Marketplace::Prepare {
-            pack,
-            title,
-            summary,
-            author,
-            topics: tags,
-            language,
-            terms,
-            name,
-            version,
-            own_work,
-            out: path,
-        } => {
-            let mut pack = catalog::unprepared(&pack)?;
-            pack.name = name.unwrap_or(pack.name);
-            pack.version = version.unwrap_or(pack.version);
-            if let Some(manifest) = pack.manifest.as_mut().filter(|_| own_work) {
-                manifest.author.clear();
-            }
-            let before = pack.manifest.clone();
-            let mut listing = Listing::new(pack);
-            // Pasted text often brings a space along.
-            listing.title = title.trim().into();
-            listing.summary = summary.trim().into();
-            listing.language = language.trim().into();
-            listing.tags = topics(&tags);
-            listing.license = terms.trim().into();
-            listing.credit(&author)?;
-            catalog::save(&listing, &path)?;
-            writeln!(
-                out,
-                "Saved {path:?}. It contains every question and answer, and both become public when it is published."
-            )?;
-            for remark in listing.remarks() {
-                writeln!(out, "Check before you share it: {remark}")?;
-            }
-            let earlier = before.as_ref().and_then(|m| earlier_author(m, &author));
-            if let Some(name) = earlier {
-                writeln!(
-                    out,
-                    "The file also names its earlier author, {} If that is you, prepare it again with --own-work.",
-                    ended(name)
-                )?;
-            }
-            if let Some(terms) = listing.earlier_terms() {
-                writeln!(
-                    out,
-                    "The file also names its earlier terms, {} They stay in it and in the list.",
-                    ended(&terms)
-                )?;
-            }
-        }
-        Marketplace::Account(command) => account::run(command, out)?,
-        Marketplace::Accept { file, catalog } => {
-            let entry = Shelf(&catalog).accept(&file, &today()?)?;
-            writeln!(
-                out,
-                "Published {} {} · {} · {}",
-                entry.name, entry.version, entry.title, entry.sha256
-            )?;
-        }
-        Marketplace::Index { catalog, check } => {
-            let shelf = Shelf(&catalog);
-            if check {
-                let entries = shelf.check()?;
-                writeln!(out, "Verified {}", counted(entries.len(), "listing"))?;
-            } else {
-                let (entries, changed) = shelf.rebuild(&today()?)?;
-                writeln!(
-                    out,
-                    "{}. The list {}.",
-                    counted(entries.len(), "listing"),
-                    if changed { "changed" } else { "was up to date" }
-                )?;
+        if part == Part::Terms {
+            for (id, meaning) in LICENSES {
+                text += &format!("\n    {id} · {meaning}");
             }
         }
     }
-    Ok(())
+    Some(text)
+}
+
+fn option(part: Part) -> &'static str {
+    match part {
+        Part::Title => "--title",
+        Part::Summary => "--summary",
+        Part::Language => "--language",
+        Part::Topics => "--topics",
+        Part::Author => "--author",
+        Part::Terms => "--terms",
+        Part::Name => "--name, --version",
+    }
+}
+
+#[derive(Args)]
+pub struct Accept {
+    /// The file that modelshot marketplace prepare wrote
+    file: PathBuf,
+    /// The folder of the marketplace, with index.json and the folder listings
+    #[arg(long, value_name = "FOLDER")]
+    catalog: PathBuf,
+}
+
+impl Accept {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        let entry = Shelf(&self.catalog).accept(&self.file, &today()?)?;
+        writeln!(
+            out,
+            "Published {} {} · {} · {}",
+            entry.name, entry.version, entry.title, entry.sha256
+        )?;
+        Ok(())
+    }
+}
+
+#[derive(Args)]
+pub struct Index {
+    /// The folder of the marketplace, with index.json and the folder listings
+    #[arg(long, value_name = "FOLDER")]
+    catalog: PathBuf,
+    /// Only verify that every file and the list agree
+    #[arg(long)]
+    check: bool,
+}
+
+impl Index {
+    fn run(self, out: &mut impl Write) -> Result<()> {
+        let shelf = Shelf(&self.catalog);
+        if self.check {
+            let n = shelf.check()?.len();
+            writeln!(out, "Verified {}", counted(n, "listing"))?;
+        } else {
+            let (entries, changed) = shelf.rebuild(&today()?)?;
+            writeln!(
+                out,
+                "{}. The list {}.",
+                counted(entries.len(), "listing"),
+                if changed { "changed" } else { "was up to date" }
+            )?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -469,22 +930,6 @@ mod tests {
     use super::*;
 
     const READ_SQL: &str = include_str!("../../../catalog/listings/read-sql@1.json");
-
-    #[test]
-    fn a_command_goes_to_the_same_marketplace() {
-        assert_eq!(command("list", None), "modelshot marketplace list");
-        let address = "https://example.org:8443/my_team/v1";
-        let expected = format!("modelshot marketplace logout --from {address}");
-        assert_eq!(command("logout", Some(address)), expected);
-        let quote = if cfg!(windows) { '"' } else { '\'' };
-        for place in ["http://[::1]:8791/v1", "our benchmarks", "a;b", ""] {
-            let said = command("list", Some(place));
-            let expected = format!("modelshot marketplace list --from {quote}{place}{quote}");
-            assert_eq!(said, expected);
-        }
-        #[cfg(not(windows))]
-        assert_eq!(quoted("Ana's"), r"'Ana'\''s'");
-    }
 
     #[test]
     fn the_credits_are_shown_before_the_questions_and_cannot_hide_anything() {
@@ -496,7 +941,7 @@ mod tests {
         credits.selection = "Phone 555 0100".into();
         let mut out = Vec::new();
         questions(&mut out, &pack).unwrap();
-        let expected = "\nCredits in the file\nAuthor     Eve\nLicense    CC-BY-4.0, and \u{fffd}Jane is a thief\nSource     https://example.org/\u{fffd}[2J\nSelection  Phone 555 0100\n\nQuestion 1 of 18";
+        let expected = "\nCredits in the file\nAuthor       Eve\nTerms        CC-BY-4.0, and \u{fffd}Jane is a thief\nSource       https://example.org/\u{fffd}[2J\nSelection    Phone 555 0100\n\nQuestion 1 · ";
         let said = String::from_utf8(out).unwrap();
         assert!(said.starts_with(expected), "{said}");
     }

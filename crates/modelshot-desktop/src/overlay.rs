@@ -2,7 +2,7 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
-use crate::find::{Hit, Needle, PLACES, Place, named};
+use crate::find::{Hit, PLACES, Place, named};
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -12,7 +12,7 @@ use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
-use modelshot_engine::interface::Theme;
+use modelshot_engine::{interface::Theme, search::Needle};
 use modelshot_guide::manual;
 use modelshot_lang::t;
 use std::ops::Range;
@@ -255,7 +255,7 @@ impl App {
                 )
             }));
             kept.extend(self.saved_benchmarks().iter().map(|saved| Choice {
-                detail: saved.detail(),
+                detail: library::detail(saved),
                 ..Choice::new(
                     "Benchmarks",
                     Icon::Benchmarks,
@@ -724,7 +724,10 @@ impl App {
                                 None => {
                                     // Level with the caption beside it.
                                     ui.add_space(if beside { 4. } else { 0. });
-                                    follow_focus(ui, |ui| verdict_form(ui, form));
+                                    // The same form in one column or two.
+                                    fixed(ui, Id::unique("verdict"), |ui| {
+                                        follow_focus(ui, |ui| verdict_form(ui, form));
+                                    });
                                 }
                             }
                         });

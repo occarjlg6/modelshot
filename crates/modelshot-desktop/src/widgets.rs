@@ -13,6 +13,7 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -645,6 +646,14 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
     }
 }
 
+/// Controls that stay themselves whatever is drawn before them. egui tells
+/// the controls of a page apart by counting them, so one more row above a text
+/// box would hand its cursor to the control that now has its number.
+pub fn fixed<R>(ui: &mut Ui, id: Id, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), contents)
+        .inner
+}
+
 /// A caption stacked above a control. With a topic it gets a "?" that opens
 /// the manual, and the manual answers for the control as well.
 pub fn field<'a, R>(
@@ -657,7 +666,7 @@ pub fn field<'a, R>(
     let drawn = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
         named(ui, label, 16., |ui, text| caption(ui, text));
-        contents(ui)
+        fixed(ui, ui.scope_id().with(label.text), contents)
     });
     find::reach(ui, spot, drawn.response.rect);
     if let Some(topic) = label.topic {
@@ -823,28 +832,17 @@ pub fn disclosure<'a, R>(
         .map(|r| r.inner)
 }
 
-/// What happened to one answer. The same sign appears in the answer map, in
-/// lists and beside the evidence. A solid sign means the score changed and a
-/// soft one that it did not, so changes stand out before any color is read.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sign {
-    Lower,
-    Higher,
-    Full,
-    Below,
-    /// The content was right and only the required format was not met.
-    Format,
-    Ungraded,
-    /// Graded in the baseline and not any more.
-    Lost,
-    /// Not graded in the baseline, so there is no score to compare with.
-    Gained,
-    /// No change in a group score.
-    Same,
+/// How a sign of an answer looks and what it is called. A solid one means the
+/// score changed and a soft one that it did not, so changes stand out before
+/// any color is read.
+pub trait Drawn {
+    fn label(self) -> &'static str;
+    fn tone(self) -> Tone;
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette);
 }
 
-impl Sign {
-    pub fn label(self) -> &'static str {
+impl Drawn for Sign {
+    fn label(self) -> &'static str {
         match self {
             Self::Lower => "Scored lower",
             Self::Higher => "Scored higher",
@@ -858,7 +856,7 @@ impl Sign {
         }
     }
 
-    pub fn tone(self) -> Tone {
+    fn tone(self) -> Tone {
         match self {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
@@ -869,7 +867,7 @@ impl Sign {
 
     /// Paint the sign to fill `rect`. Small signs drop the icon and keep a
     /// distinct silhouette, so they never depend on color alone.
-    pub fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
         let side = rect.width();
         let radius = (side * 0.26).round() as u8;
         let large = side >= 14.;
@@ -1133,6 +1131,7 @@ pub fn search(ui: &mut Ui, text: &mut String, prompt: &str, width: f32) -> Respo
     let c = colors(ui);
     let response = ui.add(
         egui::TextEdit::singleline(text)
+            .id_salt(prompt)
             .hint_text(prompt)
             .desired_width(width)
             .margin(Margin {
@@ -1177,7 +1176,7 @@ pub fn cell<'a, R>(
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 5.;
             named(ui, label, 16., |ui, text| caption(ui, text));
-            contents(ui)
+            fixed(ui, ui.scope_id().with(label.text), contents)
         },
     );
     find::reach(ui, spot, drawn.response.rect);
@@ -1209,6 +1208,8 @@ pub fn section<'a>(ui: &mut Ui, label: impl Into<Label<'a>>) {
 /// tile carries a check mark as well as the accent outline. Without a detail
 /// it is one line high.
 pub struct Tile<'a> {
+    /// Names it by the choice, because a narrow page has more rows of them.
+    pub id: Id,
     pub width: f32,
     pub selected: bool,
     /// Whose choice this is. It leaves the check mark to the corner.
@@ -1225,7 +1226,8 @@ impl Tile<'_> {
         } else {
             (58., 20.)
         };
-        let (rect, response) = ui.allocate_exact_size(vec2(self.width, height), Sense::click());
+        let (_, rect) = ui.allocate_space(vec2(self.width, height));
+        let response = ui.interact(rect, self.id, Sense::click());
         let enabled = ui.is_enabled();
         response.widget_info(|| {
             WidgetInfo::selected(Role::RadioButton, enabled, self.selected, self.name)

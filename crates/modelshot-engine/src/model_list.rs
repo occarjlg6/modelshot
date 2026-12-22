@@ -4,7 +4,7 @@
 //! provider and nothing else: no prompt, no benchmark and no snapshot. The
 //! answer is untrusted text that stays in memory until the caller drops it.
 
-use crate::{Error, privacy, provider};
+use crate::{Error, keys, names, privacy, provider, search};
 use modelshot_core::study::{Model, Provider};
 use reqwest::{blocking::Client, header::HeaderValue};
 use serde::Serialize;
@@ -43,6 +43,53 @@ pub enum Trouble {
     Cancelled,
 }
 
+/// The provider in the middle of a sentence.
+pub fn who(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Compatible => "your local server",
+        _ => names::provider(provider),
+    }
+}
+
+impl Trouble {
+    /// What went wrong and what to do about it. `endpoint` is the address of a
+    /// local server, when it is not the usual one.
+    pub fn explained(self, provider: Provider, endpoint: Option<&str>) -> String {
+        let name = names::sentence(who(provider));
+        let name = name.trim_end_matches('.');
+        match self {
+            Self::Key if provider.local() => {
+                format!("{name} asks for a key, and Modelshot sends none to local servers.")
+            }
+            Self::Key => format!(
+                "{name} did not accept this key. Copy it again, or create a new one at {}",
+                keys::page(provider)
+            ),
+            Self::Forbidden => format!(
+                "{name} does not let this key list models. You can still use a model by its exact ID."
+            ),
+            Self::Limited => {
+                format!("{name} is limiting requests. Wait a moment and try again.")
+            }
+            Self::Unreachable if provider.local() => format!(
+                "Nothing answers at {}. Start the server, or give the address where it listens.",
+                endpoint.unwrap_or(names::usual_address(provider))
+            ),
+            Self::Unreachable => {
+                format!("Could not reach {name}. Check the internet connection and try again.")
+            }
+            Self::Timeout => format!("{name} did not answer in time. Try again."),
+            Self::Status(code) => format!(
+                "{name} answered with an error, HTTP {code}. You can still use a model by its exact ID."
+            ),
+            Self::Unreadable => format!(
+                "{name} sent no readable model list. You can still use a model by its exact ID."
+            ),
+            Self::Cancelled => "Cancelled.".into(),
+        }
+    }
+}
+
 /// One model, in the words of its provider. Unknown stays unknown.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Listed {
@@ -59,7 +106,26 @@ pub struct Listed {
     pub other: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+impl Listed {
+    /// Whether the identifier and the name together hold every word.
+    pub fn matches(&self, words: &str) -> bool {
+        let name = self.name.as_deref().unwrap_or_default();
+        words
+            .split_whitespace()
+            .all(|word| search::contains(&self.id, word) || search::contains(name, word))
+    }
+
+    /// What the provider announced about the end of this model.
+    pub fn ending(&self) -> Option<String> {
+        match (&self.retires, self.deprecated) {
+            (Some(day), _) => Some(format!("Retires {day}")),
+            (None, true) => Some("Deprecated".into()),
+            (None, false) => None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Catalog {
     pub provider: Provider,
     /// Newest first where the provider gives dates, other uses last.
@@ -296,10 +362,11 @@ fn refusal(provider: Provider, status: u16, body: &[u8]) -> Trouble {
 }
 
 /// Whether a request can name a model like this. It says nothing about
-/// whether the provider has one.
+/// whether the provider has one. Invisible characters would make two different
+/// models look the same.
 pub fn askable(provider: Provider, id: &str) -> bool {
     let model = Model::new(provider, id.to_owned());
-    model.validate().is_ok() && provider::endpoint(&model).is_ok()
+    !id.chars().any(invisible) && model.validate().is_ok() && provider::endpoint(&model).is_ok()
 }
 
 /// One row of a list, or nothing when Modelshot could not ask that model.
@@ -310,9 +377,8 @@ fn listed(provider: Provider, row: &Value) -> Option<Listed> {
         Provider::Ollama => text("name")?,
         _ => text("id")?,
     };
-    // Checked like a typed one, whose outer spaces are cut. Invisible
-    // characters would make two different models look the same.
-    if id != id.trim() || id.chars().any(invisible) || !askable(provider, id) {
+    // Checked like a typed one, whose outer spaces are cut.
+    if id != id.trim() || !askable(provider, id) {
         return None;
     }
     if provider == Provider::Gemini
@@ -634,6 +700,41 @@ mod tests {
         assert_eq!(catalog.models[3].released, None);
         assert_eq!(catalog.models.iter().filter(|m| m.other).count(), 2);
         assert!(asked[0].starts_with("GET /v1/models HTTP"));
+    }
+
+    #[test]
+    fn a_model_is_found_by_the_words_of_its_id_or_name_and_says_when_it_ends() {
+        let rows = json!({"data":[
+            {"id":"example-large-1","display_name":"Exámple Large","retires_at":"2027-03-01T00:00:00Z"},
+            {"id":"example-small-2","display_name":"Small","lifecycle":"deprecated"},
+            {"id":"example-3"}],"has_more":false});
+        let catalog = read(Provider::Anthropic, vec![("200 OK", rows)]).0.unwrap();
+        let found = |words: &str| {
+            let all = catalog.models.iter().filter(|m| m.matches(words));
+            all.map(|m| m.id.as_str()).collect::<Vec<_>>()
+        };
+        assert_eq!(found("LARGE example"), ["example-large-1"]);
+        assert_eq!(found("example").len(), 3);
+        assert_eq!(found(" ").len(), 3);
+        assert!(found("example huge").is_empty());
+        let ends: Vec<_> = catalog.models.iter().map(Listed::ending).collect();
+        assert_eq!(ends[0].as_deref(), Some("Retires 2027-03-01"));
+        assert_eq!(ends[1].as_deref(), Some("Deprecated"));
+        assert_eq!(ends[2], None);
+    }
+
+    #[test]
+    fn a_failure_says_what_to_do_in_words_that_fit_the_provider() {
+        let say = |trouble: Trouble, provider, at| trouble.explained(provider, at);
+        let local = Provider::Compatible;
+        assert!(say(Trouble::Key, local, None).starts_with("Your local server asks for a key"));
+        assert!(say(Trouble::Key, Provider::Openai, None).ends_with("/api-keys"));
+        assert!(say(Trouble::Unreachable, local, None).contains("http://127.0.0.1:8080"));
+        let other = Some("http://127.0.0.1:9");
+        assert!(
+            say(Trouble::Unreachable, Provider::Ollama, other).contains("at http://127.0.0.1:9.")
+        );
+        assert!(say(Trouble::Unreachable, Provider::Gemini, None).contains("internet"));
     }
 
     #[test]

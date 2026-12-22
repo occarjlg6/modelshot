@@ -1992,6 +1992,8 @@ impl Desk {
             });
         });
         if save {
+            // It asked about the rating that changes now.
+            self.sure = None;
             let (name, stars, text) = (name.to_owned(), opinion.stars, opinion.text.clone());
             self.signed(
                 Task::Rate(name.clone(), Some(stars)),

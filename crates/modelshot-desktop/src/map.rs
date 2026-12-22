@@ -2,9 +2,9 @@
 //!
 //! It connects the scores to the evidence. A look shows where answers
 //! changed, and a click, or the arrow keys and Enter, opens that answer.
+use crate::answers::noted;
 use crate::icons::Icon;
 use crate::style::*;
-use crate::view::{Row, View};
 use crate::widgets::*;
 use eframe::egui::{
     self, Align2, EventFilter, Id, Key, Modifiers, Rect, Response, Role, Sense, Stroke, Ui,
@@ -14,6 +14,7 @@ use modelshot_core::{
     analysis::{Comparison, Summary},
     bench::Track,
 };
+use modelshot_engine::view::{Row, View};
 
 /// The score of one category on one track, as text.
 pub type Scores<'a> = Box<dyn Fn(Track, &str) -> Option<(Option<f64>, Option<f64>)> + 'a>;
@@ -390,10 +391,10 @@ fn describe(row: &Row, pair: bool) -> Vec<String> {
     } else {
         pct(row.after)
     });
-    if let Some(note) = &row.note
+    if let Some(note) = row.note.map(noted)
         && note != row.sign.label()
     {
-        lines.push(note.clone());
+        lines.push(note.to_owned());
     }
     lines
 }

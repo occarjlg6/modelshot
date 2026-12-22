@@ -285,7 +285,7 @@ impl App {
                 edit = quiet(ui, "Edit…").clicked();
             }
             None => {
-                let named = !now.id.is_empty() && !crate::connect::is_key(&now.id);
+                let named = !now.id.is_empty() && !modelshot_engine::keys::is_key(&now.id);
                 ui.add_enabled_ui(named, |ui| {
                     save = Push::new(Look::Quiet, "Save this model")
                         .icon(Icon::Plus)

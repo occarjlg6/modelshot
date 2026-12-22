@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private};
+use crate::{Error, ensure_private, names, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -83,13 +83,14 @@ impl Default for Preferences {
 impl Preferences {
     fn validate(&self) -> Result<(), Error> {
         if !(1..=10).contains(&self.repeats) {
-            return Err(
-                modelshot_core::study::Error::Settings("repeats must be between 1 and 10").into(),
-            );
+            return Err(modelshot_core::study::Error::Settings(
+                "attempts per task must be between 1 and 10",
+            )
+            .into());
         }
         if !(1..=32768).contains(&self.max_output_tokens) {
             return Err(modelshot_core::study::Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "the output token limit must be between 1 and 32768",
             )
             .into());
         }
@@ -136,6 +137,35 @@ pub fn new_private_directory(path: &Path) -> Result<(), Error> {
 
 pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
     private_directory(true).create(path)
+}
+
+/// Wait until no other program holds this file. A disk without locks, as some
+/// shared folders are, works as before.
+pub(crate) fn lock(path: &Path) -> Result<fs::File, Error> {
+    let mut options = fs::File::options();
+    let file = options
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
+    match file.lock() {
+        Err(e) if e.kind() != std::io::ErrorKind::Unsupported => Err(e.into()),
+        _ => Ok(file),
+    }
+}
+
+/// Swap a file in one step, and leave nothing behind when that fails. Never
+/// used for evidence.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let name = format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?);
+    let temporary = path.with_file_name(name);
+    write_new(&temporary, bytes)?;
+    if let Err(e) = fs::rename(&temporary, path) {
+        let _ = fs::remove_file(temporary);
+        return Err(e.into());
+    }
+    Ok(())
 }
 
 impl Home {
@@ -269,17 +299,19 @@ impl Home {
         self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
     }
 
+    /// Hold this while a file of this folder is read, changed and written, so
+    /// that two programs never undo what the other one saved. The system
+    /// releases it with the file, also when a program ends early.
+    pub fn lock(&self) -> Result<fs::File, Error> {
+        private_dir(&self.0)?;
+        lock(&self.0.join(".lock"))
+    }
+
     /// Write a file of this folder in one step, so a reader finds either the
     /// old content or the new one.
     pub(crate) fn replace(&self, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         private_dir(&self.0)?;
-        let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let temp = self
-            .0
-            .join(format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?));
-        write_new(&temp, bytes)?;
-        fs::rename(temp, path)?;
-        Ok(())
+        replace(path, bytes)
     }
 
     /// The providers whose key a person asked to keep in the password store of
@@ -428,8 +460,9 @@ impl Home {
             let backup = self
                 .0
                 .join(format!("history-damaged-{}.sqlite3", now_ms()?));
-            if !backup.try_exists()? && fs::rename(self.index_path(), backup).is_ok() {
+            if !backup.try_exists()? && fs::rename(self.index_path(), &backup).is_ok() {
                 db = self.open_index().ok();
+                history.damaged = Some(backup);
             }
         }
         let tx = db.as_mut().and_then(|db| db.transaction().ok());
@@ -544,6 +577,16 @@ pub struct History {
     /// Checkpoints of interrupted runs. A run in progress is not one of them.
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
+    /// Where a rebuild put an index that could not be read.
+    pub damaged: Option<PathBuf>,
+}
+
+impl History {
+    /// The newest run whose scores can be followed. A run with gaps does not
+    /// hide the others.
+    pub fn newest_run(&self) -> Option<&Entry> {
+        self.entries.iter().rev().find(|e| e.series.is_some())
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -571,6 +614,49 @@ fn valid_id(s: &str) -> bool {
 }
 
 impl Entry {
+    /// The start of the ID, enough to name the snapshot in a command.
+    pub fn short(&self) -> &str {
+        self.id.get(..8).unwrap_or(&self.id)
+    }
+
+    /// Whether the model, the provider, the benchmark, the kind and the date
+    /// together hold every word. Both the recorded names and those that the
+    /// clients show count.
+    pub fn matches(&self, typed: &str) -> bool {
+        let known = serde_json::from_value(self.provider.clone().into());
+        let provider = known.map_or(self.provider.as_str(), |p| names::provider(p));
+        let date = utc(self.time_ms);
+        let kind = names::kind(&self.kind);
+        let mut texts = vec![
+            &*self.model,
+            &self.provider,
+            provider,
+            &self.kind,
+            kind,
+            &date,
+        ];
+        if self.simulated {
+            texts.push(names::simulation(&self.model));
+        }
+        texts.extend(self.benchmark.as_deref());
+        typed
+            .split_whitespace()
+            .all(|word| texts.iter().any(|text| search::contains(text, word)))
+    }
+
+    /// Why this snapshot belongs to no series.
+    pub fn alone(&self) -> Option<&'static str> {
+        if self.series.is_some() {
+            return None;
+        }
+        Some(match self.kind.as_str() {
+            "Demo" => "It uses the first snapshot format.",
+            "Baseline" | "Recheck" => "Some of its answers are missing or have no grade.",
+            "Recovery" => "It was put together again after an interruption.",
+            _ => "It holds the answers of an earlier run with other grades.",
+        })
+    }
+
     /// The complete snapshots of the same series up to this one.
     pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
         history
@@ -669,6 +755,43 @@ impl Entry {
             },
         })
     }
+}
+
+/// The time that `7d` or `2026-12-01` stands for: an age before `now` of any
+/// length, or a date or time as `utc` writes it.
+pub fn since(text: &str, now: u64) -> Option<u64> {
+    let text = text.trim();
+    let units = [
+        ('m', 60_000),
+        ('h', 3_600_000),
+        ('d', 86_400_000),
+        ('w', 604_800_000),
+        ('s', 1_000),
+    ];
+    for (unit, ms) in units {
+        let number = text.strip_suffix(unit).and_then(|n| n.parse::<u64>().ok());
+        if let Some(n) = number.filter(|n| *n > 0) {
+            return Some(now.saturating_sub(n.saturating_mul(ms)));
+        }
+    }
+    let format = &time::format_description::well_known::Rfc3339;
+    let date = time::OffsetDateTime::parse(text, format)
+        .or_else(|_| time::OffsetDateTime::parse(&format!("{text}T00:00:00Z"), format))
+        .ok()?;
+    (date.unix_timestamp_nanos() / 1_000_000).try_into().ok()
+}
+
+/// How long ago that was, in the words of the application. Nothing for a time
+/// that has not come yet, as after a clock was set back.
+pub fn ago(ms: u64, now: u64) -> Option<String> {
+    let minutes = now.checked_sub(ms)? / 60_000;
+    Some(match minutes {
+        0 => "just now".into(),
+        1..=59 => format!("{minutes} min ago"),
+        60..=1439 => format!("{} h ago", minutes / 60),
+        1440..=2879 => "1 day ago".into(),
+        _ => format!("{} days ago", minutes / 1440),
+    })
 }
 
 pub fn utc(ms: u64) -> String {

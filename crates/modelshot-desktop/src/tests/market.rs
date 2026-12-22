@@ -378,7 +378,7 @@ fn a_page_shows_the_credits_that_a_file_had_before() {
     let page = visible(&mut app, &ctx);
     for lines in [
         "\nAuthor\nModelshot\nEarlier author\nGrace, before Ada\n",
-        "they credit you.\nEarlier terms\nCC-BY-SA-3.0\n",
+        "they credit the author.\nEarlier terms\nCC-BY-SA-3.0\n",
     ] {
         assert!(page.contains(lines), "{lines}: {page}");
     }
@@ -416,8 +416,8 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
     let sql = "v1 · 18 questions";
     let (list, _) = keep(&mut app, "Local author", "Private", "One.");
     for wanted in [
-        format!("{sql} · Local author\n"),
-        format!("{sql} · Modelshot\n"),
+        format!("Local author · {sql}\n"),
+        format!("Modelshot · {sql}\n"),
         // Nothing else has this name.
         "read-python\nv1 · 19 questions\n".into(),
     ] {
@@ -427,18 +427,17 @@ fn two_benchmarks_that_look_the_same_say_what_is_different() {
     // The list of a new snapshot says the same, and the right one is taken.
     click(&mut app, &ctx, "New snapshot");
     click(&mut app, &ctx, "Your own");
-    click(&mut app, &ctx, &format!("{sql} · Local author"));
+    click(&mut app, &ctx, &format!("Local author · {sql}"));
     let chosen = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!(chosen.manifest.as_ref().unwrap().author, "Local author");
 
     let (list, _) = keep(&mut app, "Local author", "CC0-1.0", "One.");
-    for terms in ["Private", "CC0-1.0"] {
-        let wanted = format!("{sql} · Local author · {terms}\n");
+    for own in ["Private", "CC0-1.0", "Modelshot"] {
+        let wanted = format!("{own} · {sql}\n");
         assert!(list.contains(&wanted), "{wanted}: {list}");
     }
-    assert!(list.contains(&format!("{sql} · Modelshot\n")), "{list}");
     let (list, mark) = keep(&mut app, "Local author", "CC0-1.0", "Two.");
-    let wanted = format!("{sql} · Local author · CC0-1.0 · file {mark}\n");
+    let wanted = format!("file {mark} · {sql}\n");
     assert!(list.contains(&wanted), "{wanted}: {list}");
 }
 
@@ -569,4 +568,17 @@ fn a_long_list_opens_a_part_at_a_time() {
         page.contains("1 benchmark needs a newer version of Modelshot."),
         "{page}"
     );
+}
+
+/// `modelshot marketplace show` explains the rules in the words of the page.
+#[test]
+fn the_terminal_names_the_rules_like_the_page() {
+    use modelshot_core::listing;
+    for key in ["exact", "json-fields", "final-answer", "written", "rust"] {
+        assert_eq!(marketplace::grading_name(key), listing::grading_name(key));
+        assert_eq!(
+            marketplace::grading_detail(key),
+            listing::grading_detail(key)
+        );
+    }
 }

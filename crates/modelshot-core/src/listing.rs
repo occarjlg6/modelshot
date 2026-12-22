@@ -25,12 +25,12 @@ const EARLIER: usize = 200;
 pub const LICENSES: [(&str, &str); 5] = [
     (
         "CC-BY-4.0",
-        "Anyone may use and change it if they credit you",
+        "Anyone may use and change it if they credit the author",
     ),
     ("CC0-1.0", "Anyone may use and change it without conditions"),
     (
         "CC-BY-SA-4.0",
-        "Credit you, and share changes under the same terms",
+        "Anyone may use and change it if they credit the author and share changes under these terms",
     ),
     ("MIT", "Software terms, keep the copyright notice"),
     ("Apache-2.0", "Software terms with a patent grant"),
@@ -110,15 +110,20 @@ fn language(value: &str) -> bool {
     (2..=3).contains(&value.len()) && value.bytes().all(|c| c.is_ascii_lowercase())
 }
 
+/// Whether a text can be a topic as it stands.
+pub fn topic(value: &str) -> bool {
+    (2..=24).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
 fn tags(values: &[String]) -> bool {
     (1..=5).contains(&values.len())
-        && values.iter().enumerate().all(|(i, tag)| {
-            (2..=24).contains(&tag.len())
-                && tag
-                    .bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-                && !values[..i].contains(tag)
-        })
+        && values
+            .iter()
+            .enumerate()
+            .all(|(i, tag)| topic(tag) && !values[..i].contains(tag))
 }
 
 fn licensed(value: &str) -> bool {
@@ -156,52 +161,92 @@ pub fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// Lowercase without the accents of Western European languages, so that
-/// "matematicas" finds "Matemáticas".
-pub fn fold(text: &str) -> String {
-    text.to_lowercase()
-        .chars()
-        // Accents that are stored apart from their letter.
-        .filter(|c| !matches!(c, '\u{300}'..='\u{36f}'))
-        .map(|c| match c {
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ñ' => 'n',
-            'ç' => 'c',
-            c => c,
-        })
-        .collect()
+/// An accent that is stored apart from its letter, as macOS does in the names
+/// of files.
+pub fn mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}')
 }
+
+/// One letter without its accent and in lower case. It stays one letter, so
+/// that no position in a text moves.
+pub fn plain(c: char) -> char {
+    let c = match c {
+        c if c.is_ascii() => return c.to_ascii_lowercase(),
+        c => c.to_lowercase().next().unwrap_or(c),
+    };
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => 'a',
+        'ç' | 'ć' | 'č' => 'c',
+        'ď' => 'd',
+        'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => 'e',
+        'ğ' => 'g',
+        'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' => 'i',
+        'ľ' => 'l',
+        'ñ' | 'ń' | 'ň' => 'n',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'ō' | 'ő' => 'o',
+        'ř' => 'r',
+        'ś' | 'š' | 'ş' | 'ș' => 's',
+        'ť' | 'ţ' | 'ț' => 't',
+        'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => 'u',
+        'ý' | 'ÿ' => 'y',
+        'ź' | 'ž' | 'ż' => 'z',
+        'ά' => 'α',
+        'έ' => 'ε',
+        'ή' => 'η',
+        'ί' | 'ϊ' | 'ΐ' => 'ι',
+        'ό' => 'ο',
+        'ύ' | 'ϋ' | 'ΰ' => 'υ',
+        'ώ' => 'ω',
+        // The small sigma has a second form at the end of a word.
+        'ς' => 'σ',
+        'й' => 'и',
+        'ё' => 'е',
+        'ї' => 'і',
+        c => c,
+    }
+}
+
+/// Lowercase without accents, so that "matematicas" finds "Matemáticas".
+pub fn fold(text: &str) -> String {
+    text.chars().filter(|c| !mark(*c)).map(plain).collect()
+}
+
+/// Languages with an English name. A list can hold others by their code.
+const LANGUAGES: [(&str, &str); 20] = [
+    ("ar", "Arabic"),
+    ("ca", "Catalan"),
+    ("de", "German"),
+    ("en", "English"),
+    ("es", "Spanish"),
+    ("eu", "Basque"),
+    ("fr", "French"),
+    ("gl", "Galician"),
+    ("hi", "Hindi"),
+    ("it", "Italian"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("nl", "Dutch"),
+    ("pl", "Polish"),
+    ("pt", "Portuguese"),
+    ("ru", "Russian"),
+    ("tr", "Turkish"),
+    ("uk", "Ukrainian"),
+    ("zh", "Chinese"),
+    ("mul", "Several languages"),
+];
 
 /// The English name of a language, or its code when it has none here.
 pub fn language_name(code: &str) -> String {
-    let name = match code {
-        "ar" => "Arabic",
-        "ca" => "Catalan",
-        "de" => "German",
-        "en" => "English",
-        "es" => "Spanish",
-        "eu" => "Basque",
-        "fr" => "French",
-        "gl" => "Galician",
-        "hi" => "Hindi",
-        "it" => "Italian",
-        "ja" => "Japanese",
-        "ko" => "Korean",
-        "nl" => "Dutch",
-        "pl" => "Polish",
-        "pt" => "Portuguese",
-        "ru" => "Russian",
-        "tr" => "Turkish",
-        "uk" => "Ukrainian",
-        "zh" => "Chinese",
-        "mul" => "Several languages",
-        other => return other.to_uppercase(),
-    };
-    name.into()
+    let named = LANGUAGES.iter().find(|(known, _)| *known == code);
+    named.map_or_else(|| code.to_uppercase(), |(_, name)| (*name).into())
+}
+
+/// The code of a language that somebody typed as its code or its English
+/// name, in any case.
+pub fn language_code(typed: &str) -> String {
+    let typed = fold(typed.trim());
+    let named = LANGUAGES.iter().find(|(_, name)| fold(name) == typed);
+    named.map_or(typed, |(code, _)| (*code).into())
 }
 
 /// Topics from a line of text: "Math, everyday life" gives math and
@@ -261,17 +306,32 @@ pub struct Listing {
     pub pack: Pack,
 }
 
+/// The author of a pack, unless it only says that nobody named one.
+fn named(author: &str) -> Option<&str> {
+    let author = author.trim();
+    (!matches!(author, "" | "Local author" | "Unknown")).then_some(author)
+}
+
 impl Listing {
+    /// A pack to describe. It keeps its reuse terms when they are on the list.
     pub fn new(pack: Pack) -> Self {
+        let before = pack.manifest.as_ref().map_or("", |m| m.license.as_str());
+        let kept = LICENSES.iter().find(|(id, _)| grants(before, id));
+        let (license, _) = kept.unwrap_or(&LICENSES[0]);
         Self {
             schema: SCHEMA,
             title: String::new(),
             summary: String::new(),
             language: "en".into(),
             tags: Vec::new(),
-            license: LICENSES[0].0.into(),
+            license: (*license).into(),
             pack,
         }
+    }
+
+    /// Who made the pack, if it says so.
+    pub fn author(&self) -> Option<&str> {
+        named(&self.pack.manifest.as_ref()?.author)
     }
 
     /// Name the author and write the chosen terms into the pack, which then
@@ -438,8 +498,13 @@ impl Listing {
             &format!("{} {}", self.title, self.summary),
         );
         if let Some(m) = &self.pack.manifest {
-            for text in [&m.author, &m.source, &m.license, &m.selection] {
-                look("The credits", text);
+            for (what, text) in [
+                ("author", &m.author),
+                ("source", &m.source),
+                ("reuse terms", &m.license),
+                ("selection", &m.selection),
+            ] {
+                look(&format!("The text about the {what}"), text);
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {
@@ -540,6 +605,31 @@ pub fn grading_key(rubric: &Rubric) -> &'static str {
         Rubric::BbehV1 => "final-answer",
         Rubric::Written { .. } => "written",
         Rubric::Rust { .. } => "rust",
+    }
+}
+
+/// What people call a grading rule, in the words of the editor.
+pub fn grading_name(key: &str) -> &'static str {
+    match key {
+        "exact" => "Exact text",
+        "json-fields" => "JSON fields",
+        "final-answer" => "Short answer",
+        "written" => "Judged by a person",
+        "rust" => "Rust submission",
+        _ => "Another rule",
+    }
+}
+
+/// How the answers are graded, for someone who has not used that rule yet.
+pub fn grading_detail(key: &str) -> &'static str {
+    match key {
+        "exact" => "The whole answer has to match the reference.",
+        "json-fields" => "The answer is a JSON object, and every field counts.",
+        "final-answer" => {
+            "Only the text after “The answer is:” counts, so a model can reason first."
+        }
+        "written" => "You, or a model you choose, judge each answer by its criteria.",
+        _ => "This kind of grading has its own rules.",
     }
 }
 
@@ -709,9 +799,7 @@ impl Order {
 /// The author that a pack already names, when it is someone else. A published
 /// file keeps this name.
 pub fn earlier_author<'a>(manifest: &'a Manifest, author: &str) -> Option<&'a str> {
-    let before = manifest.author.trim();
-    let known = !matches!(before, "" | "Local author" | "Unknown");
-    (known && before != author.trim()).then_some(before)
+    named(&manifest.author).filter(|before| *before != author.trim())
 }
 
 /// The name of a GitHub account. Those that a company manages have an

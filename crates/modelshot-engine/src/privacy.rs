@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Error, keys};
 use modelshot_core::study::Provider;
 use serde::Serialize;
 use zeroize::Zeroizing;
@@ -27,15 +27,11 @@ pub(crate) fn environment(provider: Provider) -> Option<Zeroizing<String>> {
     plausible(&value).then(|| Zeroizing::new(value.trim().to_owned()))
 }
 
-/// The same key, if it can be one. A value with white space inside is some
-/// other text, which no provider should receive.
-pub(crate) fn usable(provider: Provider) -> Option<Zeroizing<String>> {
-    environment(provider).filter(|value| value.bytes().all(|b| b.is_ascii_graphic()))
-}
-
-/// Whether the environment holds a key that a request would use.
+/// Whether the environment holds a key that a request would use. A value with
+/// white space inside is some other text, and a key of another provider would
+/// go to the wrong one.
 pub fn key_in_environment(provider: Provider) -> bool {
-    usable(provider).is_some()
+    keys::in_environment(provider).is_ok_and(|key| key.is_some())
 }
 
 /// Whether serialized data repeats a key word for word.
@@ -97,7 +93,7 @@ impl SessionKey {
     }
     pub fn check<T: Serialize>(&self, data: &T) -> Result<(), Error> {
         if repeats(&serde_json::to_string(data)?, &self.value)? {
-            return Err(Error::Credential("temporary key"));
+            return Err(Error::Credential("this session"));
         }
         Ok(())
     }

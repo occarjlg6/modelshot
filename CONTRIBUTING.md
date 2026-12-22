@@ -22,7 +22,7 @@ cargo run --frozen -- demo
 
 An empty cache requires a registry connection for the first command. All subsequent commands work with cached dependencies and the committed lockfile. Tests use synthetic data, loopback HTTP fixtures, fake elapsed times and headless GUI input. They need no provider credentials, Docker daemon or display. Do not put keys in a test process or use a live paid service for a routine check. A local `cargo run` tests this checkout. Reinstall binaries after edits.
 
-Use `cargo test -p modelshot --test workflow --frozen` for command-line integration tests. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
+Use `cargo test -p modelshot --tests --frozen` for the tests of the command line. They never reach a provider or the password store of the person who runs them. For an opt-in Docker smoke test on a suitable disposable host see [the sandbox guide](docs/THREAT_MODEL.md#optional-rust-execution). For generator work see [authoring guidance](docs/BENCHMARK_PACKS.md). Use a new private `MODELSHOT_HOME` while testing history or preferences manually. The [checks workflow](.github/workflows/check.yml) targets Linux, macOS and Windows. It runs on public pull requests or manual dispatch. The [packaging workflow](.github/workflows/package.yml) requires manual dispatch.
 
 ## Reporting preview problems
 
@@ -37,5 +37,6 @@ Remove credentials, personal paths and private answers. A full snapshot or repor
 - Test success, missing data and corrupted inputs. Add an end-to-end test for each new user workflow. Use reviewed fixtures and account for Windows paths and file locks.
 - Preserve historical v1 and v2 evidence. Treat generator order, wording, references, grading, serialization and omission of optional fields as compatibility decisions. Check golden assertions independently before updating them.
 - Review [security boundaries](docs/THREAT_MODEL.md), [statistical assumptions](docs/METHODOLOGY.md) and [provider accounting](docs/PROVIDERS.md). Never guess billing or model revision data. Report unscored and incomplete observations.
+- Whatever the window can do, the terminal can do. Give each new control its command and its line in [the list](docs/PARITY.md), or the reason why only a window needs it. Tests of both clients check the list. See [the extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Explain every new option in [the manual](docs/MANUAL.md) and connect it as described in the [extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Update the user guide, [decision log](docs/DECISIONS.md), status and verification evidence when behavior changes. For a distribution review follow [the release guide](docs/RELEASE.md).

@@ -2,9 +2,9 @@
 //! evaluation seeds are deliberately absent from the provider interface.
 
 use crate::{
-    Error,
+    Error, asking,
     budget::{Budget, from_generation, from_usage},
-    privacy,
+    keys, privacy,
 };
 use modelshot_core::study::{MAX_RESPONSE, Model, Provider, Response, Status, Usage};
 use reqwest::{
@@ -32,7 +32,7 @@ pub(crate) fn credential(
     let value = if let Some(secret) = temporary {
         secret.for_provider(provider)?
     } else {
-        environment = privacy::usable(provider).ok_or(Error::MissingKey(name))?;
+        environment = keys::in_environment(provider)?.ok_or(Error::MissingKey(name))?;
         &environment
     };
     let mut auth = match provider {
@@ -88,9 +88,6 @@ pub struct ClientSession<'a> {
 }
 
 impl<'a> ClientSession<'a> {
-    pub fn new(model: &'a Model, allow_remote: bool) -> Result<Self, Error> {
-        Self::with_key(model, allow_remote, None)
-    }
     pub fn with_key(
         model: &'a Model,
         allow_remote: bool,
@@ -240,8 +237,7 @@ impl<'a> ClientSession<'a> {
             self.budget.reconcile(&output);
             if retry
                 && !self.failures.stopped
-                && self.model.stop_at_usd.is_none()
-                && failures.len() < usize::from(self.model.retries)
+                && failures.len() < usize::from(asking::retries(self.model))
                 && self.budget.reserve()
             {
                 let pause = Duration::from_millis(500 << failures.len());
@@ -730,7 +726,7 @@ mod tests {
             assert_eq!(result.usage.input, None);
         }
         assert!(matches!(
-            ClientSession::new(&model, false),
+            ClientSession::with_key(&model, false, None),
             Err(Error::Consent)
         ));
     }

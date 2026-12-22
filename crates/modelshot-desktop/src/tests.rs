@@ -20,6 +20,7 @@ mod market;
 mod partial;
 mod reading;
 mod runs;
+mod same;
 mod saved;
 
 struct Workspace(PathBuf);
@@ -75,14 +76,17 @@ fn click(app: &mut App, ctx: &Context, title: &str) {
 fn place(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     frame(app, ctx, vec![]);
     let output = frame(app, ctx, vec![]);
-    output
-        .shapes
-        .iter()
-        .find_map(|s| match &s.shape {
-            Shape::Text(t) if t.galley.text() == title => Some(t.visual_bounding_rect().center()),
-            _ => None,
-        })
+    text_place(&output, title)
         .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page))
+        .center()
+}
+
+/// Where a picture of the window shows a text.
+fn text_place(output: &egui::FullOutput, wanted: &str) -> Option<Rect> {
+    output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
+        _ => None,
+    })
 }
 
 /// A click some time after the last one.

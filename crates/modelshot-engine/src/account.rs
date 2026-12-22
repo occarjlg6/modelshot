@@ -7,8 +7,8 @@
 //! and travels only to the address that gave it.
 use crate::{
     Error,
-    catalog::{Source, client, encode, limited, replace},
-    storage::Home,
+    catalog::{Source, client, encode, limited},
+    storage::{Home, private_dir, replace},
 };
 use modelshot_core::{
     listing::{self, Entry, Listing, file_name, unseen},
@@ -458,7 +458,9 @@ impl Service {
 
     /// Keep a session on this computer until it is signed out.
     pub fn keep(&self, home: &Home, session: &Session) -> Result<(), Error> {
-        replace(&self.file(home), &serde_json::to_vec(session)?)
+        let file = self.file(home);
+        private_dir(file.parent().ok_or(Error::Options)?)?;
+        replace(&file, &serde_json::to_vec(session)?)
     }
 
     /// End the session. It ends on this computer even without a connection,

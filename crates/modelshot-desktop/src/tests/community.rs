@@ -636,7 +636,7 @@ fn the_page_of_a_benchmark_asks_before_it_deletes_a_rating() {
             profile["ratings"] = json!([{ "name": "read-sql", "stars": 4, "text": "Clear.", "hidden": false, "note": "" }]);
             (200, profile.to_string())
         }
-        "DELETE ratings/read-sql" => (200, "{}".into()),
+        "PUT ratings/read-sql" | "DELETE ratings/read-sql" => (200, "{}".into()),
         other => panic!("{other}"),
     }));
     let mut app = visit(&place, &w, &ctx);
@@ -662,6 +662,20 @@ fn the_page_of_a_benchmark_asks_before_it_deletes_a_rating() {
     click(&mut app, &ctx, "Reading SQL queries");
     assert!(!asks(&mut app));
     market::wait(&mut app, &ctx);
+    // Nor for a rating that is changing, or both would be sent at once.
+    layout::press(&mut app, &ctx, "Delete…");
+    let found = frame_at(&mut app, &ctx, tall, vec![]);
+    let label = found.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == "Your rating" => Some(t.visual_bounding_rect()),
+        _ => None,
+    });
+    let second_star = label.unwrap().right_center() + vec2(8. + 1.5 * 28., 0.);
+    press_at(&mut app, &ctx, tall, second_star);
+    assert!(asks(&mut app));
+    layout::press(&mut app, &ctx, "Change my rating");
+    assert!(!asks(&mut app));
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("PUT ratings").len(), 1);
     assert!(place.asked("DELETE").is_empty());
     layout::press(&mut app, &ctx, "Delete…");
     layout::press(&mut app, &ctx, "Delete it");

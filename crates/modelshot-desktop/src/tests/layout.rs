@@ -3,12 +3,13 @@
 //! at the edge of the window, labels on top of each other, colors too close
 //! to read and a main action that scrolled away.
 use super::*;
-use egui::{FullOutput, Theme, epaint::TextShape};
+use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::interface::Sidebar;
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 mod book;
+mod parity;
 mod states;
 pub use states::press;
 
@@ -341,7 +342,8 @@ fn usual() -> Vec<Screen> {
         ),
         screen("comparison, missing answer", "", |f, app, _| {
             compare(app, &[f.pair[0].clone(), f.partial.clone()]);
-            app.reading.open(Some(view::Filter::Ungraded), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::Ungraded), None);
         }),
         // The incomplete run as the baseline, whose own page shows another
         // score than the comparison does.
@@ -360,7 +362,8 @@ fn usual() -> Vec<Screen> {
         }),
         screen("comparison, long names, answers", "", |f, app, _| {
             compare(app, &f.named);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("comparison, one snapshot", "", |f, app, _| {
             open(app, &f.named[0]);
@@ -594,19 +597,37 @@ fn the_list_of_own_benchmarks_has_room_for_what_tells_them_apart() {
     let screen = menu("own benchmarks", "Write a new benchmark", |_, _, _| {});
     let mut pack = states::pack();
     pack.name = "house-rules-for-every-department-of-the-company".into();
-    for author in ["Someone", "Somebody with a long name and many credits"] {
-        pack.manifest.as_mut().unwrap().author = author.into();
+    let long = "Somebody with a long name and many credits";
+    let mut marks = Vec::new();
+    for (author, terms, reason) in [
+        ("Someone", "Private", "One."),
+        ("Somebody else with a long name", "Private", "One."),
+        (long, "CC0-1.0", "One."),
+        (long, "CC-BY-4.0", "One."),
+        (long, "CC-BY-4.0", "Another explanation."),
+    ] {
+        let manifest = pack.manifest.as_mut().unwrap();
+        (manifest.author, manifest.license) = (author.into(), terms.into());
+        pack.families[0].variants[0].rationale = reason.into();
         pack.seal().unwrap();
         w.app().home.add_pack(&pack).unwrap();
+        marks.push(format!("file {}", &pack.fingerprint().unwrap()[..6]));
     }
+    let apart = [
+        "Someone",
+        "Somebody else with a long na…",
+        "CC0-1.0",
+        &marks[3],
+        &marks[4],
+    ];
     for size in [vec2(window::LEAST.x, WINDOW.y), WINDOW] {
         let mut app = w.app();
         app.page = Page::New;
         states::press_in(&mut app, &ctx, size, "Your own");
         let output = settle(&mut app, &ctx, size);
         check_layout(&screen, size, &output);
-        for author in ["Someone", "Somebody with a long name an…"] {
-            let detail = format!("v2 · 4 questions · {author}");
+        for apart in apart {
+            let detail = format!("{apart} · v2 · 4 questions");
             let shown = output.shapes.iter().any(|s| match &s.shape {
                 Shape::Text(t) => t.galley.text() == detail && !t.galley.elided,
                 _ => false,
@@ -913,4 +934,94 @@ fn every_sign_can_be_told_apart_without_color() {
             seen.push((drawn, sign));
         }
     }
+}
+
+/// Every control of a frame by its id, as a screen reader is told about it.
+/// The ones out of view say nothing about themselves.
+fn named(ctx: &Context, output: &FullOutput) -> HashMap<egui::Id, (Role, String)> {
+    let drawn: Vec<egui::Id> = ctx.viewport(|viewport| {
+        let widgets = viewport.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        let controls = widgets.filter(|w| w.sense.is_focusable());
+        controls.map(|w| w.id).collect()
+    });
+    let update = output.platform_output.accesskit_update.as_ref().unwrap();
+    let nodes: HashMap<_, _> = update.nodes.iter().map(|(id, node)| (*id, node)).collect();
+    let controls = drawn.into_iter().filter_map(|id| {
+        let node = nodes.get(&id.accesskit_id())?;
+        let name = node.label().or(node.placeholder()).unwrap_or_default();
+        // The age of a snapshot follows it, and grows during a slow test.
+        let name = name.split("  ·  ").next().unwrap_or_default();
+        Some((id, (node.role(), name.to_owned())))
+    });
+    controls.collect()
+}
+
+/// Whoever types looks at the text, not at what appears elsewhere. The next
+/// letter must not reach another control.
+#[test]
+fn a_page_that_changes_never_gives_the_cursor_to_another_control() {
+    const TEXT: [Role; 3] = [
+        Role::TextInput,
+        Role::MultilineTextInput,
+        Role::PasswordInput,
+    ];
+    let ctx = test_context();
+    ctx.enable_accesskit();
+    let mut typed = 0;
+    each_screen(&Fixture::new("cursor"), &ctx, |screen, app| {
+        let before = named(&ctx, &settle(app, &ctx, WINDOW));
+        for (change, size) in [
+            ("narrower", vec2(880., 600.)),
+            ("wider", vec2(1920., 1080.)),
+            ("smaller than the page", vec2(683., 384.)),
+            ("with a problem above it", WINDOW),
+            ("with a scheduled run above it", WINDOW),
+        ] {
+            let status = app.status.clone();
+            let running = app.job.is_some();
+            if change.contains("problem") {
+                app.status = Some(("Something went wrong.".into(), true));
+            } else if change.contains("run") && !running {
+                job(app, true);
+            }
+            let after = named(&ctx, &settle(app, &ctx, size));
+            let place = format!("{} {change}", screen.name);
+            for (id, control) in &before {
+                let now = after.get(id);
+                if TEXT.contains(&control.0) || control.0 == Role::CheckBox {
+                    assert!(now.is_some(), "{place}: {control:?} is another one");
+                }
+                let same = now.is_none_or(|now| {
+                    now == control || now.0 == Role::Unknown || control.0 == Role::Unknown
+                });
+                assert!(same, "{place}: {control:?} became {now:?}");
+            }
+            app.status = status;
+            if !running {
+                app.job = None;
+            }
+        }
+        // What is typed can change the page as well.
+        settle(app, &ctx, WINDOW);
+        for (id, (role, _)) in before {
+            if !TEXT.contains(&role) {
+                continue;
+            }
+            ctx.memory_mut(|m| m.request_focus(id));
+            frame(app, &ctx, vec![]);
+            if !ctx.memory(|m| m.has_focus(id)) {
+                // A dialog covers it.
+                assert!(screen.above != Above::Nothing, "{}", screen.name);
+                continue;
+            }
+            for letter in ["1", "2", "3"] {
+                frame(app, &ctx, vec![Input::Text(letter.into())]);
+                frame(app, &ctx, vec![]);
+                let kept = ctx.memory(|m| m.has_focus(id));
+                assert!(kept, "{}: gone after {letter}", screen.name);
+            }
+            typed += 1;
+        }
+    });
+    assert!(typed > 60, "{typed}");
 }

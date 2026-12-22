@@ -2,7 +2,7 @@ use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use crate::Result;
+use crate::common::Result;
 
 fn load(path: &Path) -> Result<Snapshot> {
     let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}"))?;
@@ -51,6 +51,17 @@ pub fn inspect(out: &mut impl Write, snapshot: &Snapshot) -> Result<()> {
         out,
         "Generator {} • grader {} (scores checked offline)",
         run.generator, run.grader
+    )?;
+    let full = |e: &&Evaluation| e.score.awarded == e.score.maximum;
+    writeln!(
+        out,
+        "\n{} of {} answers earned full credit.",
+        run.evaluations.iter().filter(full).count(),
+        run.evaluations.len()
+    )?;
+    writeln!(
+        out,
+        "Written by the first version of Modelshot. It can be read, compared and exported, but not repeated with recheck."
     )?;
     for e in &run.evaluations {
         writeln!(

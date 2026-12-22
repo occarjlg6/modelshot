@@ -382,7 +382,8 @@ fn evidence(app: &mut App, path: &Path, wanted: fn(&Rubric) -> bool, skip: usize
     let mut found = rows.filter(|(task, _)| wanted(&task.rubric)).skip(skip);
     let (task, observation) = found.next().unwrap();
     let chosen = (task.id.clone(), observation.attempt);
-    app.reading.open(Some(view::Filter::All), Some(chosen));
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), Some(chosen));
 }
 
 fn program(rubric: &Rubric) -> bool {
@@ -471,13 +472,13 @@ fn searches() -> Vec<Screen> {
         }),
         screen("found, words in an answer", "", |f, app, ctx| {
             compare(app, &f.rare.mixed);
-            let needle = crate::find::Needle::new("not sure").unwrap();
+            let needle = modelshot_engine::search::Needle::new("not sure").unwrap();
             let (hits, _) = app.search_answers(&needle);
             app.go_to_answer(ctx, &hits[0]);
         }),
         screen("found, an answer by its name", "", |f, app, ctx| {
             open(app, &f.large[0]);
-            let needle = crate::find::Needle::new("replay-030").unwrap();
+            let needle = modelshot_engine::search::Needle::new("replay-030").unwrap();
             let (hits, _) = app.search_answers(&needle);
             app.go_to_answer(ctx, &hits[0]);
         }),
@@ -652,7 +653,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("every outcome, answers", "", |f, app, _| {
             compare(app, &f.rare.mixed);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("every outcome, analysis", "", |f, app, _| {
             compare(app, &f.rare.mixed);
@@ -674,7 +676,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("no difference, changed answers", "", |f, app, _| {
             compare(app, &f.rare.same);
-            app.reading.open(Some(view::Filter::Changed), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::Changed), None);
         }),
         screen("100 questions, analysis", "", |f, app, _| {
             compare(app, &f.large);
@@ -685,7 +688,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("three attempts, answers", "", |f, app, _| {
             compare(app, &f.rare.repeated);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("three attempts, details", "", |f, app, _| {
             open(app, &f.rare.repeated[1]);
@@ -1197,7 +1201,9 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("marketplace, crowded ratings", "Download", |_, app, ctx| {
             community::crowded(app, View::Account);
-            let entry = app.market.first();
+            let mut entry = app.market.first();
+            // Nobody rates a benchmark of their own.
+            entry.community.as_mut().unwrap().publisher = "someone".into();
             let rating = |account: u64, stars: u8| {
                 serde_json::from_value(serde_json::json!({
                     "account": account, "login": "a-login-with-thirty-nine-characters-xyz", "stars": stars,
@@ -1208,9 +1214,31 @@ fn lists_and_menus() -> Vec<Screen> {
             let desk = &mut app.market.desk;
             desk.view = None;
             desk.ratings = Some((entry.name.clone(), vec![rating(1, 5), rating(2, 1)]));
+            let own = serde_json::json!({
+                "name": entry.name, "stars": 2, "hidden": false, "note": "",
+                "text": "Longwordswithoutspaces and others ".repeat(14),
+            });
+            let profile = desk.profile.as_mut().unwrap();
+            profile.ratings.push(serde_json::from_value(own).unwrap());
             app.market.open = Some(entry);
             press(app, ctx, "Report a problem");
             press(app, ctx, "Hide…");
+            press(app, ctx, "Delete…");
+        }),
+        screen("marketplace with an account", "Refresh", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+        }),
+        screen("marketplace without a session", "Sign in", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+            app.market.desk.session = None;
+        }),
+        screen("benchmark without a session", "Download", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+            app.market.desk.session = None;
+            app.market.open = Some(app.market.first());
         }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
@@ -1220,7 +1248,7 @@ fn lists_and_menus() -> Vec<Screen> {
             let mut form = crate::community::Form::new(pack(), String::new(), "");
             form.entitle("Not sent");
             app.market.desk.form = Some(form);
-            app.library.draft = Some(draft::Draft::example());
+            app.library.draft = Some(modelshot_engine::draft::Draft::example().into());
             app.library.draft.as_mut().unwrap().content.name = LONG_NAME.into();
             app.shell.closing = Some(Closing::Asked(None));
         }),

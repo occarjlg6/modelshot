@@ -2,7 +2,6 @@
 //!
 //! Text is shown exactly as recorded. It wraps inside its block, can be
 //! selected or copied whole, and long content opens on request.
-use crate::diff::Line;
 use crate::find;
 use crate::icons::{self, Icon};
 use crate::style::*;
@@ -12,6 +11,7 @@ use eframe::egui::{
     text::{CCursor, LayoutJob},
     vec2,
 };
+use modelshot_engine::diff::Line;
 use std::ops::Range;
 
 const PREVIEW_LINES: usize = 18;

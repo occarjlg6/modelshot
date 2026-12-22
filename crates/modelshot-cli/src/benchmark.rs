@@ -1,0 +1,212 @@
+//! Your own benchmarks: written, checked and kept with the ones of the app.
+pub mod show;
+mod write;
+
+use crate::common::{Result, plain, preflight_output};
+use clap::Subcommand;
+use modelshot_core::bench::Pack;
+use modelshot_engine::{
+    Error,
+    display::{counted, path as shown, typed},
+    library::{self, Saved},
+    names,
+    storage::{Home, save_pack, utc},
+};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+#[derive(Subcommand)]
+pub enum Benchmark {
+    /// List the benchmarks of your library, the built-in sizes and the public example
+    List(show::List),
+    /// Describe a benchmark and read its questions, without running or adding it
+    Show(show::Show),
+    /// Check a benchmark, a sheet or a file of rows, and list everything that is missing
+    Check(write::Check),
+    /// Start a benchmark, empty or from the rows of a spreadsheet
+    ///
+    /// With --out it writes a sheet, a text file that you fill in with any editor. Then run
+    /// benchmark check and benchmark save on that file. Without --out it saves the questions to
+    /// your library at once, which needs --from or --example.
+    ///
+    /// Rows have two columns, the question and its correct answer, and maybe a third that says
+    /// why. With --rule written, the second column says what a good answer must do.
+    ///
+    /// A benchmark holds up to 50 questions. A question can have 96 KiB, an answer 8 KiB, an
+    /// explanation 4 KiB, and the whole benchmark 4 MiB.
+    New(write::New),
+    /// Make a new version of a benchmark, whole or in part. The earlier one stays
+    ///
+    /// With --out it writes a sheet to change with any text editor. Without --out it saves the new
+    /// version to your library at once.
+    Edit(write::Edit),
+    /// Try a reply on a question and see whether it would count as right, and why not
+    Try(write::Try),
+    /// Check a sheet and save it to your library as a finished benchmark
+    Save(write::Save),
+    /// Add a finished benchmark that somebody sent you to your library
+    Add {
+        /// The .modelshot-pack file, or example
+        #[arg(value_name = "FILE")]
+        file: PathBuf,
+        /// Add it although another benchmark has the same name and version
+        #[arg(long)]
+        keep_both: bool,
+    },
+    /// Write a copy of a benchmark to share. It holds every question and answer
+    Export {
+        /// NAME or NAME@VERSION of your library, example or a file
+        #[arg(value_name = "BENCHMARK")]
+        benchmark: PathBuf,
+        /// The new file. The ending .modelshot-pack is added when it is missing. In a folder, the
+        /// file gets the name and the version of the benchmark
+        #[arg(long, value_name = "FILE")]
+        out: PathBuf,
+    },
+}
+
+impl Benchmark {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        let done = match self {
+            Self::List(args) => args.run(out, &home),
+            Self::Show(args) => args.run(out, &home),
+            Self::Check(args) => args.run(out, &home),
+            Self::New(args) => args.run(out, &home),
+            Self::Edit(args) => args.run(out, &home),
+            Self::Try(args) => args.run(out, &home),
+            Self::Save(args) => args.run(out, &home),
+            Self::Add { file, keep_both } => add(out, &home, &file, keep_both),
+            Self::Export {
+                benchmark,
+                out: path,
+            } => export(out, &home, &benchmark, path),
+        };
+        done.map_err(|e| match e.downcast_ref() {
+            // The words of the engine are for a window with a button.
+            Some(Error::Spreadsheet) => "the file of a spreadsheet program cannot be read as it is. Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv, or copy its two columns and paste them with --from - and --name NAME".into(),
+            _ => e,
+        })
+    }
+}
+
+/// A benchmark in one line, the way every command of the group names it.
+fn line(pack: &Pack) -> String {
+    size(&pack.name, &pack.version, pack.families.len(), pack.fixed())
+}
+
+fn size(name: &str, version: &str, questions: usize, fixed: bool) -> String {
+    format!(
+        "{name} {} · {} · {}",
+        names::version(version),
+        counted(questions, "question"),
+        if fixed { "fixed" } else { "rotating" }
+    )
+}
+
+/// Put a finished benchmark in the library and say how to use it.
+fn keep(out: &mut impl Write, home: &Home, pack: &Pack) -> Result<()> {
+    let path = home.add_pack(pack)?;
+    writeln!(out, "Saved to your library · {}", line(pack))?;
+    writeln!(out, "{}", shown(&path))?;
+    used(out, &home.benchmarks()?, pack)
+}
+
+/// Refuse the name and the version of another benchmark of the library.
+/// `own` is the name, the version and the fingerprint of the new one.
+pub fn unique(saved: &[Saved], own: [&str; 3], instead: &str) -> Result<()> {
+    let [name, version, fingerprint] = own;
+    match library::rival(saved, name, version, fingerprint) {
+        None => Ok(()),
+        Some(other) => Err(format!(
+            "your library has another benchmark called {} {}. {instead}, or add it as it is with --keep-both",
+            other.name,
+            names::version(&other.version)
+        )
+        .into()),
+    }
+}
+
+/// What to type for a benchmark that is in the library.
+fn called(saved: &[Saved], pack: &Pack) -> Option<String> {
+    library::same(saved, pack).map(|kept| library::typed(saved, kept))
+}
+
+/// The command that asks a model these questions.
+fn used(out: &mut impl Write, saved: &[Saved], pack: &Pack) -> Result<()> {
+    if let Some(name) = called(saved, pack) {
+        writeln!(out, "Read it with modelshot benchmark show {name}")?;
+        writeln!(out, "Ask a model with modelshot snapshot --pack {name}")?;
+    }
+    Ok(())
+}
+
+fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Result<()> {
+    let pack = home.benchmark(file)?;
+    let _held = home.lock()?;
+    let saved = home.benchmarks()?;
+    if library::same(&saved, &pack).is_some() {
+        writeln!(out, "Already in your library · {}", line(&pack))?;
+        return used(out, &saved, &pack);
+    }
+    if !keep_both {
+        let instead = format!(
+            "Make a new version of this one with modelshot benchmark edit {} --out SHEET",
+            typed(file)
+        );
+        let own = [&pack.name, &pack.version, &pack.fingerprint()?];
+        unique(&saved, own.map(String::as_str), &instead)?;
+    }
+    keep(out, home, &pack)
+}
+
+fn export(out: &mut impl Write, home: &Home, benchmark: &Path, mut path: PathBuf) -> Result<()> {
+    let typed = path.to_string_lossy();
+    if path.is_dir() || typed.ends_with(std::path::is_separator) {
+        let pack = home.benchmark(benchmark)?;
+        path.push(format!("{}-{}.{}", pack.name, pack.version, library::PACK));
+    } else if path.extension().is_none_or(|e| e != library::KINDS[0]) {
+        let mut name = path.into_os_string();
+        name.push(".");
+        name.push(library::KINDS[0]);
+        path = name.into();
+    }
+    preflight_output(Some(&path))?;
+    let pack = home.benchmark(benchmark)?;
+    save_pack(&path, &pack)?;
+    writeln!(out, "Saved {} · {}", shown(&path), line(&pack))?;
+    writeln!(
+        out,
+        "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions before you share it."
+    )?;
+    Ok(())
+}
+
+/// The date of a file, without its time.
+fn day(ms: u64) -> String {
+    utc(ms).chars().take(10).collect()
+}
+
+/// The start of a text that somebody wrote, for one line of a list.
+fn short(text: &str, most: usize) -> String {
+    let line = plain(names::first_line(text));
+    match line.char_indices().nth(most) {
+        Some((end, _)) => format!("{}…", line[..end].trim_end()),
+        None => line,
+    }
+}
+
+/// Which question somebody means, by its number or its ID.
+fn place(ids: &[&str], typed: &str) -> Result<usize> {
+    let number = typed.parse().ok().filter(|n| (1..=ids.len()).contains(n));
+    let found = number
+        .map(|n| n - 1)
+        .or_else(|| ids.iter().position(|id| *id == typed));
+    found.ok_or_else(|| {
+        format!(
+            "there is no question {typed:?}. Use a number from 1 to {}, or an ID",
+            ids.len()
+        )
+        .into()
+    })
+}

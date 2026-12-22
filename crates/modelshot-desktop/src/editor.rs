@@ -2,7 +2,7 @@ use crate::icons::{self, Icon};
 use crate::{
     Result,
     help::{self, Explained, Topic},
-    library::Saved,
+    library,
     style::*,
     widgets::*,
 };
@@ -11,8 +11,14 @@ use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
 };
+/// What the forms call these things, the same in the terminal.
+pub use modelshot_engine::names::{
+    provider as provider_label, simulation as profile_label, usual_address, version as version_name,
+};
 use modelshot_engine::{
     ensure_private,
+    library::Saved,
+    names,
     saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
@@ -567,15 +573,16 @@ impl Editor {
                     }
                 });
             });
-            // One group, however many rows it takes, so that what follows it
-            // keeps its identity when the page gets narrower.
-            ui.vertical(|ui| {
+            let group = ui.scope_id().with(place);
+            // One group, whether it takes one row or two.
+            fixed(ui, group, |ui| {
                 for providers in providers.chunks(columns) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = GAP;
                         for (provider, &width) in providers.iter().copied().zip(&widths) {
                             let (name, tip) = tile_label(provider);
                             let tile = Tile {
+                                id: group.with(name),
                                 width,
                                 selected: self.provider == provider,
                                 mark: Some(provider.into()),
@@ -676,11 +683,12 @@ impl Editor {
             Some(Preset::Thorough),
             None,
         ];
-        ui.vertical(|ui| {
-            for choices in choices.chunks(columns) {
+        let group = ui.scope_id().with("questions");
+        fixed(ui, group, |ui| {
+            for (row, choices) in choices.chunks(columns).enumerate() {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
-                    for (choice, &width) in choices.iter().copied().zip(&widths) {
+                    for (i, (choice, &width)) in choices.iter().copied().zip(&widths).enumerate() {
                         let (selected, name, detail) = match (choice, &own) {
                             (Some(option), _) => {
                                 let (name, detail) = preset_label(option, extras);
@@ -691,6 +699,7 @@ impl Editor {
                             (None, None) => (false, "Your own".into(), "Choose one…".into()),
                         };
                         let tile = Tile {
+                            id: group.with(row * columns + i),
                             width,
                             selected,
                             mark: None,
@@ -928,7 +937,7 @@ pub enum Own {
 fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     let mut chosen = None;
     // Two of the same name need room for what tells them apart.
-    let twins = saved.iter().any(Saved::has_twin);
+    let twins = saved.iter().any(|s| s.apart.is_some());
     ui.set_width(if twins { 440. } else { 280. });
     ui.spacing_mut().item_spacing.y = 1.;
     if !saved.is_empty() {
@@ -936,7 +945,7 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
             .max_height(7. * CONTROL)
             .show(ui, |ui| {
                 for saved in saved.iter().filter(|s| s.questions.is_some()) {
-                    if menu_item(ui, &saved.name, &saved.detail()).clicked() {
+                    if menu_item(ui, &saved.name, &library::detail(saved)).clicked() {
                         chosen = Some(Own::Saved(saved.path.clone()));
                     }
                 }
@@ -983,27 +992,6 @@ pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool 
     })
 }
 
-/// Where a server on this computer listens unless it was told otherwise.
-pub fn usual_address(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Ollama => "http://127.0.0.1:11434",
-        _ => "http://127.0.0.1:8080",
-    }
-}
-
-pub fn provider_label(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Mock => "Simulation (offline)",
-        Provider::Manual => "Manual import",
-        Provider::Compatible => "Local OpenAI-compatible",
-        Provider::Ollama => "Ollama",
-        Provider::Openai => "OpenAI",
-        Provider::Gemini => "Google Gemini",
-        Provider::Openrouter => "OpenRouter",
-        Provider::Anthropic => "Anthropic",
-    }
-}
-
 /// A name short enough for a tile, and what choosing it means.
 /// What a person chose, in the words of the choice, with what it means.
 pub fn tile_label(provider: Provider) -> (&'static str, &'static str) {
@@ -1037,15 +1025,6 @@ pub fn tile_label(provider: Provider) -> (&'static str, &'static str) {
     }
 }
 
-fn profile_label(name: &str) -> &str {
-    match name {
-        "perfect" => "All correct",
-        "regressed" => "Some incorrect",
-        "flaky" => "Some unavailable",
-        _ => name,
-    }
-}
-
 /// The model of a snapshot as the forms call it. The recorded names of the
 /// scripted ones say nothing to a person.
 pub fn model_name(entry: &Entry) -> &str {
@@ -1074,26 +1053,9 @@ pub fn asked(entry: &Entry) -> String {
     }
 }
 
-/// A version as people write it, once with its v.
-pub fn version_name(version: &str) -> String {
-    let mut signs = version.chars();
-    let marked =
-        matches!(signs.next(), Some('v' | 'V')) && signs.next().is_some_and(|c| c.is_ascii_digit());
-    if marked {
-        version.to_owned()
-    } else {
-        format!("v{version}")
-    }
-}
-
 pub fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {
-    let name = match preset {
-        Preset::Quick => "Quick",
-        Preset::Standard => "Standard",
-        Preset::Thorough => "Thorough",
-    };
     (
-        name,
+        names::preset(preset),
         format!("{} questions", preset.per_track() * 2 + extras),
     )
 }
