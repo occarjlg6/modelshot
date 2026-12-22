@@ -1,7 +1,7 @@
 //! Reading the Markdown of the manual. It uses a small part of the language,
 //! which every place that shows it can draw. The tests refuse the rest, so
 //! nothing here has to guess and nothing can fail while a user reads.
-use crate::{Chapter, Manual, Section};
+use crate::{Chapter, ENGLISH, Manual, Section};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
@@ -46,17 +46,38 @@ pub fn plain(spans: &[Span]) -> String {
     spans.iter().map(Span::text).collect()
 }
 
+/// The same for a text without bold letters. A message of the application
+/// that ends like a sentence needs quotation marks there, or nobody could
+/// tell where it stops.
+fn quoted(spans: &[Span]) -> String {
+    let say = |span: &Span| match span {
+        Span::Bold(text) if text.ends_with('.') || text.contains(". ") => format!("\"{text}\""),
+        span => span.text().to_owned(),
+    };
+    spans.iter().map(say).collect()
+}
+
+/// The same for a terminal, where a link to the web is no use without its
+/// address. The text of any other link is the name of a section.
+fn typed(spans: &[Span]) -> String {
+    let say = |span: &Span| match span {
+        Span::Link { text, target } if !target.starts_with('#') => format!("{text} ({target})"),
+        span => quoted(std::slice::from_ref(span)),
+    };
+    spans.iter().map(say).collect()
+}
+
 impl Block {
     /// The texts of a block: a paragraph, an item or a row each.
     pub fn lines(&self, into: &mut Vec<String>) {
         match self {
-            Self::Paragraph(spans) | Self::Warning(spans) => into.push(plain(spans)),
+            Self::Paragraph(spans) | Self::Warning(spans) => into.push(quoted(spans)),
             Self::Bullets(items) | Self::Steps(items) => {
-                into.extend(items.iter().map(|item| plain(item)));
+                into.extend(items.iter().map(|item| quoted(item)));
             }
             Self::Table { head, rows } => {
                 for row in std::iter::once(head).chain(rows) {
-                    let cells: Vec<String> = row.iter().map(|cell| plain(cell)).collect();
+                    let cells: Vec<String> = row.iter().map(|cell| quoted(cell)).collect();
                     into.push(cells.join(", "));
                 }
             }
@@ -68,16 +89,16 @@ impl Block {
     pub fn printed(&self) -> String {
         let joined = |lines: Vec<String>| lines.join("\n");
         match self {
-            Self::Paragraph(spans) => plain(spans),
-            Self::Warning(spans) => format!("Note: {}", plain(spans)),
+            Self::Paragraph(spans) => typed(spans),
+            Self::Warning(spans) => format!("Note: {}", typed(spans)),
             Self::Bullets(items) => {
-                joined(items.iter().map(|i| format!("- {}", plain(i))).collect())
+                joined(items.iter().map(|i| format!("- {}", typed(i))).collect())
             }
             Self::Steps(items) => {
                 let steps = items.iter().enumerate();
                 joined(
                     steps
-                        .map(|(n, i)| format!("{}. {}", n + 1, plain(i)))
+                        .map(|(n, i)| format!("{}. {}", n + 1, typed(i)))
                         .collect(),
                 )
             }
@@ -86,7 +107,7 @@ impl Block {
                 rows.iter()
                     .map(|row| {
                         let cells = head.iter().zip(row);
-                        let cells = cells.map(|(h, c)| format!("{}: {}", plain(h), plain(c)));
+                        let cells = cells.map(|(h, c)| format!("{}: {}", typed(h), typed(c)));
                         format!("- {}", cells.collect::<Vec<_>>().join("; "))
                     })
                     .collect(),
@@ -129,6 +150,7 @@ pub fn read(source: &str) -> Manual {
         title: String::new(),
         intro: Vec::new(),
         chapters: Vec::new(),
+        language: &ENGLISH,
         places: Default::default(),
     };
     let mut lines = source.lines().peekable();
@@ -143,6 +165,7 @@ pub fn read(source: &str) -> Manual {
         if let Some(title) = line.strip_prefix("## ") {
             manual.chapters.push(Chapter {
                 title: title.trim().into(),
+                address: address(title.trim()),
                 intro: Vec::new(),
                 sections: Vec::new(),
             });
@@ -153,6 +176,7 @@ pub fn read(source: &str) -> Manual {
         {
             chapter.sections.push(Section {
                 title: title.trim().into(),
+                address: address(title.trim()),
                 blocks: Vec::new(),
             });
             continue;

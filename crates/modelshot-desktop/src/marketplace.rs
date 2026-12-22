@@ -224,12 +224,13 @@ fn finished<T>(answer: &Answer<T>) -> Option<std::result::Result<T, String>> {
     }
 }
 
+/// The names that a preview and the editor use as well.
 fn grading_name(key: &str) -> String {
     let name = match key {
-        "exact" => t!("Exact match"),
+        "exact" => t!("Exact text"),
         "json-fields" => t!("JSON fields"),
-        "final-answer" => t!("Final answer"),
-        "written" => t!("Written review"),
+        "final-answer" => t!("Short answer"),
+        "written" => t!("Judged by a person" as answer),
         "rust" => t!("Rust submission"),
         other => return readable(other),
     };
@@ -494,7 +495,16 @@ impl App {
             );
             let filter = &mut self.market.filter;
             ui.horizontal_wrapped(|ui| {
-                search(ui, &mut filter.query, t!("Search benchmarks"), 300.);
+                // The lists beside it keep their sign on the same line.
+                let lists = [offer.languages.len(), offer.topics.len()];
+                let lists = lists.iter().filter(|n| **n > 1).count() as f32;
+                let room = ui.available_width() - lists * 200. - 30.;
+                search(
+                    ui,
+                    &mut filter.query,
+                    t!("Search benchmarks"),
+                    room.clamp(180., 300.),
+                );
                 if offer.languages.len() > 1 {
                     let (chosen, options) = (&mut filter.language, &offer.languages);
                     let salt = "market-language";

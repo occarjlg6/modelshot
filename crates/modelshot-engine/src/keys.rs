@@ -26,6 +26,22 @@ pub fn page(provider: Provider) -> &'static str {
     }
 }
 
+/// How the keys of each provider start.
+const MARKS: [(&str, Provider); 4] = [
+    ("sk-ant-", Provider::Anthropic),
+    ("sk-or-", Provider::Openrouter),
+    ("AIza", Provider::Gemini),
+    // Last, because the first two start the same way.
+    ("sk-", Provider::Openai),
+];
+
+/// Whether a key was put where the name of a model belongs. Snapshots and
+/// saved models hold that name, so a key must not get into it.
+pub fn is_key(name: &str) -> bool {
+    let name = name.trim();
+    name.len() >= 16 && MARKS.iter().any(|(mark, _)| name.starts_with(mark))
+}
+
 /// Why a key cannot be used as it was typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Flaw {
@@ -41,13 +57,6 @@ pub enum Flaw {
 /// What speaks against a key. One that names another provider is never sent
 /// to this one. Nothing typed is no flaw.
 pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {
-    const MARKS: [(&str, Provider); 4] = [
-        ("sk-ant-", Provider::Anthropic),
-        ("sk-or-", Provider::Openrouter),
-        ("AIza", Provider::Gemini),
-        // Last, because the first two start the same way.
-        ("sk-", Provider::Openai),
-    ];
     if typed.is_empty() {
         return None;
     }

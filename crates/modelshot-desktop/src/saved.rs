@@ -291,7 +291,8 @@ impl App {
                 edit = quiet(ui, t!("Edit…")).clicked();
             }
             None => {
-                ui.add_enabled_ui(!now.id.is_empty(), |ui| {
+                let named = !now.id.is_empty() && !modelshot_engine::keys::is_key(&now.id);
+                ui.add_enabled_ui(named, |ui| {
                     save = Push::new(Look::Quiet, t!("Save this model"))
                         .icon(Icon::Plus)
                         .show(ui)
@@ -328,8 +329,8 @@ impl App {
         let mut bring = false;
         let text = t!(
             "The system prompt was for {old_provider}. {new_provider} does not get it.",
-            old_provider = provider_label(from),
-            new_provider = provider_label(self.editor.provider)
+            old_provider = editor::tile_label(from).0,
+            new_provider = editor::tile_label(self.editor.provider).0
         );
         ui.add_space(space::XS);
         help::about(ui, Topic::SystemPrompt, |ui| {

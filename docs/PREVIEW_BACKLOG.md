@@ -10,12 +10,12 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
   Done as **Settings profile** under **Advanced settings**. A setting the profile leaves out returns to its default. See [ADR 039](DECISIONS.md#adr-039--let-a-profile-decide-every-setting-it-covers).
 - [x] **#12 · Timestamped HTML names.** Suggest an editable UTC export timestamp including milliseconds, e.g. `modelshot-2026-12-18T20-57-21.512Z.html`. Use Windows-safe separators and a numeric suffix on collisions. Test two consecutive exports and protect existing files even with manual names.
   Done for **Export report**. The CLI still takes the name from `--out`.
-- [ ] **#02 · Font scaling.** Ctrl + wheel up/down scales the interface. Check readability, clipping, focus and access to controls at large sizes.
+- [x] **#02 · Font scaling.** Ctrl + wheel up/down scales the interface from 80% to 200%. The first size suits the display, and the chosen one is kept. The painted-screen tests check every page at the smallest window, which is what large text leaves of a small display. Wayland, macOS and Windows need a check by hand.
 
 ## P3 · Follow-up after preview feedback
 
 - [x] **#15 · Browse provider models.** **Load models** beside the identifier asks the four cloud providers, Ollama or a local server for their list. Only a press or Enter in the key field sends the request. See [the provider guide](PROVIDERS.md#choose-from-the-models-of-a-provider).
-- [ ] **#01 · Light and dark themes.** Check contrast for tables, plots, errors, text selection and search highlights.
+- [ ] **#01 · Light and dark themes.** Check contrast for tables, plots, errors, text selection and search highlights. The chosen theme is kept after closing since [ADR 037](DECISIONS.md#adr-037--keep-interface-settings-apart-and-help-before-asking).
 - [x] **#03 · Quick find.** Ctrl + F and Ctrl + K open the same global search. Navigate, scroll to the match and fade its theme-aware highlight after 1,000 ms.
   Done as [**Search…**](USAGE.md#find-anything), which also finds settings, saved entries and the answers of the open snapshot. See [ADR 041](DECISIONS.md#adr-041--search-one-list-and-point-at-the-result).
 - [x] **#11 · Forced X11 window loss.** Reproduce the winit BadWindow failure separately from normal WM_DELETE_WINDOW. Check recovery and stored data. Escalate immediately if normal shutdown or evidence integrity is affected.

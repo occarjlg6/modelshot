@@ -985,7 +985,15 @@ impl App {
             }
             Picker::Manual => {
                 require_new(&path)?;
-                write_new(&path, &Self::book_pdf())?;
+                write_new(&path, &Self::book_pdf()).map_err(|e| match e {
+                    modelshot_core::study::Error::Io(e) => t!(
+                        "Could not save the manual to {file}. {reason}",
+                        file = format!("{path:?}"),
+                        reason = say(&e.to_string())
+                    )
+                    .into(),
+                    e => Box::<dyn std::error::Error>::from(e),
+                })?;
                 self.status = Some((
                     t!("Saved the manual to {file}", file = path.display()),
                     false,
@@ -1093,9 +1101,12 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err(t!("Enter a model name before saving these defaults.").into());
                 }
+                if modelshot_engine::keys::is_key(&self.editor.name) {
+                    return Err(t!("The model identifier looks like an API key. Type the name of a model before saving these defaults.").into());
+                }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
                 self.home.save_settings(&self.editor.prefs())?;
-                self.status=Some((t!("Saved model, endpoint, preset, extra tasks, repetitions and token cap. Permissions are never saved.").into(),false));
+                self.status=Some((t!("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.").into(),false));
             }
             Action::ResetDefaults => {
                 let backup = self.home.reset_settings()?;

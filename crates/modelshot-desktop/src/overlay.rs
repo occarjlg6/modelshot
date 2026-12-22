@@ -399,6 +399,8 @@ impl App {
             let mut found = Vec::new();
             if typed.chars().count() > 2 {
                 found = manual().search(typed);
+                // Among names, a section with half of the words is noise.
+                found.retain(|hit| hit.whole);
                 found.truncate(5);
             }
             jump.sections = (typed.into(), found);
@@ -872,6 +874,7 @@ fn keys(ui: &mut Ui) {
     ];
     let room = (ui.ctx().content_rect().height() - 170.).max(200.);
     let list = egui::ScrollArea::vertical()
+        .auto_shrink([false, true])
         .max_height(room)
         .min_scrolled_height(room);
     list.show(ui, |ui| {

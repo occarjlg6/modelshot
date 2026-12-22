@@ -34,18 +34,7 @@ fn every_heading_has_its_own_address() {
 
 #[test]
 fn every_link_leads_somewhere() {
-    for (place, block) in blocks(manual()) {
-        for span in block.runs().into_iter().flatten() {
-            let Span::Link { text, target } = span else {
-                continue;
-            };
-            let known = match target.strip_prefix('#') {
-                Some(name) => manual().find(name).is_some(),
-                None => target.starts_with("https://"),
-            };
-            assert!(known, "{place}: {text:?} leads to {target:?}");
-        }
-    }
+    assert_eq!(manual().broken_link(), None);
 }
 
 /// The application shows the first paragraph beside the option, before
@@ -137,6 +126,42 @@ fn a_search_finds_the_title_first() {
     assert_eq!(hits[0].excerpt, "Slow servers need more time.");
 }
 
+/// What somebody might type into the search, with the section that has to be
+/// among the first three. The words are not those of the headings.
+#[test]
+fn a_question_finds_its_section() {
+    let asked = [
+        ("where do I put my api key?", "API key"),
+        ("is my data private", "Private information"),
+        ("how do I stop a run", "A run in progress"),
+        ("what is a replay", "Replay score"),
+        ("snapshot I/O failed", "A file does not open"),
+        ("docker container", "Code execution"),
+        ("import excel", "Import a benchmark"),
+        ("dark mode", "Theme"),
+        ("font size", "Text size"),
+        ("make letters bigger", "Text size"),
+        ("rate limit 429", "Requests fail"),
+        ("which model name do I type", "Model identifier"),
+        ("delete a snapshot", "Snapshots page"),
+        ("backup", "Back up or move your data"),
+        ("write my own questions", "New benchmark"),
+        ("claude", "Provider"),
+        ("p-value", "How sure a comparison is"),
+        ("exit code", "Command line basics"),
+    ];
+    let mut missed = Vec::new();
+    for (question, wanted) in asked {
+        let hits = manual().search(question);
+        let first = hits.iter().filter_map(|hit| manual().section(hit.place));
+        let first: Vec<_> = first.take(3).map(|s| s.title.as_str()).collect();
+        if !first.contains(&wanted) {
+            missed.push(format!("{question:?} finds {first:?}, not {wanted:?}"));
+        }
+    }
+    assert!(missed.is_empty(), "{}", missed.join("\n"));
+}
+
 #[test]
 fn a_text_is_read_block_by_block() {
     let read = Manual::read(
@@ -188,9 +213,57 @@ fn the_pdf_is_whole_and_always_the_same() {
     }
     assert!(count > manual().sections().count());
     for (_, section) in manual().sections() {
-        let name = format!("({}) [", section.address());
+        let name = format!("({}) [", section.address);
         assert!(text.contains(&name), "{name} has no page");
     }
+}
+
+/// The letters of other languages have to survive on the page and in the list
+/// of bookmarks, for a manual that somebody translates.
+#[test]
+fn accents_can_be_printed() {
+    for c in "áàâãäåçéèêëíìîïñóòôõöúùûüÿßœÁÉÍÓÚÑÇŒ¿¡«»„“”‘’€".chars()
+    {
+        assert!(pdf::known(c), "{c:?}");
+    }
+    assert!(!pdf::known('→') && !pdf::known('漢'));
+    let own = Manual::read("# Guía\n\n## Más\n\n### Tamaño (1)\n\nUn número así: ñ.\n");
+    let text = String::from_utf8_lossy(&pdf(&own, "1")).into_owned();
+    assert!(text.contains("/Title <FEFF0047007500ED0061>"), "the title");
+    assert!(text.contains("/Title <FEFF00540061006D006100F1006F0020002800310029>"));
+}
+
+/// Every "?" of the application asks for an address in English, whatever the
+/// language of the reader.
+#[test]
+fn a_translation_keeps_the_addresses() {
+    static SPANISH: Language = Language {
+        tag: "es",
+        contents: "Índice",
+        version: "Versión",
+        of: "de",
+        fillers: &["como", "de", "el", "la", "un"],
+    };
+    let original =
+        Manual::read("# Manual\n\n## Take it\n\n### Seed\n\nA number.\n\n### Retries\n\nAgain.\n");
+    let read = |text: &str| Manual::translated(text, &original, &SPANISH);
+    let own = "# Guía\n\n## Hacer una captura\n\n### Semilla\n\nUn número.\n\n### Reintentos\n\nComo dice [la semilla](#seed), otra vez según el número de la opción.\n";
+    let spanish = read(own).unwrap();
+    let place = spanish.find("retries").unwrap();
+    assert_eq!(spanish.section(place).unwrap().title, "Reintentos");
+    assert!(spanish.find("take-it").is_some() && spanish.find("semilla").is_none());
+    // Accents and small words do not matter, in either text.
+    let hits = spanish.search("según el número de opcion");
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].whole && hits[0].place == place);
+    let text = String::from_utf8_lossy(&pdf(&spanish, "1")).into_owned();
+    assert!(text.contains("/Lang (es)") && text.contains("(retries) ["));
+
+    let short = own.replace("### Reintentos\n\n", "");
+    assert!(read(&short).unwrap_err().contains("1 sections"));
+    assert_eq!(read("# Guía\n").unwrap_err(), "0 chapters instead of 1");
+    let lost = own.replace("(#seed)", "(#semilla)");
+    assert!(read(&lost).unwrap_err().contains("semilla"));
 }
 
 #[test]

@@ -78,10 +78,18 @@ impl App {
             setting(
                 ui,
                 (t!("Theme"), Topic::Theme),
-                &t!(
-                    "{system} follows the light or dark setting of your computer.",
-                    system = t!("System" as theme)
-                ),
+                &if cfg!(target_os = "linux") {
+                    // The toolkit does not report the setting there.
+                    t!(
+                        "On Linux, {system} is always the light theme.",
+                        system = t!("System" as theme)
+                    )
+                } else {
+                    t!(
+                        "{system} follows the light or dark setting of your computer.",
+                        system = t!("System" as theme)
+                    )
+                },
                 |ui| theme(ui, &mut interface.theme),
             );
             setting_divider(ui);

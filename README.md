@@ -60,7 +60,7 @@ Open `comparison.html` in a browser. It works offline. Filter the evidence by ou
 cargo run --release --locked -p modelshot-desktop
 ```
 
-Choose **Run offline example** to see two simulated changes. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
+Choose **Take the tour** to see two simulated changes and what each part of the screen means. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. Every option has a **?** beside it that opens [the manual](docs/MANUAL.md) at its own section. [See the desktop workflow](docs/USAGE.md#desktop).
 
 ## Find benchmarks that others share
 

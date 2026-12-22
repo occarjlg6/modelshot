@@ -531,7 +531,7 @@ impl App {
                             ui.add_space(6.);
                             hint(
                                 ui,
-                                t!("Keeps the model, benchmark, extra tasks, attempts and token cap."),
+                                t!("Keeps the model, server address, benchmark, extra tasks, attempts and token cap."),
                             );
                         });
                     });
@@ -720,6 +720,10 @@ impl App {
         let planned = scheduling || self.editor.preview(base).is_ok();
         let gap = if !planned {
             Some(t!("Correct the problem above to continue."))
+        } else if modelshot_engine::keys::is_key(&self.editor.name) {
+            Some(t!(
+                "Type the name of a model instead of an API key to continue."
+            ))
         } else if self.editor.name.trim().is_empty() {
             Some(if manual {
                 t!("Enter a model name to import answers.")

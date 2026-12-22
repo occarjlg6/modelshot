@@ -24,40 +24,44 @@ Keep Gatekeeper, SmartScreen and antivirus protection enabled.
 
 READ THE MANUAL
 
-MANUAL.pdf in this folder explains every option. The same text is in the
-app. Choose the ? beside an option, or hold Ctrl (Command on a Mac) and
-click the option itself. F1 explains the page. In a terminal, run
-./modelshot manual.
+The manual explains every option. It is in the app and in this folder, as
+MANUAL.pdf or docs/MANUAL.md. Choose the ? beside an option, or hold Ctrl
+(Command on a Mac) and click the option itself. F1 explains the page.
+In a terminal, run ./modelshot manual.
 
 TRY THE EXAMPLE
 
-  1. Choose Run offline example. If you have saved snapshots, open Tools
-     at the bottom of the sidebar and choose Run offline example.
+  1. Choose Take the tour. In eight steps it explains a simulated
+     comparison and the form for a snapshot of your own. Then open
+     Tools and choose Run offline example.
 
-  2. Two simulated snapshots open as a comparison. The same six Replay
-     questions scored 100.0% and now score 66.7%. All six received
-     answers. Fresh questions are different and have a separate score.
+  2. Compare opens with two simulated snapshots. The same six Replay
+     questions score 100.0% and 66.7%. All six received answers.
+     Fresh questions are different and have a separate score.
 
-  3. Choose Read 2 changed answers. The Answers tab lists replay-001
-     and replay-003. Each lost one point. Select one to read the
-     expected answer, the two responses and the reason for the deduction.
+  3. Choose Read 2 changed answers. The questions replay-001 and
+     replay-003 each lost one point. Look for the expected answer,
+     the two responses and the reason for the score.
 
   4. Choose Export report, then Export comparison HTML. Save to a new
      filename and open the file in your browser offline. For sharing,
      choose Aggregate only and review the file before sending it.
 
-  5. Choose This snapshot, then Details. Note the example folder.
+  5. Choose This snapshot, then Details. Note the folder of the file.
      Quit and reopen Modelshot. In Tools choose Open snapshot and
      select latest.modelshot in that folder. Examples stay separate
      from your own snapshots.
 
-  6. Open Benchmarks and preview the 30-problem BBEH selection.
-     Choose Edit or select subset, Clear selection, then Include one
-     problem. Validate and preview the selection. Under Share a copy,
-     export the pack to a new file. Open it with Import pack, then
-     choose Use in new snapshot. Choose Simulation and All correct.
-     A fixed collection runs only Replay. See examples/BBEH.md for
-     credits and terms.
+  6. Open Benchmarks and choose BIG-Bench Extra Hard. Choose Edit, then
+     Clear selection, and check one question. Choose Save new version.
+     Under Share a copy, export the benchmark to a new file. Open it
+     with Import benchmark, then choose Use in new snapshot. Keep
+     Simulation and All correct, and capture it. A benchmark with one
+     version of each question runs only Replay. See examples/BBEH.md
+     for credits and terms.
+
+  7. Text too small or too large? Hold Ctrl and turn the mouse wheel.
+     Settings keeps the size, the theme and more.
 
 These numbers demonstrate the app using scripted responses. They provide
 no evidence about the quality of any real model.

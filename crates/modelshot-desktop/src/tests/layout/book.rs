@@ -41,7 +41,7 @@ pub(super) fn screens() -> Vec<Screen> {
         }),
         manual_screen("manual, nothing found", |_, app, _| {
             app.shell.book.read(place("seed"));
-            app.shell.book.query = "no such words".into();
+            app.shell.book.query = "xyzzy".into();
         }),
         manual_screen("manual, beside a run", |_, app, _| {
             app.editor.name = LONG_NAME.into();
