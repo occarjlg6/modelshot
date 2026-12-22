@@ -114,10 +114,7 @@ pub fn comparable<'a>(current: &Document, history: &'a [Entry]) -> Result<Vec<&'
         return Ok(Vec::new());
     };
     let this = Entry::from_record(record, Default::default())?;
-    Ok(history
-        .iter()
-        .filter(|h| h.series.is_some() && h.series == this.series && h.time_ms <= this.time_ms)
-        .collect())
+    Ok(this.trend(history).collect())
 }
 
 /// JSON.parse uses IEEE 754 doubles for all numbers. A 64-bit diagnostic seed

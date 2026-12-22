@@ -1,0 +1,246 @@
+//! The list of snapshots, the pinned baseline and what a schedule leaves
+//! behind.
+use super::*;
+use modelshot_core::bench::{Plan, Preset, Settings};
+
+fn quick(seed: u64) -> Plan {
+    let settings = Settings {
+        preset: Preset::Quick,
+        ..Default::default()
+    };
+    Plan::new(settings, seed, 1).unwrap()
+}
+
+/// A saved simulation. Equal seeds ask the same questions.
+fn save(app: &App, seed: u64, parent: Option<&Record>) -> (Record, PathBuf) {
+    let record = Capture {
+        model: Model::new(Provider::Mock, "perfect".into()),
+        plan: parent.map_or_else(|| quick(seed), |p| p.run().plan.recheck(seed).unwrap()),
+        parent_id: parent.map(|p| p.id().to_owned()),
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    (record, path)
+}
+
+fn focus(ctx: &Context) -> Option<egui::Id> {
+    ctx.memory(|m| m.focused())
+}
+
+#[test]
+fn tab_walks_through_a_list_longer_than_the_window() {
+    let w = Workspace::new("long-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    for seed in 0..30 {
+        save(&app, seed, None);
+    }
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    visible(&mut app, &ctx);
+    let rows: Vec<_> = app
+        .history
+        .entries
+        .iter()
+        .rev()
+        .map(|e| egui::Id::unique(("history-row", &e.id)))
+        .collect();
+    assert_eq!(rows.len(), 30);
+    ctx.memory_mut(|m| m.request_focus(rows[0]));
+    visible(&mut app, &ctx);
+    let mut reached = vec![rows[0]];
+    for _ in 0..rows.len() * 2 {
+        key(&mut app, &ctx, egui::Key::Tab);
+        visible(&mut app, &ctx);
+        reached.extend(focus(&ctx).filter(|id| rows.contains(id)));
+    }
+    assert_eq!(reached, rows, "a row was skipped");
+}
+
+#[test]
+fn a_double_click_on_a_pin_pins_only_that_row() {
+    let w = Workspace::new("double-pin");
+    let mut app = w.app();
+    let ctx = test_context();
+    for seed in 0..6 {
+        save(&app, seed, None);
+    }
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    visible(&mut app, &ctx);
+    let chosen = &app.history.entries[2];
+    let (id, slot) = (
+        chosen.id.clone(),
+        egui::Id::unique(("history-row", &chosen.id)),
+    );
+    let row = ctx.viewport(|v| v.prev_pass.widgets.get(slot).unwrap().rect);
+    let pin = Pos2::new(row.right() - 24., row.center().y);
+    press_at(&mut app, &ctx, WINDOW, pin);
+    press_at(&mut app, &ctx, WINDOW, pin);
+    visible(&mut app, &ctx);
+    assert_eq!(app.baseline.as_ref().unwrap().entry.id, id);
+}
+
+#[test]
+fn a_scheduled_run_moves_nothing_on_the_page() {
+    let w = Workspace::new("still-page");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let place = |app: &mut App, text: &str| {
+        frame(app, &ctx, vec![]);
+        let output = frame(app, &ctx, vec![]);
+        output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == text => Some(t.pos),
+            _ => None,
+        })
+    };
+    let quiet = place(&mut app, "Recheck").unwrap();
+    let (sender, events) = mpsc::channel();
+    app.job = Some(Job {
+        events,
+        cancel: Arc::new(false.into()),
+        provider: Provider::Ollama,
+        scheduled: true,
+        progress: 3,
+        total: 12,
+        base: None,
+    });
+    assert_eq!(place(&mut app, "Recheck"), Some(quiet));
+    assert!(place(&mut app, "3/12").is_some(), "no sign of the run");
+    app.perform(Action::Stop).unwrap();
+    assert!(place(&mut app, "Stopping").is_some());
+    drop(sender);
+}
+
+#[test]
+fn the_end_of_a_schedule_stays_on_its_page() {
+    let w = Workspace::new("schedule-end");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Schedule);
+    visible(&mut app, &ctx);
+    (app.count, app.start_now) = (1, true);
+    app.perform(Action::Arm).unwrap();
+    app.navigate(Page::Snapshots);
+    let limit = Instant::now() + Duration::from_secs(60);
+    while app.timer.is_some() {
+        frame(&mut app, &ctx, vec![]);
+        assert!(Instant::now() < limit, "the schedule did not end");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Reaching the planned number of runs is no failure.
+    let text = "The schedule is complete. Its run is saved in Snapshots.";
+    assert_eq!(app.status, Some((text.to_owned(), false)));
+    app.navigate(Page::Library);
+    app.navigate(Page::Schedule);
+    assert!(app.status.is_none());
+    assert!(visible(&mut app, &ctx).contains(text));
+
+    // The next one starts without it.
+    (app.count, app.start_now) = (2, false);
+    app.perform(Action::Arm).unwrap();
+    assert!(app.schedule_end.is_none());
+}
+
+#[test]
+fn a_schedule_that_ends_on_its_own_page_says_so_once() {
+    let w = Workspace::new("schedule-once");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Schedule);
+    visible(&mut app, &ctx);
+    (app.count, app.start_now) = (1, true);
+    app.every = " 90m ".into();
+    click(&mut app, &ctx, "Review schedule");
+    let review = visible(&mut app, &ctx);
+    assert!(
+        review.contains("one every 1 h 30 min, starting now"),
+        "{review}"
+    );
+    app.perform(Action::Arm).unwrap();
+    let limit = Instant::now() + Duration::from_secs(60);
+    while app.timer.is_some() {
+        frame(&mut app, &ctx, vec![]);
+        assert!(Instant::now() < limit, "the schedule did not end");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let page = visible(&mut app, &ctx);
+    assert_eq!(
+        page.matches("The schedule is complete.").count(),
+        1,
+        "{page}"
+    );
+}
+
+#[test]
+fn a_partial_run_does_not_take_the_chart_away() {
+    let w = Workspace::new("chart-stays");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (first, _) = save(&app, 1, None);
+    save(&app, 2, Some(&first));
+    std::thread::sleep(Duration::from_millis(3));
+    let cut = Capture {
+        model: Model::new(Provider::Mock, "flaky".into()),
+        plan: quick(9),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    app.home.save(&cut, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    let last = app.history.entries.last().unwrap();
+    assert!(last.gaps() && last.series.is_none());
+    assert!(visible(&mut app, &ctx).contains("2 comparable snapshots"));
+}
+
+#[test]
+fn a_baseline_that_cannot_serve_says_why() {
+    let w = Workspace::new("baseline-reasons");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, path) = save(&app, 1, None);
+    save(&app, 2, None);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path.clone())).unwrap();
+    app.navigate(Page::Snapshots);
+
+    // Its file is deleted while the application is open.
+    fs::remove_file(&path).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Baseline, its file is no longer here"),
+        "{page}"
+    );
+    let refused = app.perform(Action::Open(path)).unwrap_err().to_string();
+    assert!(refused.contains("There is no such file."), "{refused}");
+
+    // The next start says it once.
+    let mut app = w.app();
+    let (told, _) = app.status.clone().unwrap();
+    assert!(told.contains("so nothing is pinned now"), "{told}");
+    assert!(app.baseline.is_none());
+    assert!(w.app().status.is_none());
+
+    // A file of the first version can be read, not repeated.
+    let kept = w.0.join("first-version.json");
+    modelshot_core::demo(9).unwrap().1.save(&kept).unwrap();
+    app.perform(Action::Pin(kept)).unwrap();
+    app.navigate(Page::Schedule);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("This baseline cannot be repeated"), "{page}");
+}

@@ -45,6 +45,29 @@ cargo run --frozen -p modelshot-desktop
 
 The last command needs a graphical session. Use the [CLI workflow](USAGE.md#first-captures) for two full schema 2 studies. Use an absolute `MODELSHOT_HOME` to isolate a test directory. API credentials, a display and Docker are unnecessary for ordinary workspace tests.
 
+## End-to-end test of 0.3.0
+
+On 2026-12-22 the desktop window and every command were driven offline on Linux x86-64, under X11 with Xvfb and software rendering. Synthetic servers on the loopback address answered as Ollama, an OpenAI-compatible server, Anthropic, OpenAI, Gemini and OpenRouter, with correct, wrong, slow, cut and refused answers. The test used synthetic keys, temporary data folders and no network.
+
+**Coverage.** Eight areas listed 417 options and states. 325 worked, 84 showed a defect and 8 could not be tried there. They gave 121 findings, some of them the same defect seen from two areas.
+
+**Fixed.** The changes since commit `8d51789` keep three things that could be lost or misread.
+
+- *Work that was not saved.* Closing the window asks before a draft or a written review is lost. A run that cannot be written, for example on a full disk, keeps its answers for **Recover offline**, which was tried after space was freed. A file dropped on a review no longer discards it.
+- *What was sent.* Stop ends a wait between retries at once, and no request follows. An answer that stalls halfway is a timeout. A temperature that Anthropic refuses is outlined in the form.
+- *What a result says.* An incomplete run leads with its graded count. A comparison says which questions both scores use, and names answers graded in another way. The history leaves out runs in progress. A schedule tells how it ended, on its own page and wherever the person is.
+
+**Checked after the fixes.** Linux x86-64 passed 209 Rust tests including 100 desktop tests, strict Clippy, formatting, the offline demo and the report checks at 390 and 1,300 pixels. In the real window a second pass covered the full disk and its recovery, Stop during a long wait, a schedule of two runs that completed, one that stopped because its server was down, a double click on the bookmark and on **Review schedule**, and Tab through 58 snapshots. GitHub Actions runs the same tests on Linux, macOS and Windows.
+
+**Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, real providers and real charges.
+
+**Left as they are.** These need a decision or belong to other work.
+
+- BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. The editor accepts it without a warning.
+- JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. Two different values can count as equal.
+- The bundled fonts have no Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai or emoji shapes. Such text appears as empty boxes. The stored text is not affected.
+- The System theme is always light on Linux. In the file dialog, Escape after Tab needs a second press.
+
 ## Verification notes
 
 **0.3.0 review.** Linux x86-64 passed 111 Rust tests with zero ignored, formatting, strict Clippy and the current and legacy demos. The local release archive passed extraction, the independent 180-criterion check, a fixed BBEH pack run, checksum verification and an X11 virtual-display startup check. Offline Chromium checks passed at 390 and 1,300 pixels. No paid provider requests were made. Generator 2, playback of the stored generator 1 plan, fixed and rotating collections, the BBEH sample, isolated temporary keys and report controls have offline regression checks. The optional `python3 scripts/check_reports.py target/debug/modelshot` exercise uses Playwright and local Chromium to test exported HTML at 390 and 1,300 pixels. Use the exact candidate revision for [download verification](RELEASE.md). The 0.2.2 checksums and test counts below are historical.

@@ -308,7 +308,7 @@ impl Capture {
                     _ => http
                         .as_mut()
                         .ok_or(Error::InvalidModel)?
-                        .complete(&task.prompt)?,
+                        .complete(&task.prompt, &cancelled)?,
                 };
                 response.validate(&model)?;
                 let execution = match (&task.rubric, response.status, &response.raw) {
@@ -444,7 +444,7 @@ pub fn judge(
     }
     ensure_private(record.run())?;
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
-    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt)?;
+    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt, &|| false)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

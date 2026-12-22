@@ -892,7 +892,10 @@ fn dead_endpoint_stops_early_saves_evidence_and_does_not_report_success() {
     ];
     let result = dir.cli(&args, false);
     server.join().unwrap();
-    assert!(result.contains("no requests completed"));
+    assert!(
+        result.contains("The local server did not answer."),
+        "{result}"
+    );
     let r = Record::load(&dir.0.join("dead.modelshot")).unwrap();
     let op = modelshot_core::analysis::summarize(&r, None).operations;
     assert_eq!(op.status[&Status::TransportError], 3);

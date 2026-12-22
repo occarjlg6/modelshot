@@ -1279,3 +1279,12 @@ pub fn number<N: egui::emath::Numeric>(
     }
     response
 }
+
+/// Whether the click of this frame is the second half of a double click. The
+/// first half may have moved another control under the pointer.
+pub fn hasty(ui: &Ui) -> bool {
+    ui.input(|i| {
+        let button = egui::PointerButton::Primary;
+        i.pointer.button_double_clicked(button) || i.pointer.button_triple_clicked(button)
+    })
+}

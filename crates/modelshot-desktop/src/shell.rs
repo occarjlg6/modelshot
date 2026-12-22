@@ -408,18 +408,34 @@ impl App {
             ),
             (Icon::Schedule, "Schedule", Page::Schedule, &GO_SCHEDULE),
         ] {
-            let active = page == Page::Schedule && self.timer.is_some();
+            // The run in progress is told here, where it moves nothing on
+            // the page that is being read.
+            let run = self.job.as_ref().filter(|job| job.scheduled);
+            let run = run.filter(|_| page == Page::Schedule).map(|job| {
+                if job.stopping() {
+                    ("Stopping".to_owned(), "Stopping…".to_owned())
+                } else {
+                    let (done, total) = (job.progress, job.total);
+                    let sentence = format!("Scheduled recheck, answer {done} of {total}");
+                    (format!("{done}/{total}"), sentence)
+                }
+            });
+            let active = page == Page::Schedule && (self.timer.is_some() || run.is_some());
+            let state = run.as_ref().map_or("Active", |(short, _)| short);
             let item = Item {
                 icon,
                 text: name,
                 selected: self.page == page
                     || page == Page::Schedule && self.page == (Page::Confirm { schedule: true }),
                 rail,
-                note: active.then_some(("Active", c.accent)),
+                note: active.then_some((state, c.accent)),
                 marked: active,
             }
             .show(ui);
-            let tip = format!("{name}  ({})", key(ui, shortcut));
+            let mut tip = format!("{name}  ({})", key(ui, shortcut));
+            if let Some((_, sentence)) = &run {
+                tip = format!("{tip}\n{sentence}");
+            }
             if (if rail { item } else { item.on_hover_text(tip) }).clicked() {
                 self.navigate(page);
             }
@@ -651,11 +667,10 @@ impl App {
         }
     }
 
-    /// Problems and background work, above the page so they stay in view.
+    /// Problems, above the page so they stay in view.
     fn notices(&mut self, ui: &mut Ui) {
         let error = self.status.as_ref().is_some_and(|(_, error)| *error);
-        let scheduled = self.job.as_ref().is_some_and(|job| job.scheduled);
-        if !self.preferences_issue && !error && !scheduled {
+        if !self.preferences_issue && !error {
             return;
         }
         egui::Frame::new()
@@ -692,32 +707,6 @@ impl App {
                     if message(ui, tone, text) {
                         self.status = None;
                     }
-                }
-                if let Some(job) = &self.job
-                    && job.scheduled
-                {
-                    let c = colors(ui);
-                    egui::Frame::new()
-                        .fill(c.sunken)
-                        .corner_radius(9)
-                        .inner_margin(Margin::symmetric(12, 7))
-                        .show(ui, |ui| {
-                            ui.set_min_width(ui.available_width());
-                            ui.horizontal(|ui| {
-                                ui.add(egui::Spinner::new().size(15.).color(c.accent));
-                                ui.label(format!(
-                                    "Scheduled recheck, answer {} of {}",
-                                    job.progress, job.total
-                                ));
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if job.stopping() {
-                                        small(ui, "Stopping…");
-                                    } else if secondary(ui, "Stop after request").clicked() {
-                                        self.action = Some(Action::Stop);
-                                    }
-                                });
-                            });
-                        });
                 }
             });
     }
@@ -841,7 +830,7 @@ impl App {
 }
 
 /// A banner with its own close button. True when it was dismissed.
-fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
+pub(super) fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
     let c = colors(ui);
     let mut close = false;
     egui::Frame::new()

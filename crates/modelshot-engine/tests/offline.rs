@@ -289,3 +289,133 @@ fn retry_after_is_respected_even_for_the_next_prompt() {
         Status::Complete
     );
 }
+
+/// A run that is stopped once `after` has passed.
+fn stopped_run(model: Model, after: Duration) -> (Record, Duration) {
+    let home = std::env::temp_dir().join(format!(
+        "modelshot-stop-{}-{:?}",
+        std::process::id(),
+        thread::current().id()
+    ));
+    let start = Instant::now();
+    let capture = Capture {
+        model,
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    };
+    let (record, _) = capture
+        .save(
+            &modelshot_engine::storage::Home(home.clone()),
+            None,
+            Permissions::default(),
+            |_, _, _| {},
+            || start.elapsed() >= after,
+        )
+        .unwrap();
+    let took = start.elapsed();
+    std::fs::remove_dir_all(home).unwrap();
+    (record, took)
+}
+
+#[test]
+fn a_stop_sends_nothing_more_while_the_provider_asks_to_wait() {
+    // The server takes one request. Another one would never be answered.
+    let (url, handle) = server_with_headers(vec![(429, String::new())], "Retry-After: 30\r\n");
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    let (record, took) = stopped_run(m, Duration::from_millis(700));
+    assert_eq!(handle.join().unwrap().len(), 1);
+    assert!(took < Duration::from_secs(10), "{took:?}");
+    let responses = &record.run().observations;
+    assert_eq!(responses[0].response.status, Status::RateLimited);
+    assert!(
+        responses[1..]
+            .iter()
+            .all(|o| o.response.status == Status::Cancelled)
+    );
+}
+
+#[test]
+fn a_stop_ends_the_retries_of_the_current_question() {
+    let (url, handle) = server(vec![(503, "busy".into())]);
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    m.retries = 3;
+    let (record, _) = stopped_run(m, Duration::from_millis(300));
+    assert_eq!(handle.join().unwrap().len(), 1);
+    let first = &record.run().observations[0].response;
+    // What happened to the only request stays on record.
+    assert_ne!(first.status, Status::Cancelled);
+    assert!(first.prior_failures.is_empty());
+    assert_eq!(
+        record.run().observations[1].response.status,
+        Status::Cancelled
+    );
+}
+
+#[test]
+fn an_answer_that_stalls_halfway_is_a_timeout() {
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let (done, wait) = std::sync::mpsc::channel::<()>();
+    let handle = thread::spawn(move || {
+        let (mut s, _) = socket.accept().unwrap();
+        let mut start = [0; 512];
+        let _ = s.read(&mut start).unwrap();
+        s.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{\"model\":")
+            .unwrap();
+        s.flush().unwrap();
+        let _ = wait.recv_timeout(Duration::from_secs(20));
+    });
+    let mut m = Model::new(Provider::Compatible, "local".into());
+    m.endpoint = Some(url);
+    m.timeout_seconds = 1;
+    m.max_requests = Some(1);
+    let record = Capture {
+        model: m,
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    }
+    .run(Permissions::default(), |_, _, _| {})
+    .unwrap();
+    let _ = done.send(());
+    handle.join().unwrap();
+    assert_eq!(
+        record.run().observations[0].response.status,
+        Status::Timeout
+    );
+}
+
+#[test]
+fn a_failed_run_names_its_own_reason() {
+    let failed = |replies: Vec<(u16, String)>| {
+        let (url, handle) = server(replies);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        m.max_requests = Some(1);
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        handle.join().unwrap();
+        modelshot_engine::failure(&record)
+    };
+    let cut = response("half an ans").replace("\"stop\"", "\"length\"");
+    for (reply, words) in [
+        ((200, cut), "output token cap"),
+        ((404, String::new()), "HTTP 404"),
+        ((401, String::new()), "API key (HTTP 401)"),
+        ((429, String::new()), "rate limit"),
+        ((500, String::new()), "HTTP 500"),
+    ] {
+        let why = failed(vec![reply]).unwrap();
+        assert!(why.contains(words), "{words} in {why}");
+    }
+    assert!(failed(vec![(200, response("hello"))]).is_none());
+}

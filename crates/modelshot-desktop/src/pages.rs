@@ -225,7 +225,8 @@ impl App {
     /// Scores of the newest series, once it has something to compare.
     fn score_history(&mut self, ui: &mut Ui) {
         let rows = &self.history.entries;
-        let Some(last) = rows.last().filter(|e| e.series.is_some()) else {
+        // A partial run belongs to no series and does not hide the others.
+        let Some(last) = rows.iter().rev().find(|e| e.series.is_some()) else {
             return;
         };
         let series: Vec<&Entry> = rows.iter().filter(|e| e.series == last.series).collect();
@@ -264,6 +265,8 @@ impl App {
             let saved = self.history.entries.iter().any(|e| e.id == base.id);
             let name = if saved {
                 "Baseline"
+            } else if base.path.starts_with(self.home.snapshots()) {
+                "Baseline, its file is no longer here"
             } else {
                 "Baseline, from another folder"
             };
@@ -408,10 +411,13 @@ fn history_row(
     let c = colors(ui);
     let width = ui.available_width();
     let columns = Columns::new(width);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, Columns::ROW), Sense::click());
-    if !ui.is_rect_visible(rect) {
+    // An identity of its own, and the rows just outside the view, let the
+    // keyboard walk through a list that is longer than the window.
+    let (_, rect) = ui.allocate_space(vec2(width, Columns::ROW));
+    if !ui.clip_rect().expand(Columns::ROW * 1.5).intersects(rect) {
         return None;
     }
+    let response = ui.interact(rect, Id::unique(("history-row", &entry.id)), Sense::click());
     let mut action = response.clicked().then(|| Action::Open(entry.path.clone()));
     let age = ago(entry.time_ms, now);
     response.widget_info(|| {
@@ -449,8 +455,10 @@ fn history_row(
     if entry.simulated {
         tags.push(("Simulated", Tone::Neutral));
     }
-    if entry.partial() {
+    if entry.gaps() {
         tags.push(("Partial", Tone::Warn));
+    } else if entry.partial() {
+        tags.push(("Recovered", Tone::Neutral));
     }
     let taken = tags.len() as f32 * 76.;
     let name = truncated(
@@ -497,7 +505,8 @@ fn history_row(
                 .max_rect(slot)
                 .scope_id(Id::unique((&entry.id, icon as u8))),
         );
-        toggle_icon(&mut inner, icon, name, on).clicked()
+        // Pinning moves rows, so a second click would reach another one.
+        toggle_icon(&mut inner, icon, name, on).clicked() && !hasty(&inner)
     };
     if pinned {
         if inside(

@@ -413,7 +413,9 @@ impl Home {
                 continue;
             }
             if path.extension().is_some_and(|e| e == "pending") {
-                history.pending.push(path);
+                if !crate::checkpoint::in_use(&path) {
+                    history.pending.push(path);
+                }
                 continue;
             }
             if path.extension().is_none_or(|e| e != "modelshot") {
@@ -507,6 +509,7 @@ pub struct History {
     pub entries: Vec<Entry>,
     pub invalid: Vec<PathBuf>,
     pub duplicates: Vec<PathBuf>,
+    /// Checkpoints of interrupted runs. A run in progress is not one of them.
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
 }
@@ -533,9 +536,24 @@ fn valid_id(s: &str) -> bool {
 }
 
 impl Entry {
-    pub fn partial(&self) -> bool {
-        self.kind == "Recovery" || self.replay_coverage.partial() || self.fresh_coverage.partial()
+    /// The complete snapshots of the same series up to this one.
+    pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
+        history
+            .iter()
+            .filter(|h| h.series.is_some() && h.series == self.series && h.time_ms <= self.time_ms)
     }
+
+    /// Left out of trends: some answers are missing, or the run was put
+    /// together again after an interruption.
+    pub fn partial(&self) -> bool {
+        self.kind == "Recovery" || self.gaps()
+    }
+
+    /// Some planned answers are missing or have no grade.
+    pub fn gaps(&self) -> bool {
+        self.replay_coverage.partial() || self.fresh_coverage.partial()
+    }
+
     fn sane(&self) -> bool {
         valid_id(&self.id)
             && self.series.as_deref().is_none_or(valid_id)

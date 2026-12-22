@@ -284,6 +284,35 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
 }
 
 #[test]
+fn one_answer_is_not_written_as_many() {
+    let w = Workspace::new("one-answer");
+    let mut app = w.app();
+    let ctx = test_context();
+    let pack = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
+    app.picked(Picker::SelectPack, pack).unwrap();
+    app.editor.name = "answer sheet".into();
+    app.editor.provider = Provider::Manual;
+    let path = app.home.exports().unwrap().join("answers.json");
+    app.picked(Picker::Prepare, path.clone()).unwrap();
+    let mut sheet: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    sheet["responses"][0]["answer"] = serde_json::Value::String("{}".into());
+    fs::write(&path, serde_json::to_vec(&sheet).unwrap()).unwrap();
+    app.picked(Picker::Import, path).unwrap();
+    let limit = Instant::now() + Duration::from_secs(10);
+    while app.job.is_some() && Instant::now() < limit {
+        app.poll(&ctx).unwrap();
+        std::thread::yield_now();
+    }
+    let overview = visible(&mut app, &ctx);
+    for text in [
+        "The only graded answer fell below full credit",
+        "1 of 2 has no grade.",
+    ] {
+        assert!(overview.contains(text), "missing {text:?} in {overview}");
+    }
+}
+
+#[test]
 fn missing_answers_are_explained_and_never_called_wrong() {
     let w = Workspace::new("missing");
     let mut app = w.app();

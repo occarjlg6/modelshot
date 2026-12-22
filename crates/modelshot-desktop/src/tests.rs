@@ -4,7 +4,9 @@ use egui::{
 };
 use std::fs;
 
+mod evidence;
 mod forms;
+mod history;
 mod layout;
 mod partial;
 mod reading;

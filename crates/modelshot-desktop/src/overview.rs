@@ -56,10 +56,13 @@ struct Moves {
     matched: usize,
     /// Attempts that had a grade and no longer do.
     lost: usize,
+    /// Attempts with two grades that came from different methods, such as a
+    /// human review of one of them.
+    regraded: usize,
 }
 
 impl Moves {
-    fn count(cmp: &Comparison) -> Self {
+    fn count(cmp: &Comparison, view: &View) -> Self {
         let count = |test: fn(f64, f64) -> bool| {
             cmp.paired
                 .iter()
@@ -72,6 +75,7 @@ impl Moves {
             same: count(|x, y| x == y),
             matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
             lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
+            regraded: view.rows.iter().filter(|row| row.regraded).count(),
         }
     }
 
@@ -88,15 +92,21 @@ impl Moves {
 
     fn sentence(&self) -> String {
         let lost = match self.lost {
-            0 => return self.outcome(),
-            1 => "1 answer lost its grade and is left out.".to_owned(),
-            n => format!("{n} answers lost their grade and are left out."),
+            0 => None,
+            1 => Some("1 answer lost its grade and is left out.".to_owned()),
+            n => Some(format!("{n} answers lost their grade and are left out.")),
         };
-        if self.lower + self.higher == 0 {
-            lost
-        } else {
-            format!("{} {lost}", self.outcome())
-        }
+        let regraded = match self.regraded {
+            0 => None,
+            1 => Some("1 answer was graded in another way and is left out.".to_owned()),
+            n => Some(format!(
+                "{n} answers were graded in another way and are left out."
+            )),
+        };
+        let quiet = self.matched > 0 && self.lower + self.higher == 0;
+        let outcome = (!quiet || self.lost + self.regraded == 0).then(|| self.outcome());
+        let parts: Vec<String> = [outcome, lost, regraded].into_iter().flatten().collect();
+        parts.join(" ")
     }
 
     fn outcome(&self) -> String {
@@ -107,7 +117,7 @@ impl Moves {
         };
         match (self.lower, self.higher) {
             _ if self.matched == 0 => {
-                "None of the repeated questions has a score in both snapshots.".into()
+                "No repeated question was graded the same way in both snapshots.".into()
             }
             (0, 0) => {
                 "The wording of the answers may still differ. Open any of them to compare the text."
@@ -121,7 +131,11 @@ impl Moves {
                     rest
                 }
             }
-            (_, up) => format!("{up} scored higher and {} kept their score.", self.same),
+            (_, up) => match self.same {
+                0 => format!("{up} scored higher."),
+                1 => format!("{up} scored higher and 1 kept its score."),
+                same => format!("{up} scored higher and {same} kept their score."),
+            },
         }
     }
 }
@@ -143,7 +157,7 @@ impl App {
         let Some(cmp) = self.comparison.take() else {
             return;
         };
-        let moves = Moves::count(&cmp);
+        let moves = Moves::count(&cmp, view);
         let changed = view.count(Filter::Changed);
         let next = match changed {
             0 => "Read the answers".to_owned(),
@@ -152,13 +166,13 @@ impl App {
         };
         if verdict(ui, &moves.headline(), &moves.sentence(), &next) {
             let filter = (changed > 0).then_some(Filter::Changed);
-            self.reading.open(filter, None);
+            self.read(filter, None);
         }
         let mut warnings = Vec::new();
         if a.entry.id == b.entry.id {
             warnings.push("Both selections are the same snapshot.".to_owned());
         }
-        if a.entry.partial() || b.entry.partial() {
+        if a.entry.gaps() || b.entry.gaps() {
             warnings.push(
                 "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them."
                     .into(),
@@ -191,8 +205,7 @@ impl App {
         let replay = cmp
             .groups
             .iter()
-            .find(|d| d.category.is_none() && d.track == Track::Replay)
-            .filter(|_| moves.matched > 0);
+            .find(|d| d.category.is_none() && d.track == Track::Replay);
         panel(ui, &scores, |ui| {
             if let Some(delta) = replay {
                 certainty(ui, delta, view.repeats);
@@ -222,8 +235,7 @@ impl App {
                 self.page = Page::Inspect;
             }
             let key = (row.id.clone(), row.attempt);
-            self.reading
-                .open((!row.changed).then_some(Filter::All), Some(key));
+            self.read((!row.changed).then_some(Filter::All), Some(key));
         }
         if settings {
             self.reading.tab = results::Tab::Details;
@@ -244,10 +256,10 @@ impl App {
         let headline = if coverage.graded == 0 {
             "No answer has a score yet".to_owned()
         } else if below > 0 {
-            format!(
-                "{below} of {} answers fell below full credit",
-                coverage.graded
-            )
+            match coverage.graded {
+                1 => "The only graded answer fell below full credit".into(),
+                n => format!("{below} of {n} answers fell below full credit"),
+            }
         } else if coverage.partial() {
             match coverage.graded {
                 1 => "The only graded answer earned full credit".into(),
@@ -258,8 +270,9 @@ impl App {
         };
         let sentence = if ungraded > 0 {
             format!(
-                "{ungraded} of {} have no grade. Scores exclude missing and ungraded answers.",
-                coverage.total
+                "{ungraded} of {} {} no grade. Scores exclude missing and ungraded answers.",
+                coverage.total,
+                if ungraded == 1 { "has" } else { "have" }
             )
         } else if below > 0 {
             "Open one to see the question, the expected answer and the reason for every lost point."
@@ -274,7 +287,7 @@ impl App {
             n => format!("Read {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
-            self.reading.open(None, None);
+            self.read(None, None);
         }
         let row = &opened.entry;
         let mut scores = vec![Score {
@@ -294,7 +307,7 @@ impl App {
         });
         if let Some(row) = map_card(ui, view, &map::single(summary)) {
             let key = (row.id.clone(), row.attempt);
-            self.reading.open(Some(Filter::All), Some(key));
+            self.read(Some(Filter::All), Some(key));
         }
         if row.simulated {
             bullet(ui, SIMULATED);
@@ -531,7 +544,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ),
         None => (
             "No exact test",
-            "No question has a grade in both runs.".to_owned(),
+            "No question was graded the same way in both runs.".to_owned(),
         ),
         Some(_) if lost + gained == 0 => (
             "Nothing to test",

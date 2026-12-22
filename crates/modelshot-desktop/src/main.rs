@@ -183,11 +183,13 @@ impl Opened {
     fn load(path: PathBuf) -> Result<Self> {
         let document = Document::load(&path).map_err(|e| {
             let name = path.file_name().unwrap_or(path.as_os_str());
-            format!(
-                "Could not open {}. {}",
-                name.to_string_lossy(),
+            let why = if path.exists() {
                 sentence(&e.to_string())
-            )
+            } else {
+                "There is no such file. If the list still shows it, choose Rebuild index in Tools."
+                    .into()
+            };
+            format!("Could not open {}. {why}", name.to_string_lossy())
         })?;
         let entry = Entry::from_document(&document, path)?;
         let summary = match &document {
@@ -304,6 +306,8 @@ struct App {
     status: Option<(String, bool)>,
     job: Option<Job>,
     timer: Option<Timer>,
+    /// How the last schedule ended, and whether that was a failure.
+    schedule_end: Option<(String, bool)>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
     action: Option<Action>,
@@ -342,6 +346,7 @@ impl App {
             status: None,
             job: None,
             timer: None,
+            schedule_end: None,
             file_dialog: FileDialog::new(),
             picker: None,
             action: None,
@@ -365,8 +370,10 @@ impl App {
             {
                 app.baseline = Some(Arc::new(opened));
             } else {
+                // Told once. There is nothing left to unpin by hand.
+                let _ = app.home.pin(None);
                 app.status = Some((
-                    "The pinned snapshot is missing or changed. Choose a baseline in Snapshots."
+                    "The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots."
                         .into(),
                     true,
                 ));
@@ -421,12 +428,17 @@ impl App {
         self.page = Page::Inspect;
         self.review = None;
         self.filter.clear();
+        let width = self.reading.list_width;
         self.reading = Default::default();
+        self.reading.list_width = width;
         self.update_comparison();
     }
 
     fn update_comparison(&mut self) {
-        self.reading.restart();
+        // Pinning a snapshot does not move the reader of a single one.
+        if self.page == Page::Compare {
+            self.reading.restart();
+        }
         self.comparison = None;
         if let (Some(a), Some(b)) = (
             self.baseline.as_deref().and_then(Opened::study),
@@ -516,20 +528,30 @@ impl App {
                 if let Err(e) = self.finish(job, result) {
                     // A run started by hand fails alone. The schedule goes on.
                     if scheduled {
-                        self.timer = None;
-                        return Err(
-                            format!("The schedule stopped. {}", sentence(&e.to_string())).into(),
-                        );
+                        let why = format!("The schedule stopped. {}", sentence(&e.to_string()));
+                        self.end_schedule(why, true);
+                        return Ok(());
                     }
                     return Err(e);
                 }
             }
         }
         if let Err(e) = self.start_due(ctx) {
-            self.timer = None;
-            return Err(e);
+            let why = format!("The schedule stopped. {}", sentence(&e.to_string()));
+            self.end_schedule(why, true);
         }
         Ok(())
+    }
+
+    /// The reason stays on the Schedule page until the next one starts,
+    /// because the message above the page goes with the next step.
+    fn end_schedule(&mut self, why: String, failed: bool) {
+        self.timer = None;
+        // Its own page already says it. Said twice it reads as two problems.
+        if self.page != Page::Schedule {
+            self.status = Some((why.clone(), failed));
+        }
+        self.schedule_end = Some((why, failed));
     }
 
     /// Take in the snapshot of a run that ended, stopped or not.
@@ -538,7 +560,11 @@ impl App {
         if stopped {
             self.status = None;
         }
-        let opened = Arc::new(Opened::load(result?)?);
+        let path = match result {
+            Ok(path) => path,
+            Err(why) => return Err(self.unsaved_run(&job, &why)),
+        };
+        let opened = Arc::new(Opened::load(path)?);
         self.history = self.home.history(false)?;
         let failed = opened.study().is_some_and(no_completions);
         if job.scheduled {
@@ -549,9 +575,22 @@ impl App {
             {
                 timer.clock.finish(Instant::now(), &summary.operations);
                 timer.previous = opened.clone();
-                if let Some(message) = timer.clock.stop_reason() {
-                    self.status = Some((message.into(), failed || opened.entry.partial()));
-                    self.timer = None;
+                let runs = timer.clock.count();
+                match timer.clock.stop_reason() {
+                    Some(schedule::COMPLETE) => {
+                        let text = if runs == 1 {
+                            "The schedule is complete. Its run is saved in Snapshots.".into()
+                        } else {
+                            format!(
+                                "The schedule is complete. Its {runs} runs are saved in Snapshots."
+                            )
+                        };
+                        self.end_schedule(text, false);
+                    }
+                    Some(why) => {
+                        self.end_schedule(format!("The schedule stopped. {why}"), true);
+                    }
+                    None => {}
                 }
             }
         } else {
@@ -580,17 +619,34 @@ impl App {
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
-            let end = if job.scheduled && self.timer.is_none() {
-                "The schedule stopped. "
+            let text = format!("{why} The evidence is saved in Snapshots.");
+            if job.scheduled && self.timer.is_none() {
+                self.end_schedule(format!("The schedule stopped. {text}"), true);
             } else {
-                ""
-            };
-            self.status = Some((
-                format!("{end}{why} The evidence is saved in Snapshots."),
-                true,
-            ));
+                self.status = Some((text, true));
+            }
         }
         Ok(())
+    }
+
+    /// A run that ended without a snapshot. Answers that already arrived are
+    /// in its checkpoint, and that is where the reader is taken.
+    fn unsaved_run(&mut self, job: &Job, why: &str) -> Box<dyn std::error::Error> {
+        let known = std::mem::take(&mut self.history.pending);
+        if let Ok(history) = self.home.history(false) {
+            self.history = history;
+        }
+        if self.history.pending.iter().all(|file| known.contains(file)) {
+            return why.into();
+        }
+        if !job.scheduled {
+            self.navigate(Page::Snapshots);
+        }
+        format!(
+            "{} The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.",
+            sentence(why)
+        )
+        .into()
     }
 
     /// Begin the next run of the schedule when its time has come.
@@ -786,7 +842,7 @@ impl App {
                 let old = Arc::new(Opened::load(path)?);
                 let in_history = self.in_history(&old.entry.id);
                 self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
-                let partial = old.entry.partial();
+                let partial = old.entry.gaps();
                 // Selecting a file for comparison must not silently adopt its
                 // model, system prompt, private pack or endpoint for a new run.
                 self.editor.clear_permissions();
@@ -861,8 +917,19 @@ impl App {
                 self.status = Some((done.into(), false));
             }
             Action::Recover(file) => {
-                let (saved, archive) = self.home.recover_and_archive(&file)?;
+                let recovered = self.home.recover_and_archive(&file);
                 self.history = self.home.history(false)?;
+                let (saved, archive) = match recovered {
+                    // Another window saved or recovered it in the meantime.
+                    Err(_) if !file.exists() => {
+                        self.status = Some((
+                            "This run is no longer waiting. It ended or was recovered in another window, and the list is up to date now.".into(),
+                            false,
+                        ));
+                        return Ok(());
+                    }
+                    other => other?,
+                };
                 self.set_current(Arc::new(Opened::load(saved)?));
                 self.status = Some((
                     format!(
@@ -954,6 +1021,7 @@ impl App {
                     &model,
                     self.start_now,
                 )?;
+                self.schedule_end = None;
                 self.timer = Some(Timer {
                     key: self.editor.key()?,
                     clock,
@@ -969,6 +1037,7 @@ impl App {
                 // Stopping a run made by hand leaves an active schedule alone.
                 if self.job.as_ref().is_none_or(|job| job.scheduled) {
                     self.timer = None;
+                    self.schedule_end = None;
                     self.status = Some(("Schedule stopped.".into(), false));
                 }
                 if let Some(job) = &self.job {
@@ -1046,9 +1115,14 @@ impl App {
                     judge: None,
                 };
                 let updated = record.review(&form.task, form.attempt, review)?;
+                let answer = (form.task.clone(), form.attempt);
                 let path = self.home.save(&updated, None)?;
                 self.history = self.home.history(false)?;
-                self.set_current(Arc::new(Opened::load(path)?));
+                self.resume(Arc::new(Opened::load(path)?), answer);
+                self.status = Some((
+                    "Review saved in a new snapshot. The earlier one stays as it was.".into(),
+                    false,
+                ));
             }
         }
         Ok(())

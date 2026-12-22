@@ -192,7 +192,7 @@ impl Editor {
         let value = text.parse().ok();
         let read = value.is_some();
         set(&mut m, value);
-        read && m.validate().is_ok()
+        read && modelshot_engine::sendable(&m).is_ok()
     }
 
     /// Load data once, so the preview and capture see the same version

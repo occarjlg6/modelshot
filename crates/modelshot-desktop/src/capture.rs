@@ -264,11 +264,19 @@ impl App {
         if blank {
             shell::scroll_page(ui, "no-baseline", FORM_WIDTH, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
+                // Files of the first version can be read, not repeated.
+                let old = scheduling && baseline.is_some();
                 empty(
                     ui,
                     Icon::Baseline,
-                    "Choose a baseline first",
-                    if scheduling {
+                    if old {
+                        "This baseline cannot be repeated"
+                    } else {
+                        "Choose a baseline first"
+                    },
+                    if old {
+                        "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
+                    } else if scheduling {
                         "A schedule repeats the questions of one saved snapshot. Pin it in Snapshots, or choose its file here."
                     } else {
                         "Choose a saved snapshot to repeat its benchmark."
@@ -311,6 +319,13 @@ impl App {
         let provider = self.editor.provider;
         // What is unfolded in one form stays folded in the others.
         let form = (scheduling, paired);
+        if scheduling && let Some((text, failed)) = &self.schedule_end {
+            let tone = if *failed { Tone::Bad } else { Tone::Neutral };
+            if shell::message(ui, tone, text) {
+                self.schedule_end = None;
+            }
+            ui.add_space(space::S);
+        }
         if paired && let Some(b) = baseline {
             heading(ui, "Questions to repeat");
             if baseline_card(ui, b, scheduling) {
@@ -646,9 +661,15 @@ impl App {
             ));
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
+            if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
+                small(ui, format!("Answer {} of {}", job.progress, job.total));
+            }
             hint(
                 ui,
-                format!("{done} of {planned} runs started, one every {}", self.every),
+                format!(
+                    "{done} of {planned} runs started, one every {}",
+                    spelled(&self.every)
+                ),
             );
             ui.add_space(space::M);
             divider(ui);
@@ -790,12 +811,13 @@ impl App {
                     } else {
                         "Capture snapshot"
                     };
-                    if Push::new(Look::Primary, text)
+                    let start = Push::new(Look::Primary, text)
                         .height(36.)
                         .width(wide)
-                        .show(ui)
-                        .clicked()
-                    {
+                        .show(ui);
+                    // This button can appear right under the one that opened
+                    // the review. A double click there must not send anything.
+                    if start.clicked() && !hasty(ui) {
                         app.action = Some(if schedule {
                             Action::Arm
                         } else {
@@ -830,7 +852,7 @@ impl App {
             ));
         });
         ui.add_space(space::S);
-        let (every, count, now) = (self.every.clone(), self.count, self.start_now);
+        let (every, count, now) = (spelled(&self.every), self.count, self.start_now);
         let runs = schedule.then(|| Runs {
             count,
             when: format!(
@@ -852,7 +874,10 @@ impl App {
         // The limits stay in reach of a plan they made impossible.
         if sends {
             section(ui, "Limits");
-            self.editor.limits(ui);
+            // A notice above comes and goes with the number being typed. An
+            // identity of their own lets the fields keep the keyboard.
+            let place = egui::UiBuilder::new().scope_id(egui::Id::unique("review-limits"));
+            ui.scope_builder(place, |ui| self.editor.limits(ui));
             hint(
                 ui,
                 if self.editor.provider.remote() {
@@ -911,7 +936,7 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                     if choose {
                         change = secondary(ui, "Choose baseline…").clicked();
                     }
-                    if b.entry.partial() {
+                    if b.entry.gaps() {
                         tag(ui, "Partial", Tone::Warn);
                     }
                     if b.entry.simulated {
@@ -1092,6 +1117,11 @@ fn span(duration: Duration) -> String {
         s if s >= 60 => format!("{}:{:02} min", s / 60, s % 60),
         s => unit(s, "second"),
     }
+}
+
+/// A typed interval in words, such as "6 hours" for "6h".
+fn spelled(every: &str) -> String {
+    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), span)
 }
 
 /// When the first and the last run would start.

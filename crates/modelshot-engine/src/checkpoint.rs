@@ -99,6 +99,17 @@ impl Journal {
     }
 }
 
+/// Whether a run is still writing this checkpoint, here or in another window.
+/// A filesystem without locks cannot tell, and then the answer is no.
+pub fn in_use(path: &Path) -> bool {
+    File::open(path).is_ok_and(|file| {
+        matches!(
+            file.try_lock_shared(),
+            Err(std::fs::TryLockError::WouldBlock)
+        )
+    })
+}
+
 /// Read only fully committed rows. A torn final line has no newline. An invalid
 /// checksum on any complete row is corruption, never a reason to skip a grade.
 pub fn recover(path: &Path) -> Result<Record, Error> {

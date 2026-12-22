@@ -39,10 +39,11 @@
     }
   }
   $("print").onclick = () => window.print();
+  const changed = field => old && old[field] !== run[field] ? old[field] + " → " + run[field] : run[field];
   $("title").textContent = redacted ? "Evaluation summary" :
     old ? old.name + " → " + run.name : run.name;
   $("subtitle").textContent = redacted ? "Aggregate results only. Source text, identity, billing and configuration omitted." :
-    [run.provider, run.time, run.meta.generator, run.meta.grader].join("   ·   ");
+    [changed("provider"), changed("time"), run.meta.generator, run.meta.grader].join("   ·   ");
   function card(name,main,description,compact=false) {
     const el = node($("cards"), "article", null, "card");
     node(el, "span", name, "label");

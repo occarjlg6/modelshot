@@ -529,6 +529,32 @@ fn forms_and_plans() -> Vec<Screen> {
             });
             app.page = Page::Schedule;
         }),
+        screen("schedule, run in progress", "Stop schedule", |f, app, _| {
+            let model = Model::new(Provider::Mock, "perfect".into());
+            let day = Duration::from_secs(86_400);
+            app.timer = Some(Timer {
+                clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                key: None,
+                model,
+                permissions: Permissions::default(),
+                previous: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+            });
+            job(app, true);
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, ended early", "Review schedule", |f, app, _| {
+            app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+            app.end_schedule("The schedule stopped. A long reason. ".repeat(6), true);
+            app.page = Page::Schedule;
+        }),
+        screen(
+            "schedule, first version pinned",
+            "Choose baseline…",
+            |f, app, _| {
+                app.perform(Action::Pin(f.first_version.clone())).unwrap();
+                app.page = Page::Schedule;
+            },
+        ),
         screen("run, 100 answers", "Stop after request", |_, app, _| {
             job(app, false);
             let job = app.job.as_mut().unwrap();

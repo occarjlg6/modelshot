@@ -410,3 +410,111 @@ fn a_refused_start_keeps_the_questions_that_were_reviewed() {
     wait(&mut app);
     assert_ne!(app.editor.preview(None).unwrap(), &reviewed);
 }
+
+#[test]
+fn a_run_that_cannot_be_saved_leads_to_the_answers_it_kept() {
+    let w = Workspace::new("unsaved-run");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.home.init().unwrap();
+    app.page = Page::Confirm { schedule: false };
+    let events = pretend(&mut app, false);
+    let kept = app.home.snapshots().join("capture-1-1.pending");
+    fs::write(&kept, "").unwrap();
+    events
+        .send(Event::Done(Err("No space left on device".into())))
+        .unwrap();
+    let page = visible(&mut app, &ctx);
+    assert_eq!(app.page, Page::Snapshots);
+    assert_eq!(app.history.pending, [kept.as_path()]);
+    for text in [
+        "No space left on device. The run was not saved",
+        "A run was interrupted",
+        "Recover offline",
+    ] {
+        assert!(page.contains(text), "{text} in {page}");
+    }
+
+    // Another failure without anything to recover stays where it happened.
+    app.page = Page::Confirm { schedule: false };
+    let events = pretend(&mut app, false);
+    events
+        .send(Event::Done(Err("the local server refused".into())))
+        .unwrap();
+    visible(&mut app, &ctx);
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+    let (message, failed) = app.status.clone().unwrap();
+    assert_eq!(
+        (message.as_str(), failed),
+        ("The local server refused.", true)
+    );
+
+    // Another window took care of the checkpoint.
+    fs::remove_file(&kept).unwrap();
+    app.navigate(Page::Snapshots);
+    app.perform(Action::Recover(kept)).unwrap();
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("This run is no longer waiting."), "{page}");
+    assert!(!page.contains("A run was interrupted"), "{page}");
+}
+
+#[test]
+fn the_request_limit_takes_every_digit_while_its_notice_appears() {
+    let w = Workspace::new("limit-digits");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.provider = Provider::Compatible;
+    app.editor.name = "local-model".into();
+    app.page = Page::Confirm { schedule: false };
+    click(&mut app, &ctx, "Full plan");
+    for digit in ["1", "0"] {
+        frame(&mut app, &ctx, vec![Input::Text(digit.into())]);
+        frame(&mut app, &ctx, vec![]);
+    }
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("PARTIAL"), "{page}");
+    assert!(ctx.text_edit_focused());
+    assert!(page.lines().any(|line| line == "10"), "{page}");
+    for _ in 0..2 {
+        key(&mut app, &ctx, egui::Key::Backspace);
+    }
+    assert!(!visible(&mut app, &ctx).contains("PARTIAL"));
+    assert!(ctx.text_edit_focused());
+}
+
+#[test]
+fn a_double_click_on_the_way_to_the_review_starts_nothing() {
+    let w = Workspace::new("double-click");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.name = "perfect".into();
+    app.page = Page::Confirm { schedule: false };
+    frame(&mut app, &ctx, vec![]);
+    let output = frame(&mut app, &ctx, vec![]);
+    let start = output
+        .shapes
+        .iter()
+        .find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == "Capture snapshot" => {
+                Some(t.visual_bounding_rect().center())
+            }
+            _ => None,
+        })
+        .unwrap();
+    app.page = Page::Schedule;
+    frame(&mut app, &ctx, vec![]);
+    // The first click opens the review and the second lands on its button.
+    press_at(&mut app, &ctx, WINDOW, start);
+    app.page = Page::Confirm { schedule: false };
+    press_at(&mut app, &ctx, WINDOW, start);
+    visible(&mut app, &ctx);
+    assert!(app.job.is_none());
+    // A click of its own starts the run.
+    for _ in 0..60 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    press_at(&mut app, &ctx, WINDOW, start);
+    visible(&mut app, &ctx);
+    assert!(app.job.is_some() || app.current.is_some());
+    wait(&mut app);
+}

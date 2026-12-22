@@ -271,7 +271,8 @@ fn usual() -> Vec<Screen> {
             app.editor.name = LONG_NAME.into();
             job(app, false);
         }),
-        screen("scheduled run", "Stop after request", |_, app, _| {
+        screen("scheduled run", "", |f, app, _| {
+            open(app, &f.pair[0]);
             job(app, true);
         }),
         screen("benchmarks", "New collection", |_, app, _| {
@@ -350,6 +351,11 @@ fn usual() -> Vec<Screen> {
         }),
         dialog("shortcuts", "Keyboard shortcuts", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::Keys);
+        }),
+        dialog("unsaved work", "Keep editing", |_, app, ctx| {
+            app.page = Page::Library;
+            click(app, ctx, "New rotating collection");
+            app.shell.dialog = Some(overlay::Dialog::Leave);
         }),
         dialog("about", "About Modelshot", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::About);

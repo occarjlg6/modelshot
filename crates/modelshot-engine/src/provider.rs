@@ -154,13 +154,29 @@ impl<'a> ClientSession<'a> {
         from_generation(&bytes, id)
     }
 
-    fn wait_for_provider(&mut self) {
-        if let Some(deadline) = self.resume_at.take() {
-            std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+    /// Wait until the provider takes requests again. False when the run was
+    /// stopped meanwhile, so nothing more may be sent.
+    fn wait_for_provider(&mut self, cancelled: &dyn Fn() -> bool) -> bool {
+        let deadline = self.resume_at.take().unwrap_or_else(Instant::now);
+        loop {
+            if cancelled() {
+                return false;
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return true;
+            }
+            std::thread::sleep(left.min(Duration::from_millis(100)));
         }
     }
 
-    pub fn complete(&mut self, prompt: &str) -> Result<Response, Error> {
+    /// Ask one question. A stop takes effect before the next request, also
+    /// while waiting for the provider and between retries.
+    pub fn complete(
+        &mut self,
+        prompt: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Response, Error> {
         privacy::check(&prompt)?;
 
         if self.failures.stopped {
@@ -169,7 +185,9 @@ impl<'a> ClientSession<'a> {
         if !self.budget.reserve() {
             return Ok(Response::unavailable(Status::BudgetSkipped));
         }
-        self.wait_for_provider();
+        if !self.wait_for_provider(cancelled) {
+            return Ok(Response::unavailable(Status::Cancelled));
+        }
         let before = self.local_digest();
         let start = Instant::now();
         let mut failures = Vec::new();
@@ -205,10 +223,13 @@ impl<'a> ClientSession<'a> {
                 && failures.len() < usize::from(self.model.retries)
                 && self.budget.reserve()
             {
-                failures.push(output.status);
-                std::thread::sleep(Duration::from_millis(250 << failures.len()));
-                self.wait_for_provider();
-                continue;
+                let pause = Duration::from_millis(500 << failures.len());
+                let ready = Instant::now() + pause;
+                self.resume_at = Some(self.resume_at.map_or(ready, |t| t.max(ready)));
+                if self.wait_for_provider(cancelled) {
+                    failures.push(output.status);
+                    continue;
+                }
             }
             output.prior_failures = failures;
             output.latency_ms = Some(elapsed);
@@ -319,8 +340,18 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
         );
     }
     let mut bytes = Vec::new();
-    if resp.take(MAX_HTTP + 1).read_to_end(&mut bytes).is_err() {
-        return (Response::unavailable(Status::TransportError), true, None);
+    if let Err(e) = resp.take(MAX_HTTP + 1).read_to_end(&mut bytes) {
+        // The deadline also covers an answer that stops halfway.
+        let late = e.kind() == std::io::ErrorKind::TimedOut
+            || e.get_ref()
+                .and_then(|e| e.downcast_ref::<reqwest::Error>())
+                .is_some_and(reqwest::Error::is_timeout);
+        let status = if late {
+            Status::Timeout
+        } else {
+            Status::TransportError
+        };
+        return (Response::unavailable(status), true, None);
     }
     let invalid = || Response::unavailable(Status::InvalidResponse);
     if bytes.len() as u64 > MAX_HTTP {

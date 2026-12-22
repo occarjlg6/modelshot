@@ -119,3 +119,22 @@ fn history_accepts_an_aliased_parent_but_never_a_linked_database() {
     }
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn a_run_in_progress_is_not_an_interrupted_one() {
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-live-test-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let home = Home(root.clone());
+    home.init().unwrap();
+    let pending = home.snapshots().join("capture-1-1.pending");
+    let writer = fs::File::create(&pending).unwrap();
+    writer.lock().unwrap();
+    assert!(home.history(true).unwrap().pending.is_empty());
+    drop(writer);
+    assert_eq!(home.history(true).unwrap().pending, [pending]);
+    fs::remove_dir_all(root).unwrap();
+}

@@ -2,7 +2,7 @@
 //! snapshot or a pair is opened instead of on every frame.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::widgets::Sign;
+use crate::{style::readable, widgets::Sign};
 use modelshot_core::{
     bench::Track,
     study::{Record, Status},
@@ -34,6 +34,9 @@ pub struct Row {
     pub changed: bool,
     pub below: bool,
     pub ungraded: bool,
+    /// Both grades exist but came from different methods, so the comparison
+    /// leaves the pair out.
+    pub regraded: bool,
     /// Why there is no score, or what is unusual about it.
     pub note: Option<String>,
 }
@@ -64,14 +67,17 @@ impl View {
     /// The rows of the answer list. Fresh questions differ between runs, so
     /// a comparison lists only the Replay pairs.
     pub fn listed(&self, filter: Filter, query: &str) -> Vec<&Row> {
+        // Names are searched as they are shown and as the benchmark spells
+        // them, such as "two hop" and "two-hop".
         let query = query.trim().to_lowercase();
         self.scope()
             .filter(|row| row.matches(filter))
             .filter(|row| {
                 query.is_empty()
-                    || format!("{} {} {}", row.id, row.category, row.skill)
-                        .to_lowercase()
-                        .contains(&query)
+                    || [&row.id, &row.category, &row.skill].iter().any(|name| {
+                        name.to_lowercase().contains(&query)
+                            || readable(name).to_lowercase().contains(&query)
+                    })
             })
             .collect()
     }
@@ -142,6 +148,7 @@ impl View {
                 changed: false,
                 below,
                 ungraded: after.is_none(),
+                regraded: false,
                 note: match after {
                     None if new.response.status != Status::Complete => {
                         Some(outcome(new.response.status).0.to_string())
@@ -155,7 +162,9 @@ impl View {
                 && let Some(before) = old.effective(old_task, None)
             {
                 row.before = before.fraction();
-                row.changed = before.method != grade.method || row.before != after;
+                let another = before.method != grade.method;
+                row.regraded = another && row.before.is_some() && after.is_some();
+                row.changed = another || row.before != after;
                 row.sign = match (row.before, after) {
                     (Some(x), Some(y)) if y < x => Sign::Lower,
                     (Some(x), Some(y)) if y > x => Sign::Higher,
@@ -167,7 +176,7 @@ impl View {
                     row.note = Some("Newly ungraded".into());
                 } else if row.before.is_none() && after.is_some() {
                     row.note = Some("Newly graded".into());
-                } else if before.method != grade.method {
+                } else if another {
                     row.note = Some("Grading method changed".into());
                 }
             }
