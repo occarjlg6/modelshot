@@ -12,10 +12,11 @@ are yours to fill in. `SNAPSHOT` is a file, the start of an ID, `latest` or
 shows without a control, or for a button that only appears at some moments.
 
 <!--
-Two tests keep this page true. One walks through every screen of the
-application and fails when a control is missing here. The other fails when a
-command or an option named here does not exist. When you add a control, add its
-command and a line here.
+Three tests keep this page true. One walks through every screen of the
+application and fails when a control is missing here. One reads the names of all
+buttons in its code, so that a closed menu or a rare moment hides none. The
+last fails when a command or an option named here does not exist. When you add a
+control, add its command and a line here.
 -->
 
 ## [Your first five minutes](MANUAL.md#your-first-five-minutes)
@@ -29,6 +30,7 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `End the tour` `Finish` `Next` `Previous` `Take the tour` | Window only: the tour points at parts of the window. `modelshot demo` makes the same example and says what to run next. |
+| Take the tour again | `modelshot demo`, which makes a new example each time |
 
 ## [First steps](MANUAL.md#first-steps)
 
@@ -37,7 +39,7 @@ command and a line here.
 | `First steps` `Hide` | Window only: the list of first steps is a part of the page. `modelshot manual first steps` explains them. |
 | `Recheck it` | `modelshot recheck latest` |
 | `Take the tour` | `modelshot demo` |
-| `Write your own questions` | `modelshot benchmark new` |
+| `Write your own questions` | `modelshot benchmark new --out SHEET` |
 
 ## [The window](MANUAL.md#the-window)
 
@@ -172,6 +174,7 @@ command and a line here.
 | --- | --- |
 | `Quick` `Standard` `Thorough` | `modelshot snapshot --preset quick`, `standard` or `thorough` |
 | `Your own` `NAME` | `modelshot snapshot --pack BENCHMARK` |
+| Write a new benchmark | `modelshot benchmark new --out SHEET` |
 
 ## [Advanced settings](MANUAL.md#advanced-settings)
 
@@ -212,6 +215,7 @@ command and a line here.
 | `Manage…` `Close` | `modelshot saved profile list` |
 | `NAME` | `modelshot saved profile show NAME` |
 | `list` `Use this profile` | `modelshot snapshot --saved-profile NAME` |
+| Default settings | `modelshot snapshot --default-settings` |
 | `New profile` `Save as profile…` `field` `Save profile` `Cancel` | `modelshot saved profile add NAME` |
 | `Edit` | `modelshot saved profile edit NAME` |
 | `Duplicate` | `modelshot saved profile copy NAME` |
@@ -534,7 +538,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Import benchmark…` | `modelshot benchmark add FILE`, or `modelshot benchmark new --from FILE` for a CSV file |
+| `Import benchmark…` | `modelshot benchmark add FILE`, or `modelshot benchmark new --from FILE --out SHEET` for a CSV file |
 
 ## [Public example](MANUAL.md#public-example)
 
@@ -571,6 +575,7 @@ command and a line here.
 | `field` | `modelshot marketplace list --search WORDS` |
 | `list` | `modelshot marketplace list --topic TOPIC --language en` |
 | `Clear the filters` | `modelshot marketplace list` |
+| Show N more | `modelshot marketplace list` shows them all |
 
 ## [Look at a shared benchmark](MANUAL.md#look-at-a-shared-benchmark)
 
@@ -578,6 +583,7 @@ command and a line here.
 | --- | --- |
 | `NAME` `Copy first question` | `modelshot marketplace show NAME` |
 | `Read all questions` | `modelshot marketplace show NAME --questions` |
+| Report a problem… | `modelshot marketplace show NAME` prints the address of the form |
 | `Back` | Window only: it returns to the list. |
 
 ## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)
@@ -623,8 +629,8 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Short answer` `Exact text` `JSON fields` `I judge it` | `modelshot benchmark new --rule RULE`, or field `rule` of the sheet |
-| `Ask the model to end with “The answer is: …”` | `modelshot benchmark new --no-finish` leaves it out |
+| `Short answer` `Exact text` `JSON fields` `I judge it` | `modelshot benchmark new --rule RULE --out SHEET`, or field `rule` of the sheet |
+| `Ask the model to end with “The answer is: …”` | `modelshot benchmark new --no-finish --out SHEET` leaves it out |
 | `Add another point` `Remove this point` `field` | `modelshot benchmark edit`, then field `criteria` of the sheet |
 
 ## [Try an answer](MANUAL.md#try-an-answer)
@@ -643,8 +649,8 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` `Add N question` | `modelshot benchmark new --from FILE` |
-| `field` | `modelshot benchmark new --from -` reads what you paste |
+| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` `Add N question` | `modelshot benchmark new --from FILE --out SHEET` |
+| `field` | `modelshot benchmark new --from - --name NAME --out SHEET` reads what you paste |
 | `Back` | Window only: it returns to the questions. |
 | `Show` `Discard` | Window only: rows that you pasted and did not add wait there. The terminal reads them once and keeps nothing. |
 
