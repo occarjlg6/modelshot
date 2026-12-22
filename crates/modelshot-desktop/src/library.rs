@@ -472,6 +472,9 @@ impl App {
         let mut save = false;
         let mut use_pack = false;
         let mut share = false;
+        let mut publish = false;
+        self.market.restore(&self.home);
+        let accounts = self.market.desk.service.is_some();
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
@@ -550,9 +553,15 @@ impl App {
                     Tone::Warn,
                     "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
                     |ui| {
-                        share = secondary(ui, "Export benchmark…")
-                            .about(ui, Topic::ExportPack)
-                            .clicked();
+                        ui.horizontal(|ui| {
+                            share = secondary(ui, "Export benchmark…")
+                                .about(ui, Topic::ExportPack)
+                                .clicked();
+                            publish = accounts
+                                && secondary(ui, "Publish to the marketplace…")
+                                    .about(ui, Topic::Publish)
+                                    .clicked();
+                        });
                     },
                 );
             });
@@ -561,6 +570,11 @@ impl App {
         });
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
+        }
+        if publish {
+            self.publish(pack.clone());
+            self.library.review = Some(pack);
+            return Ok(());
         }
         if edit {
             self.status = None;

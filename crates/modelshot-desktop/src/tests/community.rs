@@ -1,0 +1,826 @@
+//! Accounts, against a marketplace on this computer that answers what each
+//! test tells it to. No test reaches GitHub or any other address.
+use super::*;
+use crate::community::View;
+use modelshot_core::listing::Listing;
+use modelshot_engine::{
+    account::{Pending, Profile, Session},
+    catalog::Source,
+};
+use serde_json::{Value, json};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::sync::Mutex;
+
+/// What was asked: method and path, the session, and the body.
+type Asked = (String, Option<String>, String);
+type Answers = Box<dyn Fn(&str, &str) -> (u16, String) + Send>;
+
+pub struct Place {
+    pub source: Source,
+    asked: Arc<Mutex<Vec<Asked>>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Place {
+    fn new(answers: Answers) -> Self {
+        let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/v1", socket.local_addr().unwrap());
+        socket.set_nonblocking(true).unwrap();
+        let asked: Arc<Mutex<Vec<Asked>>> = Default::default();
+        let stop = Arc::new(AtomicBool::new(false));
+        let (log, done) = (asked.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !done.load(Ordering::Relaxed) {
+                let Ok((stream, _)) = socket.accept() else {
+                    std::thread::sleep(Duration::from_millis(2));
+                    continue;
+                };
+                stream.set_nonblocking(false).unwrap();
+                let limit = Some(Duration::from_secs(5));
+                stream.set_read_timeout(limit).unwrap();
+                let mut reader = BufReader::new(&stream);
+                let mut head = String::new();
+                while reader.read_line(&mut head).unwrap_or(0) > 2 {}
+                let field = |name: &str| {
+                    head.lines().find_map(|l| {
+                        let (key, value) = l.split_once(':')?;
+                        key.eq_ignore_ascii_case(name).then(|| value.trim().into())
+                    })
+                };
+                let length: Option<String> = field("content-length");
+                let mut body = vec![0; length.map_or(0, |n| n.parse().unwrap())];
+                reader.read_exact(&mut body).unwrap();
+                let body = String::from_utf8(body).unwrap();
+                let mut line = head.split(' ');
+                let method = line.next().unwrap_or_default();
+                let path = line.next().unwrap_or_default().trim_start_matches("/v1/");
+                let what = format!("{method} {path}");
+                let (code, text) = answers(&what, &body);
+                log.lock()
+                    .unwrap()
+                    .push((what, field("authorization"), body));
+                let _ = write!(
+                    &stream,
+                    "HTTP/1.1 {code} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                    text.len()
+                );
+            }
+        });
+        Self {
+            source: Source::parse(&address).unwrap(),
+            asked,
+            stop,
+        }
+    }
+
+    fn asked(&self, what: &str) -> Vec<Asked> {
+        let all = self.asked.lock().unwrap();
+        all.iter()
+            .filter(|(w, _, _)| w.starts_with(what))
+            .cloned()
+            .collect()
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+pub fn session(login: &str) -> Session {
+    let token = "t".repeat(43);
+    serde_json::from_value(json!({ "login": login, "token": token })).unwrap()
+}
+
+fn profile_of(login: &str) -> Value {
+    json!({
+        "id": 7, "login": login, "since": "2020-01-01T00:00:00Z", "trusted": false,
+        "banned": false, "moderator": false, "terms": "2026-12-22", "listings": [],
+        "ratings": [], "reports": [], "sessions": 1,
+    })
+}
+
+/// The list of this repository as a marketplace with accounts gives it.
+fn index(publisher: &str) -> String {
+    let folder = include_str!("../../../../catalog/index.json");
+    let mut index: Value = serde_json::from_str(folder).unwrap();
+    index["accounts"] = true.into();
+    for entry in index["entries"].as_array_mut().unwrap() {
+        entry["community"] =
+            json!({ "publisher": publisher, "downloads": 12, "ratings": 2, "stars": 9 });
+    }
+    index.to_string()
+}
+
+fn visit(place: &Place, w: &Workspace, ctx: &Context) -> App {
+    let mut app = w.app();
+    app.market.source = Some(place.source.clone());
+    app.navigate(Page::Marketplace);
+    market::wait(&mut app, ctx);
+    app
+}
+
+/// Type into the field under a caption, or into the one that shows `caption`.
+fn type_under(app: &mut App, ctx: &Context, caption: &str, text: &str) {
+    frame(app, ctx, vec![]);
+    let output = frame(app, ctx, vec![]);
+    let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == caption => Some(t.visual_bounding_rect()),
+        _ => None,
+    });
+    let found = found.unwrap_or_else(|| panic!("no field {caption:?}"));
+    let at = Pos2::new(found.left() + 12., found.bottom() + 20.);
+    press_at(app, ctx, WINDOW, at);
+    frame(app, ctx, vec![Input::Text(text.into())]);
+}
+
+#[test]
+fn signing_in_waits_for_github_and_keeps_the_session_private() {
+    let w = Workspace::new("sign-in");
+    let ctx = test_context();
+    let tries = AtomicBool::new(false);
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "POST login" => {
+            let login = json!({"code": "secret-device-code", "user_code": "WDJB\u{202e}-MJHT", "interval": 0, "expires_in": 60});
+            (200, login.to_string())
+        }
+        "POST session" if !tries.swap(true, Ordering::Relaxed) => (202, "{}".into()),
+        "POST session" => {
+            let session = json!({ "token": "t".repeat(43), "login": "ada" });
+            (200, session.to_string())
+        }
+        "GET me" => (200, profile_of("ada").to_string()),
+        "DELETE session" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    let list = visible(&mut app, &ctx);
+    assert!(list.contains("4.5 of 5, 2 ratings"), "{list}");
+    assert!(place.asked("GET me").is_empty());
+
+    click(&mut app, &ctx, "Sign in");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("127.0.0.1"), "who runs it: {page}");
+    // Nothing is asked before someone presses the button.
+    assert!(place.asked("POST").is_empty());
+    click(&mut app, &ctx, "Continue with GitHub");
+    let expiry = Instant::now() + Duration::from_secs(20);
+    while app.market.desk.session.is_none() {
+        let page = visible(&mut app, &ctx);
+        assert!(!page.contains("secret-device-code"));
+        assert!(Instant::now() < expiry, "{page} {:?}", app.status);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.market.desk.view, Some(View::Account));
+    assert!(visible(&mut app, &ctx).contains("ada"));
+
+    // The next start finds it, in a file that only this person can read.
+    let folder = w.0.join("marketplace");
+    let file = fs::read_dir(&folder).unwrap().find_map(|f| {
+        let path = f.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        name.starts_with("session-").then_some(path)
+    });
+    let file = file.unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o077, 0);
+    }
+    let mut again = visit(&place, &w, &ctx);
+    assert!(visible(&mut again, &ctx).contains("Your account"));
+
+    click(&mut app, &ctx, "Sign out");
+    market::wait(&mut app, &ctx);
+    assert!(!file.exists() && app.market.desk.session.is_none());
+    assert_eq!(
+        place.asked("DELETE session")[0].1.as_deref(),
+        Some(format!("Bearer {}", "t".repeat(43)).as_str())
+    );
+}
+
+#[test]
+fn a_code_is_forgotten_when_its_page_is_left() {
+    let w = Workspace::new("sign-in-left");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "POST login" => (
+            200,
+            json!({"code": "c", "user_code": "WDJB-MJHT", "interval": 1, "expires_in": 60})
+                .to_string(),
+        ),
+        _ => (
+            200,
+            json!({ "token": "t".repeat(43), "login": "ada" }).to_string(),
+        ),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    click(&mut app, &ctx, "Sign in");
+    click(&mut app, &ctx, "Continue with GitHub");
+    market::wait(&mut app, &ctx);
+    assert!(visible(&mut app, &ctx).contains("WDJB-MJHT"));
+    click(&mut app, &ctx, "Back");
+    std::thread::sleep(Duration::from_millis(1200));
+    market::wait(&mut app, &ctx);
+    assert!(app.market.desk.session.is_none());
+    assert!(place.asked("POST session").is_empty());
+    assert!(visible(&mut app, &ctx).contains("Sign in"));
+}
+
+/// A benchmark in the library, as its author has it.
+fn own(app: &App) {
+    let pack = include_str!("../../../../catalog/listings/read-sql@1.json");
+    let mut listing = Listing::decode(pack.as_bytes()).unwrap();
+    listing.pack.name = "my-sql".into();
+    let manifest = listing.pack.manifest.as_mut().unwrap();
+    manifest.author = "Local author".into();
+    manifest.license = "Private".into();
+    listing.pack.seal().unwrap();
+    app.home.add_pack(&listing.pack).unwrap();
+}
+
+#[test]
+fn publishing_needs_every_field_and_both_confirmations() {
+    let w = Workspace::new("publish");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "POST listings?terms=2026-12-22" => (
+            201,
+            json!({ "state": "waiting", "name": "my-sql", "version": "1" }).to_string(),
+        ),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    own(&app);
+    app.library.reread();
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Publish a benchmark");
+    market::wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Choose one from your library");
+    click(&mut app, &ctx, "my-sql-1");
+    let size = vec2(1160., 2200.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, size, vec![]);
+        texts(frame_at(app, &ctx, size, vec![])).join("\n")
+    };
+    let form = shown(&mut app);
+    assert!(form.contains("my-sql"), "{form}");
+    // The name that everyone sees is proposed, and nothing is confirmed yet.
+    assert!(form.contains("ada") && !form.contains("Give it a title"));
+
+    click(&mut app, &ctx, "Publish");
+    let form = shown(&mut app);
+    for text in [
+        "Give it a title of 3 to 80",
+        "Describe what it tests",
+        "Add 1 to 5 different topics",
+        "Tick this to publish.",
+    ] {
+        assert!(form.contains(text), "{text}: {form}");
+    }
+    app.status = None;
+    type_under(&mut app, &ctx, "Title", "My SQL questions");
+    let summary = "What a query returns, worked out by reading it.";
+    let caption = "What it tests, in one or two sentences";
+    type_under(&mut app, &ctx, caption, summary);
+    type_under(
+        &mut app,
+        &ctx,
+        "Topics, separated by commas",
+        "SQL, Databases",
+    );
+    click(&mut app, &ctx, "Publish");
+    let form = shown(&mut app);
+    assert!(!form.contains("Give it a title"), "{form}");
+    assert!(place.asked("POST").is_empty(), "nobody has confirmed it");
+    assert!(form.contains("I accept the terms of 127.0.0.1 of 2026-12-22."));
+    // Whoever accepted earlier terms has not accepted these.
+    app.market.desk.form.as_mut().unwrap().confirm("2026-12-01");
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("POST").is_empty(), "they accepted other terms");
+    // Nor does a confirmation outlast the page.
+    app.market.desk.form.as_mut().unwrap().confirm("2026-12-22");
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Publish a benchmark");
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("POST").is_empty(), "the page was left");
+    assert!(
+        shown(&mut app).contains("My SQL questions"),
+        "its words stay"
+    );
+    app.market.desk.form.as_mut().unwrap().confirm("2026-12-22");
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    let status = app.status.clone().unwrap();
+    assert!(!status.1 && status.0.contains("sent"), "{status:?}");
+    assert_eq!(app.market.desk.view, Some(View::Account));
+
+    let sent = place.asked("POST listings");
+    assert_eq!(sent.len(), 1);
+    let listing = Listing::decode(sent[0].2.as_bytes()).unwrap();
+    assert_eq!(listing.title, "My SQL questions");
+    assert_eq!(listing.tags, ["sql", "databases"]);
+    assert_eq!(listing.pack.families.len(), 18);
+    let manifest = listing.pack.manifest.unwrap();
+    assert_eq!(
+        (manifest.author.as_str(), manifest.license.as_str()),
+        ("ada", "CC-BY-4.0")
+    );
+}
+
+#[test]
+fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
+    let w = Workspace::new("rate");
+    let ctx = test_context();
+    let rated = std::sync::atomic::AtomicBool::new(false);
+    let place = Place::new(Box::new(move |what, _| {
+        let ada = rated.load(std::sync::atomic::Ordering::Relaxed);
+        match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "GET ratings/read-sql" if ada => (
+            200,
+            json!({ "ratings": [
+                { "login": "grace", "stars": 4, "text": "Clear questions.", "written_ms": 1 },
+                { "login": "ada", "stars": 3, "text": "", "written_ms": 2 },
+            ]})
+            .to_string(),
+        ),
+        "GET ratings/read-sql" => (
+            200,
+            json!({ "ratings": [
+                { "login": "grace", "stars": 4, "text": "Clear questions.\u{202e}", "written_ms": 1 },
+                { "login": "../up", "stars": 4, "text": "Not a login", "written_ms": 1 },
+                { "login": "bob", "stars": 9, "text": "Not a rating", "written_ms": 1 },
+            ]})
+            .to_string(),
+        ),
+        "PUT ratings/read-sql" => {
+            rated.store(true, std::sync::atomic::Ordering::Relaxed);
+            (200, "{}".into())
+        }
+        "POST reports" => (429, json!({ "error": "It is already reported." }).to_string()),
+        other => panic!("{other}"),
+    }
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    let tall = vec2(1160., 2600.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let page = shown(&mut app);
+    assert!(page.contains("Clear questions.\n"), "{page}");
+    assert!(page.contains("Sign in to rate it") && !page.contains("Not a"));
+    assert!(place.asked("GET ratings")[0].1.is_none());
+    // The list still counts two. What stands below is what counts.
+    assert!(page.contains("4.0 of 5, 1 rating"), "{page}");
+
+    app.market.desk.session = Some(session("ada"));
+    frame(&mut app, &ctx, vec![]);
+    market::wait(&mut app, &ctx);
+    let found = frame_at(&mut app, &ctx, tall, vec![]);
+    let label = found.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == "Rate it" => Some(t.visual_bounding_rect()),
+        _ => None,
+    });
+    // The third star after the label.
+    let at = label.unwrap().right_center() + vec2(8. + 2.5 * 28., 0.);
+    press_at(&mut app, &ctx, tall, at);
+    layout::press(&mut app, &ctx, "Publish my rating");
+    market::wait(&mut app, &ctx);
+    let sent = place.asked("PUT ratings");
+    let body: Value = serde_json::from_str(&sent[0].2).unwrap();
+    assert_eq!(body, json!({ "stars": 3, "text": "" }));
+    assert!(shown(&mut app).contains("3.5 of 5, 2 ratings"));
+
+    // Reading them never says who reads, unless a moderator does.
+    let read = place.asked("GET ratings");
+    assert!(read.len() > 1 && read.iter().all(|(_, session, _)| session.is_none()));
+
+    app.market.desk.session = None;
+    layout::press(&mut app, &ctx, "Report a problem");
+    app.market.desk.complain("Question 3 has a wrong answer.");
+    layout::press(&mut app, &ctx, "Send the report");
+    market::wait(&mut app, &ctx);
+    assert_eq!(
+        app.status,
+        Some(("It is already reported.".into(), true)),
+        "the words of the marketplace"
+    );
+    let sent = place.asked("POST reports");
+    let body: Value = serde_json::from_str(&sent[0].2).unwrap();
+    assert_eq!((&body["name"], &sent[0].1), (&json!("read-sql"), &None));
+}
+
+#[test]
+fn a_session_that_ended_leads_back_to_the_sign_in() {
+    let w = Workspace::new("ended");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        _ => (401, json!({ "error": "Sign in again." }).to_string()),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.market.desk.view, Some(View::SignIn));
+    assert!(app.market.desk.session.is_none());
+    assert!(visible(&mut app, &ctx).contains("Your session has ended"));
+}
+
+#[test]
+fn a_moderator_approves_only_the_file_that_was_read() {
+    let w = Workspace::new("moderate");
+    let ctx = test_context();
+    let file = include_str!("../../../../catalog/listings/read-sql@1.json");
+    let mut entry: Value = serde_json::from_str(&index("someone")).unwrap();
+    let entry = entry["entries"].as_array_mut().unwrap();
+    let mut entry = entry
+        .iter()
+        .find(|e| e["name"] == "read-sql")
+        .unwrap()
+        .clone();
+    entry.as_object_mut().unwrap().remove("community");
+    let sha256 = entry["sha256"].clone();
+    let replaced = Arc::new(AtomicBool::new(false));
+    let now = replaced.clone();
+    let place = Place::new(Box::new(move |what, _| {
+        let mut entry = entry.clone();
+        if now.load(Ordering::Relaxed) {
+            entry["sha256"] = "0".repeat(64).into();
+        }
+        match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("boss");
+            profile["moderator"] = true.into();
+            (200, profile.to_string())
+        }
+        "GET moderation" => (
+            200,
+            json!({
+                "waiting": [{ "entry": entry, "account": 7, "login": "ada", "sent_ms": 1 }],
+                "reports": [
+                    { "id": 3, "name": "extract-facts", "version": "1", "reason": "wrong", "detail": "Question 2.", "login": null, "state": "public", "publisher_id": 8, "publisher": "eve" },
+                    { "id": 5, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.", "login": "bob", "state": "public", "publisher_id": 8, "publisher": "eve" },
+                ],
+            })
+            .to_string(),
+        ),
+        "GET listings/read-sql@1.json" => (200, file.into()),
+        "POST moderation" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("boss"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Moderation");
+    market::wait(&mut app, &ctx);
+
+    click(&mut app, &ctx, "Approve");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("POST").is_empty(), "nobody has read it");
+    click(&mut app, &ctx, "Read all questions");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.page, Page::Library, "{:?}", app.status);
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.market.desk.view, Some(View::Moderation));
+    // Its publisher sends another file before the decision.
+    replaced.store(true, Ordering::Relaxed);
+    click(&mut app, &ctx, "Refresh");
+    market::wait(&mut app, &ctx);
+    assert!(visible(&mut app, &ctx).contains("has changed it since you read it"));
+    click(&mut app, &ctx, "Approve");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("POST").is_empty(), "nobody has read this one");
+    replaced.store(false, Ordering::Relaxed);
+    click(&mut app, &ctx, "Refresh");
+    market::wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Approve");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Close the reports");
+    market::wait(&mut app, &ctx);
+    // Closing an account asks again.
+    layout::press(&mut app, &ctx, "Close the account…");
+    assert_eq!(place.asked("POST moderation").len(), 2);
+    layout::press(&mut app, &ctx, "Close the account");
+    market::wait(&mut app, &ctx);
+    let sent = place.asked("POST moderation");
+    let sent: Vec<Value> = sent
+        .iter()
+        .map(|(_, _, body)| serde_json::from_str(body).unwrap())
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            json!({ "action": "approve", "name": "read-sql", "version": "1", "sha256": sha256 }),
+            json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 5 }),
+            json!({ "action": "ban", "account": 8 }),
+        ]
+    );
+}
+
+#[test]
+fn an_ended_session_keeps_the_words_and_a_newer_one_goes_on() {
+    let w = Workspace::new("ended-words");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "GET me" => (200, profile_of("ada").to_string()),
+        _ => (401, json!({ "error": "Sign in again." }).to_string()),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    app.market.desk.opine(3, "Written with care.");
+    layout::press(&mut app, &ctx, "Publish my rating");
+    market::wait(&mut app, &ctx);
+    assert!(app.market.desk.session.is_none());
+    let status = app.status.clone().unwrap().0;
+    assert!(status.contains("Your session has ended"), "{status}");
+
+    // The same person signs in again, and their words are still there.
+    app.market.desk.session = Some(session("ada"));
+    market::wait(&mut app, &ctx);
+    let tall = vec2(1160., 2600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("Written with care."), "{page}");
+
+    // Someone has signed in again from the terminal in the meantime.
+    let newer: Session =
+        serde_json::from_value(json!({ "login": "ada", "token": "n".repeat(43) })).unwrap();
+    let service = place.source.service().unwrap();
+    service.keep(&app.home, &newer).unwrap();
+    layout::press(&mut app, &ctx, "Publish my rating");
+    market::wait(&mut app, &ctx);
+    assert_eq!(service.session(&app.home).as_ref(), Some(&newer));
+    assert_eq!(app.market.desk.session.as_ref(), Some(&newer));
+    let sent = place.asked("PUT ratings");
+    assert_eq!(sent.len(), 2);
+}
+
+#[test]
+fn a_hidden_rating_says_why_and_only_loses_its_text() {
+    let w = Workspace::new("hidden-rating");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (
+            200,
+            json!({ "ratings": [
+                { "login": "grace", "stars": 4, "text": "", "written_ms": 1 },
+                { "login": "bob", "stars": 5, "text": "", "written_ms": 1 },
+            ]})
+            .to_string(),
+        ),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            profile["ratings"] = json!([{
+                "name": "read-sql", "stars": 1, "text": "Rude words.", "hidden": true, "note": "It insults someone.",
+            }]);
+            (200, profile.to_string())
+        }
+        "DELETE ratings/read-sql" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    let tall = vec2(1160., 2600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("It insults someone."), "{page}");
+    assert!(!page.contains("Change my rating") && page.contains("4.5 of 5, 2 ratings"));
+    layout::press(&mut app, &ctx, "Delete its text");
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("DELETE ratings").len(), 1);
+    let status = app.status.clone().unwrap().0;
+    assert_eq!(status, "The text of your rating is deleted.");
+    // It never counted, so the average stays.
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("4.5 of 5, 2 ratings"), "{page}");
+}
+
+#[test]
+fn signing_out_everywhere_can_be_tried_again() {
+    let w = Workspace::new("everywhere");
+    let ctx = test_context();
+    let down = Arc::new(AtomicBool::new(true));
+    let now = down.clone();
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            profile["sessions"] = 2.into();
+            (200, profile.to_string())
+        }
+        "DELETE session?everywhere=1" if now.load(Ordering::Relaxed) => {
+            let text = "Something went wrong here. Try again later.";
+            (500, json!({ "error": text, "code": "failed" }).to_string())
+        }
+        "DELETE session?everywhere=1" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    let service = place.source.service().unwrap();
+    service.keep(&app.home, &session("ada")).unwrap();
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Sign out everywhere");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(
+        bad && text.contains("other computers are still signed in"),
+        "{text}"
+    );
+    assert!(app.market.desk.session.is_some() && service.session(&app.home).is_some());
+
+    down.store(false, Ordering::Relaxed);
+    layout::press(&mut app, &ctx, "Sign out everywhere");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(!bad && text.contains("on every computer"), "{text}");
+    assert!(app.market.desk.session.is_none() && service.session(&app.home).is_none());
+}
+
+#[test]
+fn a_moderator_hides_every_version_with_its_reports() {
+    let w = Workspace::new("hide-all");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("boss");
+            profile["moderator"] = true.into();
+            (200, profile.to_string())
+        }
+        "GET moderation" => {
+            let report = json!({
+                "id": 3, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.",
+                "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
+            });
+            (
+                200,
+                json!({ "waiting": [], "reports": [report] }).to_string(),
+            )
+        }
+        "GET ratings/read-sql" => {
+            let rating = json!({ "account": 9, "login": "bob", "stars": 1, "text": "Spam.", "written_ms": 1 });
+            (200, json!({ "ratings": [rating] }).to_string())
+        }
+        "POST moderation" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("boss"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Moderation");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Hide it…");
+    layout::press(&mut app, &ctx, "Hide every version");
+    assert!(place.asked("POST").is_empty(), "it needs a reason");
+    app.market
+        .desk
+        .refusal
+        .as_mut()
+        .unwrap()
+        .explain("It copies a book.");
+    layout::press(&mut app, &ctx, "Hide every version");
+    market::wait(&mut app, &ctx);
+    let sent = place.asked("POST moderation");
+    let sent: Vec<Value> = sent
+        .iter()
+        .map(|(_, _, body)| serde_json::from_str(body).unwrap())
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            json!({ "action": "hide", "name": "extract-facts", "note": "It copies a book." }),
+            json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 3 }),
+        ]
+    );
+
+    // To hide a rating, the marketplace has to know who asks for them.
+    app.navigate(Page::Marketplace);
+    app.market.desk.leave_page();
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("GET ratings").last().unwrap().1.is_some());
+}
+
+#[test]
+fn forms_stay_with_their_benchmark_and_their_author() {
+    let w = Workspace::new("forms");
+    let mut app = w.app();
+    own(&app);
+    let files = app.home.library().unwrap();
+    let pack = modelshot_engine::load_pack(&files[0]).unwrap();
+    let mut other = pack.clone();
+    other.name = "other-sql".into();
+    other.seal().unwrap();
+    let desk = &mut app.market.desk;
+    // Without an account, the name that everyone sees is still open.
+    desk.choose(pack.clone(), "my-sql 1".into());
+    desk.form.as_mut().unwrap().entitle("My questions");
+    desk.choose(other, "other-sql 1".into());
+    assert_eq!(desk.form.as_ref().unwrap().facts(), ("", ""));
+    desk.choose(pack.clone(), "my-sql 1".into());
+    assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", ""));
+    desk.adopt(session("ada"));
+    assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", "ada"));
+    // The same person signs in again, and then someone else.
+    desk.adopt(session("ada"));
+    assert!(desk.form.is_some());
+    desk.adopt(session("bob"));
+    assert!(desk.form.is_none());
+    desk.choose(pack, "my-sql 1".into());
+    assert_eq!(desk.form.as_ref().unwrap().facts(), ("", "bob"));
+}
+
+#[test]
+fn two_edits_of_one_version_can_be_told_apart() {
+    let w = Workspace::new("edits");
+    let app = w.app();
+    own(&app);
+    let files = app.home.library().unwrap();
+    let mut pack = modelshot_engine::load_pack(&files[0]).unwrap();
+    pack.families.pop();
+    pack.manifest.as_mut().unwrap().ids.pop();
+    pack.seal().unwrap();
+    app.home.add_pack(&pack).unwrap();
+    let files = app.home.library().unwrap();
+    assert_eq!(files.len(), 2);
+    let labels: Vec<_> = files
+        .iter()
+        .map(|f| crate::community::told_apart(f, &files))
+        .collect();
+    assert_ne!(labels[0], labels[1]);
+    assert!(
+        labels.iter().all(|l| l.starts_with("my-sql-1, saved ")),
+        "{labels:?}"
+    );
+    let one = crate::community::told_apart(&files[0], &files[..1]);
+    assert_eq!(one, "my-sql-1");
+}
+
+/// An account with something in every state, without a connection behind it.
+pub fn crowded(app: &mut App, view: View) {
+    market::crowded(app);
+    let nobody = Source::parse("http://127.0.0.1:9/v1").unwrap();
+    app.market.source = Some(nobody.clone());
+    let desk = &mut app.market.desk;
+    desk.connect(nobody.service(), &app.home);
+    let login = "a-login-with-thirty-nine-characters-abc";
+    desk.session = Some(session(login));
+    let mut profile = profile_of(login);
+    profile["moderator"] = true.into();
+    profile["banned"] = true.into();
+    profile["sessions"] = 3.into();
+    let name = "a-name-of-sixty-four-characters-that-fills-the-room-it-has-abcde";
+    let long = "Longwordswithoutspaces and others ".repeat(14);
+    let states = ["waiting", "public", "hidden", "withdrawn"];
+    profile["listings"] = states
+        .map(|state| json!({ "name": name, "version": name, "title": "Wide title ".repeat(7), "state": state, "note": long }))
+        .to_vec()
+        .into();
+    profile["ratings"] =
+        json!([{ "name": name, "stars": 4, "text": long, "hidden": true, "note": long }]);
+    profile["reports"] = json!([
+        { "id": 1, "name": name, "version": name, "reason": "other", "detail": long, "closed_ms": null },
+        { "id": 2, "name": name, "version": name, "reason": "other", "detail": long, "closed_ms": 1 },
+    ]);
+    let entry = serde_json::to_value(app.market.first()).unwrap();
+    let report = |id: u64, state: &str, publisher: Value| json!({ "id": id, "name": name, "version": state, "reason": "copied", "detail": long, "login": login, "state": state, "publisher_id": 8, "publisher": publisher });
+    let pending = json!({
+        "waiting": [{ "entry": entry, "account": 7, "login": login }],
+        "reports": [report(1, "public", login.into()), report(2, "public", login.into()), report(3, "hidden", Value::Null)],
+    });
+    let desk = &mut app.market.desk;
+    desk.profile = Some(serde_json::from_value::<Profile>(profile).unwrap());
+    desk.pending = Some(serde_json::from_value::<Pending>(pending).unwrap());
+    desk.view = Some(view);
+    app.page = Page::Marketplace;
+}

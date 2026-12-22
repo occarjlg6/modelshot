@@ -57,7 +57,8 @@ pub fn crowded(app: &mut App) {
         });
         assert!(entry.sane(), "{entry:?}");
     }
-    app.market.show(&catalog);
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
 }
 
 #[test]
@@ -343,7 +344,8 @@ fn a_long_list_opens_a_part_at_a_time() {
             ..one.clone()
         })
         .collect();
-    app.market.show(&catalog);
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
     frame(&mut app, &ctx, vec![]);
     let start = Instant::now();
     for _ in 0..5 {
@@ -360,7 +362,8 @@ fn a_long_list_opens_a_part_at_a_time() {
 
     catalog.entries.clear();
     catalog.skipped = 2;
-    app.market.show(&catalog);
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
     app.market.search("");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("2 benchmarks need a newer version"), "{page}");

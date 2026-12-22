@@ -3,7 +3,9 @@
 //! Drawing them as vectors keeps them crisp at every display scale and
 //! avoids depending on glyph coverage of the bundled fonts. Each icon is
 //! designed on a 16 by 16 grid.
-use eframe::egui::{self, Color32, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, vec2};
+use eframe::egui::{
+    self, Color32, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, vec2,
+};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Icon {
@@ -43,6 +45,8 @@ pub enum Icon {
     Manual,
     Widen,
     Narrow,
+    Star,
+    StarSet,
 }
 
 pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -266,6 +270,26 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 })
                 .collect();
             painter.add(Shape::convex_polygon(half, color, Stroke::NONE));
+        }
+        Icon::Star | Icon::StarSet => {
+            // Ten points, by turns far from the middle and near it.
+            let outline: [(f32, f32); 10] = std::array::from_fn(|i| {
+                let angle = i as f32 / 10. * std::f32::consts::TAU;
+                let radius = if i.is_multiple_of(2) { 6.4 } else { 2.9 };
+                (8. + radius * angle.sin(), 8.4 - radius * angle.cos())
+            });
+            if icon == Icon::StarSet {
+                // Triangles around the middle, because the star is concave.
+                // Pieces with soft edges would leave light seams between them.
+                let mut star = Mesh::default();
+                star.colored_vertex(at(8., 8.4), color);
+                for (i, (x, y)) in outline.into_iter().enumerate() {
+                    star.colored_vertex(at(x, y), color);
+                    star.add_triangle(0, i as u32 + 1, (i as u32 + 1) % 10 + 1);
+                }
+                painter.add(star);
+            }
+            closed(&outline);
         }
         Icon::Format => {
             line(&[(3., 4.), (13., 4.)]);

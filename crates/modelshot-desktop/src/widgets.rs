@@ -296,6 +296,54 @@ pub fn toggle_icon(ui: &mut Ui, icon: Icon, name: &str, on: bool) -> Response {
     response.on_hover_text(name)
 }
 
+/// Five stars, of which the nearest whole number is filled.
+pub fn stars(ui: &mut Ui, value: f32) -> Response {
+    let c = colors(ui);
+    let full = value.round() as usize;
+    let (rect, response) = ui.allocate_exact_size(vec2(5. * 15., 16.), Sense::hover());
+    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, format!("{full} of 5 stars")));
+    for i in 0..5 {
+        let (icon, ink) = if i < full {
+            (Icon::StarSet, c.accent)
+        } else {
+            (Icon::Star, c.control)
+        };
+        let center = pos2(rect.left() + 15. * (i as f32 + 0.5), rect.center().y);
+        icons::paint_at(ui.painter(), center, 14., icon, ink);
+    }
+    response
+}
+
+/// Five stars to choose from. Pointing at one shows what a click gives.
+pub fn choose_stars(ui: &mut Ui, value: &mut u8) {
+    let c = colors(ui);
+    ui.scope(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.;
+        let found: [Response; 5] =
+            std::array::from_fn(|_| ui.allocate_exact_size(vec2(28., CONTROL), Sense::click()).1);
+        let near = found.iter().position(|r| r.hovered() && ui.is_enabled());
+        for (i, response) in found.into_iter().enumerate() {
+            let stars = i as u8 + 1;
+            let name = counted(stars.into(), "star");
+            let (enabled, chosen) = (ui.is_enabled(), *value == stars);
+            response
+                .widget_info(|| WidgetInfo::selected(Role::RadioButton, enabled, chosen, &name));
+            let (icon, ink) = if near.map_or(i < usize::from(*value), |near| i <= near) {
+                (Icon::StarSet, c.accent)
+            } else {
+                (Icon::Star, c.secondary)
+            };
+            icons::paint_at(ui.painter(), response.rect.center(), 19., icon, ink);
+            if response.has_focus() {
+                focus_ring(ui.painter(), response.rect, RADIUS, c);
+            }
+            if response.on_hover_text(name).clicked() {
+                *value = stars;
+            }
+        }
+    });
+}
+
 /// The width of a tag, for a name that shares its line.
 pub fn tag_width(ui: &Ui, text: &str) -> f32 {
     let ink = Color32::PLACEHOLDER;

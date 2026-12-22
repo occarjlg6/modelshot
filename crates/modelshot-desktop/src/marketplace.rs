@@ -1,20 +1,22 @@
 //! Benchmarks that other people share. The list and every file come from one
-//! public address and are read only from this page. Nothing is published,
-//! captured or paid for here.
+//! public address and are read only from this page. Nothing is captured or
+//! paid for here. `community` holds what needs an account.
 use super::*;
+use crate::community::{Desk, View};
 use crate::icons::Icon;
 use crate::reader::passage;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
 use egui::Ui;
 use library::Origin;
-use modelshot_core::listing::{Entry as Item, LICENSES, Listing, language_name};
+use modelshot_core::listing::{Community, Entry as Item, LICENSES, Listing, Order, language_name};
 use modelshot_engine::{
     catalog::{self, Catalog, Source},
     load_pack,
 };
+use modelshot_lang::t;
 use std::collections::BTreeMap;
 
-const WIDTH: f32 = 920.;
+pub(super) const WIDTH: f32 = 920.;
 /// An open window reads the list again on its own after this time.
 const AGAIN: Duration = Duration::from_secs(24 * 60 * 60);
 /// How many rows and topics are offered at once.
@@ -23,7 +25,7 @@ const TOPICS: usize = 40;
 /// The second click of a double click arrives well before this.
 const SETTLE: Duration = Duration::from_millis(600);
 
-type Answer<T> = mpsc::Receiver<std::result::Result<T, String>>;
+pub(super) type Answer<T> = mpsc::Receiver<std::result::Result<T, modelshot_engine::Error>>;
 
 #[derive(Default)]
 pub(super) struct Market {
@@ -38,8 +40,11 @@ pub(super) struct Market {
     filter: Filter,
     pub open: Option<Item>,
     fetches: Vec<Fetch>,
+    /// Something has changed since the reading started.
+    stale: bool,
     /// The benchmark that has just arrived, and when.
     landed: Option<(String, Instant)>,
+    pub desk: Desk,
 }
 
 #[derive(Clone, Default, PartialEq)]
@@ -47,7 +52,14 @@ struct Filter {
     query: String,
     language: Option<String>,
     topic: Option<String>,
+    order: Order,
 }
+
+const ORDERS: [(Order, &str); 3] = [
+    (Order::Newest, "Newest first"),
+    (Order::Downloads, "Most downloaded"),
+    (Order::Rating, "Best rated"),
+];
 
 impl Filter {
     fn keeps(&self, entry: &Item) -> bool {
@@ -96,6 +108,10 @@ impl Offer {
                 .filter(|(_, e)| filter.keeps(e))
                 .map(|(i, _)| i)
                 .collect();
+            let order = self.filter.order;
+            let latest = &self.latest;
+            self.found
+                .sort_by_key(|i| std::cmp::Reverse(order.score(&latest[*i])));
         }
     }
 }
@@ -110,7 +126,7 @@ struct Fetch {
 impl Market {
     #[cfg(test)]
     pub fn busy(&self) -> bool {
-        self.reading.is_some() || !self.fetches.is_empty()
+        self.reading.is_some() || !self.fetches.is_empty() || self.desk.working()
     }
 
     #[cfg(test)]
@@ -123,15 +139,40 @@ impl Market {
         self.offer.as_ref().unwrap().latest[0].clone()
     }
 
-    pub fn show(&mut self, catalog: &Catalog) {
+    pub fn show(&mut self, catalog: &Catalog, home: &Home) {
         self.offer = Some(Offer::new(catalog));
+        if catalog.accounts {
+            let service = self.source.as_ref().and_then(Source::service);
+            self.desk.connect(service, home);
+        }
+        // The page on screen follows the new list.
+        if let (Some(open), Some(offer)) = (&mut self.open, &self.offer)
+            && let Some(entry) = offer.latest.iter().find(|e| e.sha256 == open.sha256)
+        {
+            *open = entry.clone();
+        }
+    }
+
+    /// Count a rating of this reader at once. The list has it a little later.
+    pub fn rated(&mut self, name: &str, before: Option<u8>, after: Option<u8>) {
+        let listed = self.offer.iter_mut().flat_map(|o| &mut o.latest);
+        for entry in listed.chain(&mut self.open).filter(|e| e.name == name) {
+            if let Some(community) = &mut entry.community {
+                let count = |stars: Option<u8>| u32::from(stars.is_some());
+                let stars = |stars: Option<u8>| stars.map_or(0, u32::from);
+                community.ratings =
+                    (community.ratings + count(after)).saturating_sub(count(before));
+                community.stars = (community.stars + stars(after)).saturating_sub(stars(before));
+            }
+        }
     }
 
     /// The section about what the page shows now.
     pub fn subject(&self) -> Topic {
-        match self.open {
-            Some(_) => Topic::MarketEntry,
-            None => Topic::Marketplace,
+        match (self.desk.view, &self.open) {
+            (Some(view), _) => view.subject(),
+            (None, Some(_)) => Topic::MarketEntry,
+            (None, None) => Topic::Marketplace,
         }
     }
 
@@ -141,6 +182,12 @@ impl Market {
             Ok(source) => self.source = Some(source),
             Err(e) => self.problem = Some(sentence(&e.to_string())),
         }
+    }
+
+    /// Read the list after a change. One that is on its way may be older.
+    pub fn read_again(&mut self, home: &Home) {
+        self.stale = self.reading.is_some();
+        self.read(home);
     }
 
     fn read(&mut self, home: &Home) {
@@ -155,14 +202,19 @@ impl Market {
         self.reading = Some(work(move || source.list(&home)));
     }
 
-    /// Show the saved copy at once and ask for the list when it is old.
-    fn arrive(&mut self, home: &Home) {
+    /// Take up the saved copy, once and without a connection.
+    pub fn restore(&mut self, home: &Home) {
         if !self.restored {
             self.restored = true;
             if let Some(catalog) = self.source.as_ref().and_then(|s| s.cached(home)) {
-                self.show(&catalog);
+                self.show(&catalog, home);
             }
         }
+    }
+
+    /// Show the saved copy at once and ask for the list when it is old.
+    fn arrive(&mut self, home: &Home) {
+        self.restore(home);
         let due = self.asked.is_none_or(|at| at.elapsed() > AGAIN);
         if due
             && self
@@ -189,22 +241,27 @@ impl Market {
 }
 
 /// Run a slow read beside the interface and hand over its result.
-fn work<T: Send + 'static>(
+pub(super) fn work<T: Send + 'static>(
     read: impl FnOnce() -> std::result::Result<T, modelshot_engine::Error> + Send + 'static,
 ) -> Answer<T> {
     let (sender, answer) = mpsc::channel();
     std::thread::spawn(move || {
-        let _ = sender.send(read().map_err(|e| sentence(&e.to_string())));
+        let _ = sender.send(read());
     });
     answer
 }
 
 /// The result of a finished worker, or None while it is busy.
-fn finished<T>(answer: &Answer<T>) -> Option<std::result::Result<T, String>> {
+pub(super) fn finished<T>(
+    answer: &Answer<T>,
+) -> Option<std::result::Result<T, modelshot_engine::Error>> {
     match answer.try_recv() {
         Ok(result) => Some(result),
         Err(mpsc::TryRecvError::Empty) => None,
-        Err(mpsc::TryRecvError::Disconnected) => Some(Err("The download stopped.".into())),
+        Err(mpsc::TryRecvError::Disconnected) => Some(Err(modelshot_engine::account::refused(
+            "stopped",
+            "It stopped. Try again.",
+        ))),
     }
 }
 
@@ -271,8 +328,7 @@ fn choose(
 }
 
 /// The average with its number of ratings, "4.5 of 5, 12 ratings".
-fn rating(entry: &Item) -> Option<String> {
-    let community = entry.community.as_ref()?;
+pub(super) fn rating(community: &Community) -> Option<String> {
     let average = community.average()?;
     let count = counted(community.ratings as usize, "rating");
     Some(format!("{average:.1} of 5, {count}"))
@@ -315,7 +371,12 @@ fn entry_row(ui: &mut Ui, entry: &Item, owned: bool) -> bool {
                 counted(entry.questions as usize, "question"),
                 language_name(&entry.language),
             ];
-            facts.extend(rating(entry));
+            facts.extend(entry.community.as_ref().and_then(rating));
+            let downloads = entry.community.as_ref().map_or(0, |c| c.downloads);
+            if downloads > 0 {
+                let count = usize::try_from(downloads).unwrap_or(usize::MAX);
+                facts.push(counted(count, "download"));
+            }
             facts.push(entry.author.clone());
             let text = words(facts.join("  ·  "), Weight::Regular, size::SMALL, c.muted);
             ui.add(egui::Label::new(text).truncate());
@@ -339,10 +400,13 @@ impl App {
             market.reading = None;
             match result {
                 Ok(catalog) => {
-                    market.show(&catalog);
+                    market.show(&catalog, &self.home);
                     market.problem = None;
                 }
-                Err(e) => market.problem = Some(e),
+                Err(e) => market.problem = Some(sentence(&e.to_string())),
+            }
+            if std::mem::take(&mut market.stale) {
+                market.read(&self.home);
             }
         }
         let mut done = Vec::new();
@@ -367,7 +431,7 @@ impl App {
                 .map_err(Into::into)
                 .and_then(|l| self.received(l, sha256, keep));
             if let Err(e) = result {
-                self.status = Some((e.to_string(), true));
+                self.status = Some((sentence(&e.to_string()), true));
             }
         }
     }
@@ -396,6 +460,10 @@ impl App {
     pub(super) fn market_page(&mut self, ui: &mut Ui) {
         self.market.arrive(&self.home);
         self.saved_benchmarks();
+        if let Some(view) = self.market.desk.view {
+            self.desk_page(ui, view);
+            return;
+        }
         match self.market.open.clone() {
             Some(entry) => {
                 if let Err(e) = self.market_entry(ui, &entry) {
@@ -409,11 +477,28 @@ impl App {
     fn market_list(&mut self, ui: &mut Ui) {
         let busy = self.market.reading.is_some();
         let mut refresh = false;
+        let mut view = None;
+        let desk = &self.market.desk;
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
             |ui| titled(ui, "Marketplace", Topic::Marketplace),
             |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                if desk.service.is_some() {
+                    let publish = primary(ui, "Publish a benchmark");
+                    if publish.about(ui, Topic::Publish).clicked() {
+                        view = Some(View::Publish);
+                    }
+                    let known = desk.session.is_some();
+                    let (text, topic) = match known {
+                        true => ("Your account", Topic::Account),
+                        false => ("Sign in", Topic::SignIn),
+                    };
+                    if companion(ui, text).about(ui, topic).clicked() {
+                        view = Some(View::Account);
+                    }
+                }
                 if self.market.source.is_some() && self.market.offer.is_some() {
                     let text = if busy { "Reading…" } else { "Refresh" };
                     refresh = ui
@@ -425,6 +510,10 @@ impl App {
                 }
             },
         );
+        if let Some(view) = view {
+            self.market.desk.open(view);
+            return;
+        }
         let Some(mut offer) = self.market.offer.take() else {
             if self.market_missing(ui, busy) || refresh {
                 self.market.read(&self.home);
@@ -458,6 +547,17 @@ impl App {
                 if offer.topics.len() > 1 {
                     let (chosen, options) = (&mut filter.topic, &offer.topics);
                     choose(ui, "market-topic", "Any topic", chosen, options, readable);
+                }
+                if offer.latest.iter().any(|e| e.community.is_some()) {
+                    let name = ORDERS.iter().find(|(o, _)| *o == filter.order);
+                    combo("market-order")
+                        .width(150.)
+                        .selected_text(name.map_or("", |(_, name)| name))
+                        .show_ui(ui, |ui| {
+                            for (order, name) in ORDERS {
+                                ui.selectable_value(&mut filter.order, order, name);
+                            }
+                        });
                 }
                 help::sign(ui, Topic::MarketFilters);
             })
@@ -516,12 +616,20 @@ impl App {
             }
             ui.add_space(space::XS);
             let place = self.market.source.as_ref().map(Source::place);
+            let place = place.unwrap_or_default();
             hint(
                 ui,
-                format!(
-                    "The list comes from {} and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent.",
-                    place.unwrap_or_default()
-                ),
+                if self.market.desk.service.is_some() {
+                    t!(
+                        "The list comes from {place} and is read again when it is a day old. Your snapshots and keys are never sent, and a benchmark only when you publish it.",
+                        place
+                    )
+                } else {
+                    t!(
+                        "The list comes from {place} and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent.",
+                        place
+                    )
+                },
             );
         });
         self.market.offer = Some(offer);
@@ -649,10 +757,6 @@ impl App {
                 line("Author", entry.author.clone());
                 if let Some(community) = &entry.community {
                     line("Published by", format!("{} on GitHub", community.publisher));
-                    line(
-                        "Rating",
-                        rating(entry).unwrap_or_else(|| "Not rated yet".into()),
-                    );
                     line("Downloads", grouped(community.downloads));
                 }
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
@@ -687,8 +791,11 @@ impl App {
                     );
                 });
             });
+            self.opinions(ui, entry);
+            let accounts = self.market.desk.service.is_some();
             let official = self.market.source.as_ref().is_some_and(Source::official);
             if official
+                && !accounts
                 && quiet(ui, "Report a problem…")
                     .about(ui, Topic::MarketEntry)
                     .on_hover_text("Opens a public form on GitHub in your browser, with the name of this benchmark.")

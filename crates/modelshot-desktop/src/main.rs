@@ -5,6 +5,7 @@ mod book;
 mod brands;
 mod capture;
 mod charts;
+mod community;
 mod connect;
 mod diff;
 mod draft;
@@ -16,10 +17,12 @@ mod icons;
 mod library;
 mod map;
 mod marketplace;
+mod moderation;
 mod overlay;
 mod overview;
 mod pages;
 mod reader;
+mod refusals;
 mod results;
 mod rows;
 mod saved;
@@ -1367,6 +1370,7 @@ impl App {
             self.editor.clear_permissions();
         }
         self.market_poll(ctx);
+        self.desk_poll(ctx);
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
             let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
