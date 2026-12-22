@@ -847,7 +847,7 @@ impl App {
                 );
                 fact(
                     ui,
-                    t!("It learns"),
+                    t!("The marketplace learns"),
                     t!(
                         "Your GitHub name and number, and when you joined. It asks for no permission."
                     ),

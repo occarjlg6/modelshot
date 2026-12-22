@@ -119,8 +119,16 @@ pub(super) fn kind(recorded: &str) -> &str {
 /// How many answers have each status.
 fn statuses(op: &Operations) -> String {
     let counts = op.status.iter().map(|(status, count)| {
-        // A count stays on the line of its name.
-        let status = say(status.label());
+        // A count stays on the line of its name, and speaks of several answers.
+        let status = match status.label() {
+            same!("Complete") => t!("Complete" as answers).into(),
+            same!("Truncated") => t!("Truncated" as answers).into(),
+            same!("Cancelled") => t!("Cancelled" as answers).into(),
+            same!("Missing") => t!("Missing" as answers).into(),
+            same!("Refused") => t!("Refused" as answers).into(),
+            same!("Provider error") => t!("Provider error" as answers).into(),
+            other => say(other),
+        };
         t!("{status}:\u{a0}{count}", status, count)
     });
     counts.collect::<Vec<_>>().join(" · ")

@@ -153,6 +153,9 @@ fn every_text_has_a_translation_that_fits() {
                 wrong.push(format!("{language}  {key:?} {what}  ({})", places[0]));
             };
             let mut check = |english: &str, text: &str, form: &str| {
+                // A short month ends in a period where the language wants one.
+                let month = text.strip_suffix('.').filter(|_| key.ends_with("|month"));
+                let text = month.unwrap_or(text);
                 for fault in faults(language, english, text) {
                     report(&format!("{form}{fault}"));
                 }

@@ -758,18 +758,21 @@ impl App {
             let text = match (scheduled, failed) {
                 (false, true) => t!(
                     "Stopped before an answer arrived. The snapshot lists every question as unanswered."
-                ),
+                )
+                .into(),
                 (false, false) => {
-                    t!("Stopped. The answers that arrived are saved in this snapshot.")
+                    t!("Stopped. The answers that arrived are saved in this snapshot.").into()
                 }
                 (true, true) => t!(
-                    "Schedule stopped. Its last run is saved in Snapshots, but no answer had arrived."
+                    "Schedule stopped. Its last run is saved in {snapshots}, but no answer had arrived.",
+                    snapshots = t!("Snapshots")
                 ),
-                (true, false) => {
-                    t!("Schedule stopped. The answers of its last run are saved in Snapshots.")
-                }
+                (true, false) => t!(
+                    "Schedule stopped. The answers of its last run are saved in {snapshots}.",
+                    snapshots = t!("Snapshots")
+                ),
             };
-            self.status = Some((text.into(), false));
+            self.status = Some((text, false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
             let text = t!(
                 "{reason} The evidence is saved in {snapshots}.",
