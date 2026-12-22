@@ -212,7 +212,7 @@ Nel terminale, `--help` dopo un comando ne spiega le opzioni, e `modelshot manua
 
 ### Chiusura di Modelshot
 
-Modelshot chiede conferma se la chiusura terminerebbe un’esecuzione o una pianificazione, oppure eliminerebbe un benchmark o una valutazione non salvati. Negli altri casi si chiude subito.
+Modelshot chiede conferma se la chiusura terminerebbe un’esecuzione o una pianificazione, oppure eliminerebbe un benchmark o una valutazione non salvati, o una pubblicazione, una valutazione di un benchmark o una segnalazione non inviate. Negli altri casi si chiude subito.
 
 La finestra di dialogo **Chiudere Modelshot?** elenca tutto ciò che terminerebbe o andrebbe perso.
 
@@ -233,6 +233,8 @@ Se le risposte non si possono salvare, la finestra resta aperta e indica il moti
 **Un benchmark non salvato.** La finestra di dialogo ne indica il nome, per esempio **Il tuo benchmark “Capitali” non è ancora stato salvato.** Vale anche per il testo non ancora aggiunto della pagina [Importa da foglio di calcolo](#import-from-a-spreadsheet). Per salvarlo, scegli **Tieni aperto** e apri **Benchmark**, dove la bozza è ancora aperta.
 
 **Una pubblicazione non inviata.** La finestra di dialogo dice **Hai una pubblicazione non ancora inviata.** Per inviarla, scegli **Tieni aperto** e torna a [Pubblica benchmark](#publish-a-benchmark), dove il modulo è come l’avevi lasciato. Con **Chiudi** perdi quello che avevi scritto lì. Il benchmark resta nella tua libreria.
+
+**Una valutazione o una segnalazione non inviata.** La finestra di dialogo dice **Hai una valutazione non ancora inviata.** o **Hai una segnalazione non ancora inviata.** La pagina di quel benchmark nel marketplace conserva il testo finché la finestra resta aperta. Lo stesso vale per un motivo che un [moderatore](#moderation-page) non ha inviato.
 
 > Se chiudi la finestra durante un’esecuzione con un provider cloud, una richiesta già inviata può comunque arrivare a termine e costare denaro.
 
@@ -2344,7 +2346,7 @@ Nei siti come Reddit un post con immagine parte da un file, quindi salva l’imm
 
 Il numero di domande e l’intervallo non si possono nascondere, perché un’immagine circola spesso senza il post. Le risposte simulate hanno sempre l’etichetta **SIMULATED, NO REAL MODEL**. Se una persona o un giudice ha valutato le risposte di uno snapshot, o se lo hai rivalutato offline, la data è quella delle nuove valutazioni ed è preceduta da **graded**.
 
-L’immagine non contiene mai domande, risposte, il testo di un prompt di sistema, indirizzi di server, cartelle, seed, costi o il nome di un valutatore o di un giudice IA. Se il nome di un modello è quello del suo file, compare solo il nome del file. L’immagine è in inglese in tutte le lingue di Modelshot, come i report.
+L’immagine non contiene mai domande, risposte, il testo di un prompt di sistema, indirizzi di server, cartelle, seed, costi o il nome di un valutatore o di un giudice IA. Se il nome di un modello è quello del suo file, compare solo il nome del file. I caratteri che mancano nel font dell’immagine, come quelli cinesi o giapponesi, sono sostituiti da **…**, e un nome di modello composto solo da questi diventa **Model name not displayable**. L’immagine è in inglese in tutte le lingue di Modelshot, come i report.
 
 **Mostra il nome del benchmark** compare per un benchmark che proviene da un file. L’opzione è attiva per l’[esempio pubblico](#public-example) e per i benchmark del [marketplace](#find-a-shared-benchmark), se ne hai aperto l’elenco su questo computer. È disattivata per tutti gli altri, per esempio per uno scritto o modificato da te, e l’immagine riporta allora **A custom benchmark, name not shown**.
 
@@ -2725,9 +2727,9 @@ Accedi con il tuo account GitHub, nella pagina di GitHub e con un breve codice. 
 
 Il marketplace riceve il tuo nome GitHub, l’ID e la data di creazione del tuo account. Gli altri vedono il tuo nome accanto a ciò che pubblichi e valuti. Se GitHub rifiuta il codice, o se il codice è scaduto, scegli di nuovo **Continua con GitHub** per ottenerne un altro.
 
-L’accesso resta attivo per 90 giorni, anche nel terminale sullo stesso computer. È conservato in un file privato nella sottocartella `marketplace` della [cartella dei dati](#data-folder), e viene inviato solo al marketplace che lo ha rilasciato.
+L’accesso resta attivo per 90 giorni, anche nel terminale sullo stesso computer. È conservato in un file privato nella sottocartella `marketplace` della [cartella dei dati](#data-folder), e viene inviato solo al marketplace che lo ha rilasciato. Dopo un accesso dal terminale, scegli **Accedi** o **Aggiorna** in una finestra aperta per usare lo stesso accesso.
 
-**Disconnetti** in **Il tuo account** termina l’accesso su questo computer, anche senza connessione. Se l’accesso è attivo su più computer, la pagina lo indica e offre **Disconnetti ovunque**. Usalo se un computer è stato perso o è condiviso. Se non arriva una risposta, la pagina avverte che l’operazione potrebbe essere stata eseguita, e legge di nuovo il tuo account per mostrarne lo stato attuale.
+**Disconnetti** in **Il tuo account** termina l’accesso su questo computer, anche senza connessione. Le pubblicazioni, le valutazioni e le segnalazioni non inviate vengono eliminate, dopo una richiesta di conferma se ce ne sono. Se l’accesso è attivo su più computer, la pagina lo indica e offre **Disconnetti ovunque**. Usalo se un computer è stato perso o è condiviso. Se non arriva una risposta, la pagina avverte che l’operazione potrebbe essere stata eseguita, e legge di nuovo il tuo account per mostrarne lo stato attuale.
 
 Nel terminale: `modelshot marketplace login`, `modelshot marketplace logout` e `modelshot marketplace logout --everywhere`.
 

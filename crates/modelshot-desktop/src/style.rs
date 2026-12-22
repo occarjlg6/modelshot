@@ -626,6 +626,12 @@ pub fn when_short(ms: u64) -> String {
     t!("{day} {month}, {time} UTC", day, month, time)
 }
 
+/// One of these times with its seconds, for two runs of the same minute.
+pub fn to_the_second(minute: &str, ms: u64) -> String {
+    let (utc, second) = (same!(" UTC"), ms / 1000 % 60);
+    format!("{}:{second:02}{utc}", minute.trim_end_matches(utc))
+}
+
 /// Two times on one line. A shared date is written once.
 pub fn between(first: u64, second: u64) -> String {
     let (first, second) = (Moment::at(first), Moment::at(second));

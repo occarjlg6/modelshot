@@ -506,6 +506,36 @@ fn a_long_identifier_keeps_its_end_in_the_list() {
 }
 
 #[test]
+fn long_identifiers_show_the_part_in_which_they_differ() {
+    let ctx = test_context();
+    let long = |middle: &str| format!("mistral-small-{middle}-24b-instruct-with-more-words");
+    let names = [
+        long("3.1"),
+        long("3.1") + ":free",
+        long("3.2"),
+        long("3.2") + ":free",
+    ];
+    let mut shown = Vec::new();
+    let mut output = ctx.run_ui(Default::default(), |ui| {
+        shown.clear();
+        for (i, name) in names.iter().enumerate() {
+            let mut others = names.to_vec();
+            others.remove(i);
+            let font = egui::FontId::proportional(14.);
+            let line = ends_apart(ui, name, &others, font, egui::Color32::BLACK, 210.);
+            shown.push(line.text().to_owned());
+        }
+    });
+    output.textures_delta.clear();
+    for (line, name) in shown.iter().zip(&names) {
+        assert!(line.contains('…'), "{line}");
+        let version = if name.contains("3.1") { "3.1" } else { "3.2" };
+        assert!(line.contains(version), "{line}");
+        assert_eq!(line.ends_with(":free"), name.ends_with(":free"), "{line}");
+    }
+}
+
+#[test]
 fn models_that_end_soon_are_still_told_apart() {
     let w = Workspace::new("ending-models");
     let mut app = w.app();

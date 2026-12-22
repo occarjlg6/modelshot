@@ -9,7 +9,7 @@ first-steps ac107dcaa67328f0
 interface-overview 375b6e7970b12a6d
 search 6ea23e8477315494
 contextual-help d88a3cfbd9f9197a
-closing-modelshot e903d54251ce1287
+closing-modelshot 3115a9357b3cf336
 glossary 0e6f6dd8ae661d52
 saved-snapshots 616f91f616c9007d
 snapshots-page 7d8505fc49b7d10f
@@ -84,7 +84,7 @@ changes-by-task-group abde50c5c75eab38
 limits-of-a-comparison c6e73cab03f4ab57
 fresh-operations c7749ade6d9af31f
 export-a-report 4ea5eb5971d4600f
-share-an-image 47be4d6696b65035
+share-an-image 9f83bd23aa07a6a3
 benchmarks 84ad47a2d1518394
 benchmarks-page ab850c1829defed8
 built-in-benchmarks 7e4a8afa7f243072
@@ -100,7 +100,7 @@ benchmark-details 6fbd036ed8055bb9
 download-a-shared-benchmark 1b227483a8400353
 share-your-own-benchmark 1d4c46b7b8e83714
 publish-and-rate-benchmarks bc9daa6c2cace73c
-sign-in-to-a-marketplace 7ac066f0d00302f4
+sign-in-to-a-marketplace 1f684f682eec6bc4
 marketplace-account fb4674f8d94b498e
 publish-a-benchmark b9d329ec5b55a5f9
 rate-a-shared-benchmark ea4ef285d4630390

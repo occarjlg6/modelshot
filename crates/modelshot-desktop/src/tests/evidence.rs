@@ -110,6 +110,40 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
 }
 
 #[test]
+fn a_list_under_the_title_is_in_front_of_its_panel_every_time() {
+    let w = Workspace::new("title-front");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    open_pair(&mut app, &a, &b);
+    click(&mut app, &ctx, "All correct → Some incorrect");
+    // Both events of a quick click arrive in one frame, which brings the panel
+    // and its list to the front together.
+    let tap = |app: &mut App, at: Pos2| {
+        ctx.input_mut(|i| i.time += 0.6);
+        let button = |pressed| Input::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let events = vec![Input::PointerMoved(at), button(true), button(false)];
+        frame(app, &ctx, events);
+    };
+    let opener = places(&mut app, &ctx, "All correct  ·  Quick")[0];
+    let panel = ctx.layer_id_at(opener).unwrap();
+    for time in 0..3 {
+        tap(&mut app, opener);
+        let entry = places(&mut app, &ctx, "Some incorrect  ·  Quick")[0];
+        let front = ctx.layer_id_at(entry).unwrap();
+        assert!(egui::Popup::is_any_open(&ctx) && front != panel, "{time}");
+        tap(&mut app, opener);
+        frame(&mut app, &ctx, vec![]);
+        assert!(!egui::Popup::is_any_open(&ctx) && app.reading.choosing);
+    }
+}
+
+#[test]
 fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
     let w = Workspace::new("left-search");
     let mut app = w.app();

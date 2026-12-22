@@ -193,7 +193,7 @@ const MAKERS: [&str; 15] = [
 /// name it can have. A helper that makes buttons for others has none: its
 /// callers are makers too, and so is what a saved model or a file is called.
 /// While a button works it says so instead of its name, and cannot be used.
-const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
+const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
     (
         "capture.rs",
         "checkbox(&mut self.start_now, now)",
@@ -219,7 +219,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
     (
         "community.rs",
         "quiet(ui, keep)",
-        &["Keep it", "Keep my account", "Cancel"],
+        &["Keep it", "Keep my account", "Cancel", "Stay signed in"],
     ),
     (
         "community.rs",
@@ -229,6 +229,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
             "Delete it",
             "Delete everything",
             "Close the account",
+            "Sign out",
         ],
     ),
     (
@@ -236,6 +237,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
         "secondary(ui, text)",
         &["Change my rating", "Publish my rating"],
     ),
+    ("community.rs", "secondary(ui, text)", &["Send the report"]),
     ("community.rs", "selectable_label(false, label)", &[]),
     ("community.rs", "way_out(ui, &go)", &["Go to Benchmarks"]),
     ("connect.rs", "action(ui, text)", &[]),

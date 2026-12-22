@@ -645,9 +645,7 @@ impl App {
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
             facts.push(t!("Your judgment of an answer is not saved yet.").to_owned());
         }
-        if self.market.desk.begun() {
-            facts.push(t!("You have an unsent publication.").to_owned());
-        }
+        facts.extend(self.market.desk.unsent().into_iter().map(str::to_owned));
         facts
     }
 

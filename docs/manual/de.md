@@ -212,7 +212,7 @@ Im Terminal erklärt `--help` nach einem Befehl dessen Optionen, und `modelshot 
 
 ### Modelshot schließen
 
-Modelshot fragt vor dem Schließen nach, wenn dadurch ein Durchlauf oder ein Zeitplan enden oder ein nicht gespeicherter Benchmark oder eine nicht gespeicherte Beurteilung verloren gehen würde. Andernfalls schließt es sich sofort.
+Modelshot fragt vor dem Schließen nach, wenn dadurch ein Durchlauf oder ein Zeitplan enden oder etwas verloren gehen würde: ein nicht gespeicherter Benchmark, eine nicht gespeicherte Beurteilung oder eine nicht gesendete Veröffentlichung, Bewertung oder Meldung. Andernfalls schließt es sich sofort.
 
 Der Dialog **Modelshot schließen?** nennt alles, was enden oder verloren gehen würde.
 
@@ -233,6 +233,8 @@ Können die Antworten nicht gespeichert werden, bleibt das Fenster geöffnet und
 **Ein nicht gespeicherter Benchmark.** Der Dialog nennt seinen Namen, zum Beispiel **Ihr Benchmark „Hauptstädte“ ist noch nicht gespeichert.** Das gilt auch für Text auf der Seite [Aus einer Tabelle importieren](#import-from-a-spreadsheet), den Sie noch nicht hinzugefügt haben. Um den Benchmark zu speichern, wählen Sie **Geöffnet lassen** und öffnen Sie **Benchmarks**, wo Ihr Entwurf noch geöffnet ist.
 
 **Eine nicht gesendete Veröffentlichung.** Der Dialog zeigt **Eine Veröffentlichung ist noch nicht gesendet.** Um sie zu senden, wählen Sie **Geöffnet lassen** und kehren Sie zu [Benchmark veröffentlichen](#publish-a-benchmark) zurück. Dort ist das Formular so, wie Sie es verlassen haben. Mit **Schließen** gehen Ihre Eingaben in diesem Formular verloren. Der Benchmark selbst bleibt in Ihrer Bibliothek.
+
+**Eine nicht gesendete Bewertung oder Meldung.** Der Dialog zeigt **Eine Bewertung ist noch nicht gesendet.** oder **Eine Meldung ist noch nicht gesendet.** Die Seite dieses Benchmarks im Marketplace behält den Text, bis das Fenster geschlossen wird. Dasselbe gilt für eine Begründung, die in der [Moderation](#moderation-page) noch nicht gesendet wurde.
 
 > Wenn Sie das Fenster während eines Durchlaufs mit einem Cloud-Anbieter schließen, kann eine bereits gesendete Anfrage noch abgeschlossen werden und Geld kosten.
 
@@ -2344,7 +2346,7 @@ Bildbeiträge auf Websites wie Reddit beginnen mit einer Datei. Speichern Sie da
 
 Die Zahl der Fragen und das Intervall lassen sich nicht ausblenden, weil ein Bild oft ohne den Beitrag zu sehen ist. Simulierte Antworten tragen immer die Kennzeichnung **SIMULATED, NO REAL MODEL** (simuliert, kein echtes Modell). Nach einer Beurteilung oder Neubewertung eines Snapshots ist das Datum das der neuen Bewertungen, und davor steht **graded** (bewertet).
 
-Das Bild enthält nie Fragen, Antworten, den Text eines System-Prompts, Serveradressen, Ordner, Seeds, Kosten oder den Namen einer beurteilenden Person oder eines Judge-Modells. Ist ein Modell nach seiner Datei benannt, wird nur der Name der Datei angezeigt. Das Bild ist in jeder Sprache von Modelshot auf Englisch, wie die Berichte.
+Das Bild enthält nie Fragen, Antworten, den Text eines System-Prompts, Serveradressen, Ordner, Seeds, Kosten oder den Namen einer beurteilenden Person oder eines Judge-Modells. Ist ein Modell nach seiner Datei benannt, wird nur der Name der Datei angezeigt. Zeichen, die in der Schriftart des Bildes fehlen, etwa chinesische oder japanische, werden durch **…** ersetzt. Besteht ein Modellname nur aus solchen Zeichen, steht dort **Model name not displayable**. Das Bild ist in jeder Sprache von Modelshot auf Englisch, wie die Berichte.
 
 **Namen des Benchmarks anzeigen** erscheint bei einem Benchmark aus einer Datei. Die Option ist für das [öffentliche Beispiel](#public-example) eingeschaltet und für Benchmarks aus dem [Marketplace](#find-a-shared-benchmark), sofern Sie dessen Liste auf diesem Computer geöffnet haben. Für alle anderen, etwa einen von Ihnen geschriebenen oder geänderten, ist sie ausgeschaltet, und das Bild zeigt dann **A custom benchmark, name not shown** (eigener Benchmark, Name nicht angezeigt).
 
@@ -2725,9 +2727,9 @@ Sie melden sich mit Ihrem GitHub-Konto an, auf der Website von GitHub und mit ei
 
 Der Marketplace erhält Ihren GitHub-Namen sowie die ID und das Erstellungsdatum Ihres Kontos. Andere sehen Ihren Namen neben dem, was Sie veröffentlichen und bewerten. Lehnt GitHub den Code ab oder ist er abgelaufen, wählen Sie erneut **Weiter mit GitHub**, um einen neuen zu erhalten.
 
-Sie bleiben 90 Tage angemeldet, auch im Terminal auf demselben Computer. Die Anmeldung ist eine private Datei im Ordner `marketplace` in Ihrem [Datenordner](#data-folder). Sie wird nur an den Marketplace gesendet, der sie ausgestellt hat.
+Sie bleiben 90 Tage angemeldet, auch im Terminal auf demselben Computer. Die Anmeldung ist eine private Datei im Ordner `marketplace` in Ihrem [Datenordner](#data-folder). Sie wird nur an den Marketplace gesendet, der sie ausgestellt hat. Nach einer Anmeldung im Terminal wählen Sie in einem geöffneten Fenster **Anmelden** oder **Aktualisieren**, um dieselbe Anmeldung zu verwenden.
 
-**Abmelden** unter **Ihr Konto** beendet die Anmeldung auf diesem Computer, auch ohne Verbindung. Sind Sie auf mehreren Computern angemeldet, weist die Seite darauf hin und bietet **Überall abmelden** an. Verwenden Sie das, wenn ein Computer verloren geht oder auch andere ihn benutzen. Trifft die Antwort nicht ein, weist die Seite darauf hin, dass der Vorgang möglicherweise trotzdem ausgeführt wurde, und ruft Ihr Konto erneut ab, um den aktuellen Stand zu zeigen.
+**Abmelden** unter **Ihr Konto** beendet die Anmeldung auf diesem Computer, auch ohne Verbindung. Nicht gesendete Veröffentlichungen, Bewertungen und Meldungen werden dabei verworfen. Sind welche vorhanden, fragt Modelshot vorher nach. Sind Sie auf mehreren Computern angemeldet, weist die Seite darauf hin und bietet **Überall abmelden** an. Verwenden Sie das, wenn ein Computer verloren geht oder auch andere ihn benutzen. Trifft die Antwort nicht ein, weist die Seite darauf hin, dass der Vorgang möglicherweise trotzdem ausgeführt wurde, und ruft Ihr Konto erneut ab, um den aktuellen Stand zu zeigen.
 
 Im Terminal: `modelshot marketplace login`, `modelshot marketplace logout` und `modelshot marketplace logout --everywhere`.
 

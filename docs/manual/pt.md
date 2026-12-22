@@ -212,7 +212,7 @@ No terminal, `--help` depois de um comando explica as opções dele, e `modelsho
 
 ### Fechar o Modelshot
 
-O Modelshot pede confirmação se o fechamento for encerrar uma execução ou um agendamento, ou descartar um benchmark ou uma revisão que não foi salva. Caso contrário, fecha imediatamente.
+O Modelshot pede confirmação se o fechamento for encerrar uma execução ou um agendamento, ou descartar um benchmark ou uma revisão que não foi salva, ou uma publicação, uma avaliação ou uma denúncia que não foi enviada. Caso contrário, fecha imediatamente.
 
 A caixa de diálogo **Fechar o Modelshot?** lista tudo o que seria encerrado ou perdido.
 
@@ -233,6 +233,8 @@ Se não for possível salvar as respostas, a janela continua aberta e informa o 
 **Um benchmark que você não salvou.** A caixa mostra o nome dele, por exemplo **Seu benchmark “Capitais” ainda não foi salvo.** Isso inclui o texto da página [Importar de uma planilha](#import-from-a-spreadsheet) que você não adicionou. Para salvá-lo, selecione **Manter aberto** e abra **Benchmarks**, onde o rascunho continua aberto.
 
 **Uma publicação que você não enviou.** A caixa mostra **Você tem uma publicação não enviada.** Para enviá-la, selecione **Manter aberto** e volte a [Publicar benchmark](#publish-a-benchmark), onde o formulário está como você o deixou. **Fechar** descarta o que você escreveu ali. O benchmark em si continua na sua biblioteca.
+
+**Uma avaliação ou denúncia não enviada.** A caixa mostra **Você tem uma avaliação não enviada.** ou **Você tem uma denúncia não enviada.** A página desse benchmark no marketplace guarda o texto até a janela ser fechada. O mesmo vale para um motivo que um [moderador](#moderation-page) não enviou.
 
 > Se você fechar a janela durante uma execução com um provedor na nuvem, uma solicitação já enviada ainda pode terminar e gerar custos.
 
@@ -2344,7 +2346,7 @@ Postagens de imagem em sites como o Reddit partem de um arquivo, por isso salve 
 
 O número de perguntas e o intervalo não podem ser ocultados, porque uma imagem muitas vezes é vista sem a postagem. Respostas simuladas sempre levam a etiqueta **SIMULATED, NO REAL MODEL** (simulação, sem modelo real). Depois que você revisa um snapshot ou recalcula as notas dele, a data é a das novas notas e vem precedida de **graded**.
 
-A imagem nunca contém perguntas, respostas, o texto de um prompt do sistema, endereços de servidores, pastas, seeds, custos nem o nome de um revisor ou modelo juiz. Se o nome de um modelo for o do arquivo dele, só aparece o nome do arquivo. A imagem está em inglês em todos os idiomas do Modelshot, como os relatórios.
+A imagem nunca contém perguntas, respostas, o texto de um prompt do sistema, endereços de servidores, pastas, seeds, custos nem o nome de um revisor ou modelo juiz. Se o nome de um modelo for o do arquivo dele, só aparece o nome do arquivo. Os caracteres que a fonte da imagem não tem, como os chineses ou japoneses, são substituídos por **…**, e um nome de modelo formado só por eles aparece como **Model name not displayable**. A imagem está em inglês em todos os idiomas do Modelshot, como os relatórios.
 
 **Mostrar o nome do benchmark** aparece para um benchmark de arquivo. A opção está ativada para o [exemplo público](#public-example) e para os benchmarks do [marketplace](#find-a-shared-benchmark), se você já abriu a lista dele neste computador. Ela está desativada para qualquer outro, como um que você escreveu ou alterou, e a imagem mostra então **A custom benchmark, name not shown** (benchmark próprio, nome não mostrado).
 
@@ -2725,9 +2727,9 @@ Você entra com a sua conta do GitHub, na página do GitHub e com um código cur
 
 O marketplace recebe seu nome no GitHub, o ID e a data de criação da sua conta. Os outros veem seu nome ao lado do que você publica e avalia. Se o GitHub recusar o código ou se ele tiver expirado, selecione **Continuar com o GitHub** de novo para receber outro.
 
-A sessão fica aberta por 90 dias, também no terminal do mesmo computador. Os dados da sessão são um arquivo privado na pasta `marketplace` da sua [pasta de dados](#data-folder) e só são enviados ao marketplace que os forneceu.
+A sessão fica aberta por 90 dias, também no terminal do mesmo computador. Os dados da sessão são um arquivo privado na pasta `marketplace` da sua [pasta de dados](#data-folder) e só são enviados ao marketplace que os forneceu. Depois de entrar pelo terminal, selecione **Entrar** ou **Atualizar** em uma janela aberta para usar a mesma sessão.
 
-**Sair da conta** em **Sua conta** encerra a sessão neste computador, mesmo sem conexão. Se sua conta estiver conectada em vários computadores, a página informa isso e oferece **Sair em todos os computadores**. Use essa opção quando um computador for perdido ou compartilhado. Se a resposta não chegar, a página informa que a ação pode ter sido realizada e lê sua conta de novo para mostrar o estado atual.
+**Sair da conta** em **Sua conta** encerra a sessão neste computador, mesmo sem conexão. Publicações, avaliações e denúncias não enviadas são descartadas, com um pedido de confirmação se houver alguma. Se sua conta estiver conectada em vários computadores, a página informa isso e oferece **Sair em todos os computadores**. Use essa opção quando um computador for perdido ou compartilhado. Se a resposta não chegar, a página informa que a ação pode ter sido realizada e lê sua conta de novo para mostrar o estado atual.
 
 No terminal: `modelshot marketplace login`, `modelshot marketplace logout` e `modelshot marketplace logout --everywhere`.
 

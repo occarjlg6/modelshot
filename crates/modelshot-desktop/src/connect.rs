@@ -910,6 +910,14 @@ impl Connection {
         if focus {
             field.request_focus();
         }
+        if !field.has_focus() {
+            // The field shows the start of a name that is longer.
+            let font = egui::TextStyle::Body.resolve(ui.style());
+            let whole = truncated(ui, name, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
+            if whole.size().x > field.rect.width() - if known { 39. } else { 18. } {
+                field.clone().on_hover_text(name.as_str());
+            }
+        }
         // A dialog or the manual over the form comes first.
         let covered = ui
             .memory(|m| m.top_modal_layer())
@@ -1325,7 +1333,11 @@ fn models(
                 if let Some(fill) = fill {
                     ui.painter().rect_filled(rect, 6, fill);
                 }
-                let left_out = model_row(ui, rect, model, current == Some(i));
+                // The list is sorted, so the names most like it are near.
+                let near = matching.iter().enumerate();
+                let near = near.filter(|(n, _)| *n != i).skip(i.saturating_sub(3));
+                let near: Vec<&str> = near.take(6).map(|(_, m)| m.id.as_str()).collect();
+                let left_out = model_row(ui, rect, model, &near, current == Some(i));
                 if response.clicked() {
                     clicked = Some(i);
                 }
@@ -1338,7 +1350,7 @@ fn models(
 }
 
 /// Returns the whole text when the row has no room for all that decides.
-fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) -> Option<String> {
+fn model_row(ui: &Ui, rect: Rect, model: &Listed, near: &[&str], chosen: bool) -> Option<String> {
     let c = colors(ui);
     let painter = ui.painter();
     let middle = rect.center().y;
@@ -1373,14 +1385,13 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) -> Option<String
     let kept = end.as_deref().map_or(0., wide);
     let room = right - left - kept;
     // Models of one maker differ in what follows it, so the maker goes first.
-    let own = model.id.split_once('/').filter(|_| whole.size().x > room);
-    let own = own.filter(|(maker, _)| maker.chars().count() > 4);
-    let own = own.map(|(maker, own)| {
-        let maker: String = maker.chars().take(3).collect();
-        format!("{maker}…/{own}")
-    });
-    let id = own.as_ref().unwrap_or(&model.id);
-    let id = ends(ui, id, medium(size::BODY), c.ink, room);
+    let id = if whole.size().x > room {
+        let near: Vec<String> = near.iter().map(|id| short_maker(id)).collect();
+        let id = short_maker(&model.id);
+        ends_apart(ui, &id, &near, medium(size::BODY), c.ink, room)
+    } else {
+        whole.clone()
+    };
     if id.size().x < whole.size().x {
         left_out.get_or_insert_with(|| model.id.clone());
     }
@@ -1400,6 +1411,17 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) -> Option<String
     let at = pos2(right - detail.size().x, middle - detail.size().y / 2.);
     painter.galley(at, detail, ink);
     left_out
+}
+
+/// A model with the first letters of its maker.
+fn short_maker(id: &str) -> String {
+    match id.split_once('/') {
+        Some((maker, own)) if maker.chars().count() > 4 => {
+            let maker: String = maker.chars().take(3).collect();
+            format!("{maker}…/{own}")
+        }
+        _ => id.to_owned(),
+    }
 }
 
 /// What the provider announced about the end of a model.

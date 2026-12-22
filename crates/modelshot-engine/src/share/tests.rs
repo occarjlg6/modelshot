@@ -354,6 +354,10 @@ fn what_changed_besides_the_model_is_said() {
     let same = last(&run(&model, "model-2026-05", 9));
     assert!(!text(&same).contains("Changed"), "{}", text(&same));
     assert!(!text(&same).contains("10.0.0.7"));
+    // A run without an address went to the usual one.
+    model.endpoint = None;
+    let same = last(&run(&model, "model-2026-05", 9));
+    assert!(!text(&same).contains("Changed"), "{}", text(&same));
 
     model.system_prompt = Some("Be bad.".into());
     let card = last(&run(&model, "model-2026-05", 9));
@@ -774,7 +778,7 @@ fn a_model_that_is_named_by_its_file_keeps_its_folders_private() {
         ("hf.co/lab/model:Q4_K_M", "hf.co/lab/model:Q4_K_M"),
         ("a\u{202e}b\u{200b}c  d", "abc d"),
         ("通义 qwen", "… qwen"),
-        ("模型", "Unnamed model"),
+        ("模型", "Model name not displayable"),
     ] {
         let named = model(&Model::new(Provider::Ollama, requested.into()));
         assert_eq!(named, shown, "{requested}");

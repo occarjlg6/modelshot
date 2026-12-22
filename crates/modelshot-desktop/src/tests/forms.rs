@@ -650,7 +650,7 @@ fn tab_to(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     spot
 }
 
-fn tab_until(app: &mut App, ctx: &Context, spot: Pos2) {
+pub fn tab_until(app: &mut App, ctx: &Context, spot: Pos2) {
     for _ in 0..120 {
         if cursor_at(ctx, spot) {
             return;
@@ -660,7 +660,7 @@ fn tab_until(app: &mut App, ctx: &Context, spot: Pos2) {
     panic!("no way to {spot:?} with the keyboard");
 }
 
-fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
+pub fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
     let focused = ctx.memory(|m| m.focused());
     let control = focused.and_then(|id| ctx.read_response(id));
     control.is_some_and(|control| control.interact_rect.contains(spot))
@@ -743,6 +743,75 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
     assert!(app.comparison.is_some() && !app.reading.choosing);
     let at = place(&mut app, &ctx, title);
     assert!(cursor_at(&ctx, at), "the lists behind the title");
+
+    // Escape closes the lists, wherever the cursor is in them.
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert!(app.reading.choosing);
+    tab_to(&mut app, &ctx, second);
+    key(&mut app, &ctx, egui::Key::Escape);
+    frame(&mut app, &ctx, vec![]);
+    assert!(!app.reading.choosing);
+    let at = place(&mut app, &ctx, title);
+    assert!(cursor_at(&ctx, at), "after Escape");
+}
+
+#[test]
+fn a_key_that_is_held_presses_a_button_once() {
+    let w = Workspace::new("held-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(19).unwrap();
+    let path = app.home.save(&a, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.page = Page::Inspect;
+    tab_to(&mut app, &ctx, "Export report");
+    let down = || Input::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for repeats in 0..4 {
+        frame(&mut app, &ctx, vec![down()]);
+        frame(&mut app, &ctx, vec![]);
+        assert!(egui::Popup::is_any_open(&ctx), "after {repeats} repeats");
+    }
+}
+
+#[test]
+fn a_number_runs_on_while_the_key_of_its_button_is_held() {
+    let w = Workspace::new("held-number");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    click(&mut app, &ctx, "Advanced settings");
+    let before = app.editor.repeats;
+    let label = place(&mut app, &ctx, "Attempts per task");
+    let plus = ctx.viewport(|v| {
+        let widgets = v.prev_pass.widgets.layers();
+        let all = widgets.flat_map(|(_, rects)| rects.iter());
+        let near = all.filter(|w| {
+            let below = w.rect.center() - label;
+            w.sense.senses_click() && (0. ..60.).contains(&below.y) && below.x.abs() < 300.
+        });
+        let near = near.filter(|w| (w.rect.width() - 22.).abs() < 3.);
+        near.max_by(|a, b| a.rect.right().total_cmp(&b.rect.right()))
+            .map(|w| w.rect.center())
+    });
+    tab_until(&mut app, &ctx, plus.expect("a plus button"));
+    let down = || Input::Key {
+        key: egui::Key::Space,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![down()]);
+    }
+    assert_eq!(app.editor.repeats, before + 3);
 }
 
 #[test]

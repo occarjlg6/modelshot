@@ -212,7 +212,7 @@ En la terminal, `--help` después de un comando explica sus opciones, y `modelsh
 
 ### Cerrar Modelshot
 
-Modelshot pide confirmación si al cerrarlo termina una ejecución o una programación, o se pierde un benchmark o una evaluación sin guardar. En los demás casos se cierra inmediatamente.
+Modelshot pide confirmación si al cerrarlo termina una ejecución o una programación, o se pierde un benchmark o una evaluación sin guardar, o una publicación, una valoración o un aviso sin enviar. En los demás casos se cierra inmediatamente.
 
 El cuadro de diálogo **¿Cerrar Modelshot?** indica todo lo que terminaría o se perdería.
 
@@ -233,6 +233,8 @@ Si no se pueden guardar las respuestas, la ventana sigue abierta e indica el mot
 **Un benchmark sin guardar.** El cuadro de diálogo indica cuál, por ejemplo **Tu benchmark «Capitales» todavía no está guardado.** Esto incluye el texto de la página [Importar desde una hoja de cálculo](#import-from-a-spreadsheet) que no hayas añadido. Para guardarlo, elige **Mantener abierto** y abre **Benchmarks**, donde el borrador sigue abierto.
 
 **Una publicación sin enviar.** El cuadro de diálogo dice **Tienes una publicación sin enviar.** Para enviarla, elige **Mantener abierto** y vuelve a [Publicar benchmark](#publish-a-benchmark), donde el formulario está como lo dejaste. Con **Cerrar** se pierde lo que habías escrito allí. El benchmark se conserva en tu biblioteca.
+
+**Una valoración o un aviso sin enviar.** El cuadro de diálogo dice **Tienes una valoración sin enviar.** o **Tienes un aviso sin enviar.** La página de ese benchmark en el marketplace conserva el texto hasta que se cierra la ventana. Lo mismo ocurre con un motivo que un [moderador](#moderation-page) no ha enviado.
 
 > Si cierras la ventana durante una ejecución con un proveedor en la nube, una solicitud ya enviada puede terminar de todos modos y costar dinero.
 
@@ -2344,7 +2346,7 @@ En sitios web como Reddit, una publicación con imagen se crea a partir de un ar
 
 El número de preguntas y el intervalo no se pueden ocultar, porque una imagen se ve a menudo sin la publicación. Las respuestas simuladas llevan siempre la etiqueta **SIMULATED, NO REAL MODEL** (simulada, sin modelo real). Después de evaluar o volver a calificar una instantánea, la fecha es la de las nuevas calificaciones y lleva delante **graded**.
 
-La imagen nunca contiene preguntas, respuestas, el texto de un prompt del sistema, direcciones de servidores, carpetas, semillas, costes ni el nombre de un evaluador o un modelo juez. Si el nombre de un modelo es el de su archivo, solo se muestra el nombre del archivo. La imagen está en inglés en todos los idiomas de Modelshot, como los informes.
+La imagen nunca contiene preguntas, respuestas, el texto de un prompt del sistema, direcciones de servidores, carpetas, semillas, costes ni el nombre de un evaluador o un modelo juez. Si el nombre de un modelo es el de su archivo, solo se muestra el nombre del archivo. Los caracteres que no tiene la fuente de la imagen, como los chinos o los japoneses, se sustituyen por **…**, y un nombre de modelo formado solo por ellos aparece como **Model name not displayable**. La imagen está en inglés en todos los idiomas de Modelshot, como los informes.
 
 **Mostrar el nombre del benchmark** aparece con un benchmark de un archivo. Está activado con el [Ejemplo público](#public-example) y con los benchmarks del [marketplace](#find-a-shared-benchmark), si has abierto su lista en este ordenador. Está desactivado con cualquier otro, como uno que has escrito o modificado, y la imagen indica entonces **A custom benchmark, name not shown**.
 
@@ -2725,9 +2727,9 @@ Inicia sesión con tu cuenta de GitHub, en la página de GitHub y con un código
 
 El marketplace recibe tu nombre de GitHub, el ID de tu cuenta y su fecha de creación. Los demás ven tu nombre junto a lo que publicas y valoras. Si GitHub rechaza el código o ha caducado, vuelve a elegir **Continuar con GitHub** para obtener uno nuevo.
 
-La sesión dura 90 días, también en la terminal del mismo ordenador. Los datos de la sesión son un archivo privado de la carpeta `marketplace`, dentro de tu [carpeta de datos](#data-folder), y solo se envían al marketplace que los ha emitido.
+La sesión dura 90 días, también en la terminal del mismo ordenador. Los datos de la sesión son un archivo privado de la carpeta `marketplace`, dentro de tu [carpeta de datos](#data-folder), y solo se envían al marketplace que los ha emitido. Si inicias sesión en la terminal con la ventana abierta, elige en ella **Iniciar sesión** o **Actualizar** para usar la misma sesión.
 
-**Cerrar sesión**, en **Tu cuenta**, termina la sesión en este ordenador, incluso sin conexión. Si has iniciado sesión en varios ordenadores, la página lo indica y ofrece **Cerrar todas las sesiones**. Úsalo si pierdes un ordenador o lo compartes. Si la respuesta no llega, la página indica que puede que ya se haya hecho, y vuelve a leer tu cuenta para mostrar su estado actual.
+**Cerrar sesión**, en **Tu cuenta**, termina la sesión en este ordenador, incluso sin conexión. Se descartan las publicaciones, las valoraciones y los avisos sin enviar, y si hay alguno se pide confirmación. Si has iniciado sesión en varios ordenadores, la página lo indica y ofrece **Cerrar todas las sesiones**. Úsalo si pierdes un ordenador o lo compartes. Si la respuesta no llega, la página indica que puede que ya se haya hecho, y vuelve a leer tu cuenta para mostrar su estado actual.
 
 En la terminal: `modelshot marketplace login`, `modelshot marketplace logout` y `modelshot marketplace logout --everywhere`.
 

@@ -1034,14 +1034,44 @@ pub fn ends(
     color: Color32,
     width: f32,
 ) -> std::sync::Arc<egui::Galley> {
+    ends_apart(ui, text, &[], font, color, width)
+}
+
+/// The same for a name beside `others`. What is left out is not the part in
+/// which they differ, as long as there is room for it.
+pub fn ends_apart(
+    ui: &Ui,
+    text: &str,
+    others: &[String],
+    font: egui::FontId,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
     let lay = |text: String| ui.fonts_mut(|fonts| fonts.layout_no_wrap(text, font.clone(), color));
     let whole = lay(text.to_owned());
     if whole.size().x <= width {
         return whole;
     }
     let all: Vec<char> = text.chars().collect();
+    // How much each of the others shares with it, at its start and at its end.
+    let shared: Vec<(usize, usize)> = others
+        .iter()
+        .map(|other| {
+            let same = |(a, b): &(char, char)| a == b;
+            let start = text.chars().zip(other.chars()).take_while(same).count();
+            let end = text.chars().rev().zip(other.chars().rev());
+            (start, end.take_while(same).count())
+        })
+        .collect();
     let cut = |keep: usize| {
-        let tail = keep * 2 / 5;
+        let apart = |tail: &usize| {
+            let clear = |(start, end): &(usize, usize)| keep - tail > *start || tail > end;
+            shared.iter().all(clear)
+        };
+        let usual = keep * 2 / 5;
+        let tails = (0..=keep).filter(apart);
+        let tail = tails.min_by_key(|tail| tail.abs_diff(usual));
+        let tail = tail.unwrap_or(usual);
         let start: String = all[..keep - tail].iter().collect();
         let end: String = all[all.len() - tail..].iter().collect();
         lay(format!("{start}…{end}"))
@@ -1553,6 +1583,29 @@ pub fn combo(salt: impl std::hash::Hash + std::fmt::Debug) -> egui::ComboBox<'st
     })
 }
 
+/// For how many passes in a row something has been on the screen, 0 in its
+/// first one.
+pub fn passes_shown(ui: &Ui, id: Id) -> u64 {
+    let now = ui.ctx().cumulative_pass_nr();
+    ui.data_mut(|d| {
+        let (first, last) = d.get_temp(id).unwrap_or((now, now));
+        let first = if last + 1 < now { now } else { first };
+        d.insert_temp(id, (first, now));
+        now - first
+    })
+}
+
+/// The button of a number that has the cursor. The number runs on while its
+/// key is held.
+pub fn runs_on(ctx: &egui::Context) -> bool {
+    let button = ctx.data(|d| d.get_temp::<Id>(running_button()));
+    button.is_some() && button == ctx.memory(|m| m.focused())
+}
+
+fn running_button() -> Id {
+    Id::unique("button of a number")
+}
+
 /// A dropdown that shows the entry the keyboard is on.
 pub trait Dropdown {
     fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R);
@@ -1560,7 +1613,16 @@ pub trait Dropdown {
 
 impl Dropdown for egui::ComboBox<'_> {
     fn show_list<R>(self, ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) {
-        self.show_ui(ui, |ui| follow_focus(ui, contents));
+        self.show_ui(ui, |ui| {
+            // The click that opens a list in a panel brings that panel to the
+            // front as well, and egui then keeps their older order. Whatever
+            // opens later belongs in front of the list.
+            if passes_shown(ui, ui.scope_id().with("in-front")) < 3 {
+                ui.ctx().move_to_top(ui.layer_id());
+                ui.ctx().request_repaint();
+            }
+            follow_focus(ui, contents)
+        });
     }
 }
 
@@ -1653,6 +1715,7 @@ pub fn number<N: egui::emath::Numeric>(
             painter.rect_filled(area, RADIUS - 2, c.pressed.gamma_multiply(near));
             if button.has_focus() {
                 focus_ring(painter, area, RADIUS - 2, c);
+                ui.data_mut(|d| d.insert_temp(running_button(), button.id));
             }
             let icon = if direction < 0. {
                 Icon::Dash

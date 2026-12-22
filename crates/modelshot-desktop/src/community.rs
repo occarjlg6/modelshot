@@ -22,6 +22,7 @@ use modelshot_engine::{
     load_pack,
 };
 use modelshot_lang::{plural, say, t};
+use std::collections::BTreeMap;
 
 /// How many ratings of a benchmark a marketplace gives, the newest first.
 const MOST_RATINGS: usize = 50;
@@ -106,6 +107,8 @@ pub(super) struct Desk {
     /// Missing where the marketplace has no accounts.
     pub service: Option<Service>,
     pub session: Option<Session>,
+    /// The one that ended last.
+    ended: Option<Session>,
     pub profile: Option<Profile>,
     /// Something has changed since. What is shown stays until the new answer
     /// arrives, so that the page does not jump under the pointer.
@@ -125,36 +128,54 @@ pub(super) struct Desk {
     /// The forms of other benchmarks, as they were left.
     kept: Vec<Form>,
     /// The benchmark whose page was opened last. The next one starts without
-    /// its problem and the report about it.
+    /// its problem.
     about: String,
     pub ratings: Option<(String, Vec<Rating>)>,
     old_ratings: bool,
-    opinion: Option<Opinion>,
-    complaint: Complaint,
+    /// Ratings and reports stay as they were left, each with its benchmark.
+    opinions: Vec<Opinion>,
+    complaints: BTreeMap<String, Complaint>,
     pub pending: Option<Pending>,
     pub old_pending: bool,
     /// What a moderator has opened and may approve.
     pub read: Vec<File>,
-    pub refusal: Option<Refusal>,
+    pub refusals: Vec<Refusal>,
     /// The account that a moderator is about to close.
     pub ban: Option<(u64, String)>,
     /// What waits for a second click.
     pub sure: Option<Task>,
     /// Someone deleted the account, and no answer says whether it is gone.
     pub gone: bool,
+    /// What the line for messages says next.
+    told: Option<String>,
 }
 
 /// The rating that someone is giving.
 struct Opinion {
     login: String,
     name: String,
+    /// The one that the marketplace has.
+    given: (u8, String),
     stars: u8,
     text: String,
+}
+
+impl Opinion {
+    /// Whether it says something else than the marketplace has.
+    fn begun(&self) -> bool {
+        (self.stars, self.text.trim()) != (self.given.0, self.given.1.as_str())
+    }
+
+    fn is(&self, name: &str) -> bool {
+        self.name.eq_ignore_ascii_case(name)
+    }
 }
 
 /// The report that someone is writing.
 #[derive(Default)]
 struct Complaint {
+    /// Whoever was signed in while it was written.
+    login: String,
     reason: usize,
     detail: String,
     /// Without the name of the account.
@@ -320,6 +341,10 @@ fn earlier_terms(before: &Manifest, listing: &Listing) -> Option<String> {
     file.entry(&[], "").ok()?.earlier_terms
 }
 
+fn signed_in(session: &Session) -> String {
+    t!("You are signed in as {account}.", account = session.login)
+}
+
 /// Whether the answer to a change was lost, which may have been made then.
 fn unanswered(error: &Error) -> bool {
     matches!(error, Error::Service(refusal) if refusal.code.starts_with("unanswered"))
@@ -328,15 +353,54 @@ fn unanswered(error: &Error) -> bool {
 impl Desk {
     /// The marketplace says that it has accounts.
     pub fn connect(&mut self, service: Option<Service>, home: &Home) {
-        if self.service.is_none() {
-            self.session = service.as_ref().and_then(|s| s.session(home));
+        let first = self.service.is_none();
+        if first {
             self.service = service;
+        }
+        // Whoever is signing in has a code on the screen.
+        if self.view != Some(View::SignIn) {
+            self.look(home);
+        }
+        if first {
+            self.told = None;
         }
     }
 
-    /// Whether there is a publication that would be lost with the window.
-    pub fn begun(&self) -> bool {
-        self.form.iter().chain(&self.kept).any(Form::begun)
+    /// Take up a sign-in that was made in the terminal.
+    fn look(&mut self, home: &Home) {
+        if self.session.is_none()
+            && let Some(session) = self.kept_session(home)
+        {
+            self.told = Some(signed_in(&session));
+            self.adopt(session);
+        }
+    }
+
+    /// The session that this computer keeps. The file of the last one can stay
+    /// a while after it ended.
+    fn kept_session(&self, home: &Home) -> Option<Session> {
+        let kept = self.service.as_ref()?.session(home);
+        kept.filter(|kept| self.ended.as_ref() != Some(kept))
+    }
+
+    /// What was written and not sent, which would be lost with the window or
+    /// the session.
+    pub fn unsent(&self) -> Vec<&'static str> {
+        let written = |c: &Complaint| !c.detail.trim().is_empty();
+        let mut facts = Vec::new();
+        if self.form.iter().chain(&self.kept).any(Form::begun) {
+            facts.push(t!("You have an unsent publication."));
+        }
+        if self.opinions.iter().any(Opinion::begun) {
+            facts.push(t!("You have an unsent rating."));
+        }
+        if self.complaints.values().any(written) {
+            facts.push(t!("You have an unsent report."));
+        }
+        if self.refusals.iter().any(Refusal::begun) {
+            facts.push(t!("You have an unsent moderation reason."));
+        }
+        facts
     }
 
     pub fn busy(&self, task: &Task) -> bool {
@@ -351,12 +415,14 @@ impl Desk {
 
     #[cfg(test)]
     pub fn complain(&mut self, detail: &str) {
-        self.complaint.detail = detail.into();
+        let about = self.about.clone();
+        self.complaints.entry(about).or_default().detail = detail.into();
     }
 
     #[cfg(test)]
     pub fn opine(&mut self, stars: u8, text: &str) {
-        let opinion = self.opinion.as_mut().unwrap();
+        let about = &self.about;
+        let opinion = self.opinions.iter_mut().find(|o| o.is(about)).unwrap();
         (opinion.stars, opinion.text) = (stars, text.into());
     }
 
@@ -401,8 +467,9 @@ impl Desk {
     }
 
     /// Open a page of the account, after a sign-in when it needs one.
-    pub fn open(&mut self, view: View) {
+    pub fn open(&mut self, view: View, home: &Home) {
         self.leave_page();
+        self.look(home);
         self.opened = Some(Instant::now());
         if self.session.is_some() {
             self.view = Some(view);
@@ -430,7 +497,6 @@ impl Desk {
         self.view = None;
         self.problem = None;
         self.sure = None;
-        self.refusal = None;
         self.ban = None;
     }
 
@@ -460,10 +526,9 @@ impl Desk {
                 Task::Profile | Task::Pending | Task::Ratings(_) | Task::Preview(_)
             )
         });
-        self.session = None;
+        self.ended = self.session.take().or(self.ended.take());
         self.profile = None;
         self.pending = None;
-        self.opinion = None;
         self.ratings = None;
         self.read.clear();
     }
@@ -478,7 +543,21 @@ impl Desk {
     fn drop_words(&mut self) {
         self.form = None;
         self.kept.clear();
-        self.complaint = Default::default();
+        self.opinions.clear();
+        self.complaints.clear();
+        self.refusals.clear();
+    }
+
+    /// Go on as whoever has signed in, on the page that needed it.
+    fn enter(&mut self, session: Session, home: &Home) -> String {
+        let told = signed_in(&session);
+        self.code = None;
+        self.adopt(session);
+        self.view = None;
+        if let Some(next) = self.next.take() {
+            self.open(next, home);
+        }
+        told
     }
 
     /// Someone has signed in.
@@ -490,6 +569,9 @@ impl Desk {
         for form in self.form.iter_mut().chain(&mut self.kept) {
             form.belong(&session.login);
         }
+        self.opinions.retain(|o| o.login == session.login);
+        self.complaints
+            .retain(|_, c| c.login.is_empty() || c.login == session.login);
         self.tasks.retain(|(t, ..)| !matches!(t, Task::Ratings(_)));
         self.ratings = None;
         self.session = Some(session);
@@ -527,16 +609,22 @@ pub(super) fn confirm(
     (act, keep): (&str, &str),
 ) -> Option<bool> {
     let mut answer = None;
-    callout_with(ui, Tone::Warn, text, |ui| {
-        ui.horizontal(|ui| {
-            if secondary(ui, act).about(ui, topic).clicked() {
-                answer = Some(true);
-            }
-            if quiet(ui, keep).about(ui, topic).clicked() {
-                answer = Some(false);
-            }
+    let question = ui.scope(|ui| {
+        callout_with(ui, Tone::Warn, text, |ui| {
+            ui.horizontal(|ui| {
+                if secondary(ui, act).about(ui, topic).clicked() {
+                    answer = Some(true);
+                }
+                if quiet(ui, keep).about(ui, topic).clicked() {
+                    answer = Some(false);
+                }
+            });
         });
     });
+    if passes_shown(ui, egui::Id::unique(("question", text))) < 2 {
+        // It can open below what the window shows.
+        ui.scroll_to_rect(question.response.rect, None);
+    }
     answer
 }
 
@@ -583,6 +671,9 @@ impl App {
     /// Take in what the workers for the account have done.
     pub(super) fn desk_poll(&mut self, ctx: &egui::Context) {
         let desk = &mut self.market.desk;
+        if let Some(told) = desk.told.take() {
+            self.status = Some((told, false));
+        }
         if desk.tasks.is_empty() {
             return;
         }
@@ -615,20 +706,17 @@ impl App {
             return;
         };
         // Whoever signs in again goes on with the words they had.
-        let opinion = desk.opinion.take();
         desk.forget();
-        desk.opinion = opinion;
-        let newer = desk.service.as_ref().and_then(|service| {
+        if let Some(service) = &desk.service {
             let _ = service.forget(&self.home, &ended);
-            // Someone may have signed in again from the terminal.
-            service.session(&self.home)
-        });
-        let text = if let Some(newer) = newer {
+        }
+        // Someone may have signed in again from the terminal.
+        let text = if let Some(newer) = desk.kept_session(&self.home) {
             desk.adopt(newer);
             t!("You signed in again on this computer. Try once more.")
         } else {
             if let Some(view) = desk.view {
-                desk.open(view);
+                desk.open(view, &self.home);
             }
             if desk.gone {
                 // The page that signs in says what that would do now.
@@ -691,7 +779,10 @@ impl App {
                     Task::Code | Task::SignIn => desk.code = None,
                     // The terms may have changed.
                     Task::Publish(..) => desk.refresh(),
-                    Task::Decide => desk.old_pending = true,
+                    Task::Decide => {
+                        desk.old_pending = true;
+                        desk.refusals.iter_mut().for_each(|r| r.sent = false);
+                    }
                     _ => {}
                 }
                 self.status = Some((text, true));
@@ -718,15 +809,7 @@ impl App {
                 if let Some(service) = &desk.service {
                     service.keep(&self.home, &session)?;
                 }
-                told = Some(t!(
-                    "You are signed in as {account}.",
-                    account = session.login
-                ));
-                desk.adopt(session);
-                desk.view = None;
-                if let Some(next) = desk.next.take() {
-                    desk.open(next);
-                }
+                told = Some(desk.enter(session, &self.home));
             }
             (_, Reply::Profile(profile)) => {
                 if profile.moderator && desk.profile.is_none() {
@@ -739,6 +822,7 @@ impl App {
                 desk.gone = false;
             }
             (Task::Ratings(name), Reply::Ratings(found)) => {
+                desk.refusals.retain(|r| r.rated(&name, &found));
                 desk.ratings = Some((name, found));
                 desk.old_ratings = false;
             }
@@ -746,6 +830,7 @@ impl App {
                 if desk.pending.is_some() && desk.view == Some(View::Moderation) {
                     desk.opened = Some(Instant::now());
                 }
+                desk.refusals.retain(|r| r.listed(&pending));
                 desk.pending = Some(pending);
                 desk.old_pending = false;
             }
@@ -762,7 +847,7 @@ impl App {
                 if desk.form.as_ref().is_some_and(|f| f.is(&name, &version)) {
                     desk.form = None;
                     if desk.view == Some(View::Publish) {
-                        desk.open(View::Account);
+                        desk.open(View::Account, &self.home);
                     }
                 }
                 desk.refresh();
@@ -811,7 +896,10 @@ impl App {
                     let same = |r: &Given| r.name.eq_ignore_ascii_case(&name);
                     let given = profile.ratings.iter().position(same);
                     before = given.map(|i| profile.ratings.swap_remove(i));
-                    if let (Some(stars), Some(opinion)) = (stars, &desk.opinion) {
+                    let mut opinions = desk.opinions.iter_mut();
+                    let opinion = opinions.find(|o| o.is(&name));
+                    if let (Some(stars), Some(opinion)) = (stars, opinion) {
+                        opinion.given = (stars, opinion.text.trim().into());
                         let (hidden, note) = before
                             .as_ref()
                             .map_or_else(Default::default, |b| (b.hidden, b.note.clone()));
@@ -825,7 +913,7 @@ impl App {
                     }
                 }
                 if stars.is_none() {
-                    desk.opinion = None;
+                    desk.opinions.retain(|o| !o.is(&name));
                 }
                 desk.refresh();
                 desk.old_ratings = true;
@@ -843,9 +931,7 @@ impl App {
                 told = Some(text.into());
             }
             (Task::Report(name), _) => {
-                if desk.about == name {
-                    desk.complaint = Default::default();
-                }
+                desk.complaints.remove(&name);
                 told = Some(t!("Report sent. A moderator will review it.").into());
             }
             (Task::Unreport(_), _) => desk.refresh(),
@@ -865,7 +951,7 @@ impl App {
                 desk.tasks.retain(|(t, ..)| *t != Task::Pending);
                 desk.old_pending = true;
                 desk.old_ratings = true;
-                desk.refusal = None;
+                desk.refusals.retain(|r| !r.sent);
                 desk.ban = None;
                 changed = true;
             }
@@ -884,7 +970,7 @@ impl App {
     pub(super) fn publish(&mut self, pack: Pack) {
         let desk = &mut self.market.desk;
         desk.choose(pack, None);
-        desk.open(View::Publish);
+        desk.open(View::Publish, &self.home);
         self.page = Page::Marketplace;
     }
 
@@ -1019,8 +1105,13 @@ impl App {
             ui.ctx().open_url(egui::OpenUrl::new_tab(DEVICE_PAGE));
         }
         if start && !desk.settling() {
-            self.status = None;
-            desk.ask(Task::Code, |service, _| service.start().map(Reply::Code));
+            // Someone may have signed in from the terminal in the meantime.
+            self.status = desk
+                .kept_session(&self.home)
+                .map(|session| (desk.enter(session, &self.home), false));
+            if self.status.is_none() {
+                desk.ask(Task::Code, |service, _| service.start().map(Reply::Code));
+            }
         }
         if back {
             desk.leave_page();
@@ -1086,8 +1177,25 @@ impl App {
         let mut act = None;
         let mut again = false;
         let mut sure = desk.sure.take();
+        // What nobody has sent ends with the session.
+        let unsent = desk.unsent().join(" ");
+        if unsent.is_empty() {
+            sure.take_if(|task| matches!(task, Task::SignOut(_)));
+        }
+        let question = format!("{unsent} {}", t!("Signing out discards everything unsent."));
+        let answers = (t!("Sign out"), t!("Stay signed in"));
+        if sign_out && !unsent.is_empty() {
+            sign_out = false;
+            sure = Some(Task::SignOut(false));
+        }
         scroll_page(ui, "account", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
+            if sure == Some(Task::SignOut(false))
+                && let Some(yes) = confirm(ui, Topic::SignIn, &question, answers)
+            {
+                sure = None;
+                sign_out = yes;
+            }
             let Some(profile) = &desk.profile else {
                 again = Self::desk_reading(ui, Topic::Account, desk.problem.as_ref());
                 return;
@@ -1249,6 +1357,16 @@ impl App {
                         .about(ui, Topic::SignIn)
                         .clicked();
                 });
+                if everywhere && !unsent.is_empty() {
+                    everywhere = false;
+                    sure = Some(Task::SignOut(true));
+                }
+                if sure == Some(Task::SignOut(true))
+                    && let Some(yes) = confirm(ui, Topic::SignIn, &question, answers)
+                {
+                    sure = None;
+                    everywhere = yes;
+                }
             }
             let delete = (t!("Delete your account"), Topic::Account);
             disclosure(ui, "account-delete", delete, |ui| {
@@ -1336,9 +1454,9 @@ impl App {
             desk.leave_page();
         } else if moderate {
             desk.pending = None;
-            desk.open(View::Moderation);
+            desk.open(View::Moderation, &self.home);
         } else if publish {
-            desk.open(View::Publish);
+            desk.open(View::Publish, &self.home);
         }
     }
 
@@ -1414,7 +1532,7 @@ impl App {
                         combo("publish-pack")
                             .width(380.)
                             .selected_text(shown)
-                            .show_ui(ui, |ui| {
+                            .show_list(ui, |ui| {
                                 for path in &files {
                                     let label = told_apart(path, &files);
                                     if ui.selectable_label(false, label).clicked() {
@@ -1517,7 +1635,6 @@ impl App {
         if desk.about != *name {
             desk.about.clone_from(name);
             desk.problem = None;
-            desk.complaint = Default::default();
             desk.sure = None;
         }
         let old = desk.old_ratings || desk.ratings.as_ref().is_none_or(|(n, _)| n != name);
@@ -1574,10 +1691,15 @@ impl App {
             Some(me) if publisher == Some(me) => {
                 hint(ui, t!("You published this benchmark, so others rate it."));
             }
-            Some(_) => help::about(ui, Topic::Ratings, |ui| desk.opinion(ui, name)),
+            Some(_) => {
+                if help::about(ui, Topic::Ratings, |ui| desk.opinion(ui, name)) {
+                    self.status = None;
+                }
+            }
         }
         let moderator = desk.profile.as_ref().is_some_and(|p| p.moderator);
-        let mut refusal = desk.refusal.take();
+        let mut refusals = std::mem::take(&mut desk.refusals);
+        let deciding = desk.busy(&Task::Decide);
         let mut decisions = Vec::new();
         if let Some((_, found)) = desk.ratings.as_ref().filter(|(n, _)| n == name) {
             // The reader's own rating is already in the form above.
@@ -1620,8 +1742,7 @@ impl App {
                                                 .about(ui, Topic::Moderation)
                                                 .clicked()
                                         {
-                                            refusal =
-                                                Some(Refusal::new(target.clone(), &rating.login));
+                                            Refusal::open(&mut refusals, target, &rating.login);
                                         }
                                     },
                                 );
@@ -1629,20 +1750,27 @@ impl App {
                                 selectable(ui, |ui| written(ui, &rating.text));
                             }
                             if let Some(target) = &target {
-                                Refusal::show(&mut refusal, ui, target, &mut decisions);
+                                ui.add_enabled_ui(!deciding, |ui| {
+                                    Refusal::show(&mut refusals, ui, target, &mut decisions);
+                                });
                             }
                         });
                     }
                 });
             }
         }
-        desk.refusal = refusal;
+        desk.refusals = refusals;
         desk.decide(decisions);
         if sign_in {
-            desk.open(View::SignIn);
-            desk.next = None;
+            desk.look(&self.home);
+            if desk.session.is_none() {
+                desk.open(View::SignIn, &self.home);
+                desk.next = None;
+            }
         }
-        desk.report(ui, entry);
+        if desk.report(ui, entry) {
+            self.status = None;
+        }
     }
 }
 
@@ -1776,7 +1904,7 @@ impl Form {
                 combo("publish-language")
                     .width(180.)
                     .selected_text(language(&listing.language))
-                    .show_ui(ui, |ui| {
+                    .show_list(ui, |ui| {
                         for (code, name) in languages() {
                             option(ui, &mut listing.language, code.into(), name);
                         }
@@ -1862,7 +1990,7 @@ impl Form {
             combo("publish-terms")
                 .width(ui.available_width().min(520.))
                 .selected_text(named(&listing.license))
-                .show_ui(ui, |ui| {
+                .show_list(ui, |ui| {
                     // They are whole sentences, and longer in some languages
                     // than the smallest window is wide.
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
@@ -1954,23 +2082,34 @@ impl Desk {
         });
     }
 
-    /// The reader's own rating of a benchmark.
-    fn opinion(&mut self, ui: &mut Ui, name: &str) {
+    /// The reader's own rating of a benchmark. True when it is on its way.
+    fn opinion(&mut self, ui: &mut Ui, name: &str) -> bool {
         let Some(profile) = &self.profile else {
-            return;
+            return false;
         };
         let login = &profile.login;
         // The list may write the name with other capitals than its first version.
         let same = |r: &&Given| r.name.eq_ignore_ascii_case(name);
         let given = profile.ratings.iter().find(same).cloned();
-        let same = |o: &Opinion| o.name == name && o.login == *login;
-        if !self.opinion.as_ref().is_some_and(same) {
-            self.opinion = Some(Opinion {
+        let now = given
+            .as_ref()
+            .map_or_else(Default::default, |g| (g.stars, g.text.clone()));
+        match self.opinions.iter_mut().find(|o| o.is(name)) {
+            Some(opinion) => {
+                if opinion.given != now {
+                    if !opinion.begun() {
+                        (opinion.stars, opinion.text) = now.clone();
+                    }
+                    opinion.given = now;
+                }
+            }
+            None => self.opinions.push(Opinion {
                 login: login.clone(),
                 name: name.into(),
-                stars: given.as_ref().map_or(0, |g| g.stars),
-                text: given.as_ref().map_or_else(String::new, |g| g.text.clone()),
-            });
+                given: now.clone(),
+                stars: now.0,
+                text: now.1,
+            }),
         }
         let busy = self.tasks.iter().any(|(t, ..)| matches!(t, Task::Rate(..)));
         if let Some(given) = given.as_ref().filter(|g| g.hidden) {
@@ -1986,12 +2125,17 @@ impl Desk {
                     delete = button.inner.clicked();
                 }
             });
-            self.unrate_after_question(ui, name, given, delete);
-            return;
+            return self.unrate_after_question(ui, name, given, delete);
         }
-        let Some(opinion) = &mut self.opinion else {
-            return;
+        let Some(opinion) = self.opinions.iter_mut().find(|o| o.is(name)) else {
+            return false;
         };
+        let sending = self.tasks.iter().any(|(t, ..)| {
+            let Task::Rate(name, Some(_)) = t else {
+                return false;
+            };
+            opinion.is(name)
+        });
         let mut save = false;
         let mut delete = false;
         ui.add_enabled_ui(!busy, |ui| {
@@ -2013,7 +2157,9 @@ impl Desk {
                 let fresh = given
                     .as_ref()
                     .is_none_or(|g| g.stars != opinion.stars || g.text != opinion.text.trim());
-                let text = if given.is_some() {
+                let text = if sending {
+                    t!("Sending…")
+                } else if given.is_some() {
                     t!("Change my rating")
                 } else {
                     t!("Publish my rating")
@@ -2038,50 +2184,68 @@ impl Desk {
                 },
             );
         }
-        if let Some(given) = &given {
-            self.unrate_after_question(ui, name, given, delete);
-        }
+        let deleted = given
+            .as_ref()
+            .is_some_and(|given| self.unrate_after_question(ui, name, given, delete));
+        save || deleted
     }
 
     /// Ask below the rating that is about to be deleted, once `delete` has
-    /// been pressed there.
-    fn unrate_after_question(&mut self, ui: &mut Ui, name: &str, given: &Given, delete: bool) {
+    /// been pressed there. True after a yes.
+    fn unrate_after_question(
+        &mut self,
+        ui: &mut Ui,
+        name: &str,
+        given: &Given,
+        delete: bool,
+    ) -> bool {
         let task = Task::Rate(name.into(), None);
         if delete {
             self.sure = Some(task.clone());
         }
         if self.sure.as_ref() != Some(&task) {
-            return;
+            return false;
         }
         let answers = (t!("Delete it"), t!("Keep it"));
-        if let Some(yes) = confirm(ui, Topic::Ratings, &delete_question(given), answers) {
+        let answer = confirm(ui, Topic::Ratings, &delete_question(given), answers);
+        if answer.is_some() {
             self.sure = None;
-            if yes {
-                self.unrate(name.into());
-            }
         }
+        if answer == Some(true) {
+            self.unrate(name.into());
+        }
+        answer == Some(true)
     }
 
-    fn report(&mut self, ui: &mut Ui, entry: &Item) {
+    /// The report about a benchmark. True when it is on its way.
+    fn report(&mut self, ui: &mut Ui, entry: &Item) -> bool {
         let task = Task::Report(entry.name.clone());
         let busy = self.busy(&task);
         let known = self.session.is_some();
         let Complaint {
+            login,
             reason,
             detail,
             nameless,
-        } = &mut self.complaint;
+        } = self.complaints.entry(entry.name.clone()).or_default();
+        if let Some(session) = &self.session {
+            login.clone_from(&session.login);
+        }
         let mut send = false;
         disclosure(
             ui,
             ("market-report", &entry.name),
             (t!("Report a problem"), Topic::Report),
             |ui| {
+                // What is added now would not be sent any more.
+                if busy {
+                    ui.disable();
+                }
                 help::about(ui, Topic::Report, |ui| {
                     combo("report-reason")
                         .width(300.)
                         .selected_text(say(REASONS[*reason].1))
-                        .show_ui(ui, |ui| {
+                        .show_list(ui, |ui| {
                             for (i, (_, text)) in REASONS.iter().enumerate() {
                                 option(ui, reason, i, say(text));
                             }
@@ -2096,8 +2260,13 @@ impl Desk {
                         *nameless = !named;
                     }
                     let ready = !busy && detail.trim().chars().count() >= 10;
+                    let text = if busy {
+                        t!("Sending…")
+                    } else {
+                        t!("Send the report")
+                    };
                     send = ui
-                        .add_enabled_ui(ready, |ui| secondary(ui, t!("Send the report")))
+                        .add_enabled_ui(ready, |ui| secondary(ui, text))
                         .inner
                         .on_disabled_hover_text(t!(
                             "Write at least {least} characters.",
@@ -2135,6 +2304,7 @@ impl Desk {
                 Ok(Reply::Done)
             });
         }
+        send
     }
 
     /// Carry out decisions one after another. The first failure stops them.

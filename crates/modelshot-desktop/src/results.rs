@@ -631,7 +631,14 @@ impl App {
                     None => model_name(e).to_owned(),
                 };
                 let moment = |e: &Entry| {
-                    let time = when(e.time_ms);
+                    let mut time = when(e.time_ms);
+                    if self.history.entries.iter().any(|o| {
+                        o.time_ms / 60_000 == e.time_ms / 60_000
+                            && o.id != e.id
+                            && (model_name(o), &o.benchmark) == (model_name(e), &e.benchmark)
+                    }) {
+                        time = to_the_second(&time, e.time_ms);
+                    }
                     if e.simulated {
                         format!("·  {time}  ·  {}", t!("Simulated" as snapshot))
                     } else {

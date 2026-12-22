@@ -212,7 +212,7 @@ Dans le terminal, `--help` après une commande décrit ses options, et `modelsho
 
 ### Fermeture de Modelshot
 
-Modelshot demande confirmation si sa fermeture arrête une exécution ou une planification, ou supprime un benchmark ou une évaluation non enregistrés. Sinon, il se ferme immédiatement.
+Modelshot demande confirmation si sa fermeture arrête une exécution ou une planification, ou supprime un benchmark ou une évaluation non enregistrés, ou une publication, une note ou un signalement non envoyés. Sinon, il se ferme immédiatement.
 
 La boîte de dialogue **Fermer Modelshot ?** énumère tout ce qui serait arrêté ou perdu.
 
@@ -233,6 +233,8 @@ Si les réponses ne peuvent pas être enregistrées, la fenêtre reste ouverte e
 **Un benchmark non enregistré.** La boîte de dialogue le nomme, par exemple **Votre benchmark « Capitales » n’est pas encore enregistré.** Cela comprend le texte de la page [Importer depuis un tableur](#import-from-a-spreadsheet) que vous n’avez pas ajouté. Pour l’enregistrer, choisissez **Laisser ouvert** et ouvrez **Benchmarks**, où votre brouillon est toujours ouvert.
 
 **Une publication non envoyée.** La boîte de dialogue indique **Votre publication n’est pas encore envoyée.** Pour l’envoyer, choisissez **Laisser ouvert** et revenez à [Publier un benchmark](#publish-a-benchmark), où le formulaire est tel que vous l’avez laissé. **Fermer** supprime vos saisies dans ce formulaire. Le benchmark lui-même reste dans votre bibliothèque.
+
+**Une note ou un signalement non envoyés.** La boîte de dialogue indique **Votre note n’est pas encore envoyée.** ou **Votre signalement n’est pas encore envoyé.** La page de ce benchmark dans la marketplace conserve le texte jusqu’à la fermeture de la fenêtre. Il en va de même pour un motif qu’un [modérateur](#moderation-page) n’a pas envoyé.
 
 > Si vous fermez la fenêtre pendant une exécution avec un fournisseur dans le cloud, une requête déjà envoyée peut encore aboutir et entraîner des frais.
 
@@ -2028,7 +2030,7 @@ Enregistre votre propre jugement sur une réponse. Utile pour les réponses réd
 5. Indiquez votre raison dans le champ en dessous, par exemple la phrase qui a été décisive. Elle est obligatoire, comme l’indique le champ : **Justification (obligatoire)**.
 6. Choisissez **Enregistrer l’évaluation**.
 
-Une question à réponse rédigée a ses propres critères, qui valent un point chacun. Toute autre question n’en a qu’un : **La réponse fait tout ce que la question demande, format compris.** Votre verdict donne alors tous les points ou aucun.
+Une question à réponse rédigée a ses propres critères, qui valent un point chacun. Toute autre question n’en a qu’un : **La réponse fait-elle tout ce que la question demande, format compris ?** Votre verdict donne alors tous les points ou aucun.
 
 L’enregistrement crée un nouvel instantané et l’ouvre, avec le message **Évaluation enregistrée dans un nouvel instantané. Le précédent reste tel quel.** La note d’origine reste avec la réponse, sous **Original et historique des évaluations**. La liste garde son filtre et sa recherche. Sous **Non notées**, elle passe à la réponse suivante en attente, ce qui permet de juger les réponses à la suite. Chaque évaluation crée un instantané de plus, et le plus récent contient toutes vos évaluations.
 
@@ -2344,7 +2346,7 @@ Sur des sites comme Reddit, une publication avec image part d’un fichier : en
 
 Le nombre de questions et l’intervalle ne peuvent pas être masqués, car une image est souvent vue sans la publication. Les réponses simulées portent toujours la mention **SIMULATED, NO REAL MODEL** (simulation, aucun modèle réel). Après une évaluation ou une nouvelle notation, la date est celle des nouvelles notes, précédée de **graded** (noté).
 
-L’image ne contient jamais les éléments suivants : questions, réponses, texte d’un prompt système, adresses de serveur, dossiers, graines, coûts, nom d’une personne ayant évalué une réponse ou d’un juge IA. Si un modèle est désigné par son fichier, seul le nom du fichier est affiché. L’image est en anglais dans toutes les langues de Modelshot, comme les rapports.
+L’image ne contient jamais les éléments suivants : questions, réponses, texte d’un prompt système, adresses de serveur, dossiers, graines, coûts, nom d’une personne ayant évalué une réponse ou d’un juge IA. Si un modèle est désigné par son fichier, seul le nom du fichier est affiché. Les caractères absents de la police de l’image, comme les caractères chinois ou japonais, sont remplacés par **…**, et un nom de modèle qui n’en contient pas d’autres devient **Model name not displayable**. L’image est en anglais dans toutes les langues de Modelshot, comme les rapports.
 
 **Afficher le nom du benchmark** est proposé pour un benchmark issu d’un fichier. L’option est activée pour l’[exemple public](#public-example) et pour les benchmarks de la [marketplace](#find-a-shared-benchmark), si vous avez ouvert la liste de celle-ci sur cet ordinateur. Elle est désactivée pour tout autre benchmark, par exemple un benchmark que vous avez écrit ou modifié, et l’image indique alors **A custom benchmark, name not shown** (benchmark personnalisé, nom non affiché).
 
@@ -2725,9 +2727,9 @@ Connexion avec votre compte GitHub, sur la page de GitHub et avec un code court.
 
 La marketplace reçoit votre nom GitHub, ainsi que l’ID et la date de création de votre compte. Les autres voient votre nom à côté de ce que vous publiez et notez. Si GitHub refuse le code ou si celui-ci a expiré, choisissez de nouveau **Continuer avec GitHub** pour en obtenir un autre.
 
-Vous restez connecté pendant 90 jours, y compris dans le terminal du même ordinateur. La connexion est enregistrée dans un fichier privé du dossier `marketplace` de votre [dossier de données](#data-folder), et n’est envoyée qu’à la marketplace qui l’a fournie.
+Vous restez connecté pendant 90 jours, y compris dans le terminal du même ordinateur. La connexion est enregistrée dans un fichier privé du dossier `marketplace` de votre [dossier de données](#data-folder), et n’est envoyée qu’à la marketplace qui l’a fournie. Après une connexion dans le terminal, choisissez **Se connecter** ou **Actualiser** dans une fenêtre ouverte pour utiliser la même connexion.
 
-**Se déconnecter**, dans **Votre compte**, met fin à la connexion sur cet ordinateur, même sans accès à Internet. Si vous êtes connecté sur plusieurs ordinateurs, la page l’indique et propose **Se déconnecter partout**. Utilisez ce bouton quand un ordinateur est perdu ou partagé. Si la réponse n’arrive pas, la page indique que l’opération a peut-être été effectuée, et relit votre compte pour afficher son état actuel.
+**Se déconnecter**, dans **Votre compte**, met fin à la connexion sur cet ordinateur, même sans accès à Internet. Les publications, notes et signalements non envoyés sont supprimés, après confirmation s’il y en a. Si vous êtes connecté sur plusieurs ordinateurs, la page l’indique et propose **Se déconnecter partout**. Utilisez ce bouton quand un ordinateur est perdu ou partagé. Si la réponse n’arrive pas, la page indique que l’opération a peut-être été effectuée, et relit votre compte pour afficher son état actuel.
 
 Dans le terminal : `modelshot marketplace login`, `modelshot marketplace logout` et `modelshot marketplace logout --everywhere`.
 

@@ -622,6 +622,7 @@ control, add its command and a line here.
 | Copy the code and open GitHub | `modelshot marketplace login` prints the code and the address |
 | `Sign out` | `modelshot marketplace logout` |
 | `Sign out everywhere` | `modelshot marketplace logout --everywhere` |
+| Stay signed in | Window only: it answers a question about what is not sent. |
 | `Terms` `Privacy` | `modelshot marketplace login` prints both addresses before the code |
 | `Back` | Window only: it returns to the list. |
 
