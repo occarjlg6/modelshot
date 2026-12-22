@@ -508,7 +508,10 @@ impl App {
                                 None => {
                                     // Level with the caption beside it.
                                     ui.add_space(if beside { 4. } else { 0. });
-                                    follow_focus(ui, |ui| verdict_form(ui, form));
+                                    // The same form in one column or two.
+                                    fixed(ui, Id::unique("verdict"), |ui| {
+                                        follow_focus(ui, |ui| verdict_form(ui, form));
+                                    });
                                 }
                             }
                         });

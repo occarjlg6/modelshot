@@ -59,15 +59,17 @@ fn frame_at(app: &mut App, ctx: &Context, size: Vec2, events: Vec<Input>) -> egu
 fn click(app: &mut App, ctx: &Context, title: &str) {
     frame(app, ctx, vec![]);
     let output = frame(app, ctx, vec![]);
-    let pos = output
-        .shapes
-        .iter()
-        .find_map(|s| match &s.shape {
-            Shape::Text(t) if t.galley.text() == title => Some(t.visual_bounding_rect().center()),
-            _ => None,
-        })
+    let place = text_place(&output, title)
         .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page));
-    press_at(app, ctx, WINDOW, pos);
+    press_at(app, ctx, WINDOW, place.center());
+}
+
+/// Where a picture of the window shows a text.
+fn text_place(output: &egui::FullOutput, wanted: &str) -> Option<Rect> {
+    output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
+        _ => None,
+    })
 }
 
 fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {

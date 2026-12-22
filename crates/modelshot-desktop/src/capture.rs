@@ -66,7 +66,7 @@ fn height_of(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) -> f32 {
 
 /// Lay out a form and the panel that sums it up. `foot` holds the action and
 /// is always in view while the panel stands beside the form. Each `visit`
-/// scrolls on its own.
+/// scrolls on its own. The panel keeps its cursor wherever it is drawn.
 fn split(
     app: &mut App,
     ui: &mut Ui,
@@ -76,6 +76,9 @@ fn split(
     foot: impl FnOnce(&mut App, &mut Ui),
 ) {
     let c = colors(ui);
+    let named = |part: &str| egui::Id::unique((part, salt, visit));
+    let panel = |app: &mut App, ui: &mut Ui| fixed(ui, named("panel-body"), |ui| panel(app, ui));
+    let foot = |app: &mut App, ui: &mut Ui| fixed(ui, named("panel-foot"), |ui| foot(app, ui));
     let Some(width) = panel_width(ui) else {
         shell::scroll_page(ui, (salt, visit), FORM_WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;

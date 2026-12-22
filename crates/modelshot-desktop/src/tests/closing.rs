@@ -456,3 +456,42 @@ fn nothing_covers_the_question() {
         assert!(app.timer.is_some());
     }
 }
+
+#[test]
+fn whoever_was_writing_goes_on_once_the_question_is_answered() {
+    let w = Workspace::new("closing-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    let mut written = String::new();
+    let mut go_on = |app: &mut App, letter: &str| {
+        for _ in 0..3 {
+            frame(app, &ctx, vec![]);
+        }
+        frame(app, &ctx, vec![Input::Text(letter.into())]);
+        written += letter;
+        let draft = app.library.draft.as_ref().unwrap();
+        assert_eq!(draft.content.name, written);
+    };
+    go_on(&mut app, "a");
+    for (letter, answer) in [("b", "Escape"), ("c", "Keep it open")] {
+        assert!(stays(&mut app, &ctx));
+        frame(&mut app, &ctx, vec![]);
+        frame(&mut app, &ctx, vec![Input::Text("lost".into())]);
+        if answer == "Escape" {
+            key(&mut app, &ctx, Key::Escape);
+        } else {
+            click(&mut app, &ctx, answer);
+        }
+        assert_eq!(app.shell.closing, None);
+        go_on(&mut app, letter);
+    }
+    // The same for a list or a dialog that was opened on the way.
+    app.shell.dialog = Some(crate::overlay::Dialog::Keys);
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Escape);
+    assert!(app.shell.dialog.is_none());
+    go_on(&mut app, "d");
+}

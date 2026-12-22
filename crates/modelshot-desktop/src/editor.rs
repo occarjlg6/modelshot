@@ -330,24 +330,29 @@ impl Editor {
                     small(ui, detail);
                 }
             });
-            for providers in providers.chunks(columns) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = GAP;
-                    for (provider, &width) in providers.iter().copied().zip(&widths) {
-                        let (name, tip) = tile_label(provider);
-                        let tile = Tile {
-                            width,
-                            selected: self.provider == provider,
-                            icon: None,
-                            name,
-                            detail: "",
-                        };
-                        if tile.show(ui).on_hover_text(tip).clicked() {
-                            self.provider = provider;
+            let group = ui.scope_id().with(place);
+            // One group, whether it takes one row or two.
+            fixed(ui, group, |ui| {
+                for providers in providers.chunks(columns) {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = GAP;
+                        for (provider, &width) in providers.iter().copied().zip(&widths) {
+                            let (name, tip) = tile_label(provider);
+                            let tile = Tile {
+                                id: group.with(name),
+                                width,
+                                selected: self.provider == provider,
+                                icon: None,
+                                name,
+                                detail: "",
+                            };
+                            if tile.show(ui).on_hover_text(tip).clicked() {
+                                self.provider = provider;
+                            }
                         }
-                    }
-                });
-            }
+                    });
+                }
+            });
             ui.add_space(space::XS);
         }
         let chosen = old != self.provider;
@@ -442,38 +447,42 @@ impl Editor {
             Some(Preset::Thorough),
             None,
         ];
-        for choices in choices.chunks(columns) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP;
-                for (choice, &width) in choices.iter().copied().zip(&widths) {
-                    let (selected, name, detail) = match (choice, &own) {
-                        (Some(option), _) => {
-                            let (name, detail) = preset_label(option, extras);
-                            let selected = own.is_none() && self.settings.preset == option;
-                            (selected, name.to_owned(), detail)
+        let group = ui.scope_id().with("questions");
+        fixed(ui, group, |ui| {
+            for (row, choices) in choices.chunks(columns).enumerate() {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    for (i, (choice, &width)) in choices.iter().copied().zip(&widths).enumerate() {
+                        let (selected, name, detail) = match (choice, &own) {
+                            (Some(option), _) => {
+                                let (name, detail) = preset_label(option, extras);
+                                let selected = own.is_none() && self.settings.preset == option;
+                                (selected, name.to_owned(), detail)
+                            }
+                            (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
+                            (None, None) => (false, "Your own".into(), "Choose one…".into()),
+                        };
+                        let tile = Tile {
+                            id: group.with(row * columns + i),
+                            width,
+                            selected,
+                            icon: None,
+                            name: &name,
+                            detail: &detail,
                         }
-                        (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                        (None, None) => (false, "Your own".into(), "Choose one…".into()),
-                    };
-                    let tile = Tile {
-                        width,
-                        selected,
-                        icon: None,
-                        name: &name,
-                        detail: &detail,
-                    }
-                    .show(ui);
-                    match choice {
-                        Some(option) if tile.clicked() => preset = Some(option),
-                        Some(_) => {}
-                        None => {
-                            let tile = tile.on_hover_text("Ask your own questions.");
-                            egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
+                        .show(ui);
+                        match choice {
+                            Some(option) if tile.clicked() => preset = Some(option),
+                            Some(_) => {}
+                            None => {
+                                let tile = tile.on_hover_text("Ask your own questions.");
+                                egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
+                            }
                         }
                     }
-                }
-            });
-        }
+                });
+            }
+        });
         if let Some(preset) = preset {
             self.use_preset(preset);
         }
@@ -697,7 +706,10 @@ impl Editor {
             format!("Enter a key or set {name}")
         };
         small(ui, format!("{source}. Authentication is unchecked."));
-        if entered && secondary(ui, "Clear key").clicked() {
+        if !entered {
+            // The consent below stays itself while this button comes and goes.
+            ui.skip_ahead_auto_ids(1);
+        } else if secondary(ui, "Clear key").clicked() {
             self.temporary = Default::default();
             self.clear_permissions();
         }

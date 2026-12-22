@@ -465,3 +465,55 @@ fn the_file_dialog_uses_the_colors_of_the_theme() {
         assert!(shown.iter().any(|s| s == "Open snapshot"), "{shown:?}");
     }
 }
+
+#[test]
+fn a_key_arrives_whole_while_a_scheduled_run_comes_and_goes() {
+    let w = Workspace::new("key-while-running");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.provider = Provider::Openai;
+    app.editor.name = "example".into();
+    app.editor.settings.code = true;
+    let mut workers = Vec::new();
+    let mut forms = std::collections::HashSet::new();
+    // In some of these the panel has room for the key, the consent and the
+    // button, in some only until another line appears.
+    for height in (600..=800).step_by(10) {
+        let size = vec2(1242., height as f32);
+        app.editor.temporary = Default::default();
+        app.navigate(Page::New);
+        frame_at(&mut app, &ctx, size, vec![]);
+        app.navigate(Page::Confirm { schedule: false });
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        let output = frame_at(&mut app, &ctx, size, vec![]);
+        let field = text_place(&output, "Paste provider key").unwrap();
+        press_at(&mut app, &ctx, size, field.center());
+        for (i, letter) in "sk-example".chars().enumerate() {
+            match i {
+                3 => {
+                    let (sender, events) = mpsc::channel();
+                    workers.push(sender);
+                    app.job = Some(Job {
+                        events,
+                        cancel: Arc::default(),
+                        scheduled: true,
+                        progress: 1,
+                        total: 4,
+                        base: None,
+                    });
+                }
+                7 => app.job = None,
+                _ => {}
+            }
+            let typed = Input::Text(letter.to_string());
+            let output = frame_at(&mut app, &ctx, size, vec![typed]);
+            let action = text_place(&output, "Capture snapshot").unwrap();
+            forms.insert((app.job.is_some(), size.y - action.bottom() < 61.));
+        }
+        assert_eq!(*app.editor.temporary, "sk-example", "{height} high");
+        assert!(!app.editor.consent);
+    }
+    assert_eq!(forms.len(), 4, "{forms:?}");
+}

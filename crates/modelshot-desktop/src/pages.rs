@@ -208,6 +208,8 @@ impl App {
                 // The sidebar names this action when it has the room.
                 if rail {
                     create = primary(ui, "New snapshot").clicked();
+                } else {
+                    ui.skip_ahead_auto_ids(1);
                 }
                 compare = Push::new(Look::Secondary, "Compare")
                     .icon(Icon::Compare)
