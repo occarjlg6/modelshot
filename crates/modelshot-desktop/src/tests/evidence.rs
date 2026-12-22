@@ -622,7 +622,7 @@ fn the_review_of_another_answer_starts_at_its_first_line() {
     assert!((again - top).abs() < 60., "{again} after {top}");
     assert!(app.shell.book.is_open());
     let first = |app: &mut App| {
-        let heading = "Start here";
+        let heading = "Get started";
         text_place(&frame(app, &ctx, vec![]), heading).map(|r| r.top())
     };
     let stands = first(&mut app);

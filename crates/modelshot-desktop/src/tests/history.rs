@@ -390,7 +390,7 @@ fn the_end_of_a_schedule_is_seen_above_a_form_that_was_scrolled() {
     app.perform(Action::Unpin).unwrap();
     app.navigate(Page::Schedule);
     app.end_schedule(Box::new(|| end.into()), true);
-    assert!(shows(&mut app, "Which snapshot should it repeat?").is_some());
+    assert!(shows(&mut app, "Snapshot to repeat").is_some());
     assert!(shows(&mut app, end).is_some());
 }
 
