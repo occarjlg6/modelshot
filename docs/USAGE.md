@@ -8,11 +8,11 @@ Start `modelshot-desktop`. Choose **Run offline example** on the welcome screen 
 
 ![Modelshot welcome screen. Run offline example is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
 
-The sidebar holds **New snapshot**, **Jump to…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. **Jump to…** finds a page, a saved snapshot or an action by name. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
+The sidebar holds **New snapshot**, **Search…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
 
 | Keys | Action |
 | --- | --- |
-| Ctrl or Cmd with **K** | Jump to a page, snapshot or action |
+| Ctrl or Cmd with **F** or **K** | Search pages, settings, snapshots, answers and actions |
 | Ctrl or Cmd with **N**, **O** | Start a new snapshot, open a snapshot file |
 | Ctrl or Cmd with **1**, **2**, **3** | Snapshots, Benchmarks, Schedule |
 | **1**, **2**, **3** | Overview, Answers and the last tab of an open result |
@@ -24,7 +24,7 @@ Tab moves a visible focus ring between controls. No shortcut grants permission t
 
 ### Take a snapshot
 
-1. Choose **New snapshot**. Pick a model and a benchmark. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. **Quick** has six Replay questions and six Fresh questions. The panel beside the form counts the questions, shows how many repeat on every recheck and names where the prompts will go. **Advanced settings** holds optional generation controls, extra tasks, **Seed** and **Attempts per task**. A value that cannot be used gets a red outline, and the reason appears beside the button that continues. For built-in benchmarks, **Save defaults** inside Advanced settings remembers the provider, model, preset, repetitions, token cap, local server address and extra tasks. It never saves permission to send requests or run code.
+1. Choose **New snapshot**. Pick a model and a benchmark. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. **Quick** has six Replay questions and six Fresh questions. The panel beside the form counts the questions, shows how many repeat on every recheck and names where the prompts will go. **Advanced settings** holds optional generation controls, extra tasks, **Seed** and **Attempts per task**. A value that cannot be used gets a red outline, and the reason appears beside the button that continues. For built-in benchmarks, **Save defaults** inside Advanced settings remembers the provider, model, preset, repetitions, token cap, local server address and extra tasks. It never saves permission to send requests or run code. To switch between several models or sets of limits, [save them by name](#saved-models-and-settings-profiles).
 2. With a hosted or local endpoint, choose **Review snapshot**. This step works offline. It shows the most requests and output tokens the run can use and estimates the input. Check **Max requests** and the coverage notice. A cap of one allows at most one attempt. A blank cap allows the full plan including retries. Expand **Request details and questions** to check the settings and prompts. A request cap cannot guarantee a spending limit.
 3. For a hosted run, use **Temporary API key** in the **Authorize** panel or the [provider environment variable](PROVIDERS.md). Only check the payment permission when ready. It is never checked for you. **Capture snapshot** stays disabled until the authorization is complete, and the line below it names what is missing. **Back** clears the temporary entry and consent. The operating system may retain clipboard contents. Keep credentials out of model IDs and prompts.
 4. Choose **Capture snapshot**. With the offline simulation you can do this directly from the first form. **Stop after request** cancels remaining work. An in-flight request may finish and incur a charge. Closing during a run first requests cancellation. Wait for the partial result before exiting.
@@ -38,7 +38,24 @@ Tab moves a visible focus ring between controls. No shortcut grants permission t
 - **How sure is this?** places the exact test against the 5% level. It tells how often a split at least this uneven would appear if losses and gains were equally likely. This is not the probability that the model changed. A lower score on one run alone cannot establish lasting degradation.
 - **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. To compare two other files, choose the names at the top of a comparison. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
 - Missing answers stay outside the scores and are never shown as wrong. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
-- **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. Save to a new filename in `exports/` or another folder.
+- **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. The suggested name holds the UTC time to the millisecond, such as `modelshot-2026-12-18T20-57-21.512Z.html`. A second report from the same moment gets `-2` at the end. You can type another name. An existing file is never replaced, whoever chose the name.
+
+### Saved models and settings profiles
+
+Both live under **New snapshot** and **Schedule**, on this computer only. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
+
+- **Save this model**, below the identifier, keeps the exact identifier with its provider. Give it an **Alias** if the identifier is hard to recognize. **Choose a saved model** then lists every saved model by provider. The choice changes the provider and the identifier and leaves the benchmark, the seed and the settings alone. As with any change of model, the temporary key and the permission are cleared. **Manage…** edits and deletes. **Undo** brings back the entry deleted last.
+- **Settings profile**, inside **Advanced settings**, applies a set of limits and generation settings under one name: output tokens, request cap, temperature, top p, timeout, retries and reasoning effort. **Save as profile…** starts from the form. **Manage…** creates, duplicates, edits and deletes. A field left empty in a profile keeps the default, which is the provider's own for the temperature, top p and the reasoning effort. A system prompt is only saved when you tick **Include a system prompt**.
+- The dialog previews what a run would request with the chosen model. The form then names every limit that the profile raised or removed, every setting the provider does not take, and a request cap that covers only part of the plan. A setting that is not taken is left out and never sent in another form. A provider can still ignore a setting. The **Details** tab of a snapshot therefore lists **What was requested** apart from **What came back**.
+- Editing or deleting an entry never changes a snapshot. Each one keeps the settings it was taken with.
+
+The letters beside a provider, such as **An** for Anthropic, are a sign of this application and not a logo. They name the service that receives the prompts, so a Claude model reached through OpenRouter shows **OR**. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
+
+### Find anything
+
+**Ctrl+F** and **Ctrl+K** open the same search on every page. With two letters or more it finds pages, actions, settings, saved models and profiles, snapshots, benchmarks and the answers of the open snapshot. Answers match by question, expected answer, response, evidence, category or ID. **Up**, **Down** and **Enter** choose.
+
+The result opens where it is. Folded parts unfold, the page scrolls to the match and a highlight stays for one second before it fades. If a setting does not exist in the current form, such as a temporary key for a simulation, the search says why and leads to the choice that brings it up. Searching never changes a setting and never sends anything.
 
 ### Other tasks
 
@@ -62,12 +79,13 @@ Earlier development builds used an extra organization component on some platform
 | --- | --- | --- |
 | `snapshots/*.modelshot` | Self-contained JSON records with answers, evidence and seeds | Keep these |
 | `preferences.json` | Editable non-secret defaults shared by both clients | Keep if desired |
+| `saved.json` | Models and settings profiles you saved in the desktop. No keys or permissions | Keep if desired |
 | `history.sqlite3` | Rebuildable local index with filenames, timestamps, model labels and summary scores | Safe to rebuild |
 | `baseline.id` | Desktop pin, limited to a verified content ID from History | Optional |
 | `examples/`, `exports/` | Desktop examples and chosen reports or manual sheets | Treat exports as private |
 | `recovered/` | Archived original desktop checkpoints | Private evidence |
 | `*.pending` | Private, in-progress capture with checksummed rows | Recover interrupted work before removing |
-| `preferences-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
+| `preferences-before-reset-*/`, `saved-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
 
 `modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. The CLI demo writes a separate pair under `modelshot-runs/`.
 
@@ -78,6 +96,8 @@ The files are plaintext. Use OS access controls and encrypted storage as needed.
 An unreadable `preferences.json` never needs to be removed to inspect a snapshot. The desktop warns you and starts with offline mock defaults. Use **Keep old file and reset defaults** to repair it. The CLI keeps `inspect`, `verify`, `compare` and `history` available. Commands that rely on the saved settings report an error until the problem is fixed.
 
 Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the mock profile. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
+
+An unreadable `saved.json` is treated the same way. The forms work without the saved entries, and nothing is written over the file. **Details** in the notice shows the reason and offers **Keep old file and start over**, which moves it into its own private folder.
 
 ## First captures
 

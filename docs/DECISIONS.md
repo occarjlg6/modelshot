@@ -152,3 +152,33 @@ A desktop page can compile, pass its logic tests and still cut a date or cover a
 Paint the rare states as well as the usual ones. The first set held 35 screens that ordinary use reaches. Adding 42 that it seldom reaches found overlapping columns, a note wider than its card and a form that reported a wrong setting only on the next page. Build their records with the constructors that verify a snapshot, so the tests show states that can exist and send nothing.
 
 The default fonts of the toolkit have a single weight, which left size and color as the only ways to show importance. Bundle the variable Inter font, 843 KiB, under the SIL Open Font License 1.1 after the owner's approval. One file supplies every weight and the build adds no crate. Its license travels with the source and opens inside the application. Leave the AccessKit bridge off for now. It would add 54 packages to the lockfile for a feature nobody has tested on the three platforms. The custom controls already report the role, name and state that the bridge reads. The chosen theme stays in memory because the shared preferences are a contract with the CLI.
+
+## ADR 038 — Keep saved models and profiles in a file of the desktop
+
+Saved models and settings profiles need a place that survives a restart. `preferences.json` is a contract with the CLI, which rejects a field it does not know, so an older or newer client would lose its defaults over an entry it never reads. Write them to `saved.json` in the same personal folder, with its own version number. The schema has no field for a key, a permission, a benchmark or a result, and unknown fields are an error. Texts are checked for the credentials known to the session before they are stored.
+
+Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI does not read the file. Whether it should depends on the open question in [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+
+## ADR 039 — Let a profile decide every setting it covers
+
+A profile could change only the settings it names and leave the others as they were. The same profile would then give different requests depending on what the form held before. Applying a profile instead returns every setting it leaves out to its default, so its name always means the same request for a given model. Two things stay outside the rule. A system prompt in the form stays unless the profile brings its own, because dropping instructions without a word would change the experiment. The reported spending at which an OpenRouter run stops also stays, because a profile must not lift a limit on money that it cannot hold.
+
+Saving a profile leaves the system prompt out unless its author ticks a box, since the text would travel with every later run. Applying one shows what it does before any request: the limits it raises or removes, the settings the provider does not take, and a cap that reaches only part of the plan. A setting that is not taken is left out. It is never replaced by something similar. A raised limit is a notice and never an authorization. The review of a paid run still starts without permission.
+
+A snapshot holds what was requested and what the provider reported. The details of a result now list them under separate headings, because a provider can accept a setting and ignore it.
+
+## ADR 040 — Name providers by initials until a logo is permitted
+
+The owner asked for permitted provider marks. The published terms were read in December 2026, some of them only through stored copies of the pages. Anthropic, OpenAI and Ollama ask for permission or grant none for this use. The Google API terms license brand features to promote the use of an API, while the page on co-branding asks for plain text and the page on product icons asks for approval. OpenRouter offers its mark for download and forbids recoloring, without stating a license. None of this clearly allows a logo as a label in a list of providers.
+
+Draw a neutral sign instead: the initials of the provider in the bundled typeface, or an icon for a simulation, manual answers and a compatible server. The name always stands beside the sign, and each sign differs in shape as well as color. The sign belongs to the endpoint that receives the prompts, so a routed model shows the router. No file from a provider ships with the application. `brands.rs` is the only place that maps a provider to its sign, so a mark can replace the initials once its owner permits it in writing.
+
+This is a reading of public pages by the project and not legal advice.
+
+## ADR 041 — Search one list and point at the result
+
+Ctrl+F and Ctrl+K open the same search. Two searches with different reach would make the reader choose before knowing where something is. Pages, actions, settings, saved entries and snapshots are matched by name. The answers of the open snapshot are matched by their text, read once and kept while the dialog is open.
+
+The settings are a table in the source with a name, other words for the same thing and the place where each one lives. A test goes to every entry and checks that a control with that name is reached and highlighted, so the table cannot drift from the forms. A setting that the current form does not show is still listed. The search explains why it is missing and leads to the choice that would show it, and it never makes that choice.
+
+The highlight waits until the match is in view, stays for one second and fades. It uses its own pair of colors in each theme, and the text on it keeps a contrast of at least 4.5:1. The search moves and points. It does not change a setting, contact a server or grant a permission.
