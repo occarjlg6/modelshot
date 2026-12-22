@@ -442,15 +442,16 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
     };
     let tasks = &latest.run().plan.tasks;
     let n = tasks.iter().filter(|t| t.track == Track::Fresh).count();
-    // A benchmark with few versions of a question comes back to them.
-    let questions = if asked(before).is_disjoint(&asked(latest)) {
+    // Two models can answer one set of questions, and a benchmark with few
+    // versions of each comes back to them.
+    let (a, b) = (asked(before), asked(latest));
+    let questions = if a == b {
+        let more = counted(n, "more question");
+        format!("{more}, the same in both runs")
+    } else if a.is_disjoint(&b) {
         format!("{} in each run", counted(n, "new question"))
     } else {
-        let some = if n == 1 { "" } else { "some of them " };
-        format!(
-            "{} in each run, {some}the same",
-            counted(n, "changing question")
-        )
+        format!("{n} changing questions in each run, some of them the same")
     };
     let missing = match lost + open {
         0 => String::new(),

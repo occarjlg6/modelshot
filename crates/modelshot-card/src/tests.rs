@@ -139,6 +139,8 @@ fn all() -> Vec<(String, Card)> {
                         card.clone(),
                     ));
                     card.simulated = true;
+                    card.date = "graded 21 Dec 2026 → graded 22 Dec 2026".into();
+                    card.version = "0.3.0 → 0.3.1".into();
                     card.detail.clear();
                     card.change = None;
                     card.facts.truncate(1);

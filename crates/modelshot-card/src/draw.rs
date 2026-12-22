@@ -550,13 +550,19 @@ fn foot(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
     logo(page, Rect::new(MARGIN, y, MARGIN + SIDE, y + SIDE));
     let line = y + (SIDE + SMALL * CAPITAL) / 2.;
     let brand = style(Weight::Semibold, SMALL, c.ink);
-    let x = MARGIN + SIDE + 16.;
-    let x = x + page.text((x, line), "Modelshot", brand) + 10.;
+    let start = MARGIN + SIDE + 16.;
+    let x = start + page.text((start, line), "Modelshot", brand) + 10.;
     let version = font::fitted(&card.version, text.weight, text.size, 260.);
     let x = x + page.text((x, line), &version, text) + 28.;
-    page.text((x, line), "modelshot.dev", text);
-    page.text_left_of((WIDTH - MARGIN, line), &card.date, text);
-    y + SIDE
+    let x = x + page.text((x, line), "modelshot.dev", text) + 28.;
+    if x + font::width(&card.date, text.weight, text.size) <= WIDTH - MARGIN {
+        page.text_left_of((WIDTH - MARGIN, line), &card.date, text);
+        return y + SIDE;
+    }
+    // Two versions and two days are too much for one line.
+    let step = SMALL * 1.36;
+    page.text((start, line + step), &card.date, text);
+    y + SIDE + step
 }
 
 /// The mark of the application, in its own two colors on any page.

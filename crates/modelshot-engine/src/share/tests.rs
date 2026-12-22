@@ -502,27 +502,38 @@ fn new_questions_that_were_graded_in_different_ways_show_no_change() {
 #[test]
 fn questions_that_come_back_are_not_called_new() {
     // Every kind has three versions, one of them for the repeated question. A
-    // recheck takes the one that its parent did not have, and the next one
+    // recheck takes the one that its parent did not have, so the third run
     // comes back to the first.
-    let plan = own(pack("Few", 6, Rubric::Exact));
-    let first = answered("a", plan.clone(), right);
-    let prompts = |record: &Record| -> BTreeSet<String> {
-        let tasks = record.run().plan.tasks.iter();
-        let fresh = tasks.filter(|t| t.track == Track::Fresh);
-        fresh.map(|t| t.prompt.clone()).collect()
-    };
-    let second = plan.recheck(9).unwrap();
+    let few = own(pack("Few", 6, Rubric::Exact));
+    let second = few.recheck(9).unwrap();
     let third = second.recheck(9).unwrap();
-    for (plan, disjoint) in [(second, true), (third, false)] {
+    let first = answered("a", few.clone(), right);
+    let said = |plan: Plan| {
+        let next = answered("b", plan, right);
+        picture(Some(&first), &next, true).unwrap().facts.remove(0)
+    };
+    let new = "Also asked: 6 new questions in each run, 100% → 100%, not tested";
+    let same = "Also asked: 6 more questions, the same in both runs, 100% → 100%, not tested";
+    assert_eq!((&*said(second), &*said(third)), (new, same));
+    // So do two models that answer one set of questions.
+    assert_eq!(said(few), same);
+
+    // With one more version, one question comes back later than the others.
+    let mut pack = pack("Few", 6, Rubric::Exact);
+    let mut more = pack.families[0].variants[0].clone();
+    more.prompt.push_str(" In other words?");
+    pack.families[0].variants.push(more);
+    let few = own(pack);
+    let first = answered("a", few.clone(), right);
+    let third = few.recheck(9).unwrap().recheck(9).unwrap();
+    let fact = |plan| {
         let next = answered("a", plan, right);
-        assert_eq!(prompts(&first).is_disjoint(&prompts(&next)), disjoint);
-        let fact = picture(Some(&first), &next, true).unwrap().facts.remove(0);
-        let said = match disjoint {
-            true => "6 new questions in each run",
-            false => "6 changing questions in each run, some of them the same",
-        };
-        assert_eq!(fact, format!("Also asked: {said}, 100% → 100%, not tested"));
-    }
+        picture(Some(&first), &next, true).unwrap().facts.remove(0)
+    };
+    assert_eq!(
+        fact(third),
+        "Also asked: 6 changing questions in each run, some of them the same, 100% → 100%, not tested"
+    );
 }
 
 #[test]
