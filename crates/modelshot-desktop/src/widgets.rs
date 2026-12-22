@@ -965,6 +965,42 @@ pub fn truncated(
     ui.fonts_mut(|fonts| fonts.layout_job(job))
 }
 
+/// One line that keeps the start and the end of a name that is too long. Names
+/// of models often differ only in how they end.
+pub fn ends(
+    ui: &Ui,
+    text: &str,
+    font: egui::FontId,
+    color: Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let lay = |text: String| ui.fonts_mut(|fonts| fonts.layout_no_wrap(text, font.clone(), color));
+    let whole = lay(text.to_owned());
+    if whole.size().x <= width {
+        return whole;
+    }
+    let all: Vec<char> = text.chars().collect();
+    let cut = |keep: usize| {
+        let tail = keep * 2 / 5;
+        let start: String = all[..keep - tail].iter().collect();
+        let end: String = all[all.len() - tail..].iter().collect();
+        lay(format!("{start}…{end}"))
+    };
+    // The longest one that fits.
+    let (mut fits, mut least, mut most) = (cut(0), 1, all.len());
+    while least < most {
+        let keep = (least + most) / 2;
+        let line = cut(keep);
+        if line.size().x <= width {
+            fits = line;
+            least = keep + 1;
+        } else {
+            most = keep;
+        }
+    }
+    fits
+}
+
 /// The start of a text that may be long, for use inside a sentence.
 pub fn short(text: &str, most: usize) -> String {
     match text.char_indices().nth(most) {

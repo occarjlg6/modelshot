@@ -54,6 +54,12 @@ pub(crate) fn usable(provider: Provider) -> Option<Zeroizing<String>> {
     })
 }
 
+/// Whether the variable of a provider holds something that is no key of it.
+pub fn unusable_in_environment(provider: Provider) -> bool {
+    let value = key_name(provider).and_then(std::env::var_os);
+    value.is_some_and(|value| !value.is_empty()) && usable(provider).is_none()
+}
+
 /// Whether the environment holds a key that a request would use.
 pub fn key_in_environment(provider: Provider) -> bool {
     usable(provider).is_some()

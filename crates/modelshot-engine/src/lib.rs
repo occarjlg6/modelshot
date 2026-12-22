@@ -23,7 +23,10 @@ use modelshot_core::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name, key_owner};
+pub use privacy::{
+    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner,
+    unusable_in_environment,
+};
 use provider::ClientSession;
 use std::path::{Path, PathBuf};
 
@@ -394,6 +397,19 @@ pub fn no_completions(record: &Record) -> bool {
             .observations
             .iter()
             .any(|o| o.response.status == Status::Complete)
+}
+
+/// Whether the provider said that the key itself is wrong. HTTP 403 can also
+/// mean that a good key may not use this model.
+pub fn key_refused(record: &Record) -> bool {
+    let run = record.run();
+    run.model.provider.remote()
+        && run.observations.iter().any(|o| {
+            let reason = o.response.finish_reason.as_deref().unwrap_or_default();
+            o.response.status == Status::ProviderError
+                && reason != "HTTP 403"
+                && provider::KEY_REFUSED.contains(&reason)
+        })
 }
 
 /// What stopped a capture that has no completed answer, and what to check.

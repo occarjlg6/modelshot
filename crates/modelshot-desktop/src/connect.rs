@@ -10,12 +10,12 @@ use super::vault::{Found, Store};
 use super::*;
 use crate::icons::{self, Icon};
 use eframe::egui::{
-    self, Align2, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2,
-    vec2,
+    self, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2, vec2,
 };
 use modelshot_engine::{
     Error, SessionKey, key_in_environment, key_name, key_owner,
     model_list::{self, Catalog, Listed, Trouble},
+    unusable_in_environment,
 };
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -29,6 +29,8 @@ pub(super) const HOSTED: [Provider; 4] = [
 ];
 
 const ROW: f32 = 32.;
+/// What stands above the models that take no question.
+pub(crate) const OTHER_USES: &str = "Other uses, like images, sound or batches";
 /// As wide as its longest text, so nothing moves when it changes.
 const ASK: f32 = 112.;
 
@@ -44,6 +46,8 @@ pub(super) struct Connections {
     /// Providers with a key in the environment, which cannot change while the
     /// application runs.
     pub environment: Vec<Provider>,
+    /// Providers whose variable holds something else.
+    pub unusable: Vec<Provider>,
 }
 
 #[derive(Default)]
@@ -56,6 +60,8 @@ struct Connection {
     arrived: bool,
     /// The provider refused the key and the field does not show it yet.
     refused: bool,
+    /// A run was started with the key as it is.
+    sent: bool,
     open: bool,
     /// Narrow the open list to what was typed since it opened.
     typed: bool,
@@ -169,6 +175,8 @@ impl Connections {
     pub fn new(home: &Home) -> Self {
         let mut environment = HOSTED.to_vec();
         environment.retain(|provider| key_in_environment(*provider));
+        let mut unusable = HOSTED.to_vec();
+        unusable.retain(|provider| unusable_in_environment(*provider));
         // A test never reaches the passwords of whoever runs it.
         #[cfg(test)]
         let store: Option<Arc<dyn Store>> = Some(Arc::new(tests::connect::Fake::default()));
@@ -180,6 +188,7 @@ impl Connections {
             store,
             opened: false,
             environment,
+            unusable,
         }
     }
 
@@ -208,6 +217,20 @@ impl Connections {
             Ok(Some(_)) => true,
             Ok(None) => self.environment.contains(&provider),
             Err(_) => false,
+        }
+    }
+
+    /// A run starts with the key in the field.
+    pub fn sent(&mut self, provider: Provider) {
+        self.of(provider).sent = true;
+    }
+
+    /// The provider said during that run that the key is wrong. The field says
+    /// so too, unless it was edited since.
+    pub fn refused(&mut self, provider: Provider) {
+        let connection = self.of(provider);
+        if connection.sent && !connection.key.is_empty() {
+            connection.receive(provider, Err(Error::ModelList(Trouble::Key)));
         }
     }
 
@@ -292,6 +315,7 @@ impl Connections {
             connection.receive(*provider, answer);
         }
         let mut done = Vec::new();
+        let mut unlocked = false;
         for (provider, connection) in &mut self.all {
             let Some(work) = connection.work.take() else {
                 continue;
@@ -309,6 +333,7 @@ impl Connections {
                 },
             };
             let loaded = connection.settle(result, &work);
+            unlocked |= loaded && work.order == (Order::Open { asked: true });
             let next = work.next.filter(|next| match next {
                 Order::Keep => usable(*provider, &connection.key),
                 _ => connection.kept != Kept::Nothing,
@@ -322,6 +347,13 @@ impl Connections {
             }
             if let Some(next) = next {
                 self.order(ctx, *provider, *next);
+            }
+        }
+        if unlocked {
+            // One password opens the store for all of them.
+            let locked = self.all.iter().filter(|(_, c)| c.kept == Kept::Locked);
+            for provider in locked.map(|(provider, _)| *provider).collect::<Vec<_>>() {
+                self.order(ctx, provider, Order::Open { asked: false });
             }
         }
         done.retain(|(_, loaded, _)| *loaded);
@@ -438,6 +470,7 @@ impl Connections {
             return Typed::default();
         };
         let environment = self.environment.contains(&provider);
+        let unusable = self.unusable.contains(&provider);
         let connection = self.of(provider);
         let mut result = Typed::default();
         let spot = find::spot(ui, "API key");
@@ -465,6 +498,9 @@ impl Connections {
             let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
             let flaw = flaw(provider, &connection.key);
             let refused = matches!(connection.list, List::Failed { key: true, .. });
+            // While a key is being typed it is not wrong yet.
+            let typing = ui.memory(|m| m.has_focus(id)) && connection.key.len() < 8;
+            let flaw = flaw.filter(|_| !typing);
             let mut field = checked(ui, flaw.is_none() && !refused, |ui| {
                 input(&mut *connection.key)
                     .id(id)
@@ -504,9 +540,7 @@ impl Connections {
                 ui,
                 |ui| {
                     ui.spacing_mut().item_spacing.x = 6.;
-                    // While a key is being typed it is not wrong yet.
-                    let typing = field.response.has_focus() && connection.key.len() < 8;
-                    if let Some(flaw) = flaw.filter(|_| !typing) {
+                    if let Some(flaw) = flaw {
                         problem(ui, &flaw);
                     } else if let List::Failed { key: true, text } = &connection.list {
                         problem(ui, text);
@@ -522,6 +556,9 @@ impl Connections {
                         ));
                     } else if matches!(connection.kept, Kept::This { .. }) {
                         small(ui, "Your saved key. It is sent to this provider only.");
+                    } else if unusable && !typed && connection.kept != Kept::Locked {
+                        let name = editor::provider_label(provider);
+                        small(ui, format!("{variable} in the environment holds no key of {name}, so it is not used."));
                     } else if typed || !environment && connection.kept != Kept::Locked {
                         small(
                             ui,
@@ -641,6 +678,7 @@ impl Connection {
     /// The key in the field is another one from here on.
     fn edited(&mut self) {
         self.forget_list();
+        self.sent = false;
         self.trouble = None;
         if let Some(work) = &mut self.work {
             work.edited = true;
@@ -673,6 +711,7 @@ impl Connection {
                 }
                 self.key = key;
                 self.forget_list();
+                self.sent = false;
                 self.kept = Kept::This { readable };
                 return true;
             }
@@ -859,14 +898,20 @@ impl Connection {
         if focus {
             field.request_focus();
         }
-        if std::mem::take(&mut self.arrived) && known {
+        // A dialog or the manual over the form comes first.
+        let covered = ui
+            .memory(|m| m.top_modal_layer())
+            .is_some_and(|top| top != ui.layer_id());
+        if !covered && std::mem::take(&mut self.arrived) && known {
             // Open it for whoever is waiting, not for whoever went on.
             let waiting = [Some(id), Some(key_id(provider)), self.button];
-            let elsewhere = ui
-                .memory(|m| m.focused())
-                .is_some_and(|other| !waiting.contains(&Some(other)));
+            let focused = ui.memory(|m| m.focused());
+            let elsewhere = focused.is_some_and(|other| !waiting.contains(&Some(other)));
             if !elsewhere && self.listed(name.trim()).is_none() {
                 show(&mut self.open, &mut self.typed, &mut self.index);
+                field.request_focus();
+            } else if focused.is_none() {
+                // Enter took the keyboard away from the key field.
                 field.request_focus();
             }
         }
@@ -885,6 +930,11 @@ impl Connection {
         if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
             // What was typed is meant as it is.
             self.open = false;
+        }
+        if was_open && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Escape)) {
+            // Escape closes the list and nothing else.
+            self.open = false;
+            field.request_focus();
         }
         let c = colors(ui);
         let arrow = Rect::from_min_max(
@@ -1152,13 +1202,15 @@ fn models(
                 rect.bottom() >= area.top() + view.min.y && rect.top() <= area.top() + view.max.y
             };
             if let Some(first) = first_other.map(place).filter(|rect| seen(*rect)) {
-                ui.painter().text(
-                    first.left_center() + vec2(10., 4.),
-                    Align2::LEFT_CENTER,
-                    "Other uses, such as images, sound, embeddings or batches",
+                let text = truncated(
+                    ui,
+                    OTHER_USES,
                     medium(size::TINY),
                     c.muted,
+                    first.width() - 20.,
                 );
+                let at = first.left_center() + vec2(10., 4. - text.size().y / 2.);
+                ui.painter().galley(at, text, c.muted);
             }
             for (i, model) in matching.iter().enumerate() {
                 let rect = place(i + extra(i));
@@ -1203,11 +1255,23 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
         right -= 20.;
     }
     let left = rect.left() + 10.;
-    let id = truncated(ui, &model.id, medium(size::BODY), c.ink, right - left);
+    let end = ending(model);
+    // The end of a model matters more than its name or its age, and more than
+    // the middle of a long identifier.
+    let kept = end.as_ref().map_or(0., |end| {
+        let end = truncated(ui, end, regular(size::SMALL), c.warn, f32::INFINITY);
+        end.size().x + 16.
+    });
+    let id = ends(
+        ui,
+        &model.id,
+        medium(size::BODY),
+        c.ink,
+        right - left - kept,
+    );
     let taken = id.size().x;
     painter.galley(pos2(left, middle - id.size().y / 2.), id, c.ink);
-    // The end of a model matters more than its name or its age.
-    let (detail, ink) = match (ending(model), &model.name, &model.released) {
+    let (detail, ink) = match (end, &model.name, &model.released) {
         (Some(end), ..) => (end, c.warn),
         (None, Some(name), _) => (name.clone(), c.muted),
         (None, None, Some(day)) => (day.clone(), c.muted),
