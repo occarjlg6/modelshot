@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "modelshot-website",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "none" },
+  // The address modelshot.dev is connected once in the Cloudflare dashboard, so
+  // the token that deploys needs no access to the domain. See README.md.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Keep our own error lines but not one record per request, which would hold
+  // the network address of every visitor.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

@@ -11,7 +11,7 @@ use modelshot_engine::{
     library::kind,
     lookup,
     report::{self, Held},
-    storage::{Document, Entry, Home, report_name, utc},
+    storage::{Document, Entry, Home, report_name, unwritable, utc},
     told,
 };
 use std::io::Write;
@@ -105,7 +105,7 @@ impl Export {
         if self.method.is_some() && Held::of(&current, self.method).held == 0 {
             writeln!(out, "{}", told::no_grade(self.method))?;
         }
-        study::write_new(&destination, &bytes)?;
+        study::write_new(&destination, &bytes).map_err(|e| unwritable(&destination, e))?;
         writeln!(out, "Saved {kind} report {}", shown(&destination))?;
         if self.with_history && report::comparable(&current, &history)?.len() < 2 {
             writeln!(out, "{}", report::NO_HISTORY)?;

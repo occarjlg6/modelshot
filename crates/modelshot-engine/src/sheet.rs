@@ -14,6 +14,7 @@ use crate::{
     library::{self, KINDS, decode, kind},
     load_pack, read_file, read_input, require_new,
     rows::Rows,
+    storage::unwritable,
 };
 use modelshot_core::{
     bench::{Example, Manifest, Pack, Rubric},
@@ -539,8 +540,7 @@ pub fn write(draft: &Draft, seed: Option<u64>, path: &Path) -> Result<(), Error>
     sheet.about = about(path);
     let mut bytes = serde_json::to_vec_pretty(&sheet)?;
     bytes.push(b'\n');
-    write_new(path, &bytes)?;
-    Ok(())
+    write_new(path, &bytes).map_err(|e| unwritable(path, e))
 }
 
 /// The draft in a file that somebody changed.

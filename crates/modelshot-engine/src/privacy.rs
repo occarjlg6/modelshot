@@ -115,6 +115,9 @@ fn white_space_around_a_key_of_the_environment_hides_no_echo() {
         // It is not sent, and still kept out of every file.
         assert!(environment(Provider::Gemini).is_some());
         assert!(!key_in_environment(Provider::Gemini));
+        // Neither is the key of another provider.
+        assert!(environment(Provider::Anthropic).is_some());
+        assert!(!key_in_environment(Provider::Anthropic));
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -122,6 +125,7 @@ fn white_space_around_a_key_of_the_environment_hides_no_echo() {
         .env("MODELSHOT_CHILD", "1")
         .env("OPENAI_API_KEY", format!("  {KEY}\r\n"))
         .env("GEMINI_API_KEY", "not a key at all")
+        .env("ANTHROPIC_API_KEY", "sk-or-wrong-place")
         .stdout(std::process::Stdio::null())
         .status()
         .unwrap();

@@ -35,6 +35,10 @@ pub enum Lost {
     Benchmark(String),
     #[error("{0} has no version {1:?} in your library. It has {2}")]
     Version(String, String, String),
+    #[error(
+        "{0:?} means {1} different benchmarks of your library. Give the file instead of the name:\n  {2}"
+    )]
+    SeveralBenchmarks(String, usize, String),
     #[error("no saved model has the name or ID {0:?}. Run modelshot saved model list to see them")]
     Model(String),
     #[error("several saved models are called {0:?}. Type one of {1}")]
@@ -109,7 +113,8 @@ impl Home {
 
     /// A benchmark: a path, `example` for the public one that comes with
     /// Modelshot, or `NAME` or `NAME@VERSION` of the library. Without a
-    /// version it is the highest one.
+    /// version it is the highest one. A name that different benchmarks share
+    /// is an error with the files of all of them.
     pub fn benchmark(&self, name: &Path) -> Result<Pack, Error> {
         match self.benchmark_file(name)? {
             Some(path) => load_pack(&path),
@@ -130,8 +135,16 @@ impl Home {
             return Ok(None);
         }
         let saved = self.benchmarks()?;
-        if let Some(found) = library::named(&saved, &typed) {
-            return Ok(Some(found.path.clone()));
+        match library::named(&saved, &typed)[..] {
+            [] => {}
+            [one] => return Ok(Some(one.path.clone())),
+            ref several => {
+                let files: Vec<_> = several.iter().map(|s| display::typed(&s.path)).collect();
+                let files = files.join("\n  ");
+                return Err(
+                    Lost::SeveralBenchmarks(typed.into_owned(), several.len(), files).into(),
+                );
+            }
         }
         let (wanted, version) = library::parts(&typed);
         let usable = || saved.iter().filter(|s| s.questions.is_some());
@@ -150,6 +163,14 @@ impl Home {
     }
 }
 
+/// The same model as if it had no short name.
+fn unnamed(model: &SavedModel) -> SavedModel {
+    SavedModel {
+        alias: None,
+        ..model.clone()
+    }
+}
+
 /// The names of a saved model, from the shortest to the one that says it all.
 fn names_of(model: &SavedModel) -> [String; 3] {
     let name = model.name().to_owned();
@@ -162,7 +183,8 @@ fn names_of(model: &SavedModel) -> [String; 3] {
 impl Saved {
     /// A model by its alias or its ID, in any case. `PROVIDER:NAME` tells
     /// two of different providers apart, and `PROVIDER:NAME@ADDRESS` two at
-    /// different addresses of this computer.
+    /// different addresses of this computer. With the provider in front, an
+    /// exact ID goes before the short name of another model.
     pub fn find_model(&self, typed: &str) -> Result<&SavedModel, Error> {
         let typed = typed.trim();
         match self.called(typed)[..] {
@@ -177,29 +199,24 @@ impl Saved {
 
     /// The shortest name that leads to this model and to no other.
     pub fn name_of(&self, model: &SavedModel) -> String {
-        let [plain, provider, address] = names_of(model);
+        let own = names_of(model);
         let alone = |name: &String| self.called(name)[..] == [model];
-        [plain, provider].into_iter().find(alone).unwrap_or(address)
+        let by_id = names_of(&unnamed(model));
+        let mut names = own.iter().chain(&by_id).cloned();
+        let [.., address] = &own;
+        names.find(alone).unwrap_or_else(|| address.clone())
     }
 
     /// Everything this name can mean. The first way to read it that finds
     /// something counts.
     fn called(&self, typed: &str) -> Vec<&SavedModel> {
         let same = |a: &str| a.to_lowercase() == typed.to_lowercase();
-        let tests: [&dyn Fn(&SavedModel) -> bool; 4] = [
+        let tests: [&dyn Fn(&SavedModel) -> bool; 5] = [
             &|m| m.alias.as_deref().is_some_and(same),
             &|m| m.id == typed,
             &|m| same(&m.id),
-            &|m| {
-                let unnamed = SavedModel {
-                    alias: None,
-                    ..m.clone()
-                };
-                [m, &unnamed]
-                    .into_iter()
-                    .flat_map(names_of)
-                    .any(|name| same(&name))
-            },
+            &|m| names_of(&unnamed(m)).iter().any(|name| same(name)),
+            &|m| names_of(m).iter().any(|name| same(name)),
         ];
         tests
             .into_iter()
@@ -256,6 +273,14 @@ mod tests {
         ] {
             let error = saved.find_model(typed).unwrap_err().to_string();
             assert!(error.contains(told), "{typed}: {error}");
+        }
+        // The ID of one can be the short name of others.
+        for (provider, id) in [(Provider::Openai, "fast"), (Provider::Ollama, "FAST")] {
+            saved.keep_model(named(provider, id, None));
+        }
+        assert_eq!(saved.find_model("openai:fast").unwrap().id, "fast");
+        for model in saved.models() {
+            assert_eq!(saved.find_model(&saved.name_of(model)).unwrap(), model);
         }
     }
 }

@@ -246,8 +246,11 @@ fn own(app: &App) {
     let mut listing = Listing::decode(pack.as_bytes()).unwrap();
     listing.pack.name = "my-sql".into();
     let manifest = listing.pack.manifest.as_mut().unwrap();
+    // As the editor fills them in.
     manifest.author = "Local author".into();
+    manifest.source = "Original".into();
     manifest.license = "Private".into();
+    manifest.selection = "Manual".into();
     listing.pack.seal().unwrap();
     app.home.add_pack(&listing.pack).unwrap();
 }
@@ -282,6 +285,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     assert!(form.contains("my-sql"), "{form}");
     // The name that everyone sees is proposed, and nothing is confirmed yet.
     assert!(form.contains("ada") && !form.contains("Give it a title"));
+    assert!(!form.contains("Everyone can also read this"), "{form}");
 
     app.market.desk.settle();
     click(&mut app, &ctx, "Publish");

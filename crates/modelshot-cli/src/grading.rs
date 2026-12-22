@@ -3,7 +3,7 @@ use crate::{
     capture::{nothing_sent, terms},
     common::{Result, load, plain, preflight_kind, save, saved_as, study},
     legacy,
-    options::Target,
+    options::{Target, no_key},
     reading::answers::chosen,
     render, stop,
 };
@@ -16,7 +16,7 @@ use modelshot_core::{
     },
 };
 use modelshot_engine::{
-    asking, billing_note,
+    Error, asking, billing_note,
     display::{counted, outcome, path as shown, typed, typed_path},
     storage::{Document, Home},
     unanswered,
@@ -166,6 +166,10 @@ fn mark(text: &str) -> std::result::Result<Mark, String> {
 impl ReviewAnswer {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         preflight_kind(self.out.as_deref(), "modelshot")?;
+        no_key("--reviewer", self.reviewer.as_deref().unwrap_or_default())?;
+        for mark in &self.mark {
+            no_key("--mark", &mark.evidence)?;
+        }
         let record = study(&self.file)?;
         let name = typed_path(&self.file);
         let Some(id) = &self.task else {
@@ -377,6 +381,20 @@ pub struct Judge {
     dry_run: bool,
 }
 
+/// What a judge said and no file could take. Its request was sent, and nobody
+/// should have to guess that. One place that failed is no loss.
+fn lost(e: Error, failed: bool) -> Box<dyn std::error::Error> {
+    if matches!(e, Error::Elsewhere(..)) {
+        return e.into();
+    }
+    let what = if failed {
+        "The judge gave no verdict, and the record of that could not be kept"
+    } else {
+        "The judge answered, but its verdict could not be kept"
+    };
+    format!("{e}. {what}. The request can have cost money").into()
+}
+
 impl Judge {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Self { task, target, .. } = self;
@@ -417,8 +435,11 @@ impl Judge {
         if self.dry_run {
             return nothing_sent(out, &home, &target, &model);
         }
-        // Nobody should pay for a verdict that has no place.
-        home.writable(self.out.as_deref())?;
+        // Nobody should pay for a verdict that has no room. The new snapshot
+        // holds the old one, the request and a reply of roughly this size.
+        let reply = 8 * model.max_output_tokens.unwrap_or_default() as usize;
+        let bytes = item.encode()?.len() + prompt.len() + reply.max(64 * 1024);
+        home.writable(self.out.as_deref(), bytes)?;
         // Last, because it can ask a person.
         let key = target.key(out, &model)?;
         out.flush()?;
@@ -427,6 +448,7 @@ impl Judge {
         if stop::before_request() {
             return Err(stop::Stopped("stopped before anything was sent".into()).into());
         }
+        stop::judging();
         let revised = modelshot_engine::judge(
             &item,
             task,
@@ -436,11 +458,14 @@ impl Judge {
             key.as_ref(),
             &stop::before_request,
         )?;
-        let path = home.keep(&revised, self.out.as_deref())?;
+        let failed = revised.run().kind == study::Kind::FailedJudgment;
+        let path = home
+            .keep(&revised, self.out.as_deref())
+            .map_err(|e| lost(e, failed))?;
+        stop::saved(&path);
         writeln!(out, "Saved {}", shown(&path))?;
         render::summary(out, &revised, &saved_as(&revised, self.out.as_deref()))?;
         let (_, judged) = revised.run().find(task, self.attempt)?;
-        let failed = revised.run().kind == study::Kind::FailedJudgment;
         if let Some(failed) = judged.failed_judgments.last().filter(|_| failed) {
             let judge = &failed.judge;
             let why = match judge.response.status {

@@ -508,7 +508,7 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
     child.wait().unwrap();
     drop(pending_request);
     drop(socket);
-    assert!(locked.contains("busy"));
+    assert!(locked.contains("This run is still going on. Wait"));
     let pending = dir.0.join(file);
     let data = fs::read_to_string(&pending).unwrap();
     assert!(data.contains("first answer"));
@@ -1512,6 +1512,8 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
     assert!(show.contains(credits), "{show}");
     let get = market(&["get", "one-sum", "--from", "shelf"]);
     assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
+    let credits = "\nEarlier author · Ana\nTerms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n";
+    assert!(get.contains(credits), "{get}");
 
     // The same list from a marketplace with accounts, with one entry that this
     // version cannot show.
@@ -1748,6 +1750,11 @@ fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
     assert!(first.contains(&expected), "{first}");
     let login = market.run(&["login"], true);
     assert!(login.contains("https://github.com/login/device and enter WDJB-MJHT"));
+    // What it learns and both pages come before the code, as in the window.
+    let (before, _) = login.split_once("Open https://github.com").unwrap();
+    for text in ["your GitHub name and number", "/terms\n", "/privacy\n"] {
+        assert!(before.contains(text), "{text}: {login}");
+    }
     assert!(login.contains("Signed in to 127.0.0.1 as ada"));
     // Another sign-in would leave this session open without a way to end it.
     let again = market.run(&["login"], false);
@@ -1896,6 +1903,11 @@ fn an_account_rates_reports_and_leaves_from_the_terminal() {
         let sent = json!({ "stars": 3, "text": text });
         assert_eq!(market.sent(), ("PUT ratings/Read-SQL".into(), sent));
     }
+    // `show` prints commands with a version, and a rating is for all of them.
+    market.run(&["rate", "read-sql@1", "--stars", "4"], true);
+    assert_eq!(market.sent().0, "PUT ratings/read-sql");
+    let help = dir.cli(&["marketplace", "rate", "--help"], true);
+    assert!(help.contains("by its https address") && !help.contains("a folder"));
     let new = ["rate", "text-to-json", "--stars", "3"];
     market.run(&new, true);
     assert_eq!(market.sent().1, json!({ "stars": 3, "text": "" }));

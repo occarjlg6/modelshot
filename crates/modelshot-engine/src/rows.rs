@@ -16,6 +16,9 @@ pub struct Rows {
     pub first: String,
     /// Lines with more columns than there is a meaning for.
     pub wide: usize,
+    /// The heading of a column before the question that only numbers it. The
+    /// column is left out, and whoever brought it should know.
+    pub numbers: Option<String>,
 }
 
 /// What people write above the column of the questions, one language per line.
@@ -39,6 +42,15 @@ const ANSWERED: [&str; 6] = [
     "risposta, risposte, risposta corretta, risposta esatta, risposta attesa, soluzione, soluzioni, criteri",
 ];
 
+/// What people write above a column that only numbers the questions.
+/// Portuguese and Italian share the words of the second line.
+const NUMBERED: [&str; 4] = [
+    "#, id, ids, no, no., nr, nr., num, num., number, question id, question no, question no., question number",
+    "n.º, nº, núm, núm., número, numero",
+    "n°, numéro",
+    "nummer, lfd. nr., frage nr, frage nr.",
+];
+
 fn among(words: &[&str], cell: &str) -> bool {
     let cell = cell.trim().to_lowercase().replace('_', " ");
     let mut known = words.iter().flat_map(|line| line.split(", "));
@@ -54,21 +66,40 @@ fn headed(line: &[String]) -> bool {
     matches!(line, [first, second, ..] if heading(first) && heading(second))
 }
 
-/// Whether a line says that the question is in the second column.
+/// Whether a line says that the answer is in one column and the question in
+/// the next.
+fn turned(first: &str, second: &str) -> bool {
+    among(&ANSWERED, first) && among(&ASKED, second)
+}
+
+/// Whether a line names the question and its answer behind another column. One
+/// such as `Input` or `Problem` can be a part of the question.
 fn shifted(line: &[String]) -> bool {
     matches!(line, [first, second, third, ..]
-        if !heading(first) && among(&ASKED, second) && among(&ANSWERED, third))
+        if among(&ASKED, second) && among(&ANSWERED, third)
+            || turned(second, third) && !among(&ASKED, first))
 }
 
 /// Read two columns, the question and its answer, and perhaps a third with
 /// the reason. Tabs, commas and semicolons separate them, and a cell in
-/// double quotes can hold any of these and more than one line.
+/// double quotes can hold any of these and more than one line. The answer
+/// comes first only when the headings say so.
 ///
 /// A line that cannot be understood is counted and left out. Guessing would
 /// give a question the wrong answer.
 pub fn read(text: &str) -> Rows {
+    understood(text, false)
+}
+
+/// The same from a file whose name ends in `.csv`, where a tab is seldom the
+/// sign between two cells.
+pub fn read_csv(text: &str) -> Rows {
+    understood(text, true)
+}
+
+fn understood(text: &str, csv: bool) -> Rows {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = table(text, separator(text));
+    let (mut lines, numbers) = table(text, separator(text, csv));
     if lines.first().is_some_and(|line| shifted(line)) {
         // What stands before the question may be a part of it.
         return Rows {
@@ -77,10 +108,15 @@ pub fn read(text: &str) -> Rows {
             ..Rows::default()
         };
     }
+    let answer_first = matches!(lines.first().map(Vec::as_slice),
+        Some([first, second, ..]) if turned(first, second) && !among(&["input"], first));
     if lines.first().is_some_and(|line| headed(line)) {
         lines.remove(0);
     }
-    let mut rows = Rows::default();
+    let mut rows = Rows {
+        numbers,
+        ..Rows::default()
+    };
     for mut line in lines {
         while line.last().is_some_and(|cell| cell.trim().is_empty()) {
             line.pop();
@@ -91,11 +127,14 @@ pub fn read(text: &str) -> Rows {
         }
         let mut cells = line.into_iter().map(|cell| cell.trim().to_owned());
         let mut next = || cells.next().unwrap_or_default();
-        let row = Row {
+        let mut row = Row {
             question: next(),
             answer: next(),
             why: next(),
         };
+        if answer_first {
+            std::mem::swap(&mut row.question, &mut row.answer);
+        }
         if row.question.is_empty() && row.answer.is_empty() {
             continue;
         }
@@ -126,35 +165,62 @@ struct Reading {
     lines: usize,
     /// The lines with two or three columns.
     split: usize,
+    /// The lines with more.
+    wide: usize,
     /// All of them are such lines, apart from empty ones.
     whole: bool,
     /// Some cell in quotes is cut.
     torn: bool,
     /// The first line names both columns.
     headed: bool,
+    /// Every line has the same number of columns, and it is more than that.
+    even: bool,
+}
+
+impl Reading {
+    /// Whether the lines look like a table with too many columns, and what
+    /// another sign makes of them does not look like a table at all.
+    fn beats(&self, other: &Self) -> bool {
+        self.even && !other.even && !(other.whole && other.separator.tight)
+    }
+}
+
+/// How many columns a line has. Spreadsheets write empty ones at the end when
+/// another line had something there. The second stays, because a question
+/// without its answer is still a question.
+fn columns(line: &[String]) -> usize {
+    let last = line.iter().rposition(|cell| !cell.trim().is_empty());
+    last.map_or(0, |i| i + 1).max(line.len().min(2))
 }
 
 /// A spreadsheet copies tabs, and a file uses the sign that splits the largest
 /// part of its lines in two or three, because a question often has commas or
 /// code of its own. Between equals it is the tab, then the semicolon: programs
-/// write it where the comma belongs to the numbers.
-fn separator(text: &str) -> Separator {
+/// write it where the comma belongs to the numbers. Headings that a sign leaves
+/// whole go before all that.
+fn separator(text: &str, csv: bool) -> Separator {
     let read = |sign, tight| {
         let separator = Separator { sign, tight };
-        let lines = table(text, separator);
+        let (lines, _) = table(text, separator);
         // Nobody writes a tab in a sentence, so more columns than there is a
         // meaning for are still columns.
         let most = if sign == '\t' { usize::MAX } else { 3 };
-        let split = |line: &Vec<String>| (2..=most).contains(&line.len()) && !torn(line);
+        let split = |line: &Vec<String>| (2..=most).contains(&columns(line)) && !torn(line);
         let empty = |line: &[String]| line.iter().all(|cell| cell.trim().is_empty());
+        let mut full = lines.iter().filter(|line| !empty(line)).map(Vec::len);
+        let width = full.next().unwrap_or_default();
         let after = lines.iter().skip(1).filter(|line| split(line)).count();
         let reading = Reading {
             separator,
             lines: lines.len(),
             split: lines.iter().filter(|line| split(line)).count(),
+            wide: lines.iter().filter(|line| columns(line) > 3).count(),
             whole: lines.iter().all(|line| split(line) || empty(line)),
             torn: lines.iter().any(|line| torn(line)),
-            headed: lines.first().is_some_and(|line| headed(line)),
+            headed: lines
+                .first()
+                .is_some_and(|line| headed(line) || shifted(line)),
+            even: tight && width > 3 && full.next() == Some(width) && full.all(|n| n == width),
         };
         (reading, after)
     };
@@ -168,15 +234,23 @@ fn separator(text: &str) -> Separator {
         }
     };
     let better = |usual: Reading, other: Reading| {
+        if usual.headed != other.headed {
+            return if usual.headed { usual } else { other };
+        }
+        if usual.beats(&other) || other.beats(&usual) {
+            return if usual.even { usual } else { other };
+        }
         // Parts of a whole, compared without a division.
         let (a, b) = (other.split * usual.lines, usual.split * other.lines);
         let firm = usual.separator.tight || usual.separator.sign == '\t';
         let more = a > b || a == b && other.separator.tight && !firm;
         // Where tabs, or semicolons without a space, split at least half of
         // the lines, a sign with one belongs to the sentences. It does not
-        // when the first line names the columns with it, or when only this
-        // sign leaves every line and every cell in quotes whole.
-        let own = other.headed || other.whole && usual.torn;
+        // when only this sign leaves every line and every cell in quotes whole.
+        // In a CSV file every line is enough, because its sign is seldom the
+        // tab.
+        let csv = csv && usual.separator.sign == '\t';
+        let own = other.headed || other.whole && (usual.torn || csv && !usual.whole);
         let settled = firm && 2 * usual.split >= usual.lines && !own;
         if more && !(settled && !other.separator.tight) {
             other
@@ -184,26 +258,60 @@ fn separator(text: &str) -> Separator {
             usual
         }
     };
-    let mut found = better(best(';'), best(','));
+    let (semicolon, comma) = (best(';'), best(','));
+    let mut found = better(semicolon, comma);
     if text.contains('\t') {
         found = better(read('\t', false).0, found);
+    }
+    // With too many columns in every line, they are at least counted as that.
+    if found.split == 0 && !found.headed && !found.even && comma.wide > semicolon.wide {
+        found = comma;
     }
     found.separator
 }
 
 /// The cells of each line. A column in front of the question is left out when
-/// the first line says so and it only holds numbers or IDs.
-fn table(text: &str, separator: Separator) -> Vec<Vec<String>> {
+/// its heading or every cell of it says that it only numbers the questions.
+/// Its heading comes back too.
+fn table(text: &str, separator: Separator) -> (Vec<Vec<String>>, Option<String>) {
+    // A cell with a space can be a sentence that the question needs.
+    let number = |cell: &str| {
+        let cell = cell.trim();
+        cell.is_empty() || cell.contains(char::is_numeric) && !cell.contains(char::is_whitespace)
+    };
     let mut lines = cells(text, separator);
-    let mut before = lines.iter().skip(1).map(|line| line[0].trim());
-    if lines.first().is_some_and(|line| shifted(line))
-        && before.all(|cell| !cell.contains(char::is_whitespace))
-    {
+    let first = lines.first().filter(|line| shifted(line));
+    let numbers = first
+        .map(|line| line[0].trim().to_owned())
+        .filter(|name| !among(&ANSWERED, name))
+        .filter(|name| among(&NUMBERED, name) || lines.iter().skip(1).all(|line| number(&line[0])))
+        .or_else(|| counted(&lines).then(String::new));
+    if numbers.is_some() {
         for line in &mut lines {
-            line.remove(0);
+            // A line without columns is told as one that is not complete.
+            if line.len() > 1 || number(&line[0]) {
+                line.remove(0);
+            }
         }
     }
-    lines
+    (lines, numbers)
+}
+
+/// Whether the first column of a table without headings counts its lines, as
+/// 1, 2, 3 do. A question in words and its answer have to stand behind it.
+fn counted(lines: &[Vec<String>]) -> bool {
+    let empty = |line: &&Vec<String>| line.iter().all(|cell| cell.trim().is_empty());
+    let full: Vec<_> = lines.iter().filter(|line| !empty(line)).collect();
+    let number = |line: &Vec<String>| line[0].trim().parse::<u32>().ok();
+    let from = full.first().and_then(|line| number(line));
+    from.is_some_and(|from| {
+        (full.len() > 1 || from == 1)
+            && full.iter().all(|line| columns(line) > 2)
+            && full
+                .iter()
+                .all(|line| line[1].contains(char::is_alphabetic))
+            && (from..).zip(&full).all(|(n, line)| number(line) == Some(n))
+    })
 }
 
 /// Whether a line is only a part of a cell in quotes, which begins or ends on
@@ -350,6 +458,13 @@ mod tests {
         );
         let wide = read("Which one, please?\tA\tB\tC\tB\nAnd now, please?\tA\tB\tC\tC");
         assert_eq!((wide.found.len(), wide.wide), (0, 2));
+        // The name of a CSV file speaks for the sign that leaves no line over.
+        let list = "What is a\tb?, ab\nWhat is c\td?, cd\nCapital of Spain?, Madrid";
+        assert_eq!(read(list).found.len(), 2);
+        assert_eq!(read_csv(list).found.len(), 3);
+        assert_eq!(read_csv("One, two?\t2\nThree, or four?\t4").found.len(), 2);
+        let list = "Si x es 2, ¿cuánto es 2x?;4\nSi y es 3, ¿cuánto es 2y?;6\nY esto, ¿qué es?";
+        assert_eq!(read_csv(list).found[0].answer, "4");
     }
 
     #[test]
@@ -385,13 +500,73 @@ mod tests {
             ];
             assert_eq!(pairs(text), wanted, "{text:?}");
         }
+        // Without headings only a column that counts the lines says what it is.
+        for text in [
+            "1,Capital of France?,Paris\n2,Capital of Spain?,Madrid",
+            "1\tCapital of France?\tParis\tIt is.",
+        ] {
+            let rows = read(text);
+            assert_eq!(rows.numbers.as_deref(), Some(""), "{text:?}");
+            assert_eq!(rows.found[0].question, "Capital of France?");
+            assert_eq!(rows.found[0].answer, "Paris");
+        }
+        for text in [
+            "12,144,It is the square.\n13,169,It is too.",
+            "7,seven\n8,eight",
+            "7,seven,It is so.\n9,nine,It is so.",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.numbers), (2, None), "{text}");
+        }
+        let rows = read("Pregunta;Enunciado;Respuesta\n1;¿Capital de Francia?;París");
+        assert_eq!(rows.numbers.as_deref(), Some("Pregunta"));
+        assert_eq!(rows.found[0].question, "¿Capital de Francia?");
+        let rows = read("ID,Question,Answer\nspain,Capital of Spain?,Madrid\nno columns");
+        assert_eq!(rows.numbers.as_deref(), Some("ID"));
+        assert_eq!((rows.found.len(), rows.first.as_str()), (1, "no columns"));
+        assert_eq!(read("Question,Answer\nOne?,1").numbers, None);
         // A text there can belong to the question, so nobody drops it.
-        let rows = read("Context,Question,Answer\nAna is two.,How old is Ana?,2");
-        assert_eq!((rows.found.len(), rows.incomplete), (0, 2));
-        assert_eq!(rows.first, "Context");
+        for text in [
+            "Context,Question,Answer\nAna is two.,How old is Ana?,2",
+            "Context,Question,Answer\nAna has 2 dogs.,How many dogs has Ana?,2",
+            "Word,Question,Answer\nbank,Is it a noun?,yes",
+            "Language,Question,Answer,Why\nFrench,How do you say yes?,oui,It is.",
+            "Topic,Answer,Question\nspace,9,How many planets were there?",
+            "Input,Question,Answer\nAna,How long is this name?,3",
+            // So can one whose heading speaks of a question itself.
+            "Problem,Question,Answer\nAna has 2 dogs.,How many dogs has Ana?,2",
+            // Either of the other two can be the answer.
+            "Reference,Question,Answer\n12,How many months has a year?,twelve",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.incomplete), (0, 2), "{text}");
+            assert_eq!(rows.first, text.split(',').next().unwrap());
+        }
         // Only the name of the first column is unknown here.
         let rows = read("Question text,Answer,Solution\nCapital of France?,Paris,It is.");
         assert_eq!(rows.found[1].answer, "Paris");
+    }
+
+    #[test]
+    fn an_answer_that_comes_first_is_read_as_the_headings_say() {
+        for text in [
+            "answer,question\nParis,Capital of France?\nMadrid,Capital of Spain?",
+            "Respuesta;Pregunta;Motivo\nParis;Capital of France?;Yes\nMadrid;Capital of Spain?;",
+            "No,Answer,Question\n1,Paris,Capital of France?\n2,Madrid,Capital of Spain?",
+        ] {
+            let wanted = [
+                pair("Capital of France?", "Paris"),
+                pair("Capital of Spain?", "Madrid"),
+            ];
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+        let rows = read("Answer,Question,Why\nParis,Capital of France?,It is.\nRome");
+        assert_eq!(rows.found[0].why, "It is.");
+        assert_eq!((rows.incomplete, rows.first.as_str()), (1, "Rome"));
+        // Two columns with answers, and one that says nothing about an answer.
+        for text in ["Input,Output\nOne?,1", "Input,Question\nOne?,1"] {
+            assert_eq!(pairs(text), [pair("One?", "1")], "{text:?}");
+        }
     }
 
     #[test]
@@ -523,6 +698,49 @@ mod tests {
     fn lines_with_too_many_columns_are_left_out_and_counted() {
         let rows = read("Which is a mammal?\tPenguin\tDolphin\tShark\tDolphin\nTwo?\t2\t\t\t");
         assert_eq!((rows.found.len(), rows.wide, rows.incomplete), (1, 1, 0));
+        for text in [
+            "Question,Answer,Explanation,Level\nCapital of France?,Paris,because,2",
+            "Capital of France?;Paris;because;2",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.wide, rows.incomplete), (0, 1, 0));
+        }
+    }
+
+    #[test]
+    fn a_table_with_more_columns_is_split_at_its_own_sign() {
+        // Empty columns at the end mean nothing.
+        for text in [
+            "Pregunta;Respuesta;;\r\nEn 1492, ¿quién llegó?;Colón;;\r\n¿Quién pintó esto?;Picasso;;\r\n",
+            "Nr;Pregunta;Respuesta;Motivo;;\n1;En 1492, ¿quién llegó?;Colón;;;\n2;¿Quién pintó esto?;Picasso;;;",
+            "En 1492, ¿quién llegó?;Colón;;\n¿Quién pintó esto?;Picasso;;",
+        ] {
+            let wanted = [
+                pair("En 1492, ¿quién llegó?", "Colón"),
+                pair("¿Quién pintó esto?", "Picasso"),
+            ];
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+        // A question that holds the other sign does not make it the sign.
+        for text in [
+            "Question,Answer,Why,Level\nIn C; what is int?,a type,because,2\nCapital of France?,Paris,because,2",
+            "In C; what is int?,a type,because,2\nCapital of France?,Paris,because,2",
+            "Arte;En 1500, ¿quién pintó?;Dürer;Sí\nArte;En 1937, ¿quién pintó?;Picasso;Sí",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.wide, rows.incomplete), (0, 2, 0));
+        }
+        let rows = read(
+            "Tema;Pregunta;Respuesta;Motivo\nHistoria;En 1492, ¿quién llegó?;Colón;Sí\nArte;¿Quién pintó esto?;Picasso;Sí",
+        );
+        assert_eq!((rows.found.len(), rows.incomplete), (0, 3));
+        // Code with semicolons in every question stays in its cell.
+        let code =
+            "What does a=1;b=2;c=3;print(a) print?,1\nWhat does a=2;b=2;c=3;print(a) print?,2";
+        assert_eq!(pairs(code)[1].1, "2");
+        // A question without its answer is not cut at a comma.
+        let rows = read("If Ana has 2, how many?\t\nIf Ben has 3, how many?\t");
+        assert_eq!((rows.found.len(), rows.incomplete), (0, 2));
     }
 
     #[test]

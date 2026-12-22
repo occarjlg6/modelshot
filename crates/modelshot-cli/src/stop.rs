@@ -1,13 +1,13 @@
 //! Stopping in order. The first Ctrl+C lets the request in progress end, so
 //! that the answers already paid for are saved. The second ends at once.
 use crate::reader;
-use modelshot_engine::display::typed_path;
+use modelshot_engine::display::{path as shown, typed_path};
 use std::error::Error;
 use std::fmt;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 /// What a shell reports for a program that Ctrl+C ended.
@@ -17,14 +17,26 @@ struct State {
     asked: bool,
     /// Nothing is in progress, so nothing has to end first.
     waiting: bool,
-    /// The file with the answers of the last run. A snapshot takes its place.
-    checkpoint: Option<PathBuf>,
+    work: Work,
+    /// The last snapshot of this command.
+    saved: Option<PathBuf>,
+}
+
+/// What a program that is ended at once leaves behind.
+enum Work {
+    None,
+    /// The file with the answers of the last run, until a snapshot takes its
+    /// place, and how many answers in it are complete.
+    Run(PathBuf, usize),
+    /// A request to a judge. No file holds the verdict yet.
+    Judge,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     asked: false,
     waiting: false,
-    checkpoint: None,
+    work: Work::None,
+    saved: None,
 });
 static CHANGED: Condvar = Condvar::new();
 
@@ -110,23 +122,67 @@ pub fn listen() -> &'static str {
     })
 }
 
+fn state() -> MutexGuard<'static, State> {
+    STATE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// Remember which file gets the answers from now on, for the last words of a
 /// program that is ended at once.
 pub fn remember(checkpoint: &Path) {
-    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
-    state.checkpoint = Some(checkpoint.to_owned());
+    state().work = Work::Run(checkpoint.to_owned(), 0);
+}
+
+/// One more answer is in that file.
+pub fn answered() {
+    if let Work::Run(_, answers) = &mut state().work {
+        *answers += 1;
+    }
+}
+
+/// A judge is asked from now on.
+pub fn judging() {
+    state().work = Work::Judge;
+}
+
+/// Remember where the snapshot is. Nothing in progress can be lost any more.
+pub fn saved(snapshot: &Path) {
+    let mut state = state();
+    state.work = Work::None;
+    state.saved = Some(snapshot.to_owned());
+}
+
+/// What an error says. Where only the output took no more text, a snapshot can
+/// be there all the same, and nobody should pay for it twice.
+pub fn told(error: &(dyn Error + 'static)) -> String {
+    match state().saved.as_ref().filter(|_| error.is::<io::Error>()) {
+        Some(snapshot) => format!("{error}. The snapshot is saved in {}", shown(snapshot)),
+        None => error.to_string(),
+    }
+}
+
+/// The last words of a program that is ended at once.
+fn left(state: &State) -> String {
+    match (&state.work, &state.saved) {
+        (Work::Run(file, 0), _) if file.exists() => format!(
+            " No answer had arrived, so you can delete {}. The last request can still have cost money.",
+            shown(file)
+        ),
+        (Work::Run(file, _), _) if file.exists() => format!(
+            " The answers so far are kept. To save them, run modelshot recover {}",
+            typed_path(file)
+        ),
+        (Work::Judge, _) => {
+            " Nothing was saved. The request to the judge can still have cost money.".into()
+        }
+        (_, Some(snapshot)) => format!(" The snapshot is saved in {}", shown(snapshot)),
+        _ => String::new(),
+    }
 }
 
 fn signal() {
-    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut state = state();
     if state.asked {
-        if let Some(file) = state.checkpoint.as_ref().filter(|file| file.exists()) {
-            let _ = writeln!(
-                std::io::stderr(),
-                "modelshot: ended at once. The answers so far are kept. To save them, run modelshot recover {}",
-                typed_path(file)
-            );
-        }
+        let _ = writeln!(io::stderr(), "modelshot: ended at once.{}", left(&state));
         std::process::exit(INTERRUPTED.into());
     }
     state.asked = true;
@@ -136,7 +192,7 @@ fn signal() {
     if !waiting {
         // The terminal may be gone, and that is no reason to fail.
         let _ = writeln!(
-            std::io::stderr(),
+            io::stderr(),
             "modelshot: stopping after this request and saving. It can still finish and cost money. {} again to quit now.",
             if off() { "Use kill" } else { "Press Ctrl+C" }
         );
@@ -144,16 +200,16 @@ fn signal() {
 }
 
 pub fn asked() -> bool {
-    STATE.lock().unwrap_or_else(PoisonError::into_inner).asked
+    state().asked
 }
 
 /// Whether the next request should stay unsent: somebody asked to stop, or
 /// nobody reads the output any more. That counts as the first Ctrl+C.
 pub fn before_request() -> bool {
     if !asked() && reader::gone() {
-        STATE.lock().unwrap_or_else(PoisonError::into_inner).asked = true;
+        state().asked = true;
         let _ = writeln!(
-            std::io::stderr(),
+            io::stderr(),
             "modelshot: the reader of this output closed it. Stopping before the next request and saving."
         );
     }
@@ -163,7 +219,7 @@ pub fn before_request() -> bool {
 /// Wait, and say whether somebody asked to stop.
 pub fn sleep(time: Duration) -> bool {
     let end = Instant::now().checked_add(time);
-    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut state = state();
     state.waiting = true;
     while !state.asked {
         let left = end.map_or(Duration::from_secs(3600), |end| {

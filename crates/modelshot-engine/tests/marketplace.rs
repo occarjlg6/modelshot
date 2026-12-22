@@ -7,6 +7,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, owned, tally},
+    display,
     storage::Home,
 };
 use std::collections::BTreeMap;
@@ -761,6 +762,12 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         concat!("“sk", "-abcdefghij0123456789abcd”"),
         concat!("https://ana:sk", "-abcdefghij0123456789abcd@host.example"),
         concat!("|AK", "IA0123456789ABCDEF|"),
+        concat!("密钥是sk", "-abcdefghij0123456789abcd"),
+        concat!("KEY_sk", "-proj-ab-abcdefghij0123456789_cd"),
+        concat!("“sk", "-22b57f17-afc5-0e3b-d29e-ad77d68144fa”"),
+        concat!("https://ana:sk", "-LU2Iy2m_G1B24vus-FRqML@host.example"),
+        concat!("key:sk", "-aXtaE6_XWOJVYNLKNxRawZ"),
+        concat!("Is it sk", "-made-of-words-2026-10?"),
     ] {
         let listing = with(text);
         let remarks = listing.remarks();
@@ -796,6 +803,10 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         "Is AKIA a word?",
         "Name the folder task-list-of-the-year-2026 and desk-abcdefghij0123456789abcd",
         "The page is https://news.example/home/today",
+        "Read https://news.example/tech/sk-hynix-posts-record-q3-profit-2025-10-29/",
+        "Read https://news.example/supplier-sk-hynix-posts-record-profit-2025-10-29",
+        "Gdańsk-Warszawa-Berlin-2026 and påsk-och-sommarlov-schema-2026",
+        "Read https://shop.example/sk-samsung-galaxys24ultra-256gb",
         "The path is /homework/a and the ratio is 3@4",
     ] {
         assert!(with(text).remarks().is_empty(), "{text}");
@@ -948,7 +959,8 @@ fn a_mistyped_folder_is_named_and_never_made() {
     let file = folder.0.join("sent.json");
     catalog::save(&listing("small-sums", "1", "Small sums"), &file).unwrap();
     let shelf = Shelf(&root);
-    let expected = format!("could not read {root:?}. Create this folder first");
+    let shown = display::path(&root);
+    let expected = format!("could not read {shown}. Create this folder first");
     assert!(message(shelf.accept(&file, DAY)).starts_with(&expected));
     assert!(message(shelf.rebuild(DAY)).starts_with(&expected));
     assert!(message(shelf.check()).starts_with(&expected));

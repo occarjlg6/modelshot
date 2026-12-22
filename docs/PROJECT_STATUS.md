@@ -2,6 +2,29 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Website under review
+
+`website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. The owner decided on 2026-12-22 to put it online before the first release. Until a release is published, every page with the install command says so.
+
+- `curl -fsSL https://modelshot.dev/install.sh | sh` and `irm https://modelshot.dev/install.ps1 | iex` install, update and remove Modelshot for the current user. They work once the site is online and a release is published.
+- The download page offers what `website/scripts/release.mjs` finds on GitHub. Without a published release it says so and leads to the source code.
+
+**Local verification.** All texts exist in the six languages. An AI model wrote the translations and a second pass of the model read them on the real pages. No person who speaks those languages has read them yet. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The pages ran on the local Cloudflare runtime. Still untested: the site at its real address, the marketplace server beside it, and the installers with a published release.
+
+**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Follow the steps under [Put it online](../website/README.md#put-it-online). Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual is still in English on every page until its translations are ready.
+
+## Six languages under review
+
+The owner asked for the application, the website and the marketplace in English with Spanish, French, German, Portuguese and Italian. The branch `claude/project-thread-5tj4qz` brings the languages of the application and of the manual, as described in [TRANSLATION.md](TRANSLATION.md) and [ADR 055](DECISIONS.md#adr-055--keep-english-in-the-code-and-translate-at-the-screen).
+
+- The application starts in English on every computer. The welcome page and **Settings** hold the choice, which works at once and stays in `interface.json`.
+- The menus, buttons, explanations, messages, dates and numbers of the window change, and so does the manual that it opens. Questions, prompts, grades, snapshots, exports and the terminal do not, so a result means the same whatever language somebody reads it in.
+- Each language has the TEXTS texts of the window and of the messages of the engine, and the whole manual. The [glossary](glossary/README.md) holds the terms and the reasons for them.
+
+**Local verification.** TESTS
+
+**Known limits.** **No native speaker has read the translations.** One model translated each language, a second one read every text beside the English and on the painted screens, and a third compared the texts about money, permission, privacy and deletion once more. Read them with somebody who speaks the language before calling a language finished. Texts that people wrote, such as a benchmark or its description in the marketplace, stay as they were written.
+
 ## First use of the desktop
 
 The branch `claude/project-thread-fyjevl` answers the first reports from people who tried the desktop on Linux: small text, no explanation of the screens, and a benchmark editor with too many choices. [ADR 037](DECISIONS.md#adr-037--keep-interface-settings-apart-and-help-before-asking) explains the decisions. File formats, scoring and the CLI did not change.
@@ -34,11 +57,11 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
 
-- The manual has 13 chapters with 128 sections, about 55,000 words. It covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
+- The manual covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
 - A "?" stands beside the settings and titles of every page. Clicking it, or clicking any control while Ctrl or Command is held, opens the manual at the section for that control. F1 does the same for the control that has the keyboard. The page, the draft, a typed key and a given permission stay as they were.
 - The manual also opens from the sidebar as a book with contents and search, and from the command line with `modelshot manual`. The search takes a whole question or a copied message, and **Search…** lists sections too. Both programs write the manual as a PDF of 130 pages with links and bookmarks. Packages carry that file as `MANUAL.pdf`.
 
-**Local verification.** On Linux x86-64 this branch, which joins the work described in the sections above and below, passed 454 Rust tests including 283 desktop tests. One more is ignored, because it opens the password store of the system. Strict Clippy with Rust 1.97 and 1.100.1, formatting and the offline demo passed too. The tests paint every screen and fail when a control leads to no section, when a section that the app points at does not exist, when a link in the manual leads nowhere, and when the command chapter differs from the `--help` of any command. They click with Ctrl on the permission boxes, on **Capture snapshot** and on several choices, and check that nothing is given, started or chosen. Three readers compared every sentence of the manual with the code, the command line and the real window, and corrected about 70. The release build was inspected under X11 with Xvfb and software rendering at 880 × 600, 1160 × 815 and 1391 × 884, with synthetic keys and a loopback test server. A script read the PDF back and checked its 141 bookmarks and 819 links. The Linux package passed its smoke test and the window check. GitHub ran the tests on Linux, macOS and Windows.
+**Local verification.** On Linux x86-64 this branch, which joins the work described in the sections above and below, passed 467 Rust tests including 293 desktop tests. One more is ignored, because it opens the password store of the system. Strict Clippy with Rust 1.97 and 1.100.1, formatting and the offline demo passed too. The tests paint every screen and fail when a control leads to no section, when a section that the app points at does not exist, when a link in the manual leads nowhere, and when the command chapter differs from the `--help` of any command. They click with Ctrl on the permission boxes, on **Capture snapshot** and on several choices, and check that nothing is given, started or chosen. Three readers compared every sentence of the manual with the code, the command line and the real window, and corrected about 70. The release build was inspected under X11 with Xvfb and software rendering at 880 × 600, 1160 × 815 and 1391 × 884, with synthetic keys and a loopback test server. A script read the PDF back and checked its 141 bookmarks and 820 links. The Linux package passed its smoke test and the window check. GitHub ran the tests on Linux, macOS and Windows.
 
 **Known limits.** The manual is in English like the interface. It was compared with the source code section by section, so it describes what the program does today. The PDF was opened with Poppler and MuPDF, not with the readers of macOS or Windows. Ctrl with a click on macOS is the secondary click of the system, so Command is the key there, and that has not been tried on a Mac. Nobody new to Modelshot has read it yet.
 
@@ -56,11 +79,11 @@ Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are 
 
 **Not verified.** The X11 tests used a virtual X server and debug builds. A real X server, a graphics driver, Wayland, macOS and Windows were not tried. Neither was a wait that reaches the 120-second limit.
 
-**Open for the owner.** Whether to ask a provider for written permission to show its logo, and [#04](PREVIEW_BACKLOG.md#p4--product-decision). Points #01, #02 and #15 are developed on other branches.
+**Open for the owner.** Whether to ask a provider for written permission to show its logo.
 
 ## What works
 
-- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the five crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
+- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
 - The desktop and `modelshot marketplace` list, verify and download [benchmarks that people share](MARKETPLACE.md). `catalog/` holds eight original benchmarks with 145 questions and the BBEH subset. On Linux x86-64 the workspace with the marketplace passed 193 tests, strict Clippy, formatting and the offline demo. The list and the description were also inspected in a window of 1160 × 815 with software rendering.
 - `modelshot demo` reproduces a 12-task benchmark, saves two recheckable schema 2 records and explains two simulated replay losses. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
 - Schema 2 supports seeded replay and fresh tracks, repetitions, private data packs, Rust reading and repair, math, ordering, constrained JSON, synthetic policy rules, long context, written rubrics and optional sandboxed Rust programs.

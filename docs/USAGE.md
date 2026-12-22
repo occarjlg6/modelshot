@@ -127,13 +127,14 @@ Earlier development builds used an extra organization component on some platform
 | `baseline.id` | The ID of the pinned baseline, shared by the window and the terminal | Optional |
 | `examples/`, `exports/` | The offline example of the window, and reports or manual sheets | Treat exports as private |
 | `benchmarks/` | Your library of benchmarks | Keep these |
+| `marketplace/` | The last list of the marketplace and your sign-in there | Do not share it. Deleting it signs you out |
 | `recovered/` | The original files of recovered runs | Private evidence |
 | `*.pending` | Private, in-progress capture with checksummed rows | Recover interrupted work before removing |
 | `preferences-before-reset-*/`, `saved-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
 
 `modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. The list has one line for each snapshot, which starts with the first characters of its ID. `modelshot inspect ID` shows the file, and `modelshot history --json` gives every path. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. `modelshot demo` writes a separate pair under `modelshot-runs/`.
 
-The files are plaintext. Use OS access controls and encrypted storage as needed. Back up the snapshots and any manually chosen files. There is no Modelshot account, sync service or server-side backup. Rebuilding an index cannot replace a lost snapshot. See [security](../SECURITY.md).
+The files are plaintext. Use OS access controls and encrypted storage as needed. Back up the snapshots and any manually chosen files. Modelshot needs no account and has no sync service or server-side backup. An account in the [marketplace](MARKETPLACE.md) only publishes and rates benchmarks. Rebuilding an index cannot replace a lost snapshot. See [security](../SECURITY.md).
 
 ### Recovering damaged preferences
 
@@ -219,7 +220,7 @@ modelshot recover trial.modelshot.pending --out recovered.modelshot
 modelshot verify recovered.modelshot
 ```
 
-Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
+Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` or `--out` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting there. With the name that you gave to `--out`, it finds the checkpoint beside it. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
 
 ## Automatic snapshots
 
@@ -227,7 +228,7 @@ Recovery uses only completed rows. It refuses a locked capture and damaged compl
 modelshot watch baseline.modelshot --every 6h --runs 4
 ```
 
-The example uses the simulated baseline created above. Time units are `s`, `m`, `h`, `d` and `w`. Use an integer interval from one second to 365 days. The first new run is due after one interval. `--start-now` includes the immediate run in the limit. Each run chains to the previous snapshot, preserves replay prompts and generates new fresh tasks. Results go into personal history. Press Ctrl+C to stop. The request in progress ends first and its run is saved as a partial snapshot. The command to go on is printed. A second Ctrl+C ends at once. The answers so far are then in a checkpoint, see [interrupted captures](#interrupted-captures).
+The example uses the simulated baseline created above. Time units are `s`, `m`, `h`, `d` and `w`. Use an integer interval from one second to 365 days. The first new run is due after one interval. `--start-now` includes the immediate run in the limit. Each run chains to the previous snapshot, preserves replay prompts and generates new fresh tasks. Results go into personal history. Press Ctrl+C to stop. The request in progress ends first and its run is saved as a partial snapshot. The command to go on is printed. A second Ctrl+C ends at once. The last line says whether answers are kept in a checkpoint and names the command that saves them, see [interrupted captures](#interrupted-captures).
 
 Only one run at a time executes within a schedule. Missed intervals are skipped. The time the computer sleeps counts toward the interval, and a run that was due meanwhile starts about half a minute after it wakes up. There is no background daemon or startup registration. Remote schedules require `--allow-remote` and a finite `--runs`. Request limits apply per run. OpenRouter's optional `--stop-at` applies across the active session using reported charges. The printed command to go on names what is left of it. A new schedule starts with the amount you give. The decreasing balance stays in the evidence and does not split a trend. A session stops after a run with no completions or an early endpoint abort. Never use a post-call stop threshold as a guaranteed dollar budget.
 

@@ -507,7 +507,7 @@ fn a_double_click_on_the_way_to_the_review_starts_nothing() {
     // The first click opens the review and the second lands on its button.
     press_at(&mut app, &ctx, WINDOW, start);
     app.page = Page::Confirm { schedule: false };
-    press_at(&mut app, &ctx, WINDOW, start);
+    press_again(&mut app, &ctx, WINDOW, start);
     visible(&mut app, &ctx);
     assert!(app.job.is_none());
     // A click of its own starts the run.

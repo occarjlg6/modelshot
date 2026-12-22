@@ -119,6 +119,13 @@ pub fn too_short(provider: Provider) -> bool {
     })
 }
 
+/// Whether the variable of a provider holds something that is no key of it.
+pub fn unusable(provider: Provider) -> bool {
+    let value = key_name(provider).and_then(std::env::var_os);
+    value.is_some_and(|value| !value.is_empty())
+        && !in_environment(provider).is_ok_and(|key| key.is_some())
+}
+
 /// What the password store could not do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Notice {

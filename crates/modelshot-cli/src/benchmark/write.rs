@@ -1,8 +1,9 @@
 //! Writing a benchmark: a sheet that a person changes with a text editor of
 //! their own, the rows of a spreadsheet, and the way into the library. What
 //! is missing or refused is decided by the draft that the application uses.
-use super::{called, folder, keep, line, place, short, show, size, used};
-use crate::common::{Result, plain, preflight_output};
+use super::{called, keep, line, place, short, show, size, used};
+use crate::common::{Result, folder, plain, preflight_kind};
+use crate::options::no_key;
 use clap::Args;
 use modelshot_core::{
     bench::Pack,
@@ -10,7 +11,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown, typed_path},
+    display::{counted, path as shown, typed_option, typed_path},
     draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
     ensure_private,
     library::{self, taken},
@@ -29,8 +30,8 @@ const NOTHING: &str = "this would change nothing. Add --out quiz.json to change 
 
 /// What makes the draft, because each has its own way to another version.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum By {
-    Sheet,
+enum By<'a> {
+    Sheet(&'a Path),
     Command,
 }
 
@@ -92,6 +93,7 @@ impl New {
     }
 
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_key("--name", self.name.as_deref().unwrap_or_default())?;
         let path = self.out.as_deref().map(new_sheet).transpose()?;
         if path.is_none() && self.from.is_none() && !self.example && !self.dry_run {
             return Err("there is nothing to save yet. Add --out quiz.json to write your questions in that file, --from FILE to take them from a spreadsheet, or --example to start from three finished ones".into());
@@ -168,23 +170,12 @@ impl New {
 
 /// Where a sheet goes, checked before anything is made.
 fn new_sheet(path: &Path) -> Result<PathBuf> {
-    if folder(path) {
-        return Err(format!(
-            "{} is a folder. Add the name of the new file, such as {}",
-            shown(path),
-            shown(&path.join("quiz.json"))
-        )
-        .into());
-    }
-    let path = if path.extension().is_none() {
+    let path = if path.extension().is_none() && !folder(path) {
         path.with_extension("json")
     } else {
         path.to_owned()
     };
-    if library::KINDS.contains(&library::kind(&path).as_str()) {
-        return Err(Error::SheetName(path).into());
-    }
-    preflight_output(Some(&path))?;
+    preflight_kind(Some(&path), "json")?;
     Ok(path)
 }
 
@@ -201,6 +192,16 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
     let room = QUESTIONS.saturating_sub(written.count());
     let found = rows.found.len();
     writeln!(out, "{} found", counted(found, "question"))?;
+    if let Some(heading) = &rows.numbers {
+        let named = match &*short(heading, 40) {
+            "" => String::new(),
+            name => format!(", “{name}”,"),
+        };
+        writeln!(
+            out,
+            "The first column{named} is left out. If the questions need it, write it into them."
+        )?;
+    }
     if rows.wide > 0 {
         writeln!(
             out,
@@ -220,6 +221,12 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
             },
             short(&rows.first, 60)
         )?;
+    }
+    if found == 0 && rows.wide > 0 {
+        return Err(
+            "no question is left. Keep only three columns: the question, the answer and the reason"
+                .into(),
+        );
     }
     if found == 0 {
         return Err("there is no question in these rows. Every line needs a question and its answer, in the first two columns, and maybe the reason in a third".into());
@@ -364,9 +371,10 @@ fn missing(out: &mut impl Write, home: &Home, draft: &Draft, gaps: &[Gap], by: B
         }
         let next = next_free(home, draft)?;
         match by {
-            By::Sheet => write!(
+            By::Sheet(file) => write!(
                 out,
-                "{told} The next free one is {next}, and modelshot benchmark save --next-version takes it."
+                "{told} The next free one is {next}, and modelshot benchmark save {} --next-version takes it.",
+                typed_path(file)
             )?,
             By::Command => write!(
                 out,
@@ -448,8 +456,9 @@ fn known(out: &mut impl Write, home: &Home, draft: &Draft, next_version: bool) -
         return Ok(false);
     };
     let saved = home.benchmarks()?;
-    let newest = library::named(&saved, &pack.name).filter(|_| next_version);
-    if let Some(newest) = newest.and_then(|s| load_pack(&s.path).ok()) {
+    let newest = library::named(&saved, &pack.name).into_iter();
+    let newest = newest.filter(|_| next_version);
+    for newest in newest.filter_map(|s| load_pack(&s.path).ok()) {
         let mut same = pack.clone();
         same.version.clone_from(&newest.version);
         if same.seal().is_ok() && same == newest {
@@ -520,6 +529,7 @@ pub struct Edit {
 
 impl Edit {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_key("--name", self.name.as_deref().unwrap_or_default())?;
         let path = self.out.as_deref().map(new_sheet).transpose()?;
         if path.is_none()
             && self.only.is_none()
@@ -656,11 +666,11 @@ impl Check {
                 let draft = beside(home, *draft, false)?;
                 let gaps = draft.gaps();
                 notes(out, &draft, false)?;
-                missing(out, home, &draft, &gaps, By::Sheet)?;
+                missing(out, home, &draft, &gaps, By::Sheet(&self.file))?;
                 left(&gaps)?;
                 // The file has the last word, for example about its size.
                 if let Err(gaps) = draft.pack() {
-                    missing(out, home, &draft, &gaps, By::Sheet)?;
+                    missing(out, home, &draft, &gaps, By::Sheet(&self.file))?;
                     return left(&gaps);
                 }
                 writeln!(out, "Nothing is missing · {}", drafted(&draft))?;
@@ -726,7 +736,7 @@ impl Save {
                     return Ok(());
                 }
                 let placed = draft.placed;
-                let pack = store(out, home, *draft, self.next_version, By::Sheet)?;
+                let pack = store(out, home, *draft, self.next_version, By::Sheet(&self.sheet))?;
                 if placed && let Some(name) = called(&home.benchmarks()?, &pack) {
                     writeln!(
                         out,
@@ -790,6 +800,14 @@ impl Try {
         let versions = draft.used(&questions[at]);
         let nth = show::version(self.version_of_question, versions.len())?;
         let version = versions[nth].clone();
+        // Another question can have this number as its ID.
+        let number = (at + 1).to_string();
+        let asked = if place(&ids, &number)? == at {
+            &number
+        } else {
+            ids[at]
+        };
+        let asked = typed_option("--question", asked);
         let mut question = questions[at].clone();
         writeln!(
             out,
@@ -800,7 +818,7 @@ impl Try {
         )?;
         if question.grading == Grading::Written {
             let place = if finished {
-                format!("modelshot benchmark show {name} --question {}", at + 1)
+                format!("modelshot benchmark show {name} {asked}")
             } else {
                 "the field criteria of the sheet".into()
             };

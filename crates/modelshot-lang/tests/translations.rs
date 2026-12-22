@@ -303,6 +303,9 @@ fn every_error_of_the_other_crates_is_in_the_list() {
         .into_iter()
         // One that passes on another message as it is has no words.
         .filter(|(_, text)| !words(text).concat().is_empty() && !known.contains(&words(text)))
+        // One of several lines lists files below a sentence. Only a command
+        // makes it, about a name that somebody typed there.
+        .filter(|(_, text)| !text.contains('\n'))
         .map(|(place, text)| format!("{place}: {text}"))
         .collect();
     assert!(

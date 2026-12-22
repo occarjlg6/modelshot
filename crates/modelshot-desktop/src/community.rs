@@ -1828,7 +1828,13 @@ impl Form {
                 }
             }
             selectable(ui, |ui| {
-                let usual = ["", same!("Original"), same!("Complete pack")];
+                // What the editor writes on its own tells nobody anything.
+                let usual = [
+                    "",
+                    same!("Original"),
+                    same!("Complete pack"),
+                    same!("Manual"),
+                ];
                 for text in [&before.source, &before.selection] {
                     if !usual.contains(&text.as_str()) {
                         hint(

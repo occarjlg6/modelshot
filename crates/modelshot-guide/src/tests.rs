@@ -258,6 +258,58 @@ fn a_question_finds_its_section() {
     assert!(missed.is_empty(), "{}", missed.join("\n"));
 }
 
+/// Who names an option means that option, whatever other sections say.
+#[test]
+fn the_name_of_an_option_in_a_question_comes_first() {
+    for (question, wanted) in [
+        ("set API key", "API key"),
+        ("how do I use New snapshot", "New snapshot"),
+        ("set text size", "Text size"),
+        ("system prompt setting", "System prompt"),
+        ("open Export a report", "Export a report"),
+        ("server address ollama", "Server address"),
+    ] {
+        let hits = manual().search(question);
+        let first = hits.first().and_then(|hit| manual().section(hit.place));
+        assert_eq!(first.unwrap().title, wanted, "{question}");
+    }
+    // A whole page in the field is no question. It ends, and soon.
+    let start = std::time::Instant::now();
+    assert!(!manual().search(&SOURCE[..60_000]).is_empty());
+    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
+}
+
+/// The manual quotes what the application says between quotation marks. Who
+/// copies such a message has to come to a section that explains it.
+#[test]
+fn a_copied_message_finds_the_section_that_quotes_it() {
+    let mut quoted = BTreeSet::new();
+    let mut lines = Vec::new();
+    for (_, block) in blocks(manual()) {
+        block.lines(&mut lines);
+    }
+    for line in &lines {
+        // Every second part stands between two marks.
+        let parts = line.split('"').skip(1).step_by(2);
+        quoted.extend(parts.filter(|text| text.split_whitespace().count() > 4));
+    }
+    assert!(quoted.len() > 50, "{} messages", quoted.len());
+    let mut missed = Vec::new();
+    for message in quoted {
+        let hits = manual().search(message);
+        let first = hits.first().and_then(|hit| manual().section(hit.place));
+        let first = first.expect(message);
+        let mut lines = Vec::new();
+        for block in &first.blocks {
+            block.lines(&mut lines);
+        }
+        if !lines.iter().any(|line| line.contains(message)) {
+            missed.push(format!("{message:?} finds {:?}", first.title));
+        }
+    }
+    assert!(missed.is_empty(), "{}", missed.join("\n"));
+}
+
 #[test]
 fn a_text_is_read_block_by_block() {
     let read = Manual::read(

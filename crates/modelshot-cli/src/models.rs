@@ -2,7 +2,7 @@
 use crate::{
     common::{Result, plain},
     key::{self, KeyFrom},
-    options::{USUAL, model_id, provider},
+    options::{USUAL, model_id, no_key, provider},
 };
 use clap::Args;
 use modelshot_core::study::{Model, Provider};
@@ -53,6 +53,8 @@ impl Models {
         if let Some(id) = &mut self.model {
             *id = model_id("--model", id)?.to_owned();
         }
+        no_key("--endpoint", self.endpoint.as_deref().unwrap_or_default())?;
+        no_key("--search", self.search.as_deref().unwrap_or_default())?;
         let home = Home::discover()?;
         let (provider, endpoint) = self.whom(&home.settings()?)?;
         if provider.remote() && !self.allow_remote {

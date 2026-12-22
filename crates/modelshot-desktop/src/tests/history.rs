@@ -70,7 +70,7 @@ fn a_double_click_on_a_pin_pins_only_that_row() {
     app.perform(Action::Refresh).unwrap();
     app.navigate(Page::Snapshots);
     visible(&mut app, &ctx);
-    let chosen = &app.history.entries[2];
+    let chosen = &app.history.entries[4];
     let (id, slot) = (
         chosen.id.clone(),
         egui::Id::unique(("history-row", &chosen.id)),
@@ -78,9 +78,13 @@ fn a_double_click_on_a_pin_pins_only_that_row() {
     let row = ctx.viewport(|v| v.prev_pass.widgets.get(slot).unwrap().rect);
     let pin = Pos2::new(row.right() - 24., row.center().y);
     press_at(&mut app, &ctx, WINDOW, pin);
-    press_at(&mut app, &ctx, WINDOW, pin);
-    visible(&mut app, &ctx);
-    assert_eq!(app.baseline.as_ref().unwrap().entry.id, id);
+    // Nor do more clicks in a row, although the pinned run moves to the top.
+    for click in 2..=4 {
+        let time = ctx.input(|i| i.time) + 0.2;
+        frame_when(&mut app, &ctx, WINDOW, Some(time), vec![]);
+        press_again(&mut app, &ctx, WINDOW, pin);
+        assert_eq!(app.baseline.as_ref().unwrap().entry.id, id, "click {click}");
+    }
 }
 
 #[test]

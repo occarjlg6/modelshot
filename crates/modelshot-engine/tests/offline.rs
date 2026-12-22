@@ -440,3 +440,63 @@ fn a_failed_run_names_its_own_reason() {
     assert!(hosted("HTTP 401").contains("a new one at https://platform.openai.com/api-keys "));
     assert!(hosted("HTTP 503").ends_with("Try again later."));
 }
+
+#[test]
+fn a_limit_does_not_hide_the_failure_that_ended_a_run() {
+    let told = |last: Response, rest: Status, stop_at: bool| {
+        let mut model = Model::new(Provider::Openrouter, "m".into());
+        model.stop_at_usd = stop_at.then(|| "1".parse().unwrap());
+        let plan = Plan::new(Settings::default(), 42, 1).unwrap();
+        let answers = plan.tasks.iter().enumerate().map(|(i, task)| {
+            let answer = match i {
+                0 => last.clone(),
+                _ => Response::unavailable(rest),
+            };
+            Observation::new(task, 1, answer, None).unwrap()
+        });
+        let answers = answers.collect();
+        let record = Record::new(model, plan, None, answers).unwrap();
+        modelshot_engine::gave_up(&record)
+    };
+    let mut unpaid = Response::unavailable(Status::ProviderError);
+    unpaid.finish_reason = Some("HTTP 402".into());
+    let credit = "so 11 of 12 requests were not sent. The provider wants to be paid first (HTTP 402). Check the credit of the account.";
+    let limited = Status::BudgetSkipped;
+    for (rest, stop_at, why) in [
+        (
+            Status::NotSent,
+            true,
+            "Modelshot gave up after earlier failures, ",
+        ),
+        (
+            limited,
+            true,
+            "The last request failed and its cost is not known, ",
+        ),
+        (
+            limited,
+            false,
+            "The last request failed and the request limit is used up, ",
+        ),
+    ] {
+        let told = told(unpaid.clone(), rest, stop_at).unwrap();
+        assert!(told.starts_with(why) && told.contains(credit), "{told}");
+    }
+    let mut answer = Response::answer("x".into());
+    let unknown = told(answer.clone(), limited, true).unwrap();
+    assert!(
+        unknown.contains("did not report the whole cost"),
+        "{unknown}"
+    );
+    // The limit that somebody set did what it is for.
+    assert!(told(answer.clone(), limited, false).is_none());
+    answer.usage.charge = Some(Charge {
+        usd: "1".parse().unwrap(),
+        source: ChargeSource::OpenRouterUsageCost,
+        upstream_byok: Some(false),
+    });
+    assert!(told(answer.clone(), limited, true).is_none());
+    // Somebody else's bill is no part of this charge.
+    answer.usage.charge.as_mut().unwrap().upstream_byok = Some(true);
+    assert_eq!(told(answer, limited, true), Some(unknown));
+}

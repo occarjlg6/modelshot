@@ -1,0 +1,35 @@
+---
+// The questions of a benchmark seen from above, as the plan of a floor. Each
+// tile is a question and its shade is the level. The same tiles stand on the
+// floors of the drawing on the first page.
+interface Props { levels: [number, number, number]; questions: number; label?: string; class?: string }
+const { levels, questions, label, class: extra } = Astro.props;
+const size = 12;
+const step = size + 4;
+const most = 96;
+const total = Math.max(1, questions);
+const shown = Math.min(total, most);
+const rows = Math.max(3, Math.ceil(shown / 24) + (shown > 24 ? 1 : 0));
+const wide = Math.ceil(shown / rows);
+// With very many questions the tiles keep the proportion of the levels.
+const [easy, medium] = [Math.round((levels[0] / total) * shown), Math.round(((levels[0] + levels[1]) / total) * shown)];
+const tiles = Array.from({ length: shown }, (_, i) => ({
+  x: Math.floor(i / rows) * step,
+  y: (i % rows) * step,
+  level: i < easy ? 'easy' : i < medium ? 'medium' : 'hard',
+}));
+const [w, h] = [wide * step - 4, rows * step - 4];
+---
+<div class:list={['plan paper', extra]}>
+  <svg viewBox={`-1 -1 ${w + 2} ${h + 2}`} width={w + 2} height={h + 2} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}>
+    {tiles.map((t) => <rect class={t.level} x={t.x} y={t.y} width={size} height={size} rx="2.5" />)}
+  </svg>
+</div>
+
+<style>
+  .plan { display: flex; align-items: center; min-height: 104px; padding: 20px; border-bottom: 1px solid var(--line); background-size: 16px 16px; background-position: 19px 18px; }
+  rect { stroke-width: 1; stroke: light-dark(#4f9a82, #69bfa5); }
+  .easy { fill: light-dark(#f7fcf9, #102b25); }
+  .medium { fill: light-dark(#a5dac5, #2b6656); }
+  .hard { fill: light-dark(#0d7663, #7fe0c6); stroke: light-dark(#0b5e4f, #a9f0dc); }
+</style>

@@ -303,9 +303,13 @@ duplicate prompt, empty or oversized field
 json_fields expects an object with 1 to 12 named fields
 
 # crates/modelshot-engine/src/lib.rs, enum Error
-snapshot was saved to "{path}", but removal of its private checkpoint failed
-invalid or damaged capture checkpoint
-checkpoint is busy or this filesystem cannot lock it
+the snapshot is saved in "{path}", but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending
+the answers in this file cannot be read. It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away
+this is a finished snapshot, so there is nothing to recover. Run modelshot inspect {file} to read it
+this run is still going on. Wait until it ends, or stop it
+files on this disk cannot be locked, so two programs could change one at the same time. Use a folder on a disk of this computer, not on a network disk
+{detail}. The last answer is lost, because the file for the answers did not take it either
+{detail}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money
 incompatible snapshots for a paired report
 local storage error: {detail}
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
@@ -367,7 +371,6 @@ invalid JSON or unexpected field type at line {line}, column {column}
 No answer could be graded. {detail}
 It was stopped before the request was sent.
 The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
-The provider refused the request ({code}). Google also answers a wrong API key like this, so check the key and the settings.
 The answers were cut off at the output token cap. Raise it to give the model room.
 The provider reported a refusal instead of an answer.
 The provider turned the request away because of its rate limit. Wait, or check the quota of the account.
@@ -613,7 +616,7 @@ this entry was changed elsewhere in the meantime. Look at the list again
 delete an entry first. The list is full
 
 # crates/modelshot-engine/src/schedule.rs, Schedule::finish, why a schedule stopped
-Spending is incomplete or linked upstream. Stopped before another run.
+The provider did not report the whole cost of the last run, so the spending stop cannot work. Look at your account for the cost before you start again.
 Provider-reported spending reached the session stop threshold.
 Capture failed or stopped early. Check response statuses and the endpoint before restarting.
 

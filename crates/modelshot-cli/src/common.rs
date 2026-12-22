@@ -1,6 +1,6 @@
 //! What the commands share: opening a snapshot by its path or its name, and
 //! saving a result without ever replacing a file.
-use crate::render;
+use crate::{render, stop};
 use modelshot_core::{
     Error as Legacy,
     listing::unseen,
@@ -99,6 +99,7 @@ const OTHER_ENDINGS: &[&str] = &[
     "md",
     "modelshot",
     "modelshot-pack",
+    "numbers",
     "ods",
     "odt",
     "pdf",
@@ -118,17 +119,28 @@ const OTHER_ENDINGS: &[&str] = &[
     "zip",
 ];
 
-/// Those of the files that Modelshot writes. Scripts give them to `--out`
-/// whatever the file holds, so only a command that adds an ending refuses them.
-const OUR_ENDINGS: &[&str] = &["json", "modelshot", "modelshot-pack", "pending"];
+/// Whether somebody names a folder where a new file belongs.
+pub fn folder(path: &Path) -> bool {
+    path.is_dir() || path.to_string_lossy().ends_with(std::path::is_separator)
+}
 
 /// Before any work is done, refuse a result file that cannot be written, or
 /// whose name says that it holds something else, such as `sheet.csv`. Any
 /// other name stays as it was typed. `own` is the usual ending of the file.
+/// All of them hold JSON, so scripts can name each of them `.json`.
 pub fn preflight_kind(path: Option<&Path>, own: &str) -> Result<()> {
     if let Some(p) = path {
+        if folder(p) {
+            let file = p.join("quiz").with_extension(own);
+            return Err(format!(
+                "{} is a folder. Add the name of the new file, such as {}",
+                shown(p),
+                shown(&file)
+            )
+            .into());
+        }
         let ending = kind(p);
-        if OTHER_ENDINGS.contains(&ending.as_str()) && !OUR_ENDINGS.contains(&ending.as_str()) {
+        if ending != own && ending != "json" && OTHER_ENDINGS.contains(&ending.as_str()) {
             return Err(another_kind(p, own).into());
         }
     }
@@ -162,6 +174,7 @@ pub fn with_ending(path: &Path, own: &[&str]) -> Result<PathBuf> {
 
 pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<()> {
     let path = Home::discover()?.save(record, custom)?;
+    stop::saved(&path);
     writeln!(out, "Saved {}", shown(&path))?;
     render::summary(out, record, &saved_as(record, custom))
 }

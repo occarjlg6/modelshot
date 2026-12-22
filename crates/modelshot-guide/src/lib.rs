@@ -93,6 +93,8 @@ pub struct Manual {
     pub language: &'static Language,
     /// Every address, so that a screen full of signs is cheap to draw.
     places: BTreeMap<String, Place>,
+    /// Made by the first search.
+    indexed: OnceLock<Vec<search::Indexed>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -259,6 +259,18 @@ Opening the manual never changes the page. It stands beside it where the window 
 
 The manual is written in English and translated like the interface (ADR 055). It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
 
+## ADR 047 — Make one static website from the texts of the repository
+
+The owner bought modelshot.dev and asked for one site with downloads, documentation, installation help and the marketplace, in English and five more languages. It lives in `website/` in this repository, because its documentation is the manual of the application. A change to a section and its page then belong to the same review. `docs.config.ts` says which sections of `docs/MANUAL.md` make which page. The build stops when a section has no page or a link leads nowhere, so the two cannot drift apart. Installing, updating and removing are the only guides written for the site, since a person needs them before the application is there.
+
+Use Astro and Cloudflare Workers. Astro writes plain files and sends scripts only for the search, the copy buttons and the theme. Every page is a file except the list of benchmarks, which a small function reads from the marketplace server, with the copy of the repository behind it. The site and the marketplace server are two separate programs with two addresses, so a mistake in one cannot take the accounts of the other. There are no cookies, analytics, fonts or scripts of others, and the content policy of each page forbids them.
+
+One command installs Modelshot on each system. Package managers would check signatures and need an account and a review for each store, and they stay possible later. The installer finds the newest release on GitHub, compares the package with its checksum before opening it, installs for the current user and changes nothing until every check has passed. The checksum comes from the same place as the package. It finds a damaged download, not a false publisher, and the pages say so. Tests run both installers against a stand-in for GitHub on Linux, macOS and Windows.
+
+Addresses and anchors are the English ones in every language, so that a link from the application works in all of them. A page without a translation shows the English text and says so. The site never sends a visitor to another language by itself. It offers the language of the browser in one line that can be closed.
+
+Deploying is a step of the owner. The workflow uses a token that can only change this one program in Cloudflare, because the same account holds other sites.
+
 ## ADR 050 — Give the marketplace accounts, and never ask for one to read
 
 People want to publish and rate from the application, and that needs a server. Run it as a separate program in its own repository. It answers with the list and files of ADR 043 plus one line that says it has accounts. A client that does not know accounts still works, and a folder of files remains a complete marketplace. The desktop shows the buttons only where the list declares accounts. Choosing, reading and downloading never need one.
@@ -308,7 +320,9 @@ The CLI gains four dependencies. `rpassword` turns off the echo on the three sys
 
 ## ADR 053 — Name a snapshot as a person would
 
-The application shows a list and a person clicks. In a terminal the same choice took a path of eighty characters. A command that takes a snapshot now also takes the first characters of its ID, `latest` or `baseline`. A name that fits two snapshots is an error that lists both, and a file of that name in the current folder wins over a snapshot in the history, so that a script never means another file than the one it names. A benchmark of the personal list is named in the same way. Its name as it was saved goes first, and other capitals count only when no benchmark is spelled like that, so a file from somebody else does not answer to a name in other capitals that was there before. One with the very same name can: a higher version, or an equal one that was added with `--keep-both`. `benchmark add` and `marketplace get` then say what the name means from now on and how to call the earlier one. `NAME` alone is the highest version. The time of the file was the first rule, and it chose an old version after the data folder was copied to another computer.
+The application shows a list and a person clicks. In a terminal the same choice took a path of eighty characters. A command that takes a snapshot now also takes the first characters of its ID, `latest` or `baseline`. A name that fits two snapshots is an error that lists both, and a file of that name in the current folder wins over a snapshot in the history, so that a script never means another file than the one it names. A benchmark of the personal list is named in the same way. Its name as it was saved goes first, and other capitals count only when no benchmark is spelled like that, so a file from somebody else does not answer to a name in other capitals that was there before. One with the very same name can, when its version is higher, because `NAME` alone is the highest version. `benchmark add` and `marketplace get` then say what the name means from now on and how to call the earlier one.
+
+After `--keep-both`, two different benchmarks can share a name and a version. That name means neither of them. It is an error that lists both files, and only the path of a file leads to one of them. The program says so when the second one is added, and it uses the path in every command that it prints. Nothing depends on the time of a file. That was the first rule, and it chose an old version after the data folder was copied to another computer. Later it still decided between two of the same version, so a copy of the folder could ask other questions than the folder itself.
 
 ## ADR 054 — Say first what changed, and keep the tables for whoever asks
 

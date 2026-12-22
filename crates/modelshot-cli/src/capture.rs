@@ -13,7 +13,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Control, Error, Estimate, Permissions, SessionKey, asking, billing_note, checkpoint,
     display::{counted, path as shown, typed_option, typed_path},
-    estimate, gave_up, lookup, manual, names, schedule,
+    estimate, gave_up, lookup, manual, names, pending_name, schedule,
     storage::{Entry, Home, utc},
     view::{Moves, View},
 };
@@ -57,7 +57,8 @@ impl Snapshot {
             parent_id: None,
             answers: None,
         };
-        match ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
+        let (target, options) = (&self.target, &self.options);
+        match ask(out, job, &choice.notes, target, options, seeded, None)? {
             Some(saved) => beside_baseline(out, &home, &saved),
             None => Ok(()),
         }
@@ -124,8 +125,11 @@ impl Recheck {
             answers: None,
         };
         let seeded = self.fresh_seed.is_some();
-        if let Some(new) = ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
-            let earlier = lasting_name(&Home::discover()?, &self.baseline, &old)?;
+        // Before the run, because `latest` is another snapshot after it.
+        let earlier = lasting_name(&home, &self.baseline, &old)?;
+        let (target, options) = (&self.target, &self.options);
+        let repeats = Some(&*earlier);
+        if let Some(new) = ask(out, job, &choice.notes, target, options, seeded, repeats)? {
             let later = saved_as(&new.record, self.options.out.as_deref());
             compare(out, (&old, &earlier), (&new.record, &later))?;
         }
@@ -172,12 +176,12 @@ pub struct Watch {
 impl Watch {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
-        let mut last = study(&self.baseline)?;
-        let mut name = lasting_name(&home, &self.baseline, &last)?;
+        let last = study(&self.baseline)?;
+        let from = lasting_name(&home, &self.baseline, &last)?;
         let choice = self
             .target
             .repeat(&home.settings()?, &last, &self.inherited)?;
-        let mut model = choice.model;
+        let model = choice.model;
         if asking::mixed(&last, &model) {
             return Err(unmatched(&model).into());
         }
@@ -190,7 +194,7 @@ impl Watch {
         }
         let every = schedule::interval(&self.every)?;
         let now = Instant::now();
-        let mut timer = schedule::Schedule::new(now, every, self.runs, &model, self.start_now)?;
+        let timer = schedule::Schedule::new(now, every, self.runs, &model, self.start_now)?;
         partial(out, &home, &last)?;
         repeats(out, &home, &last, &model)?;
         // Every run has the same size, whatever Fresh questions it draws.
@@ -212,16 +216,37 @@ impl Watch {
             return nothing_sent(out, &home, &self.target, &model);
         }
         let key = self.target.key(out, &model)?;
-        // A folder that cannot be written should not show after hours.
-        home.writable(None)?;
+        // A full disk should not show after hours. For a moment a run needs
+        // room for its answers twice.
+        home.writable(None, 2 * last.encode()?.len())?;
+        let mut reached = Reached {
+            complete: 0,
+            from,
+            left: model.stop_at_usd,
+            unknown: false,
+        };
+        self.go(out, timer, model, last, key.as_ref(), &mut reached)
+            .map_err(|e| self.ended(&reached, e))
+    }
+
+    /// Every run until one of them, or somebody, ends the schedule.
+    fn go(
+        &self,
+        out: &mut impl Write,
+        mut timer: schedule::Schedule,
+        mut model: Model,
+        mut last: Record,
+        key: Option<&SessionKey>,
+        reached: &mut Reached,
+    ) -> Result<()> {
+        let home = Home::discover()?;
         let options = CaptureOptions {
             out: None,
             execute_code: self.execute_code,
             dry_run: false,
             show_questions: false,
         };
-        let mut complete = 0;
-        let mut failed = None;
+        let mut name = reached.from.clone();
         stop::listen();
         while let Some(wait) = timer.wait(Instant::now()) {
             let left = timer.remaining().map(|usd| format!(" · USD {usd} left"));
@@ -229,7 +254,7 @@ impl Watch {
                 out,
                 "Next run due {} · completed {}{}",
                 date(now_ms()?, wait).unwrap_or_default(),
-                self.of_all(complete),
+                self.of_all(reached.complete),
                 left.unwrap_or_default()
             )?;
             out.flush()?;
@@ -237,8 +262,7 @@ impl Watch {
             loop {
                 timer.follow(Instant::now(), SystemTime::now());
                 if stop::before_request() {
-                    let left = timer.remaining();
-                    return Err(self.stopped(complete, &name, left, None).into());
+                    return Err(self.stopped(reached, None).into());
                 }
                 if timer.start(Instant::now()) {
                     break;
@@ -260,18 +284,31 @@ impl Watch {
                 parent_id: Some(last.id().into()),
                 answers: None,
             };
-            let saved = send(out, job, &options, self.target.allow_remote, key.as_ref())?;
-            if saved.cut() {
-                let left = timer.remaining();
-                return Err(self.stopped(complete, &name, left, Some(&saved)).into());
-            }
-            if let Some(why) = saved.failure() {
-                return Err(self.ended(complete, &why).into());
-            }
-            let with = match complete {
+            let saved = send(out, job, &options, self.target.allow_remote, key);
+            // Nobody knows what a run cost that was sent and not saved.
+            let saved = saved.inspect_err(|e| {
+                reached.unknown = reached.left.is_some() && unsent(&**e).is_none();
+            })?;
+            reached.paid(&saved.record);
+            let (cut, failure) = (saved.cut(), saved.failure());
+            let gave_up = gave_up(&saved.record);
+            let with = match reached.complete {
                 0 => called(&home, &last),
                 _ => "the run before",
             };
+            if !cut && failure.is_none() {
+                reached.complete += 1;
+                if gave_up.is_none() {
+                    reached.from = short(&saved.record).into();
+                }
+            }
+            saved.show(out, &options)?;
+            if cut {
+                return Err(self.stopped(reached, Some(&saved)).into());
+            }
+            if let Some(why) = failure {
+                return Err(why.into());
+            }
             moved(out, &last, &saved.record, with)?;
             writeln!(
                 out,
@@ -280,29 +317,22 @@ impl Watch {
             )?;
             let summary = analysis::summarize(&saved.record, None);
             timer.finish(Instant::now(), &summary.operations);
-            failed = gave_up(&saved.record);
             last = saved.record;
             name = short(&last).into();
-            complete += 1;
-            if stop::asked() && timer.stop_reason().is_none() {
-                let left = timer.remaining();
-                return Err(self.stopped(complete, &name, left, None).into());
+            match timer.stop_reason() {
+                None if stop::asked() => return Err(self.stopped(reached, None).into()),
+                None | Some(schedule::COMPLETE) => {}
+                // What the run itself says about it is more exact.
+                Some(why) => return Err(gave_up.unwrap_or_else(|| why.into()).into()),
             }
         }
-        match timer.stop_reason() {
-            Some(why) if why != schedule::COMPLETE => Err(self
-                .ended(complete, failed.as_deref().unwrap_or(why))
-                .into()),
-            why => {
-                writeln!(
-                    out,
-                    "{} {} complete and saved.",
-                    why.unwrap_or("Schedule ended."),
-                    counted(complete as usize, "run")
-                )?;
-                Ok(())
-            }
-        }
+        writeln!(
+            out,
+            "{} {} complete and saved.",
+            timer.stop_reason().unwrap_or("Schedule ended."),
+            counted(reached.complete as usize, "run")
+        )?;
+        Ok(())
     }
 
     /// `2 of 7`, or only `2` for a schedule without an end.
@@ -370,56 +400,101 @@ impl Watch {
         Ok(())
     }
 
-    fn ended(&self, complete: u32, why: &str) -> String {
-        format!("the schedule ended after {}. {why}", self.runs(complete))
+    /// Something went wrong. Say what, how many runs there are and how the rest
+    /// can follow. Somebody who stopped it, or who left, knows that it ended.
+    fn ended(
+        &self,
+        reached: &Reached,
+        why: Box<dyn std::error::Error>,
+    ) -> Box<dyn std::error::Error> {
+        let left = |e: &io::Error| e.kind() == io::ErrorKind::BrokenPipe;
+        if why.is::<stop::Stopped>() || why.downcast_ref().is_some_and(left) {
+            return why;
+        }
+        let why = match unsent(&*why) {
+            Some(why) => format!("{why}. Nothing was sent for the next run"),
+            None => stop::told(&*why),
+        };
+        format!(
+            "the schedule ended after {}. {}{}",
+            self.runs(reached.complete),
+            names::sentence(&why),
+            self.go_on(reached)
+        )
+        .into()
     }
 
     /// The answers are saved. Say so, and how the rest can follow.
-    /// `from` is the last complete run. A partial one would leave gaps in every
-    /// run after it. `left` is what the spending stop had left before that one.
-    fn stopped(
-        &self,
-        complete: u32,
-        from: &str,
-        left: Option<Usd>,
-        cut: Option<&Saved>,
-    ) -> stop::Stopped {
-        let mut text = format!("stopped with {} complete.", self.runs(complete));
-        let mut left = left;
-        let mut unknown = false;
+    fn stopped(&self, reached: &Reached, cut: Option<&Saved>) -> stop::Stopped {
+        let mut text = format!("stopped with {} complete.", self.runs(reached.complete));
         if let Some(saved) = cut {
             text += &format!(
                 " The run in progress is saved as a partial snapshot in {}.",
                 shown(&saved.path)
             );
-            let spent = analysis::summarize(&saved.record, None).operations;
-            left = left.map(|usd| usd.remaining_after(spent.known_usd.unwrap_or_default()));
-            unknown = left.is_some() && (spent.unreported > 0 || spent.linked_billing);
         }
-        if left == Some(Usd::ZERO) {
-            text += " Nothing is left of the spending stop, so there is no command to go on.";
-            return stop::Stopped(text);
+        stop::Stopped(text + &self.go_on(reached))
+    }
+
+    /// The command that makes the runs that are missing, if any are.
+    fn go_on(&self, reached: &Reached) -> String {
+        if self.runs == Some(reached.complete) {
+            return String::new();
         }
-        text += &format!(
-            " To go on, run modelshot watch {from} --every {}",
+        if reached.left == Some(Usd::ZERO) {
+            return " Nothing is left of the spending stop, so there is no command to go on."
+                .into();
+        }
+        let mut text = format!(
+            " To go on, run modelshot watch {} --every {}",
+            reached.from,
             self.every.trim()
         );
         if let Some(all) = self.runs {
-            text += &format!(" --runs {}", all - complete);
+            text += &format!(" --runs {}", all - reached.complete);
         }
-        if let Some(usd) = left {
+        if let Some(usd) = reached.left {
             text += &format!(" --stop-at {usd}");
         }
         text += " with the other options you gave.";
-        if let Some(usd) = left {
+        if let Some(usd) = reached.left {
             text +=
                 &format!(" USD {usd} is what is left, so it takes the place of the first amount.");
         }
-        if unknown {
+        if reached.unknown {
             text +=
                 " Not every charge was reported, so less can be left. Look at your account first.";
         }
-        stop::Stopped(text)
+        text
+    }
+}
+
+/// How far a schedule came, for the command that goes on with it.
+struct Reached {
+    complete: u32,
+    /// What names the last complete snapshot. A partial one would leave gaps in
+    /// every run after it.
+    from: String,
+    /// What is left of the spending stop.
+    left: Option<Usd>,
+    /// Whether it can be less, because a charge was not reported.
+    unknown: bool,
+}
+
+impl Reached {
+    fn paid(&mut self, record: &Record) {
+        let spent = analysis::summarize(record, None).operations;
+        let known = spent.known_usd.unwrap_or_default();
+        self.left = self.left.map(|usd| usd.remaining_after(known));
+        self.unknown = self.left.is_some() && (spent.unreported > 0 || spent.linked_billing);
+    }
+}
+
+/// Why a run ended before its first request, if it did.
+fn unsent<'a>(error: &'a (dyn std::error::Error + 'static)) -> Option<&'a Error> {
+    match error.downcast_ref() {
+        Some(Error::Unsent(why)) => Some(why),
+        _ => None,
     }
 }
 
@@ -523,6 +598,7 @@ impl Import {
             execute_code: self.execute_code,
         };
         let saved = send(out, job, &options, false, None)?;
+        saved.show(out, &options)?;
         saved.settle(
             out,
             match options.out {
@@ -562,7 +638,7 @@ fn repeated(home: &Home, id: &str) -> Result<Option<Record>> {
 
 #[derive(Args)]
 pub struct Recover {
-    /// The .pending file of the run that was interrupted, by its path or by its name among your snapshots. Leave it out to list them
+    /// The .pending file of the run that was interrupted: its path, its name among your snapshots, or the name you gave to --out. Leave it out to list them
     file: Option<PathBuf>,
     /// Leave the .pending file in the history folder instead of moving it away
     #[arg(long, requires = "file")]
@@ -578,6 +654,7 @@ impl Recover {
         let Some(file) = self.file else {
             return interrupted(out, &home);
         };
+        let file = with_answers(&home, file);
         let same = |other: &Path| other.canonicalize().ok() == file.canonicalize().ok();
         if let Err(e) = preflight_kind(self.out.as_deref(), "modelshot") {
             // The run that is recovered does not stand in its own way.
@@ -586,27 +663,30 @@ impl Recover {
                 _ => return Err(e),
             }
         }
-        let file = among_snapshots(&home, file);
         let failed = |e: Error| -> Box<dyn std::error::Error> {
             let why = match e {
+                // The answers are saved, so this did not fail.
+                Error::Cleanup(_) => return e.into(),
                 Error::Io(e) if e.kind() == io::ErrorKind::NotFound => {
-                    "There is no file with this name. See your interrupted runs with modelshot recover".into()
+                    "there is no file with this name. See your interrupted runs with modelshot recover".into()
                 }
                 e => e.to_string(),
             };
-            format!("cannot recover {}. {why}", shown(&file)).into()
+            format!("cannot recover {}. {}", shown(&file), names::capital(&why)).into()
         };
         let own = own_checkpoint(&home, &file).filter(|_| self.out.is_none() && !self.keep);
         let Some(own) = own else {
             let record = checkpoint::recover(&file).map_err(failed)?;
             save(out, &record, self.out.as_deref())?;
             let kept = if own_checkpoint(&home, &file).is_none() && is_pending(&file) {
-                // Beside a file that was named with --out.
-                format!(
-                    "{} is unchanged, and you can delete it now. Until then no run can use the name {}.",
-                    shown(&file),
-                    shown(&file.with_extension(""))
-                )
+                let mut kept = format!("{} is unchanged, and you can delete it now.", shown(&file));
+                // Beside a file that was named with --out. A name that a
+                // snapshot has is taken with or without this file.
+                let name = file.with_extension("");
+                if !inside(&file, &home.0) && name.symlink_metadata().is_err() {
+                    kept += &format!(" Until then no run can use the name {}.", shown(&name));
+                }
+                kept
             } else {
                 "The original checkpoint is unchanged.".into()
             };
@@ -617,6 +697,7 @@ impl Recover {
             return Ok(());
         };
         let (saved, archived) = home.recover_and_archive(&own).map_err(failed)?;
+        stop::saved(&saved);
         writeln!(out, "Saved {}", shown(&saved))?;
         let record = Record::load(&saved)?;
         render::summary(out, &record, &saved_as(&record, None))?;
@@ -633,14 +714,24 @@ fn is_pending(file: &Path) -> bool {
     file.extension().is_some_and(|ending| ending == "pending")
 }
 
-/// The file of a run, also when only its name in the history folder was typed.
-fn among_snapshots(home: &Home, file: PathBuf) -> PathBuf {
-    let own = home.snapshots().join(&file);
-    if file.components().count() == 1 && !file.exists() && own.is_file() {
+/// The file with the answers of a run. The name that its snapshot was to get
+/// leads there too, and so does a name in the history folder alone.
+fn with_answers(home: &Home, typed: PathBuf) -> PathBuf {
+    let beside = pending_name(&typed);
+    if beside.is_file() {
+        return beside;
+    }
+    let own = home.snapshots().join(&typed);
+    if typed.components().count() == 1 && !typed.exists() && own.is_file() {
         own
     } else {
-        file
+        typed
     }
+}
+
+fn inside(file: &Path, folder: &Path) -> bool {
+    let (file, folder) = (file.canonicalize(), folder.canonicalize());
+    matches!((file, folder), (Ok(file), Ok(folder)) if file.starts_with(&folder))
 }
 
 /// The same file under the name that the history folder has for it.
@@ -657,7 +748,11 @@ fn own_checkpoint(home: &Home, file: &Path) -> Option<PathBuf> {
 fn interrupted(out: &mut impl Write, home: &Home) -> Result<()> {
     let files = home.history(false)?.pending;
     if files.is_empty() {
-        writeln!(out, "No interrupted runs in {}.", shown(&home.snapshots()))?;
+        writeln!(
+            out,
+            "No interrupted runs in {}. A run with --out keeps its answers beside that file. To save those, run modelshot recover with the name you gave to --out.",
+            shown(&home.snapshots())
+        )?;
         return Ok(());
     }
     writeln!(
@@ -677,10 +772,15 @@ fn interrupted(out: &mut impl Write, home: &Home) -> Result<()> {
                     utc(run.created_ms),
                     answered(&record)
                 )?;
+                writeln!(out, "  modelshot recover {}", typed_path(&file))?;
             }
-            Err(e) => writeln!(out, "\nCannot be read. {e}")?,
+            Err(e) => writeln!(
+                out,
+                "\n{}\n  {}",
+                shown(&file),
+                names::sentence(&e.to_string())
+            )?,
         }
-        writeln!(out, "  modelshot recover {}", typed_path(&file))?;
     }
     Ok(())
 }
@@ -691,7 +791,8 @@ fn answered(record: &Record) -> String {
     format!("{} of {} answers", done.count(), all.len())
 }
 
-/// Show a plan and carry it out, unless it was only to be shown.
+/// Show a plan and carry it out, unless it was only to be shown. `repeats` is
+/// what names the snapshot that is asked again, also after this run.
 fn ask(
     out: &mut impl Write,
     job: Capture,
@@ -699,8 +800,9 @@ fn ask(
     target: &Target,
     options: &CaptureOptions,
     seeded: bool,
+    repeats: Option<&str>,
 ) -> Result<Option<Saved>> {
-    let repeat = job.parent_id.is_some();
+    let repeat = repeats.is_some();
     let text = seed_text(&job.plan, repeat);
     preview(
         out,
@@ -713,7 +815,7 @@ fn ask(
     )?;
     let option = if repeat { "--fresh-seed" } else { "--seed" };
     idle_seed(out, &job.plan, option, seeded)?;
-    let again = seed(&job.plan, repeat).filter(|_| !seeded);
+    let number = seed(&job.plan, repeat);
     if options.dry_run {
         if options.show_questions {
             system_prompt(out, &job.model)?;
@@ -723,21 +825,31 @@ fn ask(
             writeln!(out)?;
         }
         nothing_sent(out, &Home::discover()?, target, &job.model)?;
-        if let Some((option, n)) = again {
+        if let Some((option, n)) = number.filter(|_| !seeded) {
             writeln!(out, "Add {option} {n} to ask exactly these questions.")?;
         }
         return Ok(None);
     }
     let key = target.key(out, &job.model)?;
     let saved = send(out, job, options, target.allow_remote, key.as_ref())?;
-    let again = match (again, &options.out) {
-        (Some((option, n)), None) => format!(" with {option} {n}"),
-        (Some((option, n)), Some(_)) => format!(" with {option} {n} and another name for --out"),
-        (None, None) => " again".into(),
-        (None, Some(_)) => " again with another name for --out".into(),
+    saved.show(out, options)?;
+    let another = match options.out {
+        Some(_) => " and another name for --out",
+        None => "",
     };
-    let again = format!("To ask every question, run the same command{again}.");
-    saved.settle(out, &again)?;
+    let how = match (repeats, number) {
+        // The same command can mean another snapshot now, such as `latest`.
+        (Some(snapshot), number) => {
+            let number = number.map_or_else(String::new, |(option, n)| format!(" {option} {n}"));
+            format!("modelshot recheck {snapshot}{number} with the other options you gave{another}")
+        }
+        (None, Some((option, n))) if !seeded => {
+            format!("the same command with {option} {n}{another}")
+        }
+        _ if options.out.is_some() => "the same command again with another name for --out".into(),
+        _ => "the same command again".into(),
+    };
+    saved.settle(out, &format!("To ask every question, run {how}."))?;
     Ok(Some(saved))
 }
 
@@ -1013,9 +1125,24 @@ fn unmatched(model: &Model) -> String {
 struct Saved {
     record: Record,
     path: PathBuf,
+    /// How long the requests took, if there were any.
+    took: Option<Duration>,
 }
 
 impl Saved {
+    fn show(&self, out: &mut impl Write, options: &CaptureOptions) -> Result<()> {
+        writeln!(out, "Saved {}", shown(&self.path))?;
+        if let Some(time) = self.took {
+            writeln!(out, "Took {}", clock(time))?;
+        }
+        let name = saved_as(&self.record, options.out.as_deref());
+        render::summary(out, &self.record, &name)?;
+        if options.execute_code {
+            render::not_executed(out, &self.record)?;
+        }
+        Ok(())
+    }
+
     /// Whether somebody stopped it before every question was asked.
     fn cut(&self) -> bool {
         let cancelled = |o: &study::Observation| o.response.status == Status::Cancelled;
@@ -1110,6 +1237,17 @@ fn send(
             options.out.as_deref(),
             permissions,
             |i, n, s| {
+                // One that was cut off can be read and graded all the same.
+                if matches!(
+                    s,
+                    Status::Complete
+                        | Status::Truncated
+                        | Status::Refused
+                        | Status::UnknownFinish
+                        | Status::InvalidResponse
+                ) {
+                    stop::answered();
+                }
                 // After a stop nothing else is asked, which one message says.
                 if sends && s != Status::Cancelled {
                     let time = clock(start.elapsed());
@@ -1120,23 +1258,21 @@ fn send(
             key,
         )
         .map_err(unsaved)?;
-    writeln!(out, "Saved {}", shown(&path))?;
-    if sends {
-        writeln!(out, "Took {}", clock(start.elapsed()))?;
-    }
-    render::summary(out, &record, &saved_as(&record, options.out.as_deref()))?;
-    if options.execute_code {
-        render::not_executed(out, &record)?;
-    }
-    Ok(Saved { record, path })
+    stop::saved(&path);
+    let took = sends.then(|| start.elapsed());
+    Ok(Saved { record, path, took })
 }
 
 /// Where the answers are when there is no snapshot, and how to get them.
 fn unsaved(e: Error) -> Box<dyn std::error::Error> {
     match e {
         Error::Unsaved(file, why) => format!(
-            "{}. The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem, then run modelshot recover {}",
+            "{}. The run was not saved as a snapshot, but the answers {} are kept. Solve the problem, then run modelshot recover {} to save them",
             why.to_string().trim_end_matches('.'),
+            match *why {
+                Error::LastLost(_) => "before the last one",
+                _ => "that arrived",
+            },
             typed_path(&file)
         )
         .into(),
@@ -1273,7 +1409,16 @@ mod tests {
     #[test]
     fn a_stopped_schedule_goes_on_with_what_is_left_of_its_spending_stop() {
         let left = |usd: &str| Some(usd.parse().unwrap());
-        let told = |more, complete, left| watch(more).stopped(complete, "ab12", left, None).0;
+        let told = |more, complete, left| {
+            let (from, unknown) = ("ab12".into(), false);
+            let reached = Reached {
+                complete,
+                from,
+                left,
+                unknown,
+            };
+            watch(more).stopped(&reached, None).0
+        };
         assert_eq!(
             told(&["--runs", "5", "--stop-at", "0.30"], 1, left("0.18")),
             "stopped with 1 of 5 runs complete. To go on, run modelshot watch ab12 --every 1h --runs 4 --stop-at 0.18 with the other options you gave. USD 0.18 is what is left, so it takes the place of the first amount."

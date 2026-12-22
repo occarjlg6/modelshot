@@ -1,6 +1,6 @@
 # Modelshot manual
 
-Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application has a "?" that opens its section here.
+Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application opens its section here. Hold Ctrl and click it, or choose the "?" that stands beside most of them.
 
 ## Start here
 
@@ -25,7 +25,7 @@ What the results cannot tell you:
 
 You can use the benchmarks that come with the application, [write your own questions](#new-benchmark), or download a benchmark that somebody else shared on the [Marketplace](#marketplace-page).
 
-Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. There is no Modelshot account. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
+Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. It needs no account. Only what you choose to [publish](#publish-a-benchmark) in the marketplace leaves it otherwise. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
 
 This manual describes the desktop application. Everything it does also works as a typed command. A line that begins with "In the terminal" names the command. See [Command line basics](#command-line-basics).
 
@@ -214,7 +214,7 @@ In the terminal, `--help` after a command explains its options, and `modelshot m
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a run or a schedule, or lose a benchmark, a review or a publication that you began. Otherwise it closes at once.
+When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark, a review or a publication you wrote is not saved or sent. Otherwise it closes at once.
 
 The dialog **Close Modelshot?** lists everything that would end or be lost.
 
@@ -246,7 +246,7 @@ What stays and what goes:
 
 If the computer or the application stops without a proper close during a run, the answers that had arrived from a provider or a local server are kept. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
-In the terminal, Ctrl and C ends a run after the request in progress and saves the answers. Pressed twice, it quits at once.
+In the terminal, Ctrl and C ends a run after the request in progress and saves the answers. Pressed twice, it quits at once, and the last line says what is kept.
 
 ### Words used in the app
 
@@ -492,8 +492,8 @@ If it does not work, a message says why:
 | Message | What it means |
 | --- | --- |
 | **This run is no longer waiting. It ended or was recovered in another window, and the list is up to date now.** | There is nothing left to do. |
-| **Checkpoint is busy or this filesystem cannot lock it.** | The run is probably still going, for example in a terminal. Wait until it ends. |
-| **Invalid or damaged capture checkpoint.** | The file cannot be recovered. It stays in place. |
+| **This run is still going on. Wait until it ends, or stop it.** | It runs in another window or in a terminal. |
+| **The answers in this file cannot be read.** | It is damaged, or a newer version of Modelshot made it. It stays in place. Update Modelshot, or move the file away. |
 
 **Invalid snapshot**
 
@@ -629,7 +629,7 @@ What happens to the key:
 
 Typing or pasting a key sends nothing. If you change or remove it, you give your consent to a run again. A schedule takes its own copy of the key when it starts and keeps it in memory until it ends, even if you remove the key from the field. Copies in the clipboard are outside the control of Modelshot.
 
-You can also set an environment variable before you start Modelshot. That is a named value your system hands to programs. The field then says, for example, **Using OPENAI_API_KEY from the environment**.
+You can also set an environment variable before you start Modelshot. That is a named value your system hands to programs. The field then says, for example, **Using OPENAI_API_KEY from the environment**. A value with a space inside, or one that begins like the key of another provider, is never used, and the line below the field says so.
 
 | Provider | Environment variable |
 | --- | --- |
@@ -649,7 +649,7 @@ The line below the field tells you how things stand:
 - **This looks like a key for Anthropic, not for OpenAI.** Choose the other provider or paste the other key.
 - **OpenAI did not accept this key. Copy it again or create a new one.** The provider refused it.
 
-A run stops at once if the provider refuses the key with the number `HTTP 401` or `HTTP 403`, and the rest of the questions are listed as **Not sent**. The first number usually means a wrong or revoked key, the second a missing right. A provider can also refuse it with another number, and then the run stops after three failures.
+A run stops at once if the provider refuses the key with the number `HTTP 401` or `HTTP 403`, and the rest of the questions are listed as **Not sent**. The first number usually means a wrong or revoked key, the second a missing right. Google says `HTTP 400 API_KEY_INVALID` instead, and the run stops as well. A provider can also refuse it with another number, and then the run stops after three failures.
 
 > Paste a key only into this field. Do not type it as a model identifier or into a system prompt, because those are saved in the snapshot. Modelshot refuses to save a text that contains a key it knows, but it cannot recognize every key.
 
@@ -749,7 +749,7 @@ What a row and the line below the field can tell you depends on the provider:
 
 Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
 
-Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, such as images, sound, embeddings or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
+Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, like images, sound or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
 
 The request does not count toward [Max requests](#max-requests). The providers do not say whether it is free. The list stays in memory only and is not part of a snapshot. If you edit the key or the server address, it is discarded.
 
@@ -1237,7 +1237,7 @@ Each request to a model contains:
 - the output token cap, and temperature, top p or reasoning effort if you set them
 - your [API key](#api-key), for cloud providers only and only for the provider it belongs to
 
-The expected answers, the grading rules, the hidden tests and the seeds are never sent to the model you test. If you start an [AI judge](#ai-judge) later, that second model receives one written answer with its question, expected answer and rules. There is no Modelshot account, and no server of Modelshot receives your questions, answers or keys.
+The expected answers, the grading rules, the hidden tests and the seeds are never sent to the model you test. If you start an [AI judge](#ai-judge) later, that second model receives one written answer with its question, expected answer and rules. No server of Modelshot receives the questions, answers or keys of a run.
 
 Other requests hold no question:
 
@@ -1245,6 +1245,7 @@ Other requests hold no question:
 - For **OpenRouter**, Modelshot may ask a second time for the charge of a request.
 - For **Ollama**, it asks for the list of installed models before and after a question.
 - The [Marketplace](#marketplace-page) loads its public list, and a benchmark when you read or download it there. No key goes with it.
+- With an [account in the marketplace](#marketplace-account), what you publish, rate, write or report goes there when you press the button that sends it. A published benchmark is public with all its questions and answers.
 
 In the terminal, add `--dry-run` to `modelshot snapshot` and read the line that starts with `Goes to`. Nothing is sent.
 
@@ -1652,7 +1653,7 @@ The schedule also ends by itself. The message stands on the page **Schedule**. I
 | After The schedule stopped | What it means |
 | --- | --- |
 | **Provider-reported spending reached the session stop threshold.** | The amount in US dollars is used up. |
-| **Spending is incomplete or linked upstream. Stopped before another run.** | A charge was missing, or another account pays a part. |
+| **The provider did not report the whole cost of the last run, so the spending stop cannot work.** | A charge was missing, or another account pays a part. Look at your account for the cost before you start again. |
 | **Capture failed or stopped early. Check response statuses and the endpoint before restarting.** | No answer arrived complete, some questions were not sent, or a reply contained your API key and was discarded. |
 | **No answer could be graded.** | The whole run failed. The reason follows, such as a rejected key. |
 
@@ -2475,7 +2476,7 @@ From top to bottom you see:
 - The author and the terms of reuse.
 - Whether each snapshot asks the same questions, or repeats one version of every question and asks another one that changes. See [Several versions of a question](#several-versions-of-a-question).
 - **Source and verification**, closed at first: where the questions come from, how they were selected, a number called **Sampling seed** and the checksum. The seed is a number that some authors use to pick questions. It is **unspecified** if there is none. **Verified SHA-256** means that the content matches its checksum. It does not prove who wrote it.
-- **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark.
+- **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark, and the one to [publish](#publish-a-benchmark) it. The second one appears after a first visit to the **Marketplace** page.
 - **Questions**: one row for each question, with its first line and how a reply is checked. Choose a row to open it.
 
 An open row shows the topic, the skill, the level and the ID of the question. The skill is left out if it is the same as the topic. Then come the whole question as the model receives it, the correct answer and the explanation. The model receives only the question. A question that a person judges also lists **What a good answer must do**. The two buttons at the right copy the question and the answer. Long text is cut, with a link to show all of it.
@@ -2523,13 +2524,17 @@ A public list of benchmarks that people share. You can read what each one tests 
 
 A benchmark is a set of questions with expected answers. To open the list, choose **Marketplace** in the sidebar or press Ctrl and 4. **Browse the marketplace** on the [Benchmarks](#benchmarks-page) page leads here too.
 
-Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#look-at-a-shared-benchmark).
+Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. In a marketplace with accounts it also has the rating and the number of downloads. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#look-at-a-shared-benchmark).
 
 | Button | What it does |
 | --- | --- |
 | **Refresh** | Reads the public list again at once. It says **Reading…** until the list has arrived. |
 | **Try again** | Appears when the list could not be read, and asks for it once more. |
 | **Show 60 more** | Appears below the rows if more than 60 benchmarks match. The number is smaller near the end. |
+| **Publish a benchmark** | Opens the form to [publish one of yours](#publish-a-benchmark). |
+| **Sign in** or **Your account** | Opens the page to [sign in](#sign-in-to-a-marketplace), or [your account](#marketplace-account). |
+
+A [list of your own](#share-your-own-benchmark) has no accounts, so the last two are missing there.
 
 Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time. If you are signed in to a marketplace, that signs you out on this computer.
 
@@ -2671,7 +2676,7 @@ The terms of reuse tell others what they may do with your text. Choose one of th
 | `MIT` | Terms made for software. The copyright notice has to stay. |
 | `Apache-2.0` | Terms made for software, with permission to use patents. |
 
-Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours.
+Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours. **Private** and **Check original terms** are no terms of reuse, so yours take their place.
 
 > Everybody who can read the list can read every question, expected answer, explanation and criterion, and also your author name, the source and the terms. Copies that people have downloaded stay with them when you remove the benchmark.
 
@@ -2747,6 +2752,7 @@ Nothing leaves this computer until you choose **Publish** at the end.
 | **Title** | 3 to 80 characters, without spaces at the ends. No other benchmark may have the same one. |
 | **What it tests, in one or two sentences** | 20 to 280 characters |
 | **Topics, separated by commas** | 1 to 5, such as `math, everyday life` |
+| **Language of the questions** | The language they are written in. It starts as English, and people filter by it. |
 | **Author, shown to everyone** | A name of your choice. Your GitHub name appears as the publisher in any case. |
 | **What others may do with it** | The terms of reuse. See [the five you can choose](#share-your-own-benchmark). |
 | **Name** and **Version** | Letters without accents, digits, hyphens, underscores and dots. The name belongs to you once it is published. |
@@ -2798,7 +2804,7 @@ Moderators read new benchmarks before they appear, and answer the reports of oth
 
 Choose **Moderation** in **Your account**. The page has two lists.
 
-**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
+**Waiting for approval** has everything from accounts without an approved benchmark. Later ones of an account wait here only if a moderator had to hide something of it, or the same questions before. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
 
 **Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
 
@@ -2991,7 +2997,7 @@ Three backticks around the object, which many models add, also cost every point.
 
 **I judge it** gives no score by itself. Modelshot collects the replies, and you score each one afterwards with [Review an answer](#review-an-answer), or with the [AI judge](#ai-judge) from the command line. Until then the reply has no grade and is left out of the average. Under **What a good answer must do**, write one point in each field, such as `Names the two causes` or `Has fewer than 100 words`. **Add another point** adds a field, up to 12, and the cross removes one. Each point can have up to 1 KiB. Write points that a person can answer with yes or no, so that two people come to the same result.
 
-In the terminal, the field `rule` of the sheet says it, with `short`, `exact`, `json` or `written`. `modelshot benchmark new --rule exact` sets it for all questions.
+In the terminal, the field `rule` of the sheet says it, with `short`, `exact`, `json` or `written`. `modelshot benchmark new --rule exact --out quiz.json` writes a sheet with this rule. With `--from FILE` it sets the rule for all questions of the file.
 
 ### Try an answer
 
@@ -3061,10 +3067,11 @@ The page opens with **Paste questions from a spreadsheet** when you begin a benc
 How the lines are read:
 
 - One line of the spreadsheet is one question. Empty lines are skipped.
-- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
+- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings, or in a `.csv` file because it splits every line and the tab does not. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. Any other heading is taken for a question, so remove it.
-- A first column with numbers is left out if the headings say so, such as `No`, `Question` and `Answer`. If that column holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question.
+- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it.
+- A first column that only numbers the questions is left out. Its heading is `No`, `Nr`, `#`, `ID` or a similar word, or every cell below another heading is empty or a number such as `1` or `q-1`. Without headings it has to count the lines, such as 1, 2 and 3. You then read **The first column, “No”, is left out. If the questions need it, write it into them.**
+- If a column with another heading, such as `Topic`, stands before the question and holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question. The same happens with headings such as `Input`, `Question` and `Answer`.
 
 New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
 
@@ -3708,14 +3715,15 @@ What you can do in the window, you can do here. Most sections of this manual hav
 
 - A run starts as soon as you press Enter. No command asks "are you sure", so all of them work in a script.
 - A cloud provider is used only with `--allow-remote`. A server on this computer needs no such option.
-- Do not type a key into a command, because terminals keep a list of what you typed. If you do and the command fails, Modelshot does not repeat the key and tells you to replace it. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
+- Do not type a key into a command, because terminals keep a list of what you typed. If you do, the command is refused or finds nothing, and it does not repeat the key. Create a new one at the provider then. Only a name for `--out` is not checked. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
 
 **Files**
 
 - A result never replaces a file. For a name that is taken you read **already exists. Choose a new filename to preserve the original**.
 - The folder for a result has to exist. Only `demo` creates its folder.
-- A name with the ending of another kind of file, such as `answers.csv` for a snapshot, is refused.
-- Without `--out`, a new snapshot goes to your `snapshots` folder. It also goes there if the file of `--out` can no longer be written when the run ends. The message then names the place.
+- A name with the ending of another kind of file is refused, such as `answers.csv` for a snapshot or `quiz.modelshot` for a sheet. The ending `.json` works for all of them except a copy from `benchmark export` and the PDF of `manual`. A name without an ending stays as it is, or gets the usual one where this chapter says so.
+- `export` and `benchmark export` take a folder too and choose the name. Any other command that saves a snapshot, a sheet or a benchmark says that it **is a folder** and shows a full name.
+- Without `--out`, a new snapshot goes to your `snapshots` folder. If the file cannot be written when the run ends, for example because another one took its name, the answers stay in a file beside it that ends in `.pending`, and the message names the command that saves them. If that file is gone too, the snapshot goes to your `snapshots` folder, and the message names the place.
 
 **Output and exit codes**
 
@@ -3732,7 +3740,14 @@ A code of 1 does not always mean that nothing was saved. If no answer of a real 
 
 **Stop a run**
 
-Ctrl and C ends a run after the request in progress and saves the answers that arrived. Press it a second time to quit at once. The answers so far are kept then, and the last line names the command that saves them. If you pass the output to another program, such as `head`, and that program closes, the run ends as after the first Ctrl and C. On Windows a run notices this only before its first request.
+Ctrl and C ends a run after the request in progress and saves the answers that arrived. Press it a second time to quit at once. The last line then says what is left:
+
+- **The answers so far are kept.** The command behind it, `modelshot recover` with a file, saves them.
+- **No answer had arrived.** You can delete the file that it names. The last request can still have cost money.
+- **Nothing was saved.** A judge was asked, and that request can still have cost money.
+- **The snapshot is saved in** and a file. The run was over already.
+
+If you pass the output to another program, such as `head`, and that program closes, the run ends as after the first Ctrl and C. On Windows a run notices this only before its first request.
 
 To let a long `watch` go on after you close the terminal, start it with `nohup` on Linux and macOS. On Linux, the command `kill` with the number of the process then stops it and saves. On macOS it ends at once, and `modelshot recover` saves the answers.
 
@@ -3767,7 +3782,7 @@ modelshot baseline latest
 modelshot compare baseline latest
 ```
 
-`modelshot baseline SNAPSHOT` pins a snapshot, as **Set as baseline** does in the application. Without a name it shows the pinned one, and `--clear` unpins it.
+`modelshot baseline SNAPSHOT` pins a snapshot of your `snapshots` folder, as the bookmark beside each snapshot does in the application. Copy a file from another place there first. Without a name it shows the pinned one, and `--clear` unpins it.
 
 ### Setup commands
 
@@ -3845,7 +3860,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 
 **Model, for all three commands**
 
-`recheck` and `watch` take the values of the snapshot you name instead of your defaults. If you change the provider, give `--model` too. The limits move to the new provider, and the system prompt does not.
+`recheck` and `watch` take the values of the snapshot you name instead of your defaults. If you change the provider, give `--model` too. The settings and limits move to the new provider. The system prompt, the amount of `--stop-at` and a setting that the new provider does not know stay behind, and the program names them.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -3959,10 +3974,10 @@ modelshot verify latest
 | Option of `inspect` and `compare` | What it does |
 | --- | --- |
 | `--list` | Shows one line for each answer, like the [answer map](#answer-map) |
-| `--task ID` | Shows one question by its ID in the list, such as `replay-001`, or by its number or ID in your own benchmark. `--attempt N` shows one attempt of it. `--question` is the same option. |
+| `--task ID` | Shows one question by its ID in the list, such as `replay-001`, or by its ID or number in your own benchmark. An ID goes before a number. `--attempt N` shows one attempt of it. `--question` is the same option. |
 | `--only KIND` | Shows one kind of answer: `below` full credit, `ungraded`, `waiting` for a person, `all`, or `changed` in a comparison |
 | `--failures` | Leaves out the answers with full credit. In a comparison it shows the Replay answers below full credit and those that lost their grade. |
-| `--search WORDS` | Shows the questions with these words in their ID, category, skill or title |
+| `--search WORDS` | Shows the questions with these words in their ID, category, skill or title. Category and skill also work together, such as `programming/rust-iterators`. |
 | `--text` | Shows question, expected answer and answer as they were written, with their line breaks |
 | `--field PART` | With `--task`, prints one text and nothing else, for a file or another program: `question`, `expected`, `answer`, or in a comparison `before` |
 | `--skills` | Shows the score of every skill instead of the answers |
@@ -3970,7 +3985,7 @@ modelshot verify latest
 
 `deterministic` means the automatic rules, `ai` a judge and `human` a person. See [How answers are graded](#how-answers-are-graded). An answer that has no such grade counts as ungraded then.
 
-If the questions of a benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
+If the questions of your own benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
 
 | Option of `compare` | Default | What it does |
 | --- | --- | --- |
@@ -4084,15 +4099,15 @@ The list shows the snapshots in your `snapshots` folder, the oldest first. Each 
 - **largest step** is the biggest move between two runs in a row.
 - **largest fall from an earlier high** is the most that a score lay below the best one before it.
 
-The last words compare them with `--threshold`: **abrupt change**, **gradual change**, **fall from an earlier high** or **below threshold**.
+The last words compare these numbers with `--threshold`, in this order. **abrupt change** means that the largest step reaches it. **gradual change** means that no single step does, but the change per run, added up from the first run to the last, does. **fall from an earlier high** means that only the largest fall does. Otherwise you read **below threshold**.
 
-`recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file it makes a snapshot of it:
+`recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file, or with the name that you gave to `--out`, it makes a snapshot of it:
 
 ```sh
 modelshot recover capture-1700000000000-4242.pending
 ```
 
-Nothing is sent again. The new snapshot is partial. The first question without an answer is **Interrupted**, the rest are **Cancelled**. A `.pending` file of your `snapshots` folder moves to the folder `recovered`, and `--keep` leaves it where it is. One beside a file of `--out` stays there. Delete it after you saved its answers, because no run can use that name before. `--out FILE` chooses where to save the snapshot. The request that was open at the end may still be charged. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Nothing is sent again. The new snapshot is partial. The first question without an answer is **Interrupted**, the rest are **Cancelled**. A `.pending` file of your `snapshots` folder moves to the folder `recovered`. With `--keep` or `--out` it stays where it is, and `modelshot recover` goes on listing it. One beside a file of `--out` stays there. Delete it after you saved its answers, because no run can use that name before. `--out FILE` chooses where to save the snapshot. The request that was open at the end may still be charged. A damaged file stands in the list with the reason and without a command. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
 ### Benchmark commands
 
@@ -4120,7 +4135,7 @@ modelshot snapshot --model mock:perfect --pack Everyday-questions
 | `add FILE` | [Adds a finished benchmark](#import-a-benchmark) that somebody sent you |
 | `export NAME --out FILE` | [Writes a copy to share](#export-a-benchmark) |
 
-`NAME` is the name in your library, a name with its version such as `Quiz@2`, the word `example`, or a file.
+`NAME` is the name in your library, a name with its version such as `Quiz@2`, the word `example`, or a file. Without a version it means the newest one. If two different benchmarks have the same name and version, the name means neither of them. Give the path of the file then, which `list` shows.
 
 **Read a benchmark**
 
@@ -4129,7 +4144,7 @@ modelshot snapshot --model mock:perfect --pack Everyday-questions
 | Option of `show` | What it does |
 | --- | --- |
 | `--questions` | Prints every question with its answer |
-| `--question N` | Prints one question, by its number or its ID |
+| `--question N` | Prints one question, by its ID or its number |
 | `--version-of-question N` | Only this version of a question that has several |
 | `--field PART` | Prints one text of the question and nothing else: `question`, `answer` or `explanation` |
 | `--hide-answers` | Leaves out answers, explanations and criteria |
@@ -4149,14 +4164,14 @@ modelshot benchmark new --from questions.csv --out my-quiz.json
 | `--from FILE` | Takes questions from a table. `-` reads them from standard input. |
 | `--name TEXT` | The name of the benchmark |
 | `--rotating` | Gives each question [several versions](#several-versions-of-a-question) |
-| `--no-finish` | Does not add the line that asks the model to end with "The answer is: X" |
+| `--no-finish` | Does not add the line that asks the model to end with "The answer is: X". In `edit` it goes with `--from` and counts for those questions. For the others, change `ask_to_finish` in the sheet. |
 | `--example` | For `new`. Starts from three finished questions. |
 | `--rule RULE` | For `new`. [How replies are checked](#how-to-check-the-reply): `short`, `exact`, `json` or `written` |
 | `--dry-run` | For `new`. Shows what would be made and writes nothing. |
-| `--only LIST` | For `edit`. Keeps some questions, such as `1-10,15`. |
+| `--only LIST` | For `edit`. Keeps some questions, such as `1-10,15`. IDs work too. |
 | `--fixed` | For `edit`. Keeps only the first version of each question. |
 
-In `new` and `save`, `--next-version` takes the next free version when your library already has this one. If nothing changed since the newest version, nothing is saved. For `add`, `--keep-both` adds a benchmark although another one has the same name and version. If the name leads to the new file from then on, the command says so and names the way to the earlier one.
+In `new` and `save`, `--next-version` takes the next free version when your library already has this one. If nothing changed since the newest version, nothing is saved. For `add`, `--keep-both` adds a benchmark although another one has the same name and version. From then on only the path of the file says which of the two you mean, and the command names both paths. If you add a higher version, the name alone leads to that one, and the command names the way to the earlier one.
 
 A benchmark that is called `quick`, `standard` or `thorough` like a built-in size needs its version too, such as `quick@1`.
 
@@ -4180,7 +4195,7 @@ modelshot marketplace get read-sql
 
 `NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
 
-> These three read the list from `api.modelshot.dev` each time, which sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
+> These three read the list from `api.modelshot.dev` each time, unless you add `--offline` to `list` or `show`. The server sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -4194,7 +4209,7 @@ modelshot marketplace get read-sql
 | `--questions` | Off | For `show`. Downloads the benchmark, prints the credits of the file and every question with its expected answer, and saves nothing. |
 | `--offline` | Off | For `list` and `show`. Reads the copy of the last list and contacts nobody. |
 | `--out FILE` | Your library | For `get`. Writes a new file instead of adding it to the library. |
-| `--keep-both` | Off | For `get`. Adds it although your library has another benchmark with this name and version. |
+| `--keep-both` | Off | For `get`. Adds it although your library has another benchmark with this name and version. Only the path of the file then says which one you mean. |
 | `--from PLACE` | The marketplace of Modelshot | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
 
 Try a benchmark with a simulation before you ask a real model:
@@ -4230,7 +4245,7 @@ modelshot marketplace list --from my-marketplace
 | `--name NAME` | The one in the benchmark | Another short name |
 | `--version V` | The one in the benchmark | Another version |
 | `--own-work` | Off | Leaves out an earlier author that the benchmark names, because it was you |
-| `--terms NAME` | From the benchmark, or `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the benchmark has others, they stay in the file and in the list. |
+| `--terms NAME` | From the benchmark, or `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the benchmark has others, they stay in the file and in the list, except `Private` and `Check original terms`. |
 | `--out FILE` | Required without `--dry-run` | Name of the new file |
 | `--dry-run` | Off | Checks everything and writes nothing |
 
@@ -4247,7 +4262,7 @@ Both commands keep these rules:
 
 - A published version never changes. Give a corrected benchmark a new version in the [editor](#version-and-credits).
 - A short name belongs to its first author.
-- Two benchmarks with different short names cannot have the same title or the same questions.
+- Two benchmarks with different short names cannot have the same title, or the same questions and answers in the same order.
 
 > A published file holds every question and expected answer. Removing it from the folder does not reach the copies that people already have.
 
@@ -4500,7 +4515,7 @@ If the key cannot be remembered, it stays usable until you close the application
 These messages can appear after you choose the button:
 
 - **Could not initialize a verified HTTPS client.** The certificates of your system cannot be used, so no safe connection is possible. Update your system.
-- **Checkpoint is busy or this filesystem cannot lock it.** Use a [data folder](#data-folder) on a disk of this computer, not on a network disk.
+- **Files on this disk cannot be locked, so two programs could change one at the same time.** Use a [data folder](#data-folder) on a disk of this computer, not on a network disk.
 - **A run is already in progress.** Wait for its end, or stop it.
 
 These messages appear only in a terminal:
@@ -4511,11 +4526,15 @@ These messages appear only in a terminal:
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
 - **specify --model when switching providers** names the option that you have to add. **this snapshot was taken at** and an address ask you to say with `--endpoint` whether the same server should answer again.
 - **a simulation sends no requests** and an option mean that your model is a simulation, which takes no settings. Choose a real model, or leave that option out. **reasoning-effort is unsupported by this provider** also asks you to leave it out.
-- **is the short name of a model you saved** asks for `--saved-model` in place of `--model`.
+- **is the short name of a model you saved** asks for `--saved-model` in place of `--model`. If you mean another model with exactly this ID, add `--provider` as well. The message then names the command that saves it.
 - **this name is taken by** and a file that ends in `.pending` mean that an earlier run with this name was interrupted, or is still going on. [Recover it](#export-and-history-commands) and delete that file, or choose another name.
-- **cannot save a file in the folder** comes before the first request, so nothing was sent. The reason follows, such as a missing permission. Choose another folder.
+- **cannot save a file in the folder** and the reason often come before the first request, and then **Nothing was sent**. Make room, or choose another folder. After a request, the message says what is kept and what is lost.
+- **The judge answered, but its verdict could not be kept.** No file took it, and the request can have cost money. **The last answer is lost** says the same of the last answer of a run, and the command behind it saves the answers before that one. **no answer of this run is kept** means that nothing is left to save.
+- **the output could not be written** and a reason, such as a full disk, mean that the text for the screen or for your file was cut off. If the message names a snapshot, that one is saved. If it names none, no snapshot was made.
 - **the snapshot could not be saved in the file you named, so it is in your history** means that no answer is lost. The message names the file.
 - **the run ended early, because the file for its answers took no more** often means a full disk. The answers that had arrived are saved. Make room and take a new snapshot.
+- **the snapshot is saved in** a file, **but the file with the answers of its run could not be moved away** means that nothing is missing. Delete the file that ends in `.pending`.
+- **the schedule ended after 1 of 3 runs** and a reason appear when `watch` ends early. The message then names the command that goes on with the runs that are left. Add the other options you gave. If the amount of `--stop-at` is used up, there is no such command.
 
 ### Requests fail
 
@@ -4525,11 +4544,11 @@ If not one answer arrived in full, the message starts with **No answer could be 
 
 | Reason | What to do |
 | --- | --- |
-| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 means the same. Enter another [API key](#api-key). |
+| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 and HTTP 400 API_KEY_INVALID mean the same. Enter another [API key](#api-key). |
 | **The local server asks for a password or a key (HTTP 401).** | Turn that off in the server. Modelshot sends no key to a server on this computer. |
 | **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
-| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. Google also answers a wrong API key with 400. |
+| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. |
 | **The provider could not be reached.** | Check your internet connection. |
 | **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
@@ -4543,9 +4562,9 @@ If only some requests failed, open the snapshot, choose **Answers** and then **U
 
 The HTTP number is a code in the reply of the server. You find it under **Response metadata** below an answer, after the word `finish`, as in `HTTP 429`.
 
-Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. A terminal also says **Modelshot gave up after earlier failures**, how many requests were not sent and why. This happens:
+Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. A terminal also says **Modelshot gave up after earlier failures**, how many requests were not sent and why. With `--stop-at`, a run also ends when the cost of its last request is not known, and the line starts with **The last request failed and its cost is not known** or **The provider did not report the whole cost of the last request**. Modelshot gives up:
 
-- after HTTP 401 or 403
+- after HTTP 401, 403 or 400 API_KEY_INVALID
 - after a reply that repeats your key
 - after the same failure three times in a row, if it is **Timeout**, **Rate limited**, **Transport error** or **Provider error**
 - if the provider asks for a wait that is longer than 30 seconds or than your timeout
@@ -4556,7 +4575,7 @@ What arrived before the failure stays in the snapshot. Solve the problem and tak
 
 If a run ended without a snapshot:
 
-- **The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.** The first part of the message names the problem, such as a full disk.
+- **The run was not saved as a snapshot. Solve the problem and choose Recover offline in Snapshots to save the answers that are kept.** The first part of the message names the problem, such as a full disk, and says if the last answer is lost.
 - **A run was interrupted** on the Snapshots page means that the application closed during a run. **Recover offline** saves the answers that arrived and sends nothing. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
 If a schedule ends early, the message starts with **The schedule stopped.** The runs before it are saved.
@@ -4566,7 +4585,7 @@ If a schedule ends early, the message starts with **The schedule stopped.** The 
 | **No answer could be graded.** | In the last run no answer arrived in full. The reason stands behind it and is explained in the table above. Solve the problem, then start the [schedule](#schedule) again. |
 | **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
 | **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
-| **Spending is incomplete or linked upstream.** | The provider did not report every cost, or another account pays a part of it. So the limit in USD could not be watched. |
+| **The provider did not report the whole cost of the last run, so the spending stop cannot work.** | A charge was missing, or another account pays a part of it. Look at your account for the cost before you start again. |
 
 If you read **The marketplace is not available**, the list of benchmarks could not be read. It comes from `api.modelshot.dev` and needs an internet connection. The page gives the reason, such as **Check your internet connection and try again.** or **It received too many requests. Try again in a few minutes.** Choose **Try again** when the cause is gone. Benchmarks that you downloaded before work without a connection. See [Marketplace page](#marketplace-page).
 
@@ -4600,8 +4619,9 @@ If you drop a file on the window, one of these can appear:
 
 For a file of an interrupted run:
 
-- **Checkpoint is busy or this filesystem cannot lock it.** Its run is still going, perhaps in another window or terminal.
-- **Invalid or damaged capture checkpoint.** The answers in it cannot be recovered.
+- **This run is still going on. Wait until it ends, or stop it.** It runs in another window or in a terminal.
+- **The answers in this file cannot be read.** It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away.
+- **This is a finished snapshot, so there is nothing to recover.** Open it as any other. In a terminal, `modelshot inspect` with its name reads it.
 - **This run is no longer waiting.** It ended, or another window recovered it already.
 
 Another kind of file is the answer sheet. It is the file that you fill in for a [manual import](#manual-import). Beside it stands a second file with the same name and the ending `.private.json`, called the companion.

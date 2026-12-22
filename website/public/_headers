@@ -1,0 +1,17 @@
+# Cloudflare adds these to every file of the site. The marketplace pages, which
+# a program makes, get the first group in src/middleware.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
+
+# Shown as text in a browser, so that anyone can read them first.
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+/install.ps1
+  Content-Type: text/plain; charset=utf-8
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

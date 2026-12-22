@@ -5,6 +5,7 @@ use egui::{
 use std::fs;
 
 mod benchmarks;
+mod clicks;
 mod closing;
 mod community;
 pub(super) mod connect;
@@ -53,7 +54,19 @@ fn frame(app: &mut App, ctx: &Context, events: Vec<Input>) -> egui::FullOutput {
 }
 
 fn frame_at(app: &mut App, ctx: &Context, size: Vec2, events: Vec<Input>) -> egui::FullOutput {
+    frame_when(app, ctx, size, None, events)
+}
+
+/// A frame at a time of its own, for what depends on how fast somebody is.
+fn frame_when(
+    app: &mut App,
+    ctx: &Context,
+    size: Vec2,
+    time: Option<f64>,
+    events: Vec<Input>,
+) -> egui::FullOutput {
     let input = RawInput {
+        time,
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
         events,
         ..Default::default()
@@ -91,7 +104,7 @@ fn text_place(output: &egui::FullOutput, wanted: &str) -> Option<Rect> {
 
 /// A click some time after the last one.
 fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
-    ctx.input_mut(|i| i.time += 0.5);
+    ctx.input_mut(|i| i.time += 0.6);
     press_again(app, ctx, size, pos);
 }
 

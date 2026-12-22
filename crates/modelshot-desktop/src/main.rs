@@ -592,6 +592,8 @@ impl App {
         if capture.model.provider.remote() && !permissions.allow_remote {
             return Err(t!("Enable provider access explicitly for this run.").into());
         }
+        // The engine only knows the key of this run and those of the environment.
+        self.free_of_keys(|key| key.check(&(&capture.model, &capture.plan, &capture.answers)))?;
         let key = if scheduled {
             self.timer.as_ref().and_then(|t| t.key.clone())
         } else {
@@ -602,10 +604,11 @@ impl App {
         let flag = cancel.clone();
         let home = self.home.clone();
         let total = capture.plan.requests();
+        let provider = capture.model.provider;
         self.job = Some(Job {
             events,
             cancel,
-            provider: capture.model.provider,
+            provider,
             scheduled,
             progress: 0,
             total,
@@ -614,6 +617,7 @@ impl App {
         if !scheduled {
             self.editor.clear_permissions();
             self.status = None;
+            self.connections.sent(provider);
         }
         std::thread::spawn(move || {
             let result = capture
@@ -707,10 +711,14 @@ impl App {
         };
         // Nothing is in flight any more. A panic below must not say so.
         let (scheduled, base) = (job.scheduled, job.base.take());
+        let provider = job.provider;
         drop(job);
         let opened = Arc::new(Opened::load(path)?);
         self.history = self.home.history(false)?;
         let failed = opened.study().is_some_and(no_completions);
+        if !scheduled && opened.study().is_some_and(modelshot_engine::key_refused) {
+            self.connections.refused(provider);
+        }
         if scheduled {
             // Advance the watch's private parent only. A scheduled
             // capture must not steal focus or change an open review. The last
@@ -806,7 +814,7 @@ impl App {
             self.navigate(Page::Snapshots);
         }
         t!(
-            "{reason} The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose {recover_offline} in {snapshots}.",
+            "{reason} The run was not saved as a snapshot. Solve the problem and choose {recover_offline} in {snapshots} to save the answers that are kept.",
             reason = sentence(why),
             recover_offline = t!("Recover offline"),
             snapshots = t!("Snapshots")

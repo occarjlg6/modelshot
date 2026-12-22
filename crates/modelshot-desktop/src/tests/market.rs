@@ -126,7 +126,8 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
 #[test]
 fn a_double_click_presses_nothing_on_the_page_that_it_opens() {
     // Where Add to library comes up, and Edit for one that is there already.
-    // The page can change before the second press or while it is held.
+    // The page can change before the second press or while it is held. A worker
+    // reads the file, so on a slow computer it may be there before the press.
     for (owned, across, held) in [(false, 0., false), (true, 45., false), (false, 0., true)] {
         let w = Workspace::new(&format!("double-click-{owned}-{held}"));
         let mut app = w.app();
@@ -143,15 +144,18 @@ fn a_double_click_presses_nothing_on_the_page_that_it_opens() {
         let clicked = ctx.input(|i| i.time);
         if held {
             button_at(&mut app, &ctx, WINDOW, pos, true);
-            assert_eq!(app.page, Page::Marketplace);
         }
-        wait(&mut app, &ctx);
-        assert_eq!(app.page, Page::Library);
+        // However long the page takes to open here, a tenth of a second goes by.
+        let expiry = Instant::now() + Duration::from_secs(20);
+        while app.market.busy() || app.page != Page::Library {
+            assert!(Instant::now() < expiry, "the page never opened");
+            std::thread::sleep(Duration::from_millis(5));
+            frame_when(&mut app, &ctx, WINDOW, Some(clicked + 0.1), vec![]);
+        }
         let before = visible(&mut app, &ctx);
         if held {
             button_at(&mut app, &ctx, WINDOW, pos, false);
         } else {
-            ctx.input_mut(|i| i.time = clicked + 0.1);
             press_again(&mut app, &ctx, WINDOW, pos);
         }
         assert_eq!(visible(&mut app, &ctx), before);

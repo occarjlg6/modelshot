@@ -13,7 +13,9 @@ use modelshot_engine::{
     storage::Home,
 };
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::process::Command;
 
 impl Workspace {
     fn home(&self) -> Home {
@@ -50,6 +52,12 @@ impl Workspace {
         self.cli(&run, true);
     }
 
+    /// The last snapshot of the history.
+    fn newest(&self) -> Record {
+        let history = self.home().history(false).unwrap();
+        Record::load(&history.entries.last().unwrap().path).unwrap()
+    }
+
     fn pending(&self) -> Vec<PathBuf> {
         self.home().history(false).unwrap().pending
     }
@@ -81,7 +89,7 @@ fn says(text: &str, words: &[&str]) {
 mod stopping {
     use super::*;
     use std::io::{BufRead, BufReader};
-    use std::process::{Child, Command, Stdio};
+    use std::process::{Child, Stdio};
     use std::time::Duration;
 
     const REPLY: &str = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
@@ -144,7 +152,8 @@ mod stopping {
                 began.send(()).unwrap();
                 std::thread::sleep(Duration::from_secs(5));
             }
-            (200, REPLY.into())
+            // An answer that was cut off was paid for like any other.
+            (200, REPLY.replace("stop", "length"))
         });
         let run = ["snapshot", "--provider", "compatible", "--model", "m"];
         let to = ["--endpoint", &server.address, "--out", "a.modelshot"];
@@ -159,7 +168,7 @@ mod stopping {
         let mut told = BufReader::new(child.stderr.take().unwrap()).lines();
         let mut line = || told.next().unwrap().unwrap();
         says(&line(), &["0/12 Waiting for the first answer."]);
-        says(&line(), &["1/12 Complete"]);
+        says(&line(), &["1/12 Truncated"]);
         interrupt(&child);
         says(&line(), &["Press Ctrl+C again to quit now."]);
         interrupt(&child);
@@ -178,15 +187,57 @@ mod stopping {
             &told,
             &["this name is taken by", "recover a.modelshot.pending and"],
         );
-        let file = "a.modelshot.pending";
-        let told = dir.cli(&["recover", file, "--out", "a.modelshot"], true);
-        says(
-            &told,
-            &[
-                "\"a.modelshot.pending\" is unchanged, and you can delete it now.",
-                "no run can use the name \"a.modelshot\".",
-            ],
-        );
+        // The name that was given to --out leads to the file.
+        let recover = |out| dir.cli(&["recover", "a.modelshot", "--out", out], true);
+        let free = "\"a.modelshot.pending\" is unchanged, and you can delete it now.";
+        let taken = "no run can use the name \"a.modelshot\".";
+        says(&recover("b.modelshot"), &[free, taken]);
+        // Without the file, the snapshot would still have the name.
+        let told = recover("a.modelshot");
+        says(&told, &[free]);
+        assert!(!told.contains(taken), "{told}");
+    }
+
+    #[test]
+    fn a_second_ctrl_c_says_when_nothing_is_kept() {
+        let dir = Workspace::new();
+        dir.essays();
+        let to = ["--provider", "compatible", "--model", "m"];
+        let to = [&to[..], &["--out", "a.modelshot", "--endpoint"]].concat();
+        for (run, last) in [
+            (
+                &["snapshot"][..],
+                "ended at once. No answer had arrived, so you can delete \"a.modelshot.pending\". The last request can still have cost money.",
+            ),
+            (
+                &["judge", "latest", "--task", "replay-007"],
+                "ended at once. Nothing was saved. The request to the judge can still have cost money.",
+            ),
+        ] {
+            let (began, wait) = std::sync::mpsc::channel();
+            let server = Server::start(move |_, _| {
+                began.send(()).unwrap();
+                std::thread::sleep(Duration::from_secs(5));
+                (200, REPLY.into())
+            });
+            let mut child = dir
+                .command(&[run, &to, &[&server.address]].concat())
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            wait.recv_timeout(Duration::from_secs(20)).unwrap();
+            let lines = BufReader::new(child.stderr.take().unwrap()).lines();
+            let mut lines = lines.map(Result::unwrap);
+            interrupt(&child);
+            assert!(lines.any(|line| line.contains("Press Ctrl+C again")));
+            interrupt(&child);
+            says(&lines.last().unwrap(), &[last]);
+            assert_eq!(child.wait().unwrap().code(), Some(130));
+            assert!(!dir.0.join("a.modelshot").exists());
+            // It would keep the name from the next command.
+            let _ = fs::remove_file(dir.0.join("a.modelshot.pending"));
+        }
     }
 
     #[test]
@@ -357,6 +408,46 @@ mod stopping {
         );
         assert!(!told.contains("stopping after this request"), "{told}");
     }
+
+    #[test]
+    fn a_schedule_that_has_no_place_any_more_says_how_to_go_on() {
+        let dir = Workspace::new();
+        let server = Server::saying("x");
+        let id = dir.baseline(local("m", &server.address)).id()[..8].to_owned();
+        let run = ["watch", "latest", "--every", "3s", "--runs", "2"];
+        let mut child = dir
+            .command(&[&run[..], &["--endpoint", &server.address]].concat())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+        assert!(lines.any(|line| line.unwrap().starts_with("Next run due")));
+        no_folder(&dir.0.join("personal/snapshots"));
+        let output = child.wait_with_output().unwrap();
+        let told = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(1), "{told}");
+        let go_on = format!(
+            "Nothing was sent for the next run. To go on, run modelshot watch {id} --every 3s --runs 2 with the other options you gave."
+        );
+        says(&told, &["the schedule ended after 0 of 2 runs. ", &go_on]);
+        assert!(server.requests().is_empty());
+    }
+}
+
+/// Take a folder away, and leave something in its place so that nobody makes
+/// it again.
+fn no_folder(folder: &Path) {
+    let _ = fs::remove_dir_all(folder);
+    let _ = fs::write(folder, "not a folder");
+}
+
+/// The same command, for which no file can be larger than this many blocks of
+/// 512 bytes. That stands for a full disk.
+#[cfg(target_os = "linux")]
+fn small_files(run: &Command, blocks: u64) -> Command {
+    let limit = format!("trap '' XFSZ; ulimit -f {blocks}; exec \"$0\" \"$@\"");
+    common::by_shell(&limit, run)
 }
 
 #[test]
@@ -580,7 +671,9 @@ fn a_key_in_a_system_prompt_is_refused_before_anything_is_sent() {
     let to = [&to[..], &["--endpoint", &server.address]].concat();
     for prompt in [["--system", secret], ["--system-file", "env"]] {
         let told = dir.cli(&[&["snapshot"], &to[..], &prompt].concat(), false);
-        says(&told, &[prompt[0], "holds what looks like a key"]);
+        says(&told, &[prompt[0], "holds what looks like an API key"]);
+        // Only what was typed is in the list of the shell.
+        assert_eq!(told.contains("Your terminal"), prompt[0] == "--system");
         assert!(!told.contains("canary"), "{told}");
     }
     assert!(server.requests().is_empty());
@@ -740,13 +833,33 @@ fn a_key_in_the_place_of_a_model_is_refused_and_not_repeated() {
     dir.cli(&["prepare", "--out", "a.json"], true);
     let key = "sk-ant-synthetic-canary";
     for args in [
-        ["snapshot", "--provider=anthropic", "--model"],
-        ["import", "a.json", "--model"],
-        ["snapshot", "--dry-run", "--saved-model"],
-        ["import", "a.json", "--saved-model"],
+        "snapshot --provider=anthropic --model",
+        "import a.json --model",
+        "snapshot --dry-run --saved-model",
+        "import a.json --saved-model",
+        "snapshot --provider=ollama --model=m --endpoint",
+        "snapshot --saved-profile",
+        "saved model add openai",
+        "saved model add ollama m --name",
+        "saved model add compatible m --endpoint",
+        "saved profile add",
+        "saved profile add p --system",
+        "saved profile add p --reasoning-effort",
+        "models --provider=ollama --search",
+        "config --endpoint",
+        "history --model",
+        "history --search",
+        "benchmark list --search",
+        "benchmark new --example --name",
+        "benchmark edit example --name",
+        "marketplace list --search",
+        "marketplace list --language",
+        "marketplace list --topic",
+        "review latest --task=a --mark=pass:b --reviewer",
     ] {
-        let (code, out, told) = dir.all(&[&args[..], &[key]].concat());
-        assert_eq!(code, Some(1));
+        let args: Vec<_> = args.split(' ').chain([key]).collect();
+        let (code, out, told) = dir.all(&args);
+        assert_eq!(code, Some(1), "{args:?}: {out}");
         says(&told, &["looks like an API key", "replace this key"]);
         assert!(!format!("{out}{told}").contains("canary"), "{told}");
     }
@@ -769,7 +882,22 @@ fn the_short_name_of_a_saved_model_is_no_id() {
     ] {
         let told = dir.cli(&[run, &to].concat(), false);
         let why = "\"tiny\" is the short name of a model you saved";
-        says(&told, &[why, "Use --saved-model Tiny instead of"]);
+        let exact = "save it first with modelshot saved model add compatible tiny";
+        says(&told, &[why, "Use --saved-model Tiny instead of", exact]);
+    }
+    // That advice leads to a model that can be asked by the name it prints.
+    let other = Workspace::new();
+    other.cli(&[&add[..4], &["b", "--name", "Tiny"]].concat(), true);
+    let told = other.cli(&[&add[..4], &["tiny"]].concat(), true);
+    let exact = ["snapshot", "--saved-model", "compatible:tiny"];
+    says(&told, &[&format!("modelshot {}", exact.join(" "))]);
+    let plan = other.cli(&[&exact[..], &["--dry-run"]].concat(), true);
+    says(&plan, &["tiny"]);
+    // Another provider can have a model with that ID.
+    for run in [&["snapshot", "--dry-run"][..], &["config"]] {
+        let ollama = ["--provider", "ollama", "--model", "tiny"];
+        dir.cli(&[run, &ollama].concat(), true);
+        says(&dir.cli(&[run, &to].concat(), false), &["short name"]);
     }
     assert!(server.requests().is_empty());
     // It is the ID of the model of this snapshot.
@@ -855,11 +983,26 @@ fn a_run_that_gives_up_says_why_and_how_to_go_on() {
         ],
     );
     dir.cli(&run, true);
+    let id = || dir.newest().id()[..8].to_owned();
+    // The same command would repeat the new snapshot, which has gaps.
+    let again = format!(
+        "To ask every question, run modelshot recheck {} --fresh-seed ",
+        id()
+    );
+    let told = dir.cli(&["recheck", "latest", "--endpoint", &server.address], true);
+    says(&told, &[&again, " with the other options you gave."]);
+    let go_on = format!(
+        "To go on, run modelshot watch {} --every 1h with the other options you gave.",
+        id()
+    );
     let watch = ["watch", "latest", "--every", "1h", "--start-now"];
     let watch = [&watch[..], &["--endpoint", &server.address]].concat();
     says(
         &dir.cli(&watch, false),
-        &["the schedule ended after 1 run. Modelshot gave up after earlier failures"],
+        &[
+            "the schedule ended after 1 run. Modelshot gave up after earlier failures",
+            &go_on,
+        ],
     );
 }
 
@@ -917,6 +1060,112 @@ fn a_verdict_that_cannot_be_saved_in_its_file_goes_to_the_history() {
         &dir.cli(&["inspect", "latest"], true),
         &["PARTIAL 13/14 graded"],
     );
+}
+
+#[test]
+fn a_verdict_that_no_file_takes_is_called_lost() {
+    for more in [&[][..], &["--out", "d/a.modelshot"]] {
+        let dir = Workspace::new();
+        dir.essays();
+        fs::create_dir(dir.0.join("d")).unwrap();
+        let folders = [dir.0.join("d"), dir.0.join("personal/snapshots")];
+        let server = Server::start(move |_, _| {
+            folders.iter().for_each(|folder| no_folder(folder));
+            (200, verdict())
+        });
+        let judge = ["judge", "latest", "--task", "replay-007"];
+        let to = ["--provider", "compatible", "--model", "j"];
+        let to = [&to[..], &["--endpoint", &server.address], more].concat();
+        let told = dir.cli(&[&judge[..], &to].concat(), false);
+        says(
+            &told,
+            &[
+                "annot save a file in the folder ",
+                ". The judge answered, but its verdict could not be kept. The request can have cost money",
+            ],
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_full_disk_stops_a_judge_and_never_hides_what_a_run_lost() {
+    let dir = Workspace::new();
+    dir.essays();
+    let judge = Server::start(|_, _| (200, verdict()));
+    let run = ["judge", "latest", "--task", "replay-007"];
+    let to = ["--provider", "compatible", "--model", "m", "--endpoint"];
+    let run = dir.command(&[&run[..], &to, &[&judge.address]].concat());
+    let failed = |run: &Command, blocks| {
+        let output = small_files(run, blocks).output().unwrap();
+        let told = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(1), "{told}");
+        told
+    };
+    says(&failed(&run, 130), &["Nothing was sent"]);
+    assert!(judge.requests().is_empty());
+
+    let file = dir.0.join("a.modelshot.pending");
+    let one = "The last answer is lost, because the file for the answers did not take it either. The run was not saved as a snapshot, but the answers before the last one are kept.";
+    let all = "The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money";
+    for (blocks, why) in [(130, one), (75, all)] {
+        let server = Server::saying(&"x".repeat(20_000));
+        let to = [&to[..], &[&server.address, "--out", "a.modelshot"]].concat();
+        let told = failed(&dir.command(&[&["snapshot"], &to[..]].concat()), blocks);
+        says(&told, &["annot save a file in the folder ", why]);
+        let sent = server.requests().len();
+        assert_eq!(file.exists(), sent > 1, "{told}");
+        if file.exists() {
+            let told = dir.cli(&["recover", "a.modelshot"], true);
+            let kept = format!("Complete: {} · ", sent - 1);
+            says(&told, &["Interrupted: 1", &kept]);
+            fs::remove_file(&file).unwrap();
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn an_output_that_is_full_does_not_hide_where_the_snapshot_is() {
+    let dir = Workspace::new();
+    dir.essays();
+    let blocks = 2000;
+    let full = dir.0.join("output");
+    let server = Server::start({
+        let full = full.clone();
+        move |_, _| {
+            let file = fs::OpenOptions::new().append(true).open(&full);
+            file.unwrap().set_len(blocks * 512).unwrap();
+            (200, verdict())
+        }
+    });
+    let to = ["--provider", "compatible", "--model", "m", "--endpoint"];
+    let to = [&to[..], &[&server.address]].concat();
+    let watch = ["watch", "latest", "--every", "1h", "--runs", "3"];
+    let ended = [
+        "the schedule ended after 1 of 3 runs. The output could not be written. ",
+        " To go on, run modelshot watch ",
+        " --every 1h --runs 2 with",
+    ];
+    for (run, words) in [
+        (
+            &["judge", "latest", "--task", "replay-007"][..],
+            &["the output could not be written. "][..],
+        ),
+        (&["snapshot"], &["the output could not be written. "]),
+        (&[&watch[..], &["--start-now"]].concat(), &ended),
+    ] {
+        let _ = fs::remove_file(&full);
+        let output = fs::File::options().create(true).append(true).open(&full);
+        let mut run = small_files(&dir.command(&[run, &to].concat()), blocks);
+        let run = run.stdout(output.unwrap()).output().unwrap();
+        let told = String::from_utf8(run.stderr).unwrap();
+        assert_eq!(run.status.code(), Some(1), "{told}");
+        let history = dir.home().history(false).unwrap();
+        let path = &history.entries.last().unwrap().path;
+        let saved = format!("The snapshot is saved in {path:?}");
+        says(&told, &[words, &[&saved]].concat());
+    }
 }
 
 #[test]
@@ -1152,6 +1401,14 @@ fn a_run_that_cannot_be_saved_leads_to_its_answers() {
             "capture-1.pending",
         ],
     );
+    let damaged = dir.home().snapshots().join("capture-2.pending");
+    fs::write(&damaged, "x").unwrap();
+    let list = dir.cli(&["recover"], true);
+    let (_, told) = list.split_once("capture-2.pending").unwrap();
+    says(told, &["It is damaged, or a newer version"]);
+    let told = told.split("\n\n").next().unwrap();
+    assert!(!told.contains("modelshot recover"), "{list}");
+    fs::remove_file(damaged).unwrap();
     let file = "personal/snapshots/capture-1.pending";
     dir.cli(&["recover", "capture-1.pending", "--keep"], true);
     for (args, words) in [
@@ -1167,14 +1424,30 @@ fn a_run_that_cannot_be_saved_leads_to_its_answers() {
         says(&dir.cli(args, false), &[words]);
     }
     assert_eq!(dir.pending(), std::slice::from_ref(&own));
+    // Nothing is saved when the file cannot be moved away after that.
+    let first = dir.home().history(false).unwrap().entries.remove(0).path;
+    fs::remove_file(&first).unwrap();
+    no_folder(&dir.0.join("personal/recovered"));
+    dir.cli(&["recover", file], false);
+    assert!(dir.home().history(false).unwrap().entries.is_empty());
+    fs::remove_file(dir.0.join("personal/recovered")).unwrap();
     says(&dir.cli(&["recover", file], true), &["Recovered offline"]);
     assert!(dir.pending().is_empty() && !own.exists());
     let history = dir.home().history(false).unwrap();
     assert_eq!(history.entries.len(), 1);
     let record = Record::load(&history.entries[0].path).unwrap();
     assert_eq!(record.run().kind, Kind::Recovery);
-    // A file from elsewhere stays where it is.
-    dir.cli(&["recover", "a.modelshot.pending"], true);
+    let told = dir.cli(
+        &["recover", history.entries[0].path.to_str().unwrap()],
+        false,
+    );
+    let finished =
+        "This is a finished snapshot, so there is nothing to recover. Run modelshot inspect ";
+    says(&told, &[finished]);
+    // A file from elsewhere stays where it is. It goes before the other file
+    // that has the name.
+    let told = dir.cli(&["recover", "a.modelshot"], true);
+    says(&told, &["\"a.modelshot.pending\" is unchanged"]);
     assert!(dir.0.join("a.modelshot.pending").exists());
 }
 
