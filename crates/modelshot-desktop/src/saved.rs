@@ -99,8 +99,8 @@ impl ProfileForm {
         }
         Ok(Profile {
             name: self.name.trim().into(),
-            max_output_tokens: value(&self.output, "Output token cap")?,
-            max_requests: value(&self.requests, "Max requests")?,
+            max_output_tokens: value(&ungrouped(&self.output), "Output token cap")?,
+            max_requests: value(&ungrouped(&self.requests), "Max requests")?,
             retries: value(&self.retries, "Retries")?,
             timeout_seconds: value(&self.timeout, "Timeout")?,
             temperature: value(&self.temperature, "Temperature")?,
@@ -285,7 +285,7 @@ impl App {
                 edit = quiet(ui, "Edit…").clicked();
             }
             None => {
-                let named = !now.id.is_empty() && !crate::connect::is_key(&now.id);
+                let named = !now.id.is_empty() && !modelshot_engine::looks_like_key(&now.id);
                 ui.add_enabled_ui(named, |ui| {
                     save = Push::new(Look::Quiet, "Save this model")
                         .icon(Icon::Plus)
@@ -302,7 +302,10 @@ impl App {
                 .free_of_keys(|key| key.check(&now))
                 .and_then(|()| Ok(self.home.save_model(now)?));
             match result {
-                Ok(data) => self.shelf.data = data,
+                Ok(data) => {
+                    self.shelf.data = data;
+                    self.status = None;
+                }
                 Err(e) => self.status = Some((sentence(&e.to_string()), true)),
             }
         }
@@ -443,14 +446,16 @@ impl App {
         scrolling(ui, Topic::SavedModels, |ui| {
             let mut first = true;
             for provider in PROVIDERS {
-                for (i, model) in data.models().iter().enumerate() {
+                for model in data.models() {
                     if model.provider != provider {
                         continue;
                     }
                     if !std::mem::take(&mut first) {
                         list_divider(ui);
                     }
-                    ui.push_id(("model", i), |ui| {
+                    // Named after the model. With a number, the row that moves
+                    // up after a deletion would take the next click.
+                    ui.push_id(("model", row_key(model)), |ui| {
                         if let Some(asked) = model_row(ui, model, model.same(&now)) {
                             ask = Some(asked);
                         }
@@ -669,6 +674,7 @@ impl App {
                 if self.shelf.problem.is_some() {
                     self.home.reset_saved()?;
                     self.shelf.refresh(&self.home);
+                    self.status = None;
                 }
             }
         }
@@ -735,6 +741,7 @@ fn nothing(ui: &mut Ui, title: &str, detail: &str) {
 fn scrolling(ui: &mut Ui, topic: Topic, contents: impl FnOnce(&mut Ui)) {
     let room = (ui.ctx().content_rect().height() - 330.).max(200.);
     egui::ScrollArea::vertical()
+        .id_salt(("saved", topic))
         .max_height(room)
         .min_scrolled_height(room)
         .auto_shrink([false, true])
@@ -987,7 +994,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
 
 /// Whether a field is empty or holds a whole number within these limits.
 fn number_in(text: &str, limits: std::ops::RangeInclusive<u32>) -> bool {
-    let text = text.trim();
+    let text = ungrouped(text);
     text.is_empty() || text.parse().is_ok_and(|n| limits.contains(&n))
 }
 

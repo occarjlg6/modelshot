@@ -359,6 +359,11 @@ pub static PLACES: &[Place] = &[
         "password secret token temporary remember environment",
     ),
     place(
+        At::Model,
+        "Simulated responses",
+        "all correct some incorrect unstable offline",
+    ),
+    place(
         At::Benchmark,
         "Benchmark",
         "quick standard thorough own file questions preset",
@@ -406,10 +411,10 @@ pub static PLACES: &[Place] = &[
         At::Schedule,
         "Schedule interval",
         "Every",
-        "hour day week time",
+        "every hour day week time",
     ),
     labelled(At::Schedule, "Number of runs", "Runs", "schedule count"),
-    place(At::Schedule, "First run", "schedule now"),
+    place(At::Schedule, "First run", "schedule start now"),
     place(
         At::Library,
         "New benchmark",
@@ -713,6 +718,9 @@ impl App {
         match (place.at, place.name) {
             (At::Model, "Model identifier") if provider == Provider::Mock => {
                 gap(format!("{who} needs no model."), "Model")
+            }
+            (At::Model, "Simulated responses") if provider != Provider::Mock => {
+                gap("Only for Simulation (offline).", "Model")
             }
             (At::Model, "API key") if !provider.remote() => {
                 gap(format!("{who} needs no key."), "Model")

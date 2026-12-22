@@ -280,7 +280,10 @@ impl App {
                 n => format!("All {n} graded answers earned full credit"),
             }
         } else {
-            format!("All {} answers earned full credit", coverage.total)
+            match coverage.total {
+                1 => "The only answer earned full credit".into(),
+                n => format!("All {n} answers earned full credit"),
+            }
         };
         let sentence = if waiting == 1 && coverage.graded == 0 {
             "Read it and say whether it does what you asked for. Then it has a score.".into()

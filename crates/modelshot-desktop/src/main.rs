@@ -756,7 +756,9 @@ impl App {
                 }
             };
             self.status = Some((text.into(), false));
-        } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
+        } else if let Some(why) = opened.study().and_then(|run| {
+            modelshot_engine::failure(run).or_else(|| modelshot_engine::ended_early(run))
+        }) {
             let text = format!("{why} The evidence is saved in Snapshots.");
             if scheduled && self.timer.is_none() {
                 self.end_schedule(format!("The schedule stopped. {text}"), true);
@@ -1100,7 +1102,7 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err("Enter a model name before saving these defaults.".into());
                 }
-                if connect::is_key(&self.editor.name) {
+                if modelshot_engine::looks_like_key(&self.editor.name) {
                     return Err("The model identifier looks like an API key. Type the name of a model before saving these defaults.".into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;

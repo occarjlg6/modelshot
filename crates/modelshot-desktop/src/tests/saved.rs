@@ -148,6 +148,106 @@ fn a_saved_model_can_be_named_changed_deleted_and_brought_back() {
     key(&mut app, &ctx, egui::Key::Escape);
 }
 
+/// Where the cross beside the first Edit is.
+fn cross(app: &mut App, ctx: &Context) -> Pos2 {
+    place(app, ctx, "Edit") + vec2(42., 0.)
+}
+
+#[test]
+fn a_double_click_on_delete_takes_one_saved_model() {
+    let w = Workspace::new("double-delete");
+    let ctx = test_context();
+    let mut app = w.app();
+    let all = ["one", "two", "three"].map(|id| saved(Provider::Openai, id, None));
+    keep(&mut app, &all, &[]);
+    app.open_shelf(Dialog::Models);
+    // The second time a line about the first deletion stands above the rows.
+    for left in [&all[1..], &all[2..]] {
+        let pos = cross(&mut app, &ctx);
+        press_at(&mut app, &ctx, WINDOW, pos);
+        press_again(&mut app, &ctx, WINDOW, pos);
+        assert_eq!(app.home.saved().unwrap().models(), left);
+    }
+    click(&mut app, &ctx, "Undo");
+    assert_eq!(app.home.saved().unwrap().models().len(), 2);
+}
+
+#[test]
+fn a_dialog_opens_at_its_beginning_wherever_the_last_one_was_left() {
+    let w = Workspace::new("dialog-scroll");
+    let ctx = test_context();
+    let mut app = w.app();
+    let all: Vec<_> = (0..40)
+        .map(|n| saved(Provider::Openai, &format!("model-{n}"), None))
+        .collect();
+    keep(&mut app, &all, &[]);
+    app.shell.dialog = Some(Dialog::Keys);
+    let first = "Find anything";
+    let fresh = place(&mut app, &ctx, first);
+    app.open_shelf(Dialog::Models);
+    let top = place(&mut app, &ctx, "model-0");
+    turn_wheel(&mut app, &ctx, WINDOW, -900.);
+    let moved = text_place(&frame(&mut app, &ctx, vec![]), "model-0");
+    assert!(moved.is_none_or(|rect| rect.center().y < top.y - 100.));
+    app.shell.dialog = Some(Dialog::Keys);
+    assert_eq!(place(&mut app, &ctx, first), fresh);
+}
+
+#[test]
+fn a_key_typed_as_a_name_is_refused_in_the_dialogs_too() {
+    let w = Workspace::new("key-as-name");
+    let ctx = test_context();
+    let mut app = w.app();
+    let secret = "sk-ant-qa-synthetic-for-tests";
+    let mini = saved(Provider::Openai, "example-mini", None);
+    keep(&mut app, slice::from_ref(&mini), &[]);
+    for shown in ["A short name of your own", "example-mini"] {
+        app.open_shelf(Dialog::Models);
+        click(&mut app, &ctx, "Edit");
+        fill(&mut app, &ctx, shown, secret);
+        click(&mut app, &ctx, "Save changes");
+        let refused = visible(&mut app, &ctx);
+        assert!(refused.contains("looks like an API key"), "{refused}");
+        assert_eq!(app.home.saved().unwrap().models(), slice::from_ref(&mini));
+    }
+    app.open_shelf(Dialog::Profiles);
+    click(&mut app, &ctx, "New profile");
+    fill(&mut app, &ctx, "For example Single request", secret);
+    click(&mut app, &ctx, "Save profile");
+    assert!(visible(&mut app, &ctx).contains("looks like an API key"));
+    assert!(app.home.saved().unwrap().profiles().is_empty());
+    // A number may be written as the app itself writes it.
+    fill(&mut app, &ctx, secret, "Long answers");
+    fill(&mut app, &ctx, "512", "4,096");
+    click(&mut app, &ctx, "Save profile");
+    let kept = app.home.saved().unwrap();
+    let cap = kept.profile("Long answers").unwrap().max_output_tokens;
+    assert_eq!(cap, Some(4096));
+}
+
+#[test]
+fn an_error_goes_away_once_the_same_thing_works() {
+    let w = Workspace::new("old-error");
+    let ctx = test_context();
+    let mut app = w.app();
+    let path = app.home.saved_path();
+    app.page = Page::New;
+    app.editor.provider = Provider::Openai;
+    app.editor.name = "example-mini".into();
+    frame(&mut app, &ctx, vec![]);
+    fs::write(&path, "{ not json").unwrap();
+    click(&mut app, &ctx, "Save this model");
+    assert!(app.status.as_ref().is_some_and(|(_, error)| *error));
+    app.open_shelf(Dialog::Models);
+    click(&mut app, &ctx, "Keep old file and start over");
+    assert_eq!(app.status, None);
+    app.shell.dialog = None;
+    app.status = Some(("Delete an entry first.".into(), true));
+    click(&mut app, &ctx, "Save this model");
+    assert_eq!(app.status, None);
+    assert_eq!(app.home.saved().unwrap().models().len(), 1);
+}
+
 #[test]
 fn a_key_is_never_kept_as_a_model_or_in_a_profile() {
     let w = Workspace::new("no-key");

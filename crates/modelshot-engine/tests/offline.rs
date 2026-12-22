@@ -422,3 +422,45 @@ fn a_failed_run_names_its_own_reason() {
     }
     assert!(failed(vec![(200, response("hello"))]).is_none());
 }
+
+#[test]
+fn a_run_given_up_after_some_answers_says_why() {
+    let hello = || (200, response("hello"));
+    for (replies, words) in [
+        (
+            vec![hello(), (401, String::new())],
+            ["10 of 12 were", "HTTP 401"],
+        ),
+        (
+            vec![
+                hello(),
+                hello(),
+                (429, String::new()),
+                (429, String::new()),
+                (429, String::new()),
+            ],
+            ["7 of 12 were", "rate limit"],
+        ),
+    ] {
+        let (url, handle) = server(replies);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        handle.join().unwrap();
+        assert!(modelshot_engine::failure(&record).is_none());
+        let why = modelshot_engine::ended_early(&record).unwrap();
+        assert!(why.starts_with("The run ended early. "), "{why}");
+        for words in words {
+            assert!(why.contains(words), "{words} in {why}");
+        }
+    }
+    let (a, _) = modelshot_engine::example(7).unwrap();
+    assert!(modelshot_engine::ended_early(&a).is_none());
+}

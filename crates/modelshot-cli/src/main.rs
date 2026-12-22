@@ -422,6 +422,9 @@ fn capture(
     if let Some(why) = modelshot_engine::failure(&result) {
         return Err(format!("{why} Evidence saved at {path:?}").into());
     }
+    if let Some(why) = modelshot_engine::ended_early(&result) {
+        writeln!(out, "{why}")?;
+    }
     Ok(Some(result))
 }
 

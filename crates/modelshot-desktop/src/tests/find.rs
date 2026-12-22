@@ -405,6 +405,44 @@ fn a_search_from_the_keyboard_never_brings_a_permission_along() {
 }
 
 #[test]
+fn every_setting_is_found_by_the_words_beside_its_control() {
+    for place in PLACES {
+        // What stands in brackets explains the control and is not its name.
+        let label = place.label.split(" (").next().unwrap().to_lowercase();
+        for word in label.split_whitespace() {
+            assert!(place.matches(word), "{} by {word:?}", place.name);
+        }
+    }
+}
+
+#[test]
+fn enter_opens_what_the_letters_before_it_found() {
+    let w = Workspace::new("find-fast");
+    let ctx = test_context();
+    let mut app = w.app();
+    let enter = Input::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for (typed, theme) in [("dark", Theme::Dark), ("light", Theme::Light)] {
+        shortcut(&mut app, &ctx, Key::K);
+        // On a slow computer all of it arrives in one frame.
+        frame(
+            &mut app,
+            &ctx,
+            vec![Input::Text(typed.into()), enter.clone()],
+        );
+        frame(&mut app, &ctx, vec![]);
+        assert!(app.shell.jump.is_none(), "{typed}");
+        frame(&mut app, &ctx, vec![]);
+        assert_eq!(ctx.theme(), theme);
+    }
+}
+
+#[test]
 fn nothing_of_a_snapshot_is_offered_before_one_is_open() {
     let w = Workspace::new("find-nothing");
     let ctx = test_context();

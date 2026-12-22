@@ -164,7 +164,7 @@ What a line does when you choose it:
 - A setting that does not apply says why in gray, such as **Simulation (offline) sends no requests.** Choosing it leads to the option that you would have to change first.
 - An answer opens with your words marked in it.
 
-The search for answers reads the questions, the expected answers and the responses of the snapshot you opened last. In a comparison it reads both runs. It does not read the answers of other saved snapshots.
+The search for answers reads the questions, the expected answers and the responses of the snapshot you opened last. In a comparison it also reads what the earlier run answered to the questions that both runs asked. It does not read the answers of other saved snapshots.
 
 The up and down arrow keys move, and Enter chooses the marked line. Escape, or a click beside the list, closes it without doing anything.
 
@@ -746,6 +746,8 @@ You can keep up to 200 models. Editing or deleting one changes no snapshot.
 - **This model is already saved.** The same provider, identifier and address are in the list.
 - **Another model of this provider has the same alias.** Choose another alias.
 - **This entry was changed in another window. Open the list again.** A second Modelshot changed it first.
+- **This looks like an API key, and names are saved as plain text.** You typed a key as the identifier or the alias. It was not saved. Write the name of the model there, and the key in its [own field](#api-key).
+- **Could not save your models and profiles:** The rest of the line gives the reason, such as a full disk or a missing permission. Nothing changed.
 
 The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line does not use it.
 
@@ -1104,7 +1106,7 @@ Remembers the main choices of this form, so that a new snapshot starts with them
 
 After you choose it, a message confirms: **Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.**
 
-The model identifier must not be empty. Otherwise you see **Enter a model name before saving these defaults.** and nothing is saved.
+The model identifier must not be empty. Otherwise you see **Enter a model name before saving these defaults.** and nothing is saved. **Could not save your defaults:** comes with the reason, such as a full disk or a missing permission.
 
 To keep several models, or settings such as the temperature, use [Saved models](#saved-models) and [Settings profiles](#settings-profiles). An API key is kept only with its own box. See [Remember a key](#remember-a-key).
 
@@ -1384,7 +1386,7 @@ A run also ends early by itself:
 
 In each case the snapshot is saved, and every question without an answer has a status that says why. See [Response statuses](#response-statuses).
 
-When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** See [Requests fail](#requests-fail).
+When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** If some answers arrived before Modelshot gave up, it starts with **The run ended early.** instead and says how many questions were not sent. See [Requests fail](#requests-fail).
 
 With a cloud provider or a local server, each answer is written to a file at once. If the computer loses power, or the snapshot cannot be saved at the end, you can recover the answers up to that point. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
@@ -1861,7 +1863,7 @@ Says what happened to a request, and why an answer may have no grade. A request 
 
 A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help.
 
-The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after endpoint or credential failure**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
+The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
 
 Modelshot gives up after a rejected key, a discarded reply or three equal failures in a row. Only **Timeout**, **Rate limited**, **Transport error** and **Provider error** count as such failures. After **Invalid response**, **Truncated** or **Refused** it goes on with the next question. It also gives up when the provider asks for a wait of more than 30 seconds, or more than your timeout. The remaining questions become **Not sent**, also when the cause was a rate limit.
 
@@ -3883,7 +3885,7 @@ If only some requests failed, open the snapshot, choose **Answers** and then **U
 
 The HTTP number is a code in the reply of the server. You find it under **Response metadata** below an answer, after the word `finish`, as in `HTTP 429`.
 
-Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. This happens:
+Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. If some answers had arrived, the message starts with **The run ended early.** and gives the number of questions that were not sent and the reason, in the words of the table above. This happens:
 
 - after HTTP 401, 403 or 400 API_KEY_INVALID
 - after a reply that repeats your key
@@ -3904,7 +3906,7 @@ If a schedule ends early, the message starts with **The schedule stopped.** The 
 | Reason | What it means |
 | --- | --- |
 | **No answer could be graded.** | In the last run no answer arrived in full. The reason stands behind it and is explained in the table above. Solve the problem, then start the [schedule](#schedule) again. |
-| **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
+| **The run ended early.** or **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
 | **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
 | **Spending is incomplete or linked upstream.** | The provider did not report every cost, or another account pays a part of it. So the limit in USD could not be watched. |
 

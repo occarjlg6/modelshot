@@ -249,7 +249,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::NotSent => (
             "Not sent",
-            "Not sent, because an earlier request failed at the endpoint or credentials.",
+            "Not sent, because the run was given up after the failures before it.",
         ),
         Status::CredentialBlocked => (
             "Discarded",

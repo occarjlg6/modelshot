@@ -24,7 +24,7 @@ use modelshot_core::{
     },
 };
 pub use privacy::{
-    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner,
+    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner, looks_like_key,
     unusable_in_environment,
 };
 use provider::ClientSession;
@@ -42,6 +42,8 @@ pub enum Error {
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("could not save {0}: {1}")]
+    Kept(&'static str, std::io::Error),
     #[error("MODELSHOT_HOME must be an absolute path")]
     RelativeHome,
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
@@ -419,17 +421,46 @@ pub fn failure(record: &Record) -> Option<String> {
         return None;
     }
     let run = record.run();
-    let remote = run.model.provider.remote();
-    let sent = |r: &&Response| {
-        !matches!(
-            r.status,
-            Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
-        )
-    };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    let why = trouble(first, run.model.provider.remote());
+    Some(format!("No answer could be graded. {why}"))
+}
+
+/// Why a run with some answers was given up before its last question. The
+/// request before the first one that was not sent says it.
+pub fn ended_early(record: &Record) -> Option<String> {
+    if no_completions(record) {
+        return None;
+    }
+    let run = record.run();
+    let responses: Vec<_> = run.observations.iter().map(|o| &o.response).collect();
+    let unsent = |r: &Response| r.status == Status::NotSent;
+    let end = responses.iter().position(|r| unsent(r))?;
+    let last = responses[..end].iter().copied().rev().find(sent)?;
+    let left = responses.iter().filter(|r| unsent(r)).count();
+    Some(format!(
+        "The run ended early. {left} of {} {} not sent. {}",
+        responses.len(),
+        if left == 1 { "was" } else { "were" },
+        trouble(last, run.model.provider.remote())
+    ))
+}
+
+fn sent(response: &&Response) -> bool {
+    !matches!(
+        response.status,
+        Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
+    )
+}
+
+/// What went wrong with one request, and what to check.
+fn trouble(response: &Response, remote: bool) -> String {
     // The recorded reason is "HTTP 404" for an answer that was an error.
-    let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
-    let why = match first.status {
+    let http = response
+        .finish_reason
+        .as_deref()
+        .unwrap_or("no HTTP status");
+    match response.status {
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -462,8 +493,7 @@ pub fn failure(record: &Record) -> Option<String> {
             "The provider did not confirm that its answer was complete.".into()
         }
         _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
-    };
-    Some(format!("No answer could be graded. {why}"))
+    }
 }
 
 /// A judge is a separate, explicitly authorized request. Store the exact

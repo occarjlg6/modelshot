@@ -49,6 +49,8 @@ impl Dialog {
 pub(super) struct Jump {
     query: String,
     index: usize,
+    /// Enter came together with letters, so the list had not read them yet.
+    entered: bool,
     answers: Answers,
     /// Sections of the manual, with the words they were found for.
     sections: (String, Vec<modelshot_guide::Hit>),
@@ -438,7 +440,8 @@ impl App {
             moved = true;
         }
         jump.index = jump.index.min(last);
-        let mut chosen = pressed(Key::Enter).then_some(jump.index);
+        let entered = pressed(Key::Enter) | std::mem::take(&mut jump.entered);
+        let mut chosen = entered.then_some(jump.index);
 
         let id = Id::unique("jump");
         let limit = ctx.content_rect().size();
@@ -471,6 +474,11 @@ impl App {
                 }
                 if field.changed() {
                     jump.index = 0;
+                    // The rows below belong to the text before this change.
+                    if chosen.take().is_some() {
+                        jump.entered = true;
+                        ctx.request_repaint();
+                    }
                 }
                 icons::paint_at(
                     ui.painter(),
@@ -913,6 +921,7 @@ fn keys(ui: &mut Ui) {
     ];
     let room = (ui.ctx().content_rect().height() - 170.).max(200.);
     let list = egui::ScrollArea::vertical()
+        .id_salt("keys")
         .auto_shrink([false, true])
         .max_height(room)
         .min_scrolled_height(room);
@@ -997,6 +1006,7 @@ fn about(ui: &mut Ui) {
         disclosure(ui, "font-license", "Typeface license", |ui| {
             let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
             egui::ScrollArea::vertical()
+                .id_salt("license")
                 .max_height(room)
                 .min_scrolled_height(room)
                 .show(ui, |ui| {

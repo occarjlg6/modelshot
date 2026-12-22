@@ -506,3 +506,38 @@ fn a_key_arrives_whole_while_a_scheduled_run_comes_and_goes() {
         assert!(!app.editor.consent);
     }
 }
+
+#[test]
+fn a_number_typed_with_a_separator_is_read_whole() {
+    for (typed, plain) in [
+        ("4,096", "4096"),
+        ("4.096", "4096"),
+        (" 32 768 ", "32768"),
+        ("1'000'000", "1000000"),
+        ("4\u{202f}096", "4096"),
+        ("4096", "4096"),
+        ("0.5", "0.5"),
+        ("4,09", "4,09"),
+        ("4,0960", "4,0960"),
+        ("1,000.000", "1,000.000"),
+        (",096", ",096"),
+        ("", ""),
+    ] {
+        assert_eq!(ungrouped(typed), plain, "{typed:?}");
+    }
+    let w = Workspace::new("grouped-number");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    click(&mut app, &ctx, "Ollama");
+    click(&mut app, &ctx, "Advanced settings");
+    turn_wheel(&mut app, &ctx, WINDOW, -900.);
+    click(&mut app, &ctx, "512");
+    // Letter by letter, as a person types.
+    for letter in "4,096".chars() {
+        frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+    }
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.editor.max_output, 4096);
+}

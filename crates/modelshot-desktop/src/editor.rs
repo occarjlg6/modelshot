@@ -393,7 +393,7 @@ impl Editor {
             m.endpoint = self.address();
             if limits {
                 m.max_requests = read(
-                    &self.max_requests,
+                    &ungrouped(&self.max_requests),
                     "Maximum requests must be a positive whole number",
                     &mut problem,
                 );
@@ -847,7 +847,9 @@ impl Editor {
     pub fn limits(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
-            let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
+            let requests = ungrouped(&self.max_requests);
+            let valid = self.accepts(&requests, |m, v| m.max_requests = v);
+            drop(requests);
             cell(ui, 150., ("Max requests", Topic::MaxRequests), |ui| {
                 if setting(ui, &mut self.max_requests, "Full plan", valid) {
                     self.clear_permissions();
