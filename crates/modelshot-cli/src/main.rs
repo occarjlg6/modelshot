@@ -135,7 +135,8 @@ enum Command {
 /// nobody reads is dropped, so the command still saves its result and returns
 /// the exit code it would return without a pipe. Only `flush` reports that the
 /// reader left. Commands call it right before they contact a provider or wait
-/// for the next run, because nobody would see what they are about to do.
+/// for the next run, because nobody would see what they are about to do. Any
+/// other failure, such as a full disk, says that it is about the output.
 struct Output<W> {
     inner: W,
     closed: bool,
@@ -151,7 +152,7 @@ impl<W: Write> Write for Output<W> {
                 self.closed = true;
                 Ok(bytes.len())
             }
-            result => result,
+            result => result.map_err(unwritten),
         }
     }
 
@@ -159,7 +160,14 @@ impl<W: Write> Write for Output<W> {
         if self.closed {
             return Err(io::ErrorKind::BrokenPipe.into());
         }
-        self.inner.flush()
+        self.inner.flush().map_err(unwritten)
+    }
+}
+
+fn unwritten(why: io::Error) -> io::Error {
+    match why.kind() {
+        io::ErrorKind::BrokenPipe | io::ErrorKind::Interrupted => why,
+        kind => io::Error::new(kind, format!("the output could not be written. {why}")),
     }
 }
 
@@ -268,7 +276,7 @@ fn start() -> ExitCode {
             }
             let mut told = match err.downcast_ref() {
                 Some(modelshot_engine::Error::Spreadsheet) => benchmark::SPREADSHEET.into(),
-                _ => err.to_string(),
+                _ => stop::told(err.as_ref()),
             };
             if key_typed(&args) && keys::holds_key(&told) {
                 told = KEY_TYPED.into();
