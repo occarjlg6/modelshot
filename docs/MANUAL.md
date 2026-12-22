@@ -2086,9 +2086,9 @@ It is the main part of the **Analysis** tab in a comparison. **Replay, all** and
 
 A point is red for lower, green for higher and gray for no change. A hollow point has no interval. The usual reasons are too few questions, answers that hardly differ, or Fresh questions that were in both runs. Rest the pointer on a row to read the reason.
 
-The exact test and the interval are explained in [How sure a comparison is](#how-sure-a-comparison-is). A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
+The exact test and the interval are explained in [How sure a comparison is](#how-sure-a-comparison-is). In statistics the test is called McNemar's exact test. It counts answers that went from full credit to less, or back. A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
 
-With several categories, one of them can pass the 5% line by luck. **Holm** is p after a correction for that. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
+With several categories, one of them can pass the 5% line by luck. **Holm** is p after a correction for that, which has the name of its author. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
 
 An example from a simulated run with **Standard**: **Replay, all** fell by 36.0 pp with p = 0.0039. Programming lost all five of its questions, which gives p = 0.0625 and Holm 0.3125. So the overall drop would be rare by chance, but five questions are too few to be sure about programming alone.
 

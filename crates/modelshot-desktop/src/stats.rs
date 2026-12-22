@@ -443,7 +443,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
     let c = colors(ui);
     hint(
         ui,
-        "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
+        "A bar is the exploratory 95% interval, and a hollow point has none. The test is McNemar's exact test, with Holm's adjustment for categories.",
     );
     if cmp
         .groups
