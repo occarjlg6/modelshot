@@ -6,6 +6,8 @@ use clap::CommandFactory;
 
 const PARITY: &str = include_str!("../../../docs/PARITY.md");
 const MANUAL: &str = include_str!("../../../docs/MANUAL.md");
+/// How a section of the manual begins to say what to type.
+const TERMINAL: &str = "In the terminal";
 
 /// Whether a command as somebody would type it is one of the program, and
 /// has the options written after it.
@@ -57,12 +59,36 @@ fn every_control_of_the_application_has_a_command_that_exists() {
         }
     }
     assert!(rows > 100, "docs/PARITY.md lost its rows");
-    let manual = MANUAL.lines().filter(|l| l.starts_with("In the terminal"));
+    let manual: Vec<_> = MANUAL.lines().filter(|l| l.starts_with(TERMINAL)).collect();
+    assert!(manual.len() > 80, "docs/MANUAL.md lost its lines");
     for line in PARITY.lines().chain(manual) {
         let missing = commands(line).filter_map(|c| Some(format!("`{c}`: {}", exists(c).err()?)));
         wrong.extend(missing);
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Who reads about a control in the manual learns there how to do the same in
+/// a terminal, without looking for it in the chapter about commands.
+#[test]
+fn every_section_with_a_control_says_what_to_type() {
+    let mut told = Vec::new();
+    let mut section = String::new();
+    for line in MANUAL.lines() {
+        if line.starts_with('#') {
+            section = modelshot_guide::address(line.trim_start_matches('#').trim());
+        } else if line.starts_with(TERMINAL) {
+            told.push(section.clone());
+        }
+    }
+    let links = PARITY.lines().filter(|line| line.starts_with("## ["));
+    let places: Vec<_> = links
+        .map(|line| line.split(['#', ')']).nth(3).unwrap_or_default())
+        .collect();
+    assert!(places.len() > 50, "docs/PARITY.md lost its sections");
+    for place in places {
+        assert!(told.iter().any(|t| t == place), "{place} says nothing");
+    }
 }
 
 #[test]

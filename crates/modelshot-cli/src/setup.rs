@@ -118,8 +118,39 @@ pub struct Config {
 }
 
 impl Config {
+    /// Whether anything is asked for but to see the settings.
+    fn changes(&self) -> bool {
+        let Self {
+            reset,
+            provider,
+            model,
+            saved_model,
+            endpoint,
+            preset,
+            repeats,
+            max_output_tokens,
+            code,
+            writing,
+            repository,
+        } = self;
+        *reset
+            || provider.is_some()
+            || model.is_some()
+            || saved_model.is_some()
+            || endpoint.is_some()
+            || preset.is_some()
+            || repeats.is_some()
+            || max_output_tokens.is_some()
+            || code.is_some()
+            || writing.is_some()
+            || repository.is_some()
+    }
+
     pub fn run(mut self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
+        // Two changes at the same time are both kept. To see the settings
+        // writes nothing, so it also works where nothing can be written.
+        let _held = self.changes().then(|| home.lock()).transpose()?;
         if self.reset
             && let Some(path) = home.reset_settings()?
         {

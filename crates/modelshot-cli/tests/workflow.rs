@@ -644,6 +644,45 @@ fn damaged_preferences_cannot_block_inspection_or_be_silently_replaced() {
     assert_eq!(fs::read(record).unwrap(), original);
 }
 
+#[test]
+fn settings_changed_at_the_same_time_are_all_kept() {
+    let dir = Workspace::new();
+    // Showing them writes nothing, not even the folder.
+    assert!(dir.cli(&["config"], true).contains("\"repeats\": 1"));
+    assert!(!dir.0.join("personal").exists());
+    let changes = [
+        ["--model", "flaky"],
+        ["--preset", "thorough"],
+        ["--repeats", "4"],
+        ["--max-output-tokens", "777"],
+        ["--code", "true"],
+        ["--writing", "true"],
+        ["--repository", "true"],
+    ];
+    let running: Vec<_> = changes
+        .iter()
+        .map(|change| {
+            let mut command = dir.command(&[&["config"], &change[..]].concat());
+            command.stdout(std::process::Stdio::null()).spawn().unwrap()
+        })
+        .collect();
+    for mut child in running {
+        assert!(child.wait().unwrap().success());
+    }
+    let shown = dir.cli(&["config"], true);
+    for (name, value) in [
+        ("model", "\"flaky\""),
+        ("preset", "\"thorough\""),
+        ("repeats", "4"),
+        ("max_output_tokens", "777"),
+        ("desktop_code", "true"),
+        ("desktop_writing", "true"),
+        ("desktop_repository", "true"),
+    ] {
+        assert!(shown.contains(&format!("\"{name}\": {value}")), "{shown}");
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn reset_moves_symlinks_and_leaves_the_target_untouched() {
