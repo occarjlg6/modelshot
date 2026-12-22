@@ -50,6 +50,7 @@ The manual opens beside the page and leaves the form, a typed key and a given pe
 
 **Settings** holds the choices about the interface. They apply at once and are still there after a restart.
 
+- **Language** changes the window and its manual to Spanish, French, German, Portuguese or Italian. Modelshot always starts in English. The welcome page has the same choice. Questions, prompts, snapshots, exports and the terminal stay as they are, so results remain comparable. See [the languages of the interface](TRANSLATION.md).
 - **Text size** goes from 80% to 200%. **Automatic** chooses a size from the height of your display. Text, controls and spacing grow together, and the window grows when a page would no longer fit in it. On a display that is too small for that, the page scrolls.
 - **Theme** follows the system or stays light or dark. **Sidebar** can show icons only. **Reduce motion** stops fading and sliding.
 - **First page** opens Snapshots, New snapshot or Benchmarks. **Remember the window** opens with the last size, and maximized if you left it so. The width of the answer list is kept as well.
