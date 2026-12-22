@@ -388,13 +388,13 @@ impl Judge {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Self { task, target, .. } = self;
         preflight_output(self.out.as_deref())?;
-        if target.provider.is_none() || target.model.is_none() {
+        if !target.chosen() {
             return Err("select an explicit --provider and --model for judging".into());
         }
         if target.provider == Some(Provider::Mock) {
             return Err("mock profiles simulate candidate answers only. For judge choose a local or hosted model, or use review for offline grading.".into());
         }
-        let model = target.resolve(&Home::discover()?.settings()?, None)?;
+        let model = target.resolve(&Home::discover()?.settings()?)?.tell(out)?;
         let item = study(&self.file)?;
         let name = typed(&self.file);
         let (t, o) = find(&item, &task, self.attempt, &name)?;

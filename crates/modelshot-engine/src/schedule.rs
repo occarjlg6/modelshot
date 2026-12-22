@@ -33,6 +33,16 @@ pub fn interval(text: &str) -> Result<Duration, Error> {
     Ok(Duration::from_secs(seconds))
 }
 
+/// How long until the first and the last run of a schedule start. One that has
+/// no number of runs has no last one.
+pub fn starts(every: Duration, runs: Option<u32>, immediate: bool) -> (Duration, Option<Duration>) {
+    let first = if immediate { Duration::ZERO } else { every };
+    let last = runs
+        .and_then(|n| every.checked_mul(n.saturating_sub(1)))
+        .and_then(|rest| first.checked_add(rest));
+    (first, last)
+}
+
 #[derive(Clone, Debug)]
 pub struct Schedule {
     interval: Duration,
@@ -174,6 +184,17 @@ mod tests {
             assert!(interval(s).is_err());
         }
     }
+    #[test]
+    fn a_schedule_knows_its_first_and_last_start() {
+        let hour = Duration::from_secs(3600);
+        assert_eq!(starts(hour, Some(7), false), (hour, Some(hour * 7)));
+        assert_eq!(
+            starts(hour, Some(7), true),
+            (Duration::ZERO, Some(hour * 6))
+        );
+        assert_eq!(starts(hour, None, true), (Duration::ZERO, None));
+    }
+
     #[test]
     fn simulated_clock_stays_on_cadence_and_stops_on_failed_captures() {
         let now = Instant::now();

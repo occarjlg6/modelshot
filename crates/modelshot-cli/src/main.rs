@@ -186,7 +186,7 @@ fn start() -> ExitCode {
                 return ExitCode::FAILURE;
             }
             let _ = writeln!(io::stderr(), "modelshot: {err}");
-            ExitCode::FAILURE
+            stop::exit_code(err.as_ref())
         }
     }
 }

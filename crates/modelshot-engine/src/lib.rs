@@ -1,6 +1,7 @@
 //! Local workflows for Modelshot clients. All provider access is opt-in.
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
+pub mod asking;
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
@@ -82,7 +83,7 @@ pub enum Error {
     #[error(transparent)]
     Bench(#[from] modelshot_core::bench::Error),
     #[error(
-        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
+        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot. Write it without \"models/\" in front"
     )]
     InvalidModel,
     #[error("this provider needs a key. Enter or save one, or set {0} in the environment")]
@@ -101,6 +102,9 @@ pub enum Error {
         "a pending capture exists. Inspect it with modelshot recover {0:?} or choose another output filename"
     )]
     Pending(PathBuf),
+    /// The run was not saved as a snapshot. This checkpoint holds its answers.
+    #[error("{1}")]
+    Unsaved(PathBuf, Box<Self>),
     #[error("could not read {0:?}. {1}")]
     Input(PathBuf, String),
     #[error(
@@ -268,9 +272,17 @@ impl Capture {
         } else {
             None
         };
-        let (record, journal) =
-            self.execute(permissions, progress, cancelled, pending.as_deref(), key)?;
-        let path = home.save(&record, custom)?;
+        // Whoever reads the error has to learn that answers are waiting.
+        let unsaved = |e: Error| match &pending {
+            Some(file) if file.metadata().is_ok_and(|m| m.len() > 0) => {
+                Error::Unsaved(file.clone(), Box::new(e))
+            }
+            _ => e,
+        };
+        let (record, journal) = self
+            .execute(permissions, progress, cancelled, pending.as_deref(), key)
+            .map_err(unsaved)?;
+        let path = home.save(&record, custom).map_err(unsaved)?;
         if let Some(log) = journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
         }
@@ -456,8 +468,15 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+        Status::ProviderError if remote && matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The provider did not accept the API key ({http}).")
+        }
+        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+            format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
+        }
+        // Google answers a wrong key like a request that it cannot read.
+        Status::ProviderError if run.model.provider == Provider::Gemini && http == "HTTP 400" => {
+            format!("The provider refused the request ({http}). Google also answers a wrong API key like this, so check the key and the settings.")
         }
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")

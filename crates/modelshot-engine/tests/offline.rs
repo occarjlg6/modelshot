@@ -413,7 +413,10 @@ fn a_failed_run_names_its_own_reason() {
     for (reply, words) in [
         ((200, cut), "output token cap"),
         ((404, String::new()), "HTTP 404"),
-        ((401, String::new()), "API key (HTTP 401)"),
+        (
+            (401, String::new()),
+            "asks for a password or a key (HTTP 401)",
+        ),
         ((429, String::new()), "rate limit"),
         ((500, String::new()), "HTTP 500"),
     ] {
