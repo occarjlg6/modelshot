@@ -18,7 +18,7 @@ modelshot CLI         modelshot-desktop
 
 Whatever a person can do in the window, they can do in a terminal. [`PARITY.md`](PARITY.md) lists each control of the window with its command, and tests of both clients compare the list with the programs. See [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal).
 
-Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
+Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF. `modelshot-lang` holds the translations, and only the window uses it.
 
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
@@ -49,6 +49,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
+| `modelshot-lang/src/lib.rs`, `texts.rs`, `figures.rs`, `messages.rs` | The words of the window in six languages: English in the code, the others in `texts/`, and tests that name a missing or outdated one |
 | `modelshot-guide/src/lib.rs`, `text.rs`, `language.rs`, `search.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer. A translation keeps the addresses |
 | `modelshot-cli/src/main.rs` | The commands, and an output whose reader may leave early |
 | `modelshot-cli/src/capture.rs`, `options.rs`, `stop.rs` | Asking a model once or on a schedule, the options these commands share, and Ctrl+C |

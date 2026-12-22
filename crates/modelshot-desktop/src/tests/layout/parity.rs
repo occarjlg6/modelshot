@@ -55,6 +55,10 @@ fn called(node: &Node) -> String {
     }
     let label = label.split("  ").next().unwrap_or_default();
     let label = label.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+    // The marketplace of the test is an address of this computer.
+    if label.starts_with("I accept the terms of ") {
+        return "I accept the terms of HOST of DATE.".into();
+    }
     // Each system has its own place for a key.
     if label == crate::connect::KEEP {
         return "Save this key securely in NAME".into();

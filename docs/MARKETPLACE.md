@@ -19,7 +19,7 @@ modelshot marketplace get read-sql
 
 ## What is sent and what is kept
 
-The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. They come from `api.modelshot.dev`, which sees your network address like any website and counts how often each benchmark is downloaded, but not by whom. The requests carry no account, identifier, program version, snapshot, benchmark or key.
+The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. With `--offline`, `list` and `show` use the last one and contact nobody. All of them are plain downloads. They come from `api.modelshot.dev`, which sees your network address like any website and counts how often each benchmark is downloaded, but not by whom. The requests carry no account, identifier, program version, snapshot, benchmark or key.
 
 A request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. The first one you open while you are signed in reads your account too, to show your own rating. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
 
@@ -57,7 +57,7 @@ modelshot marketplace publish dates.json --accept-terms 2026-12-22
 
 `prepare` writes nothing outside your computer. The first `publish` uploads nothing either. It names the page with the terms and their date. Add that date to say that you accept them and may share the file. When the terms change, the date changes and the command asks again. `--accept-remarks` publishes a file with the email addresses or paths that were pointed out.
 
-If the pack names another author, `prepare` keeps that name beside yours and says so. It does the same with earlier terms, which can still hold for the questions. Add `--own-work` when it is your own work and the name is only an earlier one of yours. `--name` and `--version` publish it under another name or version than the pack has.
+If the pack names another author, `prepare` keeps that name beside yours and says so. It does the same with earlier terms, which still apply. `Private` and `Check original terms` allow nothing, so your terms take their place, and `prepare` reminds you of them. Add `--own-work` when it is your own work and the name is only an earlier one of yours. `--name` and `--version` publish it under another name or version than the pack has.
 
 ### Rate and report
 

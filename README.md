@@ -2,7 +2,7 @@
 
 **Reproducible AI performance snapshots. Every score explained. Every regression inspectable.**
 
-Modelshot records the prompts, answers and grading evidence behind a model evaluation. Run the same challenges again, inspect what changed, and check performance on fresh examples separately. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider or share an export.
+Modelshot records the prompts, answers and grading evidence behind a model evaluation. Run the same challenges again, inspect what changed, and check performance on fresh examples separately. Use the Rust CLI or the native desktop app. Your files stay on your machine unless you deliberately send prompts to a provider, share an export or publish a benchmark.
 
 [Install](docs/INSTALL.md) · [User guide](docs/USAGE.md) · [Providers and spending](docs/PROVIDERS.md) · [Methodology](docs/METHODOLOGY.md) · [Project status](docs/PROJECT_STATUS.md)
 

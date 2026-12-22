@@ -588,7 +588,7 @@ modelshot marketplace login [OPTIONS]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace logout
 
@@ -601,7 +601,7 @@ modelshot marketplace logout [OPTIONS]
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--everywhere` | Off | End the sessions on all your computers. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace account
 
@@ -613,7 +613,7 @@ modelshot marketplace account [OPTIONS]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace publish
 
@@ -628,7 +628,7 @@ modelshot marketplace publish [OPTIONS] <FILE>
 | `FILE` | Required | What `prepare` has written. |
 | `--accept-terms DATE` |  | Accept the terms of this date, and confirm that you may share the file. |
 | `--accept-remarks` | Off | Publish it with the email addresses or personal paths that were found. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace withdraw
 
@@ -643,7 +643,7 @@ modelshot marketplace withdraw [OPTIONS] <NAME> <VERSION>
 | `NAME` | Required | The name in the list. |
 | `VERSION` | Required | Its version. |
 | `--yes` | Off | Withdraw it now. A version that was public cannot be used again. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace ratings
 
@@ -655,8 +655,8 @@ modelshot marketplace ratings [OPTIONS] <NAME>
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `NAME` | Required | The name in the list. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `NAME` | Required | The name in the list. Every version has the same ratings. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace rate
 
@@ -668,10 +668,10 @@ modelshot marketplace rate [OPTIONS] --stars <STARS> <NAME>
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `NAME` | Required | The name in the list. |
+| `NAME` | Required | The name in the list. A rating is for every version. |
 | `--stars STARS` | Required | From 1 to 5. |
 | `--text TEXT` |  | What was good or wrong. Without this an earlier comment stays, and "" deletes it. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace unrate
 
@@ -684,7 +684,7 @@ modelshot marketplace unrate [OPTIONS] <NAME>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `NAME` | Required | The name in the list. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace report
 
@@ -701,7 +701,7 @@ modelshot marketplace report [OPTIONS] --reason <REASON> --detail <DETAIL> <NAME
 | `--reason REASON` | Required | What is wrong.<br>`wrong`: A question or an answer is wrong.<br>`copied`: It copies work without permission.<br>`private`: It contains private or personal data.<br>`harmful`: It is harmful, misleading or spam.<br>`other`: Something else. |
 | `--detail DETAIL` | Required | What the moderators should know. |
 | `--nameless` | Off | Send it without your GitHub name. You cannot delete it later. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace unreport
 
@@ -714,7 +714,7 @@ modelshot marketplace unreport [OPTIONS] <NUMBER>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `NUMBER` | Required | The number that `account` shows. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace delete-account
 
@@ -727,7 +727,7 @@ modelshot marketplace delete-account [OPTIONS]
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--yes` | Off | Delete it now. This cannot be undone. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate
 
@@ -743,7 +743,7 @@ modelshot marketplace moderate list [OPTIONS]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate read
 
@@ -757,7 +757,7 @@ modelshot marketplace moderate read [OPTIONS] <NAME> <VERSION>
 | --- | --- | --- |
 | `NAME` | Required | The name in the list. |
 | `VERSION` | Required | Its version. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate approve
 
@@ -772,7 +772,7 @@ modelshot marketplace moderate approve [OPTIONS] --sha256 <SHA256> <NAME> <VERSI
 | `NAME` | Required | The name in the list. |
 | `VERSION` | Required | Its version. |
 | `--sha256 SHA256` | Required | The digest that `read` prints at the end. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate hide
 
@@ -788,7 +788,7 @@ modelshot marketplace moderate hide [OPTIONS] --note <NOTE> <NAME>
 | `--version VERSION` |  | Hide only this version. |
 | `--every-version` | Off | Hide all of them. |
 | `--note NOTE` | Required | The reason. Its publisher reads it. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate ratings
 
@@ -800,8 +800,8 @@ modelshot marketplace moderate ratings [OPTIONS] <NAME>
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `NAME` | Required | The name in the list. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `NAME` | Required | The name in the list. Every version has the same ratings. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate hide-rating
 
@@ -816,7 +816,7 @@ modelshot marketplace moderate hide-rating [OPTIONS] --account <ACCOUNT> --note 
 | `NAME` | Required | The name in the list. |
 | `--account ACCOUNT` | Required | The number that `ratings` shows. |
 | `--note NOTE` | Required | The reason. Its author reads it. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate close-reports
 
@@ -831,7 +831,7 @@ modelshot marketplace moderate close-reports [OPTIONS] --report <REPORT> <NAME> 
 | `NAME` | Required | The name in the list. |
 | `VERSION` | Required | Its version. |
 | `--report REPORT` | Required | The highest number that `list` shows for it. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace moderate close-account
 
@@ -845,7 +845,7 @@ modelshot marketplace moderate close-account [OPTIONS] <NUMBER>
 | --- | --- | --- |
 | `NUMBER` | Required | The number that `list` and `ratings` show. |
 | `--yes` | Off | Close it now. |
-| `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace accept
 

@@ -2,7 +2,7 @@
 //! offers the same, and a test below stops either of them from falling behind.
 use crate::common::{Result, plain};
 use crate::marketplace::{Place, Reading, questions};
-use clap::{Subcommand, builder::PossibleValue};
+use clap::{Args, Subcommand, builder::PossibleValue};
 use modelshot_engine::{
     Error,
     account::{DEVICE_PAGE, Decision, Given, Profile, REASONS, Rating, Service, Session, State},
@@ -10,16 +10,38 @@ use modelshot_engine::{
     display::{counted, typed},
     storage::{Home, utc},
 };
+use std::convert::Infallible;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
+
+/// Where the account is. A folder has none, so the help does not offer one.
+#[derive(Args)]
+pub struct Address {
+    /// Another marketplace with accounts, by its https address. Without it, the public one,
+    /// or the one that MODELSHOT_MARKETPLACE names
+    #[arg(long, value_name = "ADDRESS")]
+    from: Option<String>,
+}
+
+impl From<Address> for Place {
+    fn from(address: Address) -> Self {
+        Self { from: address.from }
+    }
+}
+
+/// The name of a benchmark whose ratings somebody wants. They belong to all of
+/// its versions, so the version that other commands print is left out.
+fn any_version(name: &str) -> std::result::Result<String, Infallible> {
+    Ok(name.split('@').next().unwrap_or_default().into())
+}
 
 #[derive(Subcommand)]
 pub enum Account {
     /// Sign in with GitHub, to publish, rate and see your reports
     Login {
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// End the session on this computer and in the marketplace
     Logout {
@@ -27,13 +49,13 @@ pub enum Account {
         #[arg(long)]
         everywhere: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Show everything that the marketplace keeps about your account
     #[command(name = "account")]
     Show {
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Publish a prepared file, with every question and answer in it
     Publish {
@@ -46,7 +68,7 @@ pub enum Account {
         #[arg(long)]
         accept_remarks: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Take back a version that you have published
     Withdraw {
@@ -58,18 +80,20 @@ pub enum Account {
         #[arg(long)]
         yes: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Read what people say about a benchmark
     Ratings {
-        /// The name in the list
+        /// The name in the list. Every version has the same ratings
+        #[arg(value_parser = any_version)]
         name: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Rate a benchmark, or change your rating. Your GitHub name appears beside it
     Rate {
-        /// The name in the list
+        /// The name in the list. A rating is for every version
+        #[arg(value_parser = any_version)]
         name: String,
         /// From 1 to 5
         #[arg(long, value_parser = clap::value_parser!(u8).range(1..=5))]
@@ -78,14 +102,15 @@ pub enum Account {
         #[arg(long)]
         text: Option<String>,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Delete your rating of a benchmark
     Unrate {
         /// The name in the list
+        #[arg(value_parser = any_version)]
         name: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Tell the moderators that something is wrong. It works without an account
     Report {
@@ -104,7 +129,7 @@ pub enum Account {
         #[arg(long)]
         nameless: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Delete a report that you have sent, by its number
     Unreport {
@@ -112,7 +137,7 @@ pub enum Account {
         #[arg(value_name = "NUMBER")]
         id: u64,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Delete your account and everything it has published there
     #[command(name = "delete-account")]
@@ -121,7 +146,7 @@ pub enum Account {
         #[arg(long)]
         yes: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Approve, hide and answer reports. Only for moderators
     Moderate {
@@ -135,7 +160,7 @@ pub enum Moderate {
     /// List what waits for approval and what people have reported
     List {
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Read every question of a benchmark that waits for approval
     Read {
@@ -144,7 +169,7 @@ pub enum Moderate {
         /// Its version
         version: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Publish exactly the file that you have read
     Approve {
@@ -156,7 +181,7 @@ pub enum Moderate {
         #[arg(long)]
         sha256: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Hide or refuse a benchmark and close its open reports. Modelshot cannot
     /// undo it. It comes back only as a new version from its publisher
@@ -177,18 +202,20 @@ pub enum Moderate {
         #[arg(long)]
         note: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// List the ratings of a benchmark with the numbers of their accounts
     Ratings {
-        /// The name in the list
+        /// The name in the list. Every version has the same ratings
+        #[arg(value_parser = any_version)]
         name: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Hide one rating. Modelshot cannot undo it
     HideRating {
         /// The name in the list
+        #[arg(value_parser = any_version)]
         name: String,
         /// The number that `ratings` shows
         #[arg(long)]
@@ -197,7 +224,7 @@ pub enum Moderate {
         #[arg(long)]
         note: String,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Close every report about a version, up to the number that you have read
     CloseReports {
@@ -209,7 +236,7 @@ pub enum Moderate {
         #[arg(long)]
         report: u64,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
     /// Close an account and hide everything it has published and rated
     CloseAccount {
@@ -220,7 +247,7 @@ pub enum Moderate {
         #[arg(long)]
         yes: bool,
         #[command(flatten)]
-        place: Place,
+        place: Address,
     },
 }
 
@@ -233,7 +260,8 @@ struct Desk {
 }
 
 impl Desk {
-    fn open(place: &Place) -> Result<Self> {
+    fn open(place: Address) -> Result<Self> {
+        let place = Place::from(place);
         let home = Home::discover()?;
         let source = place.source()?;
         if source.list(&home)?.accounts
@@ -416,7 +444,7 @@ fn given<'a>(known: &'a [Given], name: &str) -> Option<&'a Given> {
 pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
     match command {
         Account::Login { place } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let service = &desk.service;
             if let Some(session) = service.session(&desk.home) {
                 match service.profile(&session) {
@@ -433,6 +461,14 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
                     Err(e) => return Err(e.into()),
                 }
             }
+            // The window says the same before anybody starts.
+            writeln!(
+                out,
+                "{} learns your GitHub name and number, and when you joined. Others see the name beside what you publish and rate.\nTerms    {}\nPrivacy  {}\n",
+                service.host(),
+                service.page("terms"),
+                service.page("privacy")
+            )?;
             let login = service.start()?;
             writeln!(
                 out,
@@ -449,7 +485,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             everywhere: true,
             place,
         } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             desk.signed(|service, session| service.sign_out_everywhere(&desk.home, session))?;
             writeln!(
                 out,
@@ -460,7 +496,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
         Account::Logout { place, .. } => {
             let home = Home::discover()?;
             // It has to end here even without a connection to read the list.
-            let service = place.source()?.service();
+            let service = Place::from(place).source()?.service();
             let service = service.ok_or("this marketplace has no accounts")?;
             let host = service.host();
             let Some(session) = service.session(&home) else {
@@ -477,7 +513,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             }
         }
         Account::Show { place } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             show(out, desk.service.host(), &desk.profile()?)?;
         }
         Account::Publish {
@@ -500,7 +536,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
                 )
                 .into());
             }
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let terms = desk.profile()?.terms;
             if accept_terms.as_deref() != Some(&terms) {
                 return Err(format!(
@@ -534,12 +570,12 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
                 )
                 .into());
             }
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             desk.signed(|service, me| service.withdraw(me, &name, &version))?;
             writeln!(out, "{name} {version} is no longer in the marketplace.")?;
         }
         Account::Ratings { name, place } => {
-            ratings(out, &Desk::open(&place)?.service.ratings(None, &name)?)?;
+            ratings(out, &Desk::open(place)?.service.ratings(None, &name)?)?;
         }
         Account::Rate {
             name,
@@ -547,7 +583,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             text,
             place,
         } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let known = desk.profile()?.ratings;
             let given = given(&known, &name);
             if let Some(given) = given.filter(|r| r.hidden) {
@@ -568,7 +604,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             )?;
         }
         Account::Unrate { name, place } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let known = desk.profile()?.ratings;
             // The marketplace answers the same when there was nothing to delete.
             let given = given(&known, &name).ok_or_else(|| {
@@ -593,6 +629,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             place,
         } => {
             let home = Home::discover()?;
+            let place = Place::from(place);
             let reading = Reading::new(&place, &home, false)?;
             if let Some(problem) = &reading.problem {
                 return Err(problem.to_string().into());
@@ -634,7 +671,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             )?;
         }
         Account::Unreport { id, place } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             if !desk.profile()?.reports.iter().any(|r| r.id == id) {
                 return Err(format!(
                     "your account has no report {id}. See its number with {}",
@@ -646,7 +683,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             writeln!(out, "The report {id} is deleted.")?;
         }
         Account::Delete { yes, place } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let login = desk.session()?.login;
             if !yes {
                 return Err(format!(
@@ -676,7 +713,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
 fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
     match command {
         Moderate::List { place } => {
-            let pending = Desk::open(&place)?.signed(Service::pending)?;
+            let pending = Desk::open(place)?.signed(Service::pending)?;
             writeln!(out, "Waiting for approval")?;
             if pending.waiting.is_empty() {
                 writeln!(out, "  Nothing is waiting.")?;
@@ -732,7 +769,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
             version,
             place,
         } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let waiting = desk.signed(Service::pending)?.waiting;
             let found = waiting.into_iter().map(|c| c.entry).find(|e| {
                 e.name.eq_ignore_ascii_case(&name) && e.version.eq_ignore_ascii_case(&version)
@@ -760,7 +797,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
             sha256,
             place,
         } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             let said = format!("{name} {version}");
             let hide = format!(
                 "moderate hide {} --version {} --note REASON",
@@ -799,7 +836,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
                 Some(version) => format!("{name} {version} is hidden"),
                 None => format!("Every version of {name} is hidden"),
             };
-            Desk::open(&place)?.decide(&Decision::Hide {
+            Desk::open(place)?.decide(&Decision::Hide {
                 name,
                 version,
                 note,
@@ -808,7 +845,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
         }
         Moderate::Ratings { name, place } => {
             let found =
-                Desk::open(&place)?.signed(|service, me| service.ratings(Some(me), &name))?;
+                Desk::open(place)?.signed(|service, me| service.ratings(Some(me), &name))?;
             ratings(out, &found)?;
         }
         Moderate::HideRating {
@@ -817,7 +854,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
             note,
             place,
         } => {
-            Desk::open(&place)?.decide(&Decision::HideRating {
+            Desk::open(place)?.decide(&Decision::HideRating {
                 name,
                 account,
                 note,
@@ -830,7 +867,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
             report,
             place,
         } => {
-            Desk::open(&place)?.decide(&Decision::Close {
+            Desk::open(place)?.decide(&Decision::Close {
                 name,
                 version,
                 report,
@@ -842,7 +879,7 @@ fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
             yes,
             place,
         } => {
-            let desk = Desk::open(&place)?;
+            let desk = Desk::open(place)?;
             if desk.profile()?.id == account {
                 return Err(format!(
                     "this is your own account. To leave, use {}",

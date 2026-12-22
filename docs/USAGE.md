@@ -126,13 +126,14 @@ Earlier development builds used an extra organization component on some platform
 | `baseline.id` | The ID of the pinned baseline, shared by the window and the terminal | Optional |
 | `examples/`, `exports/` | The offline example of the window, and reports or manual sheets | Treat exports as private |
 | `benchmarks/` | Your library of benchmarks | Keep these |
+| `marketplace/` | The last list of the marketplace and your sign-in there | Do not share it. Deleting it signs you out |
 | `recovered/` | The original files of recovered runs | Private evidence |
 | `*.pending` | Private, in-progress capture with checksummed rows | Recover interrupted work before removing |
 | `preferences-before-reset-*/`, `saved-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
 
 `modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. The list has one line for each snapshot, which starts with the first characters of its ID. `modelshot inspect ID` shows the file, and `modelshot history --json` gives every path. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. `modelshot demo` writes a separate pair under `modelshot-runs/`.
 
-The files are plaintext. Use OS access controls and encrypted storage as needed. Back up the snapshots and any manually chosen files. There is no Modelshot account, sync service or server-side backup. Rebuilding an index cannot replace a lost snapshot. See [security](../SECURITY.md).
+The files are plaintext. Use OS access controls and encrypted storage as needed. Back up the snapshots and any manually chosen files. Modelshot needs no account and has no sync service or server-side backup. An account in the [marketplace](MARKETPLACE.md) only publishes and rates benchmarks. Rebuilding an index cannot replace a lost snapshot. See [security](../SECURITY.md).
 
 ### Recovering damaged preferences
 

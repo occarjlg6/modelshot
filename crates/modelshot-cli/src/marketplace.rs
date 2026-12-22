@@ -64,7 +64,7 @@ pub struct Place {
     /// Another marketplace: a folder, an https address or an http address on this computer.
     /// Without it, the public one, or the one that MODELSHOT_MARKETPLACE names
     #[arg(long, value_name = "PLACE")]
-    from: Option<String>,
+    pub from: Option<String>,
 }
 
 impl Place {
@@ -515,7 +515,8 @@ impl Show {
             )?;
         }
         let path = library_path(&home, &e);
-        if path.is_file() {
+        // `get` repairs a damaged copy and says what to do about a changed one.
+        if matches!(kept(&path, &e), Ok(Kept::Whole)) {
             writeln!(out, "{}", try_it(&short(&home, &path)))?;
         } else {
             let name = format!("{}@{}{}", e.name, e.version, reading.again);
@@ -708,6 +709,15 @@ impl Get {
             )?;
         }
         writeln!(out, "Saved {what} to {}", shown(&path))?;
+        // The file knows this also when the list does not say it.
+        let earlier = listing.earlier();
+        if earlier != [None, None] {
+            if let Some(name) = &earlier[0] {
+                writeln!(out, "Earlier author · {}", plain(name))?;
+            }
+            let earlier = earlier.each_ref().map(Option::as_deref);
+            writeln!(out, "Terms · {}", terms(&entry.license, earlier))?;
+        }
         if !before.is_empty() {
             replaced(out, &before, &home.benchmarks()?, &listing.pack)?;
         }

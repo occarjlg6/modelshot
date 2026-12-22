@@ -596,7 +596,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| A file for a list | `modelshot marketplace prepare BENCHMARK`, `modelshot marketplace accept FILE --catalog FOLDER` |
+| A file for a list | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace accept FILE --catalog FOLDER` |
 
 ## [Sign in to a marketplace](MANUAL.md#sign-in-to-a-marketplace)
 
@@ -606,7 +606,7 @@ control, add its command and a line here.
 | Copy the code and open GitHub | `modelshot marketplace login` prints the code and the address |
 | `Sign out` | `modelshot marketplace logout` |
 | `Sign out everywhere` | `modelshot marketplace logout --everywhere` |
-| `Terms` `Privacy` | Window only: they open a page of the marketplace in your browser. `modelshot marketplace publish FILE` prints the address of the terms and `modelshot marketplace delete-account` the one about privacy. |
+| `Terms` `Privacy` | `modelshot marketplace login` prints both addresses before the code |
 | `Back` | Window only: it returns to the list. |
 
 ## [Marketplace account](MANUAL.md#marketplace-account)
@@ -615,6 +615,7 @@ control, add its command and a line here.
 | --- | --- |
 | `Your account` `Try again` | `modelshot marketplace account` |
 | `Withdraw…` | `modelshot marketplace withdraw NAME VERSION --yes` |
+| Withdraw it | `modelshot marketplace withdraw NAME VERSION --yes` |
 | `Delete…` `Delete it` `Delete its text…` | `modelshot marketplace unrate NAME`, `modelshot marketplace unreport NUMBER` |
 | `Delete your account` `Delete everything` | `modelshot marketplace delete-account --yes` |
 | Delete my account…, What remains after that | `modelshot marketplace delete-account` says what remains and deletes nothing |
@@ -627,10 +628,10 @@ control, add its command and a line here.
 | --- | --- |
 | `Publish a benchmark` `list` `field` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --author NAME --topics LIST --language en --terms CC-BY-4.0 --name NAME --version VERSION --out FILE` |
 | `Read all questions` | `modelshot benchmark show BENCHMARK --questions` |
-| Publish to the marketplace… | `modelshot marketplace prepare BENCHMARK` |
-| When the file names somebody else: `This is my own work, so leave out its earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --own-work` |
+| Publish to the marketplace… | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace publish FILE` |
+| When the file names somebody else: `This is my own work, so leave out its earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE --own-work` |
 | `Read the terms` | `modelshot marketplace publish FILE` |
-| `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of N.N.N.N of N-N-N.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
+| `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of HOST of DATE.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
 | `Go to Benchmarks` | `modelshot benchmark new --out SHEET` |
 | `Back` | Window only: it returns to the list. |
 
@@ -641,6 +642,7 @@ control, add its command and a line here.
 | What others say | `modelshot marketplace ratings NAME` |
 | `Sign in to rate it` | `modelshot marketplace login` |
 | `star` `stars` `field` `Change my rating` | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
+| Publish my rating | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
 | `Delete…` `Delete it` | `modelshot marketplace unrate NAME` |
 | `Keep it` | Window only: it answers a question of the window. |
 

@@ -34,7 +34,7 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
 
-- The manual has 13 chapters with 128 sections, about 55,000 words. It covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
+- The manual covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
 - A "?" stands beside the settings and titles of every page. Clicking it, or clicking any control while Ctrl or Command is held, opens the manual at the section for that control. F1 does the same for the control that has the keyboard. The page, the draft, a typed key and a given permission stay as they were.
 - The manual also opens from the sidebar as a book with contents and search, and from the command line with `modelshot manual`. The search takes a whole question or a copied message, and **Search…** lists sections too. Both programs write the manual as a PDF of 130 pages with links and bookmarks. Packages carry that file as `MANUAL.pdf`.
 
@@ -56,11 +56,11 @@ Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are 
 
 **Not verified.** The X11 tests used a virtual X server and debug builds. A real X server, a graphics driver, Wayland, macOS and Windows were not tried. Neither was a wait that reaches the 120-second limit.
 
-**Open for the owner.** Whether to ask a provider for written permission to show its logo, and [#04](PREVIEW_BACKLOG.md#p4--product-decision). Points #01, #02 and #15 are developed on other branches.
+**Open for the owner.** Whether to ask a provider for written permission to show its logo.
 
 ## What works
 
-- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the five crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
+- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
 - The desktop and `modelshot marketplace` list, verify and download [benchmarks that people share](MARKETPLACE.md). `catalog/` holds eight original benchmarks with 145 questions and the BBEH subset. On Linux x86-64 the workspace with the marketplace passed 193 tests, strict Clippy, formatting and the offline demo. The list and the description were also inspected in a window of 1160 × 815 with software rendering.
 - `modelshot demo` reproduces a 12-task benchmark, saves two recheckable schema 2 records and explains two simulated replay losses. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
 - Schema 2 supports seeded replay and fresh tracks, repetitions, private data packs, Rust reading and repair, math, ordering, constrained JSON, synthetic policy rules, long context, written rubrics and optional sandboxed Rust programs.

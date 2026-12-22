@@ -263,6 +263,10 @@ fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
     let [path] = library(&dir).try_into().unwrap();
     let whole = fs::read(&path).unwrap();
     fs::write(&path, &whole[..100]).unwrap();
+    // A damaged copy cannot be tried, and `get` is what repairs it.
+    let page = market(&dir, &["show", "read-sql"], true);
+    let repair = "Add it to your library with modelshot marketplace get read-sql@1";
+    assert!(page.contains(repair) && !page.contains("Try it"), "{page}");
     let repaired = get(&[], true);
     assert!(repaired.contains("was damaged") && repaired.contains(".damaged"));
     assert_eq!(fs::read(&path).unwrap(), whole);
