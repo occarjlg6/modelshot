@@ -104,3 +104,16 @@ pub fn sentence(message: &str) -> String {
     }
     text
 }
+
+/// A whole number with its thousands apart, for amounts that are read once.
+pub fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut text = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
+    }
+    text
+}

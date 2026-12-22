@@ -1,7 +1,7 @@
 //! A snapshot or a benchmark by the name a person gives it, so that nobody
 //! has to copy a long path. A file that exists always goes first.
 use crate::{
-    Error, library, load_pack,
+    Error, library, load_pack, names,
     saved::{Profile, Saved, SavedModel},
     storage::Home,
 };
@@ -134,38 +134,67 @@ impl Home {
     }
 }
 
+/// The names of a saved model, from the shortest to the one that says it all.
+fn names_of(model: &SavedModel) -> [String; 3] {
+    let name = model.name().to_owned();
+    let provider = format!("{}:{name}", model.provider.name());
+    let usual = names::usual_address(model.provider);
+    let address = format!("{provider}@{}", model.endpoint.as_deref().unwrap_or(usual));
+    [name, provider, address]
+}
+
 impl Saved {
     /// A model by its alias or its ID, in any case. `PROVIDER:NAME` tells
-    /// two of different providers apart.
+    /// two of different providers apart, and `PROVIDER:NAME@ADDRESS` two at
+    /// different addresses of this computer.
     pub fn find_model(&self, typed: &str) -> Result<&SavedModel, Error> {
         let typed = typed.trim();
-        let same = |a: &str, b: &str| a.to_lowercase() == b.to_lowercase();
-        let of = |model: &SavedModel| format!("{}:{}", model.provider.name(), model.name());
-        let tests: [&dyn Fn(&SavedModel) -> bool; 4] = [
-            &|m| m.alias.as_deref().is_some_and(|alias| same(alias, typed)),
-            &|m| m.id == typed,
-            &|m| same(&m.id, typed),
-            &|m| same(&of(m), typed) || same(&format!("{}:{}", m.provider.name(), m.id), typed),
-        ];
-        for test in tests {
-            let found: Vec<_> = self.models().iter().filter(|m| test(m)).collect();
-            match found[..] {
-                [] => {}
-                [one] => return Ok(one),
-                _ => {
-                    let names: Vec<_> = found.iter().map(|m| of(m)).collect();
-                    return Err(Lost::SeveralModels(typed.into(), names.join(", ")).into());
-                }
+        match self.called(typed)[..] {
+            [] => Err(Lost::Model(typed.into()).into()),
+            [one] => Ok(one),
+            ref several => {
+                let names: Vec<_> = several.iter().map(|m| self.name_of(m)).collect();
+                Err(Lost::SeveralModels(typed.into(), names.join(", ")).into())
             }
         }
-        Err(Lost::Model(typed.into()).into())
+    }
+
+    /// The shortest name that leads to this model and to no other.
+    pub fn name_of(&self, model: &SavedModel) -> String {
+        let [plain, provider, address] = names_of(model);
+        let alone = |name: &String| self.called(name)[..] == [model];
+        [plain, provider].into_iter().find(alone).unwrap_or(address)
+    }
+
+    /// Everything this name can mean. The first way to read it that finds
+    /// something counts.
+    fn called(&self, typed: &str) -> Vec<&SavedModel> {
+        let same = |a: &str| a.to_lowercase() == typed.to_lowercase();
+        let tests: [&dyn Fn(&SavedModel) -> bool; 4] = [
+            &|m| m.alias.as_deref().is_some_and(same),
+            &|m| m.id == typed,
+            &|m| same(&m.id),
+            &|m| {
+                let unnamed = SavedModel {
+                    alias: None,
+                    ..m.clone()
+                };
+                [m, &unnamed]
+                    .into_iter()
+                    .flat_map(names_of)
+                    .any(|name| same(&name))
+            },
+        ];
+        tests
+            .into_iter()
+            .map(|test| self.models().iter().filter(|m| test(m)).collect::<Vec<_>>())
+            .find(|found| !found.is_empty())
+            .unwrap_or_default()
     }
 
     /// A profile by its name, in any case.
     pub fn find_profile(&self, typed: &str) -> Result<&Profile, Error> {
-        let wanted = typed.trim().to_lowercase();
-        let mut all = self.profiles().iter();
-        all.find(|p| p.name.to_lowercase() == wanted)
+        self.profile(typed)
             .ok_or_else(|| Lost::Profile(typed.trim().into()).into())
     }
 }
@@ -193,9 +222,20 @@ mod tests {
         ] {
             assert_eq!(saved.find_model(typed).unwrap().provider, provider);
         }
+        saved.keep_model(SavedModel {
+            endpoint: Some("http://127.0.0.1:9000".into()),
+            ..named(Provider::Compatible, "gpt-x", None)
+        });
+        // Every name that is offered leads back to its model.
+        for model in saved.models() {
+            assert_eq!(saved.find_model(&saved.name_of(model)).unwrap(), model);
+        }
         for (typed, told) in [
             ("fast", "ollama:Fast, openai:fast"),
-            ("gpt-x", "openai:fast, compatible:gpt-x"),
+            (
+                "gpt-x",
+                "openai:fast, compatible:gpt-x@http://127.0.0.1:8080, compatible:gpt-x@http://127.0.0.1:9000",
+            ),
             ("other", "no saved model"),
         ] {
             let error = saved.find_model(typed).unwrap_err().to_string();

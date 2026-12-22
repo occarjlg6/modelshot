@@ -4,7 +4,7 @@
 use crate::{
     Error,
     budget::{Budget, from_generation, from_usage},
-    privacy,
+    keys, privacy,
 };
 use modelshot_core::study::{MAX_RESPONSE, Model, Provider, Response, Status, Usage};
 use reqwest::{
@@ -32,7 +32,7 @@ pub(crate) fn credential(
     let value = if let Some(secret) = temporary {
         secret.for_provider(provider)?
     } else {
-        environment = privacy::environment(provider).ok_or(Error::MissingKey(name))?;
+        environment = keys::in_environment(provider)?.ok_or(Error::MissingKey(name))?;
         &environment
     };
     let mut auth = match provider {

@@ -64,6 +64,26 @@ impl Place {
             Self::SecretService
         }
     }
+
+    /// In the middle of a sentence.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::WindowsCredentialManager => "Windows Credential Manager",
+            Self::SecretService => "the password store of your system",
+        }
+    }
+
+    /// What keeping a key there protects from, and what it does not.
+    pub fn protection(self) -> &'static str {
+        match self {
+            Self::WindowsCredentialManager => {
+                "It is encrypted with your Windows sign-in. That protects the key if someone gets your disk or a backup, as long as your Windows account has a password. It does not protect it from a program that runs with your account, which can ask for it as Modelshot does."
+            }
+            Self::SecretService => {
+                "It is encrypted with the password of that store, usually the one you sign in with. That protects the key if someone gets your disk or a backup, as well as that password does. It does not protect it from a program that runs with your account, which can ask for it as Modelshot does."
+            }
+        }
+    }
 }
 
 /// The store of this system. A Mac lets the build that saved a key read it
