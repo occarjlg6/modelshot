@@ -7,6 +7,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, owned, tally},
+    display,
     storage::Home,
 };
 use std::collections::BTreeMap;
@@ -948,7 +949,8 @@ fn a_mistyped_folder_is_named_and_never_made() {
     let file = folder.0.join("sent.json");
     catalog::save(&listing("small-sums", "1", "Small sums"), &file).unwrap();
     let shelf = Shelf(&root);
-    let expected = format!("could not read {root:?}. Create this folder first");
+    let shown = display::path(&root);
+    let expected = format!("could not read {shown}. Create this folder first");
     assert!(message(shelf.accept(&file, DAY)).starts_with(&expected));
     assert!(message(shelf.rebuild(DAY)).starts_with(&expected));
     assert!(message(shelf.check()).starts_with(&expected));
