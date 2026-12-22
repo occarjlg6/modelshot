@@ -3,6 +3,7 @@
 mod answers;
 mod capture;
 mod charts;
+mod connect;
 mod diff;
 mod editor;
 mod icons;
@@ -246,6 +247,7 @@ struct App {
     home: Home,
     history: History,
     editor: Editor,
+    connections: connect::Connections,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
     library: library::Library,
@@ -284,6 +286,7 @@ impl App {
             home,
             history,
             editor,
+            connections: Default::default(),
             draft: None,
             library: Default::default(),
             preferences_issue,
@@ -335,7 +338,6 @@ impl App {
     fn edit_recheck(&mut self, base: &Record) {
         if self.draft.is_none() {
             self.editor.clear_permissions();
-            self.editor.temporary = Default::default();
             self.draft = Some(std::mem::replace(
                 &mut self.editor,
                 Editor::from(Default::default()),
@@ -387,9 +389,7 @@ impl App {
         let key = if scheduled {
             self.timer.as_ref().and_then(|t| t.key.clone())
         } else {
-            let key = self.editor.key()?;
-            self.editor.temporary = Default::default();
-            key
+            self.connections.key(capture.model.provider)?
         };
         let (sender, events) = mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -686,7 +686,7 @@ impl App {
             }
             Action::Dialog(p) => self.show_dialog(p)?,
             Action::SaveDefaults => {
-                if let Some(key) = self.editor.key()? {
+                for key in self.connections.entered() {
                     key.check(&self.editor.prefs())?;
                 }
                 self.home.save_settings(&self.editor.prefs())?;
@@ -798,13 +798,12 @@ impl App {
                     self.start_now,
                 )?;
                 self.timer = Some(Timer {
-                    key: self.editor.key()?,
+                    key: self.connections.key(model.provider)?,
                     clock,
                     model,
                     previous,
                     permissions: self.permissions(),
                 });
-                self.editor.temporary = Default::default();
                 self.editor.clear_permissions();
                 self.page = Page::Schedule;
             }
@@ -920,6 +919,7 @@ impl eframe::App for App {
 
 impl App {
     fn tick(&mut self, ctx: &egui::Context) {
+        self.connections.poll();
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
             self.timer = None;
@@ -981,7 +981,7 @@ impl App {
                 self.restore_draft();
             }
             self.editor.clear_permissions();
-            self.editor.temporary = Default::default();
+            self.connections.leave();
         }
     }
 }

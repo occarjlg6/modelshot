@@ -17,7 +17,6 @@ pub struct Editor {
     pub paired: bool,
     pub execute: bool,
     pub consent: bool,
-    pub temporary: zeroize::Zeroizing<String>,
     pub system: String,
     pub endpoint: String,
     pub max_output: u32,
@@ -49,7 +48,6 @@ impl Editor {
             paired: false,
             execute: false,
             consent: false,
-            temporary: Default::default(),
             system: String::new(),
             endpoint: p.desktop_endpoint.unwrap_or_default(),
             temperature: String::new(),
@@ -60,16 +58,6 @@ impl Editor {
             retries: 0,
             timeout: 90,
         }
-    }
-
-    pub fn key(&self) -> Result<Option<modelshot_engine::SessionKey>> {
-        if self.temporary.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(modelshot_engine::SessionKey::new(
-            self.provider,
-            &self.temporary,
-        )?))
     }
 
     pub fn clear_permissions(&mut self) {
@@ -95,7 +83,6 @@ impl Editor {
     pub fn load_baseline(&mut self, record: &Record) {
         let run = record.run();
         let m = &run.model;
-        self.temporary = Default::default();
         self.provider = m.provider;
         self.name = m.requested.clone();
         self.repeats = run.plan.repeats;
@@ -271,7 +258,8 @@ impl Editor {
         }
     }
 
-    pub fn provider_ui(&mut self, ui: &mut Ui) {
+    /// The provider tiles. True in the frame in which another one was chosen.
+    pub fn provider_ui(&mut self, ui: &mut Ui) -> bool {
         const GAP: f32 = 8.;
         let c = colors(ui);
         let old = self.provider;
@@ -334,7 +322,6 @@ impl Editor {
         }
         let chosen = old != self.provider;
         if chosen {
-            self.temporary = Default::default();
             self.name = if self.provider == Provider::Mock {
                 "perfect".into()
             } else {
@@ -346,6 +333,11 @@ impl Editor {
             self.stop_at.clear();
             self.system.clear();
         }
+        chosen
+    }
+
+    /// What names the model where nothing is sent to one.
+    pub fn offline_model_ui(&mut self, ui: &mut Ui, chosen: bool) {
         if self.provider == Provider::Mock {
             field(ui, "Simulated responses", |ui| {
                 let mut profile = ["perfect", "regressed", "flaky"]
@@ -368,15 +360,10 @@ impl Editor {
                 }
             });
         } else {
-            let (name, prompt) = if self.provider == Provider::Manual {
-                ("Model name", "Label for imported answers")
-            } else {
-                ("Model identifier", "Exact model ID")
-            };
-            field(ui, name, |ui| {
+            field(ui, "Model name", |ui| {
                 let model = ui.add(
                     input(&mut self.name)
-                        .hint_text(prompt)
+                        .hint_text("Label for imported answers")
                         .desired_width(f32::INFINITY),
                 );
                 if chosen {
@@ -538,12 +525,7 @@ impl Editor {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
                 cell(ui, 300., "Server address on this computer", |ui| {
-                    let usual = if self.provider == Provider::Ollama {
-                        "http://127.0.0.1:11434"
-                    } else {
-                        "http://127.0.0.1:8080"
-                    };
-                    setting(ui, &mut self.endpoint, usual, valid);
+                    setting(ui, &mut self.endpoint, usual_address(self.provider), valid);
                 });
             });
         }
@@ -622,24 +604,13 @@ impl Editor {
         }
     }
 
-    /// The environment variable that may hold the key of a hosted provider.
-    fn variable(&self) -> Option<&'static str> {
-        match self.provider {
-            Provider::Openai => Some("OPENAI_API_KEY"),
-            Provider::Openrouter => Some("OPENROUTER_API_KEY"),
-            Provider::Anthropic => Some("ANTHROPIC_API_KEY"),
-            Provider::Gemini => Some("GEMINI_API_KEY"),
-            _ => None,
-        }
-    }
-
     /// What a run still lacks, in words. For a hosted provider that is a key
     /// and the consent given on this visit. Nothing can start before `None`.
-    pub fn missing(&self) -> Option<&'static str> {
-        let name = self.variable()?;
-        let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
-        let key = present || !self.temporary.is_empty();
-        match (key, self.consent) {
+    pub fn missing(&self, keyed: bool) -> Option<&'static str> {
+        if !self.provider.remote() {
+            return None;
+        }
+        match (keyed, self.consent) {
             (true, true) => None,
             (true, false) => Some("Still needs your authorization."),
             (false, true) => Some("Still needs an API key."),
@@ -647,44 +618,12 @@ impl Editor {
         }
     }
 
-    /// The key, the spending terms and the consent, beside the button they
-    /// unlock. Providers on this computer need none of them.
+    /// The spending terms and the consent, beside the button they unlock.
+    /// Providers on this computer need neither.
     pub fn authorize(&mut self, ui: &mut Ui, schedule: bool) {
-        let Some(name) = self.variable() else {
+        if !self.provider.remote() {
             return;
-        };
-        let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
-        field(ui, "Temporary API key", |ui| {
-            let mut field = input(&mut *self.temporary)
-                .password(true)
-                .hint_text(if present {
-                    "Use environment key"
-                } else {
-                    "Paste provider key"
-                })
-                .char_limit(4096)
-                .desired_width(f32::INFINITY)
-                .show(ui);
-            field.state.clear_undoer();
-            field.state.store(ui.ctx(), field.response.id);
-            if field.response.changed() {
-                self.clear_permissions();
-            }
-        });
-        let entered = !self.temporary.is_empty();
-        let source = if entered {
-            "Temporary key, never saved".to_owned()
-        } else if present {
-            format!("Using {name} from the environment")
-        } else {
-            format!("Enter a key or set {name}")
-        };
-        small(ui, format!("{source}. Authentication is unchecked."));
-        if entered && secondary(ui, "Clear key").clicked() {
-            self.temporary = Default::default();
-            self.clear_permissions();
         }
-        ui.add_space(space::XS);
         // Spending terms stay in view at the point of decision.
         callout(
             ui,
@@ -713,6 +652,15 @@ fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
         let field = input(text).hint_text(hint).desired_width(f32::INFINITY);
         ui.add(field).changed()
     })
+}
+
+/// Where a server on this computer listens when nobody changed it.
+pub fn usual_address(provider: Provider) -> &'static str {
+    if provider == Provider::Ollama {
+        "http://127.0.0.1:11434"
+    } else {
+        "http://127.0.0.1:8080"
+    }
 }
 
 pub fn provider_label(provider: Provider) -> &'static str {

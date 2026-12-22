@@ -344,15 +344,22 @@ impl App {
                     "Not the model of the baseline. The result will compare two models."
                 },
             );
+            if self.editor.provider.remote() {
+                ui.add_space(space::XS);
+                self.key_ui(ui, false);
+            }
             disclosure(ui, ("change-model", form), "Change model", |ui| {
-                self.editor.provider_ui(ui);
+                let chosen = self.editor.provider_ui(ui);
+                self.identify(ui, chosen);
             });
         } else {
             heading(ui, "Model");
-            self.editor.provider_ui(ui);
+            let chosen = self.editor.provider_ui(ui);
+            self.model_ui(ui, chosen);
         }
         if provider != self.editor.provider {
             self.status = None;
+            self.connections.leave();
         }
         if scheduling {
             self.timing(ui);
@@ -758,6 +765,10 @@ impl App {
                     divider(ui);
                     ui.add_space(space::XS);
                 }
+                if app.editor.provider.remote() {
+                    app.key_ui(ui, false);
+                    ui.add_space(space::XS);
+                }
                 app.editor.authorize(ui, schedule);
             },
             |app, ui| {
@@ -765,7 +776,8 @@ impl App {
                     small(ui, "Fix the problem beside this panel to continue.");
                     return;
                 }
-                let missing = app.editor.missing();
+                let keyed = app.connections.ready(app.editor.provider);
+                let missing = app.editor.missing(keyed);
                 let wide = ui.available_width().min(FORM_WIDTH);
                 ui.add_enabled_ui(missing.is_none(), |ui| {
                     let text = if schedule {
@@ -1229,11 +1241,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         hint(ui, "The USD threshold applies to the whole schedule.");
     }
     if model.provider.local() {
-        let default = if model.provider == Provider::Ollama {
-            "http://127.0.0.1:11434"
-        } else {
-            "http://127.0.0.1:8080"
-        };
+        let default = editor::usual_address(model.provider);
         ui.add_space(space::XS);
         let ink = colors(ui).ink;
         fact(

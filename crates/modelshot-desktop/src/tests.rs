@@ -4,6 +4,7 @@ use egui::{
 };
 use std::fs;
 
+mod connect;
 mod forms;
 mod layout;
 mod reading;
@@ -543,25 +544,40 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
 }
 
 #[test]
-fn temporary_secret_is_excluded_from_saved_defaults_and_provider_changes() {
+fn an_entered_key_stays_out_of_saved_defaults_and_with_its_provider() {
     let w = Workspace::new("ephemeral");
     let mut a = w.app();
     a.editor.provider = Provider::Anthropic;
     a.editor.name = "synthetic".into();
     let token = "synthetic-token-for-offline-testing";
-    a.editor.temporary.push_str(token);
+    a.connections.enter(Provider::Anthropic, token);
     a.perform(Action::SaveDefaults).unwrap();
     assert!(
         !fs::read_to_string(a.home.preferences_path())
             .unwrap()
             .contains(token)
     );
-    assert!(w.app().editor.temporary.is_empty());
+    // Another start of the application knows nothing of it.
+    assert!(
+        w.app()
+            .connections
+            .key(Provider::Anthropic)
+            .unwrap()
+            .is_none()
+    );
     a.editor.name = token.into();
     assert!(a.perform(Action::SaveDefaults).is_err());
     a.perform(Action::Demo).unwrap();
     a.perform(Action::Recheck).unwrap();
-    assert!(a.editor.temporary.is_empty());
+    // It is there for the next run with that provider and for no other one.
+    assert!(a.connections.key(Provider::Anthropic).unwrap().is_some());
+    for other in [Provider::Openai, Provider::Gemini, Provider::Openrouter] {
+        assert!(a.connections.key(other).unwrap().is_none());
+    }
+    // The key of one provider is kept out of the defaults of another one too.
+    a.restore_draft();
+    a.editor.provider = Provider::Openai;
+    assert!(a.perform(Action::SaveDefaults).is_err());
 }
 
 fn texts(output: egui::FullOutput) -> Vec<String> {
@@ -672,7 +688,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
 }
 
 #[test]
-fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key() {
+fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_consent() {
     let w = Workspace::new("review-step");
     let mut app = w.app();
     let ctx = test_context();
@@ -684,12 +700,12 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     for label in [
         "Temperature",
         "Max requests",
-        "Temporary API key",
         "I authorize",
         "Capture snapshot",
     ] {
         assert!(!setup.contains(label), "{setup}");
     }
+    assert!(setup.contains("API key") && setup.contains("Get a key"));
     let questions = app.editor.preview(None).unwrap().clone();
     click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::Confirm { schedule: false });
@@ -697,11 +713,11 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     for text in ["12\nrequests at most", "Exact spending unavailable"] {
         assert!(review.contains(text), "missing {text:?} in {review}");
     }
-    assert!(review.contains("Temporary API key") && !app.editor.consent);
+    assert!(review.contains("API key") && !app.editor.consent);
     click(&mut app, &ctx, "Capture snapshot");
     assert!(app.job.is_none() && app.history.entries.is_empty());
     let fake = "synthetic-key-for-a-render-only-test";
-    app.editor.temporary.push_str(fake);
+    app.connections.enter(Provider::Anthropic, fake);
     click(
         &mut app,
         &ctx,
@@ -720,7 +736,14 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     assert_eq!(app.editor.preview(None).unwrap(), &questions);
     click(&mut app, &ctx, "Back");
     assert_eq!(app.page, Page::New);
-    assert!(app.editor.temporary.is_empty() && !app.editor.consent && !app.editor.execute);
+    // The key stays for the next look at the review. The consent does not.
+    assert!(app.connections.ready(Provider::Anthropic));
+    assert!(!app.editor.consent && !app.editor.execute);
+    let form = visible(&mut app, &ctx);
+    assert!(
+        !form.contains(fake) && form.contains("Remove key"),
+        "{form}"
+    );
     assert!(app.job.is_none() && app.timer.is_none() && app.history.entries.is_empty());
 }
 

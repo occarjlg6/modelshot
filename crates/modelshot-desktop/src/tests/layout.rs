@@ -9,7 +9,7 @@ use std::path::Path;
 
 mod states;
 
-const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
+pub(super) const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
 
 const SIZES: [Vec2; 7] = [
     // The smallest window the application allows.

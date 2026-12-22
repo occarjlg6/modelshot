@@ -9,6 +9,7 @@ use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
     Review, Status, Verdict, case_seed, judge_prompt,
 };
+use modelshot_engine::catalog::Trouble;
 
 /// Every way a request can end without a complete answer.
 pub const OUTCOMES: [Status; 14] = [
@@ -40,6 +41,12 @@ pub struct Rare {
     pub written: PathBuf,
     /// The same run after a person and a model have reviewed answers.
     pub reviewed: PathBuf,
+}
+
+/// A hosted provider with a key that opens nothing.
+fn keyed(app: &mut App) {
+    hosted(app);
+    app.connections.enter(Provider::Openrouter, "synthetic-key");
 }
 
 /// The most detailed settings a hosted request can have.
@@ -453,6 +460,61 @@ fn forms_and_plans() -> Vec<Screen> {
             app.page = Page::New;
             hosted(app);
             press(app, ctx, "Advanced settings");
+        }),
+        menu("new, list of models", "example-one", |_, app, ctx| {
+            app.page = Page::New;
+            keyed(app);
+            settle(app, ctx, WINDOW);
+            let list = connect::catalog(Provider::Openrouter);
+            app.connections.answer(Provider::Openrouter, Ok(list));
+        }),
+        menu(
+            "new, no model matches",
+            "No model in the list matches. What you typed is sent as it is.",
+            |_, app, ctx| {
+                app.page = Page::New;
+                keyed(app);
+                settle(app, ctx, WINDOW);
+                let list = connect::catalog(Provider::Openrouter);
+                app.connections.answer(Provider::Openrouter, Ok(list));
+                settle(app, ctx, WINDOW);
+                frame(app, ctx, vec![Input::Text("nothing like it".into())]);
+            },
+        ),
+        screen("new, model that retires", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.editor.name = "example-old".into();
+            let list = connect::catalog(Provider::Openrouter);
+            app.connections.answer(Provider::Openrouter, Ok(list));
+        }),
+        screen("new, refused key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            let answer = Err(Trouble::Key.into());
+            app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen(
+            "new, key of another provider",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                hosted(app);
+                app.connections
+                    .enter(Provider::Openrouter, "sk-ant-synthetic");
+            },
+        ),
+        screen("new, no list", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            let answer = Err(Trouble::Forbidden.into());
+            app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen("review, refused key", "Capture snapshot", |_, app, _| {
+            keyed(app);
+            app.page = Page::Confirm { schedule: false };
+            let answer = Err(Trouble::Key.into());
+            app.connections.answer(Provider::Openrouter, answer);
         }),
         screen("new, wrong settings", "Review snapshot", |_, app, ctx| {
             app.page = Page::New;

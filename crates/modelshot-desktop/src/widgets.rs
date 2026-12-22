@@ -225,6 +225,39 @@ pub fn quiet(ui: &mut Ui, text: &str) -> Response {
     Push::new(Look::Quiet, text).show(ui)
 }
 
+/// A few words in a line of small text that do something when pressed.
+pub fn action(ui: &mut Ui, text: &str) -> Response {
+    let c = colors(ui);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.to_owned(), medium(size::SMALL), c.accent);
+    let (rect, response) = ui.allocate_exact_size(vec2(galley.size().x, 18.), Sense::click());
+    let enabled = ui.is_enabled();
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, text));
+    if ui.is_rect_visible(rect) {
+        let at = pos2(rect.left(), rect.center().y - galley.size().y / 2.);
+        let painter = ui.painter();
+        if response.hovered() {
+            let below = at.y + galley.size().y - 1.;
+            painter.hline(rect.x_range(), below, Stroke::new(1.0_f32, c.accent));
+        }
+        if response.has_focus() {
+            focus_ring(painter, rect.expand2(vec2(4., 1.)), 5, c);
+        }
+        painter.galley(at, galley, c.accent);
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// The same for an address, which opens in the browser of the person.
+pub fn link(ui: &mut Ui, text: &str, address: &str) -> Response {
+    let response = action(ui, text);
+    if response.clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(address));
+    }
+    response
+}
+
 /// A square button with only an icon. The name appears as a tooltip and is
 /// what assistive technology reads.
 pub fn icon_button(ui: &mut Ui, icon: Icon, name: &str) -> Response {
@@ -991,7 +1024,8 @@ pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R)
             for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
                 state.bg_stroke = bad;
             }
-            v.selection.stroke = bad;
+            // Wider with the keyboard on it, which must show here as well.
+            v.selection.stroke = Stroke::new(2.5_f32, bad.color);
         }
         contents(ui)
     })

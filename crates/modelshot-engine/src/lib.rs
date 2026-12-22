@@ -2,6 +2,7 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 mod budget;
+pub mod catalog;
 pub mod checkpoint;
 pub mod display;
 pub mod manual;
@@ -19,7 +20,7 @@ use modelshot_core::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::{SessionKey, check as ensure_private};
+pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name};
 use provider::ClientSession;
 use std::path::{Path, PathBuf};
 
@@ -61,6 +62,8 @@ pub enum Error {
     MissingKey(&'static str),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
+    #[error(transparent)]
+    Catalog(#[from] catalog::Trouble),
     #[error("could not initialize a verified HTTPS client")]
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]

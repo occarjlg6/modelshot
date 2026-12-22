@@ -18,6 +18,67 @@ use std::time::{Duration, Instant};
 
 const MAX_HTTP: u64 = 2 * 1024 * 1024;
 
+/// The key of a hosted provider as a header value that is never logged. A key
+/// given for this operation goes before the environment. Local servers have
+/// none, so no key can reach them.
+pub(crate) fn credential(
+    provider: Provider,
+    temporary: Option<&privacy::SessionKey>,
+) -> Result<Option<HeaderValue>, Error> {
+    let Some(name) = privacy::key_name(provider) else {
+        return Ok(None);
+    };
+    let environment;
+    let value = if let Some(secret) = temporary {
+        secret.for_provider(provider)?
+    } else {
+        environment = std::env::var(name)
+            .ok()
+            .filter(|v| privacy::plausible(v))
+            .ok_or(Error::MissingKey(name))?;
+        &environment
+    };
+    let mut auth = match provider {
+        Provider::Openai | Provider::Openrouter => {
+            HeaderValue::from_str(&format!("Bearer {value}"))
+        }
+        _ => HeaderValue::from_str(value),
+    }
+    .map_err(|_| Error::MissingKey(name))?;
+    auth.set_sensitive(true);
+    Ok(Some(auth))
+}
+
+/// Add the key in the header each provider expects.
+pub(crate) fn signed(
+    provider: Provider,
+    request: RequestBuilder,
+    secret: Option<&HeaderValue>,
+) -> RequestBuilder {
+    let Some(value) = secret.cloned() else {
+        return request;
+    };
+    match provider {
+        Provider::Anthropic => request
+            .header("x-api-key", value)
+            .header("anthropic-version", "2023-06-01"),
+        Provider::Gemini => request.header("x-goog-api-key", value),
+        _ => request.header("Authorization", value),
+    }
+}
+
+/// No redirects and no hidden retries. Local servers never go through a proxy.
+pub(crate) fn client(local: bool, wait: Duration) -> Result<Client, Error> {
+    let mut builder = Client::builder()
+        .redirect(Policy::none())
+        .retry(reqwest::retry::never())
+        .timeout(wait);
+    if local {
+        builder = builder.no_proxy();
+    }
+    builder.build().map_err(|_| Error::Transport)
+}
+
 pub struct ClientSession<'a> {
     model: &'a Model,
     client: Client,
@@ -44,37 +105,9 @@ impl<'a> ClientSession<'a> {
             return Err(Error::Consent);
         }
         let url = endpoint(model)?;
-        let secret = privacy::key_name(model.provider)
-            .map(|name| {
-                let environment;
-                let value = if let Some(secret) = temporary {
-                    secret.for_provider(model.provider)?
-                } else {
-                    environment = std::env::var(name)
-                        .ok()
-                        .filter(|v| privacy::plausible(v))
-                        .ok_or(Error::MissingKey(name))?;
-                    &environment
-                };
-                let mut auth = match model.provider {
-                    Provider::Openai | Provider::Openrouter => {
-                        HeaderValue::from_str(&format!("Bearer {value}"))
-                    }
-                    _ => HeaderValue::from_str(value),
-                }
-                .map_err(|_| Error::MissingKey(name))?;
-                auth.set_sensitive(true);
-                Ok::<_, Error>(auth)
-            })
-            .transpose()?;
-        let mut builder = Client::builder()
-            .redirect(Policy::none())
-            .retry(reqwest::retry::never())
-            .timeout(Duration::from_secs(model.timeout_seconds.into()));
-        if model.provider.local() {
-            builder = builder.no_proxy();
-        }
-        let client = builder.build().map_err(|_| Error::Transport)?;
+        let secret = credential(model.provider, temporary)?;
+        let wait = Duration::from_secs(model.timeout_seconds.into());
+        let client = client(model.provider.local(), wait)?;
         Ok(Self {
             model,
             client,
@@ -88,20 +121,11 @@ impl<'a> ClientSession<'a> {
     }
 
     fn request(&self, prompt: &str) -> RequestBuilder {
-        let mut req = self
+        let req = self
             .client
             .post(&self.url)
             .json(&request_body(self.model, prompt));
-        if let Some(value) = &self.secret {
-            req = match self.model.provider {
-                Provider::Anthropic => req
-                    .header("x-api-key", value.clone())
-                    .header("anthropic-version", "2023-06-01"),
-                Provider::Gemini => req.header("x-goog-api-key", value.clone()),
-                _ => req.header("Authorization", value.clone()),
-            }
-        }
-        req
+        signed(self.model.provider, req, self.secret.as_ref())
     }
 
     fn local_digest(&self) -> Option<String> {
