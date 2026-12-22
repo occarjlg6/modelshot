@@ -38,16 +38,29 @@ pub enum Flaw {
     Incomplete,
 }
 
+/// How the keys of each provider start.
+const MARKS: [(&str, Provider); 4] = [
+    ("sk-ant-", Provider::Anthropic),
+    ("sk-or-", Provider::Openrouter),
+    ("AIza", Provider::Gemini),
+    // Last, because the first two start the same way.
+    ("sk-", Provider::Openai),
+];
+
+/// Whether this is a key and not the name of a model, which would be sent and
+/// saved with every snapshot. The short mark of OpenAI needs a long tail, so
+/// that a model may start like that.
+pub fn is_key(text: &str) -> bool {
+    let text = text.trim();
+    MARKS.iter().any(|(mark, provider)| {
+        let tail = text.strip_prefix(mark);
+        tail.is_some_and(|tail| *provider != Provider::Openai || tail.len() >= 20)
+    })
+}
+
 /// What speaks against a key. One that names another provider is never sent
 /// to this one. Nothing typed is no flaw.
 pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {
-    const MARKS: [(&str, Provider); 4] = [
-        ("sk-ant-", Provider::Anthropic),
-        ("sk-or-", Provider::Openrouter),
-        ("AIza", Provider::Gemini),
-        // Last, because the first two start the same way.
-        ("sk-", Provider::Openai),
-    ];
     if typed.is_empty() {
         return None;
     }
@@ -185,4 +198,27 @@ pub fn forget(home: &Home, store: &dyn Store, provider: Provider) -> Result<(), 
     store.forget(provider).map_err(|_| undeleted())?;
     let _ = home.note_key(provider, false);
     Ok(())
+}
+
+#[test]
+fn a_key_is_told_from_the_name_of_a_model() {
+    let long = format!("sk-{}", "a1".repeat(12));
+    for key in [
+        "sk-ant-synthetic",
+        " sk-or-synthetic",
+        "AIzaSynthetic",
+        &long,
+    ] {
+        assert!(is_key(key), "{key}");
+    }
+    for model in [
+        "claude-x",
+        "gpt-x",
+        "sk-small",
+        "vendor/sk-or-x",
+        "llama3:8b",
+        "",
+    ] {
+        assert!(!is_key(model), "{model}");
+    }
 }

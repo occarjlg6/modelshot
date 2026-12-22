@@ -1,11 +1,47 @@
 //! Stopping in order. The first Ctrl+C lets the request in progress end, so
 //! that the answers already paid for are saved. The second ends at once.
+use std::error::Error;
+use std::fmt;
 use std::io::Write;
+use std::process::ExitCode;
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
-static ASKED: Mutex<bool> = Mutex::new(false);
+/// What a shell reports for a program that Ctrl+C ended.
+const INTERRUPTED: u8 = 130;
+
+struct State {
+    asked: bool,
+    /// Nothing is in progress, so nothing has to end first.
+    waiting: bool,
+}
+
+static STATE: Mutex<State> = Mutex::new(State {
+    asked: false,
+    waiting: false,
+});
 static CHANGED: Condvar = Condvar::new();
+
+/// A run that somebody stopped, after its answers were saved.
+#[derive(Debug)]
+pub struct Stopped(pub String);
+
+impl fmt::Display for Stopped {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl Error for Stopped {}
+
+/// The exit code for an error, so that a script can tell a stop from a failure.
+pub fn exit_code(error: &(dyn Error + 'static)) -> ExitCode {
+    if error.is::<Stopped>() {
+        ExitCode::from(INTERRUPTED)
+    } else {
+        ExitCode::FAILURE
+    }
+}
 
 /// Listen from now on. A signal that whoever started Modelshot had already
 /// taken over, as `nohup` does, stays theirs.
@@ -15,40 +51,44 @@ pub fn listen() {
 }
 
 fn signal() {
-    let mut asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
-    if *asked {
-        // What a shell reports for a program that Ctrl+C ended.
-        std::process::exit(130);
+    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    if state.asked {
+        std::process::exit(INTERRUPTED.into());
     }
-    *asked = true;
+    state.asked = true;
+    let waiting = state.waiting;
     CHANGED.notify_all();
-    drop(asked);
-    // The terminal may be gone, and that is no reason to fail.
-    let _ = writeln!(
-        std::io::stderr(),
-        "modelshot: stopping after this request and saving. It can still finish and cost money. Press Ctrl+C again to quit now."
-    );
+    drop(state);
+    if !waiting {
+        // The terminal may be gone, and that is no reason to fail.
+        let _ = writeln!(
+            std::io::stderr(),
+            "modelshot: stopping after this request and saving. It can still finish and cost money. Press Ctrl+C again to quit now."
+        );
+    }
 }
 
 pub fn asked() -> bool {
-    *ASKED.lock().unwrap_or_else(PoisonError::into_inner)
+    STATE.lock().unwrap_or_else(PoisonError::into_inner).asked
 }
 
 /// Wait, and say whether somebody asked to stop.
 pub fn sleep(time: Duration) -> bool {
     let end = Instant::now().checked_add(time);
-    let mut asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner);
-    while !*asked {
+    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    state.waiting = true;
+    while !state.asked {
         let left = end.map_or(Duration::from_secs(3600), |end| {
             end.saturating_duration_since(Instant::now())
         });
         if left.is_zero() {
             break;
         }
-        asked = CHANGED
-            .wait_timeout(asked, left)
+        state = CHANGED
+            .wait_timeout(state, left)
             .unwrap_or_else(PoisonError::into_inner)
             .0;
     }
-    *asked
+    state.waiting = false;
+    state.asked
 }
