@@ -23,7 +23,7 @@ GUIDES = (
     "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
-    "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
+    "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md", "docs/MARKETPLACE.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
     "examples/BBEH-APACHE-2.0.txt", "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",

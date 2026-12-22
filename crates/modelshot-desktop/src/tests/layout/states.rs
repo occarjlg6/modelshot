@@ -946,7 +946,7 @@ fn lists_and_menus() -> Vec<Screen> {
             "Use in new snapshot",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
+                app.library.preview(pack(), crate::library::Origin::File);
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
@@ -960,7 +960,7 @@ fn lists_and_menus() -> Vec<Screen> {
             "Save new version",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
+                app.library.preview(pack(), crate::library::Origin::File);
                 press(app, ctx, "Edit");
                 press(app, ctx, "More options");
                 for name in ["Exact text", "JSON fields", "Short answer", "I judge it"] {
@@ -1011,6 +1011,33 @@ fn lists_and_menus() -> Vec<Screen> {
             std::fs::write(broken, "{}").unwrap();
             app.page = Page::Library;
         }),
+        screen("marketplace, not available", "Marketplace", |_, app, _| {
+            app.page = Page::Marketplace;
+            app.market.problem = Some("Could not read the marketplace. ".repeat(3));
+        }),
+        screen("marketplace, crowded", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::crowded(app);
+            app.market.problem = Some("Could not read the marketplace.".into());
+        }),
+        screen(
+            "marketplace, nothing found",
+            "Clear the filters",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                app.market.search("no such benchmark");
+            },
+        ),
+        screen(
+            "marketplace, crowded benchmark",
+            "Download",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                market::crowded(app);
+                app.market.open = Some(app.market.first());
+                press(app, ctx, "Name and verification");
+            },
+        ),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");
         }),

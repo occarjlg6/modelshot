@@ -1,4 +1,5 @@
 mod legacy;
+mod marketplace;
 mod options;
 mod render;
 
@@ -245,6 +246,11 @@ enum Command {
     },
     /// Check local container readiness for isolated Rust evaluation
     Sandbox,
+    /// Find, download and share benchmarks made by other people
+    Marketplace {
+        #[command(subcommand)]
+        command: marketplace::Marketplace,
+    },
 }
 
 /// Standard output whose reader may leave early, as `head` does. The text that
@@ -911,6 +917,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 p * 100.
             )?;
         }
+        Command::Marketplace { command } => marketplace::run(command, out)?,
         Command::Sandbox => {
             writeln!(out, "Required image: {}", sandbox::IMAGE)?;
             if !sandbox::Sandbox::detect(true).available() {

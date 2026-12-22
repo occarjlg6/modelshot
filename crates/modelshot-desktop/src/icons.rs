@@ -10,6 +10,7 @@ pub enum Icon {
     Snapshots,
     Benchmarks,
     Schedule,
+    Market,
     Plus,
     Check,
     Cross,
@@ -96,6 +97,12 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Schedule => {
             painter.circle_stroke(at(8., 8.), 5.8 * unit, stroke);
             line(&[(8., 4.8), (8., 8.), (10.4, 9.4)]);
+        }
+        Icon::Market => {
+            // An awning over a door.
+            closed(&[(3.4, 2.8), (12.6, 2.8), (14.2, 6.6), (1.8, 6.6)]);
+            line(&[(3.2, 6.6), (3.2, 13.2), (12.8, 13.2), (12.8, 6.6)]);
+            line(&[(6.3, 13.2), (6.3, 9.6), (9.7, 9.6), (9.7, 13.2)]);
         }
         Icon::Plus => {
             line(&[(8., 3.4), (8., 12.6)]);

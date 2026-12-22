@@ -1298,3 +1298,83 @@ fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
             .contains("Credential echo blocked")
     );
 }
+
+#[test]
+fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
+    let dir = Workspace::new();
+    let shelf = dir.0.join("shelf");
+    fs::create_dir_all(&shelf).unwrap();
+    let example = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/bbeh-30.modelshot-pack"
+    );
+    let prepare = |extra: &[&str], success| {
+        let mut args = vec!["marketplace", "prepare", example];
+        args.extend(["--summary", "Thirty logic questions with one final answer."]);
+        args.extend([
+            "--author",
+            "Example \u{1f9ea} Author",
+            "--topics",
+            "reasoning",
+        ]);
+        args.extend(["--out", "to-send.json"]);
+        args.extend(extra);
+        dir.cli(&args, success)
+    };
+    assert!(prepare(&["--title", "No"], false).contains("Give it a title"));
+    assert!(!dir.0.join("to-send.json").exists());
+    let ready = prepare(&["--title", "Thirty logic questions"], true);
+    assert!(ready.contains("both become public when"));
+    assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
+
+    let accept = [
+        "marketplace",
+        "accept",
+        "to-send.json",
+        "--catalog",
+        "shelf",
+    ];
+    assert!(dir.cli(&accept, true).contains("Published"));
+    assert!(dir.cli(&accept, false).contains("needs a new version"));
+    let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
+    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+
+    let list = |extra: &[&str]| {
+        let mut args = vec!["marketplace", "list", "--from", "shelf"];
+        args.extend(extra);
+        dir.cli(&args, true)
+    };
+    assert!(list(&[]).contains("Thirty logic questions"));
+    assert!(list(&["--search", "nothing like it"]).contains("0 benchmarks"));
+    assert!(list(&["--language", "es"]).contains("0 benchmarks"));
+    let name = fs::read_dir(shelf.join("listings")).unwrap().next();
+    let name = name.unwrap().unwrap().file_name().into_string().unwrap();
+    let name = name.split('@').next().unwrap();
+    let from = ["--from", "shelf"];
+    let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
+    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    let missing = ["marketplace", "show", name, "--version", "7"];
+    let missing = dir.cli(&[&missing[..], &from].concat(), false);
+    assert!(missing.contains("Available: 1"), "{missing}");
+    assert!(
+        dir.cli(&["marketplace", "show", "none", "--from", "shelf"], false)
+            .contains("none")
+    );
+    let get = dir.cli(&[&["marketplace", "get", name][..], &from].concat(), true);
+    assert!(get.contains("Saved Thirty logic questions"));
+    let saved = fs::read_dir(dir.0.join("personal/benchmarks"))
+        .unwrap()
+        .count();
+    assert_eq!(saved, 1);
+    let out = [
+        "marketplace",
+        "get",
+        name,
+        "--out",
+        "copy.json",
+        "--from",
+        "shelf",
+    ];
+    dir.cli(&out, true);
+    assert!(dir.0.join("copy.json").is_file());
+}

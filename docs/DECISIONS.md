@@ -183,6 +183,18 @@ The settings are a table in the source with a name, other words for the same thi
 
 The highlight waits until the match is in view, stays for one second and fades. It uses its own pair of colors in each theme, and the text on it keeps a contrast of at least 4.5:1. The search moves and points. It does not change a setting, contact a server or grant a permission.
 
+## ADR 043 — Read shared benchmarks from a plain public list
+
+People need benchmarks before they can write good ones, and ADR 033 left open where to host shared ones. Publish a static folder: one list and one file per benchmark. The clients read it without an account, a key or an identifier. A web server of any kind can hold it, and a team can point the clients at its own folder. The pack format stays the same. A listing wraps a pack with the lines a stranger needs to decide, so neither snapshots nor existing packs change.
+
+The list holds the SHA-256 of every file and enough facts to describe it. The client checks the file against both and then applies the checks of an imported pack. A published version never changes, and the tool that writes the list refuses a changed file. This finds a damaged or swapped file. It does not prove who wrote a benchmark, because whoever controls the address controls the list and its digests.
+
+Read the list only when someone opens the page. A background check would contact a server on behalf of people who never asked for it. Keep the last list for use without a connection. The rules for a listing live in `modelshot-core`, which reads no files or network, so that a future server can apply exactly the same ones.
+
+The desktop opens the report form in the browser. This turns on the `links` feature of eframe, which adds one crate, `webbrowser`. Only a click on a visible button opens a page.
+
+Accounts, publishing from the application and ratings need a server. They are planned as a separate service that offers the same list and files.
+
 ## ADR 044 — Ask for the key beside the provider and list models on request
 
 First-time users did not find where the key goes. New snapshot asked for a model identifier and said nothing about a key, which only appeared on the review page. Put the field right below the provider tiles, where the question arises, and keep the key for the session. ADR 034 cleared it on every dispatch and change of page. With a model list that would mean pasting it two or three times per run, and each time leaves another copy on the clipboard. The key stays bound to its provider, outside the model, settings and capture types. Consent is what must not outlive a page, and it still does not.

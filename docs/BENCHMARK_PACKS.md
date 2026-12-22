@@ -10,6 +10,10 @@
 
 Saving a pack includes its solutions. Keep test secrets and restricted content private. The application cannot determine whether you have redistribution rights. A newly authored collection defaults to private. Opening files does not run generators, contact providers or start a capture. Community files contain no account, permission, endpoint, model response or history fields. Review text for secrets before sharing.
 
+## Marketplace
+
+**Marketplace** lists benchmarks that other people share, with a description and the first question of each. Downloads are verified and saved in the same library. See the [marketplace guide](MARKETPLACE.md).
+
 ## Community format
 
 A `.modelshot-pack` is bounded UTF-8 JSON. Its optional schema 1 `manifest` adds a fixed/rotating switch, author, source, license, selection description, optional unsigned sampling seed, stable unique IDs aligned with the families, and lowercase SHA-256. Hash the compact UTF-8 Serde JSON array `[name,version,families,[schema,fixed,author,source,license,selection,seed,ids]]` in declaration order. The IDs and order are authoritative even if a seed is unknown. A digest detects content changes. It cannot certify authorship, safety or quality. Fixed families have exactly one variant. Only manifest packs can opt into `bbeh_v1`. Its reference rules are documented in the [pilot notes](../examples/BBEH.md).

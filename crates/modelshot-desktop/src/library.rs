@@ -26,12 +26,35 @@ pub(super) struct Library {
     beginning: bool,
     pub draft: Option<Draft>,
     pub review: Option<Pack>,
+    origin: Origin,
+    /// Editing the previewed benchmark would discard the open draft, and the
+    /// author has not confirmed it yet.
+    replace: bool,
+}
+
+/// Where the previewed benchmark comes from, and so where Back leads.
+#[derive(Default, PartialEq)]
+pub(super) enum Origin {
+    #[default]
+    File,
+    Marketplace,
 }
 
 impl Library {
     /// What `saved_benchmarks` read last.
     pub fn saved(&self) -> &[Saved] {
         self.saved.as_deref().unwrap_or_default()
+    }
+
+    /// Read the folder again before it is shown the next time.
+    pub fn reread(&mut self) {
+        self.saved = None;
+    }
+
+    pub fn preview(&mut self, pack: Pack, origin: Origin) {
+        self.review = Some(pack);
+        self.origin = origin;
+        self.replace = false;
     }
 
     /// Back to the list. An unfinished draft stays.
@@ -327,7 +350,7 @@ impl App {
             _ => {
                 let pack = modelshot_engine::load_pack(path)?;
                 self.guard_pack(&pack)?;
-                self.library.review = Some(pack);
+                self.library.preview(pack, Origin::File);
             }
         }
         self.page = Page::Library;
@@ -351,7 +374,7 @@ impl App {
                 match draft.pack() {
                     Ok(pack) => {
                         self.keep_pack(&pack)?;
-                        self.library.review = Some(pack);
+                        self.library.preview(pack, Origin::File);
                         self.library.draft = None;
                         self.library.beginning = false;
                     }
@@ -368,7 +391,7 @@ impl App {
     fn keep_pack(&mut self, pack: &Pack) -> Result<()> {
         self.guard_pack(pack)?;
         self.home.add_pack(pack)?;
-        self.library.saved = None;
+        self.library.reread();
         self.status = Some(("Saved to your library.".into(), false));
         Ok(())
     }
@@ -385,6 +408,7 @@ impl App {
             .any(|s| s.fingerprint == fingerprint);
         let c = colors(ui);
         let mut edit = false;
+        let mut discard = false;
         let mut save = false;
         let mut use_pack = false;
         let mut share = false;
@@ -405,8 +429,25 @@ impl App {
                     .clicked();
             },
         );
+        let replace = &mut self.library.replace;
         scroll_page(ui, "pack-preview", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
+            if *replace {
+                callout_with(
+                    ui,
+                    Tone::Warn,
+                    "You have an unfinished benchmark. Editing this one discards it.",
+                    |ui| {
+                        if secondary(ui, "Discard it and edit this one").clicked() {
+                            discard = true;
+                            edit = true;
+                        }
+                        if quiet(ui, "Keep it").clicked() {
+                            *replace = false;
+                        }
+                    },
+                );
+            }
             selectable(ui, |ui| headline(ui, &pack.name));
             ui.label(words(
                 format!(
@@ -468,7 +509,10 @@ impl App {
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
-        if edit {
+        let unfinished = self.library.draft.as_ref().is_some_and(Draft::changed);
+        if edit && unfinished && !discard {
+            self.library.replace = true;
+        } else if edit {
             let saved = self.taken_versions();
             self.library.draft = Some(Draft::edit(pack).beside(saved));
             return Ok(());
@@ -485,6 +529,9 @@ impl App {
         };
         if !back {
             self.library.review = Some(pack);
+        }
+        if back && self.library.origin == Origin::Marketplace {
+            self.page = Page::Marketplace;
         }
         done
     }
@@ -518,6 +565,7 @@ impl App {
             self.action = Some(Action::Dialog(Picker::ImportPack));
         }
         let mut refresh = false;
+        let mut browse = false;
         let mut open = None;
         let mut example = false;
         let mut preset = None;
@@ -553,6 +601,7 @@ impl App {
                 ui,
                 |ui| heading(ui, "Your library"),
                 |ui| {
+                    browse = secondary(ui, "Browse the marketplace").clicked();
                     refresh = quiet(ui, "Refresh")
                         .on_hover_text("Read the library folder again.")
                         .clicked();
@@ -609,20 +658,24 @@ impl App {
             );
         });
         if refresh {
-            self.library.saved = None;
+            self.library.reread();
+        }
+        if browse {
+            self.navigate(Page::Marketplace);
         }
         if let Some(preset) = preset {
             self.navigate(Page::New);
             self.editor.use_preset(preset);
         }
         if let Some(path) = open {
-            self.library.review = Some(modelshot_engine::load_pack(&path)?);
+            let pack = modelshot_engine::load_pack(&path)?;
+            self.library.preview(pack, Origin::File);
         }
         if example {
             let pack: Pack =
                 serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack"))?;
             pack.validate()?;
-            self.library.review = Some(pack);
+            self.library.preview(pack, Origin::File);
         }
         Ok(())
     }

@@ -8,13 +8,13 @@ Start `modelshot-desktop`. Choose **Run offline example** on the welcome screen 
 
 ![Modelshot welcome screen. Run offline example is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
 
-The sidebar holds **New snapshot**, **Search…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
+The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
 
 | Keys | Action |
 | --- | --- |
 | Ctrl or Cmd with **F** or **K** | Search pages, settings, snapshots, answers and actions |
 | Ctrl or Cmd with **N**, **O** | Start a new snapshot, open a snapshot file |
-| Ctrl or Cmd with **1**, **2**, **3** | Snapshots, Benchmarks, Schedule |
+| Ctrl or Cmd with **1**, **2**, **3**, **4** | Snapshots, Benchmarks, Schedule, Marketplace |
 | **1**, **2**, **3** | Overview, Answers and the last tab of an open result |
 | **Up** and **Down**, or **K** and **J** | Previous and next answer |
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
@@ -60,6 +60,7 @@ The result opens where it is. Folded parts unfold, the page scrolls to the match
 ### Other tasks
 
 - **Benchmarks** lets you [create, import and share question sets](BENCHMARK_PACKS.md). Fixed collections have Replay only. Leaving an unsaved draft asks before discarding it.
+- **Marketplace** lists benchmarks that other people share. It is read from the internet only when you open it. Search, read the questions and download one into your library. See the [marketplace guide](MARKETPLACE.md).
 - **Schedule** sets automatic rechecks. Select a baseline, interval and run count. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open. Scheduled results enter Snapshots without changing the open page.
 - **Tools** contains **Open snapshot…**, **Run offline example**, **Rebuild index**, the appearance setting, the shortcut list and **About Modelshot** with the license of the bundled typeface.
 

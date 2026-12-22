@@ -62,6 +62,10 @@ cargo run --release --locked -p modelshot-desktop
 
 Choose **Run offline example** to see two simulated changes. For your own run, open **New snapshot** and choose a provider, model and benchmark. **Snapshots** lists local results. The desktop and CLI share the same files. [See the desktop workflow](docs/USAGE.md#desktop).
 
+## Find benchmarks that others share
+
+Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. See the [marketplace guide](docs/MARKETPLACE.md).
+
 ## Explore the project
 
 | Goal | Start here |

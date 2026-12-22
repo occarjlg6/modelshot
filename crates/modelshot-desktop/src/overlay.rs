@@ -5,8 +5,8 @@ use crate::brands::Mark;
 use crate::find::{Hit, Needle, PLACES, Place};
 use crate::icons::{self, Icon};
 use crate::shell::{
-    FIND, GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SETTINGS,
-    SHOW_KEYS, keys_label,
+    FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
+    SETTINGS, SHOW_KEYS, keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
@@ -232,6 +232,7 @@ impl App {
             (Icon::Compare, "Compare snapshots", Page::Compare),
             (Icon::Benchmarks, "Benchmarks", Page::Library),
             (Icon::Schedule, "Schedule", Page::Schedule),
+            (Icon::Market, "Marketplace", Page::Marketplace),
             (Icon::Settings, "Settings", Page::Settings),
         ]
         .into_iter()
@@ -659,6 +660,7 @@ fn keys(ui: &mut Ui) {
                 ("Snapshots", combined(&GO_SNAPSHOTS)),
                 ("Benchmarks", combined(&GO_BENCHMARKS)),
                 ("Schedule", combined(&GO_SCHEDULE)),
+                ("Marketplace", combined(&GO_MARKETPLACE)),
                 ("Open a snapshot file", combined(&OPEN_FILE)),
             ],
         ),

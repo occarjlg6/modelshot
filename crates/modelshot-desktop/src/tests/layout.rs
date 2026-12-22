@@ -296,6 +296,13 @@ fn usual() -> Vec<Screen> {
             app.page = Page::Library;
             click(app, ctx, "BIG-Bench Extra Hard");
         }),
+        screen("marketplace", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+        }),
+        screen("marketplace, benchmark", "Download", |_, app, ctx| {
+            market::visit(app, ctx);
+            click(app, ctx, "Dates and calendars");
+        }),
         screen(
             "new benchmark",
             "How can you tell that an answer is right?",
