@@ -329,7 +329,7 @@ impl App {
             t!("Open one to see the question, the expected answer and the reason for every lost point.")
                 .into()
         } else {
-            t!("Recheck later to confirm the result.").into()
+            t!("Recheck later to see whether the result holds.").into()
         };
         // Without a judgment the scores are not final, so it comes first.
         let next = match below {
@@ -341,7 +341,7 @@ impl App {
                     "View {n} ungraded answers"
                 )
             }
-            0 => t!("Show answers").into(),
+            0 => t!("View answers").into(),
             n => plural!(n, "View the answer", "View {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {

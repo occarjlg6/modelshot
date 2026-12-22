@@ -554,7 +554,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
                 listing.pack.version,
                 match state {
                     State::Public => "is public.",
-                    _ => "was sent. It is published after a moderator reviews it.",
+                    _ => "was sent. It is published after a moderator approves it.",
                 }
             )?;
         }

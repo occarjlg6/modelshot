@@ -141,14 +141,14 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | version (of a benchmark or the app) | versión | version | Version | versão | versione |
 | draft | borrador | brouillon | Entwurf | rascunho | bozza |
 | credits, author, source | créditos / autor / fuente | crédits / auteur / source | Herkunftsangaben / Autor / Quelle | créditos / autor / fonte | riconoscimenti / autore / fonte |
-| reuse terms, license | condiciones de reutilización / licencia | conditions de réutilisation / licence | Bedingungen der Weiterverwendung / Lizenz | termos de reutilização / licença | condizioni di riutilizzo / licenza |
+| license, terms of reuse | licencia | licence | Lizenz | licença | licenza |
 | validate | validar | vérifier | auf Fehler prüfen | validar | convalida |
 | preview | vista previa / previsualizar | aperçu / afficher l’aperçu | Vorschau / Vorschau anzeigen | prévia / ver prévia | anteprima / vedi anteprima |
 | explanation | explicación | explication | Erklärung | explicação | spiegazione |
 | marketplace | marketplace | marketplace | Marketplace | marketplace | marketplace |
 | download, downloads | descargar / descargas | télécharger / téléchargements | herunterladen / Downloads | baixar / downloads | scarica / download |
 | publish, publisher, published by | publicar / quien publica / publicado por | publier / personne qui publie / publié par | veröffentlichen / Herausgeber / veröffentlicht von | publicar / quem publica / publicado por | pubblica / chi pubblica / pubblicato da |
-| rating, stars, opinion (user review of a benchmark) | valoración / estrellas / opinión | note / étoiles / avis écrit | Bewertung / Sterne / Meinung | avaliação / estrelas / opinião | valutazione / stelle / recensione |
+| rating, stars, comment (on a benchmark) | valoración / estrellas / comentario | note / étoiles / avis écrit | Bewertung / Sterne / Kommentar | avaliação / estrelas / comentário | valutazione / stelle / commento |
 | sign in, sign out, account | iniciar sesión / cerrar sesión / cuenta | se connecter / se déconnecter / compte | anmelden / abmelden / Konto | entrar / sair da conta / conta | accedi / disconnetti / account |
 | built in | integrado | intégré | mitgeliefert | incluído no aplicativo | integrato |
 | offline | sin conexión | hors ligne | offline | offline | offline |
@@ -234,13 +234,13 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Parcial, 5/6 com nota, 1 erro só de formato
 - it: Incompleto, 5/6 valutate, 1 errore solo di formato
 
-**Read 2 changed answers**
+**View 2 changed answers**
 
-- es: Leer las 2 respuestas que han cambiado
-- fr: Lire les 2 réponses qui ont changé
-- de: 2 geänderte Antworten lesen
-- pt: Ler 2 respostas que mudaram
-- it: Leggi 2 risposte cambiate
+- es: Ver 2 respuestas con cambios
+- fr: Voir les 2 réponses qui ont changé
+- de: 2 geänderte Antworten ansehen
+- pt: Ver 2 respostas que mudaram
+- it: Vedi 2 risposte cambiate
 
 **Inconclusive**
 
@@ -266,13 +266,13 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes (p = 0,50).
 - it: Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta con questa frequenza: 50% (p = 0,50).
 
-**Replay asks exactly the same questions again. Fresh asks new ones of the same kind, which a model cannot know by heart.**
+**Replay repeats the same questions. Fresh generates new questions of the same kind, so a memorized answer does not help.**
 
-- es: En «Repetidas» se hacen exactamente las mismas preguntas de antes. En «Nuevas» se hacen otras del mismo tipo, que un modelo no puede saberse de memoria.
-- fr: « Répétées » : exactement les mêmes questions, posées de nouveau. « Nouvelles » : d’autres questions du même type, qu’un modèle ne peut pas connaître par cœur.
-- de: Wiederholte Fragen werden unverändert erneut gestellt. Neue Fragen sind andere Fragen derselben Art, die ein Modell nicht auswendig kennen kann.
-- pt: Repetidas: exatamente as mesmas perguntas, feitas de novo. Novas: outras perguntas do mesmo tipo, que um modelo não pode ter memorizado.
-- it: Ripetute: di nuovo esattamente le stesse domande. Nuove: domande nuove dello stesso tipo, che un modello non può sapere a memoria.
+- es: En «Repetidas» se hacen las mismas preguntas. En «Nuevas» se generan otras del mismo tipo, así que no sirve haber memorizado una respuesta.
+- fr: « Répétées » : les mêmes questions, posées de nouveau. « Nouvelles » : des questions du même type, nouvellement générées, pour lesquelles une réponse mémorisée n’aide pas.
+- de: Wiederholte Fragen werden unverändert erneut gestellt. Neue Fragen werden in derselben Art neu erzeugt, sodass eine auswendig gelernte Antwort nicht hilft.
+- pt: Repetidas: as mesmas perguntas são repetidas. Novas: são geradas perguntas novas do mesmo tipo, por isso uma resposta memorizada não ajuda.
+- it: Ripetute: le stesse domande, poste di nuovo. Nuove: domande nuove dello stesso tipo, quindi una risposta memorizzata non aiuta.
 
 **Left out of the score. A missing answer does not count as wrong.**
 
@@ -322,13 +322,13 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Respostas predefinidas. Nada é enviado e nada é cobrado.
 - it: Risposte prestabilite. Non viene inviato né addebitato nulla.
 
-**Next: check requests and limits. Nothing is sent yet.**
+**Next: review requests and limits. No question is sent yet.**
 
-- es: Siguiente paso: revisar las solicitudes y los límites. Todavía no se envía nada.
-- fr: Étape suivante : vérifier les requêtes et les limites. Rien n’est encore envoyé.
-- de: Nächster Schritt: Anfragen und Limits prüfen. Noch wird nichts gesendet.
-- pt: A seguir: confira as solicitações e os limites. Nada é enviado por enquanto.
-- it: Passo successivo: verifica richieste e limiti. Per ora non viene inviato nulla.
+- es: Siguiente paso: revisar las solicitudes y los límites. Todavía no se envía ninguna pregunta.
+- fr: Étape suivante : vérifier les requêtes et les limites. Aucune question n’est encore envoyée.
+- de: Nächster Schritt: Anfragen und Limits prüfen. Noch wird keine Frage gesendet.
+- pt: A seguir: revise as solicitações e os limites. Nenhuma pergunta é enviada por enquanto.
+- it: Passo successivo: verifica richieste e limiti. Per ora non viene inviata nessuna domanda.
 
 **Not the model of the baseline. The result will compare two models.**
 
@@ -394,13 +394,13 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Ao parar a execução, as solicitações restantes são canceladas. Uma solicitação já em andamento ainda pode terminar e gerar uma cobrança.
 - it: L’arresto annulla le richieste rimanenti. Una richiesta già in corso può comunque arrivare a termine e comportare un addebito.
 
-**Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard.**
+**Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult.**
 
-- es: Cada instantánea repite una variante de cada pregunta y hace otra que cambia. Las variantes deberían ser igual de difíciles.
-- fr: Chaque instantané répète une variante de chaque question et en pose une autre, qui change. Les variantes devraient être de difficulté égale.
-- de: Jeder Snapshot wiederholt von jeder Frage eine Variante und stellt eine weitere, die wechselt. Die Varianten sollten gleich schwer sein.
-- pt: Cada snapshot repete uma variante de cada pergunta e faz outra, diferente a cada vez. As variantes devem ter a mesma dificuldade.
-- it: Ogni snapshot ripete una variante di ogni domanda e ne pone un’altra che cambia. Le varianti dovrebbero avere la stessa difficoltà.
+- es: Cada instantánea repite una variante de cada pregunta y añade otra que cambia. Todas las variantes deberían tener la misma dificultad.
+- fr: Chaque instantané répète une variante de chaque question et en ajoute une autre, qui change. Toutes les variantes devraient être de difficulté égale.
+- de: Jeder Snapshot wiederholt von jeder Frage eine Variante und stellt eine weitere, die wechselt. Alle Varianten sollten gleich schwer sein.
+- pt: Cada snapshot repete uma variante de cada pergunta e adiciona outra, que muda a cada vez. Todas as variantes devem ter a mesma dificuldade.
+- it: Ogni snapshot ripete una variante di ogni domanda e ne aggiunge un’altra che cambia. Tutte le varianti dovrebbero avere la stessa difficoltà.
 
 **The other 4 kept their score.**
 
@@ -474,21 +474,21 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Descartar rascunho
 - it: Elimina bozza
 
-**See when a model changes**
+**Does your AI model still pass the same tests?**
 
-- es: Detecta cambios en las respuestas
-- fr: Suivez l’évolution d’un modèle
-- de: Modelländerungen erkennen
-- pt: Veja quando as respostas de um modelo mudam
-- it: Scopri quando un modello cambia
+- es: ¿Tu modelo de IA sigue superando las mismas pruebas?
+- fr: Votre modèle d’IA réussit-il toujours les mêmes tests ?
+- de: Besteht Ihr KI-Modell immer noch dieselben Tests?
+- pt: Seu modelo de IA ainda passa nos mesmos testes?
+- it: Il tuo modello di IA supera ancora gli stessi test?
 
-**Ask a model the same questions today and later. Modelshot shows which answers changed, and why.**
+**Run a benchmark today and repeat it later. Compare answers side by side and see where your model gained or lost points.**
 
-- es: Hazle a un modelo las mismas preguntas hoy y más adelante. Modelshot muestra qué respuestas han cambiado y por qué.
-- fr: Posez les mêmes questions à un modèle aujourd’hui et plus tard. Modelshot montre quelles réponses ont changé, et pourquoi.
-- de: Stellen Sie einem Modell heute und später dieselben Fragen. Modelshot zeigt, welche Antworten sich geändert haben und warum.
-- pt: Faça as mesmas perguntas a um modelo hoje e mais tarde. O Modelshot mostra quais respostas mudaram e por quê.
-- it: Fai le stesse domande a un modello oggi e più avanti. Modelshot mostra quali risposte sono cambiate e perché.
+- es: Ejecuta un benchmark hoy y repítelo más adelante. Compara las respuestas una junto a otra y consulta dónde ha ganado o perdido puntos tu modelo.
+- fr: Lancez un benchmark aujourd’hui et répétez-le plus tard. Comparez les réponses côte à côte et voyez où votre modèle a gagné ou perdu des points.
+- de: Führen Sie heute einen Benchmark aus und wiederholen Sie ihn später. Vergleichen Sie die Antworten nebeneinander und sehen Sie, wo Ihr Modell Punkte gewonnen oder verloren hat.
+- pt: Execute um benchmark hoje e repita-o mais tarde. Compare as respostas lado a lado e veja onde seu modelo ganhou ou perdeu pontos.
+- it: Esegui un benchmark oggi e ripetilo più avanti. Confronta le risposte fianco a fianco e vedi dove il modello ha guadagnato o perso punti.
 
 **Self-comparison**
 
@@ -514,19 +514,19 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - pt: Mediana 840 ms, p95 1.204 ms
 - it: Mediana 840 ms, p95 1.204 ms
 
-**Benchmarks that people share. Choose one to see what it tests and its first question before you download it.**
+**Benchmarks shared by the community. Select one to see its description and a sample question.**
 
-- es: Benchmarks compartidos por la comunidad. Elige uno para ver qué pone a prueba y cuál es su primera pregunta antes de descargarlo.
-- fr: Benchmarks partagés par la communauté. Choisissez-en un pour voir ce qu’il teste et sa première question avant de le télécharger.
-- de: Benchmarks aus der Community. Wählen Sie einen aus, um vor dem Herunterladen zu sehen, was er testet und wie die erste Frage lautet.
-- pt: Benchmarks compartilhados pela comunidade. Escolha um para ver o que ele testa e a primeira pergunta antes de baixá-lo.
-- it: Benchmark condivisi dalla community. Selezionane uno per vedere che cosa verifica e leggere la prima domanda prima di scaricarlo.
+- es: Benchmarks compartidos por la comunidad. Elige uno para ver su descripción y una pregunta de ejemplo.
+- fr: Benchmarks partagés par la communauté. Sélectionnez-en un pour voir sa description et un exemple de question.
+- de: Benchmarks aus der Community. Wählen Sie einen aus, um die Beschreibung und eine Beispielfrage zu sehen.
+- pt: Benchmarks compartilhados pela comunidade. Selecione um para ver a descrição e um exemplo de pergunta.
+- it: Benchmark condivisi dalla community. Selezionane uno per vedere la descrizione e un esempio di domanda.
 
-**This list was read 3 h ago.**
+**Updated 3 h ago.**
 
 - es: Lista actualizada hace 3 h.
 - fr: Liste actualisée il y a 3 h.
-- de: Diese Liste wurde vor 3 h abgerufen.
+- de: Vor 3 h aktualisiert.
 - pt: Lista atualizada há 3 h.
 - it: Elenco aggiornato 3 h fa.
 

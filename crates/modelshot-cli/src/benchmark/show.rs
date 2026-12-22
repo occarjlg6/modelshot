@@ -309,7 +309,7 @@ impl Show {
             grading(out, questions)?;
             writeln!(
                 out,
-                "This file has no checksum of its own. Check the author and the terms of reuse."
+                "This file has no checksum of its own. Check the author and the license."
             )?;
         }
         match library::same(&saved, pack) {

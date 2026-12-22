@@ -69,11 +69,11 @@ Part of the [glossary of Modelshot](README.md).
 | graded coverage | cobertura de respuestas calificadas (f) | cobertura |  | How many planned answers have a grade. In the warnings: «Cobertura parcial. Las respuestas que faltan pueden sesgar la comparación». | alcance, cubrimiento, porcentaje de aciertos |
 | partial | Parcial |  |  | Tag beside a snapshot and at the start of a line: «Parcial, 5/6 calificadas». Same form for both genders. | Incompleta (looks like a failure of the file), Parcialmente |
 | simulated, simulation | Simulada / simulación (f) |  | simulaciones | The tag agrees with instantánea. Scripted answers: «respuestas predefinidas». | respuestas preparadas de antemano (wordy), Simulado (as a tag of a snapshot), Falsa, De prueba, Demo |
-| criterion, criteria | criterio / criterios (m) |  | criterios | One rule worth one point. «Añadir criterio», «{n} criterios más han perdido puntos». Also where the English says point, as in Add another point: «Añadir otro criterio». What a good answer must do is «Criterios de evaluación». | requisito, estándar, punto (a point of the score) |
+| criterion, criteria | criterio / criterios (m) |  | criterios | One rule worth one point. «Añadir criterio», «Quitar criterio», «{n} criterios más han perdido puntos». The heading over the list is «Criterios». | requisito, estándar, punto (a point of the score) |
 | rubric, written rubric | criterios de evaluación / evaluación por criterios (m / f) |  |  | First form: the set of criteria. Second form: the way of grading (Written review). As an extra task (Written rubric) say «Texto evaluado por criterios». The manual may add «rúbrica» once in brackets for teachers and engineers. | rúbrica on a button or label (it is also the flourish of a signature), rúbrica escrita, texto con rúbrica, baremo, pauta |
 | expected answer | respuesta esperada (f) |  | respuestas esperadas | What the results page shows beside the answer of the model. | respuesta prevista, respuesta anticipada |
 | reference | solución (f) |  | soluciones | The correct answer as the author writes it: «Solución (privada durante la ejecución)», not «durante la evaluación», because «evaluación» is what a person or the judge model does. Chosen because «referencia» is the baseline. The new editor says Correct answer: «Respuesta correcta». | referencia, respuesta de referencia (used by OpenAI, but collides with the baseline), respuesta modelo (model is the AI) |
-| exact match | coincidencia exacta (f) |  | coincidencias exactas | Name of a grading method. | igualdad exacta, emparejamiento exacto |
+| exact match | coincidencia exacta (f) |  | coincidencias exactas | Reason beside a grade. The grading method is «Texto exacto». | igualdad exacta, emparejamiento exacto |
 | format-only miss | fallo solo de formato (m) | Solo formato | fallos solo de formato | «1 fallo solo de formato», «2 fallos solo de formato». Tag: «Solo formato». The content was right. | error de formato (sounds like a broken file), pérdida de formato, fallo formal |
 | regrade (offline) | volver a calificar (sin conexión) | Volver a calificar |  | Button: «Volver a calificar sin conexión». Nothing is asked again. Never shorten to «recalificar». | recalificar (in Spain, to rezone land), reevaluar, volver a corregir, volver a comprobar (that is recheck) |
 | grader | reglas de calificación (f) | Reglas | always plural | Row label whose value is a version name. In the narrow comparison table: «Reglas». | calificador, corrector (a spelling checker), evaluador (a person here) |
@@ -123,11 +123,11 @@ Part of the [glossary of Modelshot](README.md).
 | comparable | comparable |  |  | «{n} instantáneas comparables». | equiparable, compatible |
 | inconclusive | No concluyente |  |  | Verdict: the difference could be chance. It is not an error and not proof that nothing changed. | Inconcluso (means unfinished), Sin resultado, No significativo, Dudoso |
 | Unlikely if nothing changed | Poco probable si nada ha cambiado | Poco probable |  | Exact and cautious. It speaks of the result, never of the model. Do not make it stronger. | Significativo, Imposible si nada ha cambiado, El modelo ha cambiado, Improbable (sounds stronger) |
-| chance, by chance alone | azar / solo por azar (m) |  |  | «Solo por azar, un reparto al menos tan desigual como este aparece el 50 % de las veces». | casualidad (a coincidence), suerte (only in the tour, for luck), oportunidad, posibilidad |
-| exact test (McNemar) | prueba exacta (de McNemar) (f) |  | pruebas exactas | «Prueba exacta de McNemar». Column label: «Prueba exacta». Do not use «prueba» for anything else on the results page. | test exacto (also right, but keep one form), examen exacto, ensayo |
+| chance, by chance alone, random variation | azar / solo por azar / variación aleatoria (m / f) |  |  | «Solo por azar, un reparto al menos tan desigual como este aparece el 50 % de las veces». | casualidad (a coincidence), suerte, oportunidad, posibilidad |
+| exact test (McNemar), How sure is this? | prueba exacta (de McNemar) (f) |  | pruebas exactas | «Prueba exacta de McNemar». Heading and column label: «Prueba exacta». Do not use «prueba» for anything else on the results page. | test exacto (also right, but keep one form), examen exacto, ensayo |
 | 5% threshold | umbral del 5 % (m) |  | umbrales | «Umbral» also for the USD threshold: «El umbral en USD se aplica a toda la programación». | límite del 5 %, corte, nivel |
 | pp (percentage points) | pp (puntos porcentuales) (m) |  | pp | After the number with a no-break space: «−36,0 pp». In sentences write «puntos porcentuales». | %, p.p., ptos. |
-| answer map, every answer | mapa de respuestas / todas las respuestas (m) |  | mapas de respuestas | Section title: «Todas las respuestas». Name of the grid in the help: «mapa de respuestas». | cada respuesta, plano, cuadrícula |
+| answer map, every answer | mapa de respuestas / todas las respuestas (m) |  | mapas de respuestas | Section title: «Todas las respuestas». Name of the grid in the tour and the help: «Mapa de respuestas». | cada respuesta, plano, cuadrícula |
 | skill | habilidad (f) |  | habilidades | «Puntuación por habilidad». The names of the skills in the data are not translated. | destreza, capacidad, competencia, skill |
 | category, topic | categoría / tema (f / m) |  | categorías / temas | «Cualquier tema». Two labels of the same idea, keep each where the English has it. | tópico (false friend, a cliché), materia |
 | overview, analysis, details | Resumen / Análisis / Detalles (m) |  |  | Names of the three tabs, with capital. | Vista general, Descripción general, Visión general |
@@ -159,14 +159,14 @@ Part of the [glossary of Modelshot](README.md).
 | version (of a benchmark or the app) | versión (f) |  | versiones | Numbered edition of a benchmark or of the application. «Guardar como versión nueva». | edición, revisión |
 | draft | borrador (m) |  | borradores | «Descartar borrador». | esbozo, draft |
 | credits, author, source | créditos / autor / fuente (m / m / f) |  | créditos / autores / fuentes | «Autor», «Autor anterior», «El autor no ha dado ninguna explicación». «Autoría» only for authorship: «Comprueba aparte la autoría», «si reconoce la autoría». | quien lo ha escrito, Autoría as a label, fuente original, autor/a |
-| reuse terms, license | condiciones de reutilización / licencia (f) | Condiciones | always plural / licencias | «Créditos y condiciones de reutilización». | términos de reuso, términos de reutilización (calque), permiso |
+| license, reuse terms | licencia (f) |  | licencias | Field and heading: «Licencia», «Créditos y licencia». Also where a message still says reuse terms. «Condiciones» only for the terms of a marketplace, for what a license asks for and for earlier terms: «condiciones anteriores». | condiciones de reutilización, términos de reutilización (calque), permiso |
 | validate | validar |  |  | «Validar y previsualizar». Verify a file is «verificar». | comprobar (that is recheck), verificar (files and checksums) |
 | preview | vista previa / previsualizar (f) |  | vistas previas | Noun and verb. «Previsualizar las preguntas seleccionadas». | preview, previa, avance |
-| explanation | explicación (f) |  | explicaciones | Why the answer is right, also as a label for Why it is right: «Explicación (opcional)». The reason for a grade is «justificación». | razonamiento (of the model), aclaración |
+| explanation, Why it is right | explicación (f) |  | explicaciones | Why the answer is right: «Explicación (opcional)». The reason for a grade is «justificación». | razonamiento (of the model), aclaración |
 | marketplace | marketplace (m) |  | marketplaces | Masculine loan word, «Marketplace» as the name of the page, «el marketplace» in sentences. People in Spain know it from phones and shops, so the texts should say once that it is free. | mercado, tienda (sounds like paying), plaza, catálogo |
 | download, downloads | descargar / descargas (f) |  | descargas | «Descargar» on the button, «Descargas» as the count. | bajar, bajarse, descargue |
 | publish, publisher, published by | publicar / quien publica / publicado por |  |  | «Publicado por» as the label. In a sentence «quien lo publica», because the publisher need not be the author. | editor (the benchmark editor), publicador, anunciante |
-| rating, stars, opinion (user review of a benchmark) | valoración / estrellas / opinión (f) |  | valoraciones / estrellas / opiniones | What people think of a benchmark. «Sin valoraciones» (Not rated yet), «4,5 de 5». Not used for answers. | calificación (grade of an answer; Google uses it here), puntuación, reseña (only if it is a text), evaluación |
+| rating, stars, comment (on a benchmark), opinion | valoración / estrellas / comentario (f / f / m) |  | valoraciones / estrellas / comentarios | «4,5 de 5». The text of a rating is its comment: «Comentario (opcional)», «Eliminar comentario…», «tu comentario sobre {name}». Not used for answers. | calificación (grade of an answer; Google uses it here), puntuación, reseña (only if it is a text), evaluación |
 | sign in, sign out, account | iniciar sesión / cerrar sesión / cuenta |  |  | «Iniciar sesión con GitHub». | loguearse, conectarse, registrarse (create an account), entrar |
 | built in | integrado (m) |  | integrados | Agrees with its noun: «Benchmarks integrados», group title «Integrados». | incorporado, incluido (looks like selected), de serie |
 | offline | sin conexión |  |  | Without using the network. It does not ask the person to disconnect. | offline, desconectado, fuera de línea |
@@ -180,15 +180,15 @@ Part of the [glossary of Modelshot](README.md).
 | data folder | carpeta de datos (f) |  | carpetas de datos | Where the files of the user are. | directorio de datos, fichero (use archivo) |
 | private | privado (m) |  | privados | Agrees with its noun: «archivo privado», «solución privada». | confidencial, personal |
 | dismiss | cerrar |  |  | Closes a message and nothing is lost. | descartar (that is discard, data loss), rechazar, ignorar |
-| discard | descartar |  |  | Throws away unsaved work. The text beside it says what is lost: «Se perderá lo que has escrito». | cerrar, desechar, eliminar (saved files) |
+| discard | descartar |  |  | Throws away unsaved work. Unsaved changes: «¿Descartar los cambios sin guardar?». | cerrar, desechar, eliminar (saved files) |
 | cancel | cancelar |  |  | Leaves a dialog. To end a run or a schedule use «detener». | anular, salir, abortar |
 | problem (something went wrong) | problema (m) |  | problemas | Something went wrong: «Corrige el problema de arriba para continuar». Questions of the editor are never «problemas». | error (only for technical failures), incidencia, fallo |
 | release, releases page | versión / página de versiones |  |  |  |  |
 | installer | instalador |  |  |  |  |
-| How sure you can be, Interpreting score changes | cómo interpretar los cambios de puntuación |  |  | Title of the manual. The heading How sure is this? over the exact test is «¿Es concluyente el resultado?», which the verdict below answers. | cuánta certeza puedes tener, cuánta certeza hay |
+| Interpreting score changes, How sure you can be, Could it be luck? | cómo interpretar los cambios de puntuación |  |  | Title of the manual and of a step of the tour. | cuánta certeza puedes tener, cuánta certeza hay |
 | report (a benchmark in the marketplace) | avisar de un problema |  |  | Never the word for the HTML report. |  |
 | review (the page before sending) | revisión |  |  |  |  |
-| Best rated, Highest rated | Mejor valorados |  |  |  |  |
+| Highest rated, Best rated | Mejor valorados |  |  |  |  |
 | build from source | compilar desde el código fuente |  |  |  |  |
 | Passwords and Keys | Contraseñas y claves |  |  |  |  |
 | checkpoint | archivo de recuperación (m) |  |  | The file that lets a stopped run go on. |  |
@@ -200,8 +200,20 @@ Part of the [glossary of Modelshot](README.md).
 | people, others (who share benchmarks) | la comunidad |  |  | «Benchmarks compartidos por la comunidad». | la gente |
 | sign (in the answer map) | símbolo (m) |  | símbolos | «Los símbolos rellenos», «Un símbolo para cada respuesta». «Signo» is a punctuation or arithmetic sign. | signo |
 | finish reason | motivo de finalización (m) |  |  | Why the provider ended the answer. | motivo de fin |
-| the list was read 3 h ago | Lista actualizada hace 3 h |  |  | Same word as the button «Actualizar». | se leyó |
+| Updated 3 h ago, This list was read 3 h ago | Lista actualizada hace 3 h |  |  | Same word as the button «Actualizar». | se leyó |
 | your own settings | ajustes personalizados |  |  | Beside «Ajustes predeterminados». | ajustes propios |
 | Some unavailable | Faltan respuestas |  |  | Of a comparison. |  |
 | failed (a comparison) | no hay coincidencia |  |  | «Ha fallado» only for something that broke or a test case that did not pass. |  |
 | to test (statistics) | poner a prueba / prueba |  |  |  | probar (also means to prove) |
+| grading method, How to check the reply | método de calificación (m) |  | métodos de calificación | Values: «Respuesta corta», «Texto exacto», «Campos JSON», «Respuesta abierta». | cómo calificar la respuesta |
+| written answer, I judge it | respuesta abierta (f) |  | respuestas abiertas | An answer that a person or the judge model grades by criteria. The usual word of exams, beside «respuesta corta». | respuesta escrita (every answer is), la evalúo yo |
+| reference answer, A good answer to compare with | respuesta de ejemplo (f) |  | respuestas de ejemplo | Of a question with an open answer. For the others it is «Respuesta correcta». | respuesta de referencia |
+| sample question, First question | pregunta de ejemplo (f) |  | preguntas de ejemplo | On the page of a shared benchmark. | primera pregunta, pregunta de muestra |
+| listing, How people find it | ficha del marketplace (f) | ficha | fichas | Title, description, language and topics of a shared benchmark. | listado, datos para la búsqueda |
+| caveats, Before you conclude | advertencias (f) |  | always plural | Under a comparison. Limits of a comparison are «limitaciones». | antes de sacar conclusiones, salvedades |
+| evidence for one answer | detalle de una respuesta (m) |  |  | Step of the tour and title of the manual. | lee las respuestas |
+| view (answers, changes, settings) | ver |  |  | «Ver respuestas», «Ver cambios», «Ver {n} respuestas con cambios». «Leer» only for texts such as the manual and the terms. | leer las respuestas |
+| startup page, First page | página de inicio (f) |  |  | The page shown when Modelshot opens. | página inicial |
+| restore window size, Remember the window | restaurar tamaño de la ventana |  |  | «Restablecer» is to go back to the defaults. | recordar la ventana, restablecer |
+| import from a spreadsheet | importar desde una hoja de cálculo |  |  | Title of the page. | preguntas de una hoja de cálculo |
+| refresh (a list) | actualizar |  |  | Button «Actualizar», and in messages «Actualiza la lista». | volver a consultar |

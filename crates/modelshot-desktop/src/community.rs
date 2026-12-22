@@ -774,7 +774,7 @@ impl App {
                         version
                     ),
                     _ => t!(
-                        "{benchmark} {version} was sent. It is published after a moderator reviews it.",
+                        "{benchmark} {version} was sent. It is published after a moderator approves it.",
                         benchmark = name,
                         version
                     ),
@@ -1447,7 +1447,7 @@ impl App {
                     hint(
                         ui,
                         t!(
-                            "The first benchmark of each account is published after a moderator reviews it."
+                            "The first benchmark of each account is published after a moderator approves it."
                         ),
                     );
                 }

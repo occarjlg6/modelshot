@@ -1781,7 +1781,7 @@ fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
     assert!(
         market
             .run(&publish, true)
-            .contains("after a moderator reviews it")
+            .contains("after a moderator approves it")
     );
     let asked = market.asked();
     let sent = asked.last().unwrap();

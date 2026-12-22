@@ -118,21 +118,21 @@ Use a language code of two or three small letters, such as en or es.
 Add 1 to 5 different topics of 2 to 24 lowercase letters, digits or hyphens.
 Name an author in 2 to 200 characters on one line.
 Name an author without spaces at the ends or invisible characters. Type the name again if you see none.
-Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.
+Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the license.
 Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit. Windows keeps names such as aux and con.
 
 # crates/modelshot-core/src/listing.rs, Listing::validate and Listing::entry: struct Rejected
-its description and its questions name different reuse terms
-the benchmark has no author or terms
+its description and its questions name different licenses
+the benchmark has no author or license
 
-# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the reuse terms and the selection
+# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the license and the selection
 The description contains a private key
 The description contains what looks like an API key
 The description contains an email address
 The description contains a path from a personal computer
 The text about the author
 The text about the source
-The text about the reuse terms
+The text about the license
 The text about the selection
 {detail} contains a private key
 {detail} contains what looks like an API key
@@ -634,7 +634,7 @@ another model of this provider has the same alias
 another profile has the same name
 
 # crates/modelshot-engine/src/saved.rs, change, Error::Saved
-this entry was changed in another program. Refresh the list
+this entry was changed in another program. Open the list again
 
 # crates/modelshot-engine/src/saved.rs, Home::change_saved, Error::Saved
 delete an entry first. The list is full

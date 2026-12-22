@@ -304,7 +304,7 @@ fn text_size(ui: &mut Ui, chosen: &mut Option<u16>, size: u16) {
     let mut automatic = chosen.is_none();
     if ui
         .checkbox(&mut automatic, t!("Automatic" as setting))
-        .on_hover_text(t!("Scales the whole interface."))
+        .on_hover_text(t!("Adapts the size to your display."))
         .changed()
     {
         *chosen = (!automatic).then_some(size);

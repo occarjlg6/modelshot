@@ -710,7 +710,7 @@ fn usable(out: &mut impl Write, pack: Pack) -> Result<()> {
     } else {
         writeln!(
             out,
-            "Note · This file has no checksum of its own. Check the author and the terms of reuse."
+            "Note · This file has no checksum of its own. Check the author and the license."
         )?;
     }
     let draft = sheet::finished(pack);

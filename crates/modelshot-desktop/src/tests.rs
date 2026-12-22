@@ -732,7 +732,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let summary = visible(&mut app, &ctx);
     assert!(summary.contains("All 12 answers earned full credit"));
     assert!(!summary.contains("replay-001"));
-    click(&mut app, &ctx, "Show answers");
+    click(&mut app, &ctx, "View answers");
     assert!(visible(&mut app, &ctx).contains("replay-001"));
 }
 

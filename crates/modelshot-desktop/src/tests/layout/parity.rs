@@ -289,7 +289,6 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
             "View the changed answer",
             "View 1 ungraded answer",
             "View 2 ungraded answers",
-            "Show answers",
         ],
     ),
     (

@@ -685,7 +685,7 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
     );
     let mut contradicts = listing("small-sums", "1", "Small sums");
     contradicts.license = "CC0-1.0".into();
-    assert!(message(contradicts.validate()).contains("different reuse terms"));
+    assert!(message(contradicts.validate()).contains("different licenses"));
 
     // Whoever wrote it first stays in the credits.
     let mut derived = listing("small-sums", "1", "Small sums");
@@ -796,7 +796,7 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
     assert_eq!(terms.remarks().len(), 1);
     assert_eq!(
         terms.remarks()[0].to_string(),
-        "The text about the reuse terms contains an email address"
+        "The text about the license contains an email address"
     );
     for text in [
         "Write to ana@shop.example",

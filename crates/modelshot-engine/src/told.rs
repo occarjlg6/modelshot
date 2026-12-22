@@ -127,7 +127,7 @@ pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
     } else if below > 0 {
         "Every lost point is saved with its reason.".into()
     } else {
-        "Recheck later to confirm the result.".into()
+        "Recheck later to see whether the result holds.".into()
     };
     Finding { title, detail }
 }

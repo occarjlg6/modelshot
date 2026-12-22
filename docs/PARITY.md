@@ -417,7 +417,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Answers` `All` `Show answers` `View answers` `View N answers` | `modelshot inspect SNAPSHOT --list` |
+| `Answers` `All` `View answers` `View N answers` | `modelshot inspect SNAPSHOT --list` |
 | View the answer, Show less, Show the whole text | `modelshot inspect SNAPSHOT --task ID`, which prints every text whole |
 | `Below full credit` | `modelshot inspect SNAPSHOT --only below` |
 | `Ungraded` `View N ungraded answers` | `modelshot inspect SNAPSHOT --only ungraded` |

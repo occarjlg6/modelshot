@@ -754,7 +754,7 @@ impl Writing {
                 small(
                     ui,
                     t!(
-                        "Each snapshot also asks a version that changes, which shows whether the score holds for unseen wording."
+                        "Each snapshot also asks a version that changes, which shows whether the score holds for different wording."
                     ),
                 );
             });
@@ -839,7 +839,7 @@ impl Writing {
                 ui,
                 if grading == Grading::Written {
                     t!(
-                        "Copy two columns from your spreadsheet and paste them here: the question and what a good answer must do. You judge the replies yourself."
+                        "Copy two columns from your spreadsheet and paste them here: the question and a criterion for its answer. You or a judge model grade the answers."
                     )
                 } else {
                     t!(

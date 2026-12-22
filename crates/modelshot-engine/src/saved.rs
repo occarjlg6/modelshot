@@ -464,7 +464,7 @@ fn change<T: PartialEq>(list: &mut Vec<T>, old: &T, new: Option<T>) -> Result<()
         .iter()
         .position(|entry| entry == old)
         .ok_or(Error::Saved(
-            "this entry was changed in another program. Refresh the list",
+            "this entry was changed in another program. Open the list again",
         ))?;
     match new {
         Some(new) => list[at] = new,

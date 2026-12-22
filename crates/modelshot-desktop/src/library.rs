@@ -500,9 +500,7 @@ impl App {
                 callout(
                     ui,
                     Tone::Warn,
-                    t!(
-                        "This file has no checksum of its own. Check the author and the terms of reuse."
-                    ),
+                    t!("This file has no checksum of its own. Check the author and the license."),
                 );
             }
             let copy = (t!("Share a copy"), Topic::ExportPack);

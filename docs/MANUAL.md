@@ -799,7 +799,7 @@ In the terminal, use `modelshot snapshot --model mock:perfect`, `mock:regressed`
 
 ### Benchmark size
 
-Sets the number of questions in the run. Larger benchmarks take longer, may cost more and detect smaller changes.
+Sets the number of questions in the run. Larger benchmarks take longer, may cost more and can detect smaller changes.
 
 | Choice | Questions | Input, about |
 | --- | --- | --- |
@@ -2470,7 +2470,7 @@ Know this before you run it with a real model:
 - The questions are public. A model may have seen them in training, so a high score can be memory.
 - The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
 
-The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the terms of reuse and the text about the source. That text asks to keep the questions out of training data.
+The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the license and the text about the source. That text asks to keep the questions out of training data.
 
 In the terminal, `modelshot benchmark show example` describes it, and `modelshot snapshot --pack example` uses it.
 
@@ -2490,7 +2490,7 @@ The page **Benchmark** opens when you choose a row of your library or the public
 From top to bottom you see:
 
 - The name, the version and the number of questions.
-- The author and the terms of reuse.
+- The author and the license.
 - Whether each snapshot asks the same questions, or repeats one version of every question and asks another one that changes. See [Question versions](#question-versions).
 - **Source and verification**, closed at first: where the questions come from, how they were selected, a number called **Sampling seed** and the checksum. The seed is a number that some authors use to pick questions. It is **unspecified** if there is none. **Verified SHA-256** means that the content matches its checksum. It does not prove who wrote it.
 - **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark, and the one to [publish](#publish-a-benchmark) it. The second one appears after a first visit to the **Marketplace** page.
@@ -2498,7 +2498,7 @@ From top to bottom you see:
 
 An open row shows the topic, the skill, the level and the ID of the question. The skill is left out if it is the same as the topic. Then come the whole question as the model receives it, the correct answer and the explanation. The model receives only the question. A question that a person judges also lists **Criteria**. The two buttons at the right copy the question and the answer. Long text is cut, with a link to show all of it.
 
-**This file has no checksum of its own. Check the author and the terms of reuse.** appears for a file that another program wrote without credits. You can use it as it is. If you choose **Edit** and save, it gets credits and a checksum. Fill in the credits first, because the editor can only put `Unknown` and `Check original terms` there.
+**This file has no checksum of its own. Check the author and the license.** appears for a file that another program wrote without credits. You can use it as it is. If you choose **Edit** and save, it gets credits and a checksum. Fill in the credits first, because the editor can only put `Unknown` and `Check original terms` there.
 
 After **Use in new snapshot**, the name of the benchmark stands in the fourth tile under **Benchmark** in the form. [Extra tasks](#extra-tasks), [Difficulty](#difficulty) and [Save defaults](#save-defaults) belong to the built-in questions, so they are hidden. To stop using your benchmark, choose a built-in size. The form forgets the benchmark when you close Modelshot, so add it to your library.
 
@@ -2677,23 +2677,23 @@ To make a list of your own you need the [command line](#command-line-basics):
 
 1. Export the benchmark. Read all of its questions, answers, explanations and criteria once more.
 2. Create an empty folder for the list, for example `my-marketplace`.
-3. Describe the benchmark with `modelshot marketplace prepare`. You give it a title, a summary, topics, your name as author and the terms of reuse.
+3. Describe the benchmark with `modelshot marketplace prepare`. You give it a title, a summary, topics, your name as author and a license.
 4. Add the described file with `modelshot marketplace accept`. The benchmark is then in the list.
 5. Tell the others to set `MODELSHOT_MARKETPLACE` to the folder or to its `https` address. They find the benchmark under **Marketplace**.
 
 [Marketplace commands](#marketplace-commands) has an example and every option.
 
-The terms of reuse tell others what they may do with your text. Choose one of these five:
+The license tells others what they may do with your text. Choose one of these five:
 
-| Terms | What they allow |
+| License | What it allows |
 | --- | --- |
 | `CC-BY-4.0` | Anyone may use and change it if they credit the author. This is the default. |
 | `CC0-1.0` | Anyone may use and change it without conditions. |
-| `CC-BY-SA-4.0` | As the first, and shared changes need the same terms. |
-| `MIT` | Terms made for software. The copyright notice has to stay. |
-| `Apache-2.0` | Terms made for software, with permission to use patents. |
+| `CC-BY-SA-4.0` | As the first, and shared changes need the same license. |
+| `MIT` | Made for software. The copyright notice has to stay. |
+| `Apache-2.0` | Made for software, with permission to use patents. |
 
-Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours. **Private** and **Check original terms** are no terms of reuse, so yours take their place.
+License only text that you wrote or that you are allowed to pass on. If the file already names an author or a license, Modelshot keeps them beside yours. **Private** and **Check original terms** are not licenses, so yours takes their place.
 
 > Everybody who can read the list can read every question, expected answer, explanation and criterion, and also your author name, the source and the terms. Copies that people have downloaded stay with them when you remove the benchmark.
 
@@ -2771,7 +2771,7 @@ Nothing leaves this computer until you choose **Publish** at the end.
 | **Topics, separated by commas** | 1 to 5, such as `math, everyday life` |
 | **Language of the questions** | The language they are written in. It starts as English, and people filter by it. |
 | **Author, shown to everyone** | A name of your choice. Your GitHub name appears as the publisher in any case. |
-| **License** | The terms of reuse. See [the five you can choose](#share-your-own-benchmark). |
+| **License** | What others may do with the text. See [the five you can choose](#share-your-own-benchmark). |
 | **Name** and **Version** | Letters without accents, digits, hyphens, underscores and dots. The name belongs to you once it is published. |
 
 **Check the following.** lists email addresses, personal paths and text that looks like a key. A key stops the publication. So does an API key that you entered since you started Modelshot, whatever it looks like. The rest is for you to judge. No check finds everything.
