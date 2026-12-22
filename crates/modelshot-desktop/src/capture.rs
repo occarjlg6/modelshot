@@ -369,8 +369,10 @@ impl App {
                             small(ui, format!("{}  ·  {age}", editor::asked(entry)));
                         },
                         |ui| {
-                            if entry.partial() {
+                            if entry.gaps() {
                                 tag(ui, "Partial", Tone::Warn);
+                            } else if entry.partial() {
+                                tag(ui, "Recovered", Tone::Neutral);
                             }
                             if entry.simulated {
                                 tag(ui, "Simulated", Tone::Neutral);

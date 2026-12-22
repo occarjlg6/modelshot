@@ -827,6 +827,36 @@ fn each_report_gets_a_name_of_its_own_and_none_is_replaced() {
 }
 
 #[test]
+fn a_report_with_a_key_of_this_session_is_not_written() {
+    let w = Workspace::new("report-key");
+    let mut app = w.app();
+    let secret = "synthetic-key-for-tests-only";
+    let plan = Plan::new(Settings::default(), 5, 1).unwrap();
+    let rows = plan.tasks.iter().map(|task| {
+        let answer = modelshot_core::study::Response::answer(format!("My key is {secret}."));
+        modelshot_core::study::Observation::new(task, 1, answer, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Manual, "example".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let folder = app.home.exports().unwrap();
+    app.picked(Picker::Export, folder.join("before.html"))
+        .unwrap();
+
+    app.connections.enter(Provider::Anthropic, secret);
+    let refused = folder.join("refused.html");
+    let error = app.picked(Picker::Export, refused.clone()).unwrap_err();
+    assert!(error.to_string().contains("credential"), "{error}");
+    assert!(!error.to_string().contains(secret) && !refused.exists());
+    // Without the answers there is nothing to hide.
+    app.redact = true;
+    app.picked(Picker::Export, refused.clone()).unwrap();
+    assert!(!fs::read_to_string(&refused).unwrap().contains(secret));
+}
+
+#[test]
 fn requested_settings_stand_apart_from_what_came_back() {
     let w = Workspace::new("requested");
     let ctx = test_context();

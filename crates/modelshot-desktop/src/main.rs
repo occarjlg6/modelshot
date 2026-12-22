@@ -920,6 +920,9 @@ impl App {
                         ..Default::default()
                     },
                 )?;
+                // A report is made to be shared.
+                let text = String::from_utf8_lossy(&data);
+                self.free_of_keys(|key| key.check(&text))?;
                 write_new(&path, &data).map_err(|e| match e {
                     modelshot_core::study::Error::Io(err)
                         if err.kind() == std::io::ErrorKind::AlreadyExists =>

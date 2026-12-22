@@ -2,7 +2,7 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
-use crate::find::{Hit, Needle, PLACES, Place};
+use crate::find::{Hit, Needle, PLACES, Place, named};
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -353,6 +353,16 @@ impl App {
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
         });
+        if !query.is_empty() {
+            // Enter opens the first row, so a group with this name comes
+            // before one that is only about it.
+            let first: Vec<_> = choices
+                .iter()
+                .filter(|choice| named(&choice.name, &query))
+                .map(|choice| choice.group)
+                .collect();
+            choices.sort_by_key(|choice| !first.contains(&choice.group));
+        }
         // Typed text is folded letter by letter like the text it is sought in.
         let typed = jump.query.trim();
         let read = self.searched();

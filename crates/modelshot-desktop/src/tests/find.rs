@@ -230,6 +230,26 @@ fn a_comparison_is_searched_on_both_sides() {
     assert!(alone.iter().all(|hit| !hit.quote.starts_with("Before")));
 }
 
+#[test]
+fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
+    let w = Workspace::new("find-named");
+    let ctx = test_context();
+    let mut app = w.app();
+    let shown = search(&mut app, &ctx, "import");
+    let at = |text: &str| {
+        shown
+            .find(text)
+            .unwrap_or_else(|| panic!("{text} in {shown}"))
+    };
+    assert!(at("Import benchmark…") < at("Provider"), "{shown}");
+    key(&mut app, &ctx, Key::Enter);
+    assert!(
+        visible(&mut app, &ctx).contains("Import benchmark"),
+        "the window that chooses a file"
+    );
+    assert_eq!(app.page, Page::Snapshots);
+}
+
 /// Go to a setting and return what is pointed at.
 fn go(app: &mut App, ctx: &Context, name: &str) -> (Rect, Vec<String>) {
     let place = PLACES.iter().find(|place| place.name == name).unwrap();

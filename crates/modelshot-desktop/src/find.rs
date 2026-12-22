@@ -453,6 +453,13 @@ pub static PLACES: &[Place] = &[
     ),
 ];
 
+/// Whether a word of a name starts like this, in lower case.
+pub fn named(name: &str, query: &str) -> bool {
+    let name = name.to_lowercase();
+    name.match_indices(query)
+        .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(']))
+}
+
 impl Place {
     pub fn matches(&self, word: &str) -> bool {
         [self.name, self.also]
@@ -462,9 +469,7 @@ impl Place {
 
     /// Whether a word of its name starts like this. Those come first.
     pub fn starts(&self, query: &str) -> bool {
-        let name = self.name.to_lowercase();
-        name.match_indices(query)
-            .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(']))
+        named(self.name, query)
     }
 
     /// The page and the part of it, as the list shows them.
