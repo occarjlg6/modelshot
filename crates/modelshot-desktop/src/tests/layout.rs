@@ -306,6 +306,11 @@ fn usual() -> Vec<Screen> {
             compare(app, &[f.pair[0].clone(), f.partial.clone()]);
             app.reading.open(Some(view::Filter::Ungraded), None);
         }),
+        // The incomplete run as the baseline, whose own page shows another
+        // score than the comparison does.
+        screen("comparison, partial before", "", |f, app, _| {
+            compare(app, &[f.partial.clone(), f.pair[1].clone()]);
+        }),
         screen("comparison, 100 questions", "", |f, app, _| {
             compare(app, &f.large);
         }),
@@ -332,6 +337,9 @@ fn usual() -> Vec<Screen> {
         screen("snapshot, details", "", |f, app, _| {
             open(app, &f.named[0]);
             app.reading.tab = results::Tab::Details;
+        }),
+        screen("snapshot, partial", "", |f, app, _| {
+            open(app, &f.partial);
         }),
         screen("snapshot, first version", "", |f, app, _| {
             open(app, &f.first_version);

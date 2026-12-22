@@ -31,15 +31,15 @@ TRY THE EXAMPLE
      questions score 100.0% and 66.7%. All six received answers.
      Fresh questions are different and have a separate score.
 
-  3. In Replay answers, keep Changes selected. Expand replay-001 and
-     replay-003. Each lost one point. Look for the reference answer,
-     the two responses and the reason for the deduction.
+  3. Choose Read 2 changed answers. The Answers tab lists replay-001
+     and replay-003. Each lost one point. Select one to read the
+     expected answer, the two responses and the reason for the deduction.
 
   4. Choose Export report, then Export comparison HTML. Save to a new
      filename and open the file in your browser offline. For sharing,
      choose Aggregate only and review the file before sending it.
 
-  5. Open Evidence, then Snapshot details. Note the example folder.
+  5. Choose This snapshot, then Details. Note the example folder.
      Quit and reopen Modelshot. In Tools choose Open snapshot and
      select latest.modelshot in that folder. Examples stay separate
      from your own snapshots.
@@ -48,8 +48,9 @@ TRY THE EXAMPLE
      Choose Edit or select subset, Clear selection, then Include one
      problem. Validate and preview the selection. Under Share a copy,
      export the pack to a new file. Open it with Import pack, then
-     choose Use in new snapshot. Choose Simulation (offline) and
-     All correct. A fixed collection runs only Replay. See examples/BBEH.md for credits and terms.
+     choose Use in new snapshot. Choose Simulation and All correct.
+     A fixed collection runs only Replay. See examples/BBEH.md for
+     credits and terms.
 
 These numbers demonstrate the app using scripted responses. They provide
 no evidence about the quality of any real model.

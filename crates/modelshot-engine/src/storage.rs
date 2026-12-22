@@ -82,8 +82,16 @@ impl Default for Preferences {
 }
 impl Preferences {
     fn validate(&self) -> Result<(), Error> {
-        if !(1..=10).contains(&self.repeats) || !(1..=32768).contains(&self.max_output_tokens) {
-            return Err(Error::Options);
+        if !(1..=10).contains(&self.repeats) {
+            return Err(
+                modelshot_core::study::Error::Settings("repeats must be between 1 and 10").into(),
+            );
+        }
+        if !(1..=32768).contains(&self.max_output_tokens) {
+            return Err(modelshot_core::study::Error::Settings(
+                "max-output-tokens must be between 1 and 32768",
+            )
+            .into());
         }
         let mut model = Model::new(self.provider, self.model.clone());
         model.endpoint.clone_from(&self.desktop_endpoint);

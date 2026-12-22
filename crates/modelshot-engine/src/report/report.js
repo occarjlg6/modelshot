@@ -56,11 +56,31 @@
       if(track==="fresh" && !run.legacy) card("Fresh","N/A","Fixed collection · Replay only");
       continue;
     }
-    const before = d ? d.before : group(old,track)?.mean;
+    const earlier = group(old,track);
+    const before = d ? d.before : earlier?.mean;
     const after = d ? d.after : latest.mean;
     const diff = before == null || after == null ? null : after - before;
-    card(track === "replay" ? "Replay score" : "Fresh score",percent(after),
-      coverage(latest) + (old ? " · From " + percent(before) + " (" + coverage(group(old,track)) + ") · " + signed(diff) : ""));
+    const name = track === "replay" ? "Replay score" : "Fresh score";
+    const missing = [latest,earlier].some(g=>g && g.scored_responses < g.responses);
+    const partial = missing || d && d.usable < d.tasks;
+    if (!partial) {
+      card(name,percent(after),coverage(latest) +
+        (old ? " · From " + percent(before) + " (" + coverage(earlier) + ") · " + signed(diff) : ""));
+    } else if (old) {
+      // Both values rest on what the two runs have in common, so neither is
+      // the score of a whole run. Lead with the change and say so.
+      const how = " graded " + (missing ? "" : "the same way ") + "in both runs. ";
+      const basis = track === "fresh" ? "skills" : d.usable + (d.usable === 1 ? " question" : " questions");
+      card(name + " change",signed(diff),(d.usable ? percent(before) + " → " + percent(after) + " on the " + basis :
+        "No " + (track === "fresh" ? "skill" : "question")) + how +
+        "Baseline " + coverage(earlier) + ". Latest " + coverage(latest) + ".");
+    } else {
+      // An incomplete run must not read like a complete one.
+      card(name,latest.scored_responses + "/" + latest.responses + " graded",
+        latest.mean == null ? "PARTIAL · No score without a graded answer" :
+        "PARTIAL · " + percent(latest.mean) + " on the graded answers" +
+        (latest.format_only ? " · " + latest.format_only + " format-only" : ""),true);
+    }
   }
   const ops = run.summary.operations;
   const graded = run.summary.groups.filter(g=>!g.category).reduce((n,g)=>n+g.scored_responses,0);
@@ -76,7 +96,7 @@
   for (const w of cmp?.warnings || []) note(w);
   if(cmp?.fresh_mix && Object.keys(cmp.fresh_mix).length) {
     const mix=fold($("alerts"),"Fresh operations by design level");
-    const counts=table(mix,["Operation","Baseline","Latest"]);
+    const counts=table(node(mix,"div",null,"scroll"),["Operation","Baseline","Latest"]);
     for(const [name,values] of Object.entries(cmp.fresh_mix)){
       const tr=node(counts,"tr");
       for(const field of [name,...values])node(tr,"td",field);
@@ -98,7 +118,7 @@
     svg.setAttribute("viewBox","0 0 960 204");
     svg.setAttribute("aria-label","Replay and fresh mean scores in chronological order");
     svg.setAttribute("role","img");
-    $("chart").append(svg);
+    node($("chart"),"div",null,"scroll").append(svg);
     const shape=(type,attrs,parent=svg)=>{
       const el=document.createElementNS(svg.namespaceURI,type);
       for(const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
@@ -145,7 +165,8 @@
     return td;
   }
   $("metrics-note").textContent=old ?
-    "Replay uses identical challenges. Fresh scores compare matched groups by skill and design difficulty. Changes are in percentage points." :
+    "Replay uses identical challenges. Fresh scores compare matched groups by skill and design difficulty. Changes are in percentage points." +
+    (cmp?.groups.some(g=>g.usable < g.tasks) ? " Where grades are missing, both scores use only what the two runs have graded, so they can differ from the score of each run." : "") :
     "Each task has equal weight. Repeated answers are averaged within a task. Missing grades are excluded.";
   const groups=table($("groups"),old?
     ["Track / category","Baseline","Latest","Change","95% interval","Slots","p value"] :
@@ -199,7 +220,9 @@
       const p=g.adjusted_p??g.exact_p;
       node(tr,"td",p==null?"—":p.toPrecision(3)+(g.adjusted_p!=null?" Holm":""));
     }else{
-      meter(tr,g.mean);node(tr,"td",percent(g.pass_rate));
+      const mean=meter(tr,g.mean);
+      if(g.scored_responses<g.responses)node(mean,"div",coverage(g),"small");
+      node(tr,"td",percent(g.pass_rate));
       node(tr,"td",g.scored_tasks+" / "+g.tasks);node(tr,"td",coverage(g));
     }
   }
@@ -287,7 +310,7 @@
     const score=fraction(a);
     node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
     node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
-    if(a.grade.unscored)node(parent,"p",a.grade.unscored);
+    if(a.grade.unscored)node(parent,"p",a.response.status==="complete"?a.grade.unscored:"No complete answer, so no score.");
     if(a.diagnostic){
       const match=v=>v==null?"unverified":v?"match":"mismatch";
       const d=a.diagnostic;

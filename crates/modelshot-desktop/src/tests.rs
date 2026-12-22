@@ -6,6 +6,7 @@ use std::fs;
 
 mod forms;
 mod layout;
+mod partial;
 mod reading;
 
 struct Workspace(PathBuf);
@@ -780,7 +781,7 @@ fn lost_grades_are_separate_from_score_losses() {
     for text in [
         "All 4 comparable questions kept their score",
         "2 answers lost their grade and are left out.",
-        "Partial coverage. Missing answers may bias the comparison.",
+        "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.",
         "6/6 graded before, 4/6 after",
     ] {
         assert!(screen.contains(text), "missing {text:?} in {screen}");

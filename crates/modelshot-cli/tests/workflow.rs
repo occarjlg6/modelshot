@@ -1032,6 +1032,196 @@ fn closed_output_pipes_do_not_print_errors_or_panic() {
         .unwrap();
     assert!(output.success(), "{output}");
 }
+
+/// Run with a standard output whose reader has already left.
+#[cfg(unix)]
+fn unread(dir: &Workspace, args: &[&str]) -> std::process::Output {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .args(args)
+        .stdout(std::process::Stdio::from(writer))
+        .output()
+        .unwrap()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_reader_that_leaves_early_changes_neither_the_result_nor_the_exit_code() {
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    let saved = unread(
+        &dir,
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--out",
+            "a.modelshot",
+        ],
+    );
+    assert!(
+        saved.status.success() && saved.stderr.is_empty(),
+        "{saved:?}"
+    );
+    dir.cli(&["verify", "a.modelshot"], true);
+    let check = [
+        "compare",
+        "demo/baseline.modelshot",
+        "demo/latest.modelshot",
+        "--fail-on-regression",
+    ];
+    let lower = unread(&dir, &check);
+    assert_eq!(lower.status.code(), Some(1), "{lower:?}");
+    assert!(String::from_utf8_lossy(&lower.stderr).contains("lower replay task score"));
+}
+
+#[cfg(unix)]
+#[test]
+fn nothing_is_sent_when_nobody_can_read_what_a_run_involves() {
+    let dir = Workspace::new();
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    socket.set_nonblocking(true).unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let run = unread(
+        &dir,
+        &[
+            "snapshot",
+            "--provider",
+            "compatible",
+            "--model",
+            "fixture",
+            "--endpoint",
+            &url,
+            "--out",
+            "a.modelshot",
+        ],
+    );
+    assert_eq!(run.status.code(), Some(1), "{run:?}");
+    assert!(String::from_utf8_lossy(&run.stderr).contains("Stopped before the next request"));
+    assert!(socket.accept().is_err() && !dir.0.join("a.modelshot").exists());
+}
+
+#[test]
+fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
+    let dir = Workspace::new();
+    let capture = |args: &[&str]| dir.cli(args, true);
+    capture(&[
+        "snapshot",
+        "--model",
+        "mock:flaky",
+        "--seed",
+        "42",
+        "--out",
+        "a.modelshot",
+    ]);
+    capture(&[
+        "recheck",
+        "a.modelshot",
+        "--model",
+        "mock:regressed",
+        "--fresh-seed",
+        "43",
+        "--out",
+        "b.modelshot",
+    ]);
+    let whole = capture(&["inspect", "b.modelshot"]);
+    assert!(whole.contains("mean  66.7%"), "{whole}");
+    let text = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched slots · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    assert!(text.contains(replay), "{text}");
+    assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
+}
+
+#[test]
+fn both_spellings_of_a_simulated_profile_work_everywhere() {
+    let dir = Workspace::new();
+    let shown = dir.cli(&["config", "--model", "mock:flaky"], true);
+    assert!(shown.contains(r#""model": "flaky""#), "{shown}");
+    let args = ["--provider", "mock", "--model", "mock:perfect"];
+    let plan = [&["snapshot"][..], &args, &["--dry-run"]].concat();
+    dir.cli(&plan, true);
+    let unknown = dir.cli(&["config", "--model", "mock:best"], false);
+    assert!(unknown.contains("unknown mock model"), "{unknown}");
+}
+
+#[test]
+fn errors_name_the_file_or_the_option_and_what_is_accepted() {
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    dir.cli(&["demo", "--legacy", "--out", "old"], true);
+    let new = "demo/latest.modelshot";
+    let old = fs::read_dir(dir.0.join("old"))
+        .unwrap()
+        .map(|f| f.unwrap().path())
+        .next()
+        .unwrap();
+    let old = old.to_str().unwrap();
+    for (args, expected) in [
+        (&["verify", "nofile"][..], "nofile"),
+        (&["compare", new, "nofile"], "nofile"),
+        (&["export", new, "--baseline", "nofile"], "nofile"),
+        (&["recover", "nofile"], "nofile"),
+        (&["prepare", "--out", "nowhere/a.json"], "nowhere"),
+        (&["config", "--repeats", "0"], "between 1 and 10"),
+        (
+            &["config", "--max-output-tokens", "32769"],
+            "between 1 and 32768",
+        ),
+        (&["watch", "demo/baseline.modelshot", "--every", "5"], "6h"),
+        (&["history", "--threshold", "nan"], "from 0 to 1"),
+        (&["compare", new, new, "--threshold", "-0.1"], "from 0 to 1"),
+        (&["compare", old, old, "--method", "human"], "--method"),
+        (&["export", old, "--method", "human"], "first snapshot"),
+        (&["export", new, "--baseline", old], "first snapshot"),
+    ] {
+        let text = dir.cli(args, false);
+        assert!(text.contains(expected), "{args:?}: {text}");
+    }
+    let power = ["power", "--pairs", "10", "--discordance", "0.5"];
+    dir.cli(&[&power[..], &["--effect", "-0.5"]].concat(), true);
+}
+
+#[test]
+fn an_empty_result_says_so() {
+    let dir = Workspace::new();
+    let pack = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/bbeh-30.modelshot-pack"
+    );
+    let perfect = ["snapshot", "--model", "mock:perfect"];
+    dir.cli(&perfect, true);
+    dir.cli(
+        &[&perfect[..], &["--pack", pack, "--out", "fixed.modelshot"]].concat(),
+        true,
+    );
+    let code = ["--code", "--execute-code", "--out", "code.modelshot"];
+    let code = dir.cli(&[&perfect[..], &code].concat(), true);
+    if !modelshot_engine::sandbox::Sandbox::detect(true).available() {
+        assert!(
+            code.contains("2 Rust answers not compiled or graded"),
+            "{code}"
+        );
+    }
+    for (args, expected) in [
+        (
+            &["inspect", "fixed.modelshot", "--failures"][..],
+            "Every answer shown here earned full credit.",
+        ),
+        (&["calibrate", "fixed.modelshot"], "No Fresh questions"),
+        (&["history", "--model", "nope"], "No snapshots of model"),
+        (
+            &["export", "fixed.modelshot", "--with-history"],
+            "no history chart",
+        ),
+    ] {
+        let text = dir.cli(args, true);
+        assert!(text.contains(expected), "{args:?}: {text}");
+    }
+}
+
 #[test]
 fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
     use modelshot_core::study::{Record, Status};

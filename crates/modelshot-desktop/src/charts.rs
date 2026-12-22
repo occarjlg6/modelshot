@@ -86,15 +86,18 @@ pub fn illustration(ui: &mut Ui, width: f32) {
 }
 
 /// A score from 0 to 100%. With a baseline it marks the earlier value and
-/// tints the part that was lost or gained since then.
-pub fn meter(ui: &mut Ui, width: f32, value: Option<f64>, before: Option<f64>) {
+/// tints the part that was lost or gained since then. `known` is the share of
+/// the questions the score rests on. The rest stays open, neither right nor
+/// wrong, so an incomplete run never fills the bar.
+pub fn meter(ui: &mut Ui, width: f32, value: Option<f64>, before: Option<f64>, known: f64) {
     let c = colors(ui);
     let (rect, _) = ui.allocate_exact_size(vec2(width, 14.), Sense::hover());
     if !ui.is_rect_visible(rect) {
         return;
     }
     let p = ui.painter();
-    let track = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.));
+    let whole = Rect::from_center_size(rect.center(), vec2(rect.width(), 6.));
+    let track = whole.with_max_x(whole.left() + whole.width() * known.clamp(0., 1.) as f32);
     let x = |v: f64| track.left() + track.width() * v.clamp(0., 1.) as f32;
     let part = |from: f64, to: f64, color: Color32| {
         let bar = Rect::from_x_y_ranges(x(from)..=x(to), track.y_range());
@@ -102,7 +105,10 @@ pub fn meter(ui: &mut Ui, width: f32, value: Option<f64>, before: Option<f64>) {
             p.rect_filled(bar, 3, color);
         }
     };
-    p.rect_filled(track, 3, c.pressed);
+    if track.width() > 0.5 {
+        p.rect_filled(track, 3, c.pressed);
+    }
+    open_end(p, whole.with_min_x(track.right()), c);
     let Some(value) = value else {
         return;
     };
@@ -125,6 +131,19 @@ pub fn meter(ui: &mut Ui, width: f32, value: Option<f64>, before: Option<f64>) {
         ));
         p.rect_filled(mark.expand(1.), 1, c.raised);
         p.rect_filled(mark, 1, c.secondary);
+    }
+}
+
+/// The questions without a grade: a dashed line, like their sign on the map.
+fn open_end(p: &Painter, rest: Rect, c: &Palette) {
+    if rest.width() > 6. {
+        let y = rest.center().y;
+        p.extend(Shape::dashed_line(
+            &[pos2(rest.left() + 3., y), pos2(rest.right(), y)],
+            Stroke::new(2.0_f32, c.warn_mark),
+            4.,
+            3.,
+        ));
     }
 }
 

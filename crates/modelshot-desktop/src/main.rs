@@ -160,7 +160,14 @@ struct Opened {
 }
 impl Opened {
     fn load(path: PathBuf) -> Result<Self> {
-        let document = Document::load(&path)?;
+        let document = Document::load(&path).map_err(|e| {
+            let name = path.file_name().unwrap_or(path.as_os_str());
+            format!(
+                "Could not open {}. {}",
+                name.to_string_lossy(),
+                sentence(&e.to_string())
+            )
+        })?;
         let entry = Entry::from_document(&document, path)?;
         let summary = match &document {
             Document::Demo(_) => None,
@@ -745,7 +752,13 @@ impl App {
             }
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
-                self.edit_recheck(base.study().ok_or("Use a v2 record to recheck.")?);
+                let record = base.study().ok_or("Use a v2 record to recheck.")?;
+                // The snapshot becomes the baseline, so it is remembered like
+                // one. The example and outside files leave the saved pin alone.
+                if self.history.entries.iter().any(|e| e.id == base.entry.id) {
+                    self.home.pin(Some(&base.entry.id))?;
+                }
+                self.edit_recheck(record);
                 self.baseline = Some(base);
                 self.page = Page::New;
                 self.update_comparison();

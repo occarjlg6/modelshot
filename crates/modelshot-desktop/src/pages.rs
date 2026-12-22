@@ -418,7 +418,12 @@ fn history_row(
         WidgetInfo::labeled(
             Role::Button,
             true,
-            format!("Open {}, {age}, Replay {}", entry.model, pct(entry.replay)),
+            format!(
+                "Open {}, {age}, Replay {}, {}",
+                entry.model,
+                pct(entry.replay),
+                graded_of(entry.replay_coverage)
+            ),
         )
     });
     let near = hover_fade(ui, &response);
@@ -540,6 +545,29 @@ fn track_score(
         );
         return;
     }
+    if coverage.partial() {
+        // The count leads, so that a score on some of the answers is not
+        // taken for the score of the run.
+        let count = format!("{}/{} graded", coverage.graded, coverage.total);
+        let count = figures(ui, &count, &medium(size::SMALL), c.warn);
+        painter.galley(
+            pos2(right - count.size().x, upper - count.size().y / 2.),
+            count,
+            c.warn,
+        );
+        let detail = score.map_or("no score yet".into(), |_| {
+            format!("{} of those", pct(score))
+        });
+        let place = pos2(right, lower);
+        painter.text(
+            place,
+            Align2::RIGHT_CENTER,
+            detail,
+            regular(size::TINY),
+            c.muted,
+        );
+        return;
+    }
     let value = figures(ui, &pct(score), &medium(size::BODY), c.ink);
     painter.galley(
         pos2(right - value.size().x, upper - value.size().y / 2.),
@@ -560,7 +588,7 @@ fn track_score(
         Align2::RIGHT_CENTER,
         format!("{}/{} graded", coverage.graded, coverage.total),
         regular(size::TINY),
-        if coverage.partial() { c.warn } else { c.muted },
+        c.muted,
     );
 }
 

@@ -420,6 +420,16 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         ui,
         "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
     );
+    if cmp
+        .groups
+        .iter()
+        .any(|d| d.usable < d.tasks || d.before_coverage.partial() || d.after_coverage.partial())
+    {
+        hint(
+            ui,
+            "Before and after use only what both runs have graded, so they can differ from the score of each snapshot.",
+        );
+    }
     for d in cmp.groups.iter().filter(|d| d.category.is_none()) {
         if let Some(paired) = d.matched_attempts {
             hint(

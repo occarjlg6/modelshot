@@ -80,8 +80,9 @@ pub fn metadata(r: &Response) -> Vec<String> {
             value(r.finish_reason.as_deref())
         ),
         format!(
-            "Latency {} ms · tokens in {} · out {} · reasoning {}",
-            number(r.latency_ms),
+            "Latency {} · tokens in {} · out {} · reasoning {}",
+            r.latency_ms
+                .map_or_else(|| "unknown".into(), |ms| format!("{ms} ms")),
             number(r.usage.input),
             number(r.usage.output),
             number(r.usage.reasoning)

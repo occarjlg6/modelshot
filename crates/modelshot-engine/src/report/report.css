@@ -76,6 +76,7 @@ ins{color:#085742;background:#d9f3e5}
 del{color:#932b1f;background:#ffe4dc}
 footer{padding:25px 0 40px;border-top:1px solid var(--line);margin-top:46px;font-size:13px}
 @media(max-width:680px){
+#chart svg{width:860px}
 .wrap{padding-inline:16px}.links{display:none}section{margin-top:26px}
 .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .card{padding:15px}.metric{font-size:26px}.card .compact{font-size:19px}

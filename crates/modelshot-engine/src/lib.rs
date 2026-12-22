@@ -45,8 +45,16 @@ pub enum Error {
     Preferences,
     #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
     Reset(PathBuf),
-    #[error("invalid interval or run limits. Remote schedules need a finite run count.")]
+    #[error("a schedule needs at least one run, and a finite number of runs for a hosted provider")]
     Schedule,
+    #[error(
+        "invalid interval. Use a whole number and a unit, such as 30m, 6h or 1d, from 1s to 365d. The units are s, m, h, d and w"
+    )]
+    Interval,
+    #[error(
+        "this file uses the first snapshot format. It has one grading method and compares only with files of the same format"
+    )]
+    FirstFormat,
     #[error(transparent)]
     Legacy(#[from] modelshot_core::Error),
     #[error(transparent)]

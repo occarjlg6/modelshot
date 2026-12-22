@@ -105,6 +105,21 @@ fn demo(s: &Snapshot, redact: bool) -> Value {
     data
 }
 
+/// What a report without enough runs for a chart has to say.
+pub const NO_HISTORY: &str = "The report has no history chart. It needs two complete runs of the same model and questions in the personal history, up to this one.";
+
+/// The runs of the same series up to this one, in the order given.
+pub fn comparable<'a>(current: &Document, history: &'a [Entry]) -> Result<Vec<&'a Entry>, Error> {
+    let Document::Study(record) = current else {
+        return Ok(Vec::new());
+    };
+    let this = Entry::from_record(record, Default::default())?;
+    Ok(history
+        .iter()
+        .filter(|h| h.series.is_some() && h.series == this.series && h.time_ms <= this.time_ms)
+        .collect())
+}
+
 /// JSON.parse uses IEEE 754 doubles for all numbers. A 64-bit diagnostic seed
 /// can otherwise appear to have changed in the browser's evidence panel.
 /// Apply this transformation only to the embedded HTML payload.
@@ -135,7 +150,7 @@ pub fn render(
             bundle["latest"] = payload(r, options)?;
             if let Some(b) = baseline {
                 let Document::Study(old) = b else {
-                    return Err(Error::Options);
+                    return Err(Error::FirstFormat);
                 };
                 let mut comparison = analysis::compare(old, r, options.method, 0.05)
                     .map_err(|_| Error::Incompatible)?;
@@ -154,15 +169,9 @@ pub fn render(
                 bundle["baseline"] = payload(old, options)?;
             }
             if !options.redact && options.method.is_none() && !history.is_empty() {
-                let this = Entry::from_record(r, Default::default())?;
                 bundle["history"] = Value::Array(
-                    history
-                        .iter()
-                        .filter(|h| {
-                            h.series.is_some()
-                                && h.series == this.series
-                                && h.time_ms <= this.time_ms
-                        })
+                    comparable(current, history)?
+                        .into_iter()
                         .map(|h| json!({"date":utc(h.time_ms),"replay":h.replay,"fresh":h.fresh,"replay_coverage":h.replay_coverage,"fresh_coverage":h.fresh_coverage}))
                         .collect(),
                 );
@@ -170,12 +179,12 @@ pub fn render(
         }
         Document::Demo(r) => {
             if options.method.is_some_and(|m| m != Method::Deterministic) {
-                return Err(Error::Options);
+                return Err(Error::FirstFormat);
             }
             bundle["latest"] = demo(r, options.redact);
             if let Some(b) = baseline {
                 let Document::Demo(old) = b else {
-                    return Err(Error::Incompatible);
+                    return Err(Error::FirstFormat);
                 };
                 modelshot_core::compare(old, r)?;
                 bundle["baseline"] = demo(old, options.redact);

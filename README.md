@@ -22,7 +22,7 @@ cargo run --locked -- demo
 
 | Replay task | Reference and baseline | Second answer | Points |
 | --- | --- | --- | --- |
-| `replay-001` · Rust iterators | `[115, 205, 6]` | `incorrect (simulated)` | 1 → 0 |
+| `replay-001` · Rust iterators | `[115, 112, 205, 115]` | `incorrect (simulated)` | 1 → 0 |
 | `replay-003` · ordering constraints | `AFJHS` | `incorrect (simulated)` | 1 → 0 |
 
 The other four replay tasks keep full credit. Run the printed `modelshot inspect` and `modelshot recheck` commands after installation, or use `cargo run --locked -- inspect PATH` from source. The original three-question compatibility fixture remains available with `demo --legacy`.

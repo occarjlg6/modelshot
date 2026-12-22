@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 pub fn interval(text: &str) -> Result<Duration, Error> {
     let Some((index, unit)) = text.char_indices().last() else {
-        return Err(Error::Schedule);
+        return Err(Error::Interval);
     };
     let unit = match unit {
         's' => 1,
@@ -18,14 +18,14 @@ pub fn interval(text: &str) -> Result<Duration, Error> {
         'h' => 3600,
         'd' => 86400,
         'w' => 604800,
-        _ => return Err(Error::Schedule),
+        _ => return Err(Error::Interval),
     };
     let seconds = text[..index]
         .parse::<u64>()
         .ok()
         .and_then(|n| n.checked_mul(unit))
         .filter(|n| (1..=31_536_000).contains(n))
-        .ok_or(Error::Schedule)?;
+        .ok_or(Error::Interval)?;
     Ok(Duration::from_secs(seconds))
 }
 
@@ -49,9 +49,10 @@ impl Schedule {
         immediate: bool,
     ) -> Result<Self, Error> {
         model.validate()?;
-        if every.is_zero()
-            || every > Duration::from_secs(31_536_000)
-            || model.provider == Provider::Manual
+        if every.is_zero() || every > Duration::from_secs(31_536_000) {
+            return Err(Error::Interval);
+        }
+        if model.provider == Provider::Manual
             || limit == Some(0)
             || (model.provider.remote() && limit.is_none())
         {

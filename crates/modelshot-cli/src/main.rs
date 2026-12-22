@@ -14,13 +14,18 @@ use modelshot_engine::{
     Capture, Permissions, billing_note, estimate, manual, report, sandbox, schedule,
     storage::{Document, Home, utc},
 };
-use options::{CaptureOptions, Suite, Target, method, preset, provider, subject};
+use options::{
+    CaptureOptions, Suite, Target, fraction, method, mock_profile, preset, provider, subject,
+};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Five percentage points, as the methodology explains.
+const DEFAULT_THRESHOLD: f64 = 0.05;
 
 #[derive(Parser)]
 #[command(
@@ -125,7 +130,8 @@ enum Command {
         rebuild: bool,
         #[arg(long)]
         model: Option<String>,
-        #[arg(long, default_value_t = 0.05)]
+        /// Change of the Replay score that a trend reports as abrupt (0–1)
+        #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD)]
         threshold: f64,
     },
     /// Recover completed answers from an interrupted .pending file, entirely offline
@@ -214,7 +220,7 @@ enum Command {
         #[arg(long,value_parser=method)]
         method: Option<Method>,
         /// Minimum absolute effect considered practically relevant (0–1)
-        #[arg(long, default_value_t = 0.05)]
+        #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD)]
         threshold: f64,
     },
     /// Check design difficulty against scores on distinct fresh prompts
@@ -234,25 +240,62 @@ enum Command {
         pairs: usize,
         #[arg(long)]
         discordance: f64,
-        #[arg(long)]
+        #[arg(long, allow_negative_numbers = true)]
         effect: f64,
     },
     /// Check local container readiness for isolated Rust evaluation
     Sandbox,
 }
 
+/// Standard output whose reader may leave early, as `head` does. The text that
+/// nobody reads is dropped, so the command still saves its result and returns
+/// the exit code it would return without a pipe. Only `flush` reports that the
+/// reader left. Commands call it right before they contact a provider or wait
+/// for the next run, because nobody would see what they are about to do.
+struct Output<W> {
+    inner: W,
+    closed: bool,
+}
+
+impl<W: Write> Write for Output<W> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if self.closed {
+            return Ok(bytes.len());
+        }
+        match self.inner.write(bytes) {
+            Err(e) if e.kind() == io::ErrorKind::BrokenPipe => {
+                self.closed = true;
+                Ok(bytes.len())
+            }
+            result => result,
+        }
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        if self.closed {
+            return Err(io::ErrorKind::BrokenPipe.into());
+        }
+        self.inner.flush()
+    }
+}
+
 fn main() -> ExitCode {
-    match run(Cli::parse().command, &mut io::stdout().lock()) {
+    let mut out = Output {
+        inner: io::stdout().lock(),
+        closed: false,
+    };
+    match run(Cli::parse().command, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             if err
                 .downcast_ref::<io::Error>()
                 .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe)
-                || err
-                    .downcast_ref::<serde_json::Error>()
-                    .is_some_and(|e| e.io_error_kind() == Some(io::ErrorKind::BrokenPipe))
             {
-                return ExitCode::SUCCESS;
+                let _ = writeln!(
+                    io::stderr(),
+                    "modelshot: the reader of this output closed it. Stopped before the next request."
+                );
+                return ExitCode::FAILURE;
             }
             let _ = writeln!(io::stderr(), "modelshot: {err}");
             ExitCode::FAILURE
@@ -260,8 +303,12 @@ fn main() -> ExitCode {
     }
 }
 
+fn load(path: &Path) -> Result<Document> {
+    Document::load(path).map_err(|e| format!("cannot read {path:?}. {e}").into())
+}
+
 fn study(path: &Path) -> Result<Record> {
-    match Document::load(path).map_err(|e| format!("cannot read {path:?}. {e}"))? {
+    match load(path)? {
         Document::Study(r) => Ok(*r),
         Document::Demo(_) => Err("this is a legacy v1 demo. Use inspect or compare for these files. Run modelshot demo to create a recheckable pair.".into()),
     }
@@ -273,7 +320,7 @@ fn preflight_output(path: Option<&Path>) -> Result<()> {
         if let Some(parent) = p.parent().filter(|v| !v.as_os_str().is_empty())
             && !parent.is_dir()
         {
-            return Err("output directory does not exist".into());
+            return Err(format!("output directory {parent:?} does not exist").into());
         }
     }
     Ok(())
@@ -309,7 +356,6 @@ fn plan_preview(out: &mut impl Write, model: &Model, plan: &Plan) -> Result<()> 
                 "Stop after USD {v} reported. The final request may exceed this threshold. Missing charges halt further inference."
             )?;
         }
-        out.flush()?;
     } else {
         writeln!(
             out,
@@ -338,6 +384,10 @@ fn capture(
         allow_remote,
     };
     let display = job.model.provider.remote() || job.model.provider.local();
+    if display {
+        // Never contact a provider when nobody can read what it involves.
+        out.flush()?;
+    }
     let (result, path) = job.save(
         &Home::discover()?,
         opts.out.as_deref(),
@@ -351,6 +401,9 @@ fn capture(
     )?;
     writeln!(out, "Saved {path:?}")?;
     render::summary(out, &result, None, false)?;
+    if opts.execute_code {
+        render::not_executed(out, &result)?;
+    }
     if modelshot_engine::no_completions(&result) {
         return Err(format!("no requests completed. Check the endpoint, credentials and response statuses. Evidence saved at {path:?}").into());
     }
@@ -390,8 +443,9 @@ fn recheck_plan(out: &mut impl Write, baseline: &Record, seed: Option<u64>) -> R
     if summary.coverage().partial() || baseline.run().kind == study::Kind::Recovery {
         writeln!(
             out,
-            "Warning · PARTIAL baseline ({}) · missing observations may bias comparisons.",
-            summary.coverage().label()
+            "Warning · PARTIAL baseline ({}/{} graded) · missing observations may bias comparisons.",
+            summary.coverage().graded,
+            summary.coverage().total
         )?;
     }
     let requested = seed.unwrap_or(now_ms()?);
@@ -445,6 +499,12 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 writeln!(out, "Kept previous preferences at {path:?}")?;
             }
             let mut prefs = home.settings()?;
+            // Accept the same spelling as snapshot and recheck.
+            let profile = model.as_deref().and_then(mock_profile).map(str::to_owned);
+            let (provider, model) = match (provider, profile) {
+                (None | Some(Provider::Mock), Some(name)) => (Some(Provider::Mock), Some(name)),
+                _ => (provider, model),
+            };
             if provider.is_some()
                 || model.is_some()
                 || preset.is_some()
@@ -502,7 +562,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             };
             if let Some(new) = capture(out, job, target.allow_remote, &options)? {
                 if old.run().simulated == new.run().simulated {
-                    render::comparison(out, &old, &new, None, 0.05, true)?;
+                    render::comparison(out, &old, &new, None, DEFAULT_THRESHOLD, true)?;
                 } else {
                     writeln!(
                         out,
@@ -586,6 +646,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             } else {
                 (suite.plan(&Home::discover()?.settings()?)?, None)
             };
+            preflight_output(Some(&file))?;
             manual::prepare(&file, plan, parent)?;
             writeln!(
                 out,
@@ -623,7 +684,8 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         }
         Command::Recover { file, out: path } => {
             preflight_output(path.as_deref())?;
-            let record = modelshot_engine::checkpoint::recover(&file)?;
+            let record = modelshot_engine::checkpoint::recover(&file)
+                .map_err(|e| format!("cannot recover {file:?}. {e}"))?;
             save(out, &record, path.as_deref())?;
             writeln!(
                 out,
@@ -635,7 +697,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             task,
             method,
             failures,
-        } => match Document::load(&file)? {
+        } => match load(&file)? {
             Document::Demo(r) => {
                 if task.is_some() || method.is_some() || failures {
                     return Err("v1 demo inspection displays the entire file".into());
@@ -645,7 +707,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             Document::Study(r) => render::inspect(out, &r, method, task.as_deref(), failures)?,
         },
         Command::Verify { file } => {
-            let id = match Document::load(&file)? {
+            let id = match load(&file)? {
                 Document::Demo(r) => r.id().to_owned(),
                 Document::Study(r) => r.id().to_owned(),
             };
@@ -656,7 +718,7 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         }
         Command::Regrade {
             file, out: path, ..
-        } => match Document::load(&file)? {
+        } => match load(&file)? {
             Document::Demo(r) => {
                 if path.is_some() {
                     return Err(
@@ -744,8 +806,8 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             method,
             out: path,
         } => {
-            let current = Document::load(&file)?;
-            let previous = baseline.as_deref().map(Document::load).transpose()?;
+            let current = load(&file)?;
+            let previous = baseline.as_deref().map(load).transpose()?;
             let history = if with_history {
                 Home::discover()?.history(true)?.entries
             } else {
@@ -773,6 +835,9 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                     "full evidence (private)"
                 }
             )?;
+            if with_history && report::comparable(&current, &history)?.len() < 2 {
+                writeln!(out, "{}", report::NO_HISTORY)?;
+            }
         }
         Command::Compare {
             baseline,
@@ -782,8 +847,11 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
             failures,
             fail_on_regression,
         } => {
-            match (Document::load(&baseline)?, Document::load(&latest)?) {
+            match (load(&baseline)?, load(&latest)?) {
                 (Document::Demo(a), Document::Demo(b)) => {
+                    if method.is_some() || threshold != DEFAULT_THRESHOLD {
+                        return Err("v1 demo files have one fixed grading method and no practical threshold. Leave out --method and --threshold.".into());
+                    }
                     legacy::comparison(out, &a, &b, failures)?;
                     if fail_on_regression
                         && modelshot_core::compare(&a, &b)?
