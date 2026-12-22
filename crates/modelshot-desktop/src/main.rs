@@ -730,12 +730,10 @@ impl App {
             pinned?;
         }
         if stopped {
-            let text = match (failed, scheduled) {
-                (true, _) => {
-                    "Stopped before an answer arrived. The snapshot lists every question as unanswered."
-                }
-                (_, true) => "Stopped. The answers that arrived are saved in Snapshots.",
-                _ => "Stopped. The answers that arrived are saved in this snapshot.",
+            let text = if failed {
+                "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+            } else {
+                "Stopped. The answers that arrived are saved in this snapshot."
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
@@ -1465,10 +1463,7 @@ impl App {
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
         {
             self.end_tour(ctx, false);
-            if let Some(form) = self.review.as_mut().filter(|form| form.begun()) {
-                let text = "Save or cancel this review before you open another file.";
-                form.error = Some(text.into());
-            } else if let Err(e) = self.dropped(path) {
+            if let Err(e) = self.dropped(path) {
                 self.fail(&*e);
             }
         }

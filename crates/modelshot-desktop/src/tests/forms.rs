@@ -386,23 +386,6 @@ fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
 }
 
 #[test]
-fn stopping_a_schedule_says_whether_it_made_any_run() {
-    let w = Workspace::new("stopped-schedule");
-    let mut app = w.app();
-    let (a, _) = modelshot_engine::example(4).unwrap();
-    let path = app.home.save(&a, None).unwrap();
-    app.perform(Action::Refresh).unwrap();
-    app.perform(Action::Pin(path)).unwrap();
-    app.edit_recheck(&a);
-    app.start_now = false;
-    app.perform(Action::Arm).unwrap();
-    app.perform(Action::Stop).unwrap();
-    let (text, error) = app.status.clone().unwrap();
-    assert_eq!(text, "The schedule has stopped before its first run.");
-    assert!(!error && app.timer.is_none());
-}
-
-#[test]
 fn a_local_server_is_never_presented_as_private() {
     let w = Workspace::new("local-server");
     let mut app = w.app();

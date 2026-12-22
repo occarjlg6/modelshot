@@ -575,7 +575,7 @@ fn a_judgment_comes_before_the_answers_that_lost_points() {
     );
     let page = visible(&mut app, &ctx);
     assert!(
-        page.contains("1 of 1 answers fell below full credit"),
+        page.contains("The only graded answer fell below full credit"),
         "{page}"
     );
     let sentence = "1 answer waits for your judgment. Scores leave it out until then.";

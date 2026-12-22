@@ -255,11 +255,11 @@ fn a_run_that_could_not_be_saved_keeps_the_window_open_to_say_so() {
     let (worker, _) = busy(&mut app, true);
     app.shell.closing = Some(Closing::Sure);
     assert!(stays(&mut app, &ctx));
+    app.page = Page::Snapshots;
     let why = "The disk is full.";
     worker.send(Event::Done(Err(why.into()))).unwrap();
     let commands = step(&mut app, &ctx);
     assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
-    app.page = Page::Snapshots;
     assert!(visible(&mut app, &ctx).contains(why));
     assert!(app.shell.closing.is_none());
 }
@@ -302,7 +302,7 @@ fn a_judgment_in_progress_is_kept_until_it_is_let_go() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("It forgets the second bus."), "{page}");
     assert!(
-        page.contains("Save or cancel this review before you open another file."),
+        page.contains("Save or cancel this review, then drop the file again."),
         "{page}"
     );
     assert!(app.library.draft.is_none());
