@@ -436,6 +436,7 @@ pub struct Prepare {
 impl Prepare {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         preflight_output(Some(&self.out))?;
+        let seeded = self.suite.seed.is_some();
         let (plan, parent) = if let Some(path) = self.baseline {
             let r = study(&path)?;
             let home = Home::discover()?;
@@ -445,6 +446,7 @@ impl Prepare {
             (self.suite.plan(&Home::discover()?.settings()?)?, None)
         };
         let what = heading(&plan, parent.is_some());
+        idle_seed(out, &plan, "--seed", seeded)?;
         manual::prepare(&self.out, plan, parent)?;
         writeln!(
             out,
@@ -651,6 +653,8 @@ fn ask(
         &text,
         options.execute_code,
     )?;
+    let option = if repeat { "--fresh-seed" } else { "--seed" };
+    idle_seed(out, &job.plan, option, seeded)?;
     let again = seed(&job.plan, repeat).filter(|_| !seeded);
     if options.dry_run {
         if options.show_questions {
@@ -697,6 +701,17 @@ fn seed_text(plan: &Plan, repeat: bool) -> String {
 
 fn fixed(plan: &Plan) -> bool {
     plan.settings.pack.as_ref().is_some_and(|p| p.fixed())
+}
+
+/// Tell somebody who typed a seed when it chooses nothing.
+fn idle_seed(out: &mut impl Write, plan: &Plan, option: &str, typed: bool) -> Result<()> {
+    if typed && fixed(plan) {
+        writeln!(
+            out,
+            "A fixed benchmark always asks the same questions, so {option} changes nothing."
+        )?;
+    }
+    Ok(())
 }
 
 fn heading(plan: &Plan, repeat: bool) -> String {

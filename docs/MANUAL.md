@@ -1318,9 +1318,9 @@ Messages you may see:
 - **already exists. Choose a new filename to preserve the original.** Nothing was written.
 - **has a mismatched task, prompt or attempt, or an answer over 32 KiB.** The start of the sentence names the entry to repair.
 - **invalid JSON or unexpected field type** and a line number point to a writing mistake, often a missing double quote or a line break that is not written as `\n`.
-- **Could not read** and a name that ends in `.private.json` mean that the second file is not beside the sheet.
-- **plan ID does not match the private companion** means that the two files do not belong together.
-- **expected 12 entries, found 11** means that an entry was removed or added.
+- **It needs the file** and a name that ends in `.private.json` mean that the second file is not beside the sheet.
+- **the private file beside it do not belong together** means that the two files come from different sheets. Use the two that were saved together.
+- **has 11 entries instead of 12** means that an entry was removed or added.
 
 Modelshot cannot check who gave the answers. To repeat such a snapshot, choose **Recheck** and prepare a sheet there. A schedule cannot do it.
 
@@ -3581,6 +3581,8 @@ A code of 1 does not always mean that nothing was saved. If no answer of a real 
 
 Ctrl and C ends a run after the request in progress and saves the answers that arrived. Press it a second time to quit at once. The same happens when you pass the output to another program, such as `head`, and that program closes. On Windows a run notices this only before its first request.
 
+To let a long `watch` go on after you close the terminal, start it with `nohup` on Linux and macOS. On Linux, the command `kill` with the number of the process then stops it and saves. On macOS it ends at once, and `modelshot recover` saves the answers.
+
 **Variables for the folders**
 
 | Variable | What it changes |
@@ -3712,7 +3714,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 | `--stop-at USD` | None | [Stop after reported USD](#stop-after-reported-usd), only for `openrouter`. For `watch` it counts all runs together. |
 | `--budget USD` | None | Always refused, because no provider guarantees a fixed limit. Nothing is sent. |
 | `--allow-remote` | Off | Permits a cloud provider |
-| `--key-from WHERE` | `auto` | [Which key to use](#key-and-model-commands): `auto`, `env`, `saved`, `ask` or `stdin` |
+| `--key-from WHERE` | `auto` | [Which key to use](#key-and-model-commands): `auto`, `env`, `saved`, `ask` or `stdin`. Only for a cloud provider. |
 
 A simulation accepts none of the options from `--endpoint` to `--stop-at`.
 
@@ -3721,7 +3723,7 @@ A simulation accepts none of the options from `--endpoint` to `--stop-at`.
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--keep-system-prompt` | Off | Sends the system prompt of the snapshot to another provider too |
-| `--unset NAME` | None | Does without a setting of the snapshot: `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests` or `stop-at`. Repeat it for several. |
+| `--unset NAME` | None | Does without a setting of the snapshot: `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests` or `stop-at`. Repeat it for several. It also wins over a profile, and it cannot stand beside the option that sets the same. |
 | `--fresh-seed N` | From the clock | Seed of the new questions, for `recheck`. If it repeats earlier questions, another one is used and shown. |
 | `--every TIME` | Required | [Interval](#interval) of `watch`: a whole number with `s`, `m`, `h`, `d` or `w`, such as `30m`. From `1s` to `365d`. |
 | `--runs N` | No limit | [Number of runs](#number-of-runs) of `watch`. Required for a cloud provider. |
@@ -3789,7 +3791,7 @@ Neither command sends anything. What you type into the page of a model goes to i
 These commands show what a snapshot holds, check that its file is intact and compare two snapshots. They send nothing and change nothing.
 
 - `inspect` shows the settings, the scores and every question with its answer and grade.
-- `compare` says what changed between two snapshots and how sure that is. The older one comes first.
+- `compare` says what changed between two snapshots and how sure that is. The older one comes first. It shows the answers that changed, and `--details` shows the rest.
 - `find` looks for words in the questions and answers.
 - `verify` checks the checksum, the questions and the automatic scores.
 
@@ -3817,7 +3819,7 @@ modelshot verify latest
 
 | Option of `compare` | Default | What it does |
 | --- | --- | --- |
-| `--details` | Off | Shows everything: the scores and tests of every category, how each run went, the settings that differ and the answers that stayed the same |
+| `--details` | Off | Shows everything: the scores and [tests](#changes-by-task-group) of every category, how each run went, the settings that differ and the answers that stayed the same |
 | `--diff` | Off | Shows line by line how the two answers to a question differ |
 | `--fresh` | Off | Shows the Fresh answers of the newer snapshot too. They have no earlier answer. |
 | `--threshold N` | 0.05 | The smallest change that you would care about, 0 to 1. The value 0.05 is 5 percentage points. |
@@ -3878,7 +3880,7 @@ A file for `--verdict` looks like this:
 }
 ```
 
-`judge` accepts only a complete written answer. It also takes the [model options](#capture-and-repeat-commands), from `--provider` to `--key-from`. Name the judge with `--provider` and `--model`, or with `--saved-model`. A simulation cannot be a judge. A cloud provider needs `--allow-remote` and its key.
+`judge` accepts only a complete written answer. It also takes the [model options](#capture-and-repeat-commands), from `--provider` to `--key-from`. Name the judge with `--provider` and `--model`, or with `--saved-model`. A simulation cannot be a judge. A cloud provider needs `--allow-remote` and its key. With `--dry-run` it shows what would be sent and what is still missing, and it sends nothing.
 
 > A judge receives the question, the grading rules, the expected answer and the answer. Each request to a cloud provider can cost money.
 
@@ -4109,7 +4111,7 @@ Without an option, a run takes the key from the environment variable of the prov
 | `key save PROVIDER` | Asks for the key, does not show it and saves it. `--stdin` reads it from standard input, and `--from-env` takes the one of the variable. |
 | `key check PROVIDER` | Asks the provider whether it accepts the key. No question of a benchmark is sent. |
 | `key unlock` | Opens the password store, if your system had it locked |
-| `key forget PROVIDER` | Deletes the saved key |
+| `key forget PROVIDER` | Deletes the saved key. The store has one for each provider, so this also counts for your other data folders. The key itself still works until you delete it at the provider. |
 
 **Models of a provider**
 
@@ -4291,9 +4293,10 @@ These messages can appear after you choose the button:
 These messages appear only in a terminal:
 
 - **remote access requires explicit --allow-remote** asks for your permission to send the questions and to pay.
-- **provider requires a valid OPENAI_API_KEY in the environment** means that this variable is empty, or that its value is shorter than 8 characters or contains a space.
+- **there is no key for OpenAI** and **OPENAI_API_KEY is set, but its text is too short to be a key** come with the ways to give one. See [Key and model commands](#key-and-model-commands).
+- **the key in OPENAI_API_KEY cannot be used** and the reason mean that the variable holds something else. No other key is used then. Correct the variable or remove it.
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
-- **specify --model when switching providers** and **specify --endpoint explicitly to re-use a custom local endpoint** name the option that you have to add.
+- **specify --model when switching providers** names the option that you have to add. **this snapshot was taken at** and an address ask you to say with `--endpoint` whether the same server should answer again.
 - **mock profiles do not support request or sampling parameters** and **reasoning-effort is unsupported by this provider** mean that you have to leave that option out.
 - **a pending capture exists.** An interrupted run used this name. [Recover it](#export-and-history-commands) or choose another name.
 
@@ -4387,9 +4390,9 @@ Another kind of file is the answer sheet. It is the file that you fill in for a 
 
 | Message | What to do |
 | --- | --- |
-| **Could not read**, then a name that ends in `.private.json` | The companion is missing. Put it beside the sheet, with the full name of the sheet in front, such as `sheet.json.private.json`. |
-| **plan ID does not match the private companion** | The two files do not belong together. Use the pair that was saved together. |
-| **expected 12 entries, found 11** | An entry was removed or added. Put the original entries back. |
+| **It needs the file**, then a name that ends in `.private.json` | The companion is missing. Put it beside the sheet, with the full name of the sheet in front, such as `sheet.json.private.json`. |
+| **the private file beside it do not belong together** | The two files come from different sheets. Use the pair that was saved together. |
+| **has 11 entries instead of 12** | An entry was removed or added. Put the original entries back. |
 | **manual sheet entry 2 (replay-002) has a mismatched task, prompt or attempt, or an answer over 32 KiB** | Put back the question of this entry and its place, or shorten the answer. |
 | **unknown field** or another text with a line and a column | There is a typing mistake at that place, often a missing quote or comma. |
 
@@ -4465,7 +4468,7 @@ For questions from a spreadsheet:
 
 See [Questions from a spreadsheet](#questions-from-a-spreadsheet).
 
-For a benchmark file, the message names the file, then **invalid private pack:** and the reason. These words mean only that the benchmark breaks a rule. Ask its author for a corrected file, or correct it yourself:
+For a benchmark file, the message names the file, then **invalid benchmark:** and the reason. These words mean only that the benchmark breaks a rule. Ask its author for a corrected file, or correct it yourself:
 
 | Message | What it means |
 | --- | --- |
@@ -4480,7 +4483,7 @@ For a benchmark file, the message names the file, then **invalid private pack:**
 | **json_fields variants in a family must use the same field names** | The versions of one question have different field names in their expected answers. |
 | **executable pack content is unsupported** | A benchmark may hold only text, never a program. |
 | **community pack SHA-256 mismatch** | The file was changed after it was saved. Get the original again. |
-| **pack exceeds 4 MiB** or **input exceeds the 4 MiB limit** | The file is too large. Divide it into two benchmarks. |
+| **It is larger than the limit of 4 MiB** | The file is too large. Divide it into two benchmarks. |
 
 A text such as **unknown field**, **missing field** or **invalid JSON or unexpected field type** comes with a line and a column. It points at a typing mistake in the file. A file that contains your API key is refused too.
 

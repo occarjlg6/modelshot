@@ -642,11 +642,11 @@ fn group(
         d.category.as_deref().unwrap_or("all categories"),
     )?;
     if complete(d) {
-        write!(out, "{} · {}/{} slots", both(d), d.usable, d.tasks)?;
+        write!(out, "{} · {}/{} answers", both(d), d.usable, d.tasks)?;
     } else {
         write!(
             out,
-            "{:>6} → {:>6} on {}/{} matched slots{}",
+            "{:>6} → {:>6} on {}/{} matched answers{}",
             percent(d.before),
             percent(d.after),
             d.usable,

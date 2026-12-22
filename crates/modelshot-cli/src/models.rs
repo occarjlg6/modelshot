@@ -158,7 +158,7 @@ fn table(out: &mut impl Write, models: &[Listed]) -> Result<()> {
     for model in models {
         if model.other && !rest {
             rest = true;
-            writeln!(out, "Other uses, such as images, sound or embeddings:")?;
+            writeln!(out, "Other uses, such as images, sound, embeddings or batches:")?;
         }
         let line = format!("{:<width$}  {}", shown(&model.id), facts(model).join(" · "));
         writeln!(out, "{}", line.trim_end())?;
@@ -283,7 +283,7 @@ mod tests {
             "\
 example-large  Retires 2027-03-01 · Large · released 2026-09-21 · up to 200,000 input tokens
 example
-Other uses, such as images, sound or embeddings:
+Other uses, such as images, sound, embeddings or batches:
 example-image  Deprecated
 example-image is in the list of Anthropic.
 Deprecated
