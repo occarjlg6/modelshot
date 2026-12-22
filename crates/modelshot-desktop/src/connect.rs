@@ -1216,7 +1216,7 @@ fn models(
                 rect.bottom() >= area.top() + view.min.y && rect.top() <= area.top() + view.max.y
             };
             if let Some(first) = first_other.map(place).filter(|rect| seen(*rect)) {
-                let text = t!("Other uses, such as images, sound or embeddings");
+                let text = t!("Other uses, such as images, sound, embeddings or batches");
                 let text = truncated(ui, text, medium(size::TINY), c.muted, first.width() - 20.);
                 let at = first.left_center() + vec2(10., 4. - text.size().y / 2.);
                 ui.painter().galley(at, text, c.muted);

@@ -160,14 +160,16 @@ impl Model {
             || ((p.remote() || p.local()) && self.max_output_tokens.is_none())
         {
             return Err(Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "the output token limit must be between 1 and 32768",
             ));
         }
         if self.retries > 3 {
             return Err(Error::Settings("retries must be between 0 and 3"));
         }
         if !(1..=900).contains(&self.timeout_seconds) {
-            return Err(Error::Settings("timeout-seconds must be between 1 and 900"));
+            return Err(Error::Settings(
+                "the timeout must be between 1 and 900 seconds",
+            ));
         }
         if (p.remote() || p.local()) && self.tools_enabled != Some(false) {
             return Err(Error::Settings("tools must be disabled for live models"));
@@ -201,15 +203,17 @@ impl Model {
             }
         }
         if self.max_requests == Some(0) {
-            return Err(Error::Settings("max-requests must be at least 1"));
+            return Err(Error::Settings("the request limit must be at least 1"));
         }
         if let Some(price) = self.stop_at_usd {
             if price == Usd::ZERO {
-                return Err(Error::Settings("stop-at must be greater than zero USD"));
+                return Err(Error::Settings(
+                    "the stop-at amount must be greater than zero USD",
+                ));
             }
             if p != Provider::Openrouter {
                 return Err(Error::Settings(
-                    "stop-at needs per-request USD charges and is only supported on OpenRouter",
+                    "a stop-at amount needs the charge of each request, which only OpenRouter reports",
                 ));
             }
         }

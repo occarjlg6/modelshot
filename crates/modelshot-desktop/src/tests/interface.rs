@@ -472,29 +472,140 @@ fn a_window_smaller_than_any_page_shows_a_part_of_it() {
 fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
     let w = Workspace::new("size-while-typing");
     let mut app = w.app();
+    app.perform(Action::Demo).unwrap();
+    let (a, _) = modelshot_engine::example(3).unwrap();
+    app.home.save(&a, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
     let ctx = test_context();
-    // At 140% the page fits this window and at 150% it does not.
+    // At 140% a page fits this window and at 150% it does not. In between the
+    // sidebar shrinks and the tiles of a form take a row more.
     let desk = Desk::new(vec2(1200., 800.));
-    app.interface.text_size = Some(130);
-    app.write_benchmark();
-    for _ in 0..3 {
-        desk.frame(&mut app, &ctx, vec![]);
+    let larger = || press(egui::Key::Plus, Modifiers::CTRL | Modifiers::COMMAND);
+    type Case = (fn(&mut App, &Context), fn(&App) -> String);
+    let cases: [Case; 3] = [
+        (
+            |app, ctx| {
+                app.write_benchmark();
+                click(app, ctx, "Each question has one short answer");
+            },
+            |app| app.library.draft.as_ref().unwrap().content.name.clone(),
+        ),
+        (
+            |app, ctx| {
+                app.library.draft = None;
+                app.navigate(Page::New);
+                click(app, ctx, "Local server");
+            },
+            |app| app.editor.name.clone(),
+        ),
+        (
+            |app, ctx| {
+                app.navigate(Page::Snapshots);
+                click(app, ctx, "Search snapshots");
+            },
+            |app| app.search.clone(),
+        ),
+    ];
+    for (open, written) in cases {
+        app.interface.text_size = Some(110);
+        open(&mut app, &ctx);
+        for _ in 0..3 {
+            desk.frame(&mut app, &ctx, vec![]);
+        }
+        let mut sizes = Vec::new();
+        for letter in ["a", "b", "c", "d", "e", "f"] {
+            desk.frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+            desk.frame(&mut app, &ctx, vec![larger()]);
+            desk.frame(&mut app, &ctx, vec![]);
+            let room = ctx.content_rect().size();
+            sizes.push(room.x >= window::LEAST.x && room.y >= window::LEAST.y);
+        }
+        assert!(sizes.contains(&true) && sizes.contains(&false), "{sizes:?}");
+        assert_eq!(written(&app), "abcdef", "on {:?}", app.page);
+        let enter = press(egui::Key::Enter, Modifiers::NONE);
+        desk.frame(&mut app, &ctx, vec![enter]);
+        assert_eq!(written(&app), "abcdef", "on {:?}", app.page);
     }
-    click(&mut app, &ctx, "Each question has one short answer");
-    desk.frame(&mut app, &ctx, vec![]);
-    desk.frame(&mut app, &ctx, vec![]);
-    let mut sizes = Vec::new();
-    for letter in ["a", "b", "c", "d"] {
-        desk.frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
-        let larger = press(egui::Key::Plus, Modifiers::CTRL | Modifiers::COMMAND);
-        desk.frame(&mut app, &ctx, vec![larger]);
-        desk.frame(&mut app, &ctx, vec![]);
-        let room = ctx.content_rect().size();
-        sizes.push(room.x >= window::LEAST.x && room.y >= window::LEAST.y);
+    assert_eq!(app.editor.provider, Provider::Compatible);
+}
+
+#[test]
+fn a_page_opened_in_a_small_window_starts_at_its_top() {
+    const SMALL: Vec2 = vec2(683., 384.);
+    const COMMAND: Modifiers = Modifiers::CTRL.plus(Modifiers::COMMAND);
+    fn press_text(app: &mut App, ctx: &Context, wanted: &str) {
+        let output = frame_at(app, ctx, SMALL, vec![]);
+        let at = text_place(&output, wanted).unwrap();
+        press_at(app, ctx, SMALL, at.center());
     }
-    assert!(sizes.contains(&true) && sizes.contains(&false), "{sizes:?}");
-    let draft = app.library.draft.as_ref().unwrap();
-    assert_eq!(draft.content.name, "abcd");
+    fn hold(app: &mut App, ctx: &Context, key: egui::Key) {
+        frame_at(app, ctx, SMALL, vec![press(key, COMMAND)]);
+    }
+    let w = Workspace::new("small-window-top");
+    let whole = Rect::from_min_size(Pos2::ZERO, SMALL);
+    type Way = (Page, fn(&mut App, &Context), &'static str);
+    let ways: [Way; 6] = [
+        // The last one of the sidebar but one, above Tools.
+        (
+            Page::Library,
+            |app, ctx| {
+                let mut rail: Vec<Rect> = ctx.viewport(|v| {
+                    let all = v.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+                    let seen = all.filter(|w| w.sense.is_focusable() && w.rect.right() < 70.);
+                    seen.map(|w| w.interact_rect).collect()
+                });
+                rail.retain(|rect| rect.is_positive());
+                rail.sort_by(|a, b| a.top().total_cmp(&b.top()));
+                press_at(app, ctx, SMALL, rail[rail.len() - 2].center());
+            },
+            "Settings",
+        ),
+        (
+            Page::New,
+            |app, ctx| hold(app, ctx, egui::Key::Comma),
+            "Settings",
+        ),
+        (
+            Page::Library,
+            |app, ctx| hold(app, ctx, egui::Key::N),
+            "New snapshot",
+        ),
+        // Two pages of the same part of the sidebar.
+        (
+            Page::Library,
+            |app, ctx| press_text(app, ctx, "BIG-Bench Extra Hard"),
+            "Back",
+        ),
+        (Page::Library, |app, _| app.write_benchmark(), "Back"),
+        (
+            Page::Library,
+            |app, ctx| {
+                app.write_benchmark();
+                for _ in 0..3 {
+                    frame_at(app, ctx, SMALL, vec![]);
+                }
+                turn_wheel(app, ctx, SMALL, -4000.);
+                press_text(app, ctx, "Paste questions from a spreadsheet");
+            },
+            "Questions from a spreadsheet",
+        ),
+    ];
+    for (from, open, first) in ways {
+        let mut app = w.app();
+        let ctx = test_context();
+        app.navigate(from);
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, SMALL, vec![]);
+        }
+        // Its own contents first, and then the whole page.
+        turn_wheel(&mut app, &ctx, SMALL, -4000.);
+        turn_wheel(&mut app, &ctx, SMALL, -4000.);
+        open(&mut app, &ctx);
+        frame_at(&mut app, &ctx, SMALL, vec![]);
+        let at = text_place(&frame_at(&mut app, &ctx, SMALL, vec![]), first);
+        let top = at.is_some_and(|at| at.top() > 0. && at.bottom() < whole.height() / 3.);
+        assert!(top, "{first} from {from:?}: {at:?}");
+    }
 }
 
 #[test]

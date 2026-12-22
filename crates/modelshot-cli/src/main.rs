@@ -9,7 +9,10 @@ mod legacy;
 mod marketplace;
 mod models;
 mod options;
+#[cfg(test)]
+mod parity;
 mod planning;
+mod reader;
 mod reading;
 mod reference;
 mod render;
@@ -17,16 +20,32 @@ mod saved;
 mod setup;
 mod share;
 mod stop;
+mod wrap;
 
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::error::{ContextKind, ErrorKind};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use common::Result;
+use modelshot_engine::keys;
+use std::error::Error;
+use std::ffi::OsString;
 use std::io::{self, Write};
 use std::process::ExitCode;
 
 #[derive(Parser)]
 #[command(
     version,
-    about = "Local, reproducible model evaluations and inspectable comparisons"
+    about = "Ask language models questions, grade and save their answers, and see later what changed",
+    after_help = "\
+Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.
+Each command explains itself with --help, and modelshot manual SOMETHING looks it up in the manual.
+
+Environment variables:
+  MODELSHOT_HOME and MODELSHOT_MARKETPLACE name another data folder and another marketplace.
+  ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY and OPENROUTER_API_KEY hold your keys.
+
+Exit codes:
+  0 when all went well, 1 after an error or a check that failed, 2 after a mistake in the command
+  and 130 when you stopped a run with Ctrl+C."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -36,13 +55,13 @@ struct Cli {
 /// Each command says what it takes and what it does in the file of its group.
 #[derive(Subcommand)]
 enum Command {
-    /// Create a personal data directory, preferences and rebuildable history index
+    /// Create your data folder and show where it is
     Init,
-    /// Read or set non-secret defaults
+    /// Show or change the defaults that a new snapshot starts from
     Config(setup::Config),
     /// Show where Modelshot keeps its files on this computer
     Paths(setup::Paths),
-    /// Save a simulated pair and compare them entirely offline
+    /// Make a simulated pair of snapshots and compare them. Nothing is sent
     Demo(setup::Demo),
     /// Save, check and delete the API keys of the hosted providers
     Key {
@@ -61,45 +80,45 @@ enum Command {
         #[command(subcommand)]
         command: benchmark::Benchmark,
     },
-    /// Capture replay and fresh results. Defaults to a safe mock profile
+    /// Ask a model the questions of a benchmark and save its answers
     Snapshot(capture::Snapshot),
-    /// Repeat a baseline's replay tasks and generate matched fresh tasks
+    /// Ask the questions of a snapshot again and compare the answers
     Recheck(capture::Recheck),
-    /// Schedule foreground rechecks every 30m, 6h, 7d, etc. Ctrl+C stops
+    /// Repeat a snapshot at a set interval, such as every 6h, while this stays open
     Watch(capture::Watch),
-    /// Write an editable prompt sheet plus a private companion for manual import
+    /// Write the questions into a sheet, to ask a model by hand
     Prepare(capture::Prepare),
-    /// Import answers from a prepared sheet, leaving unanswered slots missing
+    /// Read the answers you put into a sheet and save them as a snapshot
     Import(capture::Import),
-    /// Recover completed answers from an interrupted .pending file, entirely offline
+    /// Save the answers of a run that was interrupted. Nothing is sent
     Recover(capture::Recover),
-    /// List personal history and descriptive trends
+    /// List your snapshots, and how the scores of each model moved
     History(history::List),
     /// Show or choose the snapshot that later runs are compared with
     Baseline(history::Baseline),
     /// Show how the score of one model moved from run to run
     Trend(history::Trend),
-    /// Verify a snapshot and display the complete grading evidence
+    /// Show the settings, scores, questions and graded answers of a snapshot
     Inspect(reading::Inspect),
-    /// Compare replay pairs and matched fresh groups
+    /// Show what changed between two snapshots
     Compare(reading::Compare),
     /// Look for words in the questions and answers of a snapshot
     Find(reading::Find),
-    /// Check schema, content hash, prompts, cases and deterministic scores
+    /// Check that a snapshot is intact and its automatic grades are right
     Verify(grading::Verify),
-    /// Recompute scores locally, writing a derived v2 snapshot
+    /// Run the automatic rules again on the saved answers. Nothing is sent
     Regrade(grading::Regrade),
-    /// Append a human verdict from a JSON file without changing the original
+    /// List the answers that wait for a person, read one and grade it. The original never changes
     Review(grading::ReviewAnswer),
-    /// Send ONE written answer and its reference to an explicitly chosen judge
+    /// Send one written answer to a model that you choose as its judge
     Judge(grading::Judge),
-    /// Write a self-contained HTML or JSON report (full evidence by default)
+    /// Write a report to read in a browser, or as JSON for programs
     Export(share::Export),
-    /// Check design difficulty against scores on distinct fresh prompts
+    /// See whether the harder questions really were harder for a model
     Calibrate(planning::Calibrate),
-    /// Estimate exact McNemar power from design assumptions
+    /// Estimate how often a comparison would notice a change of a given size
     Power(planning::Power),
-    /// Check local container readiness for isolated Rust evaluation
+    /// Say whether this computer can run Rust programs in a closed container
     Sandbox,
     /// Find, download and share benchmarks made by other people
     Marketplace {
@@ -149,6 +168,7 @@ impl<W: Write> Write for Output<W> {
 /// to the first thread when the program is built without optimizations. macOS
 /// and Linux give 8 MiB, so the work runs in a thread that has them everywhere.
 fn main() -> ExitCode {
+    stop::prepare();
     let work = std::thread::Builder::new()
         .name("modelshot".into())
         .stack_size(8 << 20)
@@ -164,12 +184,80 @@ fn main() -> ExitCode {
     }
 }
 
+/// The command of these arguments. The help shows all of them in groups.
+fn read(args: &[OsString]) -> std::result::Result<Cli, clap::Error> {
+    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(args)?;
+    Cli::from_arg_matches_mut(&mut matches)
+        .map_err(|err| err.format(&mut reference::grouped(Cli::command())))
+}
+
+/// Whether somebody typed a key, alone, behind an option or in a longer text.
+fn key_typed(args: &[OsString]) -> bool {
+    args.iter().skip(1).any(|arg| {
+        let arg = arg.to_string_lossy();
+        let value = arg.split_once('=').map_or("", |(_, value)| value);
+        keys::is_key(&arg) || keys::is_key(value) || keys::holds_key(&arg)
+    })
+}
+
+const KEY_TYPED: &str = "this looks like an API key, so it is not repeated here. Never type a key on the command line. This one is now in the history of your shell, so replace it with a new one at its provider. Then run modelshot key save PROVIDER, which asks for the key and does not show it";
+
+/// Why a command about keys was not understood, unless the words of clap do.
+/// They repeat what was typed, which can be a key that looks like no other.
+fn without_the_word(err: &clap::Error) -> Option<String> {
+    use ContextKind::{InvalidArg, SuggestedArg, SuggestedSubcommand, ValidValue};
+    if matches!(
+        err.kind(),
+        ErrorKind::MissingRequiredArgument
+            | ErrorKind::MissingSubcommand
+            | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+            | ErrorKind::ArgumentConflict
+    ) {
+        return None;
+    }
+    let similar = err.get(SuggestedSubcommand).or(err.get(SuggestedArg));
+    let place = err.get(InvalidArg).map(ToString::to_string);
+    let hint = match (place, err.source(), err.get(ValidValue), similar) {
+        (Some(place), Some(why), ..) => format!("For {place} {why}. "),
+        (Some(place), _, Some(words), _) => format!("For {place} choose one of {words}. "),
+        (.., Some(known)) => format!("Did you mean {known}? "),
+        _ => String::new(),
+    };
+    Some(format!(
+        "this command has a word that does not belong there. It is not repeated here, because it can be a key. {hint}Never type a key on the command line. If you did, it is now in the history of your shell, so replace it with a new one at its provider. modelshot key save PROVIDER asks for the key and does not show it"
+    ))
+}
+
+/// Say why the arguments make no command, or print the help they ask for.
+fn misunderstood(err: &clap::Error, args: &[OsString]) -> ExitCode {
+    let told = match args.get(1) {
+        _ if !err.use_stderr() => None,
+        _ if key_typed(args) => Some(KEY_TYPED.to_owned()),
+        Some(command) if command == "key" => without_the_word(err),
+        _ => None,
+    };
+    let _ = match told {
+        Some(told) => writeln!(io::stderr(), "modelshot: {told}"),
+        None => err.print(),
+    };
+    if err.use_stderr() {
+        ExitCode::from(2)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 fn start() -> ExitCode {
+    let args: Vec<_> = std::env::args_os().collect();
+    let command = match read(&args) {
+        Ok(cli) => cli.command,
+        Err(err) => return misunderstood(&err, &args),
+    };
     let mut out = Output {
         inner: io::stdout().lock(),
         closed: false,
     };
-    match run(Cli::parse().command, &mut out) {
+    match run(command, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             if err
@@ -182,8 +270,12 @@ fn start() -> ExitCode {
                 );
                 return ExitCode::FAILURE;
             }
-            let _ = writeln!(io::stderr(), "modelshot: {err}");
-            ExitCode::FAILURE
+            let mut told = err.to_string();
+            if key_typed(&args) && keys::holds_key(&told) {
+                told = KEY_TYPED.into();
+            }
+            let _ = writeln!(io::stderr(), "modelshot: {told}");
+            stop::exit_code(err.as_ref())
         }
     }
 }

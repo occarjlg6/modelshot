@@ -1,29 +1,32 @@
 //! The marketplace: a public list of benchmarks that people share.
 //!
 //! It is plain data behind a fixed address. `index.json` describes every
-//! listing and `listings/NAME@VERSION.json` holds one. There is no account,
-//! no upload from here and no code. Every file is bounded, compared with the
-//! digest of the list and validated like any other imported pack. Reading the
-//! list or a listing never starts a capture or contacts a model.
+//! listing and `listings/NAME@VERSION.json` holds one. Reading needs no
+//! account, and nothing here is code. `account` has what does need one. Every
+//! file is bounded, compared with the digest of the list and validated like any
+//! other imported pack. Reading the list or a listing never starts a capture or
+//! contacts a model.
 use crate::{
-    Error, ensure_private, read_file, require_new,
-    storage::{Home, private_dir},
+    Error, ensure_private, load_pack, read_file, require_new,
+    storage::{Home, lock, private_dir, replace},
 };
 use modelshot_core::{
+    bench::Pack,
     listing::{self, Entry, Listing, MAX_LISTING, SCHEMA, file_name, fold},
     study::{now_ms, read_bounded, write_new},
 };
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// The public list. `MODELSHOT_MARKETPLACE` names another address or folder.
-pub const OFFICIAL: &str = "https://raw.githubusercontent.com/occarjlg6/modelshot/main/catalog/";
-const PROJECT: &str = "https://github.com/occarjlg6/modelshot/issues/new";
+/// The marketplace of this project, which has accounts. Installed copies
+/// remember it, so it does not change. `MODELSHOT_MARKETPLACE` names another
+/// address or folder.
+pub const OFFICIAL: &str = "https://api.modelshot.dev/v1/";
 
 const INDEX: &str = "index.json";
 const LISTINGS: &str = "listings";
@@ -40,10 +43,41 @@ fn rejected(detail: impl Into<String>) -> Error {
     listing::Rejected(detail.into()).into()
 }
 
+/// Whether a file is of another kind than the one with this field. That is a
+/// better reason than the first place where it differs. A damaged file, which
+/// starts like the right one, keeps that place. Only the first value counts,
+/// because question sets are often one object per line.
+fn unlike(bytes: &[u8], field: &str) -> bool {
+    // Some editors of Windows put this mark before the text.
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    let mut first = serde_json::Deserializer::from_slice(bytes);
+    match BTreeMap::<String, IgnoredAny>::deserialize(&mut first) {
+        Ok(fields) => !fields.contains_key(field),
+        Err(_) => !bytes.trim_ascii_start().starts_with(b"{"),
+    }
+}
+
 /// The listing in a file together with the exact bytes that were checked.
 pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
     let bytes = read_file(path, MAX_LISTING)?;
+    if unlike(&bytes, "pack") && listing::readable(&bytes).is_ok() {
+        let detail = "Expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
+        return Err(Error::Input(path.into(), detail.into()));
+    }
     Ok((Listing::decode(&bytes)?, bytes))
+}
+
+/// The benchmark that an author wants to prepare.
+pub fn unprepared(path: &Path) -> Result<Pack, Error> {
+    load_pack(path).map_err(|e| match e {
+        Error::Input(..)
+            if read_file(path, MAX_LISTING).is_ok_and(|bytes| unlike(&bytes, "families")) =>
+        {
+            let detail = "Expected a benchmark file. Export one from the application, or download one with modelshot marketplace get NAME --out FILE";
+            Error::Input(path.into(), detail.into())
+        }
+        e => e,
+    })
 }
 
 /// The bytes that an author hands in, unless they give away a credential.
@@ -69,23 +103,44 @@ pub fn save(listing: &Listing, path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// Where a reader can report a benchmark of the public list. The address
-/// carries its title, name and version to GitHub.
-pub fn report_url(entry: &Entry) -> String {
-    let title = format!("Report: {}", entry.title);
-    let benchmark = format!("{} {}", entry.name, entry.version);
-    let fields = [
-        ("template", "benchmark_report.yml"),
-        ("title", &title),
-        // Fills the field of the form with this identifier.
-        ("benchmark", &benchmark),
-    ];
-    Url::parse_with_params(PROJECT, fields).map_or_else(|_| PROJECT.into(), Into::into)
-}
-
 /// Where the library keeps this exact benchmark once it is there.
 pub fn library_path(home: &Home, entry: &Entry) -> PathBuf {
     home.pack_path(&entry.name, &entry.version, &entry.digest)
+}
+
+/// Whether the library has a file for this exact benchmark. The file can
+/// still be damaged.
+pub fn owned(home: &Home, entry: &Entry) -> bool {
+    library_path(home, entry).is_file()
+}
+
+/// What somebody looks for in the list. Every part has to match.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Filter {
+    /// Words of the description.
+    pub query: String,
+    /// The code of a language.
+    pub language: Option<String>,
+    pub topics: Vec<String>,
+}
+
+impl Filter {
+    pub fn keeps(&self, entry: &Entry) -> bool {
+        self.language.as_ref().is_none_or(|l| *l == entry.language)
+            && self.topics.iter().all(|t| entry.tags.contains(t))
+            && entry.matches(&self.query)
+    }
+}
+
+/// Languages or topics with how many benchmarks have each, common ones first.
+pub fn tally<'a>(values: impl Iterator<Item = &'a String>) -> Vec<(&'a str, usize)> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for value in values {
+        *counts.entry(value).or_default() += 1;
+    }
+    let mut found: Vec<_> = counts.into_iter().collect();
+    found.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
+    found
 }
 
 #[derive(Serialize, Deserialize)]
@@ -199,14 +254,14 @@ pub fn stale(fetched_ms: u64) -> bool {
 /// A part of a version. The order of the variants puts 2.0-beta before 2.0,
 /// and 2.0 before 2.0.1.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-enum Piece {
+pub(crate) enum Piece {
     Text(String),
     End,
     Number(u128),
 }
 
 /// Order 10 after 9, 1.10 after 1.9 and v10 after v9.
-fn numbered(version: &str) -> Vec<Piece> {
+pub(crate) fn numbered(version: &str) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut rest = version;
     while let Some(first) = rest.chars().next() {
@@ -241,7 +296,7 @@ impl Source {
             None => Self::parse(OFFICIAL),
             Some(place) => match place.to_str().map(str::trim) {
                 Some("") => Self::parse(OFFICIAL),
-                Some(place) => Self::parse(place),
+                Some(place) => Self::parse(place).map_err(|_| Error::MarketplaceVariable),
                 // Only a folder can have a name that is not text.
                 None => Ok(Self::Folder(std::path::absolute(place)?)),
             },
@@ -250,7 +305,9 @@ impl Source {
 
     pub fn parse(place: &str) -> Result<Self, Error> {
         if !place.contains("://") {
-            return Ok(Self::Folder(std::path::absolute(place)?));
+            // Only an empty name has no absolute path.
+            let folder = std::path::absolute(place).map_err(|_| Error::MarketplaceSource)?;
+            return Ok(Self::Folder(folder));
         }
         let mut url = Url::parse(place).map_err(|_| Error::MarketplaceSource)?;
         let here = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
@@ -268,22 +325,17 @@ impl Source {
         Ok(Self::Web(url))
     }
 
-    fn name(&self) -> String {
+    /// The address or the path itself.
+    pub fn name(&self) -> String {
         match self {
             Self::Web(url) => url.to_string(),
             Self::Folder(path) => path.display().to_string(),
         }
     }
 
-    /// The list of this project, whose problems are reported on its page.
-    pub fn official(&self) -> bool {
-        matches!(self, Self::Web(url) if url.as_str() == OFFICIAL)
-    }
-
     /// What a reader should know about where the list is.
     pub fn place(&self) -> String {
         match self {
-            _ if self.official() => "GitHub".into(),
             Self::Web(url) => url.host_str().unwrap_or("this address").into(),
             Self::Folder(_) => "a folder on this computer".into(),
         }
@@ -292,7 +344,12 @@ impl Source {
     fn read(&self, path: &str, limit: u64) -> Result<Vec<u8>, Error> {
         let base = match self {
             Self::Folder(folder) => {
-                return read_file(&folder.join(path), limit);
+                let file = folder.join(path);
+                if path == INDEX && !file.exists() {
+                    let detail = "It holds no index.json, so it is not a marketplace. An address starts with https://";
+                    return Err(Error::Input(folder.clone(), detail.into()));
+                }
+                return read_file(&file, limit);
             }
             Self::Web(url) => url,
         };
@@ -330,6 +387,17 @@ impl Source {
         Ok(catalog)
     }
 
+    /// The list, or else its last copy with the reason why it is not a new one.
+    pub fn list_or_copy(&self, home: &Home) -> Result<(Catalog, Option<Error>), Error> {
+        match self.list(home) {
+            Ok(catalog) => Ok((catalog, None)),
+            Err(e) => match self.cached(home) {
+                Some(copy) => Ok((copy, Some(e))),
+                None => Err(e),
+            },
+        }
+    }
+
     /// Each place has its own copy, so that one never hides another.
     fn copy(&self, home: &Home) -> PathBuf {
         let place = listing::sha256(self.name().as_bytes());
@@ -340,7 +408,9 @@ impl Source {
     fn keep(&self, home: &Home, bytes: &[u8], fetched_ms: u64) -> Result<(), Error> {
         let index = String::from_utf8_lossy(bytes);
         let saved = serde_json::to_vec(&Saved { fetched_ms, index })?;
-        replace(&self.copy(home), &saved)
+        let copy = self.copy(home);
+        private_dir(copy.parent().ok_or(Error::Options)?)?;
+        replace(&copy, &saved)
     }
 
     /// The copy of the last list from this same place.
@@ -359,9 +429,7 @@ impl Source {
         let path = format!("{LISTINGS}/{}", file_name(&entry.name, &entry.version));
         let bytes = self.read(&path, MAX_LISTING)?;
         if listing::sha256(&bytes) != entry.sha256 {
-            return Err(rejected(
-                "it differs from the one in the list. Refresh the list and try again",
-            ));
+            return Err(Error::Differs);
         }
         let listing = Listing::decode(&bytes)?;
         let mut described = listing.entry(&bytes, &entry.added)?;
@@ -415,19 +483,6 @@ fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Er
     }
 }
 
-/// Swap a derived file in one step. Never used for evidence.
-pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
-    let folder = path.parent().ok_or(Error::Options)?;
-    private_dir(folder)?;
-    let temporary = folder.join(format!("{}-{}.tmp", std::process::id(), now_ms()?));
-    write_new(&temporary, bytes)?;
-    if let Err(e) = std::fs::rename(&temporary, path) {
-        let _ = std::fs::remove_file(temporary);
-        return Err(e.into());
-    }
-    Ok(())
-}
-
 /// Why a listing cannot stand beside the others: its name, its title or its
 /// questions belong to one of them.
 fn conflict<'a>(
@@ -468,9 +523,33 @@ fn conflict<'a>(
 pub struct Shelf<'a>(pub &'a Path);
 
 impl Shelf<'_> {
+    /// Refuse the folder listings of a marketplace, which looks like a
+    /// marketplace that is still empty.
+    fn outside(&self) -> Result<(), Error> {
+        let real = self.0.canonicalize().unwrap_or_default();
+        if real.ends_with(LISTINGS) && real.with_file_name(INDEX).is_file() {
+            let detail =
+                "It is the folder with the files of a marketplace. Use the folder above this one";
+            return Err(Error::Input(self.0.into(), detail.into()));
+        }
+        Ok(())
+    }
+
+    /// The folder with the files, before anything is read or written.
+    fn folder(&self) -> Result<PathBuf, Error> {
+        self.exists()?;
+        self.outside()?;
+        let folder = self.0.join(LISTINGS);
+        if folder.is_dir() {
+            return Ok(folder);
+        }
+        let detail = "It holds no folder with the name listings, so it is not a marketplace. Accepting a first benchmark creates it";
+        Err(Error::Input(self.0.into(), detail.into()))
+    }
+
     /// Every listing, verified, in the order of the list.
     pub fn listings(&self) -> Result<Vec<(Listing, Vec<u8>)>, Error> {
-        let folder = self.0.join(LISTINGS);
+        let folder = self.folder()?;
         let mut paths = std::fs::read_dir(&folder)
             .map_err(|e| Error::Input(folder.clone(), e.to_string()))?
             .map(|entry| entry.map(|e| e.path()))
@@ -485,17 +564,28 @@ impl Shelf<'_> {
             }
             let fail = |detail: String| Error::Input(path.clone(), detail);
             if !path.symlink_metadata()?.is_file() {
-                return Err(fail("expected only regular files".into()));
+                return Err(fail(
+                    "Move it to another place, because the folder listings holds only the files of benchmarks"
+                        .into(),
+                ));
             }
             let bytes = read_file(&path, MAX_LISTING)?;
-            let listing = Listing::decode(&bytes).map_err(|e| fail(e.to_string()))?;
+            // A damaged listing still has the name of one, and is worth repairing.
+            let named = name.is_some_and(|n| n.contains('@') && n.ends_with(".json"));
+            let listing = Listing::decode(&bytes).map_err(|e| {
+                fail(if named {
+                    e.to_string()
+                } else {
+                    "Remove this file, it does not belong here".into()
+                })
+            })?;
             let name = listing.file_name();
             if path.file_name().and_then(|n| n.to_str()) != Some(&name) {
-                return Err(fail(format!("rename it to {name}")));
+                return Err(fail(format!("Rename it to {name}")));
             }
             // The same name in other capitals is one file on some systems.
             if names.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
-                return Err(fail("another listing has this name and version".into()));
+                return Err(fail("Another file has this name and version".into()));
             }
             if let Some(remark) = listing.remarks().into_iter().find(|r| r.secret) {
                 return Err(fail(remark.to_string()));
@@ -518,7 +608,7 @@ impl Shelf<'_> {
         let damaged = |_| {
             Error::Input(
                 path.clone(),
-                "restore an earlier copy of it, which keeps the dates, or delete it".into(),
+                "Restore an earlier copy of it, which keeps the dates, or delete it".into(),
             )
         };
         Ok(Catalog::decode(&bytes, 0).map_err(damaged)?.entries)
@@ -567,20 +657,24 @@ impl Shelf<'_> {
         Ok((entries, bytes))
     }
 
+    /// A mistyped folder is named, and never made.
+    fn exists(&self) -> Result<(), Error> {
+        if self.0.is_dir() {
+            return Ok(());
+        }
+        let detail = "Create this folder first, or choose another one";
+        Err(Error::Input(self.0.into(), detail.into()))
+    }
+
     /// One change at a time. The system releases the lock with the file.
     fn lock(&self) -> Result<std::fs::File, Error> {
-        let mut options = std::fs::File::options();
-        let lock = options
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(self.0.join(".lock"))?;
-        lock.lock()?;
-        Ok(lock)
+        lock(&self.0.join(".lock"))
     }
 
     /// Write the list again from the files. True when it changed.
     pub fn rebuild(&self, today: &str) -> Result<(Vec<Entry>, bool), Error> {
+        // A wrong folder stays as it is, without a lock.
+        self.folder()?;
         let _lock = self.lock()?;
         self.write(today)
     }
@@ -625,10 +719,8 @@ impl Shelf<'_> {
             return Err(rejected(remark.to_string()));
         }
         let folder = self.0.join(LISTINGS);
-        if !self.0.is_dir() {
-            let detail = "create this folder first, or choose another one";
-            return Err(Error::Input(self.0.into(), detail.into()));
-        }
+        self.exists()?;
+        self.outside()?;
         let _lock = self.lock()?;
         if !folder.try_exists()? {
             std::fs::create_dir(&folder)?;

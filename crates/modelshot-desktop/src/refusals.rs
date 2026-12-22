@@ -81,14 +81,26 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "unseen" => t!("The text contains characters that cannot be shown.").into(),
         "version-used" => t!(
-            "You have already sent {benchmark} {version}. Give it a new version.",
-            benchmark = part("name"),
+            "You have already sent {name} {version}. Give it a higher version, such as 1.1 after 1.",
+            name = part("name"),
             version = part("version")
         ),
         "withdrawn" => t!("This version was withdrawn.").into(),
-        // These two never come from the server.
+        // These never come from the server.
         "changed" => t!("Its publisher has changed the file. Look at the list again.").into(),
         "stopped" => t!("It stopped. Try again.").into(),
+        "unanswered" => t!(
+            "The answer did not arrive, so this may have been done. Look at your account before you try again."
+        )
+        .into(),
+        "unanswered-again" => t!(
+            "The answer did not arrive, so this may have been done. Trying again does no harm."
+        )
+        .into(),
+        "unanswered-delete" => t!(
+            "The answer did not arrive, so your account may be deleted already. Look at it before you try again. If your session has ended, the account is gone, and signing in would make a new one."
+        )
+        .into(),
         _ => sentence(&refusal.text),
     }
 }

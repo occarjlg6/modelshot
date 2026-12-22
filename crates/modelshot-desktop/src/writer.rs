@@ -57,7 +57,7 @@ struct View {
     paste: Option<Paste>,
     /// How often something moved up into the place of a text that was
     /// removed. Undo in a text box must not bring back that other text.
-    pub turn: usize,
+    turn: usize,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -238,7 +238,10 @@ impl Guide<'_> {
         name: impl Into<Label<'a>>,
         edit: egui::TextEdit,
     ) {
-        field(ui, name, |ui| self.control(ui, place, edit));
+        // The versions of a question have controls of the same name.
+        fixed(ui, ui.scope_id().with(place), |ui| {
+            field(ui, name, |ui| self.control(ui, place, edit));
+        });
     }
 
     fn control(&mut self, ui: &mut Ui, place: Place, edit: egui::TextEdit) {
@@ -898,6 +901,8 @@ impl Writing {
         if add && let Some(paste) = self.view.paste.take() {
             self.view.leaving = false;
             self.filled(paste.rows.found, paste.finish);
+            // The first number can name another question from now on.
+            self.view.turn += 1;
             self.view.closed = true;
             if self.draft.content.name.trim().is_empty() {
                 self.draft.content.name = paste.name;

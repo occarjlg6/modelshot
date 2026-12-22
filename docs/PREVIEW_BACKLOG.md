@@ -22,7 +22,10 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
   Reproduced under a virtual X server. Neither is affected. A capture now saves the answer in flight before the process ends. See [ADR 042](DECISIONS.md#adr-042--save-the-answer-in-flight-when-the-interface-fails).
 - [x] **#16 · Provider icons.** Bundle permitted marks locally in the selector and selected value. Identify the endpoint provider even for routed models. Keep labels and neutral fallbacks, including mock, manual and compatible.
   Done with neutral signs only. No provider was found to clearly permit its logo as a label, so official marks wait for written permission. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
+- [ ] **#17 · Benchmarks for image generation.** An idea for later, asked for by the owner on 22 December 2026. Modelshot measures text answers only. Think about how it could also measure models that generate images. Nothing is designed yet.
 
 ## P4 · Product decision
 
-- [ ] **#04 · Desktop focus and possible CLI retirement.** Keep both clients available pending owner review. Inventory CLI-only capabilities, including calibration, power, AI grading and advanced filters. Evaluate migration, automation, CI and headless workflows and separate packaging before deciding. Preserve the independent Rust engine.
+- [x] **#04 · Desktop focus and possible CLI retirement.** The owner keeps the command line, in step with the application.
+
+  Every function of the window has a command, and tests fail when a new one has none. See [the list](PARITY.md) and [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal).

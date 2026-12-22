@@ -77,7 +77,7 @@ pub fn fingerprints() -> Vec<(String, String)> {
         let Some((_, sum)) = found.last_mut() else {
             continue;
         };
-        for byte in line.trim_end().bytes().chain([b'\n']) {
+        for byte in line.trim_end().bytes().chain(*b"\n") {
             *sum = (*sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
         }
     }
@@ -112,6 +112,15 @@ impl Chapter {
             text += &format!("\n\n{}\n{}", section.title, section.summary());
         }
         text
+    }
+
+    /// The chapter for a terminal with all of its sections.
+    pub fn whole(&self) -> String {
+        let mut text = printed(&self.title, &self.intro);
+        for section in &self.sections {
+            text += &format!("\n\n{}", section.printed());
+        }
+        text + "\n"
     }
 }
 

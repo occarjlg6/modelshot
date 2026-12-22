@@ -580,6 +580,11 @@ impl App {
             ui.horizontal(|ui| {
                 // Two pieces, because only the first one is shortened. The
                 // time that tells two runs of one model apart always stays.
+                // Only runs of the same questions can be compared.
+                let name = |e: &Entry| match &e.benchmark {
+                    Some(benchmark) => format!("{}  ·  {benchmark}", model_name(e)),
+                    None => model_name(e).to_owned(),
+                };
                 let moment = |e: &Entry| {
                     let time = when(e.time_ms);
                     if e.simulated {
@@ -588,7 +593,7 @@ impl App {
                         format!("·  {time}")
                     }
                 };
-                let label = |e: &Entry| (model_name(e).to_owned(), moment(e)).into_atoms();
+                let label = |e: &Entry| (name(e), moment(e)).into_atoms();
                 // A picker shortens its text to the room around it, whatever
                 // its own width is, so it gets a room of that width.
                 let room = ui.available_width() - CONTROL - 8.;
@@ -612,7 +617,7 @@ impl App {
                             // the room. After that the names are shortened.
                             let font = egui::TextStyle::Button.resolve(ui.style());
                             let widest = entries.iter().map(|e| {
-                                let text = format!("{}  {}", model_name(e), moment(e));
+                                let text = format!("{}  {}", name(e), moment(e));
                                 truncated(ui, &text, font.clone(), c.ink, f32::INFINITY)
                                     .size()
                                     .x

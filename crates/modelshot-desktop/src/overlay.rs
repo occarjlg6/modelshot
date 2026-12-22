@@ -611,6 +611,9 @@ impl App {
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
             facts.push(t!("Your judgment of an answer is not saved yet.").to_owned());
         }
+        if self.market.desk.begun() {
+            facts.push(t!("A publication you began is not sent yet.").to_owned());
+        }
         facts
     }
 
@@ -744,7 +747,10 @@ impl App {
                                 None => {
                                     // Level with the caption beside it.
                                     ui.add_space(if beside { 4. } else { 0. });
-                                    follow_focus(ui, |ui| verdict_form(ui, form, written));
+                                    // The same form in one column or two.
+                                    fixed(ui, Id::unique("verdict"), |ui| {
+                                        follow_focus(ui, |ui| verdict_form(ui, form, written));
+                                    });
                                 }
                             }
                         });

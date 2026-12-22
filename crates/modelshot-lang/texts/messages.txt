@@ -47,6 +47,7 @@ The second run is not a direct child of the first.
 SIMULATED. Statistical results illustrate the method only.
 Review history is present. Inspect method, reviewer and rubric changes.
 Fresh prompts overlap. Fresh values are descriptive only.
+1/1 lower-scoring replay attempt has matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
 PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availability and grading before interpreting the score.
@@ -69,7 +70,7 @@ too little variation within fresh groups
 # crates/modelshot-core/src/listing.rs, const LICENSES: what each license allows
 Anyone may use and change it if they credit the author
 Anyone may use and change it without conditions
-Credit the author, and share changes under the same terms
+Anyone may use and change it if they credit the author and share changes under these terms
 Software terms, keep the copyright notice
 Software terms with a patent grant
 
@@ -108,30 +109,37 @@ Complete pack
 
 # crates/modelshot-core/src/listing.rs, Listing::problems: what is missing in the form
 Give it a title of 3 to 80 characters on one line.
+Give it a title without spaces at its ends or invisible characters. Type it again if you see none.
 Describe what it tests in 20 to 280 characters on one line.
-Use a language code of two or three letters, such as en or es.
+Describe what it tests without spaces at the ends of the text or invisible characters. Type it again if you see none.
+Use a language code of two or three small letters, such as en or es.
 Add 1 to 5 different topics of 2 to 24 lowercase letters, digits or hyphens.
 Name an author in 2 to 200 characters on one line.
-Choose one of the listed reuse terms.
+Name an author without spaces at the ends or invisible characters. Type the name again if you see none.
+Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.
 Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit. Windows keeps names such as aux and con.
 
 # crates/modelshot-core/src/listing.rs, Listing::validate and Listing::entry: struct Rejected
 its description and its questions name different reuse terms
 the benchmark has no author or terms
 
-# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. "The credits" are the author, the source, the license and the selection
+# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the reuse terms and the selection
 The description contains a private key
 The description contains what looks like an API key
 The description contains an email address
 The description contains a path from a personal computer
-The list of credits contains a private key
-The list of credits contains what looks like an API key
-The list of credits contains an email address
-The list of credits contains a path from a personal computer
-Question {id} contains a private key
-Question {id} contains what looks like an API key
-Question {id} contains an email address
-Question {id} contains a path from a personal computer
+The text about the author
+The text about the source
+The text about the reuse terms
+The text about the selection
+{detail} contains a private key
+{detail} contains what looks like an API key
+{detail} contains an email address
+{detail} contains a path from a personal computer
+Question {number} contains a private key
+Question {number} contains what looks like an API key
+Question {number} contains an email address
+Question {number} contains a path from a personal computer
 
 # crates/modelshot-core/src/study/mod.rs, enum Error
 the server address must be http://, then 127.0.0.1, localhost or [::1], then a port and nothing after it, such as http://127.0.0.1:8080
@@ -140,26 +148,26 @@ invalid snapshot JSON
 system clock cannot provide a Unix timestamp
 snapshot exceeds the 64 MiB limit
 inconsistent evidence, execution cases, configuration or scoring
-invalid review; use a complete answer, a reviewer and one evidenced mark per rubric item
+invalid review. It needs a complete answer, the name of a reviewer, and one mark with its evidence for each criterion
 unknown task or attempt
 
-# crates/modelshot-core/src/study/model.rs, Model::validate: Error::Settings. max-output-tokens, timeout-seconds, reasoning-effort, max-requests, stop-at and top-p are settings that the forms call Output token cap, Timeout, Reasoning effort, Max requests, Stop after reported USD and Top p
+# crates/modelshot-core/src/study/model.rs, Model::validate: Error::Settings. The forms call these settings Output token cap, Timeout, Reasoning effort, Max requests, Stop after reported USD and Top p
 subject does not match the provider
 model ID must be 1 to 256 bytes without control characters
 unknown mock model. Use mock:perfect, mock:regressed or mock:flaky
 system prompt exceeds 16 KiB
 temperature must be between 0 and 2
 top-p must be between 0 and 1
-max-output-tokens must be between 1 and 32768
+the output token limit must be between 1 and 32768
 retries must be between 0 and 3
-timeout-seconds must be between 1 and 900
+the timeout must be between 1 and 900 seconds
 tools must be disabled for live models
 reasoning-effort is unsupported by this provider
 reasoning-effort must be minimal, low, medium, high or xhigh
 endpoint is only available for Ollama or compatible local providers
-max-requests must be at least 1
-stop-at must be greater than zero USD
-stop-at needs per-request USD charges and is only supported on OpenRouter
+the request limit must be at least 1
+the stop-at amount must be greater than zero USD
+a stop-at amount needs the charge of each request, which only OpenRouter reports
 
 # crates/modelshot-core/src/study/model.rs, Status::label: what became of a request
 Complete
@@ -267,8 +275,9 @@ Temporal sequence
 # crates/modelshot-bench/src/lib.rs, enum Error
 unsupported benchmark version
 invalid benchmark settings, repetitions or difficulty
-invalid private pack: {detail}
-cannot generate a distinct challenge; provide more variants or another seed
+invalid benchmark: {detail}
+invalid benchmark: question {number}: {detail}
+cannot generate a distinct challenge. Provide more variants or another seed
 the saved tasks differ from the generator output
 fresh tasks must differ from the preceding run
 
@@ -282,7 +291,11 @@ supply a name, version and 1 to 50 families
 expected schema 1 and one unique identifier per problem
 provide author, license, source and selection as single lines
 community pack SHA-256 mismatch
-invalid category, skill, difficulty (1–3) or variant count (1 fixed or 3–128 rotating)
+the category needs 1 to 64 letters (ASCII), digits, hyphens, underscores or dots
+the skill needs 1 to 64 letters (ASCII), digits, hyphens, underscores or dots
+the difficulty must be 1, 2 or 3
+a fixed benchmark has exactly 1 variant of each question
+a rotating benchmark has 3 to 128 variants of each question
 BBEH requires a versioned manifest
 executable pack content is unsupported
 written tasks need 1 to 12 explicit criteria
@@ -298,20 +311,23 @@ local storage error: {detail}
 MODELSHOT_HOME must be an absolute path
 could not find a user data folder. Set MODELSHOT_HOME
 cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults
-cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it
+cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it. Correct the file, or use modelshot saved reset to put it aside and start with an empty list
 could not write new defaults. Previous preferences are preserved at "{path}"
 a schedule needs at least one run, and a finite number of runs for a hosted provider
 invalid interval. Use a whole number and a unit, such as 30m, 6h or 1d, from 1s to 365d. The units are s, m, h, d and w
 this file uses the first snapshot format. It has one grading method and compares only with files of the same format
-invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot
+invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot. Write it without "models/" in front
 this provider needs a key. Enter or save one, or set {variable} in the environment
+the key in {variable} cannot be used. {detail}
 remote access requires explicit --allow-remote
 could not initialize a verified HTTPS client
 refusing to use or save data containing a provider credential from {variable}
 refusing to use or save data containing a provider credential from this session
 output "{path}" already exists. Choose a new filename to preserve the original
-a pending capture exists. Inspect it with modelshot recover "{path}" or choose another output filename
+a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename
 could not read "{path}". {detail}
+the sheet "{path}" and the private file beside it do not belong together. Use the two files that were saved together
+the sheet "{path}" has {found} entries instead of {expected}. Put back the entries that were removed, or take out those that were added
 manual sheet entry {number} ({task}) has a mismatched task, prompt or attempt, or an answer over 32 KiB
 invalid JSON document
 manual responses do not match the saved plan or exceed the response size limit
@@ -319,13 +335,21 @@ the judge must use a supported API or local model and return a valid rubric verd
 invalid simulation or provider settings
 Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark.
 This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.
+This file is not plain text. Save the spreadsheet as CSV in UTF-8.
+your library cannot be read. Check that "{path}" is a folder that you can open
+"{path}" holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE
+"{path}" is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name
+"{path}" is a file for a marketplace. Publish it with modelshot marketplace publish FILE, or add it to a folder with modelshot marketplace accept FILE --catalog FOLDER
+"{path}" has the ending of another kind of file. Use a name such as quiz.json
 could not read the marketplace. {detail}
-MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment
+a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000
+MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #
 sign in to the marketplace again
 this benchmark cannot be used: {detail}
+this benchmark cannot be used: it differs from the one in the list. Refresh the list and try again
 
 # crates/modelshot-engine/src/lib.rs, read_file (detail of Error::Input)
-input exceeds the {limit} MiB limit
+it is larger than the limit of {limit} MiB
 
 # crates/modelshot-engine/src/lib.rs, read_input (detail of Error::Input)
 unknown field "{field}" at line {line}, column {column}
@@ -335,6 +359,9 @@ invalid JSON or unexpected field type at line {line}, column {column}
 
 # crates/modelshot-engine/src/lib.rs, failure (code is an HTTP status such as HTTP 404)
 No answer could be graded. {detail}
+It was stopped before the request was sent.
+The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
+The provider refused the request ({code}). Google also answers a wrong API key like this, so check the key and the settings.
 The answers were cut off at the output token cap. Raise it to give the model room.
 The provider reported a refusal instead of an answer.
 The provider turned the request away because of its rate limit. Wait, or check the quota of the account.
@@ -489,10 +516,11 @@ The saved copy could not be deleted. Look for Modelshot in the password settings
 # crates/modelshot-engine/src/lookup.rs, enum Lost
 there are no snapshots yet. Take one with modelshot snapshot
 no baseline is pinned. Choose one with modelshot baseline SNAPSHOT
-the pinned baseline is missing or changed. Choose another with modelshot baseline SNAPSHOT
+the pinned baseline is missing or changed. Choose another with modelshot baseline SNAPSHOT, or pin nothing with modelshot baseline --clear
 there is no file "{name}", and no snapshot has an ID that starts like that. Run modelshot history to see them
-{count} snapshots have an ID that starts with "{start}". Type more of it
+several snapshots have an ID that starts with "{start}". Type more of one of these: {names}
 type at least {count} characters of the ID
+{name} is a folder. Name one snapshot in it
 there is no file "{name}", and no benchmark of your library has that name. Run modelshot benchmark list to see them
 {benchmark} has no version "{version}" in your library. It has {versions}
 no saved model has the name or ID "{name}". Run modelshot saved model list to see them
@@ -500,8 +528,7 @@ several saved models are called "{name}". Type one of {names}
 no saved profile is called "{name}". Run modelshot saved profile list to see them
 
 # crates/modelshot-engine/src/manual.rs, import (detail of Error::Input)
-plan ID does not match the private companion
-expected {expected} entries, found {found}
+it needs the file "{file}" that was made with it. Put both in one folder
 
 # crates/modelshot-engine/src/names.rs, provider
 Simulation (offline)
@@ -528,9 +555,24 @@ the provider answered with HTTP {code}
 the answer of the provider is not a model list
 the request for the model list was cancelled
 
-# crates/modelshot-engine/src/sandbox.rs, Sandbox::detect, the diagnostics of a program that was not run
+# crates/modelshot-engine/src/sandbox.rs, enum Unready, the diagnostics of a program that was not run
 Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.
-Requires local Linux Docker with cgroup v2 CPU, RAM, swap and PID controls, seccomp and the pinned Rust image. No code ran.
+Docker was not found. Install it and start it.
+Docker is set to use another computer. Programs run only with the Docker of this one.
+Docker does not answer. Start it and try again.
+Docker works, but it cannot limit a program here. Missing: {list}.
+Docker works, but it cannot limit a program here. Missing: {list}. No code ran.
+Docker works, but the Rust image is missing. Get it with docker pull {image}
+{detail} No code ran.
+
+# crates/modelshot-engine/src/sandbox.rs, missing_controls: what stands in {list}
+Linux containers
+cgroup version 2
+a processor limit
+a process limit
+a memory limit
+a swap limit
+the default seccomp profile
 
 # crates/modelshot-engine/src/sandbox.rs, execute, the diagnostics of a program without a result
 Container failed, resource limits could not be verified or output exceeded the limit.
@@ -538,6 +580,13 @@ Sandbox I/O failed. No score.
 
 # crates/modelshot-engine/src/saved.rs, Profile::apply, a setting that a provider does not take
 reasoning effort
+
+# crates/modelshot-engine/src/saved.rs, SavedModel::new and flaw, Error::Saved
+a simulation needs no saved model. Its three kinds are always there
+a model whose answers you import cannot be saved, because Modelshot never asks it
+this is not a model ID of Google Gemini. Write it without "models/" in front
+this is not a model ID. It has a hidden character
+this holds what looks like a key of a provider, which is never kept here. Take it out
 
 # crates/modelshot-engine/src/saved.rs, named, Error::Saved
 enter a name
@@ -550,7 +599,7 @@ another model of this provider has the same alias
 another profile has the same name
 
 # crates/modelshot-engine/src/saved.rs, change, Error::Saved
-this entry was changed in another window. Open the list again
+this entry was changed elsewhere in the meantime. Look at the list again
 
 # crates/modelshot-engine/src/saved.rs, Home::change_saved, Error::Saved
 delete an entry first. The list is full
@@ -561,7 +610,7 @@ Provider-reported spending reached the session stop threshold.
 Capture failed or stopped early. Check response statuses and the endpoint before restarting.
 
 # crates/modelshot-engine/src/storage.rs, Preferences::validate, study::Error::Settings
-repeats must be between 1 and 10
+attempts per task must be between 1 and 10
 
 # crates/modelshot-engine/src/storage.rs, Home::set_aside, inside "local storage error: {detail}"
 "{path}" is not a file

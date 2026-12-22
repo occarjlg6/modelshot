@@ -52,6 +52,17 @@ pub fn inspect(out: &mut impl Write, snapshot: &Snapshot) -> Result<()> {
         "Generator {} • grader {} (scores checked offline)",
         run.generator, run.grader
     )?;
+    let full = |e: &&Evaluation| e.score.awarded == e.score.maximum;
+    writeln!(
+        out,
+        "\n{} of {} answers earned full credit.",
+        run.evaluations.iter().filter(full).count(),
+        run.evaluations.len()
+    )?;
+    writeln!(
+        out,
+        "Written by the first version of Modelshot. It can be read, compared and exported, but not repeated with recheck."
+    )?;
     for e in &run.evaluations {
         writeln!(
             out,

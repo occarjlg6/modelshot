@@ -8,6 +8,7 @@
 use crate::{names, rows};
 use modelshot_core::{
     bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
+    listing,
     study::{Response, grade},
 };
 use serde_json::value::RawValue;
@@ -84,6 +85,9 @@ pub struct Draft {
     pub existing: bool,
     /// The fingerprint of that benchmark.
     pub parent: Option<String>,
+    /// Its sheet has a question without an ID, which then gets one for its
+    /// place in the list.
+    pub placed: bool,
     /// The content when it was opened, to know if anything would be lost.
     before: Content,
     seed: Option<u64>,
@@ -190,8 +194,9 @@ pub enum Problem {
     NoVersion,
     #[error("Your library already has this version. Write another one.")]
     TakenVersion,
+    /// The names of those that are empty, too long or on several lines.
     #[error("Fill in the four credits, each on one line.")]
-    Credits,
+    Credits(Vec<&'static str>),
     #[error(r#"Write the answer as JSON, such as {{"city": "Paris"}}."#)]
     NotJson,
     #[error("Use 1 to 12 fields.")]
@@ -259,23 +264,17 @@ pub fn label(text: &str) -> String {
         return text.chars().take(64).collect();
     }
     let mut out = String::new();
+    let mut letter = [0; 4];
     for c in text.chars() {
+        let folded = listing::plain(c);
         let plain: &str = match c.to_lowercase().next().unwrap_or(c) {
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => "a",
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => "e",
-            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ő' => "o",
-            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => "u",
-            'ý' | 'ÿ' => "y",
-            'ñ' | 'ń' | 'ň' => "n",
-            'ç' | 'ć' | 'č' => "c",
-            'ś' | 'š' | 'ş' | 'ș' => "s",
-            'ź' | 'ž' | 'ż' => "z",
-            'ď' | 'đ' | 'ð' => "d",
-            'ł' | 'ľ' => "l",
-            'ř' => "r",
-            'ť' | 'ţ' | 'ț' => "t",
-            'ğ' => "g",
+            // The accent of the letter before it.
+            c if listing::mark(c) => continue,
+            _ if folded.is_ascii_alphanumeric() => folded.encode_utf8(&mut letter),
+            'ø' => "o",
+            'ı' => "i",
+            'đ' | 'ð' => "d",
+            'ł' => "l",
             'ß' => "ss",
             'æ' => "ae",
             'œ' => "oe",
@@ -483,6 +482,7 @@ impl Draft {
             content,
             existing,
             parent: None,
+            placed: false,
             seed,
             saved: Vec::new(),
             removed: Vec::new(),
@@ -501,6 +501,12 @@ impl Draft {
         }
         self.before = self.content.clone();
         self
+    }
+
+    /// What the library holds by now. The version stays as it was typed, and
+    /// is a gap when somebody else took it in the meantime.
+    pub fn look_again(&mut self, saved: Vec<(String, String)>) {
+        self.saved = saved;
     }
 
     /// An empty benchmark with one question to fill in.
@@ -791,20 +797,29 @@ impl Draft {
             gap(Place::Version, Whose::Version, Problem::TakenVersion);
         }
         let c = &content.credits;
-        if [&c.author, &c.source, &c.license, &c.selection]
-            .iter()
-            .any(|s| s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control))
-        {
-            gap(Place::Credits, Whose::Credits, Problem::Credits);
+        let mut wrong = vec![
+            ("author", &c.author),
+            ("source", &c.source),
+            ("license", &c.license),
+            ("selection", &c.selection),
+        ];
+        wrong.retain(|(_, s)| {
+            s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control)
+        });
+        if !wrong.is_empty() {
+            let names = wrong.into_iter().map(|(name, _)| name).collect();
+            gap(Place::Credits, Whose::Credits, Problem::Credits(names));
         }
         found
     }
 
-    /// The library holds another benchmark with this name and version. The
-    /// file would be kept beside it and nobody could tell the two apart.
+    /// The library holds another benchmark with this name, in any capitals,
+    /// and this version. The file would be kept beside it and nobody could
+    /// tell the two apart.
     fn taken(&self) -> bool {
         let (name, version) = (label(&self.content.name), label(&self.content.version));
-        self.saved.iter().any(|(n, v)| *n == name && *v == version)
+        let mut saved = self.saved.iter();
+        saved.any(|(n, v)| n.eq_ignore_ascii_case(&name) && *v == version)
     }
 
     /// The finished benchmark, or what is missing.
@@ -986,6 +1001,10 @@ mod tests {
             ("  spaced  out!  ", "spaced-out"),
             ("l'été", "lete"),
             ("Straße", "Strasse"),
+            ("Øre Łódź ıŞ Čz Œuvre", "Ore-Lodz-iS-Cz-Oeuvre"),
+            // The same letters as macOS writes them in the name of a file.
+            ("Ana\u{301}lisis N\u{303}", "Analisis-N"),
+            ("Άλφα й 3", "3"),
             ("already-fine_1.2", "already-fine_1.2"),
             ("-kept-as-it-is-", "-kept-as-it-is-"),
             ("数学", ""),
@@ -1251,7 +1270,8 @@ mod tests {
             assert_eq!(following(version), next);
         }
         let pack = written(Draft::new(Grading::Final)).pack().unwrap();
-        let saved = ["1", "2"].map(|v| ("Quiz".to_owned(), v.to_owned()));
+        // The same name in other capitals is the same name.
+        let saved = [("Quiz", "1"), ("QUIZ", "2")].map(|(n, v)| (n.to_owned(), v.to_owned()));
         let mut copy = Draft::edit(pack).beside(saved.to_vec());
         assert_eq!(copy.content.version, "3");
         assert!(!copy.written());

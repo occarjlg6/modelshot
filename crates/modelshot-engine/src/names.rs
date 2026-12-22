@@ -46,6 +46,16 @@ pub fn preset(preset: Preset) -> &'static str {
     }
 }
 
+/// What made a snapshot, by its recorded name. The first run of a model is
+/// recorded as a baseline, but that word now means the snapshot that is pinned.
+pub fn kind(recorded: &str) -> &str {
+    match recorded {
+        "Baseline" => "First run",
+        "FailedJudgment" => "Failed judgment",
+        other => other,
+    }
+}
+
 /// A version as people write it, once with its v.
 pub fn version(version: &str) -> String {
     let mut signs = version.chars();
@@ -95,13 +105,31 @@ pub fn first_line(text: &str) -> &str {
         .unwrap_or_default()
 }
 
-/// A message about a setting, as a sentence of its own.
-pub fn sentence(message: &str) -> String {
+/// A message that begins a sentence.
+pub fn capital(message: &str) -> String {
     let mut letters = message.trim().chars();
     let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    first.into_iter().flatten().chain(letters).collect()
+}
+
+/// A message about a setting, as a sentence of its own.
+pub fn sentence(message: &str) -> String {
+    let mut text = capital(message);
     if !text.ends_with(['.', '!', '?']) {
         text.push('.');
+    }
+    text
+}
+
+/// A whole number with its thousands apart, for amounts that are read once.
+pub fn grouped(n: u64) -> String {
+    let digits = n.to_string();
+    let mut text = String::new();
+    for (i, digit) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            text.push(',');
+        }
+        text.push(digit);
     }
     text
 }

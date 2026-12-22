@@ -122,7 +122,7 @@ fn refuses_overwrites_corruption_and_incompatible_pairs() {
     fs::write(&path, original.replace("CAB", "ABC")).unwrap();
     assert!(
         dir.cli(&["inspect", "a/baseline.modelshot"], false)
-            .contains("SHA-256 mismatch")
+            .contains("changed or damaged after it was saved. Use a copy or a backup")
     );
 }
 
@@ -171,7 +171,7 @@ fn recorded_runs_are_verifiable_comparable_and_preserved() {
     );
     assert!(
         dir.cli(
-            &["compare", "a.modelshot", "b.modelshot", "--failures"],
+            &["compare", "a.modelshot", "b.modelshot", "--details"],
             true
         )
         .contains("McNemar")
@@ -308,6 +308,12 @@ fn manual_provider_exposes_only_prompts_and_accepts_missing_answers() {
     sheet["responses"][0]["prompt"] = serde_json::json!("altered");
     fs::write(&path, sheet.to_string()).unwrap();
     dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    fs::remove_file(dir.0.join("sheet.json.private.json")).unwrap();
+    let told = dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    assert!(
+        told.contains("It needs the file \"sheet.json.private.json\""),
+        "{told}"
+    );
 }
 
 #[test]
@@ -571,6 +577,11 @@ fn calibration_lists_unique_fresh_items_and_refuses_a_different_model() {
     );
     let display = dir.cli(&["calibrate", "a.modelshot", "a.modelshot"], true);
     assert!(display.contains("SIMULATED") && display.contains("6 duplicate prompts excluded"));
+    let help = dir.cli(&["calibrate", "--help"], true);
+    assert!(
+        help.contains("starts of an ID, latest or baseline"),
+        "{help}"
+    );
     let data: serde_json::Value =
         serde_json::from_str(&dir.cli(&["calibrate", "a.modelshot", "--json"], true)).unwrap();
     assert_eq!(data["simulated"], true);
@@ -642,6 +653,45 @@ fn damaged_preferences_cannot_block_inspection_or_be_silently_replaced() {
     );
     dir.cli(&["snapshot", "--seed", "43"], true);
     assert_eq!(fs::read(record).unwrap(), original);
+}
+
+#[test]
+fn settings_changed_at_the_same_time_are_all_kept() {
+    let dir = Workspace::new();
+    // Showing them writes nothing, not even the folder.
+    assert!(dir.cli(&["config"], true).contains("\"repeats\": 1"));
+    assert!(!dir.0.join("personal").exists());
+    let changes = [
+        ["--model", "flaky"],
+        ["--preset", "thorough"],
+        ["--repeats", "4"],
+        ["--max-output-tokens", "777"],
+        ["--code", "true"],
+        ["--writing", "true"],
+        ["--repository", "true"],
+    ];
+    let running: Vec<_> = changes
+        .iter()
+        .map(|change| {
+            let mut command = dir.command(&[&["config"], &change[..]].concat());
+            command.stdout(std::process::Stdio::null()).spawn().unwrap()
+        })
+        .collect();
+    for mut child in running {
+        assert!(child.wait().unwrap().success());
+    }
+    let shown = dir.cli(&["config"], true);
+    for (name, value) in [
+        ("model", "\"flaky\""),
+        ("preset", "\"thorough\""),
+        ("repeats", "4"),
+        ("max_output_tokens", "777"),
+        ("desktop_code", "true"),
+        ("desktop_writing", "true"),
+        ("desktop_repository", "true"),
+    ] {
+        assert!(shown.contains(&format!("\"{name}\": {value}")), "{shown}");
+    }
 }
 
 #[cfg(unix)]
@@ -829,11 +879,11 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     let b = last.path.to_str().unwrap();
     assert!(last.partial() && last.series.is_none());
     let history = dir.cli(&["history"], true);
-    assert_eq!(history.matches("PARTIAL 16/25 graded").count(), 2);
-    let diff = dir.cli(
-        &["compare", a, b, "--failures", "--fail-on-regression"],
-        true,
-    );
+    assert_eq!(history.matches("(16/25)").count(), 2, "{history}");
+    let failures = ["compare", a, b, "--failures", "--fail-on-regression"];
+    let short = dir.cli(&failures, true);
+    assert!(short.contains("on 16 of 25 questions · PARTIAL 25/25 graded before, 16/25 after"));
+    let diff = dir.cli(&[&failures[..], &["--details"]].concat(), true);
     assert_eq!(diff.matches("Newly ungraded  replay-").count(), 9);
     assert!(!diff.contains("Regressed  replay-"));
     assert!(diff.contains("16/25 matched attempts"));
@@ -843,7 +893,7 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     assert_eq!(view.matches("Unscored:").count(), 18);
     assert!(
         dir.cli(&["recheck", b, "--dry-run"], true)
-            .contains("PARTIAL baseline")
+            .contains("PARTIAL snapshot")
     );
 }
 
@@ -961,7 +1011,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
         ),
         (
             vec!["import", "absent.json", "--model", "fixture"],
-            "absent.json.private.json",
+            "\"absent.json\"",
         ),
     ] {
         let message = dir.cli(&args, false);
@@ -1115,8 +1165,11 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
     ]);
     let whole = capture(&["inspect", "b.modelshot"]);
     assert!(whole.contains("mean  66.7%"), "{whole}");
-    let text = capture(&["compare", "a.modelshot", "b.modelshot"]);
-    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched slots · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    let short = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let replay = "Replay 100.0% →  75.0% on 4 of 6 questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7% · -25.0 pp";
+    assert!(short.contains(replay), "{short}");
+    let text = capture(&["compare", "a.modelshot", "b.modelshot", "--details"]);
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched answers · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
     assert!(text.contains(replay), "{text}");
     assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
 }
@@ -1168,6 +1221,9 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
     }
     let power = ["power", "--pairs", "10", "--discordance", "0.5"];
     dir.cli(&[&power[..], &["--effect", "-0.5"]].concat(), true);
+    let one = ["power", "--pairs", "1", "--discordance", "0.5"];
+    let one = dir.cli(&[&one[..], &["--effect", "0.5"]].concat(), true);
+    assert!(one.contains("for 1 independent binary pair ·"), "{one}");
 }
 
 #[test]
@@ -1183,6 +1239,14 @@ fn an_empty_result_says_so() {
         &[&perfect[..], &["--pack", pack, "--out", "fixed.modelshot"]].concat(),
         true,
     );
+    let seeded = ["--pack", pack, "--seed", "7", "--dry-run"];
+    let seeded = dir.cli(&[&perfect[..], &seeded].concat(), true);
+    assert!(seeded.contains("so --seed changes nothing."), "{seeded}");
+    let seeded = ["recheck", "fixed.modelshot", "--dry-run"];
+    let text = dir.cli(&seeded, true);
+    assert!(!text.contains("changes nothing"), "{text}");
+    let text = dir.cli(&[&seeded[..], &["--fresh-seed", "7"]].concat(), true);
+    assert!(text.contains("so --fresh-seed changes nothing."), "{text}");
     let code = ["--code", "--execute-code", "--out", "code.modelshot"];
     let code = dir.cli(&[&perfect[..], &code].concat(), true);
     if !modelshot_engine::sandbox::Sandbox::detect(true).available() {
@@ -1313,7 +1377,14 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(ready.contains("both become public when"));
     assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
     // The pack names its author, which stays unless it is the same person.
-    assert!(ready.contains("also names its earlier author"), "{ready}");
+    // It brings its own period.
+    let author = "earlier author, Copyright 2025 Google LLC.";
+    assert!(ready.contains(author), "{ready}");
+    assert!(
+        ready.contains("arXiv:2310.14540. If that is you"),
+        "{ready}"
+    );
+    assert!(!ready.contains("earlier terms"), "{ready}");
     fs::remove_file(dir.0.join("to-send.json")).unwrap();
     let own = [
         "--title",
@@ -1336,7 +1407,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.cli(&accept, true).contains("Published"));
     assert!(dir.cli(&accept, false).contains("needs a new version"));
     let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
-    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+    assert_eq!(dir.cli(&check, true), "Verified 1 listing\n");
 
     let list = |extra: &[&str]| {
         let mut args = vec!["marketplace", "list", "--from", "shelf"];
@@ -1351,14 +1422,18 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let name = name.split('@').next().unwrap();
     let from = ["--from", "shelf"];
     let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
-    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    assert!(show.contains("First question") && show.contains("Versions     1\n"));
     let missing = ["marketplace", "show", name, "--version", "7"];
     let missing = dir.cli(&[&missing[..], &from].concat(), false);
     assert!(missing.contains("Available: 1"), "{missing}");
-    assert!(
-        dir.cli(&["marketplace", "show", "none", "--from", "shelf"], false)
-            .contains("none")
-    );
+    for command in ["show", "get"] {
+        let none = dir.cli(
+            &[&["marketplace", command, "none"][..], &from].concat(),
+            false,
+        );
+        let expected = "no benchmark \"none\". Run modelshot marketplace list --from shelf\n";
+        assert!(none.contains(expected), "{none}");
+    }
     let get = dir.cli(&[&["marketplace", "get", name][..], &from].concat(), true);
     assert!(get.contains("Saved Thirty logic questions"));
     let saved = fs::read_dir(dir.0.join("personal/benchmarks"))
@@ -1378,6 +1453,74 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.0.join("copy.json").is_file());
 }
 
+#[test]
+fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
+    let dir = Workspace::new();
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    let pack = r#"{"name":"one-sum","version":"1","families":[{"category":"math","skill":"sums","difficulty":1,"rubric":{"type":"exact"},"variants":[{"prompt":"What is 2 + 2? Ask ana@my-site.net.","reference":"4","rationale":"Two and two."}]}],"manifest":{"schema":1,"fixed":true,"author":"Ana","source":"Original","license":"CC BY-SA 3.0, ask me.","selection":"Complete pack","seed":null,"ids":["question-1"],"sha256":""}}"#;
+    let mut pack: modelshot_core::bench::Pack = serde_json::from_str(pack).unwrap();
+    pack.seal().unwrap();
+    fs::write(dir.0.join("sum.json"), serde_json::to_vec(&pack).unwrap()).unwrap();
+    let prepare = |changes: &[&str], success| {
+        let mut args = vec!["marketplace", "prepare", "sum.json", "--author", "Bob"];
+        // As it comes from the clipboard.
+        args.extend(["--title", " One sum ", "--topics", "math"]);
+        args.extend(["--summary", "A single sum that is not hard.\n"]);
+        args.extend(["--out", "sent.json"]);
+        args.extend(changes);
+        dir.cli(&args, success)
+    };
+    let unknown = prepare(&["--terms", "GPL-3.0"], false);
+    assert!(unknown.contains("Choose CC-BY-4.0, CC0-1.0,"), "{unknown}");
+    let ready = prepare(&["--terms", "CC0-1.0"], true);
+    for line in [
+        "Check before you share it: Question 1 contains an email address.\n",
+        "The file also names its earlier author, Ana. If that is you, prepare it again with --own-work.\n",
+        "The file also names its earlier terms, CC BY-SA 3.0, ask me. They stay in it and in the list.\n",
+    ] {
+        assert!(ready.contains(line), "{ready}");
+    }
+
+    let market = |args: &[&str]| dir.cli(&[&["marketplace"][..], args].concat(), true);
+    market(&["accept", "sent.json", "--catalog", "shelf"]);
+    let index = market(&["index", "--catalog", "shelf"]);
+    assert_eq!(index, "1 listing. The list was up to date.\n");
+    let show = market(&["show", "one-sum", "--from", "shelf"]);
+    let credits = "\nAuthor       Bob\n             Earlier author: Ana\nTerms        CC0-1.0. Anyone may use and change it without conditions.\n             Earlier terms: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
+    assert!(show.contains(credits), "{show}");
+    let get = market(&["get", "one-sum", "--from", "shelf"]);
+    assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
+
+    // The same list from a marketplace with accounts, with one entry that this
+    // version cannot show.
+    let path = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    list["accounts"] = true.into();
+    list["entries"][0]["community"] =
+        serde_json::json!({ "publisher": "bob", "downloads": 1, "ratings": 1, "stars": 4 });
+    let skip = |n: usize| {
+        let mut list = list.clone();
+        list["entries"]
+            .as_array_mut()
+            .unwrap()
+            .extend((0..n).map(|_| serde_json::json!(7)));
+        fs::write(&path, list.to_string()).unwrap();
+        market(&["list", "--from", "shelf"])
+    };
+    // Short, and without what the file said before.
+    let expected = "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    1 question · English (en) · CC0-1.0 · Bob · 4.0 of 5, 1 rating · 1 download\n1 benchmark\n";
+    let origin = "The list comes from the folder ";
+    for (n, needs) in [
+        (0, ""),
+        (1, "1 more needs a newer version of Modelshot\n"),
+        (2, "2 more need a newer version of Modelshot\n"),
+    ] {
+        let list = skip(n);
+        let start = format!("{expected}{needs}{origin}");
+        assert!(list.starts_with(&start), "{list}");
+    }
+}
+
 /// What a marketplace on this computer was asked: method and path, the session
 /// and the body.
 type Asked = Vec<(String, Option<String>, String)>;
@@ -1391,6 +1534,7 @@ struct Market<'a> {
 }
 
 impl<'a> Market<'a> {
+    /// No status hangs up without an answer.
     fn new(
         dir: &'a Workspace,
         answers: impl Fn(&str, &str) -> (u16, String) + Send + 'static,
@@ -1429,6 +1573,9 @@ impl<'a> Market<'a> {
                 log.lock()
                     .unwrap()
                     .push((what, field("authorization"), body));
+                if status == 0 {
+                    continue;
+                }
                 write!(
                     stream,
                     "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
@@ -1456,6 +1603,11 @@ impl<'a> Market<'a> {
             "{said}"
         );
         said
+    }
+
+    /// A command as a message prints it, for this same marketplace.
+    fn command(&self, what: &str) -> String {
+        format!("modelshot marketplace {what} --from {}", self.place)
     }
 
     /// What was asked since the last time, without the public list.
@@ -1486,6 +1638,11 @@ const READ_SQL: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../catalog/listings/read-sql@1.json"
 );
+
+/// How the credits of that file begin in the terminal.
+const CREDITS: &str = "\nCredits in the file\nAuthor       Modelshot\nTerms        CC-BY-4.0\nSource       Original questions, generated by catalog/authoring/read_sql.py\nSelection    Hand-written tables";
+/// The one of its first question, with every question and nothing less.
+const ANSWER: &str = "\n  Correct answer\n    3\n";
 
 /// The public list as a marketplace with accounts gives it.
 fn list_with_accounts() -> serde_json::Value {
@@ -1518,6 +1675,7 @@ fn account_answers(what: &str) -> (u16, String) {
                 { "name": "my-sql", "version": "1", "title": "Mine", "state": "public", "note": "", "terms": "2026-12-01" },
             ],
             "ratings": [
+                { "name": "read-sql", "stars": 5, "text": "Clear questions.", "hidden": false, "note": "" },
                 { "name": "extract-facts", "stars": 2, "text": "Too easy.", "hidden": true, "note": "It names a person." },
             ],
             "reports": [
@@ -1562,15 +1720,19 @@ fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
 
     let market = Market::new(&dir, |what, _| account_answers(what));
     let publish = ["publish", READ_SQL];
-    assert!(market.run(&publish, false).contains("sign in first"));
+    // A command that a message names works where it was asked for.
+    let first = market.run(&publish, false);
+    let expected = format!("sign in first with {}\n", market.command("login"));
+    assert!(first.contains(&expected), "{first}");
     let login = market.run(&["login"], true);
     assert!(login.contains("https://github.com/login/device and enter WDJB-MJHT"));
     assert!(login.contains("Signed in to 127.0.0.1 as ada"));
     // Another sign-in would leave this session open without a way to end it.
+    let again = market.run(&["login"], false);
+    let expected = format!("run {} first", market.command("logout"));
     assert!(
-        market
-            .run(&["login"], false)
-            .contains("already signed in to 127.0.0.1 as ada")
+        again.contains("already signed in to 127.0.0.1 as ada") && again.contains(&expected),
+        "{again}"
     );
 
     // The terms are accepted by their date, so nobody accepts later ones unread.
@@ -1672,6 +1834,14 @@ fn an_account_rates_reports_and_leaves_from_the_terminal() {
     assert_eq!(market.asked()[0].1, None);
     market.run(&["unreport", "12"], true);
     assert_eq!(market.sent().0, "DELETE reports/12");
+    // A wrong number must not look as if the report were gone.
+    let other = market.run(&["unreport", "21"], false);
+    let expected = format!(
+        "no report 21. See its number with {}",
+        market.command("account")
+    );
+    assert!(other.contains(&expected), "{other}");
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
 
     let account = market.run(&["account"], true);
     for text in [
@@ -1695,19 +1865,41 @@ fn an_account_rates_reports_and_leaves_from_the_terminal() {
     );
     let sent = json!({ "stars": 4, "text": "Clear." });
     assert_eq!(market.sent(), ("PUT ratings/read-sql".into(), sent));
+    // Other stars leave the comment as it is, unless it is taken out.
+    let help = dir.cli(&["marketplace", "rate", "--help"], true);
+    assert!(help.contains("an earlier comment stays, and \"\" deletes it"));
+    for (extra, text) in [(&[][..], "Clear questions."), (&["--text", ""], "")] {
+        let rate = [&["rate", "Read-SQL", "--stars", "3"][..], extra].concat();
+        market.run(&rate, true);
+        let sent = json!({ "stars": 3, "text": text });
+        assert_eq!(market.sent(), ("PUT ratings/Read-SQL".into(), sent));
+    }
+    let new = ["rate", "text-to-json", "--stars", "3"];
+    market.run(&new, true);
+    assert_eq!(market.sent().1, json!({ "stars": 3, "text": "" }));
     market.run(&["rate", "read-sql", "--stars", "6"], false);
-    let hidden = market.run(&["rate", "extract-facts", "--stars", "5"], false);
-    assert!(hidden.contains("It names a person."), "{hidden}");
+    for name in ["extract-facts", "Extract-Facts"] {
+        let hidden = market.run(&["rate", name, "--stars", "5"], false);
+        assert!(hidden.contains("It names a person."), "{hidden}");
+    }
     market.asked();
-    market.run(&["unrate", "read-sql"], true);
+    let deleted = market.run(&["unrate", "Read-SQL"], true);
+    assert_eq!(deleted, "Your rating of read-sql is deleted.\n");
     assert_eq!(market.sent().0, "DELETE ratings/read-sql");
-    // This would delete the account.
-    assert!(
-        market
-            .run(&["unrate", "../me"], false)
-            .contains("is not published here")
+    let deleted = market.run(&["unrate", "extract-facts"], true);
+    assert_eq!(
+        deleted,
+        "The text of your rating of extract-facts is deleted.\n"
     );
-    assert!(market.asked().is_empty());
+    market.asked();
+    // The last of them would delete the account.
+    for name in ["text-to-json", "../me"] {
+        let none = market.run(&["unrate", name], false);
+        let see = format!("See your ratings with {}", market.command("account"));
+        let expected = format!("you have not rated {name}. {see}");
+        assert!(none.contains(&expected), "{none}");
+    }
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
 
     // What cannot be undone says so first.
     let withdraw = market.run(&["withdraw", "my-sql", "1"], false);
@@ -1740,10 +1932,16 @@ fn a_moderator_decides_from_the_terminal() {
     ] {
         assert!(list.contains(text), "{text}: {list}");
     }
-    let read = market.run(&["moderate", "read", "read-sql", "1"], true);
-    assert!(read.contains("Question 18 of 18") && read.contains("Answer: 3\n"));
-    let sha256 = read.trim().rsplit(' ').next().unwrap();
+    let read = market.run(&["moderate", "read", "Read-SQL", "1"], true);
+    assert!(read.contains("\nQuestion 18 · ") && read.contains(ANSWER));
+    // Whoever approves the file publishes its credits too.
+    assert!(read.contains(CREDITS), "{read}");
+    let sha256 = read.split("--sha256 ").nth(1).unwrap();
+    let sha256 = sha256.split(' ').next().unwrap();
     assert_eq!(sha256.len(), 64);
+    let approve = format!("moderate approve read-sql 1 --sha256 {sha256}");
+    let expected = format!("run\n{}\n", market.command(&approve));
+    assert!(read.ends_with(&expected), "{read}");
     let ratings = market.run(&["moderate", "ratings", "read-sql"], true);
     assert!(ratings.contains("bob  2025-12-22  account 9"), "{ratings}");
     assert!(market.asked().last().unwrap().1.is_some());
@@ -1794,18 +1992,67 @@ fn a_moderator_decides_from_the_terminal() {
             json!({ "action": "ban", "account": 8 }),
         ),
     ] {
-        market.run(&[&["moderate"][..], args].concat(), true);
+        let said = market.run(&[&["moderate"][..], args].concat(), true);
         assert_eq!(market.sent(), ("POST moderation".into(), expected));
+        // These two answer the reports about what they hide as well.
+        if ["hide", "close-account"].contains(&args[0]) {
+            assert!(said.contains("open reports"), "{said}");
+        }
     }
+    let help = dir.cli(&["marketplace", "moderate", "--help"], true);
+    assert_eq!(
+        help.matches("Modelshot cannot undo it").count(),
+        2,
+        "{help}"
+    );
+    assert!(help.contains("only as a new version from its publisher"));
     for args in [
         // Which version has to be said.
         &["hide", "my-sql", "--note", "It is copied."][..],
         &["close-account", "8"],
-        &["close-account", "7", "--yes"],
     ] {
         market.run(&[&["moderate"][..], args].concat(), false);
     }
+    let own = market.run(&["moderate", "close-account", "7", "--yes"], false);
+    assert!(own.contains(&market.command("delete-account")), "{own}");
     assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+}
+
+#[test]
+fn a_moderator_learns_why_something_cannot_be_approved() {
+    let dir = Workspace::new();
+    for (code, error, reason) in [
+        (
+            "title-taken",
+            "Another benchmark already has this title. Choose another one.",
+            "another public benchmark already has this title.",
+        ),
+        (
+            "same-questions",
+            "The same questions are already published under another name.",
+            "another public benchmark already has the same questions.",
+        ),
+        (
+            "decided",
+            "Someone has decided this already. Look at the list again.",
+            "Someone has decided this already. Look at the list again.",
+        ),
+    ] {
+        let refusal = serde_json::json!({ "error": error, "code": code }).to_string();
+        let market = Market::new(&dir, move |what, _| match what {
+            "POST moderation" => (409, refusal.clone()),
+            _ => account_answers(what),
+        });
+        market.run(&["login"], true);
+        let approve = ["moderate", "approve", "read-sql", "1", "--sha256", "ab"];
+        let said = market.run(&approve, false);
+        assert!(said.contains(reason), "{said}");
+        // The publisher has to choose another title, not the moderator.
+        assert!(!said.contains("Choose"), "{said}");
+        let hide = "moderate hide read-sql --version 1 --note REASON";
+        let refuse = said.contains(&format!("To refuse it, run {}\n", market.command(hide)));
+        assert_eq!(refuse, code != "decided", "{said}");
+    }
 }
 
 #[test]
@@ -1852,6 +2099,85 @@ fn a_session_that_has_ended_is_forgotten_and_a_lost_connection_is_not() {
     status.store(401, Ordering::Relaxed);
     // An ended session does not stop a new sign-in.
     assert!(market.run(&["login"], true).contains("Signed in"));
+
+    // Nobody can delete a report without a name, so it is never sent like that
+    // when the person did not ask for it.
+    market.asked();
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "private",
+        "--detail",
+        "Question 2 names my colleague.",
+    ];
+    let said = market.run(&report, false);
+    let expected = format!(
+        "your session has ended. The report was not sent. Sign in again with {}, or repeat this command to send it without your name\n",
+        market.command("login")
+    );
+    assert!(said.contains(&expected), "{said}");
+    assert_eq!(market.sent().0, "POST reports");
+    market.run(&["login"], true);
+    // Without the numbers of the accounts the list would look complete.
+    let ratings = market.run(&["moderate", "ratings", "read-sql"], false);
+    assert!(ratings.contains("your session has ended"), "{ratings}");
+    market.run(&["login"], true);
+    let leave = market.run(&["delete-account", "--yes"], false);
+    assert!(
+        leave.contains("your session has ended")
+            && leave.contains("signing in would make a new one"),
+        "{leave}"
+    );
+}
+
+#[test]
+fn a_change_whose_answer_is_lost_sends_people_to_their_account() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| match what {
+        "POST login" | "POST session" => account_answers(what),
+        _ if what.starts_with("GET ") => account_answers(what),
+        _ => (0, String::new()),
+    });
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "wrong",
+        "--detail",
+        "Question 3 is wrong.",
+    ];
+    // Nothing shows a report without a name.
+    let nameless = market.run(&report, false);
+    assert!(
+        nameless.contains("may have been done. Trying again does no harm.\n"),
+        "{nameless}"
+    );
+    market.run(&["login"], true);
+    let account = format!("Run {}\n", market.command("account"));
+    for args in [
+        &["publish", READ_SQL, "--accept-terms", "2026-12-22"][..],
+        &["withdraw", "my-sql", "1", "--yes"],
+        &["rate", "read-sql", "--stars", "4"],
+        &report,
+        &["logout", "--everywhere"],
+    ] {
+        let said = market.run(args, false);
+        assert!(
+            said.contains("may have been done. Look at your account before you try again.")
+                && said.ends_with(&account),
+            "{said}"
+        );
+    }
+    let leave = market.run(&["delete-account", "--yes"], false);
+    assert!(
+        leave.contains("signing in would make a new one") && leave.ends_with(&account),
+        "{leave}"
+    );
+    let close = market.run(&["moderate", "close-account", "8", "--yes"], false);
+    assert!(close.contains("Trying again does no harm.\n"), "{close}");
+    // The session is still here to look with.
+    market.run(&["account"], true);
 }
 
 #[test]
@@ -1865,14 +2191,16 @@ fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
     }
     assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
     let show = market.run(&["show", "read-sql"], true);
-    assert!(
-        show.contains(
-            "Publisher  someone on GitHub\nRating     4.5 of 5, 2 ratings\nDownloads  40\n"
-        )
-    );
-    assert!(!show.contains("Answer: "));
+    assert!(show.contains(
+        "Published by someone on GitHub\nRating       4.5 of 5, 2 ratings\nDownloads    40\n"
+    ));
+    assert!(!show.contains(ANSWER));
+    let report = "modelshot marketplace report read-sql --from ";
+    assert!(show.contains(report), "{show}");
     let show = market.run(&["show", "read-sql", "--questions"], true);
-    assert!(show.contains("Question 1 of 18 · late-loans-count") && show.contains("Answer: 3\n"));
+    assert!(show.contains("\nQuestion 1 · ") && show.contains(" · late-loans-count\n"));
+    assert!(show.contains(ANSWER));
+    assert!(show.contains(CREDITS), "{show}");
     assert!(!dir.0.join("personal/benchmarks").exists());
 }
 
@@ -1893,6 +2221,15 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     // A link to the web is of no use without its address.
     let printed = dir.cli(&["manual", "private", "information"], true);
     assert!(printed.contains("(https://"), "{printed}");
+    // Words that are also a name can still be searched for, and a hit says in
+    // which chapter it is.
+    let named = dir.cli(&["manual", "seed", "--search"], true);
+    assert!(named.matches("\n  ").count() > 2, "{named}");
+    assert!(named.contains("(Files and privacy)") || named.contains("(Command line)"));
+    let all = dir.cli(&["manual", "--all"], true);
+    for section in modelshot_guide::manual().sections() {
+        assert!(all.contains(&section.1.printed()), "{}", section.1.title);
+    }
     let missing = dir.cli(&["manual", "xyzzy"], false);
     assert!(missing.contains("nothing in the manual matches"));
 
@@ -1903,11 +2240,12 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
     assert!(refused.contains("already exists"));
     assert_eq!(fs::read(&file).unwrap(), saved);
-    let refused = dir.cli(&["manual", "--out", "folder/"], false);
-    assert!(
-        refused.contains("could not save the manual to"),
-        "{refused}"
-    );
+    for name in ["manual.html", "manual", "folder/"] {
+        let refused = dir.cli(&["manual", "--out", name], false);
+        assert!(refused.contains("has to end in .pdf"), "{refused}");
+        assert!(!dir.0.join(name).exists());
+    }
+    dir.cli(&["manual", "--out", "SECOND.PDF"], true);
     dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
     // Reading creates no data folder.
     assert!(!dir.0.join("personal").exists());
@@ -1928,8 +2266,10 @@ fn the_manual_names_every_command_and_option_and_no_others() {
     let to = manual[from + 4..].find("\n## ").unwrap() + from + 4;
     let chapter = &manual[from..to];
     let commands = |help: &str| -> Vec<String> {
+        // The first help has them in groups, each under its title.
         let list = help.split("Commands:\n").nth(1).unwrap_or_default();
-        let rows = list.lines().take_while(|line| line.starts_with("  "));
+        let list = list.split("\nOptions:\n").next().unwrap_or_default();
+        let rows = list.lines().filter(|line| line.starts_with("  "));
         let names = rows.filter(|line| !line.starts_with("   "));
         names
             .filter_map(|line| line.split_whitespace().next())
@@ -1937,6 +2277,9 @@ fn the_manual_names_every_command_and_option_and_no_others() {
             .map(str::to_owned)
             .collect()
     };
+    let first = commands(&dir.cli(&["--help"], true));
+    let last = ["init", "key", "snapshot", "judge", "sandbox"];
+    assert!(first.len() > 25 && last.iter().all(|c| first.contains(&(*c).to_owned())));
     let mut known = options("--help --version");
     let mut open: Vec<Vec<String>> = vec![vec![]];
     while let Some(path) = open.pop() {

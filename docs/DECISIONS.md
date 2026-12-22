@@ -167,11 +167,13 @@ The first people to try the desktop on Linux had to enlarge the text at every st
 
 **One question before something ends.** A draft, a judgment, a run and a schedule live in memory. Asking the window to close names everything that would end with it in one question. It floats above the page in the window itself, because a line inside a page can be scrolled out of sight. A minimized window comes back to show it. A second request counts as the answer only after the question stood for two and a half seconds without another request, which is longer than the usual delay before a held key repeats. So neither a double click on the close button nor a key held down loses anything. Rows that were pasted and not added count as part of a draft, also behind its form, and keep it from being saved without them. A run in progress is named too, because a click on the cross by mistake must not cut a long or paid run. After a yes, the window waits for the request in progress, saves its answer and closes. A request can take as long as its timeout, so **Close now** leaves without that answer, and the checkpoint keeps the others.
 
+**A control is known by its name, not by its number.** The toolkit tells controls apart by counting what was drawn before them. A larger text gives the providers one more row, and a scheduled run puts a notice above the page. Either one gave the cursor to a neighbour, so the next letters were lost and Enter chose another provider. Labelled controls, choices and the panel beside a form now carry a name of their own. A test compares every control on every screen before and after such a change, and types into every text box. When a dialog closes, the cursor goes back to where it was.
+
 ## ADR 038 — Keep saved models and profiles in a file of the desktop
 
 Saved models and settings profiles need a place that survives a restart. `preferences.json` is a contract with the CLI, which rejects a field it does not know, so an older or newer client would lose its defaults over an entry it never reads. Write them to `saved.json` in the same personal folder, with its own version number. The schema has no field for a key, a permission, a benchmark or a result, and unknown fields are an error. Texts are checked for the credentials known to the session before they are stored.
 
-Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI does not read the file. Whether it should depends on the open question in [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI did not read the file at first. It does since [ADR 051](#adr-051--every-function-of-the-application-works-in-a-terminal), with the same types and the same checks.
 
 ## ADR 039 — Let a profile decide every setting it covers
 
@@ -239,7 +241,7 @@ Leave macOS out for now. The keychain ties an item to the designated requirement
 
 Say in the guide what this does not protect from. The form first said it beside the box as well, and the owner found that too long. The label of the box now names the place where the key goes, because that is what a person wants to know before ticking it. A program with the same account can read the store on both systems, by design. The comparison that matters is with what people do otherwise: a key in a shell profile is readable by the same programs and also by anyone who gets the disk.
 
-The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depends on them. The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
+The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depended on them until [ADR 052](#adr-052--let-the-terminal-use-the-keys-that-the-application-keeps). The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
 
 ## ADR 046 — Keep one manual, and give every option an address in it
 
@@ -255,11 +257,13 @@ People do not search with the words of a heading. The search therefore takes a w
 
 Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size, so during a run and over a dialog the manual does not offer the view that takes the whole page, nor the dialog that saves the PDF.
 
-The manual is written in English and translated like the interface (ADR 054). It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
+The manual is written in English and translated like the interface (ADR 055). It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
 
-## ADR 050 — Keep accounts apart from the public list
+## ADR 050 — Give the marketplace accounts, and never ask for one to read
 
 People want to publish and rate from the application, and that needs a server. Run it as a separate program in its own repository. It answers with the list and files of ADR 043 plus one line that says it has accounts. A client that does not know accounts still works, and a folder of files remains a complete marketplace. The desktop shows the buttons only where the list declares accounts. Choosing, reading and downloading never need one.
+
+The server is online at `https://api.modelshot.dev/v1/` since 22 December 2026, and the programs read it unless someone names another place. Two public lists would split benchmarks, ratings and reports, so the folder in the source code no longer is one. It keeps the original benchmarks of the project and serves as an example and a fixture. The report form on GitHub goes with it, because the marketplace takes reports without an account and in private. Every installed copy remembers the address, so it belongs to a domain of the project and names the version of the interface.
 
 Sign in with the device flow of GitHub. The desktop needs no browser of its own, no listening port and no client secret, and it never sees a password. The server asks GitHub for no permission, reads the public profile once and gives the program a session of its own. The address where people enter the code is a constant in the program. Taking it from the server would let a false one lead them elsewhere.
 
@@ -273,7 +277,48 @@ Whatever the desktop does with an account works in the terminal too. A test read
 
 Payments are left out. A snapshot embeds the whole pack, so a result that someone shares would give away a benchmark that others have paid for. Selling also changes the legal duties of whoever runs the server.
 
-## ADR 054 — Keep English in the code and translate at the screen
+## ADR 051 — Every function of the application works in a terminal
+
+The owner decided to keep the command line, on the condition that every function of the application works in it, now and after each change, and asked how to make sure of that. A review of every screen found 613 functions and pieces of information that make sense in a terminal. It had 165 of them, another 176 in part and 272 not at all, among them the benchmark editor, keys, saved models, the search in the answers and stopping a run in order.
+
+Four things keep both sides together.
+
+1. **One place for the logic.** What was written for the window and is not drawing moved to `modelshot-engine`: the benchmark being written, questions from a spreadsheet, the password store, the search in the answers, what changed between two answers, and how a stored grade is arranged for reading. Both clients show the same result of the same function, so they cannot disagree about it. The sentences about a result are the exception. The window has its own, because they are translated and lead to its buttons, and a test compares them with those of the terminal.
+2. **A list that a test reads.** [`PARITY.md`](PARITY.md) names every control of the window beside the command that does the same, or the reason why only a window needs it. A test of the application paints every screen, collects every control through the accessibility tree and fails when one is not in the list, or when the list names one that is gone. A second one reads the names of all buttons in the code, because a closed menu and a button for a rare moment are on none of those screens. It found five such names that nobody had missed. A test of the command line fails when the list names a command or an option that does not exist. A new button therefore cannot be merged without a decision about the terminal.
+3. **A manual with both.** Each section of the manual that explains a control ends with a line that starts with "In the terminal". The same test checks the commands in it, and fails when a section with a control in the list has no such line. The reference of all commands is written by the program itself, and a test compares the file with the program.
+4. **The same run from the same choices.** `same-run.json` holds defaults, a profile, a saved model and the runs that follow from them. The window and the terminal each make these runs in a test, and every setting and every question has to be the same.
+
+The tests prove that a decision was made for every control, not that the command does it well. That stays the work of a review and of the tests of each command. A list of functions written by hand and compared with the commands was the first idea. It fails in the case that matters, because whoever forgets the command also forgets the list. Starting the application inside the CLI for each function was rejected, because a server without a screen would then need one.
+
+Both programs now write the same defaults, saved models, benchmarks and names of kept keys, often at the same time. Every change reads the file again, changes it and replaces it in one step while it holds a lock in the data folder. Without the lock, two commands of one script lost each other's change in a test. The system releases it when a program ends, so nothing stays locked after a crash.
+
+Purely visual things need no command: the theme, the text size, the tour, folding, zoom and the place of a panel. Their reasons are in the same list.
+
+This settles [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+
+## ADR 052 — Let the terminal use the keys that the application keeps
+
+A person who saved a key in the application expects `modelshot snapshot` to find it. Before, only an environment variable worked, and it is the weaker place: other programs of the same account can read it, and it often ends in a file of the shell. The conditions of [ADR 045](#adr-045--keep-a-key-in-the-password-store-only-on-request-and-only-if-it-encrypts) stay as they are. The same function saves the key, with the same proof that the store encrypts, and refuses in the same cases.
+
+The environment variable comes first, then the saved key. A script that sets a variable means it, and a surprise in the other direction could charge the wrong account. Every run says where the key came from and never shows a part of it. A key is typed without an echo or read from standard input. It is never an argument, because arguments are visible to other users and stay in the history of the shell. A saved key does not give permission to send anything: `--allow-remote` is still needed for every run.
+
+The tests of the commands block the way to the password store, so that no test can touch the keys of whoever runs it.
+
+The CLI gains four dependencies. `rpassword` turns off the echo on the three systems. `zeroize`, which was in the tree already, wipes a key from the memory of the program as soon as nothing needs it. `ctrlc` catches Ctrl+C, so that a run stops after the request in progress and saves the answers that are already paid for. A second Ctrl+C ends the program at once. `rustix`, which was in the tree already, tells on Linux and macOS that the program that read the output, such as a pager, is gone. That stops a run as the first Ctrl+C does, because nobody sees what the next request would cost. On Linux the CLI also calls `nix`, which `ctrlc` brings with it. `nohup` switches off the signal of a closed terminal, and `ctrlc` then listens to no signal at all. Modelshot blocks that one signal first, so Ctrl+C and `kill` still save the answers. The parts that listen to the system need unsafe code, which this workspace forbids in its own crates.
+
+## ADR 053 — Name a snapshot as a person would
+
+The application shows a list and a person clicks. In a terminal the same choice took a path of eighty characters. A command that takes a snapshot now also takes the first characters of its ID, `latest` or `baseline`. A name that fits two snapshots is an error that lists both, and a file of that name in the current folder wins over a snapshot in the history, so that a script never means another file than the one it names. A benchmark of the personal list is named in the same way. Its name as it was saved goes first, and other capitals count only when no benchmark is spelled like that, so a file from somebody else never answers to a name that was there before. `NAME` alone is the highest version. The time of the file was the first rule, and it chose an old version after the data folder was copied to another computer.
+
+## ADR 054 — Say first what changed, and keep the tables for whoever asks
+
+Newcomers repeated a run in the terminal and got 60 to 130 lines. The two that answered their question stood in the middle of tests, intervals and unchanged answers. `modelshot compare`, and the comparison after `modelshot recheck`, now say which two snapshots they compare, what changed, how sure that is and which command shows it. All notes and warnings, one line for Replay and one for Fresh with their graded coverage, and the answers that changed follow. A warning or a gap is never left out, because the short form would then say more than is known.
+
+Everything else is behind `--details`, and the last line says so: the score and the tests of every category, how each run went, the settings that differ, the Fresh operations and the answers that stayed the same. `inspect` still shows all evidence, since that is what it is for. Making the long form the default and adding an option for a short one was rejected, because the people who need the short one do not know the options. A script that reads the scores by category from the text has to add `--details`. A report as JSON serves it better.
+
+For the same reason a snapshot takes one line in `modelshot history`, with the start of its ID first. The path is in `inspect` and in `--json`. The first run of a model is called **First run** there. Files and JSON still record it as `Baseline`, but for people that word now means the snapshot they pinned.
+
+## ADR 055 — Keep English in the code and translate at the screen
 
 The owner asked for the application in English, Spanish, French, German, Portuguese and Italian, with English as the default. A benchmark must not change with the language of the person who looks at it. A prompt in Spanish would measure something else, and two snapshots could not be compared.
 

@@ -303,6 +303,16 @@ fn a_schedule_ends_only_with_an_answer() {
         page.contains("This ends the schedule. 7 runs are left."),
         "{page}"
     );
+    // The sign for help stands beside the title, not below it.
+    let title = help::find(&mut app, &ctx, WINDOW, "Close Modelshot?");
+    let sign = crate::help::targets(&ctx).into_iter().find(|t| {
+        t.kind == crate::help::Kind::Sign && t.topic == Topic::Closing && t.rect.left() > 0.
+    });
+    let sign = sign.unwrap().rect;
+    assert!(
+        title.y_range().contains(sign.center().y) && sign.left() > title.right(),
+        "{sign:?} beside {title:?}"
+    );
     key(&mut app, &ctx, Key::Escape);
     assert!(app.timer.is_some() && app.shell.closing.is_none());
 
@@ -455,6 +465,39 @@ fn a_judgment_in_progress_is_kept_until_it_is_let_go() {
 }
 
 #[test]
+fn a_publication_that_someone_began_is_not_lost_in_silence() {
+    let w = Workspace::new("close-publication");
+    let mut app = w.app();
+    let ctx = test_context();
+    let pack = include_str!("../../../../examples/bbeh-30.modelshot-pack");
+    let pack: modelshot_core::bench::Pack = serde_json::from_str(pack).unwrap();
+    let mut other = pack.clone();
+    other.name = "Another one".into();
+    app.publish(pack.clone());
+    // Nobody has written anything yet.
+    assert!(!stays(&mut app, &ctx));
+    let form = app.market.desk.form.as_mut().unwrap();
+    form.entitle("My questions");
+    // It also counts while the form of another benchmark is open.
+    app.publish(other);
+    app.page = Page::Snapshots;
+    assert!(stays(&mut app, &ctx));
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("A publication you began is not sent yet."),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Keep it open");
+    app.publish(pack);
+    let form = app.market.desk.form.as_ref().unwrap();
+    assert_eq!(form.facts().0, "My questions");
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    wait(&mut app);
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
 fn a_draft_and_a_schedule_are_in_the_same_question() {
     let w = Workspace::new("close-both");
     let mut app = w.app();
@@ -492,4 +535,89 @@ fn nothing_covers_the_question() {
         assert!(!app.shell.covers(), "cover {i}");
         assert!(app.timer.is_some());
     }
+}
+
+#[test]
+fn whoever_was_writing_goes_on_once_the_question_is_answered() {
+    let w = Workspace::new("closing-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    let mut written = String::new();
+    let mut go_on = |app: &mut App, letter: &str| {
+        for _ in 0..3 {
+            frame(app, &ctx, vec![]);
+        }
+        frame(app, &ctx, vec![Input::Text(letter.into())]);
+        written += letter;
+        let draft = app.library.draft.as_ref().unwrap();
+        assert_eq!(draft.content.name, written);
+    };
+    go_on(&mut app, "a");
+    for (letter, answer) in [("b", "Escape"), ("c", "Keep it open")] {
+        assert!(stays(&mut app, &ctx));
+        frame(&mut app, &ctx, vec![]);
+        frame(&mut app, &ctx, vec![Input::Text("lost".into())]);
+        if answer == "Escape" {
+            key(&mut app, &ctx, Key::Escape);
+        } else {
+            click(&mut app, &ctx, answer);
+        }
+        assert_eq!(app.shell.closing, None);
+        go_on(&mut app, letter);
+    }
+    // The same for a list or a dialog that was opened on the way.
+    app.shell.dialog = Some(crate::overlay::Dialog::Keys);
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Escape);
+    assert!(app.shell.dialog.is_none());
+    go_on(&mut app, "d");
+}
+
+#[test]
+fn the_key_that_answers_the_question_presses_nothing_else() {
+    let w = Workspace::new("closing-held");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text("a".into())]);
+    // The keyboard is on the way back, and Enter would leave the draft.
+    let enter = |pressed| Input::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let back = text_place(&frame(&mut app, &ctx, vec![]), "Back").unwrap();
+    let control = ctx.viewport(|v| {
+        let all = v.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        let at = all.filter(|w| w.sense.is_focusable() && w.rect.contains(back.center()));
+        at.last().map(|w| w.id)
+    });
+    ctx.memory_mut(|m| m.request_focus(control.unwrap()));
+    frame(&mut app, &ctx, vec![]);
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Tab);
+    let mut presses = 0;
+    while app.shell.closing.is_some() {
+        presses += 1;
+        assert!(presses < 5);
+        frame(&mut app, &ctx, vec![enter(true)]);
+    }
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![enter(true)]);
+    }
+    assert_eq!(ctx.memory(|m| m.focused()), None);
+    frame(&mut app, &ctx, vec![enter(false)]);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(ctx.memory(|m| m.focused()), control);
+    let page = visible(&mut app, &ctx);
+    assert!(app.library.draft.is_some() && !page.contains("Leave without saving?"));
 }

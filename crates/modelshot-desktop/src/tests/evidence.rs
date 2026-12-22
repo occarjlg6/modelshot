@@ -85,8 +85,8 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
         let at = places(app, &ctx, name)[nth];
         press_at(app, &ctx, WINDOW, at);
     };
-    press(&mut app, "All correct", 0);
-    let named = places(&mut app, &ctx, "Some incorrect");
+    press(&mut app, "All correct  ·  Quick", 0);
+    let named = places(&mut app, &ctx, "Some incorrect  ·  Quick");
     assert_eq!(named.len(), 2, "one in the panel and one in the list");
     assert!(app.reading.choosing);
 
@@ -101,8 +101,8 @@ fn both_lists_under_the_title_open_and_choose_a_snapshot() {
 
     // The newest snapshot is the first one in the list.
     click(&mut app, &ctx, "All correct → Some incorrect");
-    press(&mut app, "All correct", 0);
-    press(&mut app, "Some incorrect", 0);
+    press(&mut app, "All correct  ·  Quick", 0);
+    press(&mut app, "Some incorrect  ·  Quick", 0);
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, last);
     assert!(!app.reading.choosing);
     assert_eq!(app.current.as_ref().unwrap().entry.id, last);

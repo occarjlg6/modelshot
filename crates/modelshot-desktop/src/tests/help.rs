@@ -2,6 +2,7 @@
 //! A question opens the exact section and changes nothing else.
 use super::*;
 use crate::book::Shape as Room;
+use crate::community::View;
 use crate::help::{Kind, Target, Topic, targets};
 use egui::{Key, Modifiers};
 use modelshot_guide::manual;
@@ -18,7 +19,7 @@ fn section(app: &App) -> &'static str {
 }
 
 /// Where a text is painted, the last one if it is there more than once.
-fn find(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) -> Rect {
+pub fn find(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) -> Rect {
     frame_at(app, ctx, size, vec![]);
     let output = frame_at(app, ctx, size, vec![]);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
@@ -365,6 +366,9 @@ fn the_manual_is_saved_as_a_pdf_and_never_replaces_a_file() {
     let error = app.picked(Picker::Manual, path.clone()).unwrap_err();
     assert!(error.to_string().contains("already exists"), "{error}");
     assert_eq!(fs::read(&path).unwrap(), b"mine");
+    // A name typed without its ending opens as what it is.
+    app.picked(Picker::Manual, w.0.join("manual v1")).unwrap();
+    assert!(w.0.join("manual v1.pdf").is_file());
 }
 
 #[test]
@@ -490,10 +494,62 @@ fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
     let below = list.left_bottom() + vec2(60., 22.);
     press_at(&mut app, &ctx, WINDOW, below);
     let pinned = app.baseline.as_ref().unwrap().entry.id.clone();
-    let entry = find(&mut app, &ctx, WINDOW, "Some incorrect");
+    let entry = find(&mut app, &ctx, WINDOW, "Some incorrect  ·  Quick");
     ask_at(&mut app, &ctx, WINDOW, entry.center());
     assert_eq!(section(&app), "Compare two snapshots");
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, pinned);
+}
+
+#[test]
+fn the_lists_of_the_marketplace_explain_their_entries_too() {
+    let w = Workspace::new("market-lists");
+    let mut app = w.app();
+    let ctx = test_context();
+    let tall = vec2(WINDOW.x, 2600.);
+    market::visit(&mut app, &ctx);
+    community::crowded(&mut app, View::Publish);
+    let pack: modelshot_core::bench::Pack =
+        serde_json::from_str(include_str!("../../../../examples/bbeh-30.modelshot-pack")).unwrap();
+    app.home.add_pack(&pack).unwrap();
+    app.library.reread();
+    let label = |pack: &modelshot_core::bench::Pack| format!("{} {}", pack.name, pack.version);
+    app.market.desk.choose(pack.clone(), None);
+    let entry = app.market.first();
+    let asked = |app: &mut App, list: &str, entry: &str, expected: &str| {
+        let at = find(app, &ctx, tall, list);
+        press_at(app, &ctx, tall, at.center());
+        let at = find(app, &ctx, tall, entry);
+        ask_at(app, &ctx, tall, at.center());
+        assert_eq!(section(app), expected, "{list}");
+        app.shell.book.close();
+        // The list still shows what was chosen before.
+        find(app, &ctx, tall, list);
+        key(app, &ctx, Key::Escape);
+        frame_at(app, &ctx, tall, vec![]);
+    };
+    let publish = "Publish a benchmark";
+    let file = app.home.library().unwrap();
+    let file = crate::community::told_apart(&file[0], &file);
+    asked(&mut app, &label(&pack), &file, publish);
+    asked(&mut app, "English", "Spanish", publish);
+    let [first, second] = [0, 1].map(|i| {
+        let (id, text) = modelshot_core::listing::LICENSES[i];
+        format!("{id}. {text}.")
+    });
+    asked(&mut app, &first, &second, publish);
+
+    app.market.desk.view = None;
+    asked(
+        &mut app,
+        "Newest first",
+        "Most downloaded",
+        "Find a shared benchmark",
+    );
+    app.market.open = Some(entry);
+    let more = find(&mut app, &ctx, tall, "Report a problem");
+    press_at(&mut app, &ctx, tall, more.center());
+    let [first, second] = [0, 1].map(|i| modelshot_engine::account::REASONS[i].1);
+    asked(&mut app, first, second, "Report a shared benchmark");
 }
 
 #[test]

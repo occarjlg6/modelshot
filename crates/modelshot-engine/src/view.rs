@@ -3,12 +3,26 @@
 //! snapshot or a pair is opened.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::names::{first_line, readable};
-use modelshot_core::{
-    analysis::{Comparison, Delta},
-    bench::{Rubric, Task, Track},
-    study::{Record, Status},
+use crate::{
+    names::{first_line, readable},
+    search,
 };
+use modelshot_core::{
+    analysis::{Comparison, Delta, Pair},
+    bench::{Rubric, Task, Track},
+    study::{Method, Record, Status},
+};
+use std::cmp::Ordering;
+
+/// How a score moved. Averages of the same grades can differ in their last
+/// digit, and that is no change.
+pub fn moved(before: f64, after: f64) -> Ordering {
+    if (after - before).abs() <= 1e-12 {
+        Ordering::Equal
+    } else {
+        after.total_cmp(&before)
+    }
+}
 
 /// What happened to one answer. The same sign appears in the answer map, in
 /// lists and beside the evidence.
@@ -50,6 +64,8 @@ pub enum Filter {
     Changed,
     Below,
     Ungraded,
+    /// A person has to say how good the answer is.
+    Waiting,
     All,
 }
 
@@ -85,8 +101,23 @@ impl Row {
             Filter::Changed => self.changed,
             Filter::Below => self.below,
             Filter::Ungraded => self.ungraded,
+            Filter::Waiting => self.waiting,
             Filter::All => true,
         }
+    }
+
+    /// Whether the names of the question together hold every word, as in the
+    /// other searches. Names are read as they are shown and as the benchmark
+    /// spells them, such as "two hop" and "two-hop".
+    pub fn named(&self, query: &str) -> bool {
+        let names = [&self.id, &self.category, &self.skill, &self.title];
+        let holds = |word: &str| {
+            let has = |name: &&String| {
+                search::contains(name, word) || search::contains(&readable(name), word)
+            };
+            names.iter().any(has)
+        };
+        query.split_whitespace().all(holds)
     }
 }
 
@@ -105,20 +136,8 @@ impl View {
     /// The rows of the answer list. Fresh questions differ between runs, so
     /// a comparison lists only the Replay pairs.
     pub fn listed(&self, filter: Filter, query: &str) -> Vec<&Row> {
-        // Names are searched as they are shown and as the benchmark spells
-        // them, such as "two hop" and "two-hop".
-        let query = query.trim().to_lowercase();
         self.scope()
-            .filter(|row| row.matches(filter))
-            .filter(|row| {
-                query.is_empty()
-                    || [&row.id, &row.category, &row.skill, &row.title]
-                        .iter()
-                        .any(|name| {
-                            name.to_lowercase().contains(&query)
-                                || readable(name).to_lowercase().contains(&query)
-                        })
-            })
+            .filter(|row| row.matches(filter) && row.named(query))
             .collect()
     }
 
@@ -163,21 +182,31 @@ impl View {
         found
     }
 
+    /// By the newest grade of each answer.
     pub fn new(baseline: Option<&Record>, latest: &Record) -> Self {
+        Self::graded(baseline, latest, None)
+    }
+
+    /// By the grades of one method, which leaves out the answers without one
+    /// in either snapshot.
+    pub fn graded(baseline: Option<&Record>, latest: &Record, method: Option<Method>) -> Self {
         let own = latest.run().plan.settings.pack.is_some();
         let mut previous = baseline.map(|record| record.run().rows());
         let mut rows = Vec::new();
         for (index, (task, new)) in latest.run().rows().enumerate() {
             let old = previous.as_mut().and_then(Iterator::next);
-            let Some(grade) = new.effective(task, None) else {
+            let old = old.filter(|_| task.track == Track::Replay);
+            let earlier = old.and_then(|(task, old)| old.effective(task, method));
+            let grade = new.effective(task, method);
+            if grade.is_none() && earlier.is_none() {
                 continue;
-            };
-            let after = grade.fraction();
-            let below = grade.passed() == Some(false);
+            }
+            let after = grade.as_ref().and_then(|g| g.fraction());
+            let below = grade.as_ref().and_then(|g| g.passed()) == Some(false);
             let waiting = after.is_none()
                 && new.response.status == Status::Complete
                 && matches!(task.rubric, Rubric::Written { .. });
-            let format = new.format_only(task, None);
+            let format = new.format_only(task, method);
             let plain = match after {
                 None => Sign::Ungraded,
                 Some(_) if format => Sign::Format,
@@ -209,27 +238,29 @@ impl View {
                     Some(_) => format.then_some(Note::FormatOnly),
                 },
             };
-            if task.track == Track::Replay
-                && let Some((old_task, old)) = old
-                && let Some(before) = old.effective(old_task, None)
-            {
-                row.before = before.fraction();
-                let another = before.method != grade.method;
-                row.regraded = another && row.before.is_some() && after.is_some();
-                row.changed = another || row.before != after;
-                row.sign = match (row.before, after) {
-                    (Some(x), Some(y)) if y < x => Sign::Lower,
-                    (Some(x), Some(y)) if y > x => Sign::Higher,
-                    (Some(_), None) => Sign::Lost,
-                    (None, Some(_)) => Sign::Gained,
+            // An earlier answer without a grade of this method has no score to
+            // compare with, just as one whose grade is missing.
+            if old.is_some() {
+                row.before = earlier.as_ref().and_then(|g| g.fraction());
+                let another = grade
+                    .zip(earlier)
+                    .is_some_and(|(g, earlier)| g.method != earlier.method);
+                let direction = row.before.zip(after).map(|(x, y)| moved(x, y));
+                row.regraded = another && direction.is_some();
+                row.changed =
+                    another || direction.map_or(row.before != after, |direction| direction.is_ne());
+                row.sign = match (row.before, after, direction) {
+                    (_, _, Some(Ordering::Less)) => Sign::Lower,
+                    (_, _, Some(Ordering::Greater)) => Sign::Higher,
+                    (Some(_), None, _) => Sign::Lost,
+                    (None, Some(_), _) => Sign::Gained,
                     _ => plain,
                 };
-                if row.before.is_some() && after.is_none() {
-                    row.note = Some(Note::NewlyUngraded);
-                } else if row.before.is_none() && after.is_some() {
-                    row.note = Some(Note::NewlyGraded);
-                } else if another {
-                    row.note = Some(Note::MethodChanged);
+                match row.sign {
+                    Sign::Lost => row.note = Some(Note::NewlyUngraded),
+                    Sign::Gained => row.note = Some(Note::NewlyGraded),
+                    _ if another => row.note = Some(Note::MethodChanged),
+                    _ => {}
                 }
             }
             rows.push(row);
@@ -243,6 +274,24 @@ impl View {
             rows,
         }
     }
+}
+
+/// How many of these answers carry each sign, what changed first.
+pub fn tally(rows: &[&Row]) -> Vec<(Sign, usize)> {
+    [
+        Sign::Lower,
+        Sign::Higher,
+        Sign::Lost,
+        Sign::Gained,
+        Sign::Full,
+        Sign::Below,
+        Sign::Format,
+        Sign::Ungraded,
+    ]
+    .map(|sign| (sign, rows.iter().filter(|row| row.sign == sign).count()))
+    .into_iter()
+    .filter(|(_, count)| *count > 0)
+    .collect()
 }
 
 /// A built-in question is known by its kind, because its text is generated.
@@ -270,16 +319,15 @@ pub struct Moves {
 
 impl Moves {
     pub fn count(cmp: &Comparison, view: &View) -> Self {
-        let count = |test: fn(f64, f64) -> bool| {
-            cmp.paired
-                .iter()
-                .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
-                .count()
+        let count = |direction: Ordering| {
+            let went = |p: &&Pair| p.before.zip(p.after).map(|(x, y)| moved(x, y));
+            let same = |p: &&Pair| went(p) == Some(direction);
+            cmp.paired.iter().filter(same).count()
         };
         Self {
-            lower: count(|x, y| y < x),
-            higher: count(|x, y| y > x),
-            same: count(|x, y| x == y),
+            lower: count(Ordering::Less),
+            higher: count(Ordering::Greater),
+            same: count(Ordering::Equal),
             matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
             lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
             regraded: view.rows.iter().filter(|row| row.regraded).count(),

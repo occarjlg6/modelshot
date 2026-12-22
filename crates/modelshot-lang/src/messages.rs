@@ -5,7 +5,7 @@
 //!
 //! `texts/messages.txt` lists those with parts that change, such as
 //! `could not read "{path}". {detail}`. The rest are found as they are.
-use crate::{Language, Piece, closed, current, fill, pieces, texts};
+use crate::{Language, Piece, capital, closed, current, fill, pieces, texts};
 use std::{borrow::Cow, fmt::Display, sync::LazyLock};
 
 const LIST: &str = include_str!("../texts/messages.txt");
@@ -42,12 +42,16 @@ pub fn say(message: &str) -> Cow<'_, str> {
 /// period that the list does not have.
 pub(crate) fn unmade(message: &str, find: &dyn Fn(&str) -> Option<String>) -> Option<String> {
     let message = message.strip_suffix('.')?;
-    let mut letters = message.chars();
-    let small = letters.next()?.to_lowercase();
-    let small: String = small.chain(letters).collect();
-    find(&small)
+    find(&uncapital(message))
         .or_else(|| find(message))
         .map(|text| closed(&text))
+}
+
+/// The same with a small first letter.
+fn uncapital(message: &str) -> String {
+    let mut letters = message.chars();
+    let small = letters.next().map(char::to_lowercase);
+    small.into_iter().flatten().chain(letters).collect()
 }
 
 /// The same for a name that the program gives and a person can give as well,
@@ -141,11 +145,23 @@ pub(crate) fn translated(
     let parts: Vec<(&str, Cow<str>)> = parts
         .into_iter()
         .map(|(name, part)| {
-            // Only a part that is itself a message. A path or the name of a
-            // model may look like one and still is not.
-            let inner = (name == "detail" && depth < DEPTH)
-                .then(|| translated(part, templates, known, depth + 1))
-                .flatten();
+            let inner = match name {
+                // Only a part that is itself a message. A path or the name of
+                // a model may look like one and still is not.
+                "detail" if depth < DEPTH => translated(part, templates, known, depth + 1)
+                    // After a period it got a capital letter.
+                    .or_else(|| {
+                        let small = uncapital(part);
+                        translated(&small, templates, known, depth + 1).map(|text| capital(&text))
+                    }),
+                // Several names from the list.
+                "list" => part
+                    .split(", ")
+                    .map(known)
+                    .collect::<Option<Vec<_>>>()
+                    .map(|names| names.join(", ")),
+                _ => None,
+            };
             (name, inner.map_or(Cow::Borrowed(part), Cow::Owned))
         })
         .collect();

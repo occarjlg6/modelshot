@@ -458,3 +458,51 @@ fn the_file_dialog_uses_the_colors_of_the_theme() {
         assert!(shown.iter().any(|s| s == "Open snapshot"), "{shown:?}");
     }
 }
+
+#[test]
+fn a_key_arrives_whole_while_a_scheduled_run_comes_and_goes() {
+    let w = Workspace::new("key-while-running");
+    let ctx = test_context();
+    let mut workers = Vec::new();
+    for height in (600..=800).step_by(20) {
+        let mut app = w.app();
+        app.connections.environment.clear();
+        app.editor.provider = Provider::Openai;
+        app.editor.settings.code = true;
+        let size = vec2(1242., height as f32);
+        app.navigate(Page::New);
+        for _ in 0..3 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+        let output = frame_at(&mut app, &ctx, size, vec![]);
+        let field = text_place(&output, "Paste your OpenAI key").unwrap();
+        press_at(&mut app, &ctx, size, field.center());
+        for (i, letter) in "sk-example".chars().enumerate() {
+            match i {
+                3 => {
+                    let (sender, events) = mpsc::channel();
+                    workers.push(sender);
+                    app.job = Some(Job {
+                        events,
+                        cancel: Arc::default(),
+                        provider: Provider::Mock,
+                        scheduled: true,
+                        progress: 1,
+                        total: 4,
+                        base: None,
+                    });
+                }
+                7 => app.job = None,
+                _ => {}
+            }
+            let typed = Input::Text(letter.to_string());
+            frame_at(&mut app, &ctx, size, vec![typed]);
+        }
+        let key = app.connections.key(Provider::Openai).unwrap().unwrap();
+        // A key tells nobody what it is, only whether a text holds it.
+        let whole = key.check(&"sk-example").is_err();
+        let part = key.check(&"sk-exampl").is_err() || key.check(&"k-example").is_err();
+        assert!(whole && !part, "{height} high");
+        assert!(!app.editor.consent);
+    }
+}

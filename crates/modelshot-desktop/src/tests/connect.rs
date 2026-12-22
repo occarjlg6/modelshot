@@ -344,7 +344,7 @@ fn a_list_from_a_local_server_opens_and_fills_the_identifier() {
     click(&mut app, &ctx, "Load models");
     let open = until(&mut app, &ctx, "second-model");
     assert!(open.contains("first-model") && open.contains("3 models to choose from."));
-    assert!(open.contains("Other uses, such as images, sound or embeddings"));
+    assert!(open.contains("Other uses, such as images, sound, embeddings or batches"));
     let request = asked.recv_timeout(Duration::from_secs(5)).unwrap();
     assert!(request.starts_with("GET /v1/models HTTP/1.1"), "{request}");
     assert!(!request.to_lowercase().contains("authorization"));

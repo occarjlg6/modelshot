@@ -301,8 +301,8 @@ fn every_error_of_the_other_crates_is_in_the_list() {
     let known: Vec<_> = texts.values().map(|found| words(&found.english)).collect();
     let missing: Vec<_> = source::errors()
         .into_iter()
-        // Passes on another message as it is.
-        .filter(|(_, text)| !text.starts_with('{') && !known.contains(&words(text)))
+        // One that passes on another message as it is has no words.
+        .filter(|(_, text)| !words(text).concat().is_empty() && !known.contains(&words(text)))
         .map(|(place, text)| format!("{place}: {text}"))
         .collect();
     assert!(

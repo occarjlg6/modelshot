@@ -11,9 +11,10 @@ use modelshot_core::bench::{Pack, Preset, Rubric};
 pub(super) use modelshot_engine::library::{EXAMPLE, KINDS, PACK, kind};
 use modelshot_engine::{
     draft::{Draft, Grading},
-    library::{Saved, example as public_example, questions, taken},
+    library::{Apart, Saved, example as public_example, questions, taken},
     names::first_line,
 };
+use modelshot_lang::t;
 
 /// Width of the library and of one benchmark.
 const WIDTH: f32 = 920.;
@@ -75,15 +76,21 @@ impl Library {
     }
 }
 
-/// The version and the size of a saved benchmark, beside its name.
+/// The version and the size of a saved benchmark, beside its name. What tells
+/// it from another one stands first, where a narrow row never cuts it off.
 pub(super) fn detail(saved: &Saved) -> String {
-    match saved.questions {
-        Some(n) => format!(
-            "{} · {}",
-            editor::version_name(&saved.version),
-            plural!(n, "1 question", "{n} questions")
-        ),
-        None => t!("This file cannot be read").into(),
+    let Some(n) = saved.questions else {
+        return t!("This file cannot be read").into();
+    };
+    let detail = format!(
+        "{} · {}",
+        editor::version_name(&saved.version),
+        plural!(n, "1 question", "{n} questions")
+    );
+    match &saved.apart {
+        None => detail,
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::File(mark)) => format!("{} · {detail}", t!("file {mark}", mark)),
     }
 }
 
@@ -326,8 +333,16 @@ impl App {
                 self.status = None;
             }
             Outcome::Save => {
-                let draft = self.library.draft.as_mut();
-                let draft = draft.ok_or(mark!("Open a draft first."))?;
+                // The terminal or another window may have saved this version
+                // since the draft was opened. Nobody can from here on.
+                let _held = self.home.lock()?;
+                let saved = taken(&self.home.benchmarks()?);
+                let draft = self
+                    .library
+                    .draft
+                    .as_mut()
+                    .ok_or(mark!("Open a draft first."))?;
+                draft.look_again(saved);
                 if !draft.check() {
                     return Ok(());
                 }

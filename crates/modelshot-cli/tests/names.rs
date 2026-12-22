@@ -52,47 +52,16 @@ fn a_benchmark_is_known_by_its_name_and_version() {
     assert!(run("bbeh-30", false).contains("no benchmark of your library has that name"));
 }
 
-#[cfg(unix)]
 #[test]
-fn a_first_ctrl_c_saves_the_answers_so_far() {
-    use common::server::Server;
-    use std::process::{Command, Stdio};
-    use std::time::Duration;
-
+fn a_question_and_a_benchmark_have_options_with_their_own_names() {
     let dir = Workspace::new();
-    let (began, wait) = std::sync::mpsc::channel();
-    let reply = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
-    let server = Server::start(move |count, _| {
-        if count == 1 {
-            began.send(()).unwrap();
-            std::thread::sleep(Duration::from_millis(400));
-        }
-        (200, reply.into())
-    });
-    let child = dir
-        .command(&["snapshot", "--provider", "compatible", "--model", "m"])
-        .args(["--endpoint", &server.address])
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .unwrap();
-    wait.recv_timeout(Duration::from_secs(20)).unwrap();
-    let id = child.id().to_string();
-    assert!(
-        Command::new("kill")
-            .args(["-INT", &id])
-            .status()
-            .unwrap()
-            .success()
-    );
-    let output = child.wait_with_output().unwrap();
-    let told = String::from_utf8(output.stderr).unwrap();
-    assert!(told.contains("stopping after this request"), "{told}");
-    assert_eq!(server.requests().len(), 2, "{told}");
-    let said = String::from_utf8(output.stdout).unwrap();
-    assert!(said.contains("Saved"), "{said}\n{told}");
-    assert!(
-        dir.cli(&["inspect", "latest"], true)
-            .contains("Cancelled: 10")
-    );
+    let perfect = ["snapshot", "--model", "mock:perfect"];
+    dir.cli(&[&perfect[..], &["--benchmark", "example"]].concat(), true);
+    for command in ["inspect", "review"] {
+        let read = |option| dir.cli(&[command, "latest", option, "replay-001"], true);
+        assert_eq!(read("--question"), read("--task"));
+    }
+    let judge = ["judge", "latest", "--question", "replay-001"];
+    let told = dir.cli(&judge, false);
+    assert!(told.contains("--provider and --model"), "{told}");
 }

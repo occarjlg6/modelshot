@@ -22,7 +22,8 @@ jobs:
       - run: cargo +stable fetch --locked
       - run: cargo +stable fmt --all --check
       - run: python3 scripts/ci.py cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
-      - run: python3 scripts/ci.py cargo +stable test --workspace --frozen
+      # One run names every failure, because each system can have several.
+      - run: python3 scripts/ci.py cargo +stable test --workspace --frozen --no-fail-fast
       # Ordinary tests never open the passwords of whoever runs them. These
       # keep a made-up key in the store of the disposable runner and delete it.
       - name: Keep and delete a made-up key in GNOME Keyring

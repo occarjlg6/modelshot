@@ -1,23 +1,25 @@
 //! Planning a study: how hard the questions are and how many are needed.
 use crate::{
-    common::{Result, study},
+    common::{Result, escaped, study},
     options::method,
     render,
 };
 use clap::Args;
 use modelshot_core::{analysis, study::Method};
+use modelshot_engine::display::counted;
 use std::io::Write;
 use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct Calibrate {
-    /// One or more verified studies of the same candidate, in priority order
-    #[arg(required = true)]
+    /// One or more snapshots of the same model: files, starts of an ID, latest or baseline. Of a
+    /// question that appears twice, the first counts
+    #[arg(value_name = "SNAPSHOT", required = true)]
     files: Vec<PathBuf>,
-    /// Which grades count: deterministic, ai or human
+    /// Which grades count: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method,default_value="deterministic")]
     method: Method,
-    /// Include per-task scores and source IDs as JSON on stdout
+    /// Print the score of every question as JSON, without its text
     #[arg(long)]
     json: bool,
 }
@@ -34,8 +36,8 @@ impl Calibrate {
         }
         let profile = calibration.finish();
         if self.json {
-            serde_json::to_writer_pretty(&mut *out, &profile)?;
-            writeln!(out)?;
+            let text = serde_json::to_string_pretty(&profile)?;
+            writeln!(out, "{}", escaped(&text))?;
         } else {
             render::calibration(out, &profile)?;
         }
@@ -46,13 +48,13 @@ impl Calibrate {
 #[derive(Args)]
 pub struct Power {
     /// How many pairs of answers the comparison will have, 1 to 256
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pairs: usize,
     /// The share of pairs you expect to differ, above 0 and up to 1
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     discordance: f64,
     /// The change of the full-credit share you want to notice, such as -0.1
-    #[arg(long, allow_negative_numbers = true)]
+    #[arg(long, allow_negative_numbers = true, value_name = "NUMBER")]
     effect: f64,
 }
 
@@ -62,9 +64,9 @@ impl Power {
             .ok_or("use 1–256 pairs, 0 < discordance ≤ 1 and |effect| ≤ discordance")?;
         writeln!(
             out,
-            "Power {:.2}% for {} independent binary pairs · two-sided exact McNemar α=0.05, no multiplicity correction",
+            "Power {:.2}% for {} · two-sided exact McNemar α=0.05, no multiplicity correction",
             p * 100.,
-            self.pairs
+            counted(self.pairs, "independent binary pair")
         )?;
         Ok(())
     }

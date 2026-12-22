@@ -2,11 +2,11 @@
 //! No test contacts the public address.
 use modelshot_core::{
     bench::{Example, Family, Manifest, Pack, Rubric},
-    listing::{Community, Entry, LICENSES, Listing, topics},
+    listing::{Community, Entry, LICENSES, Listing, language_code, language_name, topics},
 };
 use modelshot_engine::{
     Error,
-    catalog::{self, Catalog, Shelf, Source},
+    catalog::{self, Catalog, Filter, Shelf, Source, owned, tally},
     storage::Home,
 };
 use std::collections::BTreeMap;
@@ -216,12 +216,13 @@ fn a_benchmark_travels_from_its_author_to_another_library() {
     assert_eq!(catalog.entries, std::slice::from_ref(&entry));
     assert_eq!(catalog.skipped, 0);
     assert!(!catalog::stale(catalog.fetched_ms));
-    assert!(!catalog::library_path(&home, &entry).exists());
+    assert!(!owned(&home, &entry));
 
     let received = server.source().download(&entry).unwrap();
     assert_eq!(received, sent);
     let path = home.add_pack(&received.pack).unwrap();
     assert_eq!(catalog::library_path(&home, &entry), path);
+    assert!(owned(&home, &entry));
 
     // Two plain requests that say nothing about the person or the program.
     let asked = server.asked();
@@ -249,8 +250,12 @@ fn the_last_list_stays_readable_without_a_connection() {
     drop(server);
     assert!(message(source.list(&home)).contains("Check your internet connection"));
     assert_eq!(source.cached(&home).unwrap(), read);
+    let (copy, problem) = source.list_or_copy(&home).unwrap();
+    assert_eq!(copy, read);
+    assert!(problem.unwrap().to_string().contains("Check your internet"));
     // Each place has its own copy, and reading one never loses another.
     assert!(folder.source().cached(&home).is_none());
+    assert!(folder.source().list_or_copy(&home).unwrap().1.is_none());
     folder.source().list(&home).unwrap();
     assert_eq!(source.cached(&home).unwrap(), read);
 
@@ -552,6 +557,43 @@ fn search_and_versions_follow_the_reader() {
 }
 
 #[test]
+fn a_filter_keeps_what_has_all_of_it_and_a_tally_counts_the_rest() {
+    let entry = |name: &str, language: &str, tags: &[&str]| {
+        let mut sent = listing(name, "1", name);
+        sent.language = language.into();
+        sent.tags = tags.iter().map(|t| (*t).into()).collect();
+        sent.entry(b"{}", DAY).unwrap()
+    };
+    let all = [
+        entry("sums", "en", &["math", "office"]),
+        entry("sumas", "es", &["math"]),
+        entry("tables", "en", &["office", "code"]),
+    ];
+    let kept = |query: &str, language: Option<&str>, topics: &[&str]| -> Vec<&str> {
+        let filter = Filter {
+            query: query.into(),
+            language: language.map(language_code),
+            topics: topics.iter().map(|t| (*t).into()).collect(),
+        };
+        let found = all.iter().filter(|e| filter.keeps(e));
+        found.map(|e| e.name.as_str()).collect()
+    };
+    assert_eq!(kept("", None, &[]), ["sums", "sumas", "tables"]);
+    assert_eq!(kept("", Some("English"), &[]), ["sums", "tables"]);
+    assert_eq!(kept("", Some(" ES "), &[]), ["sumas"]);
+    assert_eq!(kept("", None, &["math", "office"]), ["sums"]);
+    assert_eq!(kept("spanish", None, &["math"]), ["sumas"]);
+    assert_eq!(
+        tally(all.iter().flat_map(|e| &e.tags)),
+        [("math", 2), ("office", 2), ("code", 1)]
+    );
+    assert_eq!(
+        (language_name("mul"), language_name("xx")),
+        ("Several languages".into(), "XX".into())
+    );
+}
+
+#[test]
 fn a_description_is_complete_before_it_is_published() {
     let good = listing("small-sums", "1", "Small sums");
     assert!(good.problems().is_empty());
@@ -563,15 +605,24 @@ fn a_description_is_complete_before_it_is_published() {
         assert_eq!(problems.len(), 1);
         problems[0].1
     };
-    assert!(broken(|l| l.title = "  Sums".into()).contains("title"));
-    assert!(broken(|l| l.title = "Two\nlines".into()).contains("title"));
-    assert!(broken(|l| l.summary = "Sums".into()).contains("Describe"));
-    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("Describe"));
+    assert!(broken(|l| l.title = "No".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.title = "Two\nlines".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.summary = "Sums".into()).contains("20 to 280"));
+    // What nobody sees is the reason, unless the length is wrong without it.
+    let title = "title without spaces at its ends or invisible";
+    assert!(broken(|l| l.title = "Sums ".into()).contains(title));
+    assert!(broken(|l| l.title = "Sums\u{200b}".into()).contains(title));
+    assert!(broken(|l| l.title = "No \u{200b}".into()).contains("title of 3 to 80"));
+    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("invisible"));
+    let named = |l: &mut Listing| l.pack.manifest.as_mut().unwrap().author = "\u{200b}Ana".into();
+    assert!(broken(named).contains("Name an author without"));
     assert!(broken(|l| l.language = "English".into()).contains("language"));
+    assert!(broken(|l| l.language = "EN".into()).contains("small letters"));
     assert!(broken(|l| l.tags.clear()).contains("topics"));
     assert!(broken(|l| l.tags = vec!["Math".into()]).contains("topics"));
     assert!(broken(|l| l.tags = vec!["math".into(), "math".into()]).contains("topics"));
-    assert!(broken(|l| l.license = "Private".into()).contains("terms"));
+    let terms = broken(|l| l.license = "GPL-3.0".into());
+    assert!(LICENSES.iter().all(|(id, _)| terms.contains(id)), "{terms}");
     assert!(broken(|l| l.pack.name = "-rf".into()).contains("letter or digit"));
     assert!(broken(|l| l.pack.manifest = None).contains("author"));
 
@@ -603,6 +654,14 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
         manifest.license
     };
     assert_eq!(terms("Private", "CC-BY-4.0"), "CC-BY-4.0");
+    // Nobody has to repeat terms that are on the list.
+    let mut kept = listing("small-sums", "1", "Small sums").pack;
+    kept.manifest.as_mut().unwrap().license = "MIT, see LICENSE".into();
+    let kept = Listing::new(kept);
+    assert_eq!(
+        (kept.license.as_str(), kept.author()),
+        ("MIT", Some("Example Author"))
+    );
     assert_eq!(terms("", "MIT"), "MIT");
     assert_eq!(terms("CC BY 4.0", "CC-BY-4.0"), "CC BY 4.0");
     // These letters are inside another word.
@@ -640,6 +699,35 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
 }
 
 #[test]
+fn the_list_says_what_a_file_said_before() {
+    let entry = |license: &str, author: &str| {
+        let mut listing = listing("small-sums", "1", "Small sums");
+        listing.pack.manifest.as_mut().unwrap().license = license.into();
+        listing.license = "CC0-1.0".into();
+        listing.credit(author).unwrap();
+        let entry = listing.entry(b"x", DAY).unwrap();
+        assert!(entry.sane(), "{entry:?}");
+        entry
+    };
+    let own = entry("Private", "Example Author");
+    assert_eq!((own.earlier_terms, own.earlier_author), (None, None));
+    // The new terms promise more than the author of the questions gave.
+    let copied = entry("CC-BY-4.0", "Bob");
+    assert_eq!(copied.license, "CC0-1.0");
+    assert_eq!(copied.earlier_terms.as_deref(), Some("CC-BY-4.0"));
+    assert_eq!(copied.earlier_author.as_deref(), Some("Example Author"));
+    let twice = entry("MIT · earlier terms: CC-BY-4.0", "Bob");
+    assert_eq!(twice.earlier_terms.as_deref(), Some("MIT, CC-BY-4.0"));
+    // It fits one line of the list, whatever the file has.
+    let long = entry(&format!("Ask\u{202e} me {}", "ñ".repeat(900)), "Bob");
+    let long = long.earlier_terms.unwrap();
+    assert!(long.starts_with("Ask me") && long.ends_with("ñ…"), "{long}");
+    let mut lies = copied.clone();
+    lies.earlier_terms = Some("CC0\u{202e}".into());
+    assert!(!lies.sane());
+}
+
+#[test]
 fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
     let folder = Folder::new();
     let file = folder.0.join("out.json");
@@ -655,15 +743,31 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         concat!("Use sk", "-abcdefghij0123456789abcd as the key"),
         concat!("token=ghp", "_abcdefghij0123456789abcdefghij0123"),
         concat!("-----BEGIN RSA PRIVATE ", "KEY----- MII"),
+        // A key seldom stands alone. It touches whatever is around it.
+        concat!(
+            "curl -H \"x-api-key:sk",
+            "-ant-api03-abcdefghij0123456789\""
+        ),
+        concat!("?key=AI", "zaSyA0123456789abcdefghijklmnopqrstu&alt=sse"),
+        concat!("**sk", "-abcdefghij0123456789abcd**"),
+        concat!("“sk", "-abcdefghij0123456789abcd”"),
+        concat!("https://ana:sk", "-abcdefghij0123456789abcd@host.example"),
+        concat!("|AK", "IA0123456789ABCDEF|"),
     ] {
         let listing = with(text);
         let remarks = listing.remarks();
         assert!(remarks.iter().any(|r| r.secret), "{text}");
-        assert!(remarks[0].to_string().contains("Question item-1 contains"));
-        assert!(message(catalog::save(&listing, &file)).contains("Question item-1"));
+        // An identifier such as question-1 would repeat the word.
+        assert!(remarks[0].to_string().starts_with("Question 1 contains"));
+        assert!(message(catalog::save(&listing, &file)).contains("Question 1 contains"));
         assert!(!file.exists());
     }
-    for text in ["Write to ana@company.com", "Open /home/ana/notes.txt"] {
+    for text in [
+        "Write to ana@company.com",
+        "Write to **ana@company.com**.",
+        "Open /home/ana/notes.txt",
+        "path:/home/ana/notes.txt",
+    ] {
         let listing = with(text);
         assert_eq!(listing.remarks().len(), 1, "{text}");
         assert!(!listing.remarks()[0].secret);
@@ -674,10 +778,16 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
     let mut terms = with("What is 2 + 2?");
     terms.pack.manifest.as_mut().unwrap().license = "CC-BY-4.0, ask ana@company.com".into();
     assert_eq!(terms.remarks().len(), 1);
+    assert_eq!(
+        terms.remarks()[0].to_string(),
+        "The text about the reuse terms contains an email address"
+    );
     for text in [
         "Write to ana@shop.example",
         "What does the sk-learn library do?",
         "Is AKIA a word?",
+        "Name the folder task-list-of-the-year-2026 and desk-abcdefghij0123456789abcd",
+        "The page is https://news.example/home/today",
         "The path is /homework/a and the ratio is 3@4",
     ] {
         assert!(with(text).remarks().is_empty(), "{text}");
@@ -737,7 +847,7 @@ fn what_accept_refuses_is_also_refused_when_two_folders_are_joined() {
     let index = root.join("index.json");
     let list = fs::read_to_string(&index).unwrap();
     fs::write(&index, format!("<<<<<<< ours\n{list}")).unwrap();
-    assert!(message(Shelf(&root).rebuild(DAY)).contains("restore an earlier copy"));
+    assert!(message(Shelf(&root).rebuild(DAY)).contains("Restore an earlier copy"));
     // It can also end the lines as Windows does.
     fs::write(&index, list.replace('\n', "\r\n")).unwrap();
     assert_eq!(Shelf(&root).check().unwrap().len(), 1);
@@ -778,11 +888,15 @@ fn the_list_always_matches_the_files() {
     let bytes = fs::read(&kept).unwrap();
     let wrong = root.join("listings/other-name@1.json");
     fs::write(&wrong, &bytes).unwrap();
-    assert!(message(shelf.check()).contains("rename it to small-sums@1.json"));
+    assert!(message(shelf.check()).contains("Rename it to small-sums@1.json"));
     fs::remove_file(&wrong).unwrap();
     fs::write(root.join("listings/note.txt"), "hello").unwrap();
-    assert!(shelf.check().is_err());
+    assert!(message(shelf.check()).contains("Remove this file, it does not belong here"));
     fs::remove_file(root.join("listings/note.txt")).unwrap();
+    // One that has only been damaged is not thrown away.
+    fs::write(&wrong, &bytes[..99]).unwrap();
+    assert!(message(shelf.check()).contains("It is not a listing, see line 1"));
+    fs::remove_file(&wrong).unwrap();
     // A file manager leaves its own notes in a folder.
     fs::write(root.join("listings/.DS_Store"), "Bud1").unwrap();
     assert_eq!(shelf.check().unwrap().len(), 1);
@@ -799,16 +913,87 @@ fn the_list_always_matches_the_files() {
 }
 
 #[test]
-fn a_report_opens_the_form_of_this_project() {
+fn a_folder_that_is_no_marketplace_stays_as_it_is() {
     let folder = Folder::new();
-    let sent = listing("small-sums", "1", "50% & more #1?template=x");
-    let url = catalog::report_url(&folder.publish(&sent).unwrap());
-    assert!(url.starts_with(
-        "https://github.com/occarjlg6/modelshot/issues/new?template=benchmark_report.yml&title=Report"
-    ));
-    assert_eq!(url.matches('&').count(), 2);
-    assert!(url.ends_with("&benchmark=small-sums+1"));
-    assert!(!url.contains('#') && !url.contains(' '));
+    let wrong = folder.0.join("wrong");
+    fs::create_dir(&wrong).unwrap();
+    assert!(message(Shelf(&wrong).rebuild(DAY)).contains("no folder with the name listings"));
+    assert!(message(Shelf(&wrong).check()).contains("no folder with the name listings"));
+    assert_eq!(fs::read_dir(&wrong).unwrap().count(), 0);
+    // The folder inside of a marketplace is none of its own.
+    let inside = folder.shelf().join("listings");
+    let file = folder.0.join("sent.json");
+    let sent = listing("small-sums", "1", "Small sums");
+    folder.publish(&sent).unwrap();
+    catalog::save(&sent, &file).unwrap();
+    assert!(message(Shelf(&inside).accept(&file, DAY)).contains("Use the folder above this one"));
+    assert!(message(Shelf(&inside).rebuild(DAY)).contains("Use the folder above this one"));
+    assert_eq!(fs::read_dir(&inside).unwrap().count(), 1);
+    let source = Source::parse(wrong.to_str().unwrap()).unwrap();
+    assert!(message(source.list(&folder.home())).contains("no index.json"));
+}
+
+#[test]
+fn a_mistyped_folder_is_named_and_never_made() {
+    let folder = Folder::new();
+    let root = folder.0.join("nodir");
+    let file = folder.0.join("sent.json");
+    catalog::save(&listing("small-sums", "1", "Small sums"), &file).unwrap();
+    let shelf = Shelf(&root);
+    let expected = format!("could not read {root:?}. Create this folder first");
+    assert!(message(shelf.accept(&file, DAY)).starts_with(&expected));
+    assert!(message(shelf.rebuild(DAY)).starts_with(&expected));
+    assert!(message(shelf.check()).starts_with(&expected));
+    assert!(!root.exists());
+}
+
+#[test]
+fn a_file_of_another_kind_is_told_what_it_should_be() {
+    let folder = Folder::new();
+    let good = listing("small-sums", "1", "Small sums");
+    let file = folder.0.join("file");
+    let write = |text: &str| fs::write(&file, text).unwrap();
+    let pack = serde_json::to_string(&good.pack).unwrap();
+    let prepared = serde_json::to_string(&good).unwrap();
+    let lines = "{\"canary\":1}\n{\"canary\":2}\n";
+    for other in [&pack, "hello canary", r#"{"run":{"canary":1}}"#, lines] {
+        write(other);
+        let refused = message(catalog::open(&file));
+        let expected = "Expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
+        assert!(refused.ends_with(expected), "{refused}");
+        assert!(!refused.contains("canary"), "{refused}");
+    }
+    write(&prepared);
+    let refused = message(catalog::unprepared(&file));
+    assert!(refused.contains("is a file for a marketplace. Publish it"));
+    for other in ["hello canary", r#"{"run":{"canary":1}}"#, lines] {
+        write(other);
+        let refused = message(catalog::unprepared(&file));
+        assert!(refused.contains("Expected a benchmark file. Export one"));
+        assert!(!refused.contains("canary"), "{refused}");
+    }
+    write(&pack);
+    assert_eq!(catalog::unprepared(&file).unwrap(), good.pack);
+    // Whoever writes one by hand needs the place of a mistake.
+    write(&pack.replacen(':', " ", 1));
+    assert!(message(catalog::unprepared(&file)).contains("line 1, column"));
+    write(&prepared.replacen(',', " ", 1));
+    assert!(message(catalog::open(&file)).contains("line 1, column"));
+    // A mark before the text does not make it another kind of file.
+    write(&format!("\u{feff}{pack}"));
+    assert_eq!(catalog::unprepared(&file).unwrap(), good.pack);
+    write(&format!("\u{feff}{prepared}"));
+    assert!(message(catalog::open(&file)).contains("line 1, column 1"));
+    write(r#"{"schema":2,"pages":[]}"#);
+    assert!(message(catalog::open(&file)).contains("newer version"));
+}
+
+#[test]
+fn the_marketplace_of_this_project_has_an_address_of_its_own() {
+    let source = Source::parse(catalog::OFFICIAL).unwrap();
+    assert_eq!(source.place(), "api.modelshot.dev");
+    // Paths are joined to it, so it has to end like a folder.
+    assert!(catalog::OFFICIAL.ends_with("/v1/"));
 }
 
 #[test]

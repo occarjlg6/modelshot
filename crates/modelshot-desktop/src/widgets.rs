@@ -661,6 +661,14 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
     }
 }
 
+/// Controls that stay themselves whatever is drawn before them. egui tells
+/// the controls of a page apart by counting them, so one more row above a text
+/// box would hand its cursor to the control that now has its number.
+pub fn fixed<R>(ui: &mut Ui, id: Id, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), contents)
+        .inner
+}
+
 /// A caption stacked above a control. With a topic it gets a "?" that opens
 /// the manual, and the manual answers for the control as well.
 pub fn field<'a, R>(
@@ -673,7 +681,7 @@ pub fn field<'a, R>(
     let drawn = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
         named(ui, label, 16., |ui, text| caption(ui, text));
-        contents(ui)
+        fixed(ui, ui.scope_id().with(label.text), contents)
     });
     find::reach(ui, spot, drawn.response.rect);
     if let Some(topic) = label.topic {
@@ -1083,20 +1091,15 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
         if response.has_focus() {
             focus_ring(painter, rect.shrink(1.), 6, c);
         }
-        let note = painter.text(
-            pos2(rect.right() - 10., rect.center().y),
-            egui::Align2::RIGHT_CENTER,
-            shortcut,
-            regular(size::SMALL),
-            c.muted,
-        );
-        let room = rect.width()
-            - 20.
-            - if shortcut.is_empty() {
-                0.
-            } else {
-                note.width() + 12.
-            };
+        let mut room = rect.width() - 20.;
+        if !shortcut.is_empty() {
+            let font = regular(size::SMALL);
+            let note = truncated(ui, shortcut, font, c.muted, room * 0.7);
+            let size = note.size();
+            let at = pos2(rect.right() - 10. - size.x, rect.center().y - size.y / 2.);
+            painter.galley(at, note, c.muted);
+            room -= size.x + 12.;
+        }
         let name = truncated(ui, text, medium(size::BODY), c.ink, room);
         let at = pos2(rect.left() + 10., rect.center().y - name.size().y / 2.);
         painter.galley(at, name, c.ink);
@@ -1149,6 +1152,7 @@ pub fn search(ui: &mut Ui, text: &mut String, prompt: &str, width: f32) -> Respo
     let c = colors(ui);
     let response = ui.add(
         egui::TextEdit::singleline(text)
+            .id_salt(prompt)
             .hint_text(prompt)
             .desired_width(width)
             .margin(Margin {
@@ -1198,7 +1202,7 @@ pub fn cell<'a, R>(
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 5.;
             named(ui, label, 16., |ui, text| caption(ui, text));
-            contents(ui)
+            fixed(ui, ui.scope_id().with(label.text), contents)
         },
     );
     find::reach(ui, spot, drawn.response.rect);
@@ -1230,6 +1234,8 @@ pub fn section<'a>(ui: &mut Ui, label: impl Into<Label<'a>>) {
 /// tile carries a check mark as well as the accent outline. Without a detail
 /// it is one line high.
 pub struct Tile<'a> {
+    /// Names it by the choice, because a narrow page has more rows of them.
+    pub id: Id,
     pub width: f32,
     pub selected: bool,
     /// Whose choice this is. It leaves the check mark to the corner.
@@ -1246,7 +1252,8 @@ impl Tile<'_> {
         } else {
             (58., 20.)
         };
-        let (rect, response) = ui.allocate_exact_size(vec2(self.width, height), Sense::click());
+        let (_, rect) = ui.allocate_space(vec2(self.width, height));
+        let response = ui.interact(rect, self.id, Sense::click());
         let enabled = ui.is_enabled();
         response.widget_info(|| {
             WidgetInfo::selected(Role::RadioButton, enabled, self.selected, self.name)

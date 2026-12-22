@@ -2,6 +2,7 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 pub mod account;
+pub mod asking;
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
@@ -23,7 +24,9 @@ pub mod sandbox;
 pub mod saved;
 pub mod schedule;
 pub mod search;
+pub mod sheet;
 pub mod storage;
+pub mod told;
 pub mod vault;
 pub mod view;
 
@@ -40,7 +43,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("snapshot was saved to {0:?}, but removal of its private checkpoint failed")]
+    #[error("snapshot was saved to {path}, but removal of its private checkpoint failed", path = display::path(.0))]
     Cleanup(PathBuf),
     #[error("invalid or damaged capture checkpoint")]
     Checkpoint,
@@ -59,12 +62,12 @@ pub enum Error {
     )]
     Preferences,
     #[error(
-        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it"
+        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it. Correct the file, or use modelshot saved reset to put it aside and start with an empty list"
     )]
     SavedFile,
     #[error("{0}")]
     Saved(&'static str),
-    #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
+    #[error("could not write new defaults. Previous preferences are preserved at {path}", path = display::path(.0))]
     Reset(PathBuf),
     #[error("a schedule needs at least one run, and a finite number of runs for a hosted provider")]
     Schedule,
@@ -83,11 +86,13 @@ pub enum Error {
     #[error(transparent)]
     Bench(#[from] modelshot_core::bench::Error),
     #[error(
-        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
+        "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot. Write it without \"models/\" in front"
     )]
     InvalidModel,
     #[error("this provider needs a key. Enter or save one, or set {0} in the environment")]
     MissingKey(&'static str),
+    #[error("the key in {0} cannot be used. {1}")]
+    KeyFlaw(&'static str, keys::Flaw),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
     #[error(transparent)]
@@ -96,14 +101,28 @@ pub enum Error {
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]
     Credential(&'static str),
-    #[error("output {0:?} already exists. Choose a new filename to preserve the original")]
+    #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
-        "a pending capture exists. Inspect it with modelshot recover {0:?} or choose another output filename"
+        "a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename",
+        file = display::typed(.0)
     )]
     Pending(PathBuf),
-    #[error("could not read {0:?}. {1}")]
+    /// The run was not saved as a snapshot. This checkpoint holds its answers.
+    #[error("{1}")]
+    Unsaved(PathBuf, Box<Self>),
+    #[error("could not read {path}. {why}", why = names::capital(.1), path = display::path(.0))]
     Input(PathBuf, String),
+    #[error(
+        "the sheet {path} and the private file beside it do not belong together. Use the two files that were saved together",
+        path = display::path(.0)
+    )]
+    SheetPair(PathBuf),
+    #[error(
+        "the sheet {path} has {1} entries instead of {2}. Put back the entries that were removed, or take out those that were added",
+        path = display::path(.0)
+    )]
+    SheetEntries(PathBuf, usize, usize),
     #[error(
         "manual sheet entry {0} ({1}) has a mismatched task, prompt or attempt, or an answer over 32 KiB"
     )]
@@ -124,12 +143,33 @@ pub enum Error {
         "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
     )]
     ManyRows,
+    #[error("This file is not plain text. Save the spreadsheet as CSV in UTF-8.")]
+    NotText,
+    #[error("your library cannot be read. Check that {path} is a folder that you can open", path = display::path(.0))]
+    Library(PathBuf),
+    #[error(
+        "{path} holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE",
+        path = display::path(.0)
+    )]
+    Rows(PathBuf),
+    #[error(
+        "{path} is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name",
+        path = display::path(.0)
+    )]
+    Unfinished(PathBuf),
+    #[error(
+        "{path} is a file for a marketplace. Publish it with modelshot marketplace publish FILE, or add it to a folder with modelshot marketplace accept FILE --catalog FOLDER",
+        path = display::path(.0)
+    )]
+    Listed(PathBuf),
+    #[error("{path} has the ending of another kind of file. Use a name such as quiz.json", path = display::path(.0))]
+    SheetName(PathBuf),
     #[error(transparent)]
     Lost(#[from] lookup::Lost),
     #[error("could not read the marketplace. {0}")]
     Marketplace(&'static str),
     #[error(
-        "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
+        "a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000"
     )]
     MarketplaceSource,
     /// What a marketplace with accounts has refused.
@@ -137,8 +177,16 @@ pub enum Error {
     Service(account::Refusal),
     #[error("sign in to the marketplace again")]
     SignedOut,
+    #[error(
+        "MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #"
+    )]
+    MarketplaceVariable,
     #[error("this benchmark cannot be used: {0}")]
     Listing(#[from] modelshot_core::listing::Rejected),
+    #[error(
+        "this benchmark cannot be used: it differs from the one in the list. Refresh the list and try again"
+    )]
+    Differs,
 }
 
 /// Ephemeral permissions are never read from imported files.
@@ -152,7 +200,10 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     study::read_bounded(path, limit).map_err(|e| {
         let detail = match e {
             study::Error::TooLarge => {
-                format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
+                format!(
+                    "It is larger than the limit of {} MiB",
+                    limit / (1024 * 1024)
+                )
             }
             study::Error::Io(e) => e.to_string(),
             _ => e.to_string(),
@@ -164,7 +215,9 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
 /// Errors may include field names, but never arbitrary JSON values or raw text.
 fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
     let bytes = read_file(path, limit)?;
-    serde_json::from_slice(&bytes).map_err(|e| {
+    // Some editors put a mark in front of the text.
+    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    serde_json::from_slice(text).map_err(|e| {
         let text = e.to_string();
         let kind = ["unknown field", "missing field", "duplicate field"]
             .into_iter()
@@ -187,7 +240,8 @@ fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result
 }
 
 pub fn load_pack(path: &Path) -> Result<modelshot_core::bench::Pack, Error> {
-    let pack: modelshot_core::bench::Pack = read_input(path, 4 * 1024 * 1024)?;
+    let pack: modelshot_core::bench::Pack =
+        read_input(path, 4 * 1024 * 1024).map_err(|e| library::not_yet(path).unwrap_or(e))?;
     pack.validate()
         .map_err(|e| Error::Input(path.into(), e.to_string()))?;
     ensure_private(&pack)?;
@@ -270,9 +324,17 @@ impl Capture {
         } else {
             None
         };
-        let (record, journal) =
-            self.execute(permissions, progress, cancelled, pending.as_deref(), key)?;
-        let path = home.save(&record, custom)?;
+        // Whoever reads the error has to learn that answers are waiting.
+        let unsaved = |e: Error| match &pending {
+            Some(file) if file.metadata().is_ok_and(|m| m.len() > 0) => {
+                Error::Unsaved(file.clone(), Box::new(e))
+            }
+            _ => e,
+        };
+        let (record, journal) = self
+            .execute(permissions, progress, cancelled, pending.as_deref(), key)
+            .map_err(unsaved)?;
+        let path = home.save(&record, custom).map_err(unsaved)?;
         if let Some(log) = journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
         }
@@ -429,7 +491,6 @@ pub fn failure(record: &Record) -> Option<String> {
         return None;
     }
     let run = record.run();
-    let remote = run.model.provider.remote();
     let sent = |r: &&Response| {
         !matches!(
             r.status,
@@ -437,9 +498,16 @@ pub fn failure(record: &Record) -> Option<String> {
         )
     };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    let why = unanswered(run.model.provider, first);
+    Some(format!("No answer could be graded. {why}"))
+}
+
+/// Why one request brought no complete answer, and what to check.
+pub fn unanswered(provider: Provider, first: &Response) -> String {
+    let remote = provider.remote();
     // The recorded reason is "HTTP 404" for an answer that was an error.
     let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
-    let why = match first.status {
+    match first.status {
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -458,8 +526,15 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+        Status::ProviderError if remote && matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The provider did not accept the API key ({http}).")
+        }
+        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+            format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
+        }
+        // Google answers a wrong key like a request that it cannot read.
+        Status::ProviderError if provider == Provider::Gemini && http == "HTTP 400" => {
+            format!("The provider refused the request ({http}). Google also answers a wrong API key like this, so check the key and the settings.")
         }
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
@@ -471,13 +546,14 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::UnknownFinish => {
             "The provider did not confirm that its answer was complete.".into()
         }
+        Status::Cancelled => "It was stopped before the request was sent.".into(),
         _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
-    };
-    Some(format!("No answer could be graded. {why}"))
+    }
 }
 
 /// A judge is a separate, explicitly authorized request. Store the exact
-/// question, candidate evidence, rubric, settings and structured verdict.
+/// question, candidate evidence, rubric, settings and structured verdict. A
+/// stop takes effect before the request and before it is repeated.
 pub fn judge(
     record: &Record,
     task_id: &str,
@@ -485,6 +561,7 @@ pub fn judge(
     model: Model,
     allow_remote: bool,
     key: Option<&SessionKey>,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<Record, Error> {
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
@@ -499,7 +576,7 @@ pub fn judge(
     }
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
     let response =
-        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, &|| false)?;
+        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, cancelled)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

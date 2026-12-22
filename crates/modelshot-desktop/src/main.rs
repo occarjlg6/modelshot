@@ -5,6 +5,7 @@ mod book;
 mod brands;
 mod capture;
 mod charts;
+mod clicks;
 mod community;
 mod connect;
 mod editor;
@@ -912,7 +913,7 @@ impl App {
                             library::PACK,
                         )
                     }
-                    Picker::Manual => "modelshot-manual.pdf".into(),
+                    Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -929,9 +930,10 @@ impl App {
         }
         // A name that was typed without its ending gets it.
         let path = match picker {
-            Picker::ExportPack => ending(path, "modelshot-pack"),
+            Picker::ExportPack => ending(path, library::PACK),
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
+            Picker::Manual => ending(path, "pdf"),
             _ => path,
         };
         match picker {
@@ -1146,11 +1148,15 @@ impl App {
                     return Err(t!("The model identifier looks like an API key. Type the name of a model before saving these defaults.").into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
+                // The terminal changes one value at a time and may be at it.
+                let _held = self.home.lock()?;
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some((t!("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.").into(),false));
             }
             Action::ResetDefaults => {
+                let held = self.home.lock()?;
                 let backup = self.home.reset_settings()?;
+                drop(held);
                 self.restore_draft();
                 self.editor = Editor::from(self.home.settings()?);
                 if matches!(self.page, Page::Confirm { .. }) {

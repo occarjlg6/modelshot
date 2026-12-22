@@ -14,8 +14,8 @@ pub(super) enum Target {
     Version {
         name: String,
         version: String,
-        /// The last report about it, to close them with the same decision.
-        report: Option<u64>,
+        /// What is wrong in it may be in its other versions as well.
+        reported: bool,
     },
     Rating {
         name: String,
@@ -62,6 +62,15 @@ impl Refusal {
                 account => t!("Why? {account} reads this", account),
             };
             field(ui, &label, |ui| ui.add(text_area(&mut this.note, 2)));
+            hint(
+                ui,
+                match target {
+                    Target::Version { .. } => t!(
+                        "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher."
+                    ),
+                    Target::Rating { .. } => t!("Modelshot cannot undo this."),
+                },
+            );
             ui.horizontal_wrapped(|ui| {
                 let ready = this.note.trim().chars().count() >= 10;
                 let press = |ui: &mut Ui, text: &str| {
@@ -73,11 +82,10 @@ impl Refusal {
                         ))
                         .clicked()
                 };
-                // What is wrong in one version is often in the others as well.
                 let (one, all) = match target {
                     Target::Version {
                         version,
-                        report: Some(_),
+                        reported: true,
                         ..
                     } => (
                         press(ui, &t!("Hide version {version}", version)),
@@ -88,31 +96,19 @@ impl Refusal {
                 };
                 if one || all {
                     let note = this.note.clone();
-                    match target.clone() {
-                        Target::Rating { name, account } => {
-                            decisions.push(Decision::HideRating {
-                                name,
-                                account,
-                                note,
-                            });
-                        }
-                        Target::Version {
+                    decisions.push(match target.clone() {
+                        Target::Rating { name, account } => Decision::HideRating {
                             name,
-                            version,
-                            report,
-                        } => {
-                            decisions.push(Decision::Hide {
-                                name: name.clone(),
-                                version: one.then(|| version.clone()),
-                                note,
-                            });
-                            decisions.extend(report.map(|report| Decision::Close {
-                                name,
-                                version,
-                                report,
-                            }));
-                        }
-                    }
+                            account,
+                            note,
+                        },
+                        // The marketplace closes the reports about it as well.
+                        Target::Version { name, version, .. } => Decision::Hide {
+                            name,
+                            version: one.then_some(version),
+                            note,
+                        },
+                    });
                 }
                 close = quiet(ui, t!("Cancel")).clicked();
             });
@@ -148,6 +144,8 @@ struct Pressed {
     /// What this moderator has opened, and may approve.
     opened: Vec<File>,
     decisions: Vec<Decision>,
+    /// The list has just changed under the pointer.
+    settling: bool,
     read: Option<modelshot_core::listing::Entry>,
     refusal: Option<Refusal>,
     /// The account to close, with its name.
@@ -166,16 +164,10 @@ impl Pressed {
             }
             return;
         }
-        let text = match login {
-            "" => t!(
-                "Close this account? Everything it has published and rated is hidden, and it can no longer take part."
-            )
-            .into(),
-            account => t!(
-                "Close the account of {account}? Everything it has published and rated is hidden, and it can no longer take part.",
-                account
-            ),
-        };
+        let text = t!(
+            "Close the account of {login}? Everything it has published and rated is hidden, and it can no longer take part. Modelshot cannot undo this.",
+            login
+        );
         let answers = (t!("Close the account"), t!("Cancel"));
         match confirm(ui, Topic::Moderation, &text, answers) {
             Some(true) => self.decisions.push(Decision::Ban { account }),
@@ -199,7 +191,7 @@ impl Pressed {
         let target = Target::Version {
             name: e.name.clone(),
             version: e.version.clone(),
-            report: None,
+            reported: false,
         };
         let mut opened = self
             .opened
@@ -223,7 +215,7 @@ impl Pressed {
                 .add_enabled_ui(read, |ui| secondary(ui, t!("Approve")))
                 .inner
                 .on_disabled_hover_text(t!("Read all questions first."));
-            if approve.clicked() {
+            if approve.clicked() && !self.settling {
                 self.decisions.push(Decision::Approve {
                     name: e.name.clone(),
                     version: e.version.clone(),
@@ -268,7 +260,7 @@ impl Pressed {
         let target = Target::Version {
             name: first.name.clone(),
             version: first.version.clone(),
-            report: last,
+            reported: true,
         };
         // Without a name the texts below speak of the account.
         let publisher = first.publisher.as_deref().unwrap_or_default();
@@ -285,7 +277,8 @@ impl Pressed {
             } else {
                 t!("Close the reports")
             };
-            if let Some(report) = last.filter(|_| quiet(ui, text).clicked()) {
+            let close = quiet(ui, text).clicked() && !self.settling;
+            if let Some(report) = last.filter(|_| close) {
                 self.decisions.push(Decision::Close {
                     name: first.name.clone(),
                     version: first.version.clone(),
@@ -328,6 +321,7 @@ impl App {
             opened: std::mem::take(&mut desk.read),
             refusal: desk.refusal.take(),
             ban: desk.ban.take(),
+            settling: desk.settling(),
             ..Default::default()
         };
         scroll_page(ui, "moderation", WIDTH, |ui| {
@@ -341,8 +335,8 @@ impl App {
                 if pending.waiting.is_empty() {
                     hint(ui, t!("Nothing is waiting."));
                 }
-                for (i, new) in pending.waiting.iter().enumerate() {
-                    ui.push_id(("waiting", i), |ui| {
+                for new in &pending.waiting {
+                    ui.push_id(("waiting", &new.entry.name, &new.entry.version), |ui| {
                         help::about(ui, Topic::Moderation, |ui| {
                             card(ui, |ui| pressed.candidate(ui, new));
                         });
@@ -352,8 +346,8 @@ impl App {
                 if pending.reports.is_empty() {
                     hint(ui, t!("Nothing is reported."));
                 }
-                for (i, group) in grouped(&pending.reports).iter().enumerate() {
-                    ui.push_id(("reports", i), |ui| {
+                for group in &grouped(&pending.reports) {
+                    ui.push_id(("reports", &group[0].name, &group[0].version), |ui| {
                         help::about(ui, Topic::Moderation, |ui| {
                             card(ui, |ui| pressed.reports(ui, group));
                         });

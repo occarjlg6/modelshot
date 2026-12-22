@@ -132,7 +132,7 @@ fn ai_review_is_reproducible_without_recontacting_the_judge() {
     let (url, handle) = server(vec![(200, response(&text))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&demo, "replay-007", 1, m, false, None).unwrap();
+    let revised = judge(&demo, "replay-007", 1, m, false, None, &|| false).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let loaded = Record::decode(&revised.encode().unwrap()).unwrap();
     let (task, obs) = loaded.run().find("replay-007", 1).unwrap();
@@ -220,7 +220,7 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     let (url, handle) = server(vec![(200, response("not a verdict"))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&record, "replay-007", 1, m, false, None).unwrap();
+    let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let (task, obs) = revised.run().find("replay-007", 1).unwrap();
     assert_eq!(obs.effective(task, None).unwrap().fraction(), None);
@@ -413,7 +413,10 @@ fn a_failed_run_names_its_own_reason() {
     for (reply, words) in [
         ((200, cut), "output token cap"),
         ((404, String::new()), "HTTP 404"),
-        ((401, String::new()), "API key (HTTP 401)"),
+        (
+            (401, String::new()),
+            "asks for a password or a key (HTTP 401)",
+        ),
         ((429, String::new()), "rate limit"),
         ((500, String::new()), "HTTP 500"),
     ] {

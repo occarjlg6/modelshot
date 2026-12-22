@@ -382,10 +382,14 @@ pub fn sentence(message: &str) -> String {
     closed(&say(message.trim()))
 }
 
-fn closed(text: &str) -> String {
+fn capital(text: &str) -> String {
     let mut letters = text.chars();
     let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    first.into_iter().flatten().chain(letters).collect()
+}
+
+fn closed(text: &str) -> String {
+    let mut text = capital(text);
     if !text.ends_with(['.', '!', '?', '…']) {
         text.push('.');
     }

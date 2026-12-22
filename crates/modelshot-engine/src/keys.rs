@@ -2,11 +2,12 @@
 //! one in the password store of the system for a person who asked for that.
 //! No key is ever written to a file or a message.
 use crate::{
-    Error, SessionKey, names,
+    Error, SessionKey, key_name, names, privacy,
     storage::Home,
     vault::{Found, Place, Store, Trouble},
 };
 use modelshot_core::study::Provider;
+use zeroize::Zeroizing;
 
 /// Every provider that takes a key, in the order the clients show them.
 pub const HOSTED: [Provider; 4] = [
@@ -26,22 +27,6 @@ pub fn page(provider: Provider) -> &'static str {
     }
 }
 
-/// How the keys of each provider start.
-const MARKS: [(&str, Provider); 4] = [
-    ("sk-ant-", Provider::Anthropic),
-    ("sk-or-", Provider::Openrouter),
-    ("AIza", Provider::Gemini),
-    // Last, because the first two start the same way.
-    ("sk-", Provider::Openai),
-];
-
-/// Whether a key was put where the name of a model belongs. Snapshots and
-/// saved models hold that name, so a key must not get into it.
-pub fn is_key(name: &str) -> bool {
-    let name = name.trim();
-    name.len() >= 16 && MARKS.iter().any(|(mark, _)| name.starts_with(mark))
-}
-
 /// Why a key cannot be used as it was typed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Flaw {
@@ -52,6 +37,39 @@ pub enum Flaw {
     },
     #[error("This is not a whole key. Copy it again, without spaces.")]
     Incomplete,
+}
+
+/// How the keys of each provider start.
+const MARKS: [(&str, Provider); 4] = [
+    ("sk-ant-", Provider::Anthropic),
+    ("sk-or-", Provider::Openrouter),
+    ("AIza", Provider::Gemini),
+    // Last, because the first two start the same way.
+    ("sk-", Provider::Openai),
+];
+
+/// Whether this is a key and not the name of a model, which would be sent and
+/// saved with every snapshot. The short mark of OpenAI needs a long tail, so
+/// that a model may start like that.
+pub fn is_key(text: &str) -> bool {
+    let text = text.trim();
+    MARKS.iter().any(|(mark, provider)| {
+        let tail = text.strip_prefix(mark);
+        tail.is_some_and(|tail| *provider != Provider::Openai || tail.len() >= 20)
+    })
+}
+
+/// Whether a longer text, such as a system prompt, has a key in it. A text may
+/// speak about keys, so the mark alone is not enough.
+pub fn holds_key(text: &str) -> bool {
+    let written = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+    text.split(|c| !written(c)).any(|word| {
+        MARKS.iter().any(|(mark, _)| {
+            let enough = if mark.len() > 4 { 8 } else { 20 };
+            word.strip_prefix(mark)
+                .is_some_and(|tail| tail.len() >= enough)
+        })
+    })
 }
 
 /// What speaks against a key. One that names another provider is never sent
@@ -76,6 +94,29 @@ pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {
 /// Whether there is a key and nothing speaks against it.
 pub fn usable(provider: Provider, typed: &str) -> bool {
     !typed.is_empty() && flaw(provider, typed).is_none()
+}
+
+/// The key of a provider in the environment, or why a request cannot use what
+/// is there. A placeholder too short to be a key counts as none.
+pub fn in_environment(provider: Provider) -> Result<Option<Zeroizing<String>>, Error> {
+    let Some((name, key)) = key_name(provider).zip(privacy::environment(provider)) else {
+        return Ok(None);
+    };
+    match flaw(provider, &key) {
+        Some(flaw) => Err(Error::KeyFlaw(name, flaw)),
+        None => Ok(Some(key)),
+    }
+}
+
+/// Whether the environment holds something that is too short to be a key, such
+/// as one that was cut off while it was copied. It counts as none, and whoever
+/// looks for the key has to learn why.
+pub fn too_short(provider: Provider) -> bool {
+    let value = key_name(provider).and_then(|name| std::env::var(name).ok());
+    value.is_some_and(|value| {
+        let value = Zeroizing::new(value);
+        !value.trim().is_empty() && !privacy::plausible(&value)
+    })
 }
 
 /// What the password store could not do.
@@ -145,6 +186,7 @@ impl Home {
     /// Write down whether the store has a key of this provider, so that it is
     /// only ever opened for a person who asked for that.
     pub fn note_key(&self, provider: Provider, kept: bool) -> Result<(), Error> {
+        let _lock = self.lock()?;
         let mut all = self.kept_keys();
         if all.contains(&provider) == kept {
             return Ok(());
@@ -194,4 +236,56 @@ pub fn forget(home: &Home, store: &dyn Store, provider: Provider) -> Result<(), 
     store.forget(provider).map_err(|_| undeleted())?;
     let _ = home.note_key(provider, false);
     Ok(())
+}
+
+#[test]
+fn a_key_is_told_from_the_name_of_a_model() {
+    let long = format!("sk-{}", "a1".repeat(12));
+    for key in [
+        "sk-ant-synthetic",
+        " sk-or-synthetic",
+        "AIzaSynthetic",
+        &long,
+    ] {
+        assert!(is_key(key), "{key}");
+    }
+    for model in [
+        "claude-x",
+        "gpt-x",
+        "sk-small",
+        "vendor/sk-or-x",
+        "llama3:8b",
+        "",
+    ] {
+        assert!(!is_key(model), "{model}");
+    }
+}
+
+/// Only a child of this test has the variable, because changing the one of a
+/// running process is not safe.
+#[test]
+fn a_key_of_another_provider_in_the_environment_is_never_sent() {
+    let provider = Provider::Openai;
+    if std::env::var_os("MODELSHOT_CHILD").is_some() {
+        let told = in_environment(provider).unwrap_err().to_string();
+        assert!(told.contains("OPENAI_API_KEY") && told.contains("Anthropic"));
+        assert!(!told.contains("synthetic"), "{told}");
+        assert!(matches!(
+            crate::provider::credential(provider, None),
+            Err(Error::KeyFlaw(..))
+        ));
+        assert!(in_environment(Provider::Gemini).unwrap().is_none());
+        assert!(too_short(Provider::Gemini) && !too_short(provider));
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["a_key_of_another_provider_in", "--test-threads=1"])
+        .env("MODELSHOT_CHILD", "1")
+        .env("OPENAI_API_KEY", "sk-ant-synthetic-0123456789")
+        // A placeholder, which counts as no key.
+        .env("GEMINI_API_KEY", "none")
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
 }

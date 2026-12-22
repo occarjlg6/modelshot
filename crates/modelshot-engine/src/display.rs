@@ -6,7 +6,7 @@ use modelshot_core::{
     listing::unseen,
     study::{ChargeSource, Model, Response, Status, Subject},
 };
-use std::{fmt::Display, path::Path};
+use std::{ffi::OsStr, fmt::Display, path::Path};
 
 /// A path to read or to copy, in quotes. A name with letters that a terminal
 /// obeys is written with escapes.
@@ -21,6 +21,62 @@ pub fn path(path: &Path) -> String {
     } else {
         format!("\"{text}\"")
     }
+}
+
+/// A name as somebody types it behind a command. Every command that is printed
+/// to be copied uses this, so that it means this very name and a name that
+/// came from somebody else is never read as a command of its own.
+pub fn typed(name: impl AsRef<OsStr>) -> String {
+    let name = name.as_ref();
+    let bare = |c: char| c.is_ascii_alphanumeric() || "-_./:@+".contains(c);
+    match name.to_str() {
+        Some(text) if !text.is_empty() && !text.starts_with('@') && text.chars().all(bare) => {
+            text.into()
+        }
+        _ if cfg!(windows) => for_windows(&name.to_string_lossy()),
+        _ => for_unix(name.as_encoded_bytes()),
+    }
+}
+
+/// Between single quotes a shell reads nothing but the closing quote. Letters
+/// that a terminal obeys or that nobody sees are written with escapes. A shell
+/// that does not know this second form still runs nothing of it.
+fn for_unix(name: &[u8]) -> String {
+    let text = std::str::from_utf8(name).ok();
+    if let Some(text) = text.filter(|text| !text.chars().any(unseen)) {
+        return format!("'{}'", text.replace('\'', "'\\''"));
+    }
+    let escaped =
+        |bytes: &[u8]| -> String { bytes.iter().map(|b| format!("\\x{b:02x}")).collect() };
+    let mut quoted = String::from("$'");
+    for part in name.utf8_chunks() {
+        for c in part.valid().chars() {
+            if unseen(c) || c == '\'' || c == '\\' {
+                quoted += &escaped(c.encode_utf8(&mut [0; 4]).as_bytes());
+            } else {
+                quoted.push(c);
+            }
+        }
+        quoted += &escaped(part.invalid());
+    }
+    quoted + "'"
+}
+
+/// Double quotes are the only ones that PowerShell and cmd both read. Within
+/// them PowerShell still obeys a dollar sign, its own backtick and curly
+/// quotes, so each gets a backtick. A double quote and letters that nobody
+/// sees have no form that is safe in both, so they are replaced and the name
+/// leads nowhere. The %NAME% of cmd cannot be escaped and runs nothing.
+fn for_windows(name: &str) -> String {
+    let mut quoted = String::from("\"");
+    for c in name.chars() {
+        match c {
+            c if c == '"' || unseen(c) => quoted.push('\u{fffd}'),
+            '$' | '`' | '\u{201c}'..='\u{201e}' => quoted.extend(['`', c]),
+            c => quoted.push(c),
+        }
+    }
+    quoted + "\""
 }
 
 /// One thing or several, such as `1 answer` and `2 answers`.
@@ -65,15 +121,20 @@ pub fn settings(m: &Model) -> Vec<String> {
         }
     }
     if m.subject != Subject::Simulation {
+        // Left out on purpose, so the provider decided. That is not the same
+        // as a fact that the provider did not report.
+        fn set(v: Option<impl Display>, unit: &str) -> String {
+            v.map_or_else(|| "not set".into(), |v| format!("{v}{unit}"))
+        }
         rows.push(format!(
-            "Temperature {} · top-p {} · output limit {} tokens",
-            number(m.temperature),
-            number(m.top_p),
-            number(m.max_output_tokens)
+            "Temperature {} · top-p {} · output limit {}",
+            set(m.temperature, ""),
+            set(m.top_p, ""),
+            set(m.max_output_tokens, " tokens")
         ));
         rows.push(format!(
             "Reasoning effort {} · tools {}",
-            value(m.reasoning_effort.as_deref()),
+            set(m.reasoning_effort.as_ref().map(|s| format!("{s:?}")), ""),
             m.tools_enabled
                 .map_or("unknown", |b| if b { "enabled" } else { "disabled" })
         ));
@@ -238,5 +299,57 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
             "Invalid response",
             "The provider's reply could not be read as an answer.",
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_in_a_command_is_never_read_as_a_command() {
+        for bare in ["latest", "a/b-1_x.modelshot", "ollama:llama3@http://[1"] {
+            assert_eq!(typed(bare) == bare, !bare.contains('['), "{bare}");
+        }
+        for (name, unix, windows) in [
+            ("Every day", "'Every day'", "\"Every day\""),
+            ("cost $5", "'cost $5'", "\"cost `$5\""),
+            ("a `b` c", "'a `b` c'", "\"a ``b`` c\""),
+            ("Jo's", r"'Jo'\''s'", "\"Jo's\""),
+            ("a\"; b", "'a\"; b'", "\"a\u{fffd}; b\""),
+            ("a\u{201d}; b", "'a\u{201d}; b'", "\"a`\u{201d}; b\""),
+            ("", "''", "\"\""),
+            (
+                "it's\n\u{1b}[2J",
+                r"$'it\x27s\x0a\x1b[2J'",
+                "\"it's\u{fffd}\u{fffd}[2J\"",
+            ),
+        ] {
+            assert_eq!(for_unix(name.as_bytes()), unix);
+            assert_eq!(for_windows(name), windows);
+        }
+        assert_eq!(for_unix(b"a\xffb"), r"$'a\xffb'");
+    }
+
+    /// The names that others could give a file, through a real shell.
+    #[cfg(unix)]
+    #[test]
+    fn a_shell_reads_a_name_back_as_it_was() {
+        for name in [
+            "cost $5",
+            "a `touch x`",
+            "Jo's $(id) \\ !!",
+            "* ~ #",
+            "--a b",
+            "=x",
+            "@x",
+        ] {
+            let script = format!("printf %s {}", typed(name));
+            let output = std::process::Command::new("sh")
+                .args(["-c", &script])
+                .output()
+                .unwrap();
+            assert_eq!(String::from_utf8_lossy(&output.stdout), name);
+        }
     }
 }

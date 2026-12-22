@@ -432,7 +432,12 @@ pub fn compare(
         } else {
             ""
         };
-        warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay attempts have matching content with a format violation.{emphasis} Strict scores are unchanged."));
+        let attempts = if scored_drops == 1 {
+            "attempt has"
+        } else {
+            "attempts have"
+        };
+        warnings.push(format!("{format_drops}/{scored_drops} lower-scoring replay {attempts} matching content with a format violation.{emphasis} Strict scores are unchanged."));
     }
     let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>();
     if lost > 0 {

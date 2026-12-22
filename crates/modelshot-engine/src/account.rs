@@ -7,8 +7,8 @@
 //! and travels only to the address that gave it.
 use crate::{
     Error,
-    catalog::{Source, client, encode, limited, replace},
-    storage::Home,
+    catalog::{Source, client, encode, limited},
+    storage::{Home, private_dir, replace},
 };
 use modelshot_core::{
     listing::{self, Entry, Listing, file_name, unseen},
@@ -267,6 +267,31 @@ fn unknown() -> Error {
     )
 }
 
+/// The code and the words for a change whose answer was lost, because it may
+/// have been made all the same. None for what changes nothing.
+fn lost(method: &Method, path: &str, signed: bool) -> Option<(&'static str, &'static str)> {
+    Some(match (path, signed) {
+        _ if *method == Method::GET => return None,
+        // A sign-in only starts again.
+        ("login" | "session", false) => return None,
+        // Whoever signs in again, as an ended session asks, has a new account.
+        ("me", _) => (
+            "unanswered-delete",
+            "The answer did not arrive, so your account may be deleted already. Look at it before you try again. If your session has ended, the account is gone, and signing in would make a new one.",
+        ),
+        // The account shows neither of these. A decision counts once, and a
+        // second report costs a moderator a moment.
+        ("moderation", _) | ("reports", false) => (
+            "unanswered-again",
+            "The answer did not arrive, so this may have been done. Trying again does no harm.",
+        ),
+        _ => (
+            "unanswered",
+            "The answer did not arrive, so this may have been done. Look at your account before you try again.",
+        ),
+    })
+}
+
 impl Source {
     /// Accounts need a server, which a folder does not have.
     pub fn service(&self) -> Option<Service> {
@@ -323,6 +348,8 @@ impl Service {
         body: Vec<u8>,
     ) -> Result<(StatusCode, Vec<u8>), Error> {
         let url = self.0.join(path).map_err(|_| Error::MarketplaceSource)?;
+        let lost = lost(&method, path, session.is_some());
+        let unheard = |e| lost.map_or(e, |(code, text)| refused(code, text));
         let mut request = client(&url)?.request(method, url);
         if let Some(session) = session {
             request = request.bearer_auth(&session.token);
@@ -333,13 +360,20 @@ impl Service {
                 .body(body);
         }
         let reply = request.send().map_err(|e| {
-            Error::Marketplace(if e.is_timeout() {
+            let trouble = Error::Marketplace(if e.is_timeout() {
                 "It took too long to answer. Try again."
             } else {
                 "Check your internet connection and try again."
-            })
+            });
+            // What was never connected has not asked for anything.
+            if e.is_connect() {
+                trouble
+            } else {
+                unheard(trouble)
+            }
         })?;
-        Ok((reply.status(), limited(reply, MAX_ANSWER)?))
+        let status = reply.status();
+        Ok((status, limited(reply, MAX_ANSWER).map_err(unheard)?))
     }
 
     /// The answer to a question that the marketplace accepted.
@@ -424,7 +458,9 @@ impl Service {
 
     /// Keep a session on this computer until it is signed out.
     pub fn keep(&self, home: &Home, session: &Session) -> Result<(), Error> {
-        replace(&self.file(home), &serde_json::to_vec(session)?)
+        let file = self.file(home);
+        private_dir(file.parent().ok_or(Error::Options)?)?;
+        replace(&file, &serde_json::to_vec(session)?)
     }
 
     /// End the session. It ends on this computer even without a connection,

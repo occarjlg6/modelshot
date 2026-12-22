@@ -45,6 +45,8 @@ pub fn crowded(app: &mut App) {
         entry.tags = (0..5)
             .map(|n| format!("a-topic-of-twenty-four-{n}"))
             .collect();
+        entry.earlier_author = Some("Someone before them and ".repeat(8).trim().into());
+        entry.earlier_terms = Some("Terms-in-one-very-long-word".repeat(7));
         entry.levels = [1, entry.questions - 2, 1];
         entry.grading = ["exact", "json-fields", "final-answer", "written"]
             .map(Into::into)
@@ -119,6 +121,46 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
     let pack = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!((pack.name.as_str(), pack.families.len()), ("read-sql", 18));
     assert!(app.job.is_none() && app.history.entries.is_empty());
+}
+
+#[test]
+fn a_double_click_presses_nothing_on_the_page_that_it_opens() {
+    // Where Add to library comes up, and Edit for one that is there already.
+    // The page can change before the second press or while it is held.
+    for (owned, across, held) in [(false, 0., false), (true, 45., false), (false, 0., true)] {
+        let w = Workspace::new(&format!("double-click-{owned}-{held}"));
+        let mut app = w.app();
+        let ctx = test_context();
+        visit(&mut app, &ctx);
+        click(&mut app, &ctx, "Reading SQL queries");
+        if owned {
+            click(&mut app, &ctx, "Download");
+            wait(&mut app, &ctx);
+        }
+        let kept = app.home.library().unwrap().len();
+        let pos = place(&mut app, &ctx, "Read all questions") + vec2(across, 0.);
+        press_at(&mut app, &ctx, WINDOW, pos);
+        let clicked = ctx.input(|i| i.time);
+        if held {
+            button_at(&mut app, &ctx, WINDOW, pos, true);
+            assert_eq!(app.page, Page::Marketplace);
+        }
+        wait(&mut app, &ctx);
+        assert_eq!(app.page, Page::Library);
+        let before = visible(&mut app, &ctx);
+        if held {
+            button_at(&mut app, &ctx, WINDOW, pos, false);
+        } else {
+            ctx.input_mut(|i| i.time = clicked + 0.1);
+            press_again(&mut app, &ctx, WINDOW, pos);
+        }
+        assert_eq!(visible(&mut app, &ctx), before);
+        assert_eq!(app.home.library().unwrap().len(), kept);
+        assert!(app.library.draft.is_none() && app.status.is_none());
+        // A click of its own does what the button says.
+        press_at(&mut app, &ctx, WINDOW, pos);
+        assert_ne!(visible(&mut app, &ctx), before);
+    }
 }
 
 #[test]
@@ -223,9 +265,180 @@ fn one_download_never_blocks_or_names_another() {
     wait(&mut app, &ctx);
     let (text, _) = app.status.clone().unwrap();
     assert!(
-        text.contains("internet connection"),
-        "only the download: {text}"
+        text.starts_with("Not saved to your library: Reading SQL queries. Could not read"),
+        "only the download, with its name: {text}"
     );
+}
+
+/// Answer the download that waits at a silent marketplace.
+fn deliver(server: &std::net::TcpListener, file: &str) {
+    use std::io::{Read, Write};
+    let (mut stream, _) = server.accept().unwrap();
+    let mut head = Vec::new();
+    while !head.ends_with(b"\r\n\r\n") {
+        let mut byte = [0];
+        stream.read_exact(&mut byte).unwrap();
+        head.extend(byte);
+    }
+    let length = file.len();
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n{file}"
+    )
+    .unwrap();
+}
+
+#[test]
+fn every_download_that_fails_after_its_page_was_left_is_named() {
+    let w = Workspace::new("market-failed");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let titles = [
+        "Reading SQL queries",
+        "Dates and calendars",
+        "Reading Python code",
+    ];
+    let [first, second, last] = titles.map(|title| {
+        let (server, slow) = silent();
+        app.market.source = Some(slow);
+        click(&mut app, &ctx, title);
+        click(&mut app, &ctx, "Download");
+        click(&mut app, &ctx, "Back");
+        server
+    });
+    app.navigate(Page::Snapshots);
+    drop((first, second));
+    let expiry = Instant::now() + Duration::from_secs(20);
+    let until = |app: &mut App, wanted: &str| loop {
+        frame(app, &ctx, vec![]);
+        let status = app.status.clone();
+        if let Some((text, error)) = status.filter(|(text, _)| text.contains(wanted)) {
+            assert!(error, "{text}");
+            break text;
+        }
+        assert!(Instant::now() < expiry, "{wanted}: {:?}", app.status);
+        std::thread::sleep(Duration::from_millis(5));
+    };
+    until(&mut app, titles[0]);
+    let text = until(&mut app, titles[1]);
+    assert!(text.contains(titles[0]), "{text}");
+    assert_eq!(text.matches("Could not read").count(), 1, "{text}");
+    // One that arrives in the end does not hide them.
+    let file = include_str!("../../../../catalog/listings/read-python@1.json");
+    deliver(&last, file);
+    let text = until(&mut app, "Reading Python code is in your library.");
+    assert!(titles[..2].iter().all(|t| text.contains(t)), "{text}");
+    assert_eq!(app.home.library().unwrap().len(), 1);
+}
+
+#[test]
+fn the_age_of_a_list_is_a_whole_sentence() {
+    const DAY: u64 = 86_400_000;
+    let w = Workspace::new("market-age");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    let home = app.home.clone();
+    let now = now_ms().unwrap();
+    let ahead = now + DAY;
+    for (read, text) in [
+        (now - DAY, "This list was read 1 day ago.".into()),
+        (
+            1_604_300_000_000,
+            "This list was read on 2 Nov 2020.".into(),
+        ),
+        // The clock of this computer has been put back.
+        (ahead, format!("This list was read on {}.", when(ahead))),
+    ] {
+        catalog.fetched_ms = read;
+        app.market.show(&catalog, &home);
+        app.market.problem = Some("Could not read the marketplace.".into());
+        let page = visible(&mut app, &ctx);
+        assert!(page.contains(&text), "{text}: {page}");
+    }
+}
+
+#[test]
+fn a_page_shows_the_credits_that_a_file_had_before() {
+    let w = Workspace::new("market-earlier");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Author") && !page.contains("Earlier"),
+        "{page}"
+    );
+    let entry = app.market.open.as_mut().unwrap();
+    entry.earlier_author = Some("Grace, before Ada".into());
+    entry.earlier_terms = Some("CC-BY-SA-3.0".into());
+    let page = visible(&mut app, &ctx);
+    for lines in [
+        "\nAuthor\nModelshot\nEarlier author\nGrace, before Ada\n",
+        "they credit the author.\nEarlier terms\nCC-BY-SA-3.0\n",
+    ] {
+        assert!(page.contains(lines), "{lines}: {page}");
+    }
+}
+
+#[test]
+fn two_benchmarks_that_look_the_same_say_what_is_different() {
+    let w = Workspace::new("market-twins");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    for title in ["Reading SQL queries", "Reading Python code"] {
+        click(&mut app, &ctx, title);
+        click(&mut app, &ctx, "Download");
+        wait(&mut app, &ctx);
+        click(&mut app, &ctx, "Back");
+    }
+    // The file that its author began with.
+    let shared = app.home.library().unwrap();
+    let shared = shared.iter().find(|p| p.to_string_lossy().contains("sql"));
+    let mut pack = modelshot_engine::load_pack(shared.unwrap()).unwrap();
+    let mut keep = |app: &mut App, author: &str, terms: &str, reason: &str| {
+        let manifest = pack.manifest.as_mut().unwrap();
+        (manifest.author, manifest.license) = (author.into(), terms.into());
+        pack.families[0].variants[0].rationale = reason.into();
+        pack.seal().unwrap();
+        app.home.add_pack(&pack).unwrap();
+        app.library.reread();
+        app.navigate(Page::Library);
+        (
+            visible(app, &ctx),
+            pack.fingerprint().unwrap()[..6].to_owned(),
+        )
+    };
+    let sql = "v1 · 18 questions";
+    let (list, _) = keep(&mut app, "Local author", "Private", "One.");
+    for wanted in [
+        format!("Local author · {sql}\n"),
+        format!("Modelshot · {sql}\n"),
+        // Nothing else has this name.
+        "read-python\nv1 · 19 questions\n".into(),
+    ] {
+        assert!(list.contains(&wanted), "{wanted}: {list}");
+    }
+
+    // The list of a new snapshot says the same, and the right one is taken.
+    click(&mut app, &ctx, "New snapshot");
+    click(&mut app, &ctx, "Your own");
+    click(&mut app, &ctx, &format!("Local author · {sql}"));
+    let chosen = app.editor.settings.pack.as_ref().unwrap();
+    assert_eq!(chosen.manifest.as_ref().unwrap().author, "Local author");
+
+    let (list, _) = keep(&mut app, "Local author", "CC0-1.0", "One.");
+    for own in ["Private", "CC0-1.0", "Modelshot"] {
+        let wanted = format!("{own} · {sql}\n");
+        assert!(list.contains(&wanted), "{wanted}: {list}");
+    }
+    let (list, mark) = keep(&mut app, "Local author", "CC0-1.0", "Two.");
+    let wanted = format!("file {mark} · {sql}\n");
+    assert!(list.contains(&wanted), "{wanted}: {list}");
 }
 
 #[test]
@@ -310,25 +523,6 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
 }
 
 #[test]
-fn problems_are_reported_on_github_only_for_the_public_list() {
-    let w = Workspace::new("market-report");
-    let mut app = w.app();
-    let ctx = test_context();
-    visit(&mut app, &ctx);
-    click(&mut app, &ctx, "Reading SQL queries");
-    let mut offered = |place| {
-        app.market.source = Some(place);
-        texts(frame_at(&mut app, &ctx, vec2(1160., 2000.), vec![]))
-            .iter()
-            .any(|text| text.contains("Report a problem"))
-    };
-    assert!(!offered(shelf()));
-    assert!(offered(
-        Source::parse(modelshot_engine::catalog::OFFICIAL).unwrap()
-    ));
-}
-
-#[test]
 fn a_long_list_opens_a_part_at_a_time() {
     let w = Workspace::new("market-long");
     let mut app = w.app();
@@ -367,4 +561,24 @@ fn a_long_list_opens_a_part_at_a_time() {
     app.market.search("");
     let page = visible(&mut app, &ctx);
     assert!(page.contains("2 benchmarks need a newer version"), "{page}");
+    catalog.skipped = 1;
+    app.market.show(&catalog, &home);
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("1 benchmark needs a newer version of Modelshot."),
+        "{page}"
+    );
+}
+
+/// `modelshot marketplace show` explains the rules in the words of the page.
+#[test]
+fn the_terminal_names_the_rules_like_the_page() {
+    use modelshot_core::listing;
+    for key in ["exact", "json-fields", "final-answer", "written", "rust"] {
+        assert_eq!(marketplace::grading_name(key), listing::grading_name(key));
+        assert_eq!(
+            marketplace::grading_detail(key),
+            listing::grading_detail(key)
+        );
+    }
 }

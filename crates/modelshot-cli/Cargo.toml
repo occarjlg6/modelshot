@@ -16,3 +16,10 @@ modelshot-guide = { path = "../modelshot-guide" }
 rpassword = "7"
 serde_json = "1"
 zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["event"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Already behind ctrlc. It leaves a signal alone that nohup switched off.
+nix = { version = "0.32", default-features = false, features = ["signal"] }

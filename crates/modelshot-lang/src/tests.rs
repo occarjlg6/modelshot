@@ -101,6 +101,7 @@ fn a_message_is_recognized_by_its_words() {
         r#"could not read "{path}". {detail}"#,
         r#"could not read "{path}". {detail} at line {line}, column {column}"#,
         "input exceeds the {limit} MiB limit",
+        "Missing: {list}.",
     ]
     .into_iter()
     .filter_map(Template::read)
@@ -112,6 +113,9 @@ fn a_message_is_recognized_by_its_words() {
         }
         "input exceeds the {limit} MiB limit" => Some("el archivo supera {limit} MiB"),
         "unknown field" => Some("campo desconocido"),
+        "Missing: {list}." => Some("Falta: {list}."),
+        "a memory limit" => Some("un límite de memoria"),
+        "a swap limit" => Some("un límite de swap"),
         _ => None,
     };
     let say = |message: &str| translated(message, &templates, &known, 0);
@@ -122,6 +126,19 @@ fn a_message_is_recognized_by_its_words() {
     assert_eq!(
         say(r#"could not read "x". unknown field at line 3, column 14"#).unwrap(),
         "no se pudo leer x, línea 3, columna 14: campo desconocido"
+    );
+    // The program gives a reason a capital letter after a period.
+    assert_eq!(
+        say(r#"could not read "x". Input exceeds the 4 MiB limit"#).unwrap(),
+        "no se pudo leer x. El archivo supera 4 MiB"
+    );
+    assert_eq!(
+        say("Missing: a memory limit, a swap limit.").unwrap(),
+        "Falta: un límite de memoria, un límite de swap."
+    );
+    assert_eq!(
+        say("Missing: a memory limit, something.").unwrap(),
+        "Falta: a memory limit, something."
     );
     // The reason of the operating system stays as the system gave it.
     assert_eq!(

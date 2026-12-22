@@ -23,9 +23,12 @@ pub enum Error {
     Version,
     #[error("invalid benchmark settings, repetitions or difficulty")]
     Settings,
-    #[error("invalid private pack: {0}")]
+    #[error("invalid benchmark: {0}")]
     Pack(&'static str),
-    #[error("cannot generate a distinct challenge; provide more variants or another seed")]
+    /// One question, by its ID or its place, and what is wrong with it.
+    #[error("invalid benchmark: question {0}: {1}")]
+    Question(String, &'static str),
+    #[error("cannot generate a distinct challenge. Provide more variants or another seed")]
     Duplicates,
     #[error("the saved tasks differ from the generator output")]
     Mismatch,
