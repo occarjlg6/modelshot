@@ -8,9 +8,13 @@ use modelshot_core::{
 };
 use std::time::{Duration, Instant};
 
+/// Why a schedule ended when nothing went wrong.
+pub const COMPLETE: &str = "Run limit reached.";
+
 pub fn interval(text: &str) -> Result<Duration, Error> {
+    let text = text.trim();
     let Some((index, unit)) = text.char_indices().last() else {
-        return Err(Error::Schedule);
+        return Err(Error::Interval);
     };
     let unit = match unit {
         's' => 1,
@@ -18,14 +22,14 @@ pub fn interval(text: &str) -> Result<Duration, Error> {
         'h' => 3600,
         'd' => 86400,
         'w' => 604800,
-        _ => return Err(Error::Schedule),
+        _ => return Err(Error::Interval),
     };
     let seconds = text[..index]
         .parse::<u64>()
         .ok()
         .and_then(|n| n.checked_mul(unit))
         .filter(|n| (1..=31_536_000).contains(n))
-        .ok_or(Error::Schedule)?;
+        .ok_or(Error::Interval)?;
     Ok(Duration::from_secs(seconds))
 }
 
@@ -49,9 +53,10 @@ impl Schedule {
         immediate: bool,
     ) -> Result<Self, Error> {
         model.validate()?;
-        if every.is_zero()
-            || every > Duration::from_secs(31_536_000)
-            || model.provider == Provider::Manual
+        if every.is_zero() || every > Duration::from_secs(31_536_000) {
+            return Err(Error::Interval);
+        }
+        if model.provider == Provider::Manual
             || limit == Some(0)
             || (model.provider.remote() && limit.is_none())
         {
@@ -125,7 +130,7 @@ impl Schedule {
             );
         }
         if self.stop_reason.is_none() && self.limit.is_some_and(|n| self.count >= n) {
-            self.stop_reason = Some("Run limit reached.");
+            self.stop_reason = Some(COMPLETE);
         }
         if self.stop_reason.is_some() {
             self.next_due = None;
@@ -156,7 +161,16 @@ mod tests {
         assert!(s.start(start + Duration::from_secs(1200)));
         s.finish(start + Duration::from_secs(1210), &Operations::default());
         assert!(s.wait(start).is_none());
-        for s in ["0s", "3", "1.5d", "-1w", "999999999999999999999d", "🧭"] {
+        assert_eq!(interval(" 24h ").unwrap(), interval("1d").unwrap());
+        for s in [
+            "0s",
+            "3",
+            "1 h",
+            "1.5d",
+            "-1w",
+            "999999999999999999999d",
+            "🧭",
+        ] {
             assert!(interval(s).is_err());
         }
     }

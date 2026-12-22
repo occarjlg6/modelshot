@@ -1,5 +1,5 @@
 //! Derived explanations only. The original rubric and points remain authoritative.
-use super::{Method, Observation, Status, fenced_body};
+use super::{ExecutionStatus, Grade, Method, Observation, Status, fenced_body};
 use crate::bench::{Rubric, Task, json_object};
 use serde::Serialize;
 
@@ -141,6 +141,22 @@ impl Observation {
             None,
             "Exact comparison failed. Content and format cannot be isolated reliably.",
         )
+    }
+
+    /// Why this answer has no score under `grade`. The grader records one
+    /// sentence for every program that was not run. The recorded execution
+    /// tells a permission that was not given from a sandbox that is missing.
+    pub fn unscored<'a>(&self, grade: &'a Grade) -> Option<&'a str> {
+        let recorded = grade.unscored.as_deref()?;
+        Some(match self.execution.as_ref().map(|e| e.status) {
+            Some(ExecutionStatus::Disabled) => {
+                "Running code was not allowed for this run, so this program was saved and not run."
+            }
+            Some(ExecutionStatus::Unavailable) => {
+                "No safe sandbox was available, so this program was not run. The diagnostics say what it needs."
+            }
+            _ => recorded,
+        })
     }
 
     pub fn format_only(&self, task: &Task, method: Option<Method>) -> bool {

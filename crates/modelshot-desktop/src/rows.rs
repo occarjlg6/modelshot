@@ -1,0 +1,279 @@
+//! Questions and answers copied from a spreadsheet or read from a CSV file.
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(super) struct Row {
+    pub question: String,
+    pub answer: String,
+    pub why: String,
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) struct Rows {
+    pub found: Vec<Row>,
+    /// Lines with something in them that lack a question or an answer.
+    pub incomplete: usize,
+    /// What the first of those says, to find it again.
+    pub first: String,
+    /// Lines with more columns than there is a meaning for.
+    pub wide: usize,
+}
+
+/// What people write above the two columns.
+const HEADINGS: [&str; 12] = [
+    "question",
+    "questions",
+    "prompt",
+    "answer",
+    "answers",
+    "correct answer",
+    "expected",
+    "reference",
+    "pregunta",
+    "preguntas",
+    "respuesta",
+    "respuestas",
+];
+
+/// Read two columns, the question and its answer, and perhaps a third with
+/// the reason. Tabs, commas and semicolons separate them, and a cell in
+/// double quotes can hold any of these and more than one line.
+///
+/// A line that cannot be understood is counted and left out. Guessing would
+/// give a question the wrong answer.
+pub(super) fn read(text: &str) -> Rows {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let mut lines = cells(text, separator(text));
+    let heading = |cell: Option<&String>| {
+        cell.is_some_and(|c| HEADINGS.contains(&c.trim().to_lowercase().as_str()))
+    };
+    if lines
+        .first()
+        .is_some_and(|line| heading(line.first()) && heading(line.get(1)))
+    {
+        lines.remove(0);
+    }
+    let mut rows = Rows::default();
+    for mut line in lines {
+        while line.last().is_some_and(|cell| cell.trim().is_empty()) {
+            line.pop();
+        }
+        if line.len() > 3 {
+            rows.wide += 1;
+            continue;
+        }
+        let mut cells = line.into_iter().map(|cell| cell.trim().to_owned());
+        let mut next = || cells.next().unwrap_or_default();
+        let row = Row {
+            question: next(),
+            answer: next(),
+            why: next(),
+        };
+        if row.question.is_empty() && row.answer.is_empty() {
+            continue;
+        }
+        if row.question.is_empty() || row.answer.is_empty() {
+            if rows.incomplete == 0 {
+                rows.first = format!("{}{}", row.question, row.answer);
+            }
+            rows.incomplete += 1;
+        } else {
+            rows.found.push(row);
+        }
+    }
+    rows
+}
+
+/// What stands between two cells.
+#[derive(Clone, Copy)]
+struct Separator {
+    sign: char,
+    /// It has no space after it, so one with a space belongs to a sentence.
+    tight: bool,
+}
+
+/// A spreadsheet copies tabs. A file uses the sign that splits most of its
+/// lines in two or three, because a question often has commas of its own.
+/// Between equals it is the semicolon: programs write it where the comma
+/// belongs to the numbers.
+fn separator(text: &str) -> Separator {
+    let found = |sign, tight| {
+        let separator = Separator { sign, tight };
+        let split = |line: &Vec<String>| (2..=3).contains(&line.len());
+        let lines = cells(text, separator);
+        (lines.iter().filter(|line| split(line)).count(), separator)
+    };
+    if text.contains('\t') {
+        return Separator {
+            sign: '\t',
+            tight: false,
+        };
+    }
+    let best = |tight| {
+        let (semicolons, commas) = (found(';', tight), found(',', tight));
+        if commas.0 > semicolons.0 {
+            commas
+        } else {
+            semicolons
+        }
+    };
+    let (tight, loose) = (best(true), best(false));
+    if tight.0 > 0 { tight.1 } else { loose.1 }
+}
+
+/// The end of a cell in quotes that starts at `text`, and what it holds. A
+/// quote that is never closed, or closed in the middle of the cell, is a
+/// quote of the text itself.
+fn quoted(text: &str, sign: char) -> Option<(String, usize)> {
+    let inside = text.strip_prefix('"')?;
+    let mut held = String::new();
+    let mut letters = inside.char_indices().peekable();
+    while let Some((i, c)) = letters.next() {
+        if c != '"' {
+            held.push(c);
+        } else if letters.peek().is_some_and(|(_, next)| *next == '"') {
+            held.push('"');
+            letters.next();
+        } else {
+            let rest = &inside[i + 1..];
+            let spaces = rest.len() - rest.trim_start_matches(' ').len();
+            let closes = rest[spaces..]
+                .chars()
+                .next()
+                .is_none_or(|next| next == sign || next == '\n' || next == '\r');
+            return closes.then_some((held, 1 + i + 1 + spaces));
+        }
+    }
+    None
+}
+
+fn cells(text: &str, separator: Separator) -> Vec<Vec<String>> {
+    let Separator { sign, tight } = separator;
+    let mut lines = Vec::new();
+    let mut line = Vec::new();
+    let mut cell = String::new();
+    let mut rest = text;
+    while let Some(c) = rest.chars().next() {
+        if c == '"'
+            && cell.trim().is_empty()
+            && let Some((held, end)) = quoted(rest, sign)
+        {
+            cell = held;
+            rest = &rest[end..];
+            continue;
+        }
+        rest = &rest[c.len_utf8()..];
+        let opens = rest.trim_start_matches(' ').starts_with('"');
+        match c {
+            '\r' if rest.starts_with('\n') => {}
+            '\n' | '\r' => {
+                line.push(std::mem::take(&mut cell));
+                lines.push(std::mem::take(&mut line));
+            }
+            _ if c == sign && !(tight && rest.starts_with(' ') && !opens) => {
+                line.push(std::mem::take(&mut cell));
+            }
+            _ => cell.push(c),
+        }
+    }
+    if !cell.is_empty() || !line.is_empty() {
+        line.push(cell);
+        lines.push(line);
+    }
+    lines
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pairs(text: &str) -> Vec<(String, String)> {
+        let rows = read(text).found.into_iter();
+        rows.map(|r| (r.question, r.answer)).collect()
+    }
+
+    fn pair(question: &str, answer: &str) -> (String, String) {
+        (question.into(), answer.into())
+    }
+
+    #[test]
+    fn a_copied_selection_and_every_kind_of_csv_become_rows() {
+        let wanted = [
+            pair("Capital of France?", "Paris"),
+            pair("2 + 2, in digits?", "4"),
+        ];
+        for text in [
+            "Capital of France?\tParis\n2 + 2, in digits?\t4",
+            "Question\tAnswer\r\nCapital of France?\tParis\r\n2 + 2, in digits?\t4\r\n",
+            "\u{feff}pregunta;respuesta\nCapital of France?;Paris\n2 + 2, in digits?;4\n",
+            "question,answer\nCapital of France?,Paris\n\"2 + 2, in digits?\",4",
+        ] {
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn quotes_hold_lines_and_quotes_and_a_third_column_is_the_reason() {
+        let rows = read("\"Say \"\"hi\"\"\nin one word\"\thi\tIt was asked\n");
+        assert_eq!(
+            rows.found,
+            [Row {
+                question: "Say \"hi\"\nin one word".into(),
+                answer: "hi".into(),
+                why: "It was asked".into(),
+            }]
+        );
+        // A quote inside a sentence is only a quote.
+        assert_eq!(pairs("The 5\" pipe\tfits"), [pair("The 5\" pipe", "fits")]);
+    }
+
+    #[test]
+    fn commas_and_quotes_of_a_sentence_stay_in_it() {
+        for (text, question, answer) in [
+            (
+                "Si x es 2, ¿cuánto es 2x?;4",
+                "Si x es 2, ¿cuánto es 2x?",
+                "4",
+            ),
+            ("¿Cuánto es 1/2?;0,5", "¿Cuánto es 1/2?", "0,5"),
+            (
+                "Which is larger, 2 or 3?,3",
+                "Which is larger, 2 or 3?",
+                "3",
+            ),
+            (
+                "What are 2, 3 and 5, added?,10",
+                "What are 2, 3 and 5, added?",
+                "10",
+            ),
+            ("What is this; a or b?,b", "What is this; a or b?", "b"),
+            ("Capital of France?, Paris", "Capital of France?", "Paris"),
+            (
+                "\"Hamlet\" was written by whom?\tShakespeare",
+                "\"Hamlet\" was written by whom?",
+                "Shakespeare",
+            ),
+        ] {
+            assert_eq!(pairs(text), [pair(question, answer)], "{text:?}");
+        }
+        // A quote that is never closed does not swallow the lines below it.
+        let lines = pairs("One?\t\"\nTwo?\t2\nThree?\t3");
+        assert_eq!(
+            lines,
+            [pair("One?", "\""), pair("Two?", "2"), pair("Three?", "3")]
+        );
+    }
+
+    #[test]
+    fn lines_with_too_many_columns_are_left_out_and_counted() {
+        let rows = read("Which is a mammal?\tPenguin\tDolphin\tShark\tDolphin\nTwo?\t2\t\t\t");
+        assert_eq!((rows.found.len(), rows.wide, rows.incomplete), (1, 1, 0));
+    }
+
+    #[test]
+    fn half_filled_lines_are_counted_and_empty_ones_are_not() {
+        let rows = read("One?\t1\n\nTwo?\t\n\t\nThree?\t3");
+        assert_eq!((rows.found.len(), rows.incomplete), (2, 1));
+        assert_eq!(read("").found.len(), 0);
+        assert_eq!(read("only text without columns").incomplete, 1);
+    }
+}

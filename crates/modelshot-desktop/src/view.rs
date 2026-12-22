@@ -2,9 +2,9 @@
 //! snapshot or a pair is opened instead of on every frame.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::widgets::Sign;
+use crate::{style::readable, widgets::Sign, writer::first_line};
 use modelshot_core::{
-    bench::Track,
+    bench::{Rubric, Task, Track},
     study::{Record, Status},
 };
 
@@ -28,12 +28,19 @@ pub struct Row {
     pub attempt: u8,
     pub category: String,
     pub skill: String,
+    /// What names the question in a list.
+    pub title: String,
     pub sign: Sign,
     pub before: Option<f64>,
     pub after: Option<f64>,
     pub changed: bool,
     pub below: bool,
     pub ungraded: bool,
+    /// The answer is complete, and a person has to say how good it is.
+    pub waiting: bool,
+    /// Both grades exist but came from different methods, so the comparison
+    /// leaves the pair out.
+    pub regraded: bool,
     /// Why there is no score, or what is unusual about it.
     pub note: Option<String>,
 }
@@ -64,14 +71,19 @@ impl View {
     /// The rows of the answer list. Fresh questions differ between runs, so
     /// a comparison lists only the Replay pairs.
     pub fn listed(&self, filter: Filter, query: &str) -> Vec<&Row> {
+        // Names are searched as they are shown and as the benchmark spells
+        // them, such as "two hop" and "two-hop".
         let query = query.trim().to_lowercase();
         self.scope()
             .filter(|row| row.matches(filter))
             .filter(|row| {
                 query.is_empty()
-                    || format!("{} {} {}", row.id, row.category, row.skill)
-                        .to_lowercase()
-                        .contains(&query)
+                    || [&row.id, &row.category, &row.skill, &row.title]
+                        .iter()
+                        .any(|name| {
+                            name.to_lowercase().contains(&query)
+                                || readable(name).to_lowercase().contains(&query)
+                        })
             })
             .collect()
     }
@@ -85,6 +97,11 @@ impl View {
         self.rows
             .iter()
             .filter(move |row| !pair || row.track == Track::Replay)
+    }
+
+    /// The answers that a person has to judge.
+    pub fn waiting(&self) -> impl Iterator<Item = &Row> {
+        self.scope().filter(|row| row.waiting)
     }
 
     /// The most useful list to open first.
@@ -113,6 +130,7 @@ impl View {
     }
 
     pub fn new(baseline: Option<&Record>, latest: &Record) -> Self {
+        let own = latest.run().plan.settings.pack.is_some();
         let mut previous = baseline.map(|record| record.run().rows());
         let mut rows = Vec::new();
         for (index, (task, new)) in latest.run().rows().enumerate() {
@@ -122,6 +140,9 @@ impl View {
             };
             let after = grade.fraction();
             let below = grade.passed() == Some(false);
+            let waiting = after.is_none()
+                && new.response.status == Status::Complete
+                && matches!(task.rubric, Rubric::Written { .. });
             let format = new.format_only(task, None);
             let plain = match after {
                 None => Sign::Ungraded,
@@ -136,16 +157,20 @@ impl View {
                 attempt: new.attempt,
                 category: task.category.clone(),
                 skill: task.skill.clone(),
+                title: question_title(task, own),
                 sign: plain,
                 before: None,
                 after,
                 changed: false,
                 below,
                 ungraded: after.is_none(),
+                waiting,
+                regraded: false,
                 note: match after {
                     None if new.response.status != Status::Complete => {
                         Some(outcome(new.response.status).0.to_string())
                     }
+                    None if waiting => Some("To judge".into()),
                     None => Some("Ungraded".into()),
                     Some(_) => format.then(|| "Format-only".into()),
                 },
@@ -155,7 +180,9 @@ impl View {
                 && let Some(before) = old.effective(old_task, None)
             {
                 row.before = before.fraction();
-                row.changed = before.method != grade.method || row.before != after;
+                let another = before.method != grade.method;
+                row.regraded = another && row.before.is_some() && after.is_some();
+                row.changed = another || row.before != after;
                 row.sign = match (row.before, after) {
                     (Some(x), Some(y)) if y < x => Sign::Lower,
                     (Some(x), Some(y)) if y > x => Sign::Higher,
@@ -167,7 +194,7 @@ impl View {
                     row.note = Some("Newly ungraded".into());
                 } else if row.before.is_none() && after.is_some() {
                     row.note = Some("Newly graded".into());
-                } else if before.method != grade.method {
+                } else if another {
                     row.note = Some("Grading method changed".into());
                 }
             }
@@ -181,6 +208,15 @@ impl View {
             repeats: latest.run().plan.repeats,
             rows,
         }
+    }
+}
+
+/// A built-in question is known by its kind, because its text is generated.
+/// One that a person wrote is known by its first words.
+pub fn question_title(task: &Task, own: bool) -> String {
+    match first_line(&task.prompt) {
+        line if own && !line.is_empty() => line.chars().take(200).collect(),
+        _ => readable(&task.skill),
     }
 }
 
@@ -204,7 +240,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         Status::Truncated => ("Truncated", "The answer was cut off at the output limit."),
         Status::BudgetSkipped => (
             "Over the limit",
-            "Not sent, because the run reached its request or spending limit.",
+            "Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.",
         ),
         Status::Cancelled => ("Cancelled", "The run was stopped before this question."),
         Status::Interrupted => (

@@ -24,7 +24,7 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     let mut app = w.app();
     let ctx = test_context();
     click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
     assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
     // Coming back from elsewhere finds the preview as it was left.
     click(&mut app, &ctx, "Schedule");
@@ -33,11 +33,18 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     click(&mut app, &ctx, "Benchmarks");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
-    click(&mut app, &ctx, "New collection");
+    // Choosing how to begin is not a draft yet.
+    click(&mut app, &ctx, "New benchmark");
+    assert!(!visible(&mut app, &ctx).contains("Your library"));
+    click(&mut app, &ctx, "Benchmarks");
+    assert!(visible(&mut app, &ctx).contains("Your library"));
+
+    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "Each question has one short answer");
     for _ in 0..2 {
         click(&mut app, &ctx, "Benchmarks");
         let page = visible(&mut app, &ctx);
-        assert!(page.contains("Edit benchmark") && !page.contains("Your library"));
+        assert!(page.contains("Add question") && !page.contains("Your library"));
     }
 }
 
@@ -51,10 +58,17 @@ fn choosing_a_provider_lets_the_model_be_typed_at_once() {
         frame(app, &ctx, vec![Input::Text(text.into())]);
         app.editor.name.clone()
     };
-    for provider in ["Anthropic", "Ollama"] {
-        click(&mut app, &ctx, provider);
-        assert_eq!(typed(&mut app, "first-try"), "first-try", "{provider}");
+    // A hosted provider lacks its key first. With one, only the model does.
+    click(&mut app, &ctx, "Anthropic");
+    if !app.connections.ready(Provider::Anthropic) {
+        assert_eq!(typed(&mut app, "synthetic-key"), "");
+        assert!(app.connections.ready(Provider::Anthropic));
+        click(&mut app, &ctx, "OpenAI");
+        click(&mut app, &ctx, "Anthropic");
     }
+    assert_eq!(typed(&mut app, "first-try"), "first-try");
+    click(&mut app, &ctx, "Ollama");
+    assert_eq!(typed(&mut app, "first-try"), "first-try");
     // From the keyboard: back to the tile before the field, and choose it.
     frame(
         &mut app,
@@ -151,7 +165,14 @@ fn human_review_shows_the_answer_beside_the_form() {
     ] {
         assert!(dialog.contains(text), "missing {text:?} in {dialog}");
     }
-    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+    assert!(
+        app.review
+            .as_ref()
+            .unwrap()
+            .marks
+            .iter()
+            .all(|m| m.pass.is_none())
+    );
 }
 
 #[test]
@@ -189,10 +210,12 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
     click(&mut app, &ctx, "Review snapshot");
     let environment = std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|s| !s.is_empty());
     for (typed, consent) in [(false, false), (false, true), (true, false), (true, true)] {
-        app.editor.temporary = Default::default();
-        if typed {
-            app.editor.temporary.push_str("synthetic-render-only-key");
-        }
+        let key = if typed {
+            "synthetic-render-only-key"
+        } else {
+            ""
+        };
+        app.connections.enter(Provider::Anthropic, key);
         app.editor.consent = consent;
         let expected = match (typed || environment, consent) {
             (false, false) => Some("Still needs an API key and your authorization."),
@@ -200,7 +223,8 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
             (true, false) => Some("Still needs your authorization."),
             (true, true) => None,
         };
-        assert_eq!(app.editor.missing(), expected);
+        let keyed = app.connections.ready(Provider::Anthropic);
+        assert_eq!(app.editor.missing(keyed), expected);
         let page = visible(&mut app, &ctx);
         assert_eq!(page.contains("Still needs"), expected.is_some(), "{page}");
         if let Some(text) = expected {
@@ -299,8 +323,9 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
 
     app.page = Page::Schedule;
     let form = visible(&mut app, &ctx);
-    assert!(form.contains(MIXED), "{form}");
-    assert!(form.contains("Choose a provider of the same kind as the baseline."));
+    let advice = "Take one snapshot with Ollama first, then schedule it.";
+    assert!(form.contains(advice), "{form}");
+    assert!(form.contains("The baseline and the model must both be real or both simulated."));
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(app.timer.is_none() && app.job.is_none());
@@ -310,6 +335,18 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     assert!(visible(&mut app, &ctx).contains(MIXED));
     click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::Confirm { schedule: false });
+
+    // The way out takes along what was typed, and starts nothing.
+    app.navigate(Page::Schedule);
+    app.edit_recheck(base.study().unwrap());
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "my-model".into();
+    click(&mut app, &ctx, "Take that snapshot");
+    assert_eq!(app.page, Page::New);
+    assert_eq!(app.editor.provider, Provider::Ollama);
+    assert_eq!(app.editor.name, "my-model");
+    assert!(!app.editor.paired && !app.editor.consent && !app.editor.execute);
+    assert!(app.job.is_none() && app.timer.is_none());
 }
 
 #[test]
@@ -352,6 +389,7 @@ fn the_tools_menu_switches_the_theme() {
         assert!(menu.contains(text), "missing {text:?} in {menu}");
     }
     click(&mut app, &ctx, "Dark");
+    app.adapt(&ctx);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     let page = frame(&mut app, &ctx, vec![]).shapes;
     let filled = |color| {

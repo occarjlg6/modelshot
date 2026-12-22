@@ -75,7 +75,7 @@ pub(super) fn independent(strata: &[Group]) -> Result<Interval, &'static str> {
     }
     if strata.iter().any(|g| g.old.len() < 2 || g.new.len() < 2) {
         return Err(
-            "need at least two graded tasks per side in each category, skill and difficulty group. Try the thorough preset",
+            "need at least two graded tasks per side in each category, skill and difficulty group. Try the thorough preset without extra tasks",
         );
     }
     if strata.iter().map(|g| g.old.len()).sum::<usize>() < MIN_TASKS

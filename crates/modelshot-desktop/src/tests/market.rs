@@ -1,0 +1,367 @@
+//! The marketplace read from the folder in this repository, or from an
+//! address on this computer where nobody listens. Nothing is sent out.
+use super::*;
+use modelshot_core::listing::{Community, Entry as Item};
+use modelshot_engine::catalog::Source;
+
+/// The catalog of this repository, which is also what the project publishes.
+pub fn shelf() -> Source {
+    Source::parse(concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog")).unwrap()
+}
+
+/// Draw frames until no worker is left.
+pub fn wait(app: &mut App, ctx: &Context) {
+    let expiry = Instant::now() + Duration::from_secs(20);
+    loop {
+        frame(app, ctx, vec![]);
+        if !app.market.busy() {
+            break;
+        }
+        assert!(Instant::now() < expiry, "the worker never finished");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    frame(app, ctx, vec![]);
+}
+
+pub fn visit(app: &mut App, ctx: &Context) {
+    app.market.source = Some(shelf());
+    app.navigate(Page::Marketplace);
+    wait(app, ctx);
+}
+
+/// A description that uses all the room it is allowed, in a marketplace with
+/// accounts.
+pub fn crowded(app: &mut App) {
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    catalog.accounts = true;
+    catalog.skipped = 3;
+    for (i, entry) in catalog.entries.iter_mut().enumerate() {
+        entry.title = format!("{i} {}", "Wide title ".repeat(7)).trim().into();
+        entry.summary = "Longwordswithoutspaces ".repeat(12).trim().into();
+        entry.author = "Somebody with a long name and many credits "
+            .repeat(4)
+            .trim()
+            .into();
+        entry.tags = (0..5)
+            .map(|n| format!("a-topic-of-twenty-four-{n}"))
+            .collect();
+        entry.levels = [1, entry.questions - 2, 1];
+        entry.grading = ["exact", "json-fields", "final-answer", "written"]
+            .map(Into::into)
+            .into();
+        entry.community = Some(Community {
+            publisher: "a-login-with-thirty-nine-characters-abc".into(),
+            downloads: 1_234_567,
+            ratings: 1_234,
+            stars: 5_555,
+        });
+        assert!(entry.sane(), "{entry:?}");
+    }
+    app.market.show(&catalog);
+}
+
+#[test]
+fn a_benchmark_is_found_read_downloaded_and_used() {
+    let w = Workspace::new("market");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let list = visible(&mut app, &ctx);
+    for text in ["Reading SQL queries", "18 questions", "Spanish", "GitHub"] {
+        assert_eq!(list.contains(text), text != "GitHub", "{text}: {list}");
+    }
+    app.market.search("matematicas numeros");
+    let found = visible(&mut app, &ctx);
+    assert!(
+        found.contains("Problemas cotidianos con números"),
+        "{found}"
+    );
+    assert!(!found.contains("Reading SQL queries"));
+    app.market.search("no such thing");
+    assert!(visible(&mut app, &ctx).contains("Nothing matches"));
+    click(&mut app, &ctx, "Clear the filters");
+
+    click(&mut app, &ctx, "Reading SQL queries");
+    let entry = visible(&mut app, &ctx);
+    for text in ["First question", "CC-BY-4.0", "Final answer", "Download"] {
+        assert!(entry.contains(text), "{text}: {entry}");
+    }
+
+    // Reading the questions keeps nothing, and Back returns here.
+    click(&mut app, &ctx, "Read all questions");
+    wait(&mut app, &ctx);
+    assert_eq!(app.page, Page::Library, "{:?}", app.status);
+    assert!(visible(&mut app, &ctx).contains("read-sql"));
+    assert!(app.home.library().unwrap().is_empty());
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.page, Page::Marketplace);
+
+    click(&mut app, &ctx, "Download");
+    wait(&mut app, &ctx);
+    assert_eq!(app.page, Page::Marketplace);
+    assert_eq!(app.home.library().unwrap().len(), 1);
+    let saved = visible(&mut app, &ctx);
+    assert!(saved.contains("In your library") && !saved.contains("Download\n"));
+    app.status = None;
+
+    // The second click of a double click does not press what took its place.
+    click(&mut app, &ctx, "Use in new snapshot");
+    assert_eq!(app.page, Page::Marketplace);
+    std::thread::sleep(Duration::from_millis(650));
+    app.editor.consent = true;
+    click(&mut app, &ctx, "Use in new snapshot");
+    assert_eq!(app.page, Page::New);
+    assert!(
+        !app.editor.consent,
+        "no permission travels with a benchmark"
+    );
+    let pack = app.editor.settings.pack.as_ref().unwrap();
+    assert_eq!((pack.name.as_str(), pack.families.len()), ("read-sql", 18));
+    assert!(app.job.is_none() && app.history.entries.is_empty());
+}
+
+#[test]
+fn a_list_without_a_connection_says_so_and_keeps_the_last_one() {
+    let w = Workspace::new("market-offline");
+    let mut app = w.app();
+    let ctx = test_context();
+    // Nothing is read before someone opens the page.
+    let nobody = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", nobody.local_addr().unwrap());
+    drop(nobody);
+    app.market.source = Some(Source::parse(&address).unwrap());
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(!app.market.busy());
+    app.navigate(Page::Marketplace);
+    wait(&mut app, &ctx);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("The marketplace is not available"), "{page}");
+    assert!(page.contains("Check your internet connection"), "{page}");
+    // One failure is not repeated until someone asks for it.
+    frame(&mut app, &ctx, vec![]);
+    assert!(!app.market.busy());
+
+    app.market = Default::default();
+    visit(&mut app, &ctx);
+    app.market.source = Some(Source::parse(&address).unwrap());
+    click(&mut app, &ctx, "Refresh");
+    // Whoever is typing keeps the keyboard when the warning appears.
+    click(&mut app, &ctx, "Search benchmarks");
+    frame(&mut app, &ctx, vec![Input::Text("pyt".into())]);
+    wait(&mut app, &ctx);
+    frame(&mut app, &ctx, vec![Input::Text("hon".into())]);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("This list was read just now."), "{page}");
+    assert!(page.contains("python"), "{page}");
+    assert!(page.contains("Reading Python code"), "{page}");
+}
+
+#[test]
+fn a_damaged_download_is_reported_and_never_saved() {
+    let w = Workspace::new("market-damaged");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    app.market.open.as_mut().unwrap().sha256 = "0".repeat(64);
+    click(&mut app, &ctx, "Download");
+    wait(&mut app, &ctx);
+    let (text, error) = app.status.clone().unwrap();
+    assert!(
+        error && text.contains("differs from the one in the list"),
+        "{text}"
+    );
+    assert!(app.home.library().unwrap().is_empty());
+}
+
+/// A marketplace that never answers, to look at the page while it waits.
+fn silent() -> (std::net::TcpListener, Source) {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}", server.local_addr().unwrap());
+    (server, Source::parse(&address).unwrap())
+}
+
+#[test]
+fn one_download_never_blocks_or_names_another() {
+    let w = Workspace::new("market-two");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let (server, slow) = silent();
+    app.market.source = Some(slow);
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Download");
+    assert!(visible(&mut app, &ctx).contains("Downloading…"));
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Reading Python code");
+    assert!(!visible(&mut app, &ctx).contains("Downloading…"));
+    app.market.source = Some(shelf());
+    click(&mut app, &ctx, "Download");
+    let expiry = Instant::now() + Duration::from_secs(20);
+    while app.home.library().unwrap().is_empty() {
+        frame(&mut app, &ctx, vec![]);
+        assert!(
+            Instant::now() < expiry,
+            "the second download never finished"
+        );
+    }
+    let (text, error) = app.status.clone().unwrap();
+    assert!(!error && text.contains("Reading Python code"), "{text}");
+
+    // The answer to a page that was left behind is nobody's problem.
+    app.market.source = Some(Source::parse("/nowhere/at/all").unwrap());
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Reading SQL queries");
+    app.navigate(Page::Marketplace);
+    click(&mut app, &ctx, "Comprensión lectora con textos breves");
+    click(&mut app, &ctx, "Read all questions");
+    app.navigate(Page::Snapshots);
+    drop(server);
+    wait(&mut app, &ctx);
+    let (text, _) = app.status.clone().unwrap();
+    assert!(
+        text.contains("internet connection"),
+        "only the download: {text}"
+    );
+}
+
+#[test]
+fn a_download_survives_a_key_that_is_still_being_typed() {
+    let w = Workspace::new("market-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    app.editor.provider = Provider::Openai;
+    app.connections.enter(Provider::Openai, "sk-ab");
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Download");
+    wait(&mut app, &ctx);
+    assert_eq!(app.home.library().unwrap().len(), 1, "{:?}", app.status);
+}
+
+#[test]
+fn a_missing_or_damaged_copy_is_downloaded_again() {
+    let w = Workspace::new("market-repair");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Download");
+    wait(&mut app, &ctx);
+    let path = app.home.library().unwrap().remove(0);
+    for damage in [
+        |path: &std::path::Path| std::fs::remove_file(path).unwrap(),
+        |path: &std::path::Path| std::fs::write(path, "{").unwrap(),
+    ] {
+        damage(&path);
+        click(&mut app, &ctx, "Read all questions");
+        wait(&mut app, &ctx);
+        assert_eq!(app.home.library().unwrap(), std::slice::from_ref(&path));
+        assert!(modelshot_engine::load_pack(&path).is_ok());
+    }
+    click(&mut app, &ctx, "Read all questions");
+    assert_eq!(app.page, Page::Library);
+}
+
+#[test]
+fn a_visit_never_loses_a_draft_or_the_way_back() {
+    let w = Workspace::new("market-draft");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "Change a finished example");
+    app.library.draft.as_mut().unwrap().content.name.push('!');
+    visit(&mut app, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Read all questions");
+    wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Edit");
+    // Back at the draft, which asks before it goes.
+    assert_eq!(app.page, Page::Library);
+    click(&mut app, &ctx, "Keep editing");
+    assert!(visible(&mut app, &ctx).contains("Save benchmark"));
+
+    click(&mut app, &ctx, "Marketplace");
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Read all questions");
+    wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.page, Page::Marketplace);
+    // The draft is where it was.
+    app.navigate(Page::Library);
+    assert!(visible(&mut app, &ctx).contains("Save benchmark"));
+
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Discard draft");
+    app.navigate(Page::Marketplace);
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Read all questions");
+    wait(&mut app, &ctx);
+    // Leaving through the sidebar ends the visit. Back stays here later on.
+    app.navigate(Page::Library);
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
+    click(&mut app, &ctx, "Back");
+    assert_eq!(app.page, Page::Library);
+}
+
+#[test]
+fn problems_are_reported_on_github_only_for_the_public_list() {
+    let w = Workspace::new("market-report");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    let mut offered = |place| {
+        app.market.source = Some(place);
+        texts(frame_at(&mut app, &ctx, vec2(1160., 2000.), vec![]))
+            .iter()
+            .any(|text| text.contains("Report a problem"))
+    };
+    assert!(!offered(shelf()));
+    assert!(offered(
+        Source::parse(modelshot_engine::catalog::OFFICIAL).unwrap()
+    ));
+}
+
+#[test]
+fn a_long_list_opens_a_part_at_a_time() {
+    let w = Workspace::new("market-long");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    let one = catalog.entries[0].clone();
+    catalog.entries = (0..2000)
+        .map(|i| Item {
+            name: format!("bench-{i}"),
+            title: format!("Benchmark number {i}"),
+            tags: (0..5).map(|t| format!("topic-{}", i * 5 + t)).collect(),
+            ..one.clone()
+        })
+        .collect();
+    app.market.show(&catalog);
+    frame(&mut app, &ctx, vec![]);
+    let start = Instant::now();
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    // Each frame took a second before. This is generous for a debug build.
+    assert!(
+        start.elapsed() < Duration::from_secs(2),
+        "{:?}",
+        start.elapsed()
+    );
+    app.market.search("number 1999");
+    assert!(visible(&mut app, &ctx).contains("Benchmark number 1999"));
+
+    catalog.entries.clear();
+    catalog.skipped = 2;
+    app.market.show(&catalog);
+    app.market.search("");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("2 benchmarks need a newer version"), "{page}");
+}

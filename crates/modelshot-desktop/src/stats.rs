@@ -26,54 +26,61 @@ impl App {
             }
             if i == 1 || !wide {
                 if wide {
-                    heading(ui, "Scores by skill");
+                    headed(ui, "Scores by skill", Topic::Skills);
                 } else {
-                    section(ui, "Scores by skill");
+                    section(ui, ("Scores by skill", Topic::Skills));
                 }
-                skills(ui, summary, record.run().plan.repeats > 1);
+                help::about(ui, Topic::Skills, |ui| {
+                    skills(ui, summary, record.run().plan.repeats > 1);
+                });
             }
             if i == 0 {
-                section(ui, "Model and configuration");
-                configuration(ui, record, summary);
+                section(ui, ("Model and configuration", Topic::Configuration));
+                help::about(ui, Topic::Configuration, |ui| {
+                    configuration(ui, record, summary);
+                });
             }
         });
     }
 
     fn record_facts(&mut self, ui: &mut Ui, row: &Entry, record: &Record, summary: &Summary) {
-        heading(ui, "Record");
-        facts(
-            ui,
-            &[
-                ("Provider", provider_name(&row.provider).to_owned()),
-                ("Captured", utc(row.time_ms)),
-                (
-                    "Responses",
-                    // A count stays on the line of its name.
-                    display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
-                ),
-                ("Design", display::design(&record.run().plan)),
-                (
-                    "Spending",
-                    if row.simulated {
-                        "None. Simulated answers are never billed.".into()
-                    } else {
-                        display::amount(&summary.operations)
-                    },
-                ),
-                ("Billing", billing_note(record.run().model.provider).into()),
-                ("Kind", kind(&row.kind).to_owned()),
-                ("Integrity", "SHA-256 verified".into()),
-                ("File", row.path.display().to_string()),
-            ],
-        );
+        headed(ui, "Record", Topic::Record);
+        let rows = [
+            ("Provider", provider_name(&row.provider).to_owned()),
+            ("Captured", utc(row.time_ms)),
+            (
+                "Responses",
+                // A count stays on the line of its name.
+                display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
+            ),
+            ("Design", display::design(&record.run().plan)),
+            (
+                "Spending",
+                if row.simulated {
+                    "None. Simulated answers are never billed.".into()
+                } else {
+                    display::amount(&summary.operations)
+                },
+            ),
+            ("Billing", billing_note(record.run().model.provider).into()),
+            ("Kind", kind(&row.kind).to_owned()),
+            ("Integrity", "SHA-256 verified".into()),
+            ("File", row.path.display().to_string()),
+        ];
+        help::about(ui, Topic::Record, |ui| facts(ui, &rows));
         ui.add_space(space::XS);
-        if secondary(ui, "Regrade offline").clicked() {
-            self.action = Some(Action::Regrade);
-        }
-        hint(
-            ui,
-            "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.",
-        );
+        help::about(ui, Topic::Regrade, |ui| {
+            ui.horizontal(|ui| {
+                if secondary(ui, "Regrade offline").clicked() {
+                    self.action = Some(Action::Regrade);
+                }
+                help::sign(ui, Topic::Regrade);
+            });
+            hint(
+                ui,
+                "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.",
+            );
+        });
         judges(ui, summary);
     }
 }
@@ -103,7 +110,7 @@ fn judges(ui: &mut Ui, summary: &Summary) {
     if summary.judging.is_empty() {
         return;
     }
-    section(ui, "AI judge");
+    section(ui, ("AI judge", Topic::AiJudge));
     for judge in &summary.judging {
         let op = &judge.operations;
         let verdicts = match judge.failed_verdicts {
@@ -235,20 +242,55 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     );
 }
 
-/// What was asked for, what answered, and what it used. A value the provider
-/// did not give is listed as not reported, never left out.
+/// What was asked for, apart from what came back. A provider can ignore a
+/// setting, so a requested value is never shown as a confirmed one. What the
+/// provider did not give is listed as not reported, never left out.
 fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
-    let op = &summary.operations;
+    caption(ui, "What was requested");
+    facts(ui, &requested(record));
+    ui.add_space(space::S);
+    caption(ui, "What came back");
+    facts(ui, &returned(record, summary));
+}
+
+fn requested(record: &Record) -> Vec<(&'static str, String)> {
     let plan = &record.run().plan;
     let model = &record.run().model;
     let mut rows = vec![
-        ("Requested", model.requested.clone()),
+        ("Model", model.requested.clone()),
         ("Subject", subject(model.subject).to_owned()),
     ];
+    let (request, unset) = request(model);
+    rows.extend(request);
+    if !unset.is_empty() {
+        rows.push(("Not set", unset.join(", ").to_lowercase()));
+    }
+    rows.push(("Attempts", format!("{} per question", plan.repeats)));
+    rows.push((
+        "Seeds",
+        format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
+    ));
+    if let Some(pack) = &plan.settings.pack {
+        rows.push(("Benchmark", overview::benchmark(plan)));
+        if let Some(m) = &pack.manifest {
+            rows.push(("Author", m.author.clone()));
+            rows.push(("License", m.license.clone()));
+            rows.push(("Source", m.source.clone()));
+            rows.push(("Selection", m.selection.clone()));
+            rows.push(("SHA-256", m.sha256.clone()));
+        }
+    }
+    rows
+}
+
+fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
+    let op = &summary.operations;
+    let model = &record.run().model;
+    let mut rows = Vec::new();
     let mut missing = Vec::new();
     for id in &op.identities {
         for (name, value) in [
-            ("Returned", &id.returned),
+            ("Model", &id.returned),
             ("Version", &id.version),
             ("Host", &id.host),
             ("Fingerprint", &id.fingerprint),
@@ -261,10 +303,6 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
             }
         }
     }
-    let live = model.provider.remote() || model.provider.local();
-    let (request, unset) = request(model);
-    rows.extend(request);
-    missing.extend(unset);
     match (op.median_ms, op.p95_ms) {
         (None, None) => missing.push("Latency"),
         (median, p95) => rows.push((
@@ -276,7 +314,7 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
             ),
         )),
     }
-    if live {
+    if model.provider.remote() || model.provider.local() {
         rows.push(("Retries used", op.retries.to_string()));
     }
     for (name, tokens) in [
@@ -301,22 +339,7 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
     if !missing.is_empty() {
         rows.push(("Not reported", missing.join(", ").to_lowercase()));
     }
-    rows.push(("Attempts", format!("{} per question", plan.repeats)));
-    rows.push((
-        "Seeds",
-        format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
-    ));
-    if let Some(pack) = &plan.settings.pack {
-        rows.push(("Benchmark", overview::benchmark(plan)));
-        if let Some(m) = &pack.manifest {
-            rows.push(("Author", m.author.clone()));
-            rows.push(("License", m.license.clone()));
-            rows.push(("Source", m.source.clone()));
-            rows.push(("Selection", m.selection.clone()));
-            rows.push(("SHA-256", m.sha256.clone()));
-        }
-    }
-    facts(ui, &rows);
+    rows
 }
 
 /// The settings that travel with every request, and the names of those that
@@ -398,17 +421,17 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
         let notes = (room * 0.28).clamp(360., 480.);
         arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
             0 => {
-                heading(ui, "Changes by task group");
-                effects(ui, cmp);
+                headed(ui, "Changes by task group", Topic::TaskGroups);
+                help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
             }
             _ => {
-                heading(ui, "How to read this");
+                headed(ui, "How to read this", Topic::Limits);
                 limits(ui, cmp);
             }
         });
     } else {
-        heading(ui, "Changes by task group");
-        effects(ui, cmp);
+        headed(ui, "Changes by task group", Topic::TaskGroups);
+        help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
         limits(ui, cmp);
     }
 }
@@ -420,6 +443,16 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         ui,
         "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
     );
+    if cmp
+        .groups
+        .iter()
+        .any(|d| d.usable < d.tasks || d.before_coverage.partial() || d.after_coverage.partial())
+    {
+        hint(
+            ui,
+            "Before and after use only what both runs have graded, so they can differ from the score of each snapshot.",
+        );
+    }
     for d in cmp.groups.iter().filter(|d| d.category.is_none()) {
         if let Some(paired) = d.matched_attempts {
             hint(
@@ -438,24 +471,24 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         }
     }
     if !cmp.warnings.is_empty() {
-        section(ui, "Limits of this comparison");
+        section(ui, ("Limits of this comparison", Topic::Limits));
         for warning in &cmp.warnings {
             overview::bullet(ui, warning);
         }
     }
     if !cmp.configuration_changes.is_empty() {
-        section(
-            ui,
-            &format!("Settings that differ ({})", cmp.configuration_changes.len()),
-        );
+        let name = format!("Settings that differ ({})", cmp.configuration_changes.len());
+        section(ui, (name.as_str(), Topic::Limits));
+        let simulated = cmp.warnings.iter().any(|w| w.starts_with("SIMULATED"));
         selectable(ui, |ui| {
             for change in &cmp.configuration_changes {
-                ui.label(reader::recorded(change, c.ink));
+                let text = plainly(change, simulated);
+                ui.label(reader::recorded(text, c.ink));
             }
         });
     }
     if !cmp.fresh_mix.is_empty() {
-        section(ui, "Fresh operations by design level");
+        section(ui, ("Fresh operations by design level", Topic::Operations));
         hint(ui, "Baseline to latest.");
         for (name, (before, after)) in &cmp.fresh_mix {
             ui.label(reader::recorded(
@@ -464,6 +497,24 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             ));
         }
     }
+}
+
+/// A recorded setting with the names that the forms use for it.
+fn plainly(change: &str, simulated: bool) -> String {
+    let Some(names) = change.strip_prefix("requested ") else {
+        return change.to_owned();
+    };
+    let mut text = format!("model {names}");
+    let scripted: &[&str] = if simulated {
+        &["perfect", "regressed", "flaky"]
+    } else {
+        &[]
+    };
+    for name in scripted {
+        let label = editor::chosen_name(Provider::Mock, name);
+        text = text.replace(&format!("{name:?}"), &format!("{label:?}"));
+    }
+    text
 }
 
 /// Before, after and change of every group, with the change drawn on one
@@ -486,7 +537,9 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
     let before = name_room + 66.;
     let after = before + 76.;
     let change = after + 88.;
-    let test = width - 116.;
+    // A large zoom leaves no room for the chart. The numbers say the same.
+    let drawn = width - 116. - change >= 130.;
+    let test = if drawn { width - 116. } else { change + 24. };
     let chart = change + 22.0..=test - 20.;
     let header = |ui: &Ui, rect: Rect, x: f32, align: Align2, text: &str| {
         ui.painter().text(

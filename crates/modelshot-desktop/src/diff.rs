@@ -26,6 +26,14 @@ pub struct Diff {
     pub after: Vec<Line>,
 }
 
+impl Diff {
+    /// Whether any line differs. Two answers can also differ only in how
+    /// their lines end, which has nothing to tint.
+    pub fn visible(&self) -> bool {
+        self.before.iter().chain(&self.after).any(|l| l.changed)
+    }
+}
+
 pub fn compare(before: &str, after: &str) -> Diff {
     let a: Vec<&str> = before.lines().collect();
     let b: Vec<&str> = after.lines().collect();

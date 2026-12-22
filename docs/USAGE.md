@@ -1,6 +1,6 @@
 # User guide
 
-[Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new.
+[Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new. This guide walks through the main tasks. The [manual](MANUAL.md) explains every single option, and it is part of both programs.
 
 ## Desktop
 
@@ -8,42 +8,70 @@ Start `modelshot-desktop`. Choose **Run offline example** on the welcome screen 
 
 ![Modelshot welcome screen. Run offline example is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
 
-The sidebar holds **New snapshot**, **Jump to…**, the three destinations **Snapshots**, **Benchmarks** and **Schedule**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. **Jump to…** finds a page, a saved snapshot or an action by name. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
+The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual** and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
 
 | Keys | Action |
 | --- | --- |
-| Ctrl or Cmd with **K** | Jump to a page, snapshot or action |
+| Ctrl or Cmd with **F** or **K** | Search pages, settings, snapshots, answers and actions |
 | Ctrl or Cmd with **N**, **O** | Start a new snapshot, open a snapshot file |
-| Ctrl or Cmd with **1**, **2**, **3** | Snapshots, Benchmarks, Schedule |
+| Ctrl or Cmd with **1**, **2**, **3**, **4** | Snapshots, Benchmarks, Schedule, Marketplace |
 | **1**, **2**, **3** | Overview, Answers and the last tab of an open result |
 | **Up** and **Down**, or **K** and **J** | Previous and next answer |
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
+| **Page Up**, **Page Down**, **Home**, **End** | Scroll a long page |
 | Ctrl or Cmd with **/** | Show every shortcut |
+| **F1** | Explain the control in use, or the page |
+| Ctrl or Cmd with a click | Explain what is under the pointer |
 
 Tab moves a visible focus ring between controls. No shortcut grants permission to send requests or run code.
 
+### Ask about an option
+
+Every option leads to the section of the [manual](MANUAL.md) that explains it. Choose the **?** beside its name, or hold Ctrl (Cmd on a Mac) and click the option itself. Holding Ctrl for a moment outlines everything that can be asked about. A click with Ctrl never activates a control, so it is safe on a permission or on the button that starts a run. **F1** does the same for the keyboard.
+
+The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Manual** in the sidebar opens the whole text to read or search. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
+
 ### Take a snapshot
 
-1. Choose **New snapshot**. Pick a model and a benchmark. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. **Quick** has six Replay questions and six Fresh questions. The panel beside the form counts the questions, shows how many repeat on every recheck and names where the prompts will go. **Advanced settings** holds optional generation controls, extra tasks, **Seed** and **Attempts per task**. A value that cannot be used gets a red outline, and the reason appears beside the button that continues. For built-in benchmarks, **Save defaults** inside Advanced settings remembers the provider, model, preset, repetitions, token cap, local server address and extra tasks. It never saves permission to send requests or run code.
+1. Choose **New snapshot**. Pick a model and a benchmark. Cloud providers can charge your account, so they are listed apart from the options on this computer. **Simulation** uses scripted answers. Modelshot contacts a local server only on this computer, but that server could pass prompts on. Use one you trust. For a cloud provider, paste your key into **API key** and choose **Load models** to pick the identifier from the [models of your account](PROVIDERS.md#choose-from-the-models-of-a-provider). You can also type the exact identifier. **Quick** has six Replay questions and six Fresh questions. The panel beside the form counts the questions, shows how many repeat on every recheck and names where the prompts will go. **Advanced settings** holds optional generation controls, extra tasks, **Seed** and **Attempts per task**. A value that cannot be used gets a red outline, and the reason appears beside the button that continues. For built-in benchmarks, **Save defaults** inside Advanced settings remembers the provider, model, preset, repetitions, token cap, local server address and extra tasks. It never saves a key or a permission to send requests or run code. To switch between several models or sets of limits, [save them by name](#saved-models-and-settings-profiles).
 2. With a hosted or local endpoint, choose **Review snapshot**. This step works offline. It shows the most requests and output tokens the run can use and estimates the input. Check **Max requests** and the coverage notice. A cap of one allows at most one attempt. A blank cap allows the full plan including retries. Expand **Request details and questions** to check the settings and prompts. A request cap cannot guarantee a spending limit.
-3. For a hosted run, use **Temporary API key** in the **Authorize** panel or the [provider environment variable](PROVIDERS.md). Only check the payment permission when ready. It is never checked for you. **Capture snapshot** stays disabled until the authorization is complete, and the line below it names what is missing. **Back** clears the temporary entry and consent. The operating system may retain clipboard contents. Keep credentials out of model IDs and prompts.
-4. Choose **Capture snapshot**. With the offline simulation you can do this directly from the first form. **Stop after request** cancels remaining work. An in-flight request may finish and incur a charge. Closing during a run first requests cancellation. Wait for the partial result before exiting.
+3. For a hosted run, the **Authorize** panel shows the key from the form, or says that it uses the [provider environment variable](PROVIDERS.md#keys-in-the-environment). Only check the payment permission when ready. It is never checked for you. **Capture snapshot** stays disabled until the authorization is complete, and the line below it names what is missing. **Back** clears the consent and keeps the key. The key is forgotten when you close Modelshot, unless you ticked [Remember this key on this computer](PROVIDERS.md#remember-a-key-on-this-computer). The operating system may retain clipboard contents. Keep credentials out of model IDs and prompts.
+4. Choose **Capture snapshot**. With the offline simulation you can do this directly from the first form. **Stop after request** cancels remaining work, including retries and any wait that the provider asked for. An in-flight request may finish and incur a charge. Closing during a run first requests cancellation. Wait for the partial result before exiting. If the result cannot be saved, for example because the disk is full, Modelshot keeps the answers that arrived and opens **Snapshots**, where **Recover offline** saves them once there is room. Closing the window with an unsaved benchmark, an unsaved review or an active schedule asks first. If the interface itself fails during a run, the process waits up to two minutes for the request in flight, saves the answers so far and then ends.
 
 ### Read and compare results
 
-- **Snapshots** lists your local history with both scores and their graded coverage. Click a row to open it, or open an external file with the folder button, **Tools**, drag and drop, or `modelshot-desktop before.modelshot`. The bookmark on a row or on an open result pins it as the baseline. A personal pin survives restart after file verification. External pins last for the session. Pinning leaves your new-snapshot form alone.
+- **Snapshots** lists your local history with both scores and their graded coverage. Click a row to open it, or open an external file with the folder button, **Tools**, drag and drop, or `modelshot-desktop before.modelshot`. The bookmark on a row or on an open result pins it as the baseline. A personal pin survives restart after file verification. **Recheck** pins the snapshot it repeats in the same way once the run has ended. Leaving the form without a run brings the earlier baseline back. External pins and the offline example last for the session and leave the saved pin alone. If the pinned file has gone, the next start says so once and forgets the pin. Pinning leaves your new-snapshot form alone.
 - **This snapshot** reads one run and **Compare** reads it against the baseline. Both start on **Overview**. It states the result in one sentence, shows each score with its graded coverage and draws every answer as one sign in a map. Choose a sign to read that answer.
-- **Answers** keeps the list beside the evidence of the selected answer. The evidence holds the prompt, the expected answer, the original response, the criteria, response metadata and reviews. **Changed** holds changed scores, grading methods and availability. **Below full credit**, **Ungraded** and **All** give other views. Each filter shows its count. Search finds question IDs, categories and skills. Drag the line beside the list to change its width, or reach it with Tab and press the left and right arrow keys. **Review answer** opens a dialog that saves an explained override in a new child snapshot. Escape closes it without saving.
+- **Answers** keeps the list beside the evidence of the selected answer. The evidence holds the prompt, the expected answer, the original response, the criteria, response metadata and reviews. **Changed** holds changed scores, grading methods and availability. **Below full credit**, **Ungraded** and **All** give other views. Each filter shows its count. Search finds question IDs, categories and skills by the names on screen. Choosing a sign or a button on **Overview** clears it. Drag the line beside the list to change its width, or reach it with Tab and press the left and right arrow keys. **Review answer** opens a dialog that saves an explained override in a new child snapshot, and the list goes on with the next answer. Escape closes the dialog only while nothing is written in it. A review changes the grading method of its answer, so a comparison with the original leaves that answer out and says so.
 - **Details** contains the file path, configuration, per-skill results and **Regrade offline**. In a comparison this tab becomes **Analysis** and shows intervals, exact tests, warnings and configuration differences for every task group.
 - **How sure is this?** places the exact test against the 5% level. It tells how often a split at least this uneven would appear if losses and gains were equally likely. This is not the probability that the model changed. A lower score on one run alone cannot establish lasting degradation.
-- **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. To compare two other files, choose the names at the top of a comparison. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
-- Missing answers stay outside the scores and are never shown as wrong. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
-- **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. Save to a new filename in `exports/` or another folder.
+- **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. To compare two other files, choose the names at the top of a comparison and pick either snapshot from its list, or a file from elsewhere with the folder button. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
+- Missing answers stay outside the scores and are never shown as wrong. An incomplete run leads with its count, such as **4/6 graded**, and gives the score of the graded answers below it. A comparison with gaps leads with the change. Both of its scores use only what the two runs have graded, so the earlier one can differ from the score on its own page, which is then shown too. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
+- **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. The suggested name holds the UTC time to the millisecond, such as `modelshot-2026-12-18T20-57-21.512Z.html`. A second report from the same moment gets `-2` at the end. You can type another name. An existing file is never replaced, whoever chose the name.
+
+### Saved models and settings profiles
+
+Both live under **New snapshot** and **Schedule**, on this computer only. They fill in the form. Choosing one contacts nobody, and neither can hold a key or a permission.
+
+- **Save this model**, below the identifier, keeps the exact identifier with its provider. Give it an **Alias** if the identifier is hard to recognize. **Choose a saved model** then lists every saved model by provider. The choice changes the provider and the identifier and leaves the benchmark, the seed and the limits alone. As with any change of model, the temporary key and the permission are cleared. A reasoning effort is left out where the provider does not take one. **Manage…** edits and deletes. **Undo** brings back the entry deleted last.
+- **Settings profile**, inside **Advanced settings**, applies a set of limits and generation settings under one name: output tokens, request cap, temperature, top p, timeout, retries and reasoning effort. **Save as profile…** starts from the form. **Manage…** creates, duplicates, edits and deletes. A field left empty in a profile keeps the default, which is the provider's own for the temperature, top p and the reasoning effort. A system prompt is only saved when you tick **Include a system prompt**. After an edit, a form that uses the profile takes the new values. After a deletion it keeps the ones it has.
+- The dialog previews what a run would request with the chosen model. The form then names every limit that the profile raised or removed, every setting the provider does not take, and a request cap that covers only part of the plan. A setting that is not taken is left out and never sent in another form. A provider can still ignore a setting. The **Details** tab of a snapshot therefore lists **What was requested** apart from **What came back**.
+- The form remembers the identifier, the address and the system prompt that you typed for each provider until the app closes, and brings them back when you return to it. A system prompt is never carried to another provider by itself. The form says so and offers **Send it here too**.
+- Editing or deleting an entry never changes a snapshot. Each one keeps the settings it was taken with.
+
+The letters beside a provider, such as **An** for Anthropic, are a sign of this application and not a logo. They name the service that receives the prompts, so a Claude model reached through OpenRouter shows **OR**. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
+
+### Find anything
+
+**Ctrl+F** and **Ctrl+K** open the same search on every page. With two letters or more it finds pages, actions, settings, saved models and profiles, snapshots, benchmarks and the answers of the open snapshot. Answers match by question, expected answer, response, category, skill or ID. In a comparison the search reads both answers to each repeated question. The Fresh questions of the later run are found too and open under **This snapshot**. **Up**, **Down** and **Enter** choose.
+
+The result opens where it is. Folded parts unfold, the page scrolls to the match and a highlight stays for one second before it fades. If a setting does not exist in the current form, such as a temporary key for a simulation, the search says why and leads to the choice that brings it up. Searching never changes a setting and never sends anything.
 
 ### Other tasks
 
 - **Benchmarks** lets you [create, import and share question sets](BENCHMARK_PACKS.md). Fixed collections have Replay only. Leaving an unsaved draft asks before discarding it.
-- **Schedule** sets automatic rechecks. Select a baseline, interval and run count. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open. Scheduled results enter Snapshots without changing the open page.
+- **Marketplace** lists benchmarks that other people share. It is read from the internet only when you open it. Search, read the questions and download one into your library. See the [marketplace guide](MARKETPLACE.md).
+- **Schedule** sets automatic rechecks. Select a baseline, interval and run count. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open. Scheduled results enter Snapshots without changing the open page. While a run is in progress, the sidebar counts its answers. How the last schedule ended stays on this page until you start another. Stopping a run that you started by hand leaves the schedule active.
 - **Tools** contains **Open snapshot…**, **Run offline example**, **Rebuild index**, the appearance setting, the shortcut list and **About Modelshot** with the license of the bundled typeface.
 
 ## Local storage
@@ -62,12 +90,14 @@ Earlier development builds used an extra organization component on some platform
 | --- | --- | --- |
 | `snapshots/*.modelshot` | Self-contained JSON records with answers, evidence and seeds | Keep these |
 | `preferences.json` | Editable non-secret defaults shared by both clients | Keep if desired |
+| `saved.json` | Models and settings profiles you saved in the desktop. No keys or permissions | Keep if desired |
+| `kept-keys.json` | Names of the providers whose key the password store of your system keeps, never a key | Keep it, or Modelshot no longer finds the keys |
 | `history.sqlite3` | Rebuildable local index with filenames, timestamps, model labels and summary scores | Safe to rebuild |
 | `baseline.id` | Desktop pin, limited to a verified content ID from History | Optional |
 | `examples/`, `exports/` | Desktop examples and chosen reports or manual sheets | Treat exports as private |
 | `recovered/` | Archived original desktop checkpoints | Private evidence |
 | `*.pending` | Private, in-progress capture with checksummed rows | Recover interrupted work before removing |
-| `preferences-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
+| `preferences-before-reset-*/`, `saved-before-reset-*/` | Original file retained by an explicit reset | Protect as private data |
 
 `modelshot history` scans the snapshots directory. Cached summaries are keyed by filename, size and SHA-256 of the file bytes. A scan still reads the files. A cache hit skips JSON parsing and regrading. `modelshot history --rebuild` reopens every record and can move a damaged index aside. Opening, verifying or comparing a run always reads the actual file. Multiple files with the same content ID appear once in history. Modelshot lists the duplicate paths and leaves the files intact. A custom output outside the snapshots folder stays outside history. To include it later, copy the file under a unique name into `snapshots/` and rebuild. The CLI demo writes a separate pair under `modelshot-runs/`.
 
@@ -78,6 +108,8 @@ The files are plaintext. Use OS access controls and encrypted storage as needed.
 An unreadable `preferences.json` never needs to be removed to inspect a snapshot. The desktop warns you and starts with offline mock defaults. Use **Keep old file and reset defaults** to repair it. The CLI keeps `inspect`, `verify`, `compare` and `history` available. Commands that rely on the saved settings report an error until the problem is fixed.
 
 Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the mock profile. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
+
+An unreadable `saved.json` is treated the same way. The forms work without the saved entries, and nothing is written over the file. **Details** in the notice shows the reason and offers **Keep old file and start over**, which moves it into its own private folder.
 
 ## First captures
 
@@ -104,10 +136,10 @@ modelshot regrade latest.modelshot --offline --out checked.modelshot
 
 ### Reading a comparison
 
-- Scores average the graded attempts within each task, then give tasks equal weight. Read the graded and planned counts beside each score. An outage can leave a high score with poor coverage. `PARTIAL` flags any gap. `compare --failures` includes previously graded replay attempts that lost their grade. `inspect --failures` includes all ungraded rows for the selected method.
+- Scores average the graded attempts within each task, then give tasks equal weight. Read the graded and planned counts beside each score. An outage can leave a high score with poor coverage. `PARTIAL` flags any gap. A comparison with gaps gives both means on the matched slots only. When these differ from the scores of the whole runs, the line ends with those too. `compare --failures` includes previously graded replay attempts that lost their grade. `inspect --failures` includes all ungraded rows for the selected method.
 - A format-only miss still loses the strict points. Check the separate content and format diagnostics for explanations. See the [grading rules](METHODOLOGY.md).
 - With mixed difficulty, quick and standard have single-task fresh groups. Use thorough for a chance at an exploratory fresh interval. Each retained category, skill and difficulty group needs two graded tasks on both sides. A constant distribution or fewer than 12 graded tasks on either side still prevents an interval. There is no fresh significance test.
-- `compare --fail-on-regression` exits nonzero when any matched replay task mean drops or when no replay attempt can be compared. A missing attempt alone never counts as a lower score. This is a strict observed change check independent of `--threshold` and statistical significance. By default a successful comparison exits zero. Use the report data to enforce any additional coverage policy.
+- `compare --fail-on-regression` exits nonzero when any matched replay task mean drops or when no replay attempt can be compared. A missing attempt alone never counts as a lower score. This is a strict observed change check independent of `--threshold` and statistical significance. By default a successful comparison exits zero. The exit code stays the same when the output goes to a program that stops reading early, such as `head`. A run that would contact a provider does not start in that case, because nobody would read what it involves. Use the report data to enforce any additional coverage policy.
 
 Use `modelshot config --provider mock --model perfect --preset quick --repeats 1 --max-output-tokens 512` to set safe local defaults. Network access and code execution permissions are never stored. See the [provider guide](PROVIDERS.md) before choosing a hosted model.
 

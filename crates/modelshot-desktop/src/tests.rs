@@ -4,9 +4,22 @@ use egui::{
 };
 use std::fs;
 
+mod benchmarks;
+mod closing;
+pub(super) mod connect;
+mod evidence;
+mod find;
 mod forms;
+mod guide;
+mod help;
+mod history;
+mod interface;
 mod layout;
+mod market;
+mod partial;
 mod reading;
+mod runs;
+mod saved;
 
 struct Workspace(PathBuf);
 impl Workspace {
@@ -112,7 +125,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     let mut app = workspace.app();
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -163,6 +176,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     assert!(review.error.as_deref().unwrap().contains("reviewer name"));
     review.name = "Fixture reviewer".into();
     for mark in &mut review.marks {
+        mark.pass = Some(false);
         mark.evidence = "The simulated answer differs from the reference.".into();
     }
     app.perform(Action::SubmitReview).unwrap();
@@ -218,6 +232,7 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
         Page::Compare,
         Page::Schedule,
         Page::Library,
+        Page::Settings,
     ] {
         app.page = page;
         assert!(!frame(&mut app, &ctx, vec![]).shapes.is_empty());
@@ -238,7 +253,7 @@ fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
     assert!(app.perform(Action::SaveDefaults).is_err());
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -345,6 +360,7 @@ fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled: true,
         progress: 1,
         total: 1,
@@ -391,6 +407,7 @@ fn close_during_capture_requests_stop_and_waits_for_the_worker() {
     app.job = Some(Job {
         events,
         cancel: Arc::clone(&cancel),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 1,
         total: 4,
@@ -414,6 +431,38 @@ fn close_during_capture_requests_stop_and_waits_for_the_worker() {
             .iter()
             .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
     );
+}
+
+#[test]
+fn a_panic_during_capture_waits_for_the_request_in_flight() {
+    let workspace = Workspace::new("panic-during-capture");
+    let mut app = workspace.app();
+    let (sender, events) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    app.job = Some(Job {
+        events,
+        cancel: Arc::clone(&cancel),
+        provider: Provider::Mock,
+        scheduled: false,
+        progress: 1,
+        total: 4,
+        base: None,
+    });
+    let worker = std::thread::spawn(move || {
+        let end = Instant::now() + Duration::from_secs(10);
+        while !cancel.load(Ordering::Acquire) && Instant::now() < end {
+            std::thread::yield_now();
+        }
+        // Without a waiting app the receiver is gone and these sends fail.
+        std::thread::sleep(Duration::from_millis(50));
+        sender.send(Event::Progress(2, 4)).is_ok()
+            && sender.send(Event::Done(Ok("saved".into()))).is_ok()
+    });
+    let lost = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _app = app;
+        panic!("window lost");
+    }));
+    assert!(lost.is_err() && worker.join().unwrap());
 }
 
 #[test]
@@ -517,7 +566,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     let ctx = Context::default();
     install(&ctx);
     click(&mut a, &ctx, "Benchmarks");
-    click(&mut a, &ctx, "BBEH · Modelshot subset");
+    click(&mut a, &ctx, "BIG-Bench Extra Hard");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
     assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
@@ -543,25 +592,40 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
 }
 
 #[test]
-fn temporary_secret_is_excluded_from_saved_defaults_and_provider_changes() {
+fn an_entered_key_stays_out_of_saved_defaults_and_with_its_provider() {
     let w = Workspace::new("ephemeral");
     let mut a = w.app();
     a.editor.provider = Provider::Anthropic;
     a.editor.name = "synthetic".into();
     let token = "synthetic-token-for-offline-testing";
-    a.editor.temporary.push_str(token);
+    a.connections.enter(Provider::Anthropic, token);
     a.perform(Action::SaveDefaults).unwrap();
     assert!(
         !fs::read_to_string(a.home.preferences_path())
             .unwrap()
             .contains(token)
     );
-    assert!(w.app().editor.temporary.is_empty());
+    // Another start of the application knows nothing of it.
+    assert!(
+        w.app()
+            .connections
+            .key(Provider::Anthropic)
+            .unwrap()
+            .is_none()
+    );
     a.editor.name = token.into();
     assert!(a.perform(Action::SaveDefaults).is_err());
     a.perform(Action::Demo).unwrap();
     a.perform(Action::Recheck).unwrap();
-    assert!(a.editor.temporary.is_empty());
+    // It is there for the next run with that provider and for no other one.
+    assert!(a.connections.key(Provider::Anthropic).unwrap().is_some());
+    for other in [Provider::Openai, Provider::Gemini, Provider::Openrouter] {
+        assert!(a.connections.key(other).unwrap().is_none());
+    }
+    // The key of one provider is kept out of the defaults of another one too.
+    a.restore_draft();
+    a.editor.provider = Provider::Openai;
+    assert!(a.perform(Action::SaveDefaults).is_err());
 }
 
 fn texts(output: egui::FullOutput) -> Vec<String> {
@@ -613,7 +677,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let mut app = w.app();
     let ctx = test_context();
     let home = visible(&mut app, &ctx);
-    for text in ["New snapshot", "Run offline example", "Benchmarks"] {
+    for text in ["New snapshot", "Take the tour", "Benchmarks"] {
         assert!(home.contains(text));
     }
     for text in [
@@ -672,7 +736,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
 }
 
 #[test]
-fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key() {
+fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_consent() {
     let w = Workspace::new("review-step");
     let mut app = w.app();
     let ctx = test_context();
@@ -684,12 +748,12 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     for label in [
         "Temperature",
         "Max requests",
-        "Temporary API key",
         "I authorize",
         "Capture snapshot",
     ] {
         assert!(!setup.contains(label), "{setup}");
     }
+    assert!(setup.contains("API key") && setup.contains("Get a key"));
     let questions = app.editor.preview(None).unwrap().clone();
     click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::Confirm { schedule: false });
@@ -697,11 +761,11 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     for text in ["12\nrequests at most", "Exact spending unavailable"] {
         assert!(review.contains(text), "missing {text:?} in {review}");
     }
-    assert!(review.contains("Temporary API key") && !app.editor.consent);
+    assert!(review.contains("API key") && !app.editor.consent);
     click(&mut app, &ctx, "Capture snapshot");
     assert!(app.job.is_none() && app.history.entries.is_empty());
     let fake = "synthetic-key-for-a-render-only-test";
-    app.editor.temporary.push_str(fake);
+    app.connections.enter(Provider::Anthropic, fake);
     click(
         &mut app,
         &ctx,
@@ -720,7 +784,14 @@ fn review_shows_limits_and_billing_before_authorization_and_back_forgets_the_key
     assert_eq!(app.editor.preview(None).unwrap(), &questions);
     click(&mut app, &ctx, "Back");
     assert_eq!(app.page, Page::New);
-    assert!(app.editor.temporary.is_empty() && !app.editor.consent && !app.editor.execute);
+    // The key stays for the next look at the review. The consent does not.
+    assert!(app.connections.ready(Provider::Anthropic));
+    assert!(!app.editor.consent && !app.editor.execute);
+    let form = visible(&mut app, &ctx);
+    assert!(
+        !form.contains(fake) && form.contains("Remove key"),
+        "{form}"
+    );
     assert!(app.job.is_none() && app.timer.is_none() && app.history.entries.is_empty());
 }
 
@@ -780,7 +851,7 @@ fn lost_grades_are_separate_from_score_losses() {
     for text in [
         "All 4 comparable questions kept their score",
         "2 answers lost their grade and are left out.",
-        "Partial coverage. Missing answers may bias the comparison.",
+        "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.",
         "6/6 graded before, 4/6 after",
     ] {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
@@ -932,6 +1003,8 @@ fn keyboard_shortcuts_reach_each_destination_without_granting_permissions() {
     assert_eq!(app.page, Page::Library);
     shortcut(&mut app, &ctx, egui::Key::Num3);
     assert_eq!(app.page, Page::Schedule);
+    shortcut(&mut app, &ctx, egui::Key::Num4);
+    assert_eq!(app.page, Page::Marketplace);
     shortcut(&mut app, &ctx, egui::Key::Num1);
     assert_eq!(app.page, Page::Snapshots);
     shortcut(&mut app, &ctx, egui::Key::O);
@@ -949,7 +1022,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     let text = texts(frame_at(&mut app, &ctx, small, vec![]));
     // The rail shows icons only. The first-run actions stay in the page.
     assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
-    assert!(text.iter().any(|s| s == "Run offline example"));
+    assert!(text.iter().any(|s| s == "Take the tour"));
     // Icons carry no text on screen, so every one has to report its name.
     let mut press = |y: f32| {
         let pos = Pos2::new(RAIL_WIDTH / 2., y);
@@ -974,12 +1047,13 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     for (y, name, page) in [
         (191., "Benchmarks", Page::Library),
         (224., "Schedule", Page::Schedule),
+        (257., "Marketplace", Page::Marketplace),
         (159., "Snapshots", Page::Snapshots),
         (79., "New snapshot", Page::New),
     ] {
         assert_eq!(press(y), (name.to_owned(), page));
     }
-    assert_eq!(press(125.).0, "Jump to…");
+    assert_eq!(press(125.).0, "Search…");
     assert!(app.shell.jump.is_some() && app.job.is_none());
 }
 
@@ -1002,43 +1076,21 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     ] {
         assert!(dialog.contains(text), "{dialog}");
     }
-    // Nothing is preselected in favor of the answer.
-    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
-    frame(
-        &mut app,
-        &ctx,
-        vec![Input::Key {
-            key: egui::Key::Escape,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: egui::Modifiers::NONE,
-        }],
-    );
+    // The verdict is left to the person, and has to be given.
+    let review = app.review.as_mut().unwrap();
+    assert!(review.marks.iter().all(|m| m.pass.is_none()));
+    review.name = "Reviewer".into();
+    click(&mut app, &ctx, "Save review");
+    let error = app.review.as_ref().unwrap().error.clone().unwrap();
+    assert_eq!(error, "Say whether the answer passed criterion 1.");
+    // A key pressed in passing does not discard what was written.
+    key(&mut app, &ctx, egui::Key::Escape);
+    let error = app.review.as_ref().unwrap().error.clone().unwrap();
+    assert!(error.contains("choose Cancel to discard it"), "{error}");
+    app.review.as_mut().unwrap().name.clear();
+    key(&mut app, &ctx, egui::Key::Escape);
     assert!(app.review.is_none());
     assert!(app.history.entries.is_empty());
-}
-
-#[test]
-fn leaving_a_benchmark_draft_asks_before_discarding_it() {
-    let w = Workspace::new("discard-draft");
-    let mut app = w.app();
-    let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "New collection");
-    let editor = visible(&mut app, &ctx);
-    assert!(editor.contains("Edit benchmark") && editor.contains("1 of 1 selected"));
-    assert!(!editor.contains("Discard draft"));
-    click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Discard this draft?"));
-    click(&mut app, &ctx, "Keep editing");
-    let kept = visible(&mut app, &ctx);
-    assert!(kept.contains("Edit benchmark") && !kept.contains("Discard this draft?"));
-    click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Discard draft");
-    let library = visible(&mut app, &ctx);
-    assert!(library.contains("Your library") && !library.contains("Edit benchmark"));
-    assert!(app.home.library().unwrap().is_empty());
 }
 
 #[test]

@@ -82,8 +82,16 @@ impl Default for Preferences {
 }
 impl Preferences {
     fn validate(&self) -> Result<(), Error> {
-        if !(1..=10).contains(&self.repeats) || !(1..=32768).contains(&self.max_output_tokens) {
-            return Err(Error::Options);
+        if !(1..=10).contains(&self.repeats) {
+            return Err(
+                modelshot_core::study::Error::Settings("repeats must be between 1 and 10").into(),
+            );
+        }
+        if !(1..=32768).contains(&self.max_output_tokens) {
+            return Err(modelshot_core::study::Error::Settings(
+                "max-output-tokens must be between 1 and 32768",
+            )
+            .into());
         }
         let mut model = Model::new(self.provider, self.model.clone());
         model.endpoint.clone_from(&self.desktop_endpoint);
@@ -94,6 +102,14 @@ impl Preferences {
 
 #[derive(Debug, Clone)]
 pub struct Home(pub PathBuf);
+
+/// Where a browser or a mail program leaves the files that someone wants to
+/// open, or else the personal folder.
+pub fn downloads() -> Option<PathBuf> {
+    let dirs = directories::UserDirs::new()?;
+    let usual = dirs.download_dir().filter(|dir| dir.is_dir());
+    Some(usual.unwrap_or_else(|| dirs.home_dir()).to_owned())
+}
 
 fn private_directory(recursive: bool) -> fs::DirBuilder {
     let mut builder = fs::DirBuilder::new();
@@ -118,7 +134,7 @@ pub fn new_private_directory(path: &Path) -> Result<(), Error> {
     }
 }
 
-fn private_dir(path: &Path) -> std::io::Result<()> {
+pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
     private_directory(true).create(path)
 }
 
@@ -161,12 +177,7 @@ impl Home {
             if !valid_id(id) {
                 return Err(Error::Options);
             }
-            private_dir(&self.0)?;
-            let tmp = self
-                .0
-                .join(format!("pin-{}-{}.tmp", std::process::id(), now_ms()?));
-            write_new(&tmp, id.as_bytes())?;
-            fs::rename(tmp, path)?;
+            self.replace(&path, id.as_bytes())?;
         } else if let Err(e) = fs::remove_file(path)
             && e.kind() != std::io::ErrorKind::NotFound
         {
@@ -241,23 +252,7 @@ impl Home {
     /// without parsing or copying its contents. Never follow a link or
     /// overwrite a concurrently created preferences file.
     pub fn reset_settings(&self) -> Result<Option<PathBuf>, Error> {
-        private_dir(&self.0)?;
-        let path = self.preferences_path();
-        let backup = match path.symlink_metadata() {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Ok(meta) if meta.is_file() || meta.is_symlink() => {
-                let folder = self.0.join(format!(
-                    "preferences-before-reset-{}-{}",
-                    now_ms()?,
-                    std::process::id()
-                ));
-                private_directory(false).create(&folder)?;
-                let saved = folder.join("preferences.json");
-                fs::rename(path, &saved)?;
-                Some(saved)
-            }
-            _ => return Err(Error::Preferences),
-        };
+        let backup = self.set_aside(&self.preferences_path(), "preferences")?;
         if let Err(e) = self.create_defaults() {
             return Err(match backup {
                 Some(saved) => Error::Reset(saved),
@@ -271,14 +266,58 @@ impl Home {
         prefs.validate()?;
         // Never silently replace unreadable settings after a fallback.
         self.settings()?;
+        self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
+    }
+
+    /// Write a file of this folder in one step, so a reader finds either the
+    /// old content or the new one.
+    pub(crate) fn replace(&self, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         private_dir(&self.0)?;
-        let path = self.preferences_path();
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
         let temp = self
             .0
-            .join(format!("prefs-{}-{}.tmp", std::process::id(), now_ms()?));
-        write_new(&temp, &serde_json::to_vec_pretty(prefs)?)?;
+            .join(format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?));
+        write_new(&temp, bytes)?;
         fs::rename(temp, path)?;
         Ok(())
+    }
+
+    /// The providers whose key a person asked to keep in the password store of
+    /// the system. Names only, so nobody has to open that store to find out.
+    pub fn kept_keys(&self) -> Vec<Provider> {
+        let read = read_bounded(&self.kept_keys_path(), 4096).ok();
+        read.and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn kept_keys_path(&self) -> PathBuf {
+        self.0.join("kept-keys.json")
+    }
+
+    pub fn save_kept_keys(&self, providers: &[Provider]) -> Result<(), Error> {
+        self.replace(&self.kept_keys_path(), &serde_json::to_vec(providers)?)
+    }
+
+    /// Move a file of this folder into a fresh private directory. A link is
+    /// moved itself and never followed.
+    pub(crate) fn set_aside(&self, path: &Path, what: &str) -> Result<Option<PathBuf>, Error> {
+        private_dir(&self.0)?;
+        match path.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Ok(meta) if meta.is_file() || meta.is_symlink() => {
+                let folder = self.0.join(format!(
+                    "{what}-before-reset-{}-{}",
+                    now_ms()?,
+                    std::process::id()
+                ));
+                private_directory(false).create(&folder)?;
+                let kept = folder.join(path.file_name().ok_or(Error::Options)?);
+                fs::rename(path, &kept)?;
+                Ok(Some(kept))
+            }
+            Ok(_) => Err(std::io::Error::other(format!("{path:?} is not a file")).into()),
+            Err(e) => Err(e.into()),
+        }
     }
 
     pub fn save(&self, record: &Record, custom: Option<&Path>) -> Result<PathBuf, Error> {
@@ -405,7 +444,9 @@ impl Home {
                 continue;
             }
             if path.extension().is_some_and(|e| e == "pending") {
-                history.pending.push(path);
+                if !crate::checkpoint::in_use(&path) {
+                    history.pending.push(path);
+                }
                 continue;
             }
             if path.extension().is_none_or(|e| e != "modelshot") {
@@ -423,8 +464,9 @@ impl Home {
             let size = bytes.len() as i64;
             // Keep the 0.2.0 schema usable. The modified column used to hold
             // an mtime. A prefixed digest invalidates old rows even if an edit
-            // preserves size and mtime. Decode the same bytes on a cache miss.
-            let stamp = format!("sha256-v2:{:x}", Sha256::digest(&bytes));
+            // preserves size and mtime. The number in it rises with every new
+            // field of a summary. Decode the same bytes on a cache miss.
+            let stamp = format!("sha256-v3:{:x}", Sha256::digest(&bytes));
             let name = entry.file_name().into_string().ok();
             if let (Some(tx), Some(name)) = (&tx, &name) {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
@@ -499,6 +541,7 @@ pub struct History {
     pub entries: Vec<Entry>,
     pub invalid: Vec<PathBuf>,
     pub duplicates: Vec<PathBuf>,
+    /// Checkpoints of interrupted runs. A run in progress is not one of them.
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
 }
@@ -511,6 +554,9 @@ pub struct Entry {
     pub time_ms: u64,
     pub provider: String,
     pub model: String,
+    /// What the questions are called: a benchmark, or one of the built-in
+    /// sizes. The first records have neither.
+    pub benchmark: Option<String>,
     pub simulated: bool,
     pub kind: String,
     pub replay: Option<f64>,
@@ -525,9 +571,24 @@ fn valid_id(s: &str) -> bool {
 }
 
 impl Entry {
-    pub fn partial(&self) -> bool {
-        self.kind == "Recovery" || self.replay_coverage.partial() || self.fresh_coverage.partial()
+    /// The complete snapshots of the same series up to this one.
+    pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
+        history
+            .iter()
+            .filter(|h| h.series.is_some() && h.series == self.series && h.time_ms <= self.time_ms)
     }
+
+    /// Left out of trends: some answers are missing, or the run was put
+    /// together again after an interruption.
+    pub fn partial(&self) -> bool {
+        self.kind == "Recovery" || self.gaps()
+    }
+
+    /// Some planned answers are missing or have no grade.
+    pub fn gaps(&self) -> bool {
+        self.replay_coverage.partial() || self.fresh_coverage.partial()
+    }
+
     fn sane(&self) -> bool {
         valid_id(&self.id)
             && self.series.as_deref().is_none_or(valid_id)
@@ -554,6 +615,7 @@ impl Entry {
                     .unwrap_or_default(),
                 provider: "mock".into(),
                 model: format!("{:?}", s.run().model),
+                benchmark: None,
                 simulated: true,
                 kind: "Demo".into(),
                 replay: None,
@@ -575,6 +637,10 @@ impl Entry {
             time_ms: run.created_ms,
             provider: run.model.provider.name().into(),
             model: run.model.requested.clone(),
+            benchmark: Some(match &run.plan.settings.pack {
+                Some(pack) => pack.name.clone(),
+                None => format!("{:?}", run.plan.settings.preset),
+            }),
             simulated: run.simulated,
             kind: format!("{:?}", run.kind),
             replay: summary.track(Track::Replay).and_then(|g| g.mean),
@@ -615,6 +681,31 @@ pub fn utc(ms: u64) -> String {
         .unwrap_or_else(|| format!("{ms} ms since Unix epoch"))
 }
 
+/// A name for a report exported at this moment. It sorts by time and is free
+/// in `folder`. The time is UTC, written without the colons Windows refuses.
+pub fn report_name(folder: &Path, ms: u64) -> Result<String, Error> {
+    let time = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .map_err(|_| Error::Options)?;
+    let stem = format!(
+        "modelshot-{:04}-{:02}-{:02}T{:02}-{:02}-{:02}.{:03}Z",
+        time.year(),
+        u8::from(time.month()),
+        time.day(),
+        time.hour(),
+        time.minute(),
+        time.second(),
+        time.millisecond()
+    );
+    let mut name = format!("{stem}.html");
+    let mut next = 2;
+    // A link without a target takes up its name as well.
+    while folder.join(&name).symlink_metadata().is_ok() {
+        name = format!("{stem}-{next}.html");
+        next += 1;
+    }
+    Ok(name)
+}
+
 impl Home {
     /// Entries are immutable. Reopen through load_pack to revalidate on every use.
     pub fn library(&self) -> Result<Vec<PathBuf>, Error> {
@@ -640,21 +731,28 @@ impl Home {
         files.sort();
         Ok(files)
     }
+    /// The digest in the name keeps edits under one version apart.
+    pub(crate) fn pack_path(&self, name: &str, version: &str, digest: &str) -> PathBuf {
+        self.0.join("benchmarks").join(format!(
+            "pack-{name}-{version}-{}.modelshot-pack",
+            &digest[..16]
+        ))
+    }
     pub fn add_pack(&self, pack: &modelshot_core::bench::Pack) -> Result<PathBuf, Error> {
         let dir = self.0.join("benchmarks");
         private_dir(&dir)?;
         if !dir.symlink_metadata()?.is_dir() {
             return Err(Error::Options);
         }
-        let digest = pack.fingerprint()?;
-        let path = dir.join(format!(
-            "pack-{}-{}-{}.modelshot-pack",
-            pack.name,
-            pack.version,
-            &digest[..16]
-        ));
-        if path.try_exists()? && crate::load_pack(&path)? == *pack {
-            return Ok(path);
+        let path = self.pack_path(&pack.name, &pack.version, &pack.fingerprint()?);
+        if path.try_exists()? {
+            match crate::load_pack(&path) {
+                Ok(kept) if kept == *pack => return Ok(path),
+                // Somebody changed it by hand. It is not ours to replace.
+                Ok(_) => return Err(Error::Exists(path)),
+                // It cannot be read, and here is the whole of it again.
+                Err(_) => std::fs::rename(&path, path.with_extension("damaged"))?,
+            }
         }
         save_pack(&path, pack)?;
         Ok(path)

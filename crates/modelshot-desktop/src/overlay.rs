@@ -1,57 +1,119 @@
 //! Panels that float above a page: the quick jump list, the shortcut sheet,
 //! the about box and the human review form.
 use super::*;
+use crate::brands::Mark;
+use crate::find::{Hit, Needle, PLACES, Place};
 use crate::icons::{self, Icon};
 use crate::shell::{
-    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
+    FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
+    SETTINGS, SHOW_KEYS, keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
+use modelshot_engine::interface::Theme;
+use modelshot_guide::manual;
+use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Dialog {
     Keys,
     About,
+    Models,
+    Profiles,
 }
 
-/// The quick jump list. It only navigates, opens saved snapshots and starts
-/// the same actions as the menus. It never captures or authorizes anything.
+impl Dialog {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Keys => "Keyboard shortcuts",
+            Self::About => "About Modelshot",
+            Self::Models => "Saved models",
+            Self::Profiles => "Settings profiles",
+        }
+    }
+
+    fn width(self) -> f32 {
+        match self {
+            Self::Keys | Self::About => 420.,
+            Self::Models | Self::Profiles => 640.,
+        }
+    }
+}
+
+/// The search over everything. It only navigates, opens saved snapshots and
+/// starts the same actions as the menus. It never captures or authorizes
+/// anything.
 #[derive(Default)]
 pub(super) struct Jump {
     query: String,
     index: usize,
+    answers: Answers,
+    /// Sections of the manual, with the words they were found for.
+    sections: (String, Vec<modelshot_guide::Hit>),
+}
+
+#[cfg(test)]
+impl Jump {
+    pub fn new(query: &str) -> Self {
+        Self {
+            query: query.into(),
+            ..Default::default()
+        }
+    }
+}
+
+/// The answers found for one query, which are looked up once.
+#[derive(Default)]
+struct Answers {
+    query: String,
+    /// The snapshots they were found in.
+    read: [Option<Arc<Opened>>; 2],
+    hits: Vec<Hit>,
+    more: bool,
 }
 
 enum Target {
     Page(Page),
+    Manual,
+    Section(modelshot_guide::Place),
     Act(Action),
     Dialog(Dialog),
-    Theme(egui::ThemePreference),
+    Theme(Theme),
+    /// A benchmark of the library, which opens.
+    Benchmark(PathBuf),
+    NewBenchmark,
+    Setting(&'static Place),
+    /// A row of the benchmarks page, or of the dialog that lists it.
+    Entry(Option<Dialog>, String),
+    Answer(usize),
 }
 
 struct Choice {
     group: &'static str,
-    icon: Icon,
+    mark: Mark,
     name: String,
     detail: String,
+    /// Where the searched words stand in the detail.
+    marked: Option<Range<usize>>,
     target: Target,
 }
 
 impl Choice {
-    fn new(group: &'static str, icon: Icon, name: &str, target: Target) -> Self {
+    fn new(group: &'static str, mark: impl Into<Mark>, name: &str, target: Target) -> Self {
         Self {
             group,
-            icon,
+            mark: mark.into(),
             name: name.into(),
             detail: String::new(),
+            marked: None,
             target,
         }
     }
 }
 
-fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
+pub(super) fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
     let visuals = &ctx.global_style().visuals;
     egui::Frame::new()
         .fill(visuals.window_fill)
@@ -61,7 +123,7 @@ fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
         .inner_margin(margin)
 }
 
-fn backdrop(ctx: &egui::Context) -> egui::Color32 {
+pub(super) fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     if ctx.global_style().visuals.dark_mode {
         DARK.backdrop
     } else {
@@ -69,24 +131,36 @@ fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     }
 }
 
-/// The file dialog paints its path and search fields on a fixed black
-/// canvas. Give them the field color of the current theme instead.
-pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
+/// The file dialog paints its path and search fields on a fixed black canvas,
+/// and the name of the chosen file in the pale color of a selected row. Give
+/// them the field and text colors of the current theme instead.
+pub(super) fn recolor_dialog(ctx: &egui::Context, window: Id) {
     let style = ctx.global_style();
     let canvas = egui::Frame::dark_canvas(&style).fill;
     let field = style.visuals.text_edit_bg_color();
+    let (pale, ink) = (
+        style.visuals.selection.bg_fill,
+        style.visuals.strong_text_color(),
+    );
     ctx.graphics_mut(|graphics| {
         let layer = egui::LayerId::new(egui::Order::Middle, window);
         let Some(list) = graphics.get_mut(layer) else {
             return;
         };
         for i in 0..list.next_idx().0 {
-            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| {
-                if let egui::Shape::Rect(rect) = &mut shape.shape
-                    && rect.fill == canvas
+            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| match &mut shape.shape {
+                egui::Shape::Rect(rect) if rect.fill == canvas => rect.fill = field,
+                egui::Shape::Text(text)
+                    if text
+                        .galley
+                        .job
+                        .sections
+                        .iter()
+                        .any(|s| s.format.color == pale) =>
                 {
-                    rect.fill = field;
+                    text.override_text_color = Some(ink);
                 }
+                _ => {}
             });
         }
     });
@@ -95,6 +169,7 @@ pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
 impl App {
     pub(super) fn overlays(&mut self, ctx: &egui::Context) {
         if self.shell.jump.is_some() {
+            self.saved_benchmarks();
             self.jump_list(ctx);
         }
         let Some(dialog) = self.shell.dialog else {
@@ -104,65 +179,136 @@ impl App {
             .frame(surface(ctx, 22))
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
-                ui.set_width(420.);
+                ui.set_width(dialog.width().min(ctx.content_rect().width() - 80.));
                 let mut close = false;
+                let name = self.shelf.form_title().unwrap_or(dialog.title());
+                let topic = match dialog {
+                    Dialog::Keys => Topic::Keys,
+                    Dialog::About => Topic::Tools,
+                    Dialog::Models => Topic::SavedModels,
+                    Dialog::Profiles => Topic::Profiles,
+                };
                 egui::Sides::new().height(CONTROL).show(
                     ui,
+                    |ui| titled(ui, name, topic),
                     |ui| {
-                        title(
-                            ui,
-                            match dialog {
-                                Dialog::Keys => "Keyboard shortcuts",
-                                Dialog::About => "About Modelshot",
-                            },
-                        );
+                        let button = icon_button(ui, Icon::Close, "Close");
+                        close = button.about(ui, topic).clicked();
                     },
-                    |ui| close = icon_button(ui, Icon::Close, "Close").clicked(),
                 );
                 ui.add_space(space::S);
                 match dialog {
                     Dialog::Keys => keys(ui),
                     Dialog::About => about(ui),
+                    Dialog::Models => self.models_dialog(ui),
+                    Dialog::Profiles => self.profiles_dialog(ui),
                 }
+                help::page(ui, ui.min_rect(), topic);
                 close
             });
-        if modal.inner || modal.should_close() {
+        // Escape leaves an entry that is being edited before the dialog.
+        let done = modal.should_close() && !self.shelf.leave_form();
+        if modal.inner || done {
+            self.shelf.leave_form();
             self.shell.dialog = None;
         }
     }
 
-    fn choices(&self) -> Vec<Choice> {
+    /// Everything that can be reached by its name. The settings and what is
+    /// saved apart from snapshots wait for a query, so the first list is short.
+    fn choices(&mut self, query: &str) -> Vec<Choice> {
         const ACTIONS: &str = "Actions";
+        let mut kept = Vec::new();
+        if !query.is_empty() {
+            let shelf = &self.shelf.data;
+            kept.extend(shelf.models().iter().map(|model| Choice {
+                detail: {
+                    let id = model.alias.as_ref().map(|_| &model.id);
+                    let provider = editor::provider_label(model.provider).to_owned();
+                    let more = id.into_iter().chain(&model.endpoint);
+                    more.fold(provider, |line, text| format!("{line} · {text}"))
+                },
+                ..Choice::new(
+                    "Saved models",
+                    model.provider,
+                    model.name(),
+                    Target::Entry(Some(Dialog::Models), saved::row_key(model)),
+                )
+            }));
+            kept.extend(shelf.profiles().iter().map(|profile| {
+                let target = Target::Entry(Some(Dialog::Profiles), profile.name.clone());
+                Choice::new("Settings profiles", Icon::Format, &profile.name, target)
+            }));
+            kept.extend(library::own_benchmarks().into_iter().map(|name| Choice {
+                detail: "Benchmark".into(),
+                ..Choice::new(
+                    "Benchmarks",
+                    Icon::Benchmarks,
+                    name,
+                    Target::Entry(None, name.into()),
+                )
+            }));
+            kept.extend(self.saved_benchmarks().iter().map(|saved| Choice {
+                detail: saved.detail(),
+                ..Choice::new(
+                    "Benchmarks",
+                    Icon::Benchmarks,
+                    &saved.name,
+                    Target::Benchmark(saved.path.clone()),
+                )
+            }));
+        }
         let mut found: Vec<Choice> = [
             (Icon::Plus, "New snapshot", Page::New),
             (Icon::Snapshots, "Snapshots", Page::Snapshots),
             (Icon::Compare, "Compare snapshots", Page::Compare),
             (Icon::Benchmarks, "Benchmarks", Page::Library),
             (Icon::Schedule, "Schedule", Page::Schedule),
+            (Icon::Market, "Marketplace", Page::Marketplace),
+            (Icon::Settings, "Settings", Page::Settings),
         ]
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
         .collect();
+        found.push(Choice {
+            detail: "Help".into(),
+            ..Choice::new("Go to", Icon::Manual, "Manual", Target::Manual)
+        });
+        if !query.is_empty() {
+            let wanted = |place: &&Place| {
+                self.offers(place) && query.split_whitespace().all(|word| place.matches(word))
+            };
+            let mut places: Vec<_> = PLACES.iter().filter(wanted).collect();
+            places.sort_by_key(|place| !place.starts(query));
+            found.extend(places.into_iter().map(|place| Choice {
+                detail: self.place_note(place),
+                ..Choice::new("Settings", Icon::Tools, place.name, Target::Setting(place))
+            }));
+        }
         let now = now_ms().unwrap_or_default();
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
-            detail: format!(
-                "{} · {}",
-                provider_name(&entry.provider),
-                ago(entry.time_ms, now)
-            ),
+            detail: format!("{}  ·  {}", editor::asked(entry), ago(entry.time_ms, now)),
             ..Choice::new(
                 "Saved snapshots",
-                Icon::Sheet,
-                &entry.model,
+                Mark::recorded(&entry.provider),
+                model_name(entry),
                 Target::Act(Action::Open(entry.path.clone())),
             )
         }));
+        found.append(&mut kept);
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
+        found.push(Choice::new(
+            ACTIONS,
+            Icon::Plus,
+            "New benchmark",
+            Target::NewBenchmark,
+        ));
         found.extend(
             [
                 (Icon::Folder, "Open snapshot…", "", open),
-                (Icon::Folder, "Import pack…", "Benchmarks", import),
+                (Icon::Folder, "Import benchmark…", "", import),
+                (Icon::Info, "Take the tour", "", Action::Tour),
                 (Icon::Simulation, "Run offline example", "", Action::Demo),
                 (Icon::Recheck, "Rebuild index", "", Action::Refresh),
             ]
@@ -173,16 +319,20 @@ impl App {
         );
         found.extend(
             [
-                ("Keyboard shortcuts", Dialog::Keys),
-                ("About Modelshot", Dialog::About),
+                (Icon::Computer, Dialog::Models),
+                (Icon::Format, Dialog::Profiles),
+                (Icon::Info, Dialog::Keys),
+                (Icon::Info, Dialog::About),
             ]
-            .map(|(name, dialog)| Choice::new(ACTIONS, Icon::Info, name, Target::Dialog(dialog))),
+            .map(|(icon, dialog)| {
+                Choice::new(ACTIONS, icon, dialog.title(), Target::Dialog(dialog))
+            }),
         );
         found.extend(
             [
-                ("Light theme", egui::ThemePreference::Light),
-                ("Dark theme", egui::ThemePreference::Dark),
-                ("System theme", egui::ThemePreference::System),
+                ("Light theme", Theme::Light),
+                ("Dark theme", Theme::Dark),
+                ("System theme", Theme::System),
             ]
             .map(|(name, theme)| {
                 Choice::new("Appearance", Icon::Theme, name, Target::Theme(theme))
@@ -193,16 +343,65 @@ impl App {
 
     fn jump_list(&mut self, ctx: &egui::Context) {
         const ROW: f32 = 36.;
-        let mut choices = self.choices();
-        let Some(jump) = &mut self.shell.jump else {
+        let Some(mut jump) = self.shell.jump.take() else {
             return;
         };
-        let query = jump.query.to_lowercase();
+        let query = jump.query.trim().to_lowercase();
+        let mut choices = self.choices(&query);
         choices.retain(|choice| {
             let text = format!("{} {}", choice.name, choice.detail).to_lowercase();
-            query.split_whitespace().all(|word| text.contains(word))
+            matches!(choice.target, Target::Setting(_))
+                || query.split_whitespace().all(|word| text.contains(word))
         });
-        let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
+        // Typed text is folded letter by letter like the text it is sought in.
+        let typed = jump.query.trim();
+        let read = self.searched();
+        let same = |(a, b): (&Option<Arc<Opened>>, &Option<Arc<Opened>>)| match (a, b) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if jump.answers.query != typed || !jump.answers.read.iter().zip(&read).all(same) {
+            let needle = Needle::new(typed);
+            let found = needle.map(|needle| self.search_answers(&needle));
+            let (hits, more) = found.unwrap_or_default();
+            jump.answers = Answers {
+                query: typed.into(),
+                read,
+                hits,
+                more,
+            };
+        }
+        let group = if jump.answers.more {
+            "Answers in the open snapshot, the first 50"
+        } else {
+            "Answers in the open snapshot"
+        };
+        let hits = jump.answers.hits.iter().enumerate();
+        choices.extend(hits.map(|(i, hit)| Choice {
+            detail: hit.quote.clone(),
+            marked: Some(hit.marked.clone()),
+            ..Choice::new(group, Icon::Sheet, &hit.name, Target::Answer(i))
+        }));
+        if jump.sections.0 != typed {
+            // One or two letters are in nearly every section.
+            let mut found = Vec::new();
+            if typed.chars().count() > 2 {
+                found = manual().search(typed);
+                found.truncate(5);
+            }
+            jump.sections = (typed.into(), found);
+        }
+        choices.extend(jump.sections.1.iter().filter_map(|hit| {
+            let title = &manual().section(hit.place)?.title;
+            let to = Target::Section(hit.place);
+            Some(Choice {
+                detail: manual().chapters.get(hit.place.chapter)?.title.clone(),
+                ..Choice::new("In the manual", Icon::Manual, title, to)
+            })
+        }));
+        // The keyboard belongs to the manual while it lies over the list.
+        let covered = self.floating(ctx);
+        let pressed = |key| !covered && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let last = choices.len().saturating_sub(1);
         let mut moved = false;
         if pressed(Key::ArrowDown) {
@@ -239,7 +438,7 @@ impl App {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
-                        .hint_text("Jump to a page, a snapshot or an action")
+                        .hint_text("Search pages, settings, snapshots, benchmarks and answers")
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -249,7 +448,10 @@ impl App {
                             bottom: 9,
                         })),
                 );
-                field.request_focus();
+                help::explains(ui, field.rect, Topic::Search);
+                if !covered {
+                    field.request_focus();
+                }
                 if field.changed() {
                     jump.index = 0;
                 }
@@ -315,20 +517,94 @@ impl App {
                             }
                         }
                     });
+                help::page(ui, ui.min_rect(), Topic::Search);
             });
-        if modal.should_close() {
-            self.shell.jump = None;
-        }
         let Some(index) = chosen.filter(|i| *i < choices.len()) else {
+            self.shell.jump = (!modal.should_close()).then_some(jump);
             return;
         };
-        self.shell.jump = None;
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
+            Target::Manual => self.shell.book.open_page(),
+            Target::Section(place) => self.shell.book.read(place),
             Target::Act(action) => self.action = Some(action),
-            Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
-            Target::Theme(theme) => ctx.set_theme(theme),
+            Target::Dialog(dialog) => self.open_shelf(dialog),
+            Target::Theme(theme) => self.interface.theme = theme,
+            Target::NewBenchmark => self.write_benchmark(),
+            Target::Benchmark(path) => {
+                self.navigate(Page::Library);
+                if let Err(e) = self.import_benchmark(&path) {
+                    self.status = Some((e.to_string(), true));
+                }
+            }
+            Target::Setting(place) => self.go_to(ctx, place),
+            Target::Entry(dialog, name) => self.go_to_entry(ctx, dialog, &name),
+            Target::Answer(i) => self.go_to_answer(ctx, &jump.answers.hits[i]),
         }
+    }
+
+    /// What ends when the window closes, and whether to close it anyway.
+    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
+        if self.shell.closing.is_none() {
+            return;
+        }
+        let mut facts = Vec::new();
+        if let Some(timer) = &self.timer {
+            let left = self.count.saturating_sub(timer.clock.count());
+            facts.push(match left {
+                0 => "This ends the schedule and the run it is making.".to_owned(),
+                1 => "This ends the schedule. 1 run is left.".to_owned(),
+                n => format!("This ends the schedule. {n} runs are left."),
+            });
+        }
+        if self.review.as_ref().is_some_and(ReviewForm::begun) {
+            facts.push("Your judgment of an answer is not saved yet.".to_owned());
+        }
+        if facts.is_empty() {
+            // A last run finished in the meantime.
+            self.shell.closing = None;
+            return;
+        }
+        self.shell.closing = Some(true);
+        let (mut stay, mut close) = (false, false);
+        let modal = egui::Modal::new(Id::unique("closing"))
+            .frame(surface(ctx, 22))
+            .backdrop_color(backdrop(ctx))
+            .show(ctx, |ui| {
+                ui.set_width(380.);
+                ui.spacing_mut().item_spacing.y = space::S;
+                titled(ui, "Close Modelshot?", Topic::Closing);
+                for fact in facts {
+                    ui.label(words(
+                        fact,
+                        Weight::Regular,
+                        size::BODY,
+                        colors(ui).secondary,
+                    ));
+                }
+                ui.add_space(space::XS);
+                egui::Sides::new().height(CONTROL + 2.).show(
+                    ui,
+                    |_| {},
+                    |ui| {
+                        stay = primary(ui, "Keep it open")
+                            .about(ui, Topic::Closing)
+                            .clicked();
+                        close = companion(ui, "Close").about(ui, Topic::Closing).clicked();
+                    },
+                );
+                help::page(ui, ui.min_rect(), Topic::Closing);
+            });
+        if close {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if stay || modal.should_close() {
+            self.shell.closing = None;
+        }
+    }
+
+    /// The form that judges an answer belongs to the pages that show it.
+    pub(super) fn reviewing(&self) -> bool {
+        self.review.is_some() && matches!(self.page, Page::Inspect | Page::Compare)
     }
 
     /// The human review form. Where there is room, the answer being judged
@@ -358,7 +634,9 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = space::S;
-                title(ui, "Review answer");
+                line(ui, 26., |ui| {
+                    titled(ui, "Review answer", Topic::HumanReview)
+                });
                 hint(ui, format!("{} · attempt {}", form.task, form.attempt));
                 ui.add_space(6.);
                 columns(ui, if beside { 2 } else { 1 }, 40., |ui, i| {
@@ -399,12 +677,24 @@ impl App {
                         close = companion(ui, "Cancel").clicked();
                     },
                 );
+                help::explains(ui, ui.min_rect(), Topic::HumanReview);
+                help::page(ui, ui.min_rect(), Topic::HumanReview);
             });
         if submit {
             self.action = Some(Action::SubmitReview);
         }
-        if close || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        if close {
             self.review = None;
+        } else if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // A key pressed in passing never discards what was written.
+            if let Some(form) = self.review.take_if(|form| form.begun()) {
+                self.review = Some(ReviewForm {
+                    error: Some("Save this review, or choose Cancel to discard it.".into()),
+                    ..form
+                });
+            } else {
+                self.review = None;
+            }
         }
     }
 }
@@ -429,13 +719,19 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
             c.ink,
         ));
         ui.push_id(("criterion", i), |ui| {
+            let before = mark.pass;
             segmented(
                 ui,
                 &mut mark.pass,
-                &[(false, "Did not pass".into()), (true, "Passed".into())],
+                &[
+                    (Some(false), "Did not pass".into()),
+                    (Some(true), "Passed".into()),
+                ],
             );
-            let evidence =
-                text_area(&mut mark.evidence, 2).hint_text("Supporting evidence, required");
+            if mark.pass != before {
+                form.error = None;
+            }
+            let evidence = text_area(&mut mark.evidence, 2).hint_text("Why? Required");
             if ui.add(evidence).changed() {
                 form.error = None;
             }
@@ -450,27 +746,36 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         painter.rect_filled(rect, 8, c.accent_soft);
     }
     let middle = rect.center().y;
-    icons::paint_at(
+    choice.mark.paint_at(
         painter,
         pos2(rect.left() + 19., middle),
-        16.,
-        choice.icon,
         if on { c.accent } else { c.secondary },
     );
-    let detail = painter.layout_no_wrap(choice.detail.clone(), regular(size::SMALL), c.muted);
-    let taken = detail.size().x;
+    let room = rect.width() - 60.;
+    let small = regular(size::SMALL);
+    let (detail, taken) = if let Some(marked) = &choice.marked {
+        // A line of an answer starts in a column of its own.
+        let taken = room * 0.62;
+        let mut job = egui::text::LayoutJob::default();
+        let (before, rest) = choice.detail.split_at(marked.start);
+        let (words, after) = rest.split_at(marked.len());
+        for (text, ink) in [(before, c.muted), (words, c.ink), (after, c.muted)] {
+            let format = egui::TextFormat::simple(small.clone(), ink);
+            job.append(text, 0., format);
+        }
+        job.wrap = egui::text::TextWrapping::truncate_at_width(taken);
+        (painter.layout_job(job), taken)
+    } else {
+        let detail = truncated(ui, &choice.detail, small, c.muted, room * 0.7);
+        let taken = detail.size().x;
+        (detail, taken)
+    };
     painter.galley(
         pos2(rect.right() - 12. - taken, middle - detail.size().y / 2.),
         detail,
         c.muted,
     );
-    let name = truncated(
-        ui,
-        &choice.name,
-        medium(size::BODY),
-        c.ink,
-        rect.width() - 60. - taken,
-    );
+    let name = truncated(ui, &choice.name, medium(size::BODY), c.ink, room - taken);
     painter.galley(
         pos2(rect.left() + 38., middle - name.size().y / 2.),
         name,
@@ -483,18 +788,23 @@ fn keys(ui: &mut Ui) {
         let label = keys_label(ui, shortcut);
         label.split('+').map(str::to_owned).collect()
     };
+    let either = |a: &KeyboardShortcut, b: &KeyboardShortcut| {
+        [combined(a), vec!["or".into()], combined(b)].concat()
+    };
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let command = combined(&JUMP).first().cloned().unwrap_or_default();
     let command = command.trim_end_matches('K');
+    let asking = vec![command.to_owned(), "click".into()];
     let groups = [
         (
             "Anywhere",
             vec![
                 ("New snapshot", combined(&NEW_SNAPSHOT)),
-                ("Jump to a page, snapshot or action", combined(&JUMP)),
+                ("Search everything", either(&FIND, &JUMP)),
                 ("Snapshots", combined(&GO_SNAPSHOTS)),
                 ("Benchmarks", combined(&GO_BENCHMARKS)),
                 ("Schedule", combined(&GO_SCHEDULE)),
+                ("Marketplace", combined(&GO_MARKETPLACE)),
                 ("Open a snapshot file", combined(&OPEN_FILE)),
             ],
         ),
@@ -510,9 +820,25 @@ fn keys(ui: &mut Ui) {
             "Interface",
             vec![
                 ("Move between controls", words("Tab then Space")),
-                ("Zoom in, out or reset", words(&format!("{command} + − 0"))),
+                ("Scroll a page", words("PgUp PgDn Home End")),
+                (
+                    "Text larger, smaller or automatic",
+                    words(&format!("{command} + − 0")),
+                ),
+                (
+                    "Text larger or smaller",
+                    words(&format!("{command} then wheel")),
+                ),
+                ("Settings", combined(&SETTINGS)),
                 ("Close a panel", words("Esc")),
                 ("Show this list", combined(&SHOW_KEYS)),
+            ],
+        ),
+        (
+            "Help",
+            vec![
+                ("Help for the control in use, or the page", words("F1")),
+                ("Help for anything on the screen", asking),
             ],
         ),
     ];
@@ -521,6 +847,9 @@ fn keys(ui: &mut Ui) {
         .max_height(room)
         .min_scrolled_height(room);
     list.show(ui, |ui| {
+        shell::page_keys(ui);
+        // Beside the scroll bar, which floats over the content.
+        ui.set_max_width(ui.available_width() - 14.);
         ui.spacing_mut().item_spacing.y = 0.;
         for (i, (name, rows)) in groups.iter().enumerate() {
             if i > 0 {
@@ -549,7 +878,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
     );
     let mut right = rect.right();
     for key in keys.iter().rev() {
-        let plain = matches!(key.as_str(), "or" | "then");
+        let plain = matches!(key.as_str(), "or" | "then" | "click");
         let (font, ink) = if plain {
             (regular(size::SMALL), c.muted)
         } else {
@@ -594,11 +923,16 @@ fn about(ui: &mut Ui) {
         size::BODY,
         c.secondary,
     ));
-    disclosure(ui, "font-license", "Typeface license", |ui| {
-        let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
-        egui::ScrollArea::vertical()
-            .max_height(room)
-            .min_scrolled_height(room)
-            .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+    help::about(ui, Topic::Tools, |ui| {
+        disclosure(ui, "font-license", "Typeface license", |ui| {
+            let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
+            egui::ScrollArea::vertical()
+                .max_height(room)
+                .min_scrolled_height(room)
+                .show(ui, |ui| {
+                    shell::page_keys(ui);
+                    selectable(ui, |ui| small(ui, INTER_LICENSE));
+                });
+        });
     });
 }

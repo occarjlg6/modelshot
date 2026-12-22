@@ -18,6 +18,64 @@ use std::time::{Duration, Instant};
 
 const MAX_HTTP: u64 = 2 * 1024 * 1024;
 
+/// The key of a hosted provider as a header value that is never logged. A key
+/// given for this operation goes before the environment. Local servers have
+/// none, so no key can reach them.
+pub(crate) fn credential(
+    provider: Provider,
+    temporary: Option<&privacy::SessionKey>,
+) -> Result<Option<HeaderValue>, Error> {
+    let Some(name) = privacy::key_name(provider) else {
+        return Ok(None);
+    };
+    let environment;
+    let value = if let Some(secret) = temporary {
+        secret.for_provider(provider)?
+    } else {
+        environment = privacy::environment(provider).ok_or(Error::MissingKey(name))?;
+        &environment
+    };
+    let mut auth = match provider {
+        Provider::Openai | Provider::Openrouter => {
+            HeaderValue::from_str(&format!("Bearer {value}"))
+        }
+        _ => HeaderValue::from_str(value),
+    }
+    .map_err(|_| Error::MissingKey(name))?;
+    auth.set_sensitive(true);
+    Ok(Some(auth))
+}
+
+/// Add the key in the header each provider expects.
+pub(crate) fn signed(
+    provider: Provider,
+    request: RequestBuilder,
+    secret: Option<&HeaderValue>,
+) -> RequestBuilder {
+    let Some(value) = secret.cloned() else {
+        return request;
+    };
+    match provider {
+        Provider::Anthropic => request
+            .header("x-api-key", value)
+            .header("anthropic-version", "2023-06-01"),
+        Provider::Gemini => request.header("x-goog-api-key", value),
+        _ => request.header("Authorization", value),
+    }
+}
+
+/// No redirects and no hidden retries. Local servers never go through a proxy.
+pub(crate) fn client(local: bool, wait: Duration) -> Result<Client, Error> {
+    let mut builder = Client::builder()
+        .redirect(Policy::none())
+        .retry(reqwest::retry::never())
+        .timeout(wait);
+    if local {
+        builder = builder.no_proxy();
+    }
+    builder.build().map_err(|_| Error::Transport)
+}
+
 pub struct ClientSession<'a> {
     model: &'a Model,
     client: Client,
@@ -44,37 +102,9 @@ impl<'a> ClientSession<'a> {
             return Err(Error::Consent);
         }
         let url = endpoint(model)?;
-        let secret = privacy::key_name(model.provider)
-            .map(|name| {
-                let environment;
-                let value = if let Some(secret) = temporary {
-                    secret.for_provider(model.provider)?
-                } else {
-                    environment = std::env::var(name)
-                        .ok()
-                        .filter(|v| privacy::plausible(v))
-                        .ok_or(Error::MissingKey(name))?;
-                    &environment
-                };
-                let mut auth = match model.provider {
-                    Provider::Openai | Provider::Openrouter => {
-                        HeaderValue::from_str(&format!("Bearer {value}"))
-                    }
-                    _ => HeaderValue::from_str(value),
-                }
-                .map_err(|_| Error::MissingKey(name))?;
-                auth.set_sensitive(true);
-                Ok::<_, Error>(auth)
-            })
-            .transpose()?;
-        let mut builder = Client::builder()
-            .redirect(Policy::none())
-            .retry(reqwest::retry::never())
-            .timeout(Duration::from_secs(model.timeout_seconds.into()));
-        if model.provider.local() {
-            builder = builder.no_proxy();
-        }
-        let client = builder.build().map_err(|_| Error::Transport)?;
+        let secret = credential(model.provider, temporary)?;
+        let wait = Duration::from_secs(model.timeout_seconds.into());
+        let client = client(model.provider.local(), wait)?;
         Ok(Self {
             model,
             client,
@@ -88,20 +118,11 @@ impl<'a> ClientSession<'a> {
     }
 
     fn request(&self, prompt: &str) -> RequestBuilder {
-        let mut req = self
+        let req = self
             .client
             .post(&self.url)
             .json(&request_body(self.model, prompt));
-        if let Some(value) = &self.secret {
-            req = match self.model.provider {
-                Provider::Anthropic => req
-                    .header("x-api-key", value.clone())
-                    .header("anthropic-version", "2023-06-01"),
-                Provider::Gemini => req.header("x-goog-api-key", value.clone()),
-                _ => req.header("Authorization", value.clone()),
-            }
-        }
-        req
+        signed(self.model.provider, req, self.secret.as_ref())
     }
 
     fn local_digest(&self) -> Option<String> {
@@ -154,13 +175,29 @@ impl<'a> ClientSession<'a> {
         from_generation(&bytes, id)
     }
 
-    fn wait_for_provider(&mut self) {
-        if let Some(deadline) = self.resume_at.take() {
-            std::thread::sleep(deadline.saturating_duration_since(Instant::now()));
+    /// Wait until the provider takes requests again. False when the run was
+    /// stopped meanwhile, so nothing more may be sent.
+    fn wait_for_provider(&mut self, cancelled: &dyn Fn() -> bool) -> bool {
+        let deadline = self.resume_at.take().unwrap_or_else(Instant::now);
+        loop {
+            if cancelled() {
+                return false;
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return true;
+            }
+            std::thread::sleep(left.min(Duration::from_millis(100)));
         }
     }
 
-    pub fn complete(&mut self, prompt: &str) -> Result<Response, Error> {
+    /// Ask one question. A stop takes effect before the next request, also
+    /// while waiting for the provider and between retries.
+    pub fn complete(
+        &mut self,
+        prompt: &str,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Response, Error> {
         privacy::check(&prompt)?;
 
         if self.failures.stopped {
@@ -169,7 +206,9 @@ impl<'a> ClientSession<'a> {
         if !self.budget.reserve() {
             return Ok(Response::unavailable(Status::BudgetSkipped));
         }
-        self.wait_for_provider();
+        if !self.wait_for_provider(cancelled) {
+            return Ok(Response::unavailable(Status::Cancelled));
+        }
         let before = self.local_digest();
         let start = Instant::now();
         let mut failures = Vec::new();
@@ -205,10 +244,13 @@ impl<'a> ClientSession<'a> {
                 && failures.len() < usize::from(self.model.retries)
                 && self.budget.reserve()
             {
-                failures.push(output.status);
-                std::thread::sleep(Duration::from_millis(250 << failures.len()));
-                self.wait_for_provider();
-                continue;
+                let pause = Duration::from_millis(500 << failures.len());
+                let ready = Instant::now() + pause;
+                self.resume_at = Some(self.resume_at.map_or(ready, |t| t.max(ready)));
+                if self.wait_for_provider(cancelled) {
+                    failures.push(output.status);
+                    continue;
+                }
             }
             output.prior_failures = failures;
             output.latency_ms = Some(elapsed);
@@ -319,8 +361,18 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
         );
     }
     let mut bytes = Vec::new();
-    if resp.take(MAX_HTTP + 1).read_to_end(&mut bytes).is_err() {
-        return (Response::unavailable(Status::TransportError), true, None);
+    if let Err(e) = resp.take(MAX_HTTP + 1).read_to_end(&mut bytes) {
+        // The deadline also covers an answer that stops halfway.
+        let late = e.kind() == std::io::ErrorKind::TimedOut
+            || e.get_ref()
+                .and_then(|e| e.downcast_ref::<reqwest::Error>())
+                .is_some_and(reqwest::Error::is_timeout);
+        let status = if late {
+            Status::Timeout
+        } else {
+            Status::TransportError
+        };
+        return (Response::unavailable(status), true, None);
     }
     let invalid = || Response::unavailable(Status::InvalidResponse);
     if bytes.len() as u64 > MAX_HTTP {

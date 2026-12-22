@@ -1,0 +1,1073 @@
+//! Models and settings profiles that the reader keeps by name: the choices in
+//! the forms and the two dialogs that manage them. Choosing one fills a form.
+//! It contacts nobody, and it never brings back a key or a permission.
+use super::*;
+use crate::brands::Mark;
+use crate::editor::{effort, provider_label, setting};
+use crate::icons::{self, Icon};
+use crate::overlay::Dialog;
+use eframe::egui::{self, Align, Id, Layout, Ui};
+use modelshot_core::bench::Plan;
+use modelshot_engine::saved::{Applied, Profile, Raised, Saved, SavedModel, raised};
+
+/// The order of the provider tiles.
+const PROVIDERS: [Provider; 7] = [
+    Provider::Anthropic,
+    Provider::Openai,
+    Provider::Gemini,
+    Provider::Openrouter,
+    Provider::Ollama,
+    Provider::Compatible,
+    Provider::Manual,
+];
+
+/// What is kept, and what the reader is doing with it.
+#[derive(Default)]
+pub(super) struct Shelf {
+    pub data: Saved,
+    /// Why the file cannot be used. It stays as it is until it is put aside.
+    pub problem: Option<String>,
+    model: Option<ModelForm>,
+    profile: Option<ProfileForm>,
+    /// The entry deleted last, while the dialog stays open.
+    deleted: Option<Deleted>,
+    error: Option<String>,
+}
+
+#[derive(Clone)]
+enum Deleted {
+    Model(SavedModel),
+    Profile(Profile),
+}
+
+struct ModelForm {
+    old: SavedModel,
+    alias: String,
+    id: String,
+    endpoint: String,
+}
+
+/// The fields of a profile as text. An empty one leaves the setting out.
+struct ProfileForm {
+    /// The profile being edited, or nothing for a new one.
+    old: Option<Profile>,
+    name: String,
+    output: String,
+    requests: String,
+    retries: String,
+    timeout: String,
+    temperature: String,
+    top_p: String,
+    effort: String,
+    /// Starts off for a new profile, whatever the form behind it holds.
+    include: bool,
+    system: String,
+}
+
+impl ProfileForm {
+    fn new(old: Option<Profile>, from: &Profile, system: String) -> Self {
+        fn text(value: Option<impl ToString>) -> String {
+            value.map(|v| v.to_string()).unwrap_or_default()
+        }
+        Self {
+            old,
+            name: from.name.clone(),
+            output: text(from.max_output_tokens),
+            requests: text(from.max_requests),
+            retries: text(from.retries),
+            timeout: text(from.timeout_seconds),
+            temperature: text(from.temperature),
+            top_p: text(from.top_p),
+            effort: from.reasoning_effort.clone().unwrap_or_default(),
+            include: from.system_prompt.is_some(),
+            system: from.system_prompt.clone().unwrap_or(system),
+        }
+    }
+
+    fn read(&self) -> Result<Profile> {
+        fn value<T: std::str::FromStr>(text: &str, name: &str) -> Result<Option<T>> {
+            match text.trim() {
+                "" => Ok(None),
+                text => match text.parse() {
+                    Ok(value) => Ok(Some(value)),
+                    Err(_) => Err(format!("{name} is not a number that can be used").into()),
+                },
+            }
+        }
+        if self.include && self.system.trim().is_empty() {
+            return Err("Write the system prompt or leave it out".into());
+        }
+        Ok(Profile {
+            name: self.name.trim().into(),
+            max_output_tokens: value(&self.output, "Output token cap")?,
+            max_requests: value(&self.requests, "Max requests")?,
+            retries: value(&self.retries, "Retries")?,
+            timeout_seconds: value(&self.timeout, "Timeout")?,
+            temperature: value(&self.temperature, "Temperature")?,
+            top_p: value(&self.top_p, "Top p")?,
+            reasoning_effort: (!self.effort.is_empty()).then(|| self.effort.clone()),
+            system_prompt: self.include.then(|| self.system.clone()),
+        })
+    }
+}
+
+/// What a click in one of the dialogs asks for.
+enum Ask {
+    UseModel(SavedModel),
+    EditModel(SavedModel),
+    ChangeModel(SavedModel, Option<SavedModel>),
+    UseProfile(Profile),
+    EditProfile(Option<Profile>, Profile, String),
+    ChangeProfile(Profile, Option<Profile>),
+    AddProfile(Profile),
+    Undo,
+    /// A form that cannot be saved yet, and why.
+    Refuse(String),
+    Cancel,
+    StartOver,
+}
+
+impl Shelf {
+    pub fn load(home: &Home) -> Self {
+        let mut shelf = Self::default();
+        shelf.refresh(home);
+        shelf
+    }
+
+    /// Read the file again. Another window may have changed it.
+    pub fn refresh(&mut self, home: &Home) {
+        match home.saved() {
+            Ok(data) => {
+                self.data = data;
+                self.problem = None;
+            }
+            Err(e) => {
+                self.data = Saved::default();
+                self.problem = Some(sentence(&e.to_string()));
+            }
+        }
+    }
+
+    /// What the open form is for, as the title of its dialog.
+    pub fn form_title(&self) -> Option<&'static str> {
+        if self.model.is_some() {
+            return Some("Edit saved model");
+        }
+        let form = self.profile.as_ref()?;
+        Some(match form.old {
+            Some(_) => "Edit profile",
+            None => "New profile",
+        })
+    }
+
+    /// Leave the entry being edited. True when there was one.
+    pub fn leave_form(&mut self) -> bool {
+        self.error = None;
+        self.model.take().is_some() | self.profile.take().is_some()
+    }
+}
+
+impl App {
+    /// Refuse to keep text that contains a key typed in this session: the ones
+    /// of the form, or the one a running schedule holds. The engine checks the
+    /// keys of the environment by itself.
+    pub(super) fn free_of_keys(
+        &self,
+        check: impl Fn(
+            &modelshot_engine::SessionKey,
+        ) -> std::result::Result<(), modelshot_engine::Error>,
+    ) -> Result<()> {
+        for key in self.connections.entered() {
+            check(&key)?;
+        }
+        if let Some(key) = self.timer.as_ref().and_then(|t| t.key.as_ref()) {
+            check(key)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn open_shelf(&mut self, dialog: Dialog) {
+        self.shelf.leave_form();
+        self.shelf.deleted = None;
+        self.shelf.refresh(&self.home);
+        self.shell.dialog = Some(dialog);
+    }
+
+    /// The saved models of every provider in one list, above the tiles that
+    /// it can change.
+    pub(super) fn saved_models(&mut self, ui: &mut Ui) {
+        if self.shelf.problem.is_some() {
+            callout_with(
+                ui,
+                Tone::Warn,
+                "The saved models and profiles cannot be read.",
+                |ui| {
+                    if quiet(ui, "Details").about(ui, Topic::SavedModels).clicked() {
+                        self.open_shelf(Dialog::Models);
+                    }
+                },
+            );
+            return;
+        }
+        if self.shelf.data.models().is_empty() {
+            return;
+        }
+        let now = self.editor.as_saved();
+        let known = self.shelf.data.models().iter().find(|m| m.same(&now));
+        let shown = match known {
+            Some(model) => titled(model),
+            None => "Choose a saved model".into(),
+        };
+        let mut chosen = None;
+        let mut manage = false;
+        ui.horizontal(|ui| {
+            let room = (ui.available_width() - 134.).clamp(160., 420.);
+            combo("saved-model")
+                .width(room)
+                .truncate()
+                .selected_text(shown)
+                .height(320.)
+                .show_ui(ui, |ui| {
+                    ui.set_max_width(room);
+                    for provider in PROVIDERS {
+                        let models = self.shelf.data.models().iter();
+                        let mut models = models.filter(|m| m.provider == provider).peekable();
+                        if models.peek().is_none() {
+                            continue;
+                        }
+                        group(ui, provider);
+                        for model in models {
+                            let on = model.same(&now);
+                            let label = egui::Button::selectable(on, titled(model)).truncate();
+                            if ui.add(label).on_hover_text(&model.id).clicked() {
+                                chosen = Some(model.clone());
+                            }
+                        }
+                    }
+                    help::explains(ui, ui.min_rect(), Topic::SavedModels);
+                });
+            help::sign(ui, Topic::SavedModels);
+            manage = quiet(ui, "Manage…").clicked();
+        })
+        .response
+        .about(ui, Topic::SavedModels);
+        if let Some(model) = chosen {
+            self.editor.use_model(&model);
+            self.status = None;
+        }
+        if manage {
+            self.open_shelf(Dialog::Models);
+        }
+        ui.add_space(space::XS);
+    }
+
+    /// Keep the model in the form, or tell that it is already kept.
+    pub(super) fn keep_model(&mut self, ui: &mut Ui) {
+        if self.editor.provider == Provider::Mock || self.shelf.problem.is_some() {
+            return;
+        }
+        let now = self.editor.as_saved();
+        let known = self.shelf.data.models().iter().find(|m| m.same(&now));
+        let known = known.cloned();
+        let mut save = false;
+        let mut edit = false;
+        ui.horizontal(|ui| match &known {
+            Some(model) => {
+                let c = colors(ui);
+                icons::icon(ui, Icon::Check, 14., c.good);
+                small(
+                    ui,
+                    match &model.alias {
+                        Some(alias) => format!("Saved as {alias}"),
+                        None => "Saved on this computer".into(),
+                    },
+                );
+                edit = quiet(ui, "Edit…").clicked();
+            }
+            None => {
+                ui.add_enabled_ui(!now.id.is_empty(), |ui| {
+                    save = Push::new(Look::Quiet, "Save this model")
+                        .icon(Icon::Plus)
+                        .show(ui)
+                        .on_hover_text("Keep it on this computer for later runs. No key is saved.")
+                        .clicked();
+                });
+            }
+        })
+        .response
+        .about(ui, Topic::SavedModels);
+        if save {
+            let result = self
+                .free_of_keys(|key| key.check(&now))
+                .and_then(|()| Ok(self.home.save_model(now)?));
+            match result {
+                Ok(data) => self.shelf.data = data,
+                Err(e) => self.status = Some((sentence(&e.to_string()), true)),
+            }
+        }
+        if edit && let Some(model) = known {
+            self.open_shelf(Dialog::Models);
+            self.ask(Ask::EditModel(model));
+        }
+    }
+
+    /// Say that a system prompt stayed out when the provider changed, and
+    /// offer it. Another provider would read it, so that is asked.
+    pub(super) fn prompt_left_behind(&mut self, ui: &mut Ui) {
+        let Some(from) = self.editor.left_behind() else {
+            return;
+        };
+        let mut bring = false;
+        let text = format!(
+            "The system prompt was for {}. {} does not get it.",
+            provider_label(from),
+            provider_label(self.editor.provider)
+        );
+        ui.add_space(space::XS);
+        help::about(ui, Topic::SystemPrompt, |ui| {
+            callout_with(ui, Tone::Neutral, &text, |ui| {
+                bring = secondary(ui, "Send it here too").clicked();
+            });
+        });
+        if bring {
+            self.editor.bring_along();
+        }
+    }
+
+    /// The choice of a profile above the settings it fills, and what that
+    /// choice means for the benchmark in the form.
+    pub(super) fn profile_ui(&mut self, ui: &mut Ui, scheduling: bool, base: Option<&Record>) {
+        let provider = self.editor.provider;
+        if !provider.local() && !provider.remote() || self.shelf.problem.is_some() {
+            return;
+        }
+        // The entry may have been changed or deleted in another window.
+        let known = |p: &Profile| self.shelf.data.profile(&p.name) == Some(p);
+        let follows = self.editor.follows() && self.editor.profile.as_ref().is_none_or(known);
+        let shown = match &self.editor.profile {
+            Some(profile) if follows => profile.name.clone(),
+            Some(profile) => format!("{}, changed", profile.name),
+            None if self.editor.plain() => "Default settings".into(),
+            None => "Your own settings".into(),
+        };
+        let mut chosen = None;
+        let mut keep = false;
+        let mut manage = false;
+        let row = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing.x = space::S;
+            combo("settings-profile")
+                .width(240.)
+                .truncate()
+                .selected_text(&shown)
+                .height(320.)
+                .show_ui(ui, |ui| {
+                    ui.set_max_width(320.);
+                    let named = |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
+                    let plain = self.editor.profile.is_none() && self.editor.plain();
+                    if ui.selectable_label(plain, "Default settings").clicked() {
+                        chosen = Some(None);
+                    }
+                    for profile in self.shelf.data.profiles() {
+                        let label =
+                            egui::Button::selectable(named(profile), &profile.name).truncate();
+                        if ui.add(label).on_hover_text(summary(profile)).clicked() {
+                            chosen = Some(Some(profile.clone()));
+                        }
+                    }
+                    help::explains(ui, ui.min_rect(), Topic::Profiles);
+                });
+            keep = secondary(ui, "Save as profile…").clicked();
+            manage = quiet(ui, "Manage…").clicked();
+        };
+        field(ui, ("Settings profile", Topic::Profiles), |ui| {
+            ui.horizontal_wrapped(row)
+        });
+        if let Some(profile) = chosen {
+            self.editor.use_profile(profile.as_ref());
+            self.status = None;
+        }
+        let mut notes = Vec::new();
+        if let Some(profile) = &self.editor.profile {
+            hint(ui, format!("Sets {}.", summary(profile)));
+            let applied = profile.apply(&self.editor.request());
+            notes.extend(left_out(&applied, provider));
+        }
+        notes.extend(lifted(&self.editor.raised()));
+        if self.editor.profile.is_some() {
+            let request = self.editor.request();
+            let plan = if scheduling {
+                base.map(|r| &r.run().plan)
+            } else {
+                self.editor.preview(base).ok()
+            };
+            notes.extend(plan.and_then(|plan| uncovered(&request, plan)));
+        }
+        if !notes.is_empty() {
+            callout(ui, Tone::Warn, &notes.join(" "));
+        }
+        ui.add_space(space::XS);
+        if keep {
+            let request = self.editor.request();
+            self.open_shelf(Dialog::Profiles);
+            let system = request.system_prompt.clone().unwrap_or_default();
+            self.ask(Ask::EditProfile(None, Profile::of("", &request), system));
+        } else if manage {
+            self.open_shelf(Dialog::Profiles);
+        }
+    }
+
+    pub(super) fn models_dialog(&mut self, ui: &mut Ui) {
+        if let Some(form) = &mut self.shelf.model {
+            let error = self.shelf.error.clone();
+            if let Some(ask) = model_form(ui, form, error.as_deref()) {
+                self.ask(ask);
+            }
+            return;
+        }
+        hint(
+            ui,
+            "Exact identifiers for later runs. Keys and permissions are never saved.",
+        );
+        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let mut ask = help::about(ui, Topic::SavedModels, notices);
+        if self.shelf.problem.is_none() && self.shelf.data.models().is_empty() {
+            nothing(
+                ui,
+                "No saved models yet",
+                "Enter a model in New snapshot and choose Save this model.",
+            );
+        }
+        let now = self.editor.as_saved();
+        let data = &self.shelf.data;
+        scrolling(ui, Topic::SavedModels, |ui| {
+            let mut first = true;
+            for provider in PROVIDERS {
+                for (i, model) in data.models().iter().enumerate() {
+                    if model.provider != provider {
+                        continue;
+                    }
+                    if !std::mem::take(&mut first) {
+                        list_divider(ui);
+                    }
+                    ui.push_id(("model", i), |ui| {
+                        if let Some(asked) = model_row(ui, model, model.same(&now)) {
+                            ask = Some(asked);
+                        }
+                    });
+                }
+            }
+        });
+        if let Some(ask) = ask {
+            self.ask(ask);
+        }
+    }
+
+    pub(super) fn profiles_dialog(&mut self, ui: &mut Ui) {
+        if let Some(form) = &mut self.shelf.profile {
+            let error = self.shelf.error.clone();
+            if let Some(ask) = profile_form(ui, form, error.as_deref()) {
+                self.ask(ask);
+            }
+            return;
+        }
+        hint(
+            ui,
+            "Settings for any model and benchmark. Keys and permissions are never saved.",
+        );
+        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let mut ask = help::about(ui, Topic::Profiles, notices);
+        if self.shelf.problem.is_none() && self.shelf.data.profiles().is_empty() {
+            nothing(
+                ui,
+                "No profiles yet",
+                "A profile keeps limits and generation settings under a name.",
+            );
+        }
+        // Shown for the model and the benchmark that stand in the form now.
+        let request = self.editor.request();
+        let base = self.baseline.clone();
+        let base = base.as_deref().and_then(Opened::study);
+        let data = &self.shelf.data;
+        let profiles = data.profiles();
+        let applied = profiles.iter().map(|p| self.editor.with_profile(Some(p)));
+        let applied: Vec<_> = applied.collect();
+        let plan = self.editor.preview(base).ok();
+        scrolling(ui, Topic::Profiles, |ui| {
+            for (i, (profile, applied)) in profiles.iter().zip(&applied).enumerate() {
+                if i > 0 {
+                    list_divider(ui);
+                }
+                let id = Id::unique(("profile", &profile.name));
+                fold(
+                    ui,
+                    id,
+                    &profile.name,
+                    profiles.len() == 1,
+                    |ui| {
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.;
+                            let ink = colors(ui).ink;
+                            let name = words(&profile.name, Weight::Medium, size::BODY, ink);
+                            ui.add(egui::Label::new(name).truncate());
+                            let muted = colors(ui).muted;
+                            let line = words(
+                                sentence(&summary(profile)),
+                                Weight::Regular,
+                                size::SMALL,
+                                muted,
+                            );
+                            ui.add(egui::Label::new(line).truncate());
+                        });
+                    },
+                    |ui| {
+                        list_detail(ui, |ui| {
+                            let asked = profile_detail(ui, profile, &request, applied, plan);
+                            if let Some(asked) = asked {
+                                ask = Some(match asked {
+                                    // A copy opens for editing and is not kept
+                                    // before it is saved.
+                                    Ask::EditProfile(None, copy, system) => {
+                                        let name = data.copy_name(&copy.name);
+                                        Ask::EditProfile(None, Profile { name, ..copy }, system)
+                                    }
+                                    asked => asked,
+                                });
+                            }
+                        });
+                    },
+                );
+            }
+        });
+        if self.shelf.problem.is_none() {
+            ui.add_space(space::XS);
+            let new = Push::new(Look::Secondary, "New profile").icon(Icon::Plus);
+            if new.show(ui).about(ui, Topic::Profiles).clicked() {
+                ask = Some(Ask::EditProfile(None, Profile::default(), String::new()));
+            }
+        }
+        if let Some(ask) = ask {
+            let used = matches!(ask, Ask::UseProfile(_));
+            self.ask(ask);
+            if used {
+                // Show what it did. The choice and its notices are folded away
+                // in a form that was not opened for them.
+                let form = (self.page == Page::Schedule, self.editor.paired);
+                unfold(ui.ctx(), disclosure_id(("advanced-settings", form)));
+                find::point_at(ui.ctx(), "Settings profile");
+            }
+        }
+    }
+
+    /// What went wrong, and the way back from the last deletion.
+    fn shelf_notices(&self, ui: &mut Ui) -> Option<Ask> {
+        let mut ask = None;
+        if let Some(problem) = &self.shelf.problem {
+            ui.add_space(space::XS);
+            callout_with(ui, Tone::Warn, problem, |ui| {
+                if secondary(ui, "Keep old file and start over").clicked() {
+                    ask = Some(Ask::StartOver);
+                }
+            });
+        }
+        if let Some(error) = &self.shelf.error {
+            callout(ui, Tone::Bad, error);
+        }
+        if let Some(deleted) = &self.shelf.deleted {
+            let name = match deleted {
+                Deleted::Model(model) => model.name(),
+                Deleted::Profile(profile) => &profile.name,
+            };
+            callout_with(ui, Tone::Neutral, &format!("Deleted {name}."), |ui| {
+                if quiet(ui, "Undo").clicked() {
+                    ask = Some(Ask::Undo);
+                }
+            });
+        }
+        ui.add_space(space::XS);
+        ask
+    }
+
+    fn ask(&mut self, ask: Ask) {
+        self.shelf.error = None;
+        if let Err(e) = self.answer(ask) {
+            self.shelf.error = Some(sentence(&e.to_string()));
+        }
+    }
+
+    fn answer(&mut self, ask: Ask) -> Result<()> {
+        if !matches!(ask, Ask::Undo) {
+            self.shelf.deleted = None;
+        }
+        match ask {
+            Ask::Refuse(reason) => return Err(reason.into()),
+            Ask::Cancel => {
+                self.shelf.leave_form();
+            }
+            Ask::UseModel(model) => {
+                self.show_form();
+                self.editor.use_model(&model);
+            }
+            Ask::UseProfile(profile) => {
+                self.show_form();
+                self.editor.use_profile(Some(&profile));
+            }
+            Ask::EditModel(old) => {
+                self.shelf.model = Some(ModelForm {
+                    alias: old.alias.clone().unwrap_or_default(),
+                    id: old.id.clone(),
+                    endpoint: old.endpoint.clone().unwrap_or_default(),
+                    old,
+                });
+            }
+            Ask::ChangeModel(old, new) => {
+                self.free_of_keys(|key| key.check(&new))?;
+                let deleted = new.is_none().then(|| Deleted::Model(old.clone()));
+                self.shelf.data = self.home.change_saved(|s| s.change_model(&old, new))?;
+                self.shelf.model = None;
+                self.shelf.deleted = deleted;
+            }
+            Ask::EditProfile(old, from, system) => {
+                self.shelf.profile = Some(ProfileForm::new(old, &from, system));
+            }
+            Ask::ChangeProfile(old, new) => {
+                self.free_of_keys(|key| key.check(&new))?;
+                let deleted = new.is_none().then(|| Deleted::Profile(old.clone()));
+                let kept = new.clone();
+                self.shelf.data = self.home.change_saved(|s| s.change_profile(&old, new))?;
+                for form in std::iter::once(&mut self.editor).chain(&mut self.draft) {
+                    form.profile_changed(&old, kept.as_ref());
+                }
+                self.shelf.profile = None;
+                self.shelf.deleted = deleted;
+            }
+            Ask::AddProfile(new) => {
+                self.free_of_keys(|key| key.check(&new))?;
+                self.shelf.data = self.home.change_saved(|s| {
+                    s.add_profile(new);
+                    Ok(())
+                })?;
+                self.shelf.profile = None;
+            }
+            Ask::Undo => {
+                let Some(deleted) = self.shelf.deleted.clone() else {
+                    return Ok(());
+                };
+                self.shelf.data = self.home.change_saved(|s| {
+                    match deleted {
+                        Deleted::Model(model) => s.keep_model(model),
+                        Deleted::Profile(profile) => s.add_profile(profile),
+                    }
+                    Ok(())
+                })?;
+                // Only now. If it could not be kept, it can be tried again.
+                self.shelf.deleted = None;
+            }
+            Ask::StartOver => {
+                // Another window may have done it already, and saved more.
+                self.shelf.refresh(&self.home);
+                if self.shelf.problem.is_some() {
+                    self.home.reset_saved()?;
+                    self.shelf.refresh(&self.home);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Close the dialog over a form, and open one when there is none. Over a
+    /// review it is the form that is being reviewed.
+    fn show_form(&mut self) {
+        self.shell.dialog = None;
+        match self.page.form() {
+            Page::New => self.page = Page::New,
+            Page::Schedule if self.schedule_gap().is_none() => self.page = Page::Schedule,
+            _ => self.navigate(Page::New),
+        }
+        self.status = None;
+    }
+}
+
+/// The provider of the entries below it in a list. Its height is fixed,
+/// because a menu keeps the height it had when it opened.
+fn group(ui: &mut Ui, provider: Provider) {
+    let muted = colors(ui).muted;
+    let size = egui::vec2(ui.available_width(), 26.);
+    let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+    let painter = ui.painter();
+    let at = rect.left_center();
+    Mark::from(provider).paint_at(painter, at + egui::vec2(12., 0.), muted);
+    painter.text(
+        at + egui::vec2(29., 0.),
+        egui::Align2::LEFT_CENTER,
+        provider_label(provider),
+        medium(size::SMALL),
+        muted,
+    );
+}
+
+/// What tells this entry apart from the others for the search. Two providers
+/// can have a model of the same name.
+pub(super) fn row_key(model: &SavedModel) -> String {
+    let endpoint = model.endpoint.as_deref().unwrap_or_default();
+    format!("{} {} {endpoint}", model.provider.name(), model.id)
+}
+
+/// An alias with the identifier it stands for.
+fn titled(model: &SavedModel) -> String {
+    match &model.alias {
+        Some(alias) => format!("{alias}  ·  {}", model.id),
+        None => model.id.clone(),
+    }
+}
+
+/// The message of an empty dialog. A page has more room for its own.
+fn nothing(ui: &mut Ui, title: &str, detail: &str) {
+    ui.add_space(space::M);
+    ui.vertical_centered(|ui| {
+        heading(ui, title);
+        hint(ui, detail);
+    });
+    ui.add_space(space::M);
+}
+
+/// The entries of a dialog, as tall as the window allows.
+fn scrolling(ui: &mut Ui, topic: Topic, contents: impl FnOnce(&mut Ui)) {
+    let room = (ui.ctx().content_rect().height() - 330.).max(200.);
+    egui::ScrollArea::vertical()
+        .max_height(room)
+        .min_scrolled_height(room)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 0.;
+            help::about(ui, topic, |ui| follow_focus(ui, contents));
+        });
+}
+
+fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
+    let c = colors(ui);
+    let mut ask = None;
+    let spot = find::spot(ui, &row_key(model));
+    let row = ui.horizontal(|ui| {
+        ui.set_min_height(48.);
+        ui.spacing_mut().item_spacing.x = space::S;
+        ui.add_space(space::S);
+        Mark::from(model.provider).show(ui, c.secondary);
+        ui.add_space(2.);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            ui.add_space(space::XS);
+            if icon_button(ui, Icon::Close, "Delete").clicked() {
+                ask = Some(Ask::ChangeModel(model.clone(), None));
+            }
+            if quiet(ui, "Edit").clicked() {
+                ask = Some(Ask::EditModel(model.clone()));
+            }
+            if current {
+                tag(ui, "In the form", Tone::Accent);
+            } else if secondary(ui, "Use").clicked() {
+                ask = Some(Ask::UseModel(model.clone()));
+            }
+            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                ui.vertical(|ui| {
+                    ui.add_space(6.);
+                    ui.spacing_mut().item_spacing.y = 1.;
+                    let name = words(model.name(), Weight::Medium, size::BODY, c.ink);
+                    ui.add(egui::Label::new(name).truncate())
+                        .on_hover_text(&model.id);
+                    let mut detail = provider_label(model.provider).to_owned();
+                    if model.alias.is_some() {
+                        detail += &format!("  ·  {}", model.id);
+                    }
+                    if let Some(endpoint) = &model.endpoint {
+                        detail += &format!("  ·  {endpoint}");
+                    }
+                    let detail = words(detail, Weight::Regular, size::SMALL, c.muted);
+                    ui.add(egui::Label::new(detail).truncate());
+                });
+            });
+        });
+    });
+    find::reach(ui, spot, row.response.rect.shrink(5.));
+    ask
+}
+
+fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<Ask> {
+    let provider = form.old.provider;
+    let mut ask = None;
+    ui.spacing_mut().item_spacing.y = space::S;
+    field(ui, ("Alias (optional)", Topic::SavedModels), |ui| {
+        let alias = input(&mut form.alias).hint_text("A short name of your own");
+        ui.add(alias.desired_width(f32::INFINITY));
+    });
+    let name = format!("Model identifier at {}", provider_label(provider));
+    field(ui, (name.as_str(), Topic::Model), |ui| {
+        ui.add(input(&mut form.id).desired_width(f32::INFINITY));
+    });
+    if provider.local() {
+        let name = "Server address on this computer";
+        field(ui, (name, Topic::ServerAddress), |ui| {
+            let address = input(&mut form.endpoint).hint_text(editor::usual_address(provider));
+            ui.add(address.desired_width(f32::INFINITY));
+        });
+    }
+    if let Some(error) = error {
+        callout(ui, Tone::Bad, error);
+    }
+    ui.add_space(space::XS);
+    ui.horizontal(|ui| {
+        if primary(ui, "Save changes").clicked() {
+            let text = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
+            let new = SavedModel {
+                alias: text(&form.alias),
+                endpoint: text(&form.endpoint),
+                ..SavedModel::new(provider, &form.id)
+            };
+            ask = Some(Ask::ChangeModel(form.old.clone(), Some(new)));
+        }
+        if companion(ui, "Cancel").clicked() {
+            ask = Some(Ask::Cancel);
+        }
+    })
+    .response
+    .about(ui, Topic::SavedModels);
+    ask
+}
+
+/// What a profile would do to the request in the form, before it is chosen.
+fn profile_detail(
+    ui: &mut Ui,
+    profile: &Profile,
+    request: &Model,
+    applied: &Applied,
+    plan: Option<&Plan>,
+) -> Option<Ask> {
+    let mut ask = None;
+    let provider = request.provider;
+    let live = provider.remote() || provider.local();
+    if live {
+        caption(ui, format!("Requested from {}", provider_label(provider)));
+        let (mut rows, unset) = stats::request(&applied.model);
+        rows.retain(|(name, _)| !["Endpoint", "Tools"].contains(name));
+        if !unset.is_empty() {
+            rows.push(("Provider default", unset.join(", ").to_lowercase()));
+        }
+        stats::facts(ui, &rows);
+        let mut notes = left_out(applied, provider);
+        notes.extend(lifted(&raised(request, &applied.model)));
+        notes.extend(plan.and_then(|plan| uncovered(&applied.model, plan)));
+        if !notes.is_empty() {
+            callout(ui, Tone::Warn, &notes.join(" "));
+        }
+        small(
+            ui,
+            "A provider can ignore or change a setting. Each snapshot keeps what was requested apart from what the provider reported.",
+        );
+    } else {
+        hint(ui, sentence(&format!("Sets {}", summary(profile))));
+        small(
+            ui,
+            format!(
+                "{} sends no requests, so a profile changes nothing there. Choose another provider to use it.",
+                provider_label(provider)
+            ),
+        );
+    }
+    ui.add_space(space::XS);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = space::S;
+        ui.add_enabled_ui(live, |ui| {
+            if secondary(ui, "Use this profile").clicked() {
+                ask = Some(Ask::UseProfile(profile.clone()));
+            }
+        });
+        if quiet(ui, "Edit").clicked() {
+            let old = Some(profile.clone());
+            ask = Some(Ask::EditProfile(old, profile.clone(), String::new()));
+        }
+        if quiet(ui, "Duplicate").clicked() {
+            ask = Some(Ask::EditProfile(None, profile.clone(), String::new()));
+        }
+        if quiet(ui, "Delete").clicked() {
+            ask = Some(Ask::ChangeProfile(profile.clone(), None));
+        }
+    });
+    ask
+}
+
+fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Option<Ask> {
+    let mut ask = None;
+    let room = (ui.ctx().content_rect().height() - 250.).max(220.);
+    egui::ScrollArea::vertical()
+        .id_salt("profile-form")
+        .max_height(room)
+        .min_scrolled_height(room)
+        .auto_shrink([false, true])
+        .show(ui, |ui| {
+            follow_focus(ui, |ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                field(ui, ("Profile name", Topic::Profiles), |ui| {
+                    let name = input(&mut form.name).hint_text("For example Single request");
+                    ui.add(name.desired_width(f32::INFINITY));
+                });
+                hint(ui, "An empty field keeps the default shown in it.");
+                let valid = |text: &str, set: fn(&mut Model, f64)| {
+                    let mut m = Model::new(Provider::Compatible, "model".into());
+                    text.trim().is_empty()
+                        || text.trim().parse().is_ok_and(|value| {
+                            set(&mut m, value);
+                            m.validate().is_ok()
+                        })
+                };
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = space::M;
+                    let ok = number_in(&form.output, 1..=32768);
+                    cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
+                        setting(ui, &mut form.output, "512", ok);
+                    });
+                    let ok = number_in(&form.requests, 1..=u32::MAX);
+                    cell(ui, 140., ("Max requests", Topic::MaxRequests), |ui| {
+                        setting(ui, &mut form.requests, "Full plan", ok);
+                    });
+                    let ok = number_in(&form.retries, 0..=3);
+                    cell(ui, 140., ("Retries", Topic::Retries), |ui| {
+                        setting(ui, &mut form.retries, "0", ok);
+                    });
+                    let ok = number_in(&form.timeout, 1..=900);
+                    cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
+                        setting(ui, &mut form.timeout, "90", ok);
+                    });
+                    let ok = valid(&form.temperature, |m, v| m.temperature = Some(v));
+                    cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
+                        setting(ui, &mut form.temperature, "Provider default", ok);
+                    });
+                    let ok = valid(&form.top_p, |m, v| m.top_p = Some(v));
+                    cell(ui, 140., ("Top p", Topic::TopP), |ui| {
+                        setting(ui, &mut form.top_p, "Provider default", ok);
+                    });
+                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
+                        effort(ui, "profile-effort", &mut form.effort);
+                    });
+                });
+                small(ui, "Retries count toward Max requests.");
+                tick(ui, &mut form.include, "Include a system prompt")
+                    .about(ui, Topic::SystemPrompt);
+                if form.include {
+                    ui.add(text_area(&mut form.system, 3))
+                        .about(ui, Topic::SystemPrompt);
+                    small(
+                        ui,
+                        "It is sent with every request that uses this profile and saved in each snapshot. Never put a key in it.",
+                    );
+                } else if !form.system.is_empty() {
+                    small(ui, "The system prompt in the form is left out.");
+                }
+            });
+        });
+    if let Some(error) = error {
+        callout(ui, Tone::Bad, error);
+    }
+    ui.add_space(space::XS);
+    let ends = ui.horizontal(|ui| {
+        if primary(ui, "Save profile").clicked() {
+            ask = Some(match form.read() {
+                Ok(new) => match form.old.clone() {
+                    Some(old) => Ask::ChangeProfile(old, Some(new)),
+                    None => Ask::AddProfile(new),
+                },
+                Err(e) => Ask::Refuse(e.to_string()),
+            });
+        }
+        if companion(ui, "Cancel").clicked() {
+            ask = Some(Ask::Cancel);
+        }
+    });
+    help::explains(ui, ends.response.rect, Topic::Profiles);
+    ask
+}
+
+/// Whether a field is empty or holds a whole number within these limits.
+fn number_in(text: &str, limits: std::ops::RangeInclusive<u32>) -> bool {
+    let text = text.trim();
+    text.is_empty() || text.parse().is_ok_and(|n| limits.contains(&n))
+}
+
+/// What a profile fixes, in one line.
+fn summary(profile: &Profile) -> String {
+    let mut parts = Vec::new();
+    if let Some(n) = profile.max_requests {
+        parts.push(format!("at most {}", counted(n as usize, "request")));
+    }
+    if let Some(n) = profile.max_output_tokens {
+        parts.push(format!("{} output tokens", grouped(n)));
+    }
+    if let Some(value) = profile.temperature {
+        parts.push(format!("temperature {value}"));
+    }
+    if let Some(value) = profile.top_p {
+        parts.push(format!("top p {value}"));
+    }
+    if let Some(value) = &profile.reasoning_effort {
+        parts.push(format!("{value} reasoning effort"));
+    }
+    if let Some(n) = profile.timeout_seconds {
+        parts.push(format!("{n} s timeout"));
+    }
+    if let Some(n) = profile.retries {
+        parts.push(match n {
+            1 => "1 retry".into(),
+            n => format!("{n} retries"),
+        });
+    }
+    if profile.system_prompt.is_some() {
+        parts.push("a system prompt".into());
+    }
+    if parts.is_empty() {
+        return "every setting to its default".into();
+    }
+    parts.join(", ")
+}
+
+fn left_out(applied: &Applied, provider: Provider) -> Vec<String> {
+    let names = applied.unsupported.join(", ");
+    let taken = format!(
+        "{} takes no {names}, so it is left out.",
+        provider_label(provider)
+    );
+    (!names.is_empty()).then_some(taken).into_iter().collect()
+}
+
+/// The limits a choice raised, in words. A higher one can cost more.
+fn lifted(raised: &[Raised]) -> Vec<String> {
+    raised
+        .iter()
+        .map(|r| {
+            let name = match r.limit {
+                "Request cap" => "request cap",
+                "Output tokens" => "output token cap",
+                "Retries" => "number of retries",
+                _ => "timeout in seconds",
+            };
+            let number = |n: Option<u32>| grouped(n.unwrap_or_default());
+            match r.to {
+                Some(_) => format!(
+                    "Raises the {name} from {} to {}.",
+                    number(r.from),
+                    number(r.to)
+                ),
+                None => format!("Removes the {name} of {}.", number(r.from)),
+            }
+        })
+        .collect()
+}
+
+/// How much of the benchmark a request cap leaves out.
+fn uncovered(request: &Model, plan: &Plan) -> Option<String> {
+    let planned = plan.requests() as u64;
+    let most = u64::from(request.max_requests?);
+    (most < planned).then(|| {
+        format!(
+            "Partial: asks at most {} of the {} planned questions and attempts.",
+            grouped(most),
+            grouped(planned)
+        )
+    })
+}

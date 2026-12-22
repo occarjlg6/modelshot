@@ -1,11 +1,29 @@
 use crate::icons::{self, Icon};
-use crate::{Result, style::*, widgets::*};
-use eframe::egui::Ui;
+use crate::{
+    Result,
+    help::{self, Explained, Topic},
+    library::Saved,
+    style::*,
+    widgets::*,
+};
+use eframe::egui::{self, Ui};
 use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
 };
-use modelshot_engine::{ensure_private, storage::Preferences};
+use modelshot_engine::{
+    ensure_private,
+    saved::{Applied, Profile, SavedModel},
+    storage::{Entry, Preferences},
+};
+use std::collections::BTreeMap;
+
+/// What was typed for one provider. It comes back with that provider.
+struct Typed {
+    name: String,
+    endpoint: String,
+    system: String,
+}
 
 pub struct Editor {
     pub provider: Provider,
@@ -17,7 +35,6 @@ pub struct Editor {
     pub paired: bool,
     pub execute: bool,
     pub consent: bool,
-    pub temporary: zeroize::Zeroizing<String>,
     pub system: String,
     pub endpoint: String,
     pub max_output: u32,
@@ -25,9 +42,25 @@ pub struct Editor {
     pub top_p: String,
     effort: String,
     max_requests: String,
-    stop_at: String,
+    pub stop_at: String,
+    /// The spending stop as the baseline recorded it.
+    inherited: String,
     retries: u8,
     timeout: u32,
+    /// The profile chosen last. The fields above may have changed since.
+    pub profile: Option<Profile>,
+    /// The request before that choice, to tell which limits it raised.
+    before: Option<Model>,
+    /// The prompt that the profile's own one took the place of.
+    replaced: Option<String>,
+    /// Whether the fields followed the profile when a provider that sends
+    /// something was last chosen. A simulation has no fields to tell.
+    followed: bool,
+    /// What was typed for the providers chosen before.
+    typed: BTreeMap<Provider, Typed>,
+    /// A prompt that stayed out when the provider changed, and the provider
+    /// it was written for.
+    left_behind: Option<(Provider, String)>,
 }
 
 impl Editor {
@@ -49,7 +82,6 @@ impl Editor {
             paired: false,
             execute: false,
             consent: false,
-            temporary: Default::default(),
             system: String::new(),
             endpoint: p.desktop_endpoint.unwrap_or_default(),
             temperature: String::new(),
@@ -57,19 +89,16 @@ impl Editor {
             effort: String::new(),
             max_requests: String::new(),
             stop_at: String::new(),
+            inherited: String::new(),
             retries: 0,
             timeout: 90,
+            profile: None,
+            before: None,
+            replaced: None,
+            followed: true,
+            typed: BTreeMap::new(),
+            left_behind: None,
         }
-    }
-
-    pub fn key(&self) -> Result<Option<modelshot_engine::SessionKey>> {
-        if self.temporary.is_empty() {
-            return Ok(None);
-        }
-        Ok(Some(modelshot_engine::SessionKey::new(
-            self.provider,
-            &self.temporary,
-        )?))
     }
 
     pub fn clear_permissions(&mut self) {
@@ -84,8 +113,7 @@ impl Editor {
             preset: self.settings.preset,
             repeats: self.repeats,
             max_output_tokens: self.max_output,
-            desktop_endpoint: (self.provider.local() && !self.endpoint.is_empty())
-                .then(|| self.endpoint.clone()),
+            desktop_endpoint: self.address(),
             desktop_code: self.settings.code,
             desktop_writing: self.settings.writing,
             desktop_repository: self.settings.repository,
@@ -95,7 +123,6 @@ impl Editor {
     pub fn load_baseline(&mut self, record: &Record) {
         let run = record.run();
         let m = &run.model;
-        self.temporary = Default::default();
         self.provider = m.provider;
         self.name = m.requested.clone();
         self.repeats = run.plan.repeats;
@@ -104,16 +131,205 @@ impl Editor {
         self.paired = true;
         self.settings.pack = None;
         self.clear_permissions();
-        self.max_output = m.max_output_tokens.unwrap_or(512);
-        self.system = m.system_prompt.clone().unwrap_or_default();
-        self.temperature = m.temperature.map(|v| v.to_string()).unwrap_or_default();
-        self.top_p = m.top_p.map(|v| v.to_string()).unwrap_or_default();
-        self.effort = m.reasoning_effort.clone().unwrap_or_default();
         self.endpoint = m.endpoint.clone().unwrap_or_default();
-        self.retries = m.retries;
-        self.timeout = m.timeout_seconds;
-        self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
         self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
+        self.inherited.clone_from(&self.stop_at);
+        self.profile = None;
+        self.before = None;
+        self.replaced = None;
+        self.followed = true;
+        self.typed.clear();
+        self.left_behind = None;
+        self.fill(m);
+    }
+
+    /// Put the settings a profile can hold into the fields.
+    fn fill(&mut self, m: &Model) {
+        let text = |value: Option<f64>| value.map(|v| v.to_string()).unwrap_or_default();
+        self.max_output = m.max_output_tokens.unwrap_or(512);
+        self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
+        self.temperature = text(m.temperature);
+        self.top_p = text(m.top_p);
+        self.timeout = m.timeout_seconds;
+        self.retries = m.retries;
+        self.effort = m.reasoning_effort.clone().unwrap_or_default();
+        self.system = m.system_prompt.clone().unwrap_or_default();
+    }
+
+    /// The address of a server on this computer, unless it is the usual one.
+    fn address(&self) -> Option<String> {
+        let address = self.endpoint.trim();
+        (self.provider.local() && !address.is_empty()).then(|| address.into())
+    }
+
+    /// Whether this provider is sent anything.
+    fn sends(&self) -> bool {
+        self.provider.local() || self.provider.remote()
+    }
+
+    /// Change the provider. What belonged to the last one goes with it: the
+    /// key, the name, the address, the permissions and the private texts. The
+    /// name, the address and the texts return with it. The limits stay, also
+    /// one that the new provider cannot use.
+    fn choose(&mut self, provider: Provider) {
+        let follows = self.follows();
+        self.followed = follows;
+        let system = self.own_prompt().unwrap_or_default();
+        if !system.is_empty() {
+            self.left_behind = Some((self.provider, system.clone()));
+        }
+        let last = Typed {
+            name: std::mem::take(&mut self.name),
+            endpoint: std::mem::take(&mut self.endpoint),
+            system,
+        };
+        self.typed.insert(self.provider, last);
+        self.provider = provider;
+        self.clear_permissions();
+        let known = self.typed.remove(&provider);
+        let known = known.unwrap_or_else(|| Typed {
+            name: match provider {
+                Provider::Mock => "perfect".into(),
+                _ => String::new(),
+            },
+            endpoint: String::new(),
+            system: String::new(),
+        });
+        self.name = known.name;
+        self.endpoint = known.endpoint;
+        self.system = known.system;
+        self.replaced = None;
+        // A profile was chosen for every model, so it applies to this one.
+        if follows && let Some(profile) = &self.profile {
+            let request = self.request();
+            let applied = profile.apply(&request);
+            self.replaced = request.system_prompt;
+            self.fill(&applied.model);
+        }
+    }
+
+    /// Take a saved model. The benchmark, the seed and the settings stay, but
+    /// a system prompt is not sent to another provider without being asked.
+    pub fn use_model(&mut self, saved: &SavedModel) {
+        if saved.provider != self.provider {
+            self.choose(saved.provider);
+        }
+        self.name.clone_from(&saved.id);
+        self.endpoint = saved.endpoint.clone().unwrap_or_default();
+        self.clear_permissions();
+    }
+
+    /// The model in this form as an entry that can be saved.
+    pub fn as_saved(&self) -> SavedModel {
+        SavedModel {
+            endpoint: self.address(),
+            ..SavedModel::new(self.provider, &self.name)
+        }
+    }
+
+    /// The prompt that did not come with the chosen profile. One that did
+    /// leaves with it, and the one it replaced comes back.
+    fn own_prompt(&self) -> Option<String> {
+        let now = (!self.system.is_empty()).then(|| self.system.clone());
+        match &self.profile {
+            Some(p) if p.system_prompt.is_some() && p.system_prompt == now => self.replaced.clone(),
+            _ => now,
+        }
+    }
+
+    /// What a profile would make of this form, or the defaults would.
+    pub fn with_profile(&self, profile: Option<&Profile>) -> Applied {
+        let request = Model {
+            system_prompt: self.own_prompt(),
+            ..self.request()
+        };
+        profile.unwrap_or(&Profile::default()).apply(&request)
+    }
+
+    /// Take the settings of a profile, or go back to the defaults. Nothing
+    /// is sent, and what was authorized before is asked again.
+    pub fn use_profile(&mut self, profile: Option<&Profile>) {
+        let applied = self.with_profile(profile);
+        self.replaced = self.own_prompt();
+        self.before = Some(self.request());
+        self.fill(&applied.model);
+        self.profile = profile.cloned();
+        self.followed = true;
+        self.clear_permissions();
+    }
+
+    /// A saved profile was changed or deleted. A form that uses it goes along.
+    pub fn profile_changed(&mut self, old: &Profile, new: Option<&Profile>) {
+        if self.profile.as_ref() != Some(old) {
+            return;
+        }
+        let renamed = |new: &Profile| {
+            let name = old.name.clone();
+            Profile {
+                name,
+                ..new.clone()
+            } == *old
+        };
+        match new {
+            Some(new) if self.sends() && self.follows() && !renamed(new) => {
+                self.use_profile(Some(new));
+            }
+            new => {
+                // Without the entry the fields stay, and with them the limits.
+                if new.is_none() {
+                    self.before = None;
+                }
+                self.profile = new.cloned();
+            }
+        }
+    }
+
+    /// Whom the prompt that stayed out was written for, while the form has
+    /// none and its provider could be sent one.
+    pub fn left_behind(&self) -> Option<Provider> {
+        let (provider, _) = self.left_behind.as_ref()?;
+        (self.sends() && self.system.is_empty()).then_some(*provider)
+    }
+
+    /// Send that prompt to the provider in the form after all.
+    pub fn bring_along(&mut self) {
+        if let Some((_, prompt)) = self.left_behind.take() {
+            self.system = prompt;
+            self.clear_permissions();
+        }
+    }
+
+    /// Whether the fields still hold what the chosen profile put there.
+    pub fn follows(&self) -> bool {
+        if !self.sends() {
+            return self.followed;
+        }
+        let (now, problem) = self.typed(true);
+        let profile = self.profile.as_ref();
+        problem.is_none() && profile.is_none_or(|p| p.apply(&now).model == now)
+    }
+
+    /// Whether these are the settings of a form nobody has changed.
+    pub fn plain(&self) -> bool {
+        let (now, problem) = self.typed(true);
+        problem.is_none()
+            && now.system_prompt.is_none()
+            && Profile::default().apply(&now).model == now
+    }
+
+    /// The request as typed so far. It may still lack a name, and a text that
+    /// is not a number counts as empty.
+    pub fn request(&self) -> Model {
+        self.typed(true).0
+    }
+
+    /// The limits that the last choice of a profile raised and that are still
+    /// above what they were.
+    pub fn raised(&self) -> Vec<modelshot_engine::saved::Raised> {
+        match &self.before {
+            Some(before) => modelshot_engine::saved::raised(before, &self.request()),
+            None => Vec::new(),
+        }
     }
 
     pub fn model(&self) -> Result<Model> {
@@ -128,50 +344,66 @@ impl Editor {
     }
 
     fn described(&self, limits: bool) -> Result<Model> {
+        let (m, problem) = self.typed(limits);
+        if let Some(problem) = problem {
+            return Err(problem.into());
+        }
+        modelshot_engine::sendable(&m)?;
+        ensure_private(&m)?;
+        Ok(m)
+    }
+
+    /// The fields as a request, and the first text that is not a number.
+    fn typed(&self, limits: bool) -> (Model, Option<&'static str>) {
+        fn read<T: std::str::FromStr>(
+            text: &str,
+            message: &'static str,
+            problem: &mut Option<&'static str>,
+        ) -> Option<T> {
+            // A pasted value often brings a blank or a line break along.
+            let text = text.trim();
+            let value = text.parse().ok();
+            if value.is_none() && !text.is_empty() {
+                problem.get_or_insert(message);
+            }
+            value
+        }
         let mut m = Model::new(self.provider, self.name.trim().into());
+        let mut problem = None;
         if self.provider.local() || self.provider.remote() {
             m.max_output_tokens = Some(self.max_output);
             m.system_prompt = (!self.system.is_empty()).then(|| self.system.clone());
             m.retries = self.retries;
             m.timeout_seconds = self.timeout;
-            if !self.temperature.is_empty() {
-                m.temperature = Some(
-                    self.temperature
-                        .parse()
-                        .map_err(|_| "Temperature must be a number from 0 to 2")?,
+            m.temperature = read(
+                &self.temperature,
+                "Temperature must be a number from 0 to 2",
+                &mut problem,
+            );
+            m.top_p = read(
+                &self.top_p,
+                "Top-p must be a number from 0 to 1",
+                &mut problem,
+            );
+            m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
+                .then(|| self.effort.clone());
+            m.endpoint = self.address();
+            if limits {
+                m.max_requests = read(
+                    &self.max_requests,
+                    "Maximum requests must be a positive whole number",
+                    &mut problem,
                 );
-            }
-            if !self.top_p.is_empty() {
-                m.top_p = Some(
-                    self.top_p
-                        .parse()
-                        .map_err(|_| "Top-p must be a number from 0 to 1")?,
-                );
-            }
-            if !self.effort.is_empty() {
-                m.reasoning_effort = Some(self.effort.clone());
-            }
-            if limits && !self.max_requests.is_empty() {
-                m.max_requests = Some(
-                    self.max_requests
-                        .parse()
-                        .map_err(|_| "Maximum requests must be a positive whole number")?,
-                );
-            }
-            if self.provider.local() && !self.endpoint.is_empty() {
-                m.endpoint = Some(self.endpoint.clone());
-            }
-            if limits && self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
-                m.stop_at_usd = Some(
-                    self.stop_at
-                        .parse()
-                        .map_err(|_| "Stop threshold must be a positive USD amount")?,
-                );
+                if self.provider == Provider::Openrouter {
+                    m.stop_at_usd = read(
+                        &self.stop_at,
+                        "Stop threshold must be a positive USD amount",
+                        &mut problem,
+                    );
+                }
             }
         }
-        m.validate()?;
-        ensure_private(&m)?;
-        Ok(m)
+        (m, problem)
     }
 
     /// Whether the engine takes this text for one setting, whatever the others
@@ -181,6 +413,7 @@ impl Editor {
         text: &str,
         set: impl FnOnce(&mut Model, Option<T>),
     ) -> bool {
+        let text = text.trim();
         if text.is_empty() {
             return true;
         }
@@ -188,7 +421,13 @@ impl Editor {
         let value = text.parse().ok();
         let read = value.is_some();
         set(&mut m, value);
-        read && m.validate().is_ok()
+        read && modelshot_engine::sendable(&m).is_ok()
+    }
+
+    /// Whether the seed is a number, or left to the application.
+    pub fn seeded(&self) -> bool {
+        let seed = self.seed.trim();
+        seed.is_empty() || seed.parse::<u64>().is_ok()
     }
 
     /// Load data once, so the preview and capture see the same version
@@ -232,16 +471,23 @@ impl Editor {
         Ok(&self.preview.as_ref().ok_or("Missing plan")?.2)
     }
 
+    /// The questions on screen, and the snapshot they repeat. They stay until
+    /// `renew`, so a start that was refused can be tried again as reviewed.
     pub fn plan(&mut self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         self.planned(old)?;
-        let (_, parent, plan) = self.preview.take().ok_or("Missing plan")?;
+        let (_, parent, plan) = self.preview.clone().ok_or("Missing plan")?;
         Ok((plan, parent))
+    }
+
+    /// The questions were used. The next plan draws new ones.
+    pub fn renew(&mut self) {
+        self.preview = None;
     }
 
     pub fn seed_note(&self, plan: &Plan) -> String {
         if self.paired
             && !plan.settings.pack.as_ref().is_some_and(|p| p.fixed())
-            && let Ok(requested) = self.seed.parse::<u64>()
+            && let Ok(requested) = self.seed.trim().parse::<u64>()
             && requested != plan.fresh_seed
         {
             return format!(
@@ -253,12 +499,12 @@ impl Editor {
     }
 
     fn build(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
-        let seed = if self.seed.is_empty() {
+        let seed = self.seed.trim();
+        let seed = if seed.is_empty() {
             now_ms()?
         } else {
-            self.seed
-                .parse()
-                .map_err(|_| "Seed must be a whole number of at most 19 digits")?
+            seed.parse()
+                .map_err(|_| "Seed must be a whole number from 0 to 18446744073709551615")?
         };
         if self.paired {
             let previous = old.ok_or("Choose a baseline first.")?;
@@ -271,7 +517,8 @@ impl Editor {
         }
     }
 
-    pub fn provider_ui(&mut self, ui: &mut Ui) {
+    /// The provider tiles. True in the frame in which another one was chosen.
+    pub fn provider_ui(&mut self, ui: &mut Ui) -> bool {
         const GAP: f32 = 8.;
         let c = colors(ui);
         let old = self.provider;
@@ -304,50 +551,48 @@ impl Editor {
                 ],
             ),
         ] {
-            line(ui, 20., |ui| {
-                ui.spacing_mut().item_spacing.x = 6.;
-                icons::icon(ui, icon, 14., c.muted);
-                caption(ui, place);
-                if !detail.is_empty() {
-                    small(ui, detail);
-                }
-            });
-            for providers in providers.chunks(columns) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = GAP;
-                    for (provider, &width) in providers.iter().copied().zip(&widths) {
-                        let (name, tip) = tile_label(provider);
-                        let tile = Tile {
-                            width,
-                            selected: self.provider == provider,
-                            icon: None,
-                            name,
-                            detail: "",
-                        };
-                        if tile.show(ui).on_hover_text(tip).clicked() {
-                            self.provider = provider;
-                        }
+            help::about(ui, Topic::Provider, |ui| {
+                line(ui, 20., |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.;
+                    icons::icon(ui, icon, 14., c.muted);
+                    caption(ui, place);
+                    if !detail.is_empty() {
+                        small(ui, detail);
                     }
                 });
-            }
+            });
+            // One group, however many rows it takes, so that what follows it
+            // keeps its identity when the page gets narrower.
+            ui.vertical(|ui| {
+                for providers in providers.chunks(columns) {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = GAP;
+                        for (provider, &width) in providers.iter().copied().zip(&widths) {
+                            let (name, tip) = tile_label(provider);
+                            let tile = Tile {
+                                width,
+                                selected: self.provider == provider,
+                                mark: Some(provider.into()),
+                                name,
+                                detail: "",
+                            };
+                            let tile = tile.show(ui).about(ui, Topic::Provider);
+                            if tile.on_hover_text(tip).clicked() && provider != old {
+                                self.choose(provider);
+                            }
+                        }
+                    });
+                }
+            });
             ui.add_space(space::XS);
         }
-        let chosen = old != self.provider;
-        if chosen {
-            self.temporary = Default::default();
-            self.name = if self.provider == Provider::Mock {
-                "perfect".into()
-            } else {
-                String::new()
-            };
-            self.clear_permissions();
-            self.endpoint.clear();
-            self.effort.clear();
-            self.stop_at.clear();
-            self.system.clear();
-        }
+        old != self.provider
+    }
+
+    /// What names the model where nothing is sent to one.
+    pub fn offline_model_ui(&mut self, ui: &mut Ui, chosen: bool) {
         if self.provider == Provider::Mock {
-            field(ui, "Simulated responses", |ui| {
+            field(ui, ("Simulated responses", Topic::Simulated), |ui| {
                 let mut profile = ["perfect", "regressed", "flaky"]
                     .into_iter()
                     .position(|name| name == self.name);
@@ -368,15 +613,10 @@ impl Editor {
                 }
             });
         } else {
-            let (name, prompt) = if self.provider == Provider::Manual {
-                ("Model name", "Label for imported answers")
-            } else {
-                ("Model identifier", "Exact model ID")
-            };
-            field(ui, name, |ui| {
+            field(ui, ("Model name", Topic::Model), |ui| {
                 let model = ui.add(
                     input(&mut self.name)
-                        .hint_text(prompt)
+                        .hint_text("Label for imported answers")
                         .desired_width(f32::INFINITY),
                 );
                 if chosen {
@@ -395,8 +635,9 @@ impl Editor {
         self.settings.preset = preset;
     }
 
-    /// True when the reader wants to choose a benchmark file.
-    pub fn benchmark_ui(&mut self, ui: &mut Ui) -> bool {
+    /// The built-in sizes and a place for the reader's own questions. Returns
+    /// where those should come from, once chosen.
+    pub fn benchmark_ui(&mut self, ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         const GAP: f32 = 8.;
         let extras = [
             self.settings.code,
@@ -414,8 +655,8 @@ impl Editor {
             .settings
             .pack
             .as_ref()
-            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "problem")));
-        let mut pick = false;
+            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "question")));
+        let mut pick = None;
         let mut preset = None;
         let choices = [
             Some(Preset::Quick),
@@ -423,40 +664,40 @@ impl Editor {
             Some(Preset::Thorough),
             None,
         ];
-        for choices in choices.chunks(columns) {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP;
-                for (choice, &width) in choices.iter().copied().zip(&widths) {
-                    let (selected, name, detail) = match (choice, &own) {
-                        (Some(option), _) => {
-                            let (name, detail) = preset_label(option, extras);
-                            let selected = own.is_none() && self.settings.preset == option;
-                            (selected, name.to_owned(), detail)
+        ui.vertical(|ui| {
+            for choices in choices.chunks(columns) {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    for (choice, &width) in choices.iter().copied().zip(&widths) {
+                        let (selected, name, detail) = match (choice, &own) {
+                            (Some(option), _) => {
+                                let (name, detail) = preset_label(option, extras);
+                                let selected = own.is_none() && self.settings.preset == option;
+                                (selected, name.to_owned(), detail)
+                            }
+                            (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
+                            (None, None) => (false, "Your own".into(), "Choose one…".into()),
+                        };
+                        let tile = Tile {
+                            width,
+                            selected,
+                            mark: None,
+                            name: &name,
+                            detail: &detail,
                         }
-                        (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                        (None, None) => (false, "Your own".into(), "Choose a file…".into()),
-                    };
-                    let tile = Tile {
-                        width,
-                        selected,
-                        icon: None,
-                        name: &name,
-                        detail: &detail,
-                    }
-                    .show(ui);
-                    match choice {
-                        Some(option) if tile.clicked() => preset = Some(option),
-                        None if tile
-                            .on_hover_text("Use a benchmark file instead of a built-in one.")
-                            .clicked() =>
-                        {
-                            pick = true;
+                        .show(ui);
+                        match choice {
+                            Some(option) if tile.clicked() => preset = Some(option),
+                            Some(_) => {}
+                            None => {
+                                let tile = tile.on_hover_text("Ask your own questions.");
+                                egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
+                            }
                         }
-                        _ => {}
                     }
-                }
-            });
-        }
+                });
+            }
+        });
         if let Some(preset) = preset {
             self.use_preset(preset);
         }
@@ -464,19 +705,19 @@ impl Editor {
             Some(pack) => hint(
                 ui,
                 format!(
-                    "{} v{}, {}. Choose a built-in benchmark to stop using this file.",
+                    "{} {}{}. Choose a built-in size to stop using it.",
                     pack.name,
-                    pack.version,
+                    version_name(&pack.version),
                     if pack.fixed() {
-                        "fixed questions"
+                        ""
                     } else {
-                        "rotating variants"
+                        ", with several versions of each question"
                     }
                 ),
             ),
             None => hint(
                 ui,
-                "More questions take longer and give narrower uncertainty.",
+                "More questions take longer, and make small changes easier to notice.",
             ),
         }
         pick
@@ -486,21 +727,20 @@ impl Editor {
         ui.spacing_mut().item_spacing.x = space::M;
         if !scheduling {
             if !self.paired && self.settings.pack.is_none() {
-                caption(ui, "Extra tasks · each adds two questions");
-                ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.settings.writing, "Written rubric");
-                    if ui
-                        .checkbox(&mut self.settings.code, "Rust submission")
-                        .changed()
-                    {
+                let name = ("Extra tasks · each adds two questions", Topic::ExtraTasks);
+                help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
+                let row = ui.horizontal_wrapped(|ui| {
+                    tick(ui, &mut self.settings.writing, "Written rubric");
+                    if tick(ui, &mut self.settings.code, "Rust submission").changed() {
                         self.execute = false;
                     }
-                    ui.checkbox(&mut self.settings.repository, "Multi-file repair");
+                    tick(ui, &mut self.settings.repository, "Multi-file repair");
                 });
+                row.response.about(ui, Topic::ExtraTasks);
             }
             ui.horizontal_wrapped(|ui| {
                 if !self.paired && self.settings.pack.is_none() {
-                    cell(ui, 140., "Difficulty", |ui| {
+                    cell(ui, 140., ("Difficulty", Topic::Difficulty), |ui| {
                         combo("level")
                             .width(ui.available_width())
                             .selected_text(
@@ -517,18 +757,19 @@ impl Editor {
                                         i.to_string(),
                                     );
                                 }
+                                help::explains(ui, ui.min_rect(), Topic::Difficulty);
                             });
                     });
                 }
                 if !self.paired {
-                    cell(ui, 140., "Attempts per task", |ui| {
+                    cell(ui, 140., ("Attempts per task", Topic::Attempts), |ui| {
                         number(ui, &mut self.repeats, 1..=10, 1.);
                     });
                 }
                 if !fixed {
                     let label = if self.paired { "Fresh seed" } else { "Seed" };
-                    let valid = self.seed.is_empty() || self.seed.parse::<u64>().is_ok();
-                    cell(ui, 200., label, |ui| {
+                    let valid = self.seeded();
+                    cell(ui, 200., (label, Topic::Seed), |ui| {
                         setting(ui, &mut self.seed, "Automatic", valid);
                     });
                 }
@@ -537,61 +778,53 @@ impl Editor {
         if self.provider.local() {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 300., "Server address on this computer", |ui| {
-                    let usual = if self.provider == Provider::Ollama {
-                        "http://127.0.0.1:11434"
-                    } else {
-                        "http://127.0.0.1:8080"
-                    };
+                let address = ("Server address on this computer", Topic::ServerAddress);
+                cell(ui, 300., address, |ui| {
+                    let usual = usual_address(self.provider);
                     setting(ui, &mut self.endpoint, usual, valid);
                 });
             });
         }
+    }
+
+    /// What bounds and shapes every request. A profile fills these fields.
+    pub fn request_ui(&mut self, ui: &mut Ui) {
         if self.provider.local() || self.provider.remote() {
+            ui.spacing_mut().item_spacing.x = space::M;
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 140., "Output token cap", |ui| {
+                cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
                     number(ui, &mut self.max_output, 1..=32768, 128.);
                 });
-                cell(ui, 140., "Retries", |ui| {
+                cell(ui, 140., ("Retries", Topic::Retries), |ui| {
                     number(ui, &mut self.retries, 0..=3, 1.);
                 });
-                cell(ui, 140., "Timeout (s)", |ui| {
+                cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
                 let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
-                cell(ui, 140., "Temperature", |ui| {
+                cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
                     setting(ui, &mut self.temperature, "Default", valid);
                 });
                 let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
-                cell(ui, 140., "Top p", |ui| {
+                cell(ui, 140., ("Top p", Topic::TopP), |ui| {
                     setting(ui, &mut self.top_p, "Default", valid);
                 });
-                if matches!(
-                    self.provider,
-                    Provider::Openai | Provider::Compatible | Provider::Openrouter
-                ) {
-                    cell(ui, 140., "Reasoning effort", |ui| {
-                        let chosen = match self.effort.as_str() {
-                            "" => "Default",
-                            effort => effort,
-                        };
-                        combo("effort")
-                            .width(ui.available_width())
-                            .selected_text(chosen)
-                            .show_ui(ui, |ui| {
-                                let mut choose = |effort: &str, name| {
-                                    ui.selectable_value(&mut self.effort, effort.into(), name);
-                                };
-                                choose("", "Default");
-                                for effort in EFFORTS {
-                                    choose(effort, effort);
-                                }
-                            });
+                if self.provider.reasoning_effort() {
+                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
+                        effort(ui, "effort", &mut self.effort);
                     });
                 }
             });
-            caption(ui, "System prompt (optional, saved with the snapshot)");
-            ui.add(text_area(&mut self.system, 2));
+            let valid = self.accepts(&self.system, |m, v| m.system_prompt = v);
+            let name = (
+                "System prompt (optional, saved with the snapshot)",
+                Topic::SystemPrompt,
+            );
+            field(ui, name, |ui| {
+                checked(ui, valid, |ui| {
+                    ui.add(text_area(&mut self.system, 2));
+                });
+            });
         }
     }
 
@@ -600,46 +833,46 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
             let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
-            cell(ui, 150., "Max requests", |ui| {
+            cell(ui, 150., ("Max requests", Topic::MaxRequests), |ui| {
                 if setting(ui, &mut self.max_requests, "Full plan", valid) {
                     self.clear_permissions();
                 }
             });
             if self.provider == Provider::Openrouter {
                 let valid = self.accepts(&self.stop_at, |m, v| m.stop_at_usd = v);
-                cell(ui, 190., "Stop after reported USD", |ui| {
-                    if setting(ui, &mut self.stop_at, "Optional", valid) {
-                        self.clear_permissions();
-                    }
-                });
+                cell(
+                    ui,
+                    190.,
+                    ("Stop after reported USD", Topic::StopAtUsd),
+                    |ui| {
+                        if setting(ui, &mut self.stop_at, "Optional", valid) {
+                            self.clear_permissions();
+                        }
+                    },
+                );
             }
         });
         if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
             hint(
                 ui,
-                "Checked after each call. The last call may exceed this amount. Missing charges stop the run.",
+                "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried.",
             );
-        }
-    }
-
-    /// The environment variable that may hold the key of a hosted provider.
-    fn variable(&self) -> Option<&'static str> {
-        match self.provider {
-            Provider::Openai => Some("OPENAI_API_KEY"),
-            Provider::Openrouter => Some("OPENROUTER_API_KEY"),
-            Provider::Anthropic => Some("ANTHROPIC_API_KEY"),
-            Provider::Gemini => Some("GEMINI_API_KEY"),
-            _ => None,
+            if self.paired && self.stop_at == self.inherited {
+                hint(
+                    ui,
+                    "This amount comes from the baseline. In a schedule that is the balance left for its last run.",
+                );
+            }
         }
     }
 
     /// What a run still lacks, in words. For a hosted provider that is a key
     /// and the consent given on this visit. Nothing can start before `None`.
-    pub fn missing(&self) -> Option<&'static str> {
-        let name = self.variable()?;
-        let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
-        let key = present || !self.temporary.is_empty();
-        match (key, self.consent) {
+    pub fn missing(&self, keyed: bool) -> Option<&'static str> {
+        if !self.provider.remote() {
+            return None;
+        }
+        match (keyed, self.consent) {
             (true, true) => None,
             (true, false) => Some("Still needs your authorization."),
             (false, true) => Some("Still needs an API key."),
@@ -647,44 +880,12 @@ impl Editor {
         }
     }
 
-    /// The key, the spending terms and the consent, beside the button they
-    /// unlock. Providers on this computer need none of them.
+    /// The spending terms and the consent, beside the button they unlock.
+    /// Providers on this computer need neither.
     pub fn authorize(&mut self, ui: &mut Ui, schedule: bool) {
-        let Some(name) = self.variable() else {
+        if !self.provider.remote() {
             return;
-        };
-        let present = std::env::var_os(name).is_some_and(|s| !s.is_empty());
-        field(ui, "Temporary API key", |ui| {
-            let mut field = input(&mut *self.temporary)
-                .password(true)
-                .hint_text(if present {
-                    "Use environment key"
-                } else {
-                    "Paste provider key"
-                })
-                .char_limit(4096)
-                .desired_width(f32::INFINITY)
-                .show(ui);
-            field.state.clear_undoer();
-            field.state.store(ui.ctx(), field.response.id);
-            if field.response.changed() {
-                self.clear_permissions();
-            }
-        });
-        let entered = !self.temporary.is_empty();
-        let source = if entered {
-            "Temporary key, never saved".to_owned()
-        } else if present {
-            format!("Using {name} from the environment")
-        } else {
-            format!("Enter a key or set {name}")
-        };
-        small(ui, format!("{source}. Authentication is unchecked."));
-        if entered && secondary(ui, "Clear key").clicked() {
-            self.temporary = Default::default();
-            self.clear_permissions();
         }
-        ui.add_space(space::XS);
         // Spending terms stay in view at the point of decision.
         callout(
             ui,
@@ -700,19 +901,80 @@ impl Editor {
             } else {
                 "I authorize sending these prompts and paying for this run."
             },
-        );
+        )
+        .about(ui, Topic::Authorize);
     }
+}
+
+/// Where the reader's own questions come from.
+pub enum Own {
+    Saved(std::path::PathBuf),
+    Write,
+    File,
+}
+
+fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
+    let mut chosen = None;
+    ui.set_width(280.);
+    ui.spacing_mut().item_spacing.y = 1.;
+    if !saved.is_empty() {
+        egui::ScrollArea::vertical()
+            .max_height(7. * CONTROL)
+            .show(ui, |ui| {
+                for saved in saved.iter().filter(|s| s.questions.is_some()) {
+                    if menu_item(ui, &saved.name, &saved.detail()).clicked() {
+                        chosen = Some(Own::Saved(saved.path.clone()));
+                    }
+                }
+            });
+        setting_divider(ui);
+    }
+    if menu_item(ui, "Write a new benchmark", "").clicked() {
+        chosen = Some(Own::Write);
+    }
+    if menu_item(ui, "Choose a file…", "").clicked() {
+        chosen = Some(Own::File);
+    }
+    help::explains(ui, ui.min_rect(), Topic::BenchmarkSize);
+    chosen
 }
 
 /// What the engine accepts as reasoning effort, in the words it records.
 const EFFORTS: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
 
+/// A choice of reasoning effort. Empty text leaves it to the provider.
+pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
+    let shown = match chosen.as_str() {
+        "" => "Default",
+        effort => effort,
+    }
+    .to_owned();
+    combo(salt)
+        .width(ui.available_width())
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            ui.selectable_value(chosen, String::new(), "Default");
+            for effort in EFFORTS {
+                ui.selectable_value(chosen, effort.into(), effort);
+            }
+            help::explains(ui, ui.min_rect(), Topic::Effort);
+        });
+}
+
 /// A text field as wide as its cell. True when its text changed.
-fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
+pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
     checked(ui, valid, |ui| {
         let field = input(text).hint_text(hint).desired_width(f32::INFINITY);
         ui.add(field).changed()
     })
+}
+
+/// Where a server on this computer listens unless it was told otherwise.
+pub fn usual_address(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Ollama => "http://127.0.0.1:11434",
+        _ => "http://127.0.0.1:8080",
+    }
 }
 
 pub fn provider_label(provider: Provider) -> &'static str {
@@ -766,6 +1028,46 @@ fn profile_label(name: &str) -> &str {
         "regressed" => "Some incorrect",
         "flaky" => "Some unavailable",
         _ => name,
+    }
+}
+
+/// The model of a snapshot as the forms call it. The recorded names of the
+/// scripted ones say nothing to a person.
+pub fn model_name(entry: &Entry) -> &str {
+    if entry.provider == "mock" {
+        profile_label(&entry.model)
+    } else {
+        &entry.model
+    }
+}
+
+/// The same for a model that is only chosen yet.
+pub fn chosen_name(provider: Provider, name: &str) -> &str {
+    if provider == Provider::Mock {
+        profile_label(name)
+    } else {
+        name
+    }
+}
+
+/// Where the answers of a snapshot came from and what was asked, in one line.
+pub fn asked(entry: &Entry) -> String {
+    let provider = provider_name(&entry.provider);
+    match &entry.benchmark {
+        Some(name) => format!("{name}  ·  {provider}"),
+        None => provider.to_owned(),
+    }
+}
+
+/// A version as people write it, once with its v.
+pub fn version_name(version: &str) -> String {
+    let mut signs = version.chars();
+    let marked =
+        matches!(signs.next(), Some('v' | 'V')) && signs.next().is_some_and(|c| c.is_ascii_digit());
+    if marked {
+        version.to_owned()
+    } else {
+        format!("v{version}")
     }
 }
 

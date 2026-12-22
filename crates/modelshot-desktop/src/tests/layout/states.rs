@@ -9,6 +9,10 @@ use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
     Review, Status, Verdict, case_seed, judge_prompt,
 };
+use modelshot_engine::saved::{Profile, SavedModel};
+
+use crate::tests::connect::State;
+use modelshot_engine::model_list::Trouble;
 
 /// Every way a request can end without a complete answer.
 pub const OUTCOMES: [Status; 14] = [
@@ -40,6 +44,14 @@ pub struct Rare {
     pub written: PathBuf,
     /// The same run after a person and a model have reviewed answers.
     pub reviewed: PathBuf,
+    /// Written answers alone, which no one has judged yet.
+    pub essays: PathBuf,
+}
+
+/// A hosted provider with a key that opens nothing.
+fn keyed(app: &mut App) {
+    hosted(app);
+    app.connections.enter(Provider::Openrouter, "synthetic-key");
 }
 
 /// The most detailed settings a hosted request can have.
@@ -218,8 +230,28 @@ impl Rare {
             same,
             written,
             reviewed: save("reviewed", &reviewed(&record)),
+            essays: save("essays", &essays()),
         }
     }
+}
+
+/// A benchmark that a person has to judge, with a long name.
+fn essays() -> Record {
+    let mut pack = pack();
+    pack.name = LONG_NAME_LABEL.into();
+    pack.families.retain(|f| essay(&f.rubric));
+    pack.manifest.as_mut().unwrap().ids = vec![pack.families[0].skill.clone()];
+    pack.seal().unwrap();
+    let settings = Settings {
+        pack: Some(pack),
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 25, 1).unwrap();
+    let model = Model::new(Provider::Manual, LONG_NAME.into());
+    let made = answers(&plan, |_, _| {
+        Response::answer("A short essay with one clear claim. ".repeat(12))
+    });
+    Record::new(model, plan, None, made).unwrap()
 }
 
 /// A person judges the first program. A model judges both written answers,
@@ -268,7 +300,10 @@ fn reviewed(record: &Record) -> Record {
     record
 }
 
-/// One problem for each kind of grading that a benchmark file may hold.
+/// As long as the name of a benchmark can be.
+const LONG_NAME_LABEL: &str = "house-rules-for-every-department-of-the-company-and-its-partners";
+
+/// One question for each kind of grading that a benchmark file may hold.
 fn pack() -> Pack {
     let family = |skill: &str, rubric: Rubric, reference: &str| Family {
         category: "house-rules".into(),
@@ -306,7 +341,7 @@ fn pack() -> Pack {
             author: "Example author".into(),
             source: "Written for this test".into(),
             license: "CC0-1.0".into(),
-            selection: "All problems".into(),
+            selection: "All questions".into(),
             ids: families.iter().map(|f| f.skill.clone()).collect(),
             ..Default::default()
         }),
@@ -319,14 +354,18 @@ fn pack() -> Pack {
 /// Press what shows this text, in a window tall enough to show all of a page.
 fn press(app: &mut App, ctx: &Context, wanted: &str) {
     const TALL: Vec2 = vec2(1160., 9000.);
-    let output = settle(app, ctx, TALL);
+    press_in(app, ctx, TALL, wanted);
+}
+
+fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
+    let output = settle(app, ctx, size);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
         Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
         _ => None,
     });
     let found = found.unwrap_or_else(|| panic!("no {wanted:?} on {:?}", app.page));
-    press_at(app, ctx, TALL, found.center());
-    frame_at(app, ctx, TALL, vec![Input::PointerGone]);
+    press_at(app, ctx, size, found.center());
+    frame_at(app, ctx, size, vec![Input::PointerGone]);
 }
 
 fn local(app: &mut App) {
@@ -364,7 +403,245 @@ pub fn screens() -> Vec<Screen> {
     let mut all = answers_and_results();
     all.extend(forms_and_plans());
     all.extend(lists_and_menus());
+    all.extend(saved_things());
+    all.extend(searches());
     all
+}
+
+/// Go to a setting, as the search does.
+fn led(app: &mut App, ctx: &Context, name: &str) {
+    let mut places = crate::find::PLACES.iter();
+    let place = places.find(|place| place.name == name).unwrap();
+    app.go_to(ctx, place);
+}
+
+fn searches() -> Vec<Screen> {
+    vec![
+        dialog("search, answers", "", |f, app, _| {
+            open(app, &f.large[0]);
+            app.shell.jump = Some(overlay::Jump::new("the"));
+        }),
+        dialog("search, settings and saved entries", "", |f, app, _| {
+            open(app, &f.rare.written);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("e"));
+        }),
+        dialog("search, one long name", "", |f, app, _| {
+            open(app, &f.named[0]);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("very-long"));
+        }),
+        screen("found, a setting", "Review snapshot", |_, app, ctx| {
+            hosted(app);
+            led(app, ctx, "Reasoning effort");
+        }),
+        screen(
+            "found, what is missing",
+            "Capture snapshot",
+            |_, app, ctx| {
+                led(app, ctx, "Temperature");
+            },
+        ),
+        screen(
+            "found, a schedule without a baseline",
+            "Choose a file…",
+            |_, app, ctx| {
+                led(app, ctx, "First run");
+            },
+        ),
+        screen(
+            "found, on the review page",
+            "Capture snapshot",
+            |_, app, ctx| {
+                hosted(app);
+                led(app, ctx, "Max requests");
+            },
+        ),
+        screen("found, a benchmark", "New benchmark", |_, app, ctx| {
+            app.go_to_entry(ctx, None, "Thorough");
+        }),
+        dialog("found, a saved model", "Saved models", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Models), "Main model");
+            keep(app);
+        }),
+        dialog("found, a profile", "New profile", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Profiles), "Everything");
+            keep(app);
+        }),
+        screen("found, words in an answer", "", |f, app, ctx| {
+            compare(app, &f.rare.mixed);
+            let needle = crate::find::Needle::new("not sure").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+        screen("found, an answer by its name", "", |f, app, ctx| {
+            open(app, &f.large[0]);
+            let needle = crate::find::Needle::new("replay-030").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+    ]
+}
+
+/// Models and profiles with the longest names and every setting there is.
+fn keep(app: &mut App) {
+    let shelf = &mut app.shelf.data;
+    for (provider, id, alias) in [
+        (Provider::Anthropic, "example-large", Some("Main model")),
+        (Provider::Openrouter, "example-lab/model", None),
+        (Provider::Openrouter, LONG_NAME, Some(LONG_NAME)),
+        (Provider::Compatible, "local-model", None),
+    ] {
+        let mut model = SavedModel::new(provider, id);
+        model.alias = alias.map(|name| name.chars().take(60).collect());
+        model.endpoint = provider.local().then(|| "http://127.0.0.1:8080".into());
+        shelf.keep_model(model);
+    }
+    shelf.add_profile(Profile {
+        name: "One request".into(),
+        max_requests: Some(1),
+        ..Default::default()
+    });
+    shelf.add_profile(Profile::of(&LONG_NAME[..60], &hosted_model()));
+    shelf.add_profile(Profile {
+        name: "Everything".into(),
+        max_output_tokens: Some(32_768),
+        max_requests: Some(6),
+        temperature: Some(0.2),
+        top_p: Some(0.95),
+        timeout_seconds: Some(900),
+        retries: Some(3),
+        reasoning_effort: Some("minimal".into()),
+        system_prompt: Some("Answer with the result only. ".repeat(12)),
+    });
+}
+
+/// The dialog of saved entries, filled without a file.
+fn shelf(app: &mut App, dialog: overlay::Dialog) {
+    app.page = Page::New;
+    hosted(app);
+    app.open_shelf(dialog);
+    keep(app);
+}
+
+fn follow(app: &mut App, name: &str) {
+    keep(app);
+    let profile = app.shelf.data.profile(name).cloned();
+    app.editor.use_profile(profile.as_ref());
+    assert!(app.editor.profile.is_some());
+}
+
+fn saved_things() -> Vec<Screen> {
+    use overlay::Dialog;
+    vec![
+        screen("new, saved model", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keep(app);
+            hosted(app);
+        }),
+        menu(
+            "new, choice of saved models",
+            "Main model  ·  example-large",
+            |_, app, ctx| {
+                app.page = Page::New;
+                keep(app);
+                press_in(app, ctx, WINDOW, "Choose a saved model");
+            },
+        ),
+        screen(
+            "new, profile that is left out in part",
+            "Review snapshot",
+            |_, app, ctx| {
+                app.page = Page::New;
+                app.editor.provider = Provider::Anthropic;
+                app.editor.name = "example-large".into();
+                follow(app, "Everything");
+                press(app, ctx, "Advanced settings");
+            },
+        ),
+        screen(
+            "new, prompt for another provider",
+            "Review snapshot",
+            |_, app, ctx| {
+                app.page = Page::New;
+                app.editor.provider = Provider::Openai;
+                app.editor.system = "Answer with the result only.".into();
+                press(app, ctx, "OpenRouter");
+                app.editor.name = "example-lab/model".into();
+            },
+        ),
+        screen("new, changed profile", "Review snapshot", |_, app, ctx| {
+            app.page = Page::New;
+            hosted(app);
+            follow(app, &LONG_NAME[..60]);
+            app.editor.temperature = "1.5".into();
+            press(app, ctx, "Advanced settings");
+        }),
+        screen("schedule, profile", "Review schedule", |f, app, ctx| {
+            paid_schedule(f, app);
+            app.page = Page::Schedule;
+            settle(app, ctx, WINDOW);
+            follow(app, "Everything");
+            press(app, ctx, "Advanced settings");
+        }),
+        screen("review, profile", "Capture snapshot", |_, app, ctx| {
+            hosted(app);
+            follow(app, "Everything");
+            app.page = Page::Confirm { schedule: false };
+            press(app, ctx, "Request details and questions");
+        }),
+        screen(
+            "new, saved entries that cannot be read",
+            "Capture snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                app.shelf.problem = Some("The file is damaged.".into());
+            },
+        ),
+        dialog("saved models", "Saved models", |_, app, _| {
+            shelf(app, Dialog::Models);
+        }),
+        dialog("saved models, none", "Saved models", |_, app, _| {
+            app.open_shelf(Dialog::Models);
+        }),
+        dialog(
+            "saved models, one being edited",
+            "Save changes",
+            |_, app, ctx| {
+                shelf(app, Dialog::Models);
+                press_in(app, ctx, WINDOW, "Edit");
+            },
+        ),
+        dialog(
+            "saved models, unreadable",
+            "Keep old file and start over",
+            |f, app, _| {
+                app.open_shelf(Dialog::Models);
+                let path = f.home.app().home.saved_path();
+                app.shelf.problem = Some(format!("{} is damaged. {LONG_NAME}", path.display()));
+            },
+        ),
+        dialog("profiles", "New profile", |_, app, _| {
+            shelf(app, Dialog::Profiles);
+        }),
+        dialog("profiles, none", "New profile", |_, app, _| {
+            app.open_shelf(Dialog::Profiles);
+        }),
+        dialog(
+            "profiles, one of them open",
+            "New profile",
+            |_, app, ctx| {
+                shelf(app, Dialog::Profiles);
+                app.editor.provider = Provider::Anthropic;
+                press_in(app, ctx, WINDOW, "Everything");
+            },
+        ),
+        dialog("profile with a problem", "Save profile", |_, app, ctx| {
+            shelf(app, Dialog::Profiles);
+            press_in(app, ctx, WINDOW, "New profile");
+            press_in(app, ctx, WINDOW, "Save profile");
+        }),
+    ]
 }
 
 fn answers_and_results() -> Vec<Screen> {
@@ -422,6 +699,12 @@ fn answers_and_results() -> Vec<Screen> {
         screen("answer waiting for a review", "", |f, app, _| {
             evidence(app, &f.rare.written, essay, 0);
         }),
+        screen("answers to judge", "Judge this answer", |f, app, _| {
+            evidence(app, &f.rare.essays, essay, 0);
+        }),
+        screen("answers to judge, overview", "", |f, app, _| {
+            open(app, &f.rare.essays);
+        }),
         screen("answer judged by a person", "", |f, app, _| {
             evidence(app, &f.rare.reviewed, program, 0);
         }),
@@ -454,6 +737,149 @@ fn forms_and_plans() -> Vec<Screen> {
             hosted(app);
             press(app, ctx, "Advanced settings");
         }),
+        menu("new, list of models", "example-one", |_, app, ctx| {
+            app.page = Page::New;
+            keyed(app);
+            settle(app, ctx, WINDOW);
+            let list = connect::catalog(Provider::Openrouter);
+            app.connections.answer(Provider::Openrouter, Ok(list));
+        }),
+        menu(
+            "new, no model matches",
+            "No model in the list matches. What you typed is sent as it is.",
+            |_, app, ctx| {
+                app.page = Page::New;
+                keyed(app);
+                settle(app, ctx, WINDOW);
+                let list = connect::catalog(Provider::Openrouter);
+                app.connections.answer(Provider::Openrouter, Ok(list));
+                settle(app, ctx, WINDOW);
+                frame(app, ctx, vec![Input::Text("nothing like it".into())]);
+            },
+        ),
+        screen("new, model that retires", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.editor.name = "example-old".into();
+            let list = connect::catalog(Provider::Openrouter);
+            app.connections.answer(Provider::Openrouter, Ok(list));
+        }),
+        screen("new, refused key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            let answer = Err(Trouble::Key.into());
+            app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen(
+            "new, key of another provider",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                hosted(app);
+                app.connections
+                    .enter(Provider::Openrouter, "sk-ant-synthetic");
+            },
+        ),
+        screen("new, no list", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            let answer = Err(Trouble::Forbidden.into());
+            app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen("new, saving a key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Saving);
+        }),
+        screen("new, saved key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Saved);
+        }),
+        screen(
+            "new, saved key in plain text",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                keyed(app);
+                app.connections.keep(Provider::Openrouter, State::Readable);
+            },
+        ),
+        screen("new, earlier saved key", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.keep(Provider::Openrouter, State::Earlier);
+        }),
+        screen(
+            "new, saved key not in use",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                hosted(app);
+                app.connections.keep(Provider::Openrouter, State::Undeleted);
+            },
+        ),
+        screen(
+            "review, saved key not deleted",
+            "Capture snapshot",
+            |_, app, _| {
+                keyed(app);
+                app.page = Page::Confirm { schedule: false };
+                app.connections.keep(Provider::Openrouter, State::Undeleted);
+            },
+        ),
+        screen("new, locked store", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            hosted(app);
+            app.connections.keep(Provider::Openrouter, State::Locked);
+        }),
+        screen(
+            "new, store without a password",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                keyed(app);
+                app.connections.keep(Provider::Openrouter, State::Refused);
+            },
+        ),
+        screen("new, no password store", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keyed(app);
+            app.connections.store = None;
+        }),
+        screen("review, saved key", "Capture snapshot", |_, app, _| {
+            keyed(app);
+            app.page = Page::Confirm { schedule: false };
+            app.connections.keep(Provider::Openrouter, State::Readable);
+        }),
+        screen("review, locked store", "Capture snapshot", |_, app, _| {
+            hosted(app);
+            app.page = Page::Confirm { schedule: false };
+            app.connections.keep(Provider::Openrouter, State::Locked);
+        }),
+        screen("review, refused key", "Capture snapshot", |_, app, _| {
+            keyed(app);
+            app.page = Page::Confirm { schedule: false };
+            let answer = Err(Trouble::Key.into());
+            app.connections.answer(Provider::Openrouter, answer);
+        }),
+        screen(
+            "review, key of a schedule",
+            "Capture snapshot",
+            |f, app, _| {
+                keyed(app);
+                let model = hosted_model();
+                let day = Duration::from_secs(86_400);
+                app.timer = Some(Timer {
+                    clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                    key: app.connections.key(Provider::Openrouter).unwrap(),
+                    model,
+                    permissions: Permissions::default(),
+                    previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
+                });
+                app.page = Page::Confirm { schedule: false };
+            },
+        ),
         screen("new, wrong settings", "Review snapshot", |_, app, ctx| {
             app.page = Page::New;
             local(app);
@@ -517,18 +943,54 @@ fn forms_and_plans() -> Vec<Screen> {
                 local(app);
             },
         ),
+        screen(
+            "schedule, choose another",
+            "Keep the current one",
+            |f, app, ctx| {
+                app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+                app.page = Page::Schedule;
+                settle(app, ctx, WINDOW);
+                app.shell.choosing = true;
+            },
+        ),
         screen("schedule, spending stop", "Stop schedule", |f, app, _| {
             let model = hosted_model();
             let day = Duration::from_secs(86_400);
             app.timer = Some(Timer {
                 clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
-                key: None,
+                key: modelshot_engine::SessionKey::new(model.provider, "synthetic-key").ok(),
                 model,
                 permissions: Permissions::default(),
                 previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
             });
             app.page = Page::Schedule;
         }),
+        screen("schedule, run in progress", "Stop schedule", |f, app, _| {
+            let model = Model::new(Provider::Mock, "perfect".into());
+            let day = Duration::from_secs(86_400);
+            app.timer = Some(Timer {
+                clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                key: None,
+                model,
+                permissions: Permissions::default(),
+                previous: Arc::new(Opened::load(f.pair[0].clone()).unwrap()),
+            });
+            job(app, true);
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, ended early", "Review schedule", |f, app, _| {
+            app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+            app.end_schedule("The schedule stopped. A long reason. ".repeat(6), true);
+            app.page = Page::Schedule;
+        }),
+        screen(
+            "schedule, first version pinned",
+            "Which snapshot should it repeat?",
+            |f, app, _| {
+                app.perform(Action::Pin(f.first_version.clone())).unwrap();
+                app.page = Page::Schedule;
+            },
+        ),
         screen("run, 100 answers", "Stop after request", |_, app, _| {
             job(app, false);
             let job = app.job.as_mut().unwrap();
@@ -559,28 +1021,119 @@ fn lists_and_menus() -> Vec<Screen> {
             "Use in new snapshot",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
+                app.library.preview(pack(), crate::library::Origin::File);
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
-                for name in ["exact-wording", "explanation"] {
+                for name in ["Exact text", "Judged by a person"] {
                     press(app, ctx, name);
                 }
             },
         ),
         screen(
             "draft, every kind of grading",
-            "Validate and preview",
+            "Save new version",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
-                press(app, ctx, "Edit or select subset");
-                press(app, ctx, "Credits and reuse terms");
-                for name in ["exact-wording", "fields", "final-answer", "explanation"] {
+                app.library.preview(pack(), crate::library::Origin::File);
+                press(app, ctx, "Edit");
+                press(app, ctx, "More options");
+                for name in ["Exact text", "JSON fields", "Short answer", "I judge it"] {
                     press(app, ctx, name);
                 }
+                press(app, ctx, "Topic, level and ID");
             },
         ),
+        screen("draft, much is missing", "Take me there", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "I will judge the answers myself");
+            press(app, ctx, "Add another point");
+            press(app, ctx, "Add question");
+            press(app, ctx, "Save benchmark");
+        }),
+        screen("draft, an answer tried", "Save benchmark", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            let draft = app.library.draft.as_mut().unwrap();
+            draft.content.name = "Preguntas de cada día, para el año que viene".into();
+            draft.content.questions[0].trial = "It takes 90 minutes".into();
+        }),
+        screen("draft, leaving", "Keep editing", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            app.library.draft.as_mut().unwrap().content.name.push('!');
+            press(app, ctx, "Back");
+        }),
+        screen("pasting", "Add questions", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Paste questions from a spreadsheet");
+        }),
+        screen("pasted", "Add 50 questions", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Paste questions from a spreadsheet");
+            let many = (0..60).map(|n| format!("A long question number {n}. {LONG_NAME}\t{n}\n"));
+            let text = many.chain(["No answer\t\n".into()]).collect();
+            app.library.draft.as_mut().unwrap().pasted("", text);
+        }),
+        screen("draft, long topics", "Save new version", |_, app, ctx| {
+            let mut pack = pack();
+            for (i, family) in pack.families.iter_mut().enumerate() {
+                family.skill = format!("{i}-{LONG_NAME_LABEL}");
+                family.skill.truncate(64);
+                family.category = LONG_NAME_LABEL.into();
+            }
+            let ids = pack.families.iter().map(|f| f.skill.clone()).collect();
+            pack.manifest.as_mut().unwrap().ids = ids;
+            pack.seal().unwrap();
+            app.page = Page::Library;
+            app.library.review = Some(pack);
+            press(app, ctx, "Edit");
+        }),
+        screen("benchmarks, saved ones", "New benchmark", |_, app, _| {
+            let mut pack = pack();
+            for name in ["Second", LONG_NAME_LABEL] {
+                pack.name = name.into();
+                pack.seal().unwrap();
+                app.home.add_pack(&pack).unwrap();
+            }
+            let broken = app.home.library().unwrap()[0].with_file_name("damaged.modelshot-pack");
+            std::fs::write(broken, "{}").unwrap();
+            app.page = Page::Library;
+        }),
+        screen("marketplace, not available", "Marketplace", |_, app, _| {
+            app.page = Page::Marketplace;
+            app.market.problem = Some("Could not read the marketplace. ".repeat(3));
+        }),
+        screen("marketplace, crowded", "Refresh", |_, app, ctx| {
+            market::visit(app, ctx);
+            market::crowded(app);
+            app.market.problem = Some("Could not read the marketplace.".into());
+        }),
+        screen(
+            "marketplace, nothing found",
+            "Clear the filters",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                app.market.search("no such benchmark");
+            },
+        ),
+        screen(
+            "marketplace, crowded benchmark",
+            "Download",
+            |_, app, ctx| {
+                market::visit(app, ctx);
+                market::crowded(app);
+                app.market.open = Some(app.market.first());
+                press(app, ctx, "Name and verification");
+            },
+        ),
+        dialog("closing", "Keep it open", |f, app, _| {
+            open(app, &f.pair[1]);
+            app.perform(Action::PrepareReview("replay-001".into(), 1))
+                .unwrap();
+            app.review.as_mut().unwrap().marks[0].pass = Some(true);
+            app.shell.closing = Some(false);
+        }),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");
         }),

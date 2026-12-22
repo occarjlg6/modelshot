@@ -1,8 +1,10 @@
 use crate::Error;
 use modelshot_core::study::Provider;
 use serde::Serialize;
+use zeroize::Zeroizing;
 
-pub(crate) fn key_name(provider: Provider) -> Option<&'static str> {
+/// The environment variable that may hold the key of a hosted provider.
+pub fn key_name(provider: Provider) -> Option<&'static str> {
     match provider {
         Provider::Openai => Some("OPENAI_API_KEY"),
         Provider::Openrouter => Some("OPENROUTER_API_KEY"),
@@ -18,6 +20,24 @@ pub(crate) fn plausible(value: &str) -> bool {
     value.trim().len() >= 8
 }
 
+/// The key of a provider in the environment, as a request would send it. White
+/// space around it is no part of it, and HTTP would drop it on the way.
+pub(crate) fn environment(provider: Provider) -> Option<Zeroizing<String>> {
+    let value = Zeroizing::new(std::env::var(key_name(provider)?).ok()?);
+    plausible(&value).then(|| Zeroizing::new(value.trim().to_owned()))
+}
+
+/// Whether the environment holds a key that a request would use.
+pub fn key_in_environment(provider: Provider) -> bool {
+    environment(provider).is_some()
+}
+
+/// Whether serialized data repeats a key word for word.
+fn repeats(data: &str, key: &str) -> Result<bool, Error> {
+    let encoded = Zeroizing::new(serde_json::to_string(key)?);
+    Ok(data.contains(&encoded[1..encoded.len() - 1]))
+}
+
 /// Catch accidental verbatim echoes of bound provider credentials before I/O.
 /// Values remain transient. Error text never includes the matching field or value.
 pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
@@ -31,15 +51,14 @@ pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
         let Some(name) = key_name(provider) else {
             continue;
         };
-        let Some(secret) = std::env::var(name).ok().filter(|s| plausible(s)) else {
+        let Some(secret) = environment(provider) else {
             continue;
         };
         let text = match &serialized {
             Some(data) => data,
             None => serialized.insert(serde_json::to_string(data)?),
         };
-        let encoded = serde_json::to_string(&secret)?;
-        if text.contains(&encoded[1..encoded.len() - 1]) {
+        if repeats(text, &secret)? {
             return Err(Error::Credential(name));
         }
     }
@@ -50,7 +69,7 @@ pub fn check<T: Serialize>(data: &T) -> Result<(), Error> {
 #[derive(Clone)]
 pub struct SessionKey {
     provider: Provider,
-    value: std::sync::Arc<zeroize::Zeroizing<String>>,
+    value: std::sync::Arc<Zeroizing<String>>,
 }
 
 impl SessionKey {
@@ -61,7 +80,7 @@ impl SessionKey {
         }
         Ok(Self {
             provider,
-            value: std::sync::Arc::new(zeroize::Zeroizing::new(value.to_owned())),
+            value: std::sync::Arc::new(Zeroizing::new(value.to_owned())),
         })
     }
     pub(crate) fn for_provider(&self, provider: Provider) -> Result<&str, Error> {
@@ -71,12 +90,36 @@ impl SessionKey {
         Ok(&self.value)
     }
     pub fn check<T: Serialize>(&self, data: &T) -> Result<(), Error> {
-        let encoded = serde_json::to_string(self.value.as_str())?;
-        if serde_json::to_string(data)?.contains(&encoded[1..encoded.len() - 1]) {
+        if repeats(&serde_json::to_string(data)?, &self.value)? {
             return Err(Error::Credential("temporary key"));
         }
         Ok(())
     }
+}
+
+/// Only a child of this test has the variable, because changing the one of a
+/// running process is not safe.
+#[test]
+fn white_space_around_a_key_of_the_environment_hides_no_echo() {
+    const KEY: &str = "synthetic-key-with-blanks-around";
+    if std::env::var_os("MODELSHOT_CHILD").is_some() {
+        assert_eq!(environment(Provider::Openai).unwrap().as_str(), KEY);
+        assert!(key_in_environment(Provider::Openai));
+        assert!(matches!(
+            check(&format!("the answer repeats {KEY}.")),
+            Err(Error::Credential("OPENAI_API_KEY"))
+        ));
+        assert!(check(&"the answer repeats nothing").is_ok());
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["white_space_around_a_key", "--test-threads=1"])
+        .env("MODELSHOT_CHILD", "1")
+        .env("OPENAI_API_KEY", format!("  {KEY}\r\n"))
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
 }
 
 #[test]

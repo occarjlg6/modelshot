@@ -2,17 +2,22 @@ use modelshot_core::Snapshot;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Workspace(PathBuf);
 
 impl Workspace {
     fn new() -> Self {
+        // Some clocks, such as the one of macOS, give two tests the same time.
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let count = MADE.fetch_add(1, Ordering::Relaxed);
         let ns = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("modelshot-{}-{ns}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("modelshot-{}-{ns}-{count}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         Self(dir)
     }
@@ -892,7 +897,10 @@ fn dead_endpoint_stops_early_saves_evidence_and_does_not_report_success() {
     ];
     let result = dir.cli(&args, false);
     server.join().unwrap();
-    assert!(result.contains("no requests completed"));
+    assert!(
+        result.contains("The local server did not answer."),
+        "{result}"
+    );
     let r = Record::load(&dir.0.join("dead.modelshot")).unwrap();
     let op = modelshot_core::analysis::summarize(&r, None).operations;
     assert_eq!(op.status[&Status::TransportError], 3);
@@ -1032,6 +1040,196 @@ fn closed_output_pipes_do_not_print_errors_or_panic() {
         .unwrap();
     assert!(output.success(), "{output}");
 }
+
+/// Run with a standard output whose reader has already left.
+#[cfg(unix)]
+fn unread(dir: &Workspace, args: &[&str]) -> std::process::Output {
+    let (reader, writer) = std::io::pipe().unwrap();
+    drop(reader);
+    Command::new(env!("CARGO_BIN_EXE_modelshot"))
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .args(args)
+        .stdout(std::process::Stdio::from(writer))
+        .output()
+        .unwrap()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_reader_that_leaves_early_changes_neither_the_result_nor_the_exit_code() {
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    let saved = unread(
+        &dir,
+        &[
+            "snapshot",
+            "--model",
+            "mock:perfect",
+            "--out",
+            "a.modelshot",
+        ],
+    );
+    assert!(
+        saved.status.success() && saved.stderr.is_empty(),
+        "{saved:?}"
+    );
+    dir.cli(&["verify", "a.modelshot"], true);
+    let check = [
+        "compare",
+        "demo/baseline.modelshot",
+        "demo/latest.modelshot",
+        "--fail-on-regression",
+    ];
+    let lower = unread(&dir, &check);
+    assert_eq!(lower.status.code(), Some(1), "{lower:?}");
+    assert!(String::from_utf8_lossy(&lower.stderr).contains("lower replay task score"));
+}
+
+#[cfg(unix)]
+#[test]
+fn nothing_is_sent_when_nobody_can_read_what_a_run_involves() {
+    let dir = Workspace::new();
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    socket.set_nonblocking(true).unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let run = unread(
+        &dir,
+        &[
+            "snapshot",
+            "--provider",
+            "compatible",
+            "--model",
+            "fixture",
+            "--endpoint",
+            &url,
+            "--out",
+            "a.modelshot",
+        ],
+    );
+    assert_eq!(run.status.code(), Some(1), "{run:?}");
+    assert!(String::from_utf8_lossy(&run.stderr).contains("Stopped before the next request"));
+    assert!(socket.accept().is_err() && !dir.0.join("a.modelshot").exists());
+}
+
+#[test]
+fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
+    let dir = Workspace::new();
+    let capture = |args: &[&str]| dir.cli(args, true);
+    capture(&[
+        "snapshot",
+        "--model",
+        "mock:flaky",
+        "--seed",
+        "42",
+        "--out",
+        "a.modelshot",
+    ]);
+    capture(&[
+        "recheck",
+        "a.modelshot",
+        "--model",
+        "mock:regressed",
+        "--fresh-seed",
+        "43",
+        "--out",
+        "b.modelshot",
+    ]);
+    let whole = capture(&["inspect", "b.modelshot"]);
+    assert!(whole.contains("mean  66.7%"), "{whole}");
+    let text = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched slots · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    assert!(text.contains(replay), "{text}");
+    assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
+}
+
+#[test]
+fn both_spellings_of_a_simulated_profile_work_everywhere() {
+    let dir = Workspace::new();
+    let shown = dir.cli(&["config", "--model", "mock:flaky"], true);
+    assert!(shown.contains(r#""model": "flaky""#), "{shown}");
+    let args = ["--provider", "mock", "--model", "mock:perfect"];
+    let plan = [&["snapshot"][..], &args, &["--dry-run"]].concat();
+    dir.cli(&plan, true);
+    let unknown = dir.cli(&["config", "--model", "mock:best"], false);
+    assert!(unknown.contains("unknown mock model"), "{unknown}");
+}
+
+#[test]
+fn errors_name_the_file_or_the_option_and_what_is_accepted() {
+    let dir = Workspace::new();
+    dir.cli(&["demo", "--out", "demo"], true);
+    dir.cli(&["demo", "--legacy", "--out", "old"], true);
+    let new = "demo/latest.modelshot";
+    let old = fs::read_dir(dir.0.join("old"))
+        .unwrap()
+        .map(|f| f.unwrap().path())
+        .next()
+        .unwrap();
+    let old = old.to_str().unwrap();
+    for (args, expected) in [
+        (&["verify", "nofile"][..], "nofile"),
+        (&["compare", new, "nofile"], "nofile"),
+        (&["export", new, "--baseline", "nofile"], "nofile"),
+        (&["recover", "nofile"], "nofile"),
+        (&["prepare", "--out", "nowhere/a.json"], "nowhere"),
+        (&["config", "--repeats", "0"], "between 1 and 10"),
+        (
+            &["config", "--max-output-tokens", "32769"],
+            "between 1 and 32768",
+        ),
+        (&["watch", "demo/baseline.modelshot", "--every", "5"], "6h"),
+        (&["history", "--threshold", "nan"], "from 0 to 1"),
+        (&["compare", new, new, "--threshold", "-0.1"], "from 0 to 1"),
+        (&["compare", old, old, "--method", "human"], "--method"),
+        (&["export", old, "--method", "human"], "first snapshot"),
+        (&["export", new, "--baseline", old], "first snapshot"),
+    ] {
+        let text = dir.cli(args, false);
+        assert!(text.contains(expected), "{args:?}: {text}");
+    }
+    let power = ["power", "--pairs", "10", "--discordance", "0.5"];
+    dir.cli(&[&power[..], &["--effect", "-0.5"]].concat(), true);
+}
+
+#[test]
+fn an_empty_result_says_so() {
+    let dir = Workspace::new();
+    let pack = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/bbeh-30.modelshot-pack"
+    );
+    let perfect = ["snapshot", "--model", "mock:perfect"];
+    dir.cli(&perfect, true);
+    dir.cli(
+        &[&perfect[..], &["--pack", pack, "--out", "fixed.modelshot"]].concat(),
+        true,
+    );
+    let code = ["--code", "--execute-code", "--out", "code.modelshot"];
+    let code = dir.cli(&[&perfect[..], &code].concat(), true);
+    if !modelshot_engine::sandbox::Sandbox::detect(true).available() {
+        assert!(
+            code.contains("2 Rust answers not compiled or graded"),
+            "{code}"
+        );
+    }
+    for (args, expected) in [
+        (
+            &["inspect", "fixed.modelshot", "--failures"][..],
+            "Every answer shown here earned full credit.",
+        ),
+        (&["calibrate", "fixed.modelshot"], "No Fresh questions"),
+        (&["history", "--model", "nope"], "No snapshots of model"),
+        (
+            &["export", "fixed.modelshot", "--with-history"],
+            "no history chart",
+        ),
+    ] {
+        let text = dir.cli(args, true);
+        assert!(text.contains(expected), "{args:?}: {text}");
+    }
+}
+
 #[test]
 fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
     use modelshot_core::study::{Record, Status};
@@ -1107,4 +1305,161 @@ fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
         dir.cli(&["inspect", "redacted.modelshot", "--failures"], true)
             .contains("Credential echo blocked")
     );
+}
+
+#[test]
+fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
+    let dir = Workspace::new();
+    let shelf = dir.0.join("shelf");
+    fs::create_dir_all(&shelf).unwrap();
+    let example = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/bbeh-30.modelshot-pack"
+    );
+    let prepare = |extra: &[&str], success| {
+        let mut args = vec!["marketplace", "prepare", example];
+        args.extend(["--summary", "Thirty logic questions with one final answer."]);
+        args.extend([
+            "--author",
+            "Example \u{1f9ea} Author",
+            "--topics",
+            "reasoning",
+        ]);
+        args.extend(["--out", "to-send.json"]);
+        args.extend(extra);
+        dir.cli(&args, success)
+    };
+    assert!(prepare(&["--title", "No"], false).contains("Give it a title"));
+    assert!(!dir.0.join("to-send.json").exists());
+    let ready = prepare(&["--title", "Thirty logic questions"], true);
+    assert!(ready.contains("both become public when"));
+    assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
+
+    let accept = [
+        "marketplace",
+        "accept",
+        "to-send.json",
+        "--catalog",
+        "shelf",
+    ];
+    assert!(dir.cli(&accept, true).contains("Published"));
+    assert!(dir.cli(&accept, false).contains("needs a new version"));
+    let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
+    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+
+    let list = |extra: &[&str]| {
+        let mut args = vec!["marketplace", "list", "--from", "shelf"];
+        args.extend(extra);
+        dir.cli(&args, true)
+    };
+    assert!(list(&[]).contains("Thirty logic questions"));
+    assert!(list(&["--search", "nothing like it"]).contains("0 benchmarks"));
+    assert!(list(&["--language", "es"]).contains("0 benchmarks"));
+    let name = fs::read_dir(shelf.join("listings")).unwrap().next();
+    let name = name.unwrap().unwrap().file_name().into_string().unwrap();
+    let name = name.split('@').next().unwrap();
+    let from = ["--from", "shelf"];
+    let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
+    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    let missing = ["marketplace", "show", name, "--version", "7"];
+    let missing = dir.cli(&[&missing[..], &from].concat(), false);
+    assert!(missing.contains("Available: 1"), "{missing}");
+    assert!(
+        dir.cli(&["marketplace", "show", "none", "--from", "shelf"], false)
+            .contains("none")
+    );
+    let get = dir.cli(&[&["marketplace", "get", name][..], &from].concat(), true);
+    assert!(get.contains("Saved Thirty logic questions"));
+    let saved = fs::read_dir(dir.0.join("personal/benchmarks"))
+        .unwrap()
+        .count();
+    assert_eq!(saved, 1);
+    let out = [
+        "marketplace",
+        "get",
+        name,
+        "--out",
+        "copy.json",
+        "--from",
+        "shelf",
+    ];
+    dir.cli(&out, true);
+    assert!(dir.0.join("copy.json").is_file());
+}
+
+#[test]
+fn the_manual_is_read_searched_and_saved_without_a_network() {
+    let dir = Workspace::new();
+    let list = dir.cli(&["manual"], true);
+    assert!(list.contains("Take a snapshot") && list.contains("Output token cap"));
+    let section = dir.cli(&["manual", "output", "token", "cap"], true);
+    assert!(section.contains("Output token cap") && section.contains("512"));
+    assert!(!section.contains("**"), "{section}");
+    // Other words are searched for. A search names the sections it found.
+    let found = dir.cli(&["manual", "docker", "container"], true);
+    assert!(found.contains("Code execution"), "{found}");
+    let missing = dir.cli(&["manual", "no-such-words-anywhere"], false);
+    assert!(missing.contains("nothing in the manual matches"));
+
+    let file = dir.0.join("manual.pdf");
+    dir.cli(&["manual", "--out", "manual.pdf"], true);
+    let saved = fs::read(&file).unwrap();
+    assert!(saved.starts_with(b"%PDF-1.7") && saved.len() > 200_000);
+    let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
+    assert!(refused.contains("already exists"));
+    assert_eq!(fs::read(&file).unwrap(), saved);
+    dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
+    // Reading creates no data folder.
+    assert!(!dir.0.join("personal").exists());
+}
+
+/// The long options in a text, such as `--seed`.
+fn options(text: &str) -> std::collections::BTreeSet<String> {
+    let words = text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'));
+    let long = words.filter(|w| w.len() > 3 && w.starts_with("--"));
+    long.map(|w| w.trim_end_matches('-').to_owned()).collect()
+}
+
+#[test]
+fn the_manual_names_every_command_and_option_and_no_others() {
+    let dir = Workspace::new();
+    let manual = modelshot_guide::SOURCE.replace("\r\n", "\n");
+    let from = manual.find("\n## Command line\n").unwrap();
+    let to = manual[from + 4..].find("\n## ").unwrap() + from + 4;
+    let chapter = &manual[from..to];
+    let commands = |help: &str| -> Vec<String> {
+        let list = help.split("Commands:\n").nth(1).unwrap_or_default();
+        let rows = list.lines().take_while(|line| line.starts_with("  "));
+        let names = rows.filter(|line| !line.starts_with("   "));
+        names
+            .filter_map(|line| line.split_whitespace().next())
+            .filter(|name| *name != "help")
+            .map(str::to_owned)
+            .collect()
+    };
+    let mut known = options("--help --version");
+    let mut open: Vec<Vec<String>> = vec![vec![]];
+    while let Some(path) = open.pop() {
+        let mut args: Vec<&str> = path.iter().map(String::as_str).collect();
+        args.push("--help");
+        let help = dir.cli(&args, true);
+        known.extend(options(&help));
+        for name in commands(&help) {
+            let named = [format!("`{name}`"), format!("modelshot {name}")];
+            let nested = !path.is_empty() && chapter.contains(&name);
+            assert!(
+                nested || named.iter().any(|n| chapter.contains(n)),
+                "the manual does not name the command {path:?} {name}"
+            );
+            open.push(path.iter().cloned().chain([name]).collect());
+        }
+    }
+    let written = options(chapter);
+    let missing: Vec<_> = known.difference(&written).collect();
+    assert!(missing.is_empty(), "not in the manual: {missing:?}");
+    let invented: Vec<_> = written
+        .difference(&known)
+        .filter(|o| !["--locked", "--frozen", "--path"].contains(&o.as_str()))
+        .collect();
+    assert!(invented.is_empty(), "only in the manual: {invented:?}");
 }

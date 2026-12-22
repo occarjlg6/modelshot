@@ -16,6 +16,8 @@ modelshot CLI         modelshot-desktop
     modelshot-bench   versioned plans, generators, packs, oracles
 ```
 
+Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others and has no dependencies.
+
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
 ## Where to start in the code
@@ -27,26 +29,36 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-core/src/study/record.rs` | Checked creation, version 2 envelope, lineage, recovery and immutable derivation |
 | `modelshot-core/src/study/grade.rs`, `model.rs`, `money.rs` | Criteria, human and AI judgments, response metadata, exact decimal USD |
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
+| `modelshot-core/src/listing.rs` | The description of a shared benchmark and the rules for publishing one |
 | `modelshot-core/src/snapshot.rs`, `benchmark.rs`, `reasoning.rs` | Version 1 demo and compatibility contracts |
 | `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
+| `modelshot-engine/src/model_list.rs` | The models a provider offers: one bounded listing request per page, on demand |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/saved.rs` | Named models and settings profiles of the desktop, their validation and the file they live in |
+| `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
+| `modelshot-guide/src/lib.rs`, `text.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
-| `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, jump list, dialogs, welcome and history |
+| `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
+| `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
+| `modelshot-desktop/src/find.rs` | Quick find: the text match, the table of settings and where they are, and the highlight on arrival |
+| `modelshot-desktop/src/connect.rs`, `vault.rs` | Provider keys of the session, the model list in the form, and the password store of the system |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
 | `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
+| `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
-| `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons and charts |
+| `modelshot-desktop/src/help.rs`, `book.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
+| `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `brands.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons, provider signs and charts |
 | `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |
 
 ## What happens during capture
 
 1. The client resolves explicit options and non-secret defaults into a typed `Model` and `Plan`. The plan holds the exact prompts and private evaluation material. A recheck validates the prior plan, fixes the replay seed and resamples the fresh track.
-2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and uses an operation-scoped desktop credential or reads the provider environment variable. The client can preview request and token limits without creating a network session.
+2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and uses the key entered in the desktop application, bound to its provider, or reads the provider environment variable. The client can preview request and token limits without creating a network session.
 3. A saved network capture opens an exclusive local checkpoint. The provider interface receives just the public prompt with the current model settings. The mock provider can see the reference to simulate controlled successes. The manual path binds answer slots to an independently verified private plan.
 4. A single worker handles tasks in order, replay first. It records status, available usage and identity, applies the request limit and reconciles exact charge evidence. The requested and returned identities remain separate. Only explicitly authorized Rust jobs can enter the sandbox.
 5. Each completed observation owns the response, optional execution evidence and original grade. The checkpoint syncs the row. At completion the engine checks the entire record, computes the content ID, creates the snapshot exclusively and removes the checkpoint. A separate history scan updates the local cache.
@@ -67,5 +79,7 @@ The clients also use core types directly. Dependencies always point down. The st
 **The sandbox is optional.** Checked-in Rust reference templates and deterministic oracles live in the generator. The isolated backend receives source and numeric inputs, while expected results stay outside. The application never invokes a host compiler for model content. See the [threat model](THREAT_MODEL.md).
 
 ## Extension rules
+
+A new option in the desktop needs a heading in `docs/MANUAL.md` and a line in the `topics!` list of `help.rs`. Controls with a label take it as `("Label", Topic::Name)`, and any other response takes `.about(ui, Topic::Name)`. The tests name every control that leads nowhere, every topic without a section and every broken link. A new command-line option needs its place in the **Command line** chapter, which a test compares with `--help`.
 
 Preserve old readers when adding versions. Add a new generator or grader under an explicit version if historical evidence would change. Test codecs, metadata extraction, missing values, errors and redaction before enabling a provider. Prefer another typed adapter over arbitrary endpoints or headers in a snapshot. Add dependencies only after documenting which concrete requirement they meet. [Decision records](DECISIONS.md) explain the evolution from the first two-crate demo.

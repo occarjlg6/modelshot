@@ -80,8 +80,9 @@ pub fn metadata(r: &Response) -> Vec<String> {
             value(r.finish_reason.as_deref())
         ),
         format!(
-            "Latency {} ms · tokens in {} · out {} · reasoning {}",
-            number(r.latency_ms),
+            "Latency {} · tokens in {} · out {} · reasoning {}",
+            r.latency_ms
+                .map_or_else(|| "unknown".into(), |ms| format!("{ms} ms")),
             number(r.usage.input),
             number(r.usage.output),
             number(r.usage.reasoning)
@@ -125,14 +126,16 @@ pub fn amount(op: &Operations) -> String {
     };
     let mut reasons = Vec::new();
     if op.unreported != 0 {
-        reasons.push(format!("{} unreported attempts", op.unreported));
+        let plural = if op.unreported == 1 { "" } else { "s" };
+        reasons.push(format!("{} unreported attempt{plural}", op.unreported));
     }
     if op.linked_billing {
         reasons.push("linked accounts may bill separately".into());
     }
     if reasons.is_empty() {
+        let plural = if op.charges == 1 { "" } else { "s" };
         format!(
-            "USD {usd} reported by OpenRouter for {} responses",
+            "USD {usd} reported by OpenRouter for {} response{plural}",
             op.charges
         )
     } else {
@@ -163,9 +166,10 @@ pub fn design(plan: &modelshot_core::bench::Plan) -> String {
     } else {
         format!("{b} Fresh ({l}/{m}/{n})")
     };
+    let counted = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
     format!(
-        "{} tasks · design levels 1/2/3 · {a} Replay ({i}/{j}/{k}) · {fresh} · {} planned attempts",
-        a + b,
-        plan.requests()
+        "{} · design levels 1/2/3 · {a} Replay ({i}/{j}/{k}) · {fresh} · {}",
+        counted(a + b, "task"),
+        counted(plan.requests(), "planned attempt")
     )
 }

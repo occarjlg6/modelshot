@@ -1,0 +1,138 @@
+//! An incomplete run never reads like a complete one, and a comparison says
+//! which questions its scores rest on.
+use super::*;
+use modelshot_core::bench::Plan;
+
+/// The offline example, and a run of the same questions that lost the grade
+/// of two answers in each group.
+fn runs(app: &mut App) -> [PathBuf; 3] {
+    let (a, b) = modelshot_engine::example(13).unwrap();
+    let plan: Plan = a.run().plan.recheck(14).unwrap();
+    let capture = Capture {
+        model: Model::new(Provider::Mock, "flaky".into()),
+        plan,
+        parent_id: Some(a.id().to_owned()),
+        answers: None,
+    };
+    let partial = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let saved = [&a, &b, &partial].map(|record| app.home.save(record, None).unwrap());
+    app.perform(Action::Refresh).unwrap();
+    saved
+}
+
+#[test]
+fn an_incomplete_run_leads_with_its_count_and_not_with_a_perfect_score() {
+    let w = Workspace::new("incomplete-run");
+    let mut app = w.app();
+    let ctx = test_context();
+    let [_, _, partial] = runs(&mut app);
+    app.perform(Action::Open(partial)).unwrap();
+    let output = frame(&mut app, &ctx, vec![]);
+    // Nothing on the page shows the score at the size of a result.
+    let large: Vec<String> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.job.sections[0].format.font_id.size == size::DISPLAY => {
+                Some(t.galley.text().to_owned())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(large, ["4/6", "4/6"]);
+    let page = visible(&mut app, &ctx);
+    assert_eq!(
+        page.matches("100.0% on the graded answers").count(),
+        2,
+        "{page}"
+    );
+
+    // The list says the same, beside the complete runs.
+    app.navigate(Page::Snapshots);
+    let list = visible(&mut app, &ctx);
+    assert_eq!(list.matches("4/6 graded").count(), 2, "{list}");
+    assert_eq!(list.matches("100.0% of those").count(), 2, "{list}");
+    let whole = list.lines().filter(|line| *line == "100.0%").count();
+    assert_eq!(whole, 2, "only the complete run shows a bare 100%: {list}");
+}
+
+#[test]
+fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
+    let w = Workspace::new("shared-questions");
+    let mut app = w.app();
+    let ctx = test_context();
+    let [_, regressed, partial] = runs(&mut app);
+    let before = Opened::load(regressed.clone()).unwrap().entry;
+    app.perform(Action::Pin(regressed)).unwrap();
+    app.perform(Action::CompareWith(partial)).unwrap();
+    let replay = app.comparison.as_ref().unwrap().groups[0].clone();
+    // The scores below are the ones the comparison computes. This run lost
+    // the grade of answers that the earlier one had, so they differ from it.
+    assert_eq!((replay.usable, replay.tasks), (4, 6));
+    assert_ne!(pct(replay.before), pct(before.replay));
+    let page = visible(&mut app, &ctx);
+    for text in [
+        format!(
+            "{} → {} on the 4 questions graded in both runs",
+            pct(replay.before),
+            pct(replay.after)
+        ),
+        // Fresh asks other questions of the same skills.
+        "on the skills graded in both runs".into(),
+        points(replay.effect.unwrap()),
+        "6/6 graded before, 4/6 after".into(),
+        format!("Every graded answer: {} → 100.0%", pct(before.replay)),
+        "Scores and changes use only what both runs have graded.".into(),
+    ] {
+        assert!(page.contains(&text), "missing {text:?} in {page}");
+    }
+    assert!(!page.contains("Was "), "{page}");
+    key(&mut app, &ctx, egui::Key::Num3);
+    let analysis = visible(&mut app, &ctx);
+    let why = "so they can differ from the score of each snapshot.";
+    assert!(analysis.contains(why), "{analysis}");
+}
+
+#[test]
+fn a_comparison_without_gaps_keeps_both_scores_plain() {
+    let w = Workspace::new("whole-questions");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Was 100.0%"), "{page}");
+    assert!(!page.contains("in both runs"), "{page}");
+    key(&mut app, &ctx, egui::Key::Num3);
+    let analysis = visible(&mut app, &ctx);
+    assert!(!analysis.contains("in both runs"), "{analysis}");
+}
+
+#[test]
+fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
+    let w = Workspace::new("recheck-baseline");
+    let mut app = w.app();
+    let ctx = test_context();
+    let [first, second, _] = runs(&mut app);
+    app.perform(Action::Pin(first)).unwrap();
+    let before = app.baseline.as_ref().unwrap().entry.id.clone();
+    app.perform(Action::Open(second)).unwrap();
+    app.perform(Action::Recheck).unwrap();
+    let chosen = app.baseline.as_ref().unwrap().entry.id.clone();
+    // Looking at the form chooses nothing yet. Running it does.
+    assert_eq!(w.app().baseline.unwrap().entry.id, before);
+    click(&mut app, &ctx, "Capture snapshot");
+    guide::finish(&mut app, &ctx);
+    let again = w.app();
+    assert_eq!(again.baseline.as_ref().unwrap().entry.id, chosen);
+    // Nothing else comes back with it: no consent, no recheck form, no run.
+    assert!(!again.editor.consent && !again.editor.execute && !again.editor.paired);
+    assert!(again.job.is_none() && again.timer.is_none());
+
+    // The example lives in a folder of its own. Rechecking it is for now.
+    app.perform(Action::Demo).unwrap();
+    app.perform(Action::Recheck).unwrap();
+    click(&mut app, &ctx, "Capture snapshot");
+    guide::finish(&mut app, &ctx);
+    assert_ne!(app.baseline.as_ref().unwrap().entry.id, chosen);
+    assert_eq!(w.app().baseline.unwrap().entry.id, chosen);
+}

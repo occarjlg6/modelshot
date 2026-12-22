@@ -19,7 +19,9 @@ pub enum Error {
     Benchmark(#[from] crate::bench::Error),
     #[error("{0}")]
     Settings(&'static str),
-    #[error("local endpoints must be HTTP loopback origins with an explicit port")]
+    #[error(
+        "the server address must be http://, then 127.0.0.1, localhost or [::1], then a port and nothing after it, such as http://127.0.0.1:8080"
+    )]
     Endpoint,
     #[error("unsupported schema or grading version")]
     Version,
