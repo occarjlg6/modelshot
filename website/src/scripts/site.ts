@@ -1,5 +1,5 @@
 // Everything that moves on the pages. They work without it too.
-export {};
+import { open as openSearch } from './search';
 
 const root = document.documentElement;
 const body = document.body;
@@ -143,14 +143,13 @@ if (topic && topics && topics.scrollHeight > topics.clientHeight) {
 
 const openers = all('[data-search]');
 if (openers.length) {
-  const open = () => void import('./search').then((s) => s.open());
-  for (const button of openers) button.addEventListener('click', open);
+  for (const button of openers) button.addEventListener('click', openSearch);
   addEventListener('keydown', (event) => {
     const typing = (event.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
     if ((event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) ||
         (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey)) {
       event.preventDefault();
-      open();
+      openSearch();
     }
   });
   if (/Mac|iPhone|iPad/.test(agent)) for (const key of all('.find kbd')) key.textContent = '⌘K';
