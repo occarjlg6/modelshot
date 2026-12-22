@@ -351,9 +351,15 @@ fn listed(provider: Provider, row: &Value) -> Option<Listed> {
         _ => (None, None, None, None),
     };
     let other = match provider {
-        Provider::Openrouter => row["architecture"]["output_modalities"]
-            .as_array()
-            .is_some_and(|all| !all.iter().any(|kind| kind == "text")),
+        Provider::Openrouter => {
+            let lacks = |list: &Value, item: &str| {
+                list.as_array()
+                    .is_some_and(|all| !all.iter().any(|one| one == item))
+            };
+            // A model for batches is listed too, but takes no single question.
+            lacks(&row["architecture"]["output_modalities"], "text")
+                || lacks(&row["endpoints"], "/api/v1/chat/completions")
+        }
         Provider::Anthropic => false,
         _ => named_for_another_use(id),
     };
@@ -628,6 +634,30 @@ mod tests {
         assert_eq!(catalog.models[3].released, None);
         assert_eq!(catalog.models.iter().filter(|m| m.other).count(), 2);
         assert!(asked[0].starts_with("GET /v1/models HTTP"));
+    }
+
+    #[test]
+    fn openrouter_models_that_take_no_question_come_last() {
+        let row = |id: &str, made: &str, paths: Value| json!({"id":id,"created":1_790_000_000,"architecture":{"output_modalities":[made]},"endpoints":paths});
+        let chat = json!(["/api/v1/chat/completions", "/api/v1/messages"]);
+        let rows = json!({"data":[
+            row("lab/a:batch", "text", json!(["/api/v1/batches"])),
+            row("lab/b", "image", chat.clone()),
+            row("lab/c", "text", chat),
+            row("lab/d", "text", Value::Null),
+        ]});
+        let (result, _) = read(Provider::Openrouter, vec![("200 OK", rows)]);
+        let models = result.unwrap().models;
+        let shown: Vec<_> = models.iter().map(|m| (m.id.as_str(), m.other)).collect();
+        assert_eq!(
+            shown,
+            [
+                ("lab/c", false),
+                ("lab/d", false),
+                ("lab/a:batch", true),
+                ("lab/b", true)
+            ]
+        );
     }
 
     #[test]

@@ -711,7 +711,7 @@ What a row and the line below the field can tell you depends on the provider:
 
 Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
 
-Where the provider gives dates, the newest models come first. Models that probably do not answer in text stand at the end, under **Other uses, such as images, sound or embeddings**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
+Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, such as images, sound, embeddings or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
 
 The request does not count toward [Max requests](#max-requests). The providers do not say whether it is free. The list stays in memory only and is not part of a snapshot. If you edit the key or the server address, it is discarded.
 
