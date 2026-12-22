@@ -365,6 +365,9 @@ fn the_manual_is_saved_as_a_pdf_and_never_replaces_a_file() {
     let error = app.picked(Picker::Manual, path.clone()).unwrap_err();
     assert!(error.to_string().contains("already exists"), "{error}");
     assert_eq!(fs::read(&path).unwrap(), b"mine");
+    // A name typed without its ending opens as what it is.
+    app.picked(Picker::Manual, w.0.join("manual v1")).unwrap();
+    assert!(w.0.join("manual v1.pdf").is_file());
 }
 
 #[test]
