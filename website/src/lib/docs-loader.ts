@@ -226,7 +226,7 @@ export function finish(html: string): string {
     // Lets a path in a narrow column or a long command break after a slash.
     .replace(/<td[^>]*>[\s\S]*?<\/td>|<pre[\s\S]*?<\/pre>/g, (part) => part.replace(/<code[^>]*>[\s\S]*?<\/code>/g, (code) =>
       code.replace(/(?<!<)([/\\])(?=[^<\s])/g, '$1<wbr>')))
-    .replace(/<table(?=[\s>])/g, '<div class="table" tabindex="0"><table')
+    .replace(/<table(?=[\s>])/g, '<div class="table"><table')
     .replaceAll('</table>', '</table></div>')
     // An address on the reader's own computer is an example, not a link.
     .replace(/<a href="http:\/\/(?:127\.0\.0\.1|localhost)[^"]*">([\s\S]*?)<\/a>/g, '$1')

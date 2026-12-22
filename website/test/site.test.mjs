@@ -90,6 +90,18 @@ test('the map names every page once', () => {
   assert.equal(new Set(listed).size, listed.length);
   for (const path of listed) assert.ok(pages.has(path) || live(path), `${path} is not a page`);
 });
+test('before the first release every page with the install command says so', () => {
+  if (JSON.parse(readFileSync(new URL('../src/data/release.json', import.meta.url), 'utf8'))) return;
+  let seen = 0;
+  for (const [path, html] of pages) {
+    if (!/install\.(sh|ps1)(<[^>]*>)* \|/.test(html)) continue;
+    const { code } = languages.find((l) => path.startsWith(`/${l.code}/`)) ?? { code: 'en' };
+    const { heading } = JSON.parse(readFileSync(new URL(`../src/i18n/${code}.json`, import.meta.url), 'utf8')).download.none;
+    assert.ok(html.includes(heading), `${path} promises packages that do not exist yet`);
+    seen += 1;
+  }
+  assert.ok(seen >= languages.length * 5, `only ${seen} pages have the command`);
+});
 test('the installers point at this site', () => {
   for (const f of ['install.sh', 'install.ps1']) {
     const text = readFileSync(root + f, 'utf8');

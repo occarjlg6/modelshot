@@ -6,7 +6,8 @@ import Topics from '../../../../components/Topics.astro';
 import Base from '../../../../layouts/Base.astro';
 import { languages, repo } from '../../../../../site.config.mjs';
 import { address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
-import { use } from '../../../../lib/i18n';
+import { path, use } from '../../../../lib/i18n';
+import release from '../../../../data/release.json';
 
 export async function getStaticPaths() {
   const all = await Promise.all(languages.map(async ({ code }) => ({ code, list: await pages(code) })));
@@ -27,6 +28,8 @@ const chapter = list.find((c) => c.slug === doc.data.chapter)!;
 const name = title(doc, code);
 const place = `/docs/${doc.data.chapter}/${doc.data.slug}/`;
 const { sections, untranslated, englishOnly, source } = doc.data;
+// The guides explain the installer, which has nothing to install before the first release.
+const early = !release && doc.data.chapter === 'setup' && doc.data.slug !== 'from-source';
 ---
 <Base code={code} page={place} title={`${name} · ${t.docs.title}`} description={doc.data.description} written={written}>
   <div class="docs">
@@ -40,6 +43,12 @@ const { sections, untranslated, englishOnly, source } = doc.data;
         </div>
       </header>
       {untranslated && <p class="notice" data-pagefind-ignore>{englishOnly ? t.docs.englishOnly : t.docs.untranslated}</p>}
+      {early && (
+        <div class="notice early" data-pagefind-ignore>
+          <b>{t.download.none.heading}</b>
+          <p>{t.download.none.text} <a href={path(code, '/docs/setup/from-source/')}>{t.download.none.build}</a></p>
+        </div>
+      )}
       <div class={`prose ${doc.data.slug}`} lang={untranslated ? 'en' : undefined}><Content /></div>
       <footer class="no-print" data-pagefind-ignore>
         {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}

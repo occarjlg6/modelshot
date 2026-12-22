@@ -77,3 +77,8 @@
   .prose .stack td[data-label]:not(:empty)::before { content: attr(data-label) ': '; color: var(--muted); }
   .prose.app-and-terminal .stack td { width: 100%; }
 }
+
+@media print {
+  .prose :is(h2, h3, h4) { break-after: avoid; }
+  .prose tr { break-inside: avoid; }
+}

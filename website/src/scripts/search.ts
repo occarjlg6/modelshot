@@ -26,9 +26,15 @@ async function load(): Promise<Pagefind> {
   return found;
 }
 
+/** Whether a part is called what was typed. The name of a command counts with and without `modelshot`. */
+function named(part: Part, text: string): boolean {
+  const plain = (name: string) => name.trim().toLowerCase().replace(/^modelshot +/, '');
+  return plain(part.title) === plain(text);
+}
+
 /** The parts of a page where the words count most, which matters on a long page. */
-function best(parts: Part[]): Part[] {
-  const score = (part: Part) => (part.weighted_locations ?? []).reduce((sum, l) => sum + l.balanced_score, 0);
+function best(parts: Part[], text: string): Part[] {
+  const score = (part: Part) => (named(part, text) ? 1e9 : 0) + (part.weighted_locations ?? []).reduce((sum, l) => sum + l.balanced_score, 0);
   return [...parts].sort((a, b) => score(b) - score(a));
 }
 
@@ -74,11 +80,14 @@ async function search(): Promise<void> {
   try {
     const answer = await (await (engine ??= load())).debouncedSearch(text, {}, 120);
     if (!answer || text !== input.value.trim()) return;
-    const pages = await Promise.all(answer.results.slice(0, 8).map((r) => r.data()));
+    const near = await Promise.all(answer.results.slice(0, 24).map((r) => r.data()));
     if (text !== input.value.trim()) return;
+    // A long page ranks low, even when one of its parts is just what was typed.
+    const exact = (page: Found) => Number(page.sub_results.some((part) => named(part, text)));
+    const pages = near.sort((a, b) => exact(b) - exact(a)).slice(0, 8);
     const found: HTMLAnchorElement[] = [];
     for (const page of pages) {
-      const parts = page.sub_results.length ? best(page.sub_results).slice(0, 2) : [{ title: page.meta.title!, url: page.url, excerpt: page.excerpt }];
+      const parts = page.sub_results.length ? best(page.sub_results, text).slice(0, 2) : [{ title: page.meta.title!, url: page.url, excerpt: page.excerpt }];
       for (const part of parts) {
         const same = part.title === page.meta.title;
         found.push(option(part.url, part.title, same ? (page.meta.chapter ?? '') : `${page.meta.chapter ?? ''} › ${page.meta.title}`, part.excerpt, found.length));

@@ -48,6 +48,15 @@ if (hint) {
   for (const link of all('[data-language]')) link.addEventListener('click', () => keep('language', 'chosen'));
 }
 
+// A table is a stop for the keyboard only while it scrolls.
+const tables = new ResizeObserver((changed) => {
+  for (const { target } of changed) {
+    if (target.scrollWidth > target.clientWidth) target.setAttribute('tabindex', '0');
+    else target.removeAttribute('tabindex');
+  }
+});
+for (const table of all('.prose .table')) tables.observe(table);
+
 // Copy buttons. The status is also read aloud.
 const spoken = document.createElement('p');
 spoken.className = 'sr';
