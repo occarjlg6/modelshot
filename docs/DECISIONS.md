@@ -52,7 +52,7 @@ JSON records are authoritative. Preferences and snapshots live under the current
 
 ## ADR 013 — Foreground interval scheduling
 
-The CLI or desktop process owns a monotonic timer. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.
+The CLI or desktop process owns a monotonic timer. That clock stands still while Linux and macOS sleep, so the calendar supplies the time asleep, and a daily run stays daily. Missed slots are skipped and runs do not overlap. No service is installed. Paid schedules require an explicit finite limit. OpenRouter stop thresholds carry over across a session and fail closed on missing spending data.
 
 ## ADR 014 — One native desktop client, one engine
 
@@ -165,7 +165,7 @@ The first people to try the desktop on Linux had to enlarge the text at every st
 
 **A tour over the real screens.** The eight steps point at a real simulated comparison and at the real form. Pictures or a separate help screen would age apart from the interface. A page calls `guide::mark` where it draws something the tour explains. Without that call the step has nothing to point at, and a test fails. The tour runs the offline example and gives back whatever was open. It grants no permission and never starts a run.
 
-**One question before something ends.** A draft, a judgment and a schedule live in memory. Asking the window to close names everything that would end with it in one question. It floats above the page in the window itself, because a line inside a page can be scrolled out of sight. A minimized window comes back to show it. A second request counts as the answer only after the question stood for two and a half seconds without another request, which is longer than the usual delay before a held key repeats. So neither a double click on the close button nor a key held down loses anything. Rows that were pasted and not added count as part of a draft, also behind its form, and keep it from being saved without them. After a yes during a scheduled run, the window waits for the request in progress and saves its answer first. A run started by hand keeps its own rule: closing asks it to stop, and the window and an active schedule stay.
+**One question before something ends.** A draft, a judgment, a run and a schedule live in memory. Asking the window to close names everything that would end with it in one question. It floats above the page in the window itself, because a line inside a page can be scrolled out of sight. A minimized window comes back to show it. A second request counts as the answer only after the question stood for two and a half seconds without another request, which is longer than the usual delay before a held key repeats. So neither a double click on the close button nor a key held down loses anything. Rows that were pasted and not added count as part of a draft, also behind its form, and keep it from being saved without them. A run in progress is named too, because a click on the cross by mistake must not cut a long or paid run. After a yes, the window waits for the request in progress, saves its answer and closes. A request can take as long as its timeout, so **Close now** leaves without that answer, and the checkpoint keeps the others.
 
 ## ADR 038 — Keep saved models and profiles in a file of the desktop
 

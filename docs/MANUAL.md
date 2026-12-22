@@ -202,7 +202,7 @@ If you do not know a word, look in [Words used in the app](#words-used-in-the-ap
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once, unless a run is still in progress.
+When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once.
 
 The dialog **Close Modelshot?** lists everything that would end or be lost.
 
@@ -211,13 +211,16 @@ The dialog **Close Modelshot?** lists everything that would end or be lost.
 
 **An active schedule.** A schedule runs only while Modelshot is open. The dialog says how much would end, for example **This ends the schedule. 7 runs are left.** The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
 
-If the schedule is making a run at that moment, **Close** first stops that run. The dialog then says **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. **Keep it open** leaves the window open, but the schedule has ended.
+**A run in progress.** The dialog says **This stops the run. The answers that have arrived are saved.** For a run of a schedule it says **This ends the schedule and the run it is making.** After **Close**, the dialog changes to **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. In the meantime:
+
+- **Keep it open** leaves the window open, but the run and the schedule have ended.
+- **Close now** does not wait for that answer. Use it if a server does not reply. You can recover the answers before it at the next start. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+
+If the answers cannot be saved, the window stays open and tells you why.
 
 **A review you have not saved.** The dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
 
 **A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
-
-**A run that you started.** Modelshot does not ask. It stops the run and stays open to save the answers it has. Close the window again when the result is shown. An active schedule goes on, and closing the window then asks about it.
 
 > If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
 
@@ -1370,7 +1373,7 @@ The page shows the provider, the model, one cell for each answer, **Answer 5 of 
 
 **Stop after request** ends the run. A request that is under way may still finish, and its answer is saved. With a cloud provider it can cost money. If Modelshot is waiting before another try, the wait ends at once and nothing more is sent. The questions that were not asked get the status **Cancelled**, and you read **Stopped. The answers that arrived are saved in this snapshot.** If none arrived, it says **Stopped before an answer arrived. The snapshot lists every question as unanswered.**
 
-Closing the window works like this button. Modelshot does not ask first. The window stays open to show the answers that arrived. An active schedule goes on. To close Modelshot, close the window again.
+If you close the window, Modelshot asks first. **Close** then stops the run like this button, ends an active schedule as well, and closes the window once the answers are saved. See [Closing Modelshot](#closing-modelshot).
 
 A run also ends early by itself:
 
@@ -1468,7 +1471,9 @@ For example, `30m` is every 30 minutes and `2d` is every other day. `1.5h` does 
 
 A day is a good start for a paid model. A run every hour sends 24 times as many requests.
 
-If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap. While the computer sleeps, no run starts, and the times of the later runs can shift. The page [Schedule](#active-schedule) shows when the next one starts.
+If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap.
+
+While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. The page [Schedule](#active-schedule) shows when the next one starts.
 
 A wrong entry shows **Enter an interval between 1 second and 365 days, such as 30m.** The button stays gray, and the line below it says **Correct the interval to continue.**
 
@@ -1515,7 +1520,7 @@ Shows when the next scheduled run starts and how many have started. You can work
 
 While a schedule is set, the page **Schedule** has the tag **Running** and shows:
 
-- **Next run**, for example **in 5 h 59 min**, or **Running now** with the count of answers while a run is under way
+- **Next run**, for example **in 5 h 59 min**, or **Running now** and **Answer 4 of 12** while a run is under way
 - a row of dots for the first 12 runs, filled for those that have started
 - the count, for example **2 of 7 runs started, one every 6 hours**
 - **Model**, which is the provider and the model
@@ -1527,11 +1532,11 @@ In the sidebar, the word beside **Schedule** tells you the state from every page
 
 Results go to **Snapshots** and do not change the page you are on. To see what changed, open one and choose **Compare**. It is then compared with your baseline.
 
-**Stop schedule** ends it at any time. A run under way ends after the current request, and its answers are saved. To change anything in a schedule, stop it and start a new one. There can be only one at a time.
+**Stop schedule** ends it at any time. A run under way ends after the current request, and its answers are saved in **Snapshots**. To change anything in a schedule, stop it and start a new one. There can be only one at a time.
 
 You can take other snapshots between two runs. If one is still going when a scheduled run is due, the scheduled run waits. If you start one during a scheduled run, you only read **A run is already in progress.** Your own run can fail or be stopped without ending the schedule.
 
-If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved. Then close it again. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
+If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved, and then closes by itself. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
 
 The schedule also ends by itself. The message stands on the page **Schedule**. If you are on another page, it appears there as well.
 
