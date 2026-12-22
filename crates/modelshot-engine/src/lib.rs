@@ -142,6 +142,8 @@ pub enum Error {
         "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
     )]
     ManyRows,
+    #[error("This file is not plain text. Save the spreadsheet as CSV in UTF-8.")]
+    NotText,
     #[error("your library cannot be read. Check that {path} is a folder that you can open", path = display::path(.0))]
     Library(PathBuf),
     #[error(
@@ -154,6 +156,11 @@ pub enum Error {
         path = display::path(.0)
     )]
     Unfinished(PathBuf),
+    #[error(
+        "{path} is a file for a marketplace. Add it to one with modelshot marketplace accept FILE --catalog FOLDER",
+        path = display::path(.0)
+    )]
+    Listed(PathBuf),
     #[error("{path} has the ending of another kind of file. Use a name such as quiz.json", path = display::path(.0))]
     SheetName(PathBuf),
     #[error(transparent)]
@@ -170,6 +177,10 @@ pub enum Error {
     MarketplaceVariable,
     #[error("this benchmark cannot be used: {0}")]
     Listing(#[from] modelshot_core::listing::Rejected),
+    #[error(
+        "this benchmark cannot be used: it differs from the one in the list. Refresh the list and try again"
+    )]
+    Differs,
 }
 
 /// Ephemeral permissions are never read from imported files.
@@ -198,7 +209,9 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
 /// Errors may include field names, but never arbitrary JSON values or raw text.
 fn read_input<T: serde::de::DeserializeOwned>(path: &Path, limit: u64) -> Result<T, Error> {
     let bytes = read_file(path, limit)?;
-    serde_json::from_slice(&bytes).map_err(|e| {
+    // Some editors put a mark in front of the text.
+    let text = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    serde_json::from_slice(text).map_err(|e| {
         let text = e.to_string();
         let kind = ["unknown field", "missing field", "duplicate field"]
             .into_iter()

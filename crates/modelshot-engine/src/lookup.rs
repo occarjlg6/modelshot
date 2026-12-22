@@ -97,7 +97,7 @@ impl Home {
 
     /// A benchmark: a path, `example` for the public one that comes with
     /// Modelshot, or `NAME` or `NAME@VERSION` of the library. Without a
-    /// version it is the one saved last.
+    /// version it is the highest one.
     pub fn benchmark(&self, name: &Path) -> Result<Pack, Error> {
         match self.benchmark_file(name)? {
             Some(path) => load_pack(&path),
@@ -107,21 +107,22 @@ impl Home {
 
     /// Where that benchmark is. The public example has no file.
     pub fn benchmark_file(&self, name: &Path) -> Result<Option<PathBuf>, Error> {
-        if file(name, "modelshot-pack") {
+        // A name of the library can end like a file.
+        if name.is_file() || name.components().count() > 1 {
             return Ok(Some(name.to_owned()));
         }
         let typed = name.to_string_lossy();
         let saved = self.benchmarks()?;
-        let usable = || saved.iter().filter(|s| s.questions.is_some());
-        // A version can be asked for, and a name may hold no @ of its own.
-        let (wanted, version) = match typed.split_once('@') {
-            Some((name, version)) => (name, Some(version)),
-            None => (&*typed, None),
-        };
-        let same = || usable().filter(|s| s.name.eq_ignore_ascii_case(wanted));
-        if let Some(found) = same().find(|s| version.is_none_or(|v| s.version == v)) {
-            return Ok(Some(found.path.clone()));
+        let public = typed == "example";
+        match library::named(&saved, &typed) {
+            // Its name belongs to the public one, unless this is spelled the same.
+            Some(found) if !public || found.name == typed => return Ok(Some(found.path.clone())),
+            _ if public => return Ok(None),
+            _ => {}
         }
+        let (wanted, version) = library::parts(&typed);
+        let usable = || saved.iter().filter(|s| s.questions.is_some());
+        let same = || usable().filter(|s| s.name.eq_ignore_ascii_case(wanted));
         if let Some(first) = same().next() {
             let mut versions: Vec<_> = same().map(|s| s.version.as_str()).collect();
             versions.dedup();
@@ -131,9 +132,6 @@ impl Home {
                 versions.join(", "),
             )
             .into());
-        }
-        if typed == "example" {
-            return Ok(None);
         }
         Err(Lost::Benchmark(typed.into_owned()).into())
     }

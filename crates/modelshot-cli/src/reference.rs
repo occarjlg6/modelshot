@@ -264,8 +264,8 @@ fn paragraphs(help: &str) -> String {
 }
 
 fn options(text: &mut String, command: &Command) {
-    let shown =
-        |arg: &&Arg| !arg.is_hide_set() && !matches!(arg.get_id().as_str(), "help" | "version");
+    let own = |arg: &Arg| !matches!(arg.get_action(), ArgAction::Help | ArgAction::Version);
+    let shown = |arg: &&Arg| !arg.is_hide_set() && own(arg);
     let args: Vec<_> = command.get_arguments().filter(shown).collect();
     if args.is_empty() {
         return;
@@ -416,6 +416,15 @@ mod tests {
             page == markdown(program()),
             "docs/COMMANDS.md is out of date. Run: cargo run -- reference > docs/COMMANDS.md"
         );
+    }
+
+    #[test]
+    fn an_option_that_is_called_version_is_not_the_one_of_the_program() {
+        let page = markdown(program());
+        let start = page.find("### modelshot marketplace prepare\n").unwrap();
+        let section = page[start + 4..].split("\n### ").next().unwrap_or_default();
+        assert!(section.contains("| `--version VERSION` |"), "{section}");
+        assert!(!page.contains("| `--version` |") && !page.contains("| `--help"));
     }
 
     #[test]

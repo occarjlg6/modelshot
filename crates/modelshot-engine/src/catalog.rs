@@ -234,14 +234,14 @@ pub fn stale(fetched_ms: u64) -> bool {
 /// A part of a version. The order of the variants puts 2.0-beta before 2.0,
 /// and 2.0 before 2.0.1.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-enum Piece {
+pub(crate) enum Piece {
     Text(String),
     End,
     Number(u128),
 }
 
 /// Order 10 after 9, 1.10 after 1.9 and v10 after v9.
-fn numbered(version: &str) -> Vec<Piece> {
+pub(crate) fn numbered(version: &str) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut rest = version;
     while let Some(first) = rest.chars().next() {
@@ -426,9 +426,7 @@ impl Source {
         let path = format!("{LISTINGS}/{}", file_name(&entry.name, &entry.version));
         let bytes = self.read(&path, MAX_LISTING)?;
         if listing::sha256(&bytes) != entry.sha256 {
-            return Err(rejected(
-                "it differs from the one in the list. Refresh the list and try again",
-            ));
+            return Err(Error::Differs);
         }
         let listing = Listing::decode(&bytes)?;
         let mut described = listing.entry(&bytes, &entry.added)?;
@@ -502,8 +500,21 @@ fn conflict<'a>(
 pub struct Shelf<'a>(pub &'a Path);
 
 impl Shelf<'_> {
+    /// Refuse the folder listings of a marketplace, which looks like a
+    /// marketplace that is still empty.
+    fn outside(&self) -> Result<(), Error> {
+        let real = self.0.canonicalize().unwrap_or_default();
+        if real.ends_with(LISTINGS) && real.with_file_name(INDEX).is_file() {
+            let detail =
+                "It is the folder with the files of a marketplace. Use the folder above this one";
+            return Err(Error::Input(self.0.into(), detail.into()));
+        }
+        Ok(())
+    }
+
     /// The folder with the files, before anything is read or written.
     fn folder(&self) -> Result<PathBuf, Error> {
+        self.outside()?;
         let folder = self.0.join(LISTINGS);
         if folder.is_dir() {
             return Ok(folder);
@@ -530,11 +541,20 @@ impl Shelf<'_> {
             let fail = |detail: String| Error::Input(path.clone(), detail);
             if !path.symlink_metadata()?.is_file() {
                 return Err(fail(
-                    "This folder holds only the files of benchmarks".into(),
+                    "Move it to another place, because the folder listings holds only the files of benchmarks"
+                        .into(),
                 ));
             }
             let bytes = read_file(&path, MAX_LISTING)?;
-            let listing = Listing::decode(&bytes).map_err(|e| fail(e.to_string()))?;
+            // A damaged listing still has the name of one, and is worth repairing.
+            let named = name.is_some_and(|n| n.contains('@') && n.ends_with(".json"));
+            let listing = Listing::decode(&bytes).map_err(|e| {
+                fail(if named {
+                    e.to_string()
+                } else {
+                    "Remove this file, it does not belong here".into()
+                })
+            })?;
             let name = listing.file_name();
             if path.file_name().and_then(|n| n.to_str()) != Some(&name) {
                 return Err(fail(format!("Rename it to {name}")));
@@ -670,6 +690,7 @@ impl Shelf<'_> {
             let detail = "Create this folder first, or choose another one";
             return Err(Error::Input(self.0.into(), detail.into()));
         }
+        self.outside()?;
         let _lock = self.lock()?;
         if !folder.try_exists()? {
             std::fs::create_dir(&folder)?;

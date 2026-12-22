@@ -1,14 +1,17 @@
 //! Writing a benchmark: a sheet that a person changes with a text editor of
 //! their own, the rows of a spreadsheet, and the way into the library. What
 //! is missing or refused is decided by the draft that the application uses.
-use super::{keep, line, place, short, show, size, used};
+use super::{called, keep, line, place, short, show, size, used};
 use crate::common::{Result, plain, preflight_output};
 use clap::Args;
-use modelshot_core::{bench::Pack, study::read_bounded};
+use modelshot_core::{
+    bench::Pack,
+    study::{self, read_bounded},
+};
 use modelshot_engine::{
     Error,
     display::{counted, path as shown},
-    draft::{Draft, Gap, Grading, Problem, QUESTIONS, label},
+    draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
     ensure_private,
     library::{self, taken},
     rows::Rows,
@@ -20,6 +23,15 @@ use std::path::{Path, PathBuf};
 
 /// More than a model may answer.
 const ANSWER: u64 = 1024 * 1024;
+
+const NOTHING: &str = "this would change nothing. Add --out quiz.json to change the benchmark in a text editor, or --only 1-10 to keep some of its questions";
+
+/// What makes the draft, because each has its own way to another version.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum By {
+    Sheet,
+    Command,
+}
 
 fn rule(typed: &str) -> std::result::Result<Rule, String> {
     let found = Rule::ALL.into_iter().find(|r| r.key() == typed);
@@ -44,7 +56,8 @@ pub struct New {
     /// scores each reply afterwards. In a sheet every question has a rule of its own.
     #[arg(long, value_parser = rule, default_value = "short")]
     rule: Rule,
-    /// Give each question several versions, so that a snapshot also asks one that changes
+    /// Give each question several versions, so that a snapshot also asks one that changes. It needs
+    /// --out, because you write the other versions in the sheet
     #[arg(long)]
     rotating: bool,
     /// Do not add the line that asks the model to end with "The answer is: X"
@@ -92,6 +105,15 @@ impl New {
             );
         }
         let draft = self.draft(out)?;
+        if path.is_none() {
+            varied(&draft)?;
+            if known(out, home, &draft)? {
+                if self.dry_run {
+                    writeln!(out, "Nothing was written, because of --dry-run.")?;
+                }
+                return Ok(());
+            }
+        }
         if self.dry_run {
             let draft = beside(home, draft, self.next_version)?;
             let gaps = preview(out, home, &draft)?;
@@ -100,7 +122,12 @@ impl New {
         }
         match path {
             Some(path) => write(out, home, &draft, None, &path),
-            None => store(out, home, draft, self.next_version),
+            None => {
+                if self.from.is_some() {
+                    asked(out, &draft, 0)?;
+                }
+                store(out, home, draft, self.next_version, By::Command).map(drop)
+            }
         }
     }
 
@@ -212,7 +239,8 @@ fn rows(from: &Path) -> Result<Rows> {
                 "Paste the two columns here, press Enter, and end with Ctrl+D (Ctrl+Z and Enter on Windows)."
             )?;
         }
-        return Ok(library::pasted(input.lock())?);
+        let rows = library::pasted(input.lock());
+        return rows.map_err(|e| format!("cannot read standard input. {e}").into());
     }
     if matches!(library::kind(from).as_str(), "json" | "modelshot-pack") {
         return Err(format!(
@@ -221,10 +249,20 @@ fn rows(from: &Path) -> Result<Rows> {
         )
         .into());
     }
-    match library::questions(from) {
-        Ok((_, rows)) => Ok(rows),
-        Err(e @ (Error::Spreadsheet | Error::ManyRows)) => Err(e.into()),
-        Err(e) => Err(format!("cannot read {}. {e}", shown(from)).into()),
+    present(from)?;
+    let why = match library::questions(from) {
+        Ok((_, rows)) => return Ok(rows),
+        Err(e @ Error::Spreadsheet) => return Err(e.into()),
+        Err(Error::Input(_, detail)) => detail,
+        Err(e) => e.to_string(),
+    };
+    Err(format!("cannot read {}. {why}", shown(from)).into())
+}
+
+fn present(file: &Path) -> Result<()> {
+    match file.try_exists() {
+        Ok(false) => Err(format!("there is no file {}", shown(file)).into()),
+        _ => Ok(()),
     }
 }
 
@@ -249,13 +287,33 @@ fn drafted(draft: &Draft) -> String {
     )
 }
 
+/// Rows and finished questions bring one version each, and only a sheet has a
+/// place for the others.
+fn varied(draft: &Draft) -> Result<()> {
+    let empty = |q: &Question| draft.used(q).iter().any(|v| v.prompt.is_empty());
+    if draft.content.rotating && draft.content.questions.iter().any(empty) {
+        return Err("each question needs at least 3 versions. Add --out quiz.json, write the others in that file and save it with modelshot benchmark save".into());
+    }
+    Ok(())
+}
+
 /// Say what a draft would become, with its first questions.
 fn preview(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<Vec<Gap>> {
-    const FIRST: usize = 5;
     writeln!(out, "{}", drafted(draft))?;
-    let questions = &draft.content.questions;
-    let written = questions.iter().take(FIRST).filter(|q| !q.untouched());
-    for (i, q) in written.enumerate() {
+    asked(out, draft, 0)?;
+    notes(out, draft, false)?;
+    let gaps = draft.gaps();
+    missing(out, home, draft, &gaps, By::Command)?;
+    Ok(gaps)
+}
+
+/// The first questions with their answers, without the `before` that were
+/// there already, so that a person sees how the rows were understood.
+fn asked(out: &mut impl Write, draft: &Draft, before: usize) -> Result<()> {
+    const FIRST: usize = 5;
+    let questions = draft.content.questions.iter().enumerate().skip(before);
+    let written = questions.take(FIRST).filter(|(_, q)| !q.untouched());
+    for (i, q) in written {
         let one = draft.used(q).first();
         let ask = one.map_or("", |v| &v.prompt);
         let answer = match q.grading {
@@ -270,13 +328,11 @@ fn preview(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<Vec<Gap>>
             short(answer, 40)
         )?;
     }
-    if questions.len() > FIRST {
-        writeln!(out, "And {} more.", questions.len() - FIRST)?;
+    let more = draft.content.questions.len().saturating_sub(before + FIRST);
+    if more > 0 {
+        writeln!(out, "And {more} more.")?;
     }
-    notes(out, draft, false)?;
-    let gaps = draft.gaps();
-    missing(out, home, draft, &gaps)?;
-    Ok(gaps)
+    Ok(())
 }
 
 fn notes(out: &mut impl Write, draft: &Draft, finished: bool) -> Result<()> {
@@ -287,17 +343,33 @@ fn notes(out: &mut impl Write, draft: &Draft, finished: bool) -> Result<()> {
 }
 
 /// One line for everything that keeps a draft from being saved.
-fn missing(out: &mut impl Write, home: &Home, draft: &Draft, gaps: &[Gap]) -> Result<()> {
+fn missing(out: &mut impl Write, home: &Home, draft: &Draft, gaps: &[Gap], by: By) -> Result<()> {
     for gap in gaps {
-        write!(out, "{}", plain(&sheet::told(gap)))?;
-        if gap.problem == Problem::TakenVersion {
-            write!(
-                out,
-                " The next free one is {}, and modelshot benchmark save --next-version takes it.",
-                next_free(home, draft)?
-            )?;
+        let told = plain(&sheet::told(gap));
+        if gap.problem != Problem::TakenVersion {
+            writeln!(out, "{told}")?;
+            continue;
         }
-        writeln!(out)?;
+        let next = next_free(home, draft)?;
+        match by {
+            By::Sheet => write!(
+                out,
+                "{told} The next free one is {next}, and modelshot benchmark save --next-version takes it."
+            )?,
+            By::Command => write!(
+                out,
+                "Version: Your library already has this version. Add --next-version to modelshot benchmark new to take {next}, or give another --name."
+            )?,
+        }
+        // Other capitals are no other name.
+        let (name, version) = (label(&draft.content.name), label(&draft.content.version));
+        let saved = home.benchmarks()?;
+        match library::rival(&saved, &name, &version, "") {
+            Some(other) if other.name != name => {
+                writeln!(out, " In your library it is called {}.", other.name)?;
+            }
+            _ => writeln!(out)?,
+        }
     }
     Ok(())
 }
@@ -310,11 +382,15 @@ fn next_free(home: &Home, draft: &Draft) -> Result<String> {
     Ok(beside(home, copy, true)?.content.version)
 }
 
+fn incomplete(gaps: usize) -> Box<dyn std::error::Error> {
+    format!("{} left before it can be saved", counted(gaps, "thing")).into()
+}
+
 /// Fails while something is missing, after every gap was printed.
 fn left(gaps: &[Gap]) -> Result<()> {
     match gaps.len() {
         0 => Ok(()),
-        n => Err(format!("{} left before it can be saved", counted(n, "thing")).into()),
+        n => Err(incomplete(n)),
     }
 }
 
@@ -368,19 +444,23 @@ fn known(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<bool> {
 }
 
 /// Finish a draft and keep it in the library, or say what is missing.
-fn store(out: &mut impl Write, home: &Home, draft: Draft, next_version: bool) -> Result<()> {
-    if known(out, home, &draft)? {
-        return Ok(());
-    }
+fn store(
+    out: &mut impl Write,
+    home: &Home,
+    draft: Draft,
+    next_version: bool,
+    by: By,
+) -> Result<Pack> {
     let draft = beside(home, draft, next_version)?;
     match draft.pack() {
         Ok(pack) => {
             notes(out, &draft, false)?;
-            keep(out, home, &pack)
+            keep(out, home, &pack)?;
+            Ok(pack)
         }
         Err(gaps) => {
-            missing(out, home, &draft, &gaps)?;
-            left(&gaps)
+            missing(out, home, &draft, &gaps, by)?;
+            Err(incomplete(gaps.len()))
         }
     }
 }
@@ -406,7 +486,8 @@ pub struct Edit {
     /// Give the new version another name
     #[arg(long, value_name = "TEXT")]
     name: Option<String>,
-    /// Give each question several versions, so that a snapshot also asks one that changes
+    /// Give each question several versions, so that a snapshot also asks one that changes. A
+    /// benchmark with one version of each needs --out, because you write the others in the sheet
     #[arg(long)]
     rotating: bool,
     /// Keep only the first version of each question, so that every snapshot asks the same
@@ -424,7 +505,7 @@ impl Edit {
             && !self.rotating
             && !self.fixed
         {
-            return Err("this would change nothing. Add --out quiz.json to change the benchmark in a text editor, or --only 1-10 to keep some of its questions".into());
+            return Err(NOTHING.into());
         }
         let pack = home.benchmark(&self.benchmark).map_err(|e| {
             if show::size_of(&self.benchmark).is_some() {
@@ -434,12 +515,18 @@ impl Edit {
             }
         })?;
         let seed = pack.manifest.as_ref().and_then(|m| m.seed);
-        let mut draft = self.change(out, pack)?;
-        draft = beside(home, draft, true)?;
-        match path {
-            Some(path) => write(out, home, &draft, seed, &path),
-            None => store(out, home, draft, true),
-        }
+        let before = Draft::edit(pack.clone()).content;
+        let draft = self.change(out, pack)?;
+        let Some(path) = path else {
+            varied(&draft)?;
+            // Another version starts a series of its own, so it needs a reason.
+            if alike(&before, &draft.content) {
+                return Err(NOTHING.into());
+            }
+            return store(out, home, draft, true, By::Command).map(drop);
+        };
+        let draft = beside(home, draft, true)?;
+        write(out, home, &draft, seed, &path)
     }
 
     fn change(&self, out: &mut impl Write, pack: Pack) -> Result<Draft> {
@@ -475,13 +562,24 @@ impl Edit {
             )?;
         }
         if let Some(from) = &self.from {
+            let before = draft.content.questions.len();
             fill(out, &mut draft, from, !self.no_finish)?;
+            if self.out.is_none() {
+                asked(out, &draft, before)?;
+            }
         }
         if self.rotating || draft.content.rotating {
             draft.vary(true);
         }
         Ok(draft)
     }
+}
+
+/// Whether two drafts become the same benchmark, but for its version.
+fn alike(one: &Content, other: &Content) -> bool {
+    label(&one.name) == label(&other.name)
+        && one.rotating == other.rotating
+        && one.questions == other.questions
 }
 
 /// The questions in a list such as `1-10,15` or `question-3`.
@@ -535,11 +633,11 @@ impl Check {
                 let draft = beside(home, *draft, false)?;
                 let gaps = draft.gaps();
                 notes(out, &draft, false)?;
-                missing(out, home, &draft, &gaps)?;
+                missing(out, home, &draft, &gaps, By::Sheet)?;
                 left(&gaps)?;
                 // The file has the last word, for example about its size.
                 if let Err(gaps) = draft.pack() {
-                    missing(out, home, &draft, &gaps)?;
+                    missing(out, home, &draft, &gaps, By::Sheet)?;
                     return left(&gaps);
                 }
                 writeln!(out, "Nothing is missing · {}", drafted(&draft))?;
@@ -547,7 +645,11 @@ impl Check {
                 Ok(())
             }
             Ok(Opened::Rows(_)) => {
-                let draft = beside(home, New::of(&path).draft(out)?, false)?;
+                let draft = New::of(&path).draft(out)?;
+                if known(out, home, &draft)? {
+                    return Ok(());
+                }
+                let draft = beside(home, draft, false)?;
                 left(&preview(out, home, &draft)?)?;
                 writeln!(
                     out,
@@ -596,7 +698,20 @@ pub struct Save {
 impl Save {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
         match sheet::open(&self.sheet)? {
-            Opened::Sheet(draft) => store(out, home, *draft, self.next_version),
+            Opened::Sheet(draft) => {
+                if known(out, home, &draft)? {
+                    return Ok(());
+                }
+                let placed = draft.placed;
+                let pack = store(out, home, *draft, self.next_version, By::Sheet)?;
+                if placed && let Some(name) = called(&home.benchmarks()?, &pack) {
+                    writeln!(
+                        out,
+                        "Start the next version with modelshot benchmark edit {name} --out SHEET, which keeps the ID of every question"
+                    )?;
+                }
+                Ok(())
+            }
             Opened::Rows(_) => Err(Error::Rows(self.sheet).into()),
             Opened::Benchmark(_) => {
                 let file = shown(&self.sheet);
@@ -645,7 +760,8 @@ impl Try {
         let ids: Vec<&str> = questions.iter().map(|q| q.id.as_str()).collect();
         let at = place(&ids, &self.question)?;
         let versions = draft.used(&questions[at]);
-        let version = versions[show::version(self.version_of_question, versions.len())?].clone();
+        let nth = show::version(self.version_of_question, versions.len())?;
+        let version = versions[nth].clone();
         let mut question = questions[at].clone();
         writeln!(
             out,
@@ -655,11 +771,23 @@ impl Try {
             Rule::from(question.grading).name()
         )?;
         if question.grading == Grading::Written {
-            return Err("a person judges the replies to this question, so there is nothing to try. Its criteria are in modelshot benchmark show".into());
+            let place = if finished {
+                let name = shown(&self.benchmark);
+                format!("modelshot benchmark show {name} --question {}", at + 1)
+            } else {
+                "the field criteria of the sheet".into()
+            };
+            return Err(format!("a person judges the replies to this question, so there is nothing to try. Its criteria are in {place}").into());
         }
         let reference = version.reference.clone();
         if finished && question.example(&version).reference != reference {
             return Err(format!("no reply can match the answer of this question as it is written, {reference:?}. A new version made with modelshot benchmark edit repairs it").into());
+        }
+        let answer = Place::Question(question.key, nth, Part::Answer);
+        let unmatched = |g: &Gap| g.place == answer && g.problem == Problem::Unmatched;
+        if let Some(gap) = draft.gaps().iter().find(|g| unmatched(g)) {
+            writeln!(out, "{}", plain(&sheet::told(gap)))?;
+            return Err("no reply can match the answer of this question as it is written".into());
         }
         question.versions = vec![version];
         question.trial = self.reply()?;
@@ -667,7 +795,7 @@ impl Try {
             return Err("the reply is empty".into());
         }
         match question.try_out() {
-            None => Err("the answer of this question is not finished. See what is missing with modelshot benchmark check".into()),
+            None => Err(format!("the answer of this question is not finished. See what is missing with modelshot benchmark check {}", shown(&self.benchmark)).into()),
             Some(Ok(())) => {
                 writeln!(out, "Right. It gets full credit.")?;
                 Ok(())
@@ -692,7 +820,15 @@ impl Try {
             }
             bytes
         } else {
-            read_bounded(path, ANSWER).map_err(|e| format!("cannot read {}. {e}", shown(path)))?
+            present(path)?;
+            read_bounded(path, ANSWER).map_err(|e| {
+                let why = match e {
+                    study::Error::Io(e) => e.to_string(),
+                    study::Error::TooLarge => "It is larger than 1 MiB".into(),
+                    e => e.to_string(),
+                };
+                format!("cannot read {}. {why}", shown(path))
+            })?
         };
         let mut text = String::from_utf8(bytes).map_err(|_| "the reply is not UTF-8 text")?;
         if text.ends_with('\n') {
