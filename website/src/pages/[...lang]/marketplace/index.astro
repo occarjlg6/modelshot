@@ -2,7 +2,7 @@
 import ListingCard from '../../../components/ListingCard.astro';
 import Icon from '../../../components/Icon.astro';
 import Base from '../../../layouts/Base.astro';
-import { fill, language, path, tag, use } from '../../../lib/i18n';
+import { fill, language, path, spoken, tag, use } from '../../../lib/i18n';
 import { market, search } from '../../../lib/market';
 export const prerender = false;
 
@@ -17,8 +17,6 @@ const query = { text: ask('q'), language: ask('language'), tag: ask('topic'), so
 const found = search(listings, query);
 const filtered = !!(query.text || query.language || query.tag);
 
-const names = new Intl.DisplayNames([tag(code)], { type: 'language' });
-const spoken = (l: string) => { try { return names.of(l) ?? l; } catch { return l; } };
 const tally = (values: string[]) => {
   const counts = new Map<string, number>();
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
@@ -45,7 +43,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
         <label><span class="small">{t.language}</span>
           <select class="field" name="language">
             <option value="">{t.allLanguages}</option>
-            {languages.map(([l, n]) => <option value={l} selected={l === query.language}>{spoken(l)} ({n})</option>)}
+            {languages.map(([l, n]) => <option value={l} selected={l === query.language}>{spoken(code, l)} ({n})</option>)}
           </select>
         </label>
         <label><span class="small">{t.sort}</span>
@@ -81,7 +79,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
 <style>
   .top { padding-block: clamp(40px, 5vw, 64px); border-bottom: 1px solid var(--line); }
   h1 { margin-bottom: 14px; font-size: clamp(2rem, 1.5rem + 2vw, 2.875rem); }
-  form { display: grid; grid-template-columns: minmax(0, 1fr) 210px 180px auto; gap: 12px; align-items: end; margin-top: 30px; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) 210px 200px auto; gap: 12px; align-items: end; margin-top: 30px; }
   label { display: grid; gap: 5px; font-weight: 520; }
   .words { position: relative; }
   .words :global(svg) { position: absolute; left: 14px; bottom: 12px; color: var(--muted); }
@@ -106,6 +104,9 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
     form { grid-template-columns: 1fr 1fr; }
     .words { grid-column: 1 / -1; }
     form .button { grid-column: 1 / -1; }
+  }
+  @media (max-width: 460px) {
+    form { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 760px) {
     .body { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }

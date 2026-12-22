@@ -7,7 +7,7 @@ These terms cover the marketplace, which {operator} runs. You can read and downl
 
 ## Your account
 
-You sign in with GitHub and must be at least 16 years old. You are responsible for what is published from your account. You can delete it at any time from the program.
+You sign in with GitHub and must be at least 16 years old. You are responsible for what is published from your account. You can delete it at any time from the application.
 
 ## What you publish
 
@@ -15,7 +15,7 @@ You sign in with GitHub and must be at least 16 years old. You are responsible f
 - You confirm that you wrote the text or that its terms let you share it, and that you give credit where those terms ask for it.
 - Do not publish personal data, confidential text, keys or passwords, anything illegal, or text meant to harm or deceive people.
 - Do not copy the test questions of a benchmark whose authors ask to keep them private.
-- A published version cannot be changed. You can publish a new one or withdraw it. Copies that others have downloaded stay with them, under the terms you chose.
+- A published version cannot be changed. You can publish a new version or withdraw the old one. Copies that others have downloaded stay with them, under the terms you chose.
 
 ## Ratings
 
@@ -23,9 +23,9 @@ Rate benchmarks that you have used. Do not rate your own, use several accounts, 
 
 ## Review and removal
 
-The first benchmark of each account is read by a person before it is published, and so are later ones after a removal. A program checks every file for its format and for text that looks like a key. Neither proves that the answers are right.
+A person reads the first benchmark of each account before it is published. After a removal, a person also reads the next one. The server checks the format of every file and looks for text that resembles a key. None of this proves that the answers are right.
 
-Anyone can report a benchmark from the program, with or without an account. A person reads each report. What breaks these terms or the law is hidden, and its publisher sees the reason in the program. Accounts that do it repeatedly are closed, and everything they published is hidden. If you disagree with a decision, write to the contact above and a person will look at it again.
+Anyone can report a benchmark from the application, with or without an account. A person reads each report. What breaks these terms or the law is hidden, and its publisher sees the reason in the application. Accounts that do it repeatedly are closed, and everything they published is hidden. If you disagree with a decision, write to the contact above and a person will look at it again.
 
 ## What we do not promise
 
@@ -33,4 +33,4 @@ Benchmarks come from their publishers and are offered as they are. They can cont
 
 ## Changes
 
-When these terms change, the program asks you to accept the new version before you publish again.
+When these terms change, the application asks you to accept the new version before you publish again.

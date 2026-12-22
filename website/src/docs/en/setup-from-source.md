@@ -25,7 +25,7 @@ cargo install --path crates/modelshot-cli --frozen
 cargo install --path crates/modelshot-desktop --frozen
 ```
 
-The second command downloads the dependencies. The next two need no network. Leave out the last one if you only want the command.
+`cargo fetch` downloads the dependencies, and the two commands after it need no network. Leave out the last one if you only want the command.
 
 Cargo puts both programs in `~/.cargo/bin`, or in `%USERPROFILE%\.cargo\bin` on Windows. That folder has to be in your `PATH`, which rustup normally takes care of.
 

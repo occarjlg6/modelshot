@@ -23,10 +23,10 @@ const now = languages.find((l) => l.code === code)!;
     </nav>
     <div class="tools">
       <button class="find" type="button" data-search aria-keyshortcuts="Control+K Meta+K">
-        <Icon name="search" size={18} /><span>{t.search.open}</span><kbd aria-hidden="true">Ctrl K</kbd>
+        <Icon name="search" size={18} /><span>{t.search.open}</span><kbd aria-hidden="true">{t.search.key}</kbd>
       </button>
-      <button class="icon" type="button" popovertarget="languages" title={t.site.language} aria-label={`${t.site.language}: ${now.name}`}>
-        <Icon name="globe" size={18} /><span class="code" aria-hidden="true">{code.toUpperCase()}</span>
+      <button class="icon" type="button" popovertarget="languages" title={t.site.language}>
+        <Icon name="globe" size={18} /><span class="code">{code.toUpperCase()}</span><span class="sr">{t.site.language}: {now.name}</span>
       </button>
       <button class="icon" type="button" data-theme-switch title={t.site.theme} aria-label={t.site.theme}><Icon name="theme" size={18} /></button>
       <a class="button primary get" href={path(code, '/download/')} aria-current={here('/download/')}><Icon name="download" />{t.site.download}</a>
@@ -54,14 +54,14 @@ const now = languages.find((l) => l.code === code)!;
 <style>
   .top { position: sticky; top: 0; z-index: 20; background: var(--sheet); border-bottom: 1px solid var(--line); }
   .bar { width: min(100% - 2 * var(--gap), var(--width)); margin-inline: auto; height: var(--header); display: flex; align-items: center; gap: 28px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-size: 1.1875rem; font-weight: 660; letter-spacing: -0.025em; }
+  .brand { display: flex; flex: none; align-items: center; gap: 10px; font-size: 1.1875rem; font-weight: 660; letter-spacing: -0.025em; }
   .links { display: flex; gap: 4px; }
-  .links a { padding: 8px 12px; border-radius: var(--radius); font-size: 0.9375rem; font-weight: 520; color: var(--soft); }
+  .links a { padding: 8px 12px; white-space: nowrap; border-radius: var(--radius); font-size: 0.9375rem; font-weight: 520; color: var(--soft); }
   .links a:hover { background: var(--sunken); color: var(--ink); }
   .links a[aria-current] { color: var(--ink); position: relative; }
   .links a[aria-current]::after { content: ''; position: absolute; inset: auto 12px -13px; height: 2px; background: var(--accent); }
   .tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-  .icon, .find { display: inline-flex; align-items: center; gap: 6px; height: 40px; min-width: 40px; justify-content: center; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; color: var(--soft); }
+  .icon, .find { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 40px; min-width: 40px; justify-content: center; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; color: var(--soft); }
   .icon:hover { background: var(--sunken); color: var(--ink); }
   .code { font-size: 0.8125rem; font-weight: 560; }
   .find { padding: 0 8px 0 12px; border-color: var(--line-strong); color: var(--muted); font-size: 0.875rem; margin-right: 6px; }
@@ -76,12 +76,22 @@ const now = languages.find((l) => l.code === code)!;
   .pop a[aria-current] { font-weight: 600; }
 
   @media (max-width: 1000px) {
-    .find span, .find kbd { display: none; }
+    .find span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .find kbd { display: none; }
     .find { border-color: transparent; padding: 0 10px; margin: 0; color: var(--soft); }
   }
-  @media (max-width: 760px) {
-    .links, .get { display: none; }
+  @media (max-width: 920px) {
+    .links { display: none; }
     .burger { display: inline-flex; margin-right: -10px; }
-    .pop.wide { inset-inline: var(--gap); width: auto; }
+    .pop.wide { left: var(--gap); width: auto; }
+  }
+  @media (max-width: 560px) {
+    .get { display: none; }
+    .bar { gap: 8px; }
+    .tools { gap: 0; }
+  }
+  @media (max-width: 400px) {
+    .code { display: none; }
+    .icon, .find { min-width: 38px; padding: 0 8px; }
   }
 </style>

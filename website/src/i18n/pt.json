@@ -1,0 +1,318 @@
+{
+  "site": {
+    "description": "Faça de novo as mesmas perguntas a um modelo de IA e veja quais respostas mudaram, uma por uma, e quanta certeza você pode ter.",
+    "skip": "Pular para o conteúdo",
+    "menu": "Menu",
+    "docs": "Docs",
+    "marketplace": "Marketplace",
+    "download": "Baixar",
+    "source": "Código-fonte",
+    "language": "Idioma",
+    "theme": "Alternar entre claro e escuro",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "close": "Fechar",
+    "hint": "Esta página também está em português.",
+    "hintLink": "Ler em português"
+  },
+  "home": {
+    "title": "Modelshot · Saiba quando seu modelo de IA muda",
+    "heading": "Saiba quando seu modelo de IA muda",
+    "lead": "O Modelshot faz de novo as mesmas perguntas a um modelo e mostra quais respostas melhoraram ou pioraram, uma por uma, e quanta certeza você pode ter.",
+    "download": "Baixar Modelshot",
+    "docs": "Primeiros cinco minutos",
+    "systems": "Para Linux, macOS e Windows. Não é preciso ter conta.",
+    "soon": "A primeira versão pública está a caminho. Até lá, você pode compilar o Modelshot a partir do código-fonte.",
+    "drawing": {
+      "label": "Desenho de uma comparação em quatro andares: 25 perguntas, o primeiro snapshot, o segundo snapshot e, no topo, as 9 respostas que pioraram.",
+      "questions": "25 perguntas",
+      "questionsText": "Sempre as mesmas",
+      "first": "Primeiro snapshot",
+      "firstText": "Todas as respostas salvas",
+      "second": "Segundo snapshot",
+      "secondText": "Perguntas feitas de novo",
+      "change": "O que mudou",
+      "changeText": "9 respostas pioraram"
+    },
+    "window": "O Modelshot comparando dois snapshots: 9 de 25 perguntas repetidas tiveram pontuação menor.",
+    "windowNote": "Dois snapshots das mesmas 25 perguntas. As respostas desta imagem são simuladas.",
+    "answers": {
+      "heading": "Leia cada resposta que mudou",
+      "text": "A pergunta, a resposta esperada e as duas respostas do modelo ficam lado a lado, com o motivo de cada ponto ganho ou perdido.",
+      "link": "Aprender a ler as respostas",
+      "picture": "A lista de respostas que mudaram, com uma pergunta aberta e suas respostas antes e depois."
+    },
+    "sure": {
+      "heading": "Diferencie uma mudança real do acaso",
+      "text": "Um modelo pode responder à mesma pergunta de duas formas diferentes. O Modelshot calcula com que frequência o seu resultado apareceria por puro acaso e avisa quando ainda é cedo demais para concluir algo.",
+      "link": "Ver quanta certeza você pode ter",
+      "picture": "A análise, com a variação de cada tipo de pergunta e sua faixa de incerteza."
+    },
+    "review": {
+      "heading": "Veja o que será enviado antes de enviar",
+      "text": "Uma revisão mostra para onde vão suas perguntas e quantas solicitações, no máximo, uma execução pode usar. Um provedor na nuvem não recebe nada até você autorizar.",
+      "link": "Saber mais sobre a revisão",
+      "picture": "A revisão de um snapshot, com o número de solicitações, os tokens e o destino."
+    },
+    "own": {
+      "heading": "Faça as perguntas que importam para você",
+      "text": "Comece com as perguntas que vêm com o Modelshot, escolha um benchmark que alguém compartilhou ou escreva o seu.",
+      "link": "Aprender a escrever um benchmark",
+      "picture": "O formulário de um novo snapshot, com a escolha de um modelo e de um benchmark."
+    },
+    "models": {
+      "heading": "Funciona com os modelos que você usa",
+      "cloud": "Na nuvem, com sua própria chave de API",
+      "local": "Sem chave",
+      "openrouter": "Muitos modelos com uma só chave",
+      "gemini": "Modelos Gemini",
+      "openai": "GPT e outros modelos",
+      "anthropic": "Modelos Claude",
+      "ollama": "Modelos executados no seu computador",
+      "server": "Servidor local",
+      "serverText": "Qualquer servidor compatível com a OpenAI",
+      "manual": "Qualquer outro chat",
+      "manualText": "Você cola as respostas",
+      "simulation": "Simulação",
+      "simulationText": "Respostas predefinidas, para experimentar tudo offline",
+      "link": "Comparar os provedores"
+    },
+    "market": {
+      "heading": "Benchmarks para começar",
+      "text": "Ler código, planejar uma semana, seguir um formato. Cada benchmark é uma lista de perguntas com as respostas, e você pode ler tudo antes de usar.",
+      "link": "Explorar todos os {count} benchmarks"
+    },
+    "terminal": {
+      "heading": "Também no seu terminal",
+      "text": "O comando modelshot trabalha com os mesmos arquivos que o aplicativo. Coloque uma rechecagem em um script e deixe que ele avise quando as respostas piorarem.",
+      "link": "Conhecer os comandos",
+      "comment": "Faz as mesmas perguntas de novo e falha se alguma resposta piorar"
+    },
+    "private": {
+      "heading": "Seu trabalho continua sendo seu",
+      "files": "No seu computador",
+      "filesText": "Snapshots e benchmarks são arquivos seus. Você pode copiá-los, movê-los ou excluí-los.",
+      "account": "Sem conta, sem rastreamento",
+      "accountText": "O Modelshot não envia nenhuma informação sobre você nem sobre o seu uso. Só o provedor que você escolhe recebe suas perguntas.",
+      "code": "Código que você pode ler",
+      "codeText": "O código-fonte é público, assim como as regras que dão nota a cada resposta.",
+      "link": "Ler o que é salvo e onde"
+    },
+    "end": {
+      "heading": "Crie seu primeiro snapshot hoje",
+      "text": "O exemplo offline não precisa de chave e não custa nada."
+    }
+  },
+  "download": {
+    "title": "Baixar o Modelshot",
+    "description": "Instale o Modelshot no Linux, no macOS ou no Windows com um comando, ou baixe o pacote para o seu sistema.",
+    "heading": "Baixar o Modelshot",
+    "lead": "Um só comando instala o aplicativo e o comando para o terminal, apenas para o seu usuário. Execute-o de novo para atualizar.",
+    "command": "Instalar com um comando",
+    "commandUnix": "Cole isto em um terminal.",
+    "commandWindows": "Cole isto no PowerShell.",
+    "check": "O instalador compara o pacote com o SHA-256 dele e nunca pede privilégios de administrador. Você pode {read} antes de executá-lo.",
+    "read": "ler o script",
+    "package": "Ou baixar um pacote",
+    "version": "Versão {version}, {date}",
+    "preview": "Versão prévia {version}, {date}",
+    "systems": {
+      "linux": "Intel ou AMD de 64 bits, glibc 2.35 ou mais recente",
+      "macos": "Apple Silicon ou Intel",
+      "windows": "Intel ou AMD de 64 bits, com Direct3D 12"
+    },
+    "files": {
+      "x86_64-unknown-linux-gnu": "Linux, 64 bits",
+      "aarch64-apple-darwin": "Apple Silicon",
+      "x86_64-apple-darwin": "Intel",
+      "x86_64-pc-windows-msvc": "Windows, 64 bits"
+    },
+    "guide": "Guia de instalação",
+    "sums": "SHA-256 de cada pacote",
+    "file": "Arquivo",
+    "size": "Tamanho",
+    "none": {
+      "heading": "A primeira versão ainda não saiu",
+      "text": "Os pacotes para Linux, macOS e Windows estão sendo preparados. O comando desta página vai funcionar assim que eles forem publicados. Até lá, você pode compilar o Modelshot a partir do código-fonte.",
+      "build": "Compilar a partir do código-fonte",
+      "watch": "Ver as versões no GitHub"
+    },
+    "help": {
+      "heading": "Se precisar de ajuda",
+      "start": "Primeiros cinco minutos",
+      "startText": "Da primeira abertura até sua primeira comparação.",
+      "problems": "Problemas de instalação",
+      "problemsText": "O que cada mensagem significa e o que fazer.",
+      "remove": "Atualizar ou remover",
+      "removeText": "Seus snapshots ficam onde estão."
+    }
+  },
+  "docs": {
+    "title": "Documentação",
+    "description": "Instale o Modelshot, crie um snapshot, leia o que mudou e resolva problemas.",
+    "lead": "Tudo o que o Modelshot faz, com uma página para cada tarefa. No aplicativo, o sinal “?” abre o mesmo texto no ponto certo.",
+    "nav": "Assuntos",
+    "start": "Comece por aqui",
+    "browse": "Todos os assuntos",
+    "onPage": "Nesta página",
+    "markdown": "Copiar como Markdown",
+    "edit": "Corrigir esta página no GitHub",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "untranslated": "Esta página ainda não foi traduzida, por isso aparece em inglês.",
+    "partly": "Alguns assuntos ainda não foram traduzidos e abrem em inglês.",
+    "cards": {
+      "install": "Instalar o Modelshot",
+      "installText": "Um comando para Linux, macOS e Windows.",
+      "first": "Criar seu primeiro snapshot",
+      "firstText": "Cinco minutos com o exemplo offline.",
+      "problems": "Resolver um problema",
+      "problemsText": "Encontre a mensagem que você está vendo."
+    },
+    "chapters": {
+      "setup": "Instalar e atualizar"
+    },
+    "pages": {
+      "window": "A janela",
+      "saved": "Encontrar e abrir snapshots",
+      "model": "Escolher um modelo",
+      "questions": "Escolher as perguntas",
+      "requests": "Configurações das solicitações",
+      "sent": "O que é enviado",
+      "review": "Revisão e limites",
+      "authorize": "Chave de API e autorização",
+      "schedule": "Agendar rechecagens",
+      "read": "Ler os resultados",
+      "certainty": "Quanta certeza você pode ter",
+      "answers": "Ler as respostas",
+      "grading": "Como as respostas recebem nota",
+      "analysis": "Detalhes e análise",
+      "library": "Encontrar um benchmark",
+      "import": "Importar e exportar",
+      "editor": "O editor",
+      "problems": "Escrever as perguntas",
+      "tools": "Ferramentas e aparência",
+      "data": "Onde ficam seus dados",
+      "runs": "Execuções e solicitações",
+      "files": "Arquivos e comparações"
+    }
+  },
+  "search": {
+    "open": "Pesquisar",
+    "key": "Ctrl K",
+    "escape": "Esc",
+    "label": "Pesquisar na documentação",
+    "none": "Nada encontrado para “{text}”.",
+    "error": "Não foi possível carregar a pesquisa. Confira sua conexão e tente de novo.",
+    "hint": "Digite uma palavra, como “rechecagem” ou “chave de API”."
+  },
+  "market": {
+    "title": "Marketplace de benchmarks",
+    "description": "Listas de perguntas que as pessoas compartilham, com as respostas, para experimentar com qualquer modelo.",
+    "lead": "Listas de perguntas gratuitas que as pessoas compartilham. Leia aqui e use no Modelshot com qualquer modelo.",
+    "search": "Pesquisar benchmarks",
+    "searchButton": "Pesquisar",
+    "language": "Idioma das perguntas",
+    "allLanguages": "Todos",
+    "topic": "Assunto",
+    "allTopics": "Todos os assuntos",
+    "sort": "Ordenar por",
+    "sorts": {
+      "new": "Mais recentes",
+      "downloads": "Mais baixados",
+      "rating": "Classificação",
+      "title": "Nome"
+    },
+    "apply": "Aplicar",
+    "clear": "Limpar pesquisa",
+    "one": "1 benchmark",
+    "many": "{count} benchmarks",
+    "none": "Nenhum benchmark corresponde à sua pesquisa.",
+    "offline": "O servidor do marketplace não está respondendo agora. Esta é a lista que vem com o Modelshot, sem o número de downloads nem as classificações.",
+    "question": "1 pergunta",
+    "questions": "{count} perguntas",
+    "by": "publicado por {name}",
+    "downloads": "{count} downloads",
+    "download1": "1 download",
+    "rating": "{stars} de 5, {count} classificações",
+    "rating1": "{stars} de 5, 1 classificação",
+    "unrated": "Ainda sem classificação",
+    "publish": {
+      "heading": "Compartilhe o seu",
+      "text": "Escreva um benchmark no Modelshot e publique-o pelo aplicativo. O primeiro benchmark de cada conta é lido por uma pessoa.",
+      "link": "Aprender a escrever um benchmark"
+    },
+    "item": {
+      "back": "Todos os benchmarks",
+      "get": "Baixar no Modelshot",
+      "getText": "Abra “Marketplace” no aplicativo e procure “{name}”, ou use o terminal.",
+      "command": "Comando para baixar o benchmark",
+      "install": "Primeiro, você precisa ter o Modelshot. Você pode {link}.",
+      "installLink": "baixá-lo aqui",
+      "sample": "Uma das perguntas",
+      "plan": "As perguntas por nível",
+      "planLabel": "Perguntas por nível: fácil {easy}, médio {medium}, difícil {hard}",
+      "easy": "Fácil",
+      "medium": "Médio",
+      "hard": "Difícil",
+      "levelNote": "Os níveis foram definidos por quem criou o benchmark.",
+      "skills": "O que ele testa",
+      "grading": "Como as respostas recebem nota",
+      "details": "Detalhes",
+      "version": "Versão",
+      "added": "Adicionado em",
+      "author": "Autor",
+      "publisher": "Publicado por",
+      "license": "Licença",
+      "language": "Idioma",
+      "size": "Tamanho",
+      "kind": "Perguntas",
+      "fixed": "Sempre as mesmas",
+      "rotating": "Algumas novas em cada rechecagem",
+      "topics": "Assuntos",
+      "versions": "Versões",
+      "ratings": "Classificações",
+      "rate": "Você pode classificá-lo no aplicativo, em “Marketplace”.",
+      "report": "Há algo errado com este benchmark? Denuncie no aplicativo, em “Marketplace”.",
+      "deleted": "Conta excluída",
+      "stars": "{count} de 5 estrelas"
+    },
+    "gradings": {
+      "exact": "A resposta inteira precisa ser igual à resposta esperada.",
+      "json-fields": "A resposta é um objeto JSON, e todos os campos contam.",
+      "final-answer": "Só conta o texto depois de “The answer is:”, por isso um modelo pode raciocinar antes.",
+      "written": "Você, ou um modelo que você escolher, avalia cada resposta pelos critérios dela.",
+      "rust": "A resposta é um programa em Rust que precisa passar em testes.",
+      "other": "Esta forma de dar nota tem regras próprias."
+    }
+  },
+  "legal": {
+    "version": "Versão de {date}",
+    "english": "Esta é uma tradução para ajudar você. O que vale é o texto em inglês.",
+    "englishLink": "Ler o texto em inglês",
+    "terms": "Termos do marketplace",
+    "privacy": "Privacidade",
+    "website": "Neste site",
+    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. Seu navegador lembra se você escolheu o tema claro ou o escuro e se fechou o aviso sobre idiomas. As duas informações ficam no seu computador."
+  },
+  "missing": {
+    "title": "Página não encontrada",
+    "text": "Não há nada neste endereço. A página pode ter mudado de lugar.",
+    "home": "Ir para a página inicial",
+    "docs": "Pesquisar na documentação"
+  },
+  "footer": {
+    "product": "Modelshot",
+    "help": "Ajuda",
+    "community": "Comunidade",
+    "install": "Instalação",
+    "first": "Primeiros passos",
+    "problems": "Problemas",
+    "commands": "Linha de comando",
+    "releases": "Versões",
+    "issues": "Relatar um problema",
+    "security": "Segurança",
+    "contact": "Contato",
+    "note": "Os nomes de empresas e produtos pertencem aos seus donos. O Modelshot é independente dos provedores com os quais funciona."
+  }
+}

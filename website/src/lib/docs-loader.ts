@@ -165,6 +165,9 @@ export function assemble(language: string): Entry[] {
 /** Wide tables scroll on their own, and each heading links to itself. */
 export function finish(html: string): string {
   return html
+    // Lets a path in a narrow column break after a slash.
+    .replace(/<td>[\s\S]*?<\/td>/g, (cell) => cell.replace(/<code>[^<]*<\/code>/g, (code) =>
+      code.replace(/(?<!<)([/\\])(?=[^<\s])/g, '$1<wbr>')))
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>')
     .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, '<$1 id="$2"><a class="anchor" href="#$2">$3</a></$1>');
@@ -175,7 +178,8 @@ export function docs(): Loader {
     name: 'modelshot-docs',
     async load({ store, parseData, renderMarkdown, generateDigest, watcher }: LoaderContext) {
       const fill = async () => {
-        store.clear();
+        // The old pages stay until all the new ones are ready.
+        const ready: Parameters<typeof store.set>[0][] = [];
         const english = new Map<string, string[]>();
         for (const { code } of languages) {
           const all = assemble(code);
@@ -206,7 +210,7 @@ export function docs(): Loader {
             rendered.html = rendered.html.replace(/<(h[2-4]) id="([^"]*)"/g, (_, tag, id) => `<${tag} id="${names.get(id)}"`);
             data.sections = data.sections.map((s) => ({ ...s, id: names.get(s.id) ?? s.id }));
             rendered.html = finish(rendered.html);
-            store.set({
+            ready.push({
               id,
               data: await parseData({ id, data: { ...data, language: code, order } }),
               body,
@@ -215,6 +219,8 @@ export function docs(): Loader {
             });
           }
         }
+        store.clear();
+        for (const entry of ready) store.set(entry);
       };
       await fill();
       watcher?.on('change', (path) => {
@@ -228,29 +234,35 @@ export function docs(): Loader {
 export function legal(): Loader {
   return {
     name: 'modelshot-legal',
-    async load({ store, parseData, renderMarkdown, generateDigest }: LoaderContext) {
-      store.clear();
-      for (const page of ['terms', 'privacy']) {
-        for (const { code } of languages) {
-          const own = read(new URL(`../legal/${code}/${page}.md`, import.meta.url));
-          const text = (own ?? read(new URL(`../legal/en/${page}.md`, import.meta.url))!)
-            // Visible in the page, and refused by scripts/check.mjs before a deployment.
-            .replaceAll('{operator}', operator || '[OPERATOR]')
-            .replaceAll('{contact}', contact);
-          const match = /^---\ntitle: (.+)\nversion: "(.+)"\n---\n([\s\S]*)$/.exec(text);
-          if (!match) throw new Error(`src/legal/${code}/${page}.md must start with a title and a version`);
-          const [, title, version, body] = match as unknown as [string, string, string, string];
-          const id = `${code}/${page}`;
-          const rendered = await renderMarkdown(body);
-          store.set({
-            id,
-            data: await parseData({ id, data: { language: code, title, version, untranslated: code !== 'en' && !own } }),
-            body,
-            rendered: { ...rendered, html: finish(rendered.html) },
-            digest: generateDigest(text),
-          });
+    async load({ store, parseData, renderMarkdown, generateDigest, watcher }: LoaderContext) {
+      const fill = async () => {
+        for (const page of ['terms', 'privacy']) {
+          for (const { code } of languages) {
+            const own = read(new URL(`../legal/${code}/${page}.md`, import.meta.url));
+            const text = (own ?? read(new URL(`../legal/en/${page}.md`, import.meta.url))!)
+              // Visible in the page, and refused by scripts/deploy.mjs before a deployment.
+              .replaceAll('{operator}', operator || '[OPERATOR]')
+              .replaceAll('{contact}', contact);
+            const match = /^---\ntitle: (.+)\nversion: "(.+)"\n---\n([\s\S]*)$/.exec(text);
+            if (!match) throw new Error(`src/legal/${code}/${page}.md must start with a title and a version`);
+            const [, title, version, body] = match as unknown as [string, string, string, string];
+            const id = `${code}/${page}`;
+            const rendered = await renderMarkdown(body);
+            store.set({
+              id,
+              data: await parseData({ id, data: { language: code, title, version, untranslated: code !== 'en' && !own } }),
+              body,
+              rendered: { ...rendered, html: finish(rendered.html) },
+              digest: generateDigest(text),
+            });
+          }
         }
-      }
+      };
+      store.clear();
+      await fill();
+      watcher?.on('change', (path) => {
+        if (/legal[\\/].*\.md$/.test(path)) void fill();
+      });
     },
   };
 }

@@ -21,17 +21,37 @@ The file changed on its way to you, so the installer did not open it. Run the co
 
 ### There is no package for this processor
 
-There are packages for x86-64 on Linux and Windows, and for Apple silicon and Intel on macOS. On other processors, [build Modelshot from the source code](page:setup-from-source).
+This stands for “There is no Linux package for the processor … yet”, “There is no package for a Mac with the processor …” and “Modelshot needs a 64-bit Windows”. There are packages for x86-64 on Linux and Windows, and for Apple silicon and Intel on macOS. On other processors, [build Modelshot from the source code](page:setup-from-source).
 
-### The package needs glibc 2.35 or newer
+### The package needs glibc
 
-Your Linux is older than the one the package was built on. Update the system or [build from the source code](page:setup-from-source). Distributions without glibc, such as Alpine, also have to build it.
+This message comes in two forms. If it says **2.35 or newer**, your Linux is older than the one the package was built on. Update the system or [build from the source code](page:setup-from-source). If it says that your system **does not use** glibc, as on Alpine, you have to build it.
 
 ### Install the program unzip first
 
-The package is a ZIP file and nothing here can open it. On Debian and Ubuntu, run `sudo apt-get install unzip`. Then run the installer again.
+The message names the program that is missing. The installer needs `curl` or `wget` to download, `sha256sum`, `shasum` or `openssl` to compare, and `unzip` or `python3` to open the package. On Debian and Ubuntu, run `sudo apt-get install curl coreutils unzip`. Then run the installer again.
 
-### A file exists and does not belong to this installer
+### … is not a version
+
+Write the version as the [releases page]({repo}/releases) shows it, for example `0.3.0`.
+
+### … could not be downloaded from the release
+
+If you asked for one version, check its number on the [releases page]({repo}/releases). A new release can also need a few minutes until its package for your system is there.
+
+### The package does not have the expected files
+
+The package was not put together correctly, so the installer changed nothing. [Tell us]({repo}/issues/new?template=bug_report.yml) which version it was.
+
+### The program does not start on this system
+
+The installer starts the new program once before it changes anything. Here it did not start, and the lines above the message say why. Usually a system library is missing or too old. Compare your system with [what Modelshot needs](page:setup-overview#what-your-computer-needs) and [tell us]({repo}/issues/new?template=bug_report.yml) if it should work.
+
+### The folder … could not be written
+
+Your user cannot write in the folder that the message names, or the disk is full. The copy that was installed before is still in place. Make the folder writable for your user again or free some space, and run the installer again.
+
+### modelshot exists and does not belong to this installer
 
 Something else already put a `modelshot` in `~/.local/bin`. The installer does not replace what it did not write. Move that file away and run the installer again.
 
@@ -41,7 +61,7 @@ Windows cannot replace a program that is running. Close Modelshot and every term
 
 ## The command is not found
 
-If the terminal says `modelshot: command not found`, or that the term is not recognized:
+If the terminal says `modelshot: command not found`, `command not found: modelshot` or that the term is not recognized:
 
 1. Open a new terminal. One that was already open keeps the old `PATH`.
 2. On Linux and macOS, look at your `PATH` with `echo $PATH`. If `.local/bin` is not in it, add this line to the profile of your shell, such as `~/.zprofile` or `~/.profile`:

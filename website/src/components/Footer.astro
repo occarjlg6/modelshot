@@ -51,9 +51,12 @@ const groups = [
   li a { display: inline-block; padding: 5px 0; font-size: 0.9375rem; color: var(--soft); }
   li a:hover { color: var(--ink); text-decoration: underline; }
   @media (max-width: 860px) {
-    .block { grid-template-columns: 1fr 1fr; }
+    .block { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .name { grid-column: 1 / -1; border-bottom: 1px solid var(--line-strong); }
     .cell:nth-child(2) { border-left: 0; }
     .cell:nth-child(4) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line-strong); }
+  }
+  @media (max-width: 400px) {
+    .cell { padding: 20px 14px; overflow-wrap: anywhere; }
   }
 </style>

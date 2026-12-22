@@ -69,7 +69,6 @@ for (const pre of all('.prose pre')) {
   button.dataset.copy = pre.textContent!.trimEnd();
   button.title = body.dataset.copy!;
   button.setAttribute('aria-label', body.dataset.copy!);
-  pre.tabIndex = 0;
   holder.append(pre, button);
 }
 for (const button of all('[data-copy]:not(body)')) {

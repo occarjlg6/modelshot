@@ -5,7 +5,8 @@ import { split } from './manual';
 import manual from '../../../docs/MANUAL.md?raw';
 
 export type Doc = CollectionEntry<'docs'>;
-export interface Topic { slug: string; title: string; pages: { href: string; title: string; description: string }[] }
+/** `lang` marks a title that is not translated yet. */
+export interface Topic { slug: string; title: string; lang?: string; pages: { href: string; title: string; lang?: string; description: string }[] }
 
 const translated = import.meta.glob<string>('../../../docs/manual/*.md', { eager: true, query: '?raw', import: 'default' });
 const english = split(manual);
@@ -23,6 +24,9 @@ export async function pages(code: string): Promise<Doc[]> {
   return all.sort((a, b) => a.data.order - b.data.order);
 }
 
+/** English for a title that comes from a page without translation. */
+export const titleLanguage = (doc: Doc) => (doc.data.untranslated && !doc.data.title.startsWith('@') ? 'en' : undefined);
+
 /** The menu of the documentation: chapters in the order of docs.config.ts. */
 export async function topics(code: string): Promise<Topic[]> {
   const own = translated[`../../../docs/manual/${code}.md`];
@@ -33,8 +37,9 @@ export async function topics(code: string): Promise<Topic[]> {
     title: chapter.group
       ? groups[english.findIndex((g) => g.title === chapter.group)]!.title
       : use(code).docs.chapters[chapter.slug as keyof ReturnType<typeof use>['docs']['chapters']],
+    lang: chapter.group && !own && code !== 'en' ? 'en' : undefined,
     pages: all
       .filter((d) => d.data.chapter === chapter.slug)
-      .map((d) => ({ href: address(d, code), title: title(d, code), description: d.data.description })),
+      .map((d) => ({ href: address(d, code), title: title(d, code), lang: titleLanguage(d), description: d.data.description })),
   }));
 }

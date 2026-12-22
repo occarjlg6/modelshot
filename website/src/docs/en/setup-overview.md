@@ -40,7 +40,7 @@ You can read the script before you run it: [install.sh]({site}/install.sh) and [
 
 | | Needed |
 | --- | --- |
-| Linux | A 64-bit Intel or AMD processor (x86-64), glibc 2.35 or newer, such as Ubuntu 22.04, and X11 or Wayland with OpenGL for the window |
+| Linux | A 64-bit Intel or AMD processor (x86-64), glibc 2.35 or newer as in Ubuntu 22.04, and X11 or Wayland with OpenGL for the window |
 | macOS | Apple silicon or Intel. The packages are built and tested on macOS 26 for Apple silicon and macOS 15 for Intel |
 | Windows | A 64-bit Windows with Direct3D 12. The package is tested on Windows Server 2025 |
 | Space | About 50 MB for the program |

@@ -31,7 +31,7 @@ $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-> The programs do not carry a verified publisher signature yet. Windows checks files that a browser downloads, and PowerShell does not mark its downloads for that check. So the command above opens without a question, and a package from the browser may show a warning. Use only the address on this page.
+> The programs do not carry a verified publisher signature yet. Windows checks files that a browser downloads, and PowerShell does not mark its downloads for that check. So the application opens without a question when you install it with the command above, and Windows may show a warning when you download the package with a browser. Use only the address on this page.
 
 ## Install by hand
 
@@ -49,7 +49,7 @@ Do not start the programs inside the ZIP without extracting it.
 
 ## Windows on Arm
 
-There is no package for Arm processors. Windows 11 can run programs for Intel processors on them, and the installer uses that package. Nobody has tested Modelshot there yet.
+There is no package for Arm processors. Windows 11 can run programs for Intel processors on them, and the installer uses the Intel package there. Nobody has tested Modelshot there yet.
 
 ## Next
 

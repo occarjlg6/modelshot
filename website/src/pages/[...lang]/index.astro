@@ -22,8 +22,9 @@ const features = [
   { key: 'own', shot: 'new', to: '/docs/write/editor/' },
 ] as const;
 const { listings } = arrange(catalog.entries, false);
-// One picture of the variety: benchmarks in the language of the reader first.
-const chosen = [...listings].sort((a, b) => Number(b.language === code) - Number(a.language === code)).slice(0, 3);
+// Benchmarks in the language of the reader first, then the ones in English.
+const near = (language: string) => (language === code ? 0 : language === 'en' ? 1 : 2);
+const chosen = [...listings].sort((a, b) => near(a.language) - near(b.language)).slice(0, 3);
 const cloud = [
   ['Anthropic', t.models.anthropic], ['OpenAI', t.models.openai], ['Google Gemini', t.models.gemini], ['OpenRouter', t.models.openrouter],
 ];

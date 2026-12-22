@@ -52,6 +52,24 @@ export function tag(code: string): string {
   return languages.find((l) => l.code === code)?.tag ?? 'en';
 }
 
+/** The name of a language in the language of the page. It stands alone, so it starts with a capital. */
+export function spoken(code: string, language: string): string {
+  const own = tag(code);
+  const names = new Intl.DisplayNames([own], { type: 'language' });
+  let name = language;
+  try { name = names.of(language) ?? language; } catch { /* Not a code. The page shows it as it is. */ }
+  return name.charAt(0).toLocaleUpperCase(own) + name.slice(1);
+}
+
+/** A short date without numbers for the month, such as `22. Dez. 2026`. */
+export function day(code: string, value: string | number): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const text = new Intl.DateTimeFormat(tag(code), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
+  // Portuguese adds "de" twice, which the application leaves out.
+  return code === 'pt' ? text.replaceAll(' de ', ' ') : text;
+}
+
 export const prefixes = languages.map(({ code }) => ({
   params: { lang: code === 'en' ? undefined : code },
   props: { code },

@@ -46,7 +46,7 @@
       "heading": "Tell a real change from chance",
       "text": "A model can answer the same question differently twice. Modelshot works out how often chance alone would give your result, and says so when it is too early to tell.",
       "link": "Learn how sure a comparison is",
-      "picture": "The analysis, with the change of each group of questions and its range of uncertainty."
+      "picture": "The analysis, with the change of each type of question and its range of uncertainty."
     },
     "review": {
       "heading": "See what you send before you send it",
@@ -70,7 +70,7 @@
       "anthropic": "Claude models",
       "ollama": "Models that run on your computer",
       "server": "Local server",
-      "serverText": "Any with an OpenAI-compatible address",
+      "serverText": "Any server with an OpenAI-compatible address",
       "manual": "Any other chat",
       "manualText": "Paste the answers yourself",
       "simulation": "Simulation",
@@ -142,7 +142,7 @@
       "start": "First five minutes",
       "startText": "From the first start to your first comparison.",
       "problems": "Installation problems",
-      "problemsText": "What each message means and how to solve it.",
+      "problemsText": "What each message means and what to do about it.",
       "remove": "Update or remove",
       "removeText": "Your snapshots stay where they are."
     }
@@ -150,7 +150,7 @@
   "docs": {
     "title": "Documentation",
     "description": "Install Modelshot, take a snapshot, read what changed and solve problems.",
-    "lead": "Everything Modelshot does, one page for each task. The same text opens inside the application with the sign “?”.",
+    "lead": "Everything Modelshot does, one page for each task. The sign “?” in the application opens the same text at the right place.",
     "nav": "Topics",
     "start": "Start here",
     "browse": "All topics",
@@ -160,6 +160,7 @@
     "previous": "Previous",
     "next": "Next",
     "untranslated": "This page is not translated yet, so you see it in English.",
+    "partly": "Some topics are not translated yet and open in English.",
     "cards": {
       "install": "Install Modelshot",
       "installText": "One command for Linux, macOS and Windows.",
@@ -198,6 +199,8 @@
   },
   "search": {
     "open": "Search",
+    "key": "Ctrl K",
+    "escape": "Esc",
     "label": "Search the documentation",
     "none": "Nothing found for “{text}”.",
     "error": "The search could not be loaded. Check your connection and try again.",
@@ -206,7 +209,7 @@
   "market": {
     "title": "Benchmark marketplace",
     "description": "Sets of questions that people share, with their answers, to try with any model.",
-    "lead": "Sets of questions that people share. Read them here, and use them in Modelshot with any model.",
+    "lead": "Free sets of questions that people share. Read them here, and use them in Modelshot with any model.",
     "search": "Search benchmarks",
     "searchButton": "Search",
     "language": "Language of the questions",
@@ -225,9 +228,10 @@
     "one": "1 benchmark",
     "many": "{count} benchmarks",
     "none": "No benchmark matches your search.",
-    "offline": "The marketplace server does not answer right now. This is the list that comes with Modelshot, without downloads or ratings.",
+    "offline": "The marketplace server does not answer right now. This is the list that comes with Modelshot, without download counts or ratings.",
+    "question": "1 question",
     "questions": "{count} questions",
-    "by": "by {name}",
+    "by": "published by {name}",
     "downloads": "{count} downloads",
     "download1": "1 download",
     "rating": "{stars} of 5, {count} ratings",
@@ -264,7 +268,7 @@
       "size": "Size",
       "kind": "Questions",
       "fixed": "The same ones every time",
-      "rotating": "New ones on each recheck",
+      "rotating": "Some new ones on each recheck",
       "topics": "Topics",
       "versions": "Versions",
       "ratings": "Ratings",
@@ -293,7 +297,7 @@
   },
   "missing": {
     "title": "Page not found",
-    "text": "There is nothing at this address. It may have moved.",
+    "text": "There is nothing at this address. The page may have moved.",
     "home": "Go to the home page",
     "docs": "Search the documentation"
   },

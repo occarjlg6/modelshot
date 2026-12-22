@@ -13,9 +13,9 @@ const t = use(code);
     <a class="plain all" href={path(code, '/docs/')} aria-current={now === path(code, '/docs/') ? 'page' : undefined}>{t.docs.title}</a>
     {list.map((c) => (
       <details open={c.pages.some((p) => p.href === now)} name="topics">
-        <summary>{c.title}<Icon name="down" size={16} /></summary>
+        <summary><span lang={c.lang}>{c.title}</span><Icon name="down" size={16} /></summary>
         <ul role="list">
-          {c.pages.map((p) => <li><a class="plain" href={p.href} aria-current={p.href === now ? 'page' : undefined}>{p.title}</a></li>)}
+          {c.pages.map((p) => <li><a class="plain" href={p.href} aria-current={p.href === now ? 'page' : undefined} lang={p.lang}>{p.title}</a></li>)}
         </ul>
       </details>
     ))}

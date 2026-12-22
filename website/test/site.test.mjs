@@ -64,6 +64,13 @@ test('each page says its name, purpose, language and the same page in the others
     for (const other of all(html, /<link rel="alternate" hreflang="[^"]+" href="([^"]+)"/g)) assert.ok(pages.has(new URL(other).pathname) || live(new URL(other).pathname), `${at} names ${other}`);
   }
 });
+test('code, tables and lists are closed where they end', () => {
+  for (const [at, html] of pages) {
+    for (const tag of ['code', 'pre', 'table', 'td', 'ul', 'ol', 'a']) {
+      assert.equal(all(html, new RegExp(`<${tag}[\\s>]()`, 'g')).length, all(html, new RegExp(`</${tag}>()`, 'g')).length, `${at} has a broken ${tag}`);
+    }
+  }
+});
 test('pictures have a text or are marked as decoration', () => {
   for (const [at, html] of pages) for (const img of html.match(/<img\b[^>]*>/g) ?? []) assert.match(img, /\salt(=|\s|>)/, `${at}: ${img}`);
 });

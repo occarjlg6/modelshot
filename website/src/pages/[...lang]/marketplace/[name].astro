@@ -4,7 +4,7 @@ import Icon from '../../../components/Icon.astro';
 import Plan from '../../../components/Plan.astro';
 import Stars from '../../../components/Stars.astro';
 import Base from '../../../layouts/Base.astro';
-import { fill, language, path, tag, use } from '../../../lib/i18n';
+import { day, fill, language, path, spoken, tag, use } from '../../../lib/i18n';
 import { average, market, ratings } from '../../../lib/market';
 export const prerender = false;
 
@@ -22,12 +22,6 @@ const t = use(code).market;
 const i = t.item;
 const opinions = live ? await ratings(item.name) : [];
 const number = new Intl.NumberFormat(tag(code));
-const day = (value: string | number) => {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(tag(code), { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
-};
-const names = new Intl.DisplayNames([tag(code)], { type: 'language' });
-const spoken = (() => { try { return names.of(item.language) ?? item.language; } catch { return item.language; } })();
 const stars = average(item);
 const community = item.community;
 const downloads = community && (community.downloads === 1 ? t.download1 : fill(t.downloads, { count: number.format(community.downloads) }));
@@ -48,8 +42,8 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
           <h1 lang={item.language}>{item.title}</h1>
           <p class="lead" lang={item.language}>{item.summary}</p>
           <p class="facts">
-            <span>{fill(t.questions, { count: number.format(item.questions) })}</span>
-            <span>{spoken}</span>
+            <span>{item.questions === 1 ? t.question : fill(t.questions, { count: number.format(item.questions) })}</span>
+            <span>{spoken(code, item.language)}</span>
             <span>{i.version} {item.version}</span>
             {community && <span>{fill(t.by, { name: community.publisher })}</span>}
             {downloads && <span>{downloads}</span>}
@@ -101,7 +95,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
             <ul class="opinions" role="list">
               {opinions.map((o) => (
                 <li>
-                  <p class="who"><b>{o.login ?? i.deleted}</b><Stars count={o.stars} label={fill(i.stars, { count: o.stars })} />{o.written_ms && <time class="small muted" datetime={new Date(o.written_ms).toISOString()}>{day(o.written_ms)}</time>}</p>
+                  <p class="who"><b>{o.login ?? i.deleted}</b><Stars count={o.stars} label={fill(i.stars, { count: o.stars })} />{o.written_ms && <time class="small muted" datetime={new Date(o.written_ms).toISOString()}>{day(code, o.written_ms)}</time>}</p>
                   {o.text && <p>{o.text}</p>}
                 </li>
               ))}
@@ -121,7 +115,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
         <dt>{i.topics}</dt><dd class="topics">{item.tags.map((name) => <a href={`${path(code, '/marketplace/')}?topic=${encodeURIComponent(name)}`}>{name}</a>)}</dd>
         <dt>{i.size}</dt><dd>{number.format(Math.ceil(item.bytes / 1000))} KB</dd>
         <dt>{history.length > 1 ? i.versions : i.added}</dt>
-        <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(v.added)}</span></li>)}</ul> : day(item.added)}</dd>
+        <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(code, v.added)}</span></li>)}</ul> : day(code, item.added)}</dd>
       </dl>
       <p class="small muted">{i.report}</p>
     </aside>

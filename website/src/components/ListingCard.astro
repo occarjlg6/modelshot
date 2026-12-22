@@ -1,6 +1,6 @@
 ---
 import { average, type Listing } from '../lib/market';
-import { fill, path, tag, use } from '../lib/i18n';
+import { fill, path, spoken, tag, use } from '../lib/i18n';
 import Icon from './Icon.astro';
 import Plan from './Plan.astro';
 interface Props { code: string; item: Listing; heading?: 'h2' | 'h3' }
@@ -8,8 +8,6 @@ const { code, item, heading: Heading = 'h3' } = Astro.props;
 const t = use(code).market;
 const number = new Intl.NumberFormat(tag(code));
 const rating = average(item);
-const name = new Intl.DisplayNames([tag(code)], { type: 'language' });
-const spoken = (() => { try { return name.of(item.language) ?? item.language; } catch { return item.language; } })();
 ---
 <article class="card">
   <Plan levels={item.levels} questions={item.questions} />
@@ -17,8 +15,8 @@ const spoken = (() => { try { return name.of(item.language) ?? item.language; } 
     <Heading lang={item.language}><a class="plain" href={path(code, `/marketplace/${encodeURIComponent(item.name)}/`)}>{item.title}</a></Heading>
     <p class="summary" lang={item.language}>{item.summary}</p>
     <p class="facts">
-      <span>{fill(t.questions, { count: number.format(item.questions) })}</span>
-      <span>{spoken}</span>
+      <span>{item.questions === 1 ? t.question : fill(t.questions, { count: number.format(item.questions) })}</span>
+      <span>{spoken(code, item.language)}</span>
       {rating !== undefined && <span class="stars"><Icon name="star" size={14} />{number.format(rating)}<span class="sr">/5</span></span>}
       {!!item.community?.downloads && <span><Icon name="download" size={14} />{number.format(item.community.downloads)}</span>}
     </p>

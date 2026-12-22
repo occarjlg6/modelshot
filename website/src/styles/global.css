@@ -105,10 +105,10 @@ kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 5px
 .button.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 .button svg { width: 18px; height: 18px; flex: none; }
 
-.more { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 580; text-decoration: none; }
-.more::after { content: '→'; transition: translate 0.15s; }
+.more { font-weight: 580; text-decoration: none; }
+/* The no-break space keeps the arrow beside the last word. */
+.more::after { content: '\a0→'; }
 .more:hover { text-decoration: underline; }
-.more:hover::after { translate: 3px 0; }
 
 .field {
   min-height: 44px; padding: 0 14px; width: 100%;

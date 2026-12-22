@@ -3,7 +3,7 @@ title: Modelshot on Linux
 description: Install Modelshot on Linux with one command or from the package, and the libraries that its window needs.
 ---
 
-The package is for 64-bit Intel and AMD processors (x86-64) with glibc 2.35 or newer. Ubuntu 22.04, Debian 12 and Fedora 36 or later have it.
+The package is for 64-bit Intel and AMD processors (x86-64) with glibc 2.35 or newer. Ubuntu 22.04, Debian 12, Fedora 36 and everything newer have it.
 
 ## Install with one command
 
@@ -11,7 +11,7 @@ The package is for 64-bit Intel and AMD processors (x86-64) with glibc 2.35 or n
 curl -fsSL {site}/install.sh | sh
 ```
 
-It needs `curl` or `wget`, and `unzip` or `python3` to open the package. Open a new terminal afterwards to use the command `modelshot`.
+The installer needs `curl` or `wget`, and `unzip` or `python3` to open the package. Open a new terminal afterwards to use the command `modelshot`.
 
 What it writes, all inside your home folder:
 
@@ -48,7 +48,7 @@ On other distributions, look for the packages with `libxkbcommon-x11.so.0`, `lib
 ## Install by hand
 
 1. Download the file that ends in `x86_64-unknown-linux-gnu.zip` and the `.sha256` file beside it from the [releases page]({repo}/releases).
-2. Compare them in the folder of the download. The answer must end in `OK`:
+2. Compare the two in the folder of the download. The answer must end in `OK`:
 
    ```sh
    sha256sum -c modelshot-*-x86_64-unknown-linux-gnu.zip.sha256
@@ -62,11 +62,11 @@ On other distributions, look for the packages with `libxkbcommon-x11.so.0`, `lib
    ./modelshot-desktop
    ```
 
-The programs work from any folder. If your extractor drops the permission to run, use `chmod u+x modelshot modelshot-desktop`.
+The programs work from any folder. If the terminal answers `Permission denied`, run `chmod u+x modelshot modelshot-desktop` first.
 
 ## Windows Subsystem for Linux
 
-Use the same command inside the Linux distribution. The window needs WSLg, which comes with Windows 11 and current versions of WSL. An early preview lost its window while it was resized under WSLg, and this has not been checked again. If it happens to you, use the [Windows package](page:setup-windows) instead.
+Use the same command inside the Linux distribution. The window needs WSLg, which comes with Windows 11 and current versions of WSL. In an early preview, the window closed when it was resized under WSLg. Nobody has checked yet whether that still happens. If it does, use the [Windows package](page:setup-windows) instead.
 
 ## Next
 

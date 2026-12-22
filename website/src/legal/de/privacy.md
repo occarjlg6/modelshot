@@ -1,0 +1,40 @@
+---
+title: Datenschutz auf dem Modelshot-Marktplatz
+version: "2026-12-22"
+---
+
+Verantwortlich für diese Daten im Sinne der DSGVO ist {operator}. Kontakt: [{contact}](mailto:{contact}).
+
+## Wenn Sie nur lesen oder herunterladen
+
+Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adresse erreicht Cloudflare, das die Server betreibt. Eine Minute lang dient sie dazu, die Zahl der Anfragen zu begrenzen und einen wiederholten Download nur einmal zu zählen. Nach dieser Minute wird sie vergessen. Sie wird nie in unsere Datenbank geschrieben. Zu jedem Benchmark gibt es eine Downloadzahl. Sie sagt nichts darüber, wer ihn heruntergeladen hat.
+
+## Wenn Sie sich anmelden
+
+Sie melden sich auf der eigenen Seite von GitHub an. Die Anwendung fordert bei GitHub keine Berechtigungen an, deshalb können wir nur Ihr öffentliches Profil lesen. Daraus speichern wir drei Angaben: die Nummer Ihres Kontos, seinen Namen und das Datum, an dem es erstellt wurde. Ihre E-Mail-Adresse und den Schlüssel, den GitHub uns gibt, speichern wir nicht. Eine Sitzung dauert 90 Tage, und nur ihr Hashwert wird gespeichert.
+
+Wir speichern auch, was Sie uns geben: Ihre Benchmarks, Ihre Nutzerbewertungen und Kommentare und die Fassung der Nutzungsbedingungen, die Sie akzeptiert haben. Die Benchmarks, Nutzerbewertungen und Kommentare sind zusammen mit Ihrem GitHub-Namen öffentlich.
+
+## Wenn Sie etwas melden
+
+Wir speichern den Text und, falls Sie angemeldet waren, Ihr Konto, damit wir die Entscheidung erklären und sie noch einmal prüfen können, wenn jemand nicht einverstanden ist. Eine Meldung wird 90 Tage nach ihrem Abschluss gelöscht. Falls Sie angemeldet waren, können Sie sie selbst löschen. Schreiben Sie keine personenbezogenen Daten hinein, die nicht nötig sind.
+
+## Warum wir die Daten verwenden dürfen
+
+- Die Daten Ihres Kontos, Ihre Veröffentlichungen und Ihre Nutzerbewertungen, weil sie für das Konto nötig sind, das Sie gewünscht haben (Artikel 6 Absatz 1 Buchstabe b der DSGVO).
+- IP-Adressen, Meldungen und die Entscheidungen der Moderation, auch wenn sie Personen ohne Konto betreffen, weil wir ein berechtigtes Interesse an einem Marktplatz haben, der funktioniert und frei von Missbrauch ist (Artikel 6 Absatz 1 Buchstabe f).
+
+## Wo die Daten liegen und wie lange
+
+Die Datenbank liegt in der Europäischen Union. Cloudflare, Inc. betreibt sie in unserem Auftrag und kann die Daten gemäß seinem Vertrag zur Auftragsverarbeitung außerhalb der Europäischen Union verarbeiten. Die Daten bleiben gespeichert, bis Sie sie löschen, außer wo diese Seite etwas anderes sagt. Sicherungen der Datenbank verschwinden nach 30 Tagen.
+
+## Ihre Möglichkeiten
+
+Öffnen Sie in der Anwendung **Marktplatz** und dann Ihr Konto, um alles zu sehen, was mit Ihnen verknüpft ist, einzelne Einträge zu entfernen oder das Konto zu löschen. Wenn Sie es löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertungen, Kommentare und Profildaten sowie der Text Ihrer Meldungen sofort entfernt. Folgendes bleibt, ohne Ihren GitHub-Namen:
+
+- der Name, die Version und die Datumsangaben von Benchmarks, die öffentlich waren, damit sich niemand für Sie ausgeben kann,
+- ein Hashwert der Fragen von Benchmarks, die von der Moderation ausgeblendet worden waren, damit sie nicht unbemerkt zurückkehren,
+- der Grund einer Meldung, die noch offen ist, ohne ihren Text,
+- die Nummer Ihres Kontos, falls es gesperrt worden war oder die Moderation eine Ihrer Nutzerbewertungen ausgeblendet hatte.
+
+Sie können auch an den oben genannten Kontakt schreiben, um Ihre Daten einzusehen, zu berichtigen oder zu übertragen, ihre Verwendung einzuschränken oder ihr zu widersprechen. Sie können sich bei Ihrer Datenschutzbehörde beschweren. In Spanien ist das die [AEPD](https://www.aepd.es).

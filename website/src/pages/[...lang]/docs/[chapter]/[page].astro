@@ -5,7 +5,7 @@ import Icon from '../../../../components/Icon.astro';
 import Topics from '../../../../components/Topics.astro';
 import Base from '../../../../layouts/Base.astro';
 import { languages, repo } from '../../../../../site.config.mjs';
-import { address, pages, title, topics } from '../../../../lib/docs';
+import { address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
 import { use } from '../../../../lib/i18n';
 
 export async function getStaticPaths() {
@@ -34,7 +34,7 @@ const { sections, untranslated, source } = doc.data;
     <article data-pagefind-body={untranslated ? undefined : true}>
       <header>
         <p class="chapter small" data-pagefind-meta="chapter" data-pagefind-ignore>{chapter.title}</p>
-        <h1 lang={untranslated ? 'en' : undefined} data-pagefind-meta="title">{name}</h1>
+        <h1 lang={titleLanguage(doc)} data-pagefind-meta="title">{name}</h1>
         <div class="acts no-print" data-pagefind-ignore>
           <button class="button" type="button" data-copy-from={`${address(doc, code).slice(0, -1)}.md`}><Icon name="copy" /><span>{t.docs.markdown}</span></button>
         </div>
