@@ -4,7 +4,7 @@ Modelshot runs locally. No account, telemetry service, cloud database or API sub
 
 ## From the repository
 
-Install current stable Rust with [rustup](https://rustup.rs/). Use a native C compiler and linker. The bundled SQLite build compiles a C library. On Windows the MSVC Rust toolchain needs Visual Studio C++ Build Tools and a Windows SDK. On macOS use the Xcode command line tools. On Debian or Ubuntu use `build-essential` and `pkg-config`. The desktop requires a graphical session. Windows uses Direct3D 12, including the Microsoft software adapter where available. Linux and macOS use OpenGL. Linux supports X11 and Wayland.
+Install current stable Rust with [rustup](https://rustup.rs/). Use a native C compiler and linker. The bundled SQLite build compiles a C library. On Windows use the MSVC toolchain, the default of rustup. It needs Visual Studio Build Tools with the **Desktop development with C++** workload. If `rustc -vV` shows a `host` that ends in `windows-gnu`, run `rustup default stable-msvc`. On macOS use the Xcode command line tools. On Debian or Ubuntu use `build-essential` and `pkg-config`. The desktop requires a graphical session. Windows uses Direct3D 12, including the Microsoft software adapter where available. Linux and macOS use OpenGL. Linux supports X11 and Wayland.
 
 ```sh
 git clone https://github.com/occarjlg6/modelshot.git

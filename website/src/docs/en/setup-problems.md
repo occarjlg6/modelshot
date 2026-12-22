@@ -1,6 +1,6 @@
 ---
 title: Installation troubleshooting
-description: Installer messages, PATH problems, system warnings and display errors, with their solutions.
+description: Installer messages, build errors, PATH problems, system warnings and display errors, with their solutions.
 ---
 
 The installer makes no changes until all checks pass, so it is safe to run it again.
@@ -58,6 +58,22 @@ Your user has no write permission for the folder, or the disk is full. The previ
 ### The installed copy is in use
 
 Windows cannot replace a running program. Close Modelshot and any terminal that is running `modelshot`, then run the installer again.
+
+## Build errors on Windows
+
+### `error calling dlltool 'dlltool.exe': program not found`
+
+Rust is using the GNU toolchain, which needs `dlltool.exe` from MinGW-w64. Switch to the [MSVC toolchain](page:setup-from-source#windows-toolchain), then run the build again:
+
+```powershell
+rustup default stable-msvc
+```
+
+If `rustc -vV` still shows a `host` that ends in `windows-gnu`, another copy of Rust comes first in `PATH`. List all copies with `where.exe rustc`, then uninstall the other one or remove it from `PATH`. If `rustup` is not found, install Rust with [rustup](https://rustup.rs/).
+
+### `` linker `link.exe` not found ``
+
+The C++ tools of Visual Studio are missing. Install [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload, which includes the linker and the Windows SDK, then run the build again.
 
 ## Command not found
 

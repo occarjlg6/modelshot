@@ -13,7 +13,23 @@ Installez Rust avec [rustup](https://rustup.rs/), puis les dépendances de votre
 | --- | --- |
 | Debian ou Ubuntu | `sudo apt-get install build-essential pkg-config` et les [dépendances de l’interface graphique](page:setup-linux#desktop-app-dependencies) |
 | macOS | `xcode-select --install` |
-| Windows | Visual Studio C++ Build Tools et un SDK Windows, avec la chaîne d’outils MSVC de Rust |
+| Windows | [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) avec la charge de travail **Développement Desktop en C++**, et la [chaîne d’outils MSVC](page:setup-from-source#windows-toolchain) |
+
+### Chaîne d’outils sur Windows
+
+Utilisez la chaîne d’outils MSVC, celle que rustup choisit par défaut sur Windows. La chaîne d’outils GNU nécessite MinGW-w64 et n’est pas testée avec Modelshot. Vérifiez laquelle est active :
+
+```powershell
+rustc -vV
+```
+
+La ligne `host` doit se terminer par `windows-msvc`. Si elle se termine par `windows-gnu`, changez de chaîne d’outils :
+
+```powershell
+rustup default stable-msvc
+```
+
+`rustup default` s’applique à tous vos projets. Pour n’en changer que dans le dossier du dépôt, exécutez-y `rustup override set stable-msvc` après le clonage.
 
 ## Compiler et installer
 
@@ -28,6 +44,8 @@ cargo install --path crates/modelshot-desktop --frozen
 `cargo fetch` télécharge les dépendances. Les deux commandes `cargo install` fonctionnent hors ligne. Omettez la dernière pour n’installer que la ligne de commande.
 
 Cargo installe les deux programmes dans `~/.cargo/bin`, ou dans `%USERPROFILE%\.cargo\bin` sur Windows. rustup ajoute normalement ce dossier au `PATH`.
+
+Si la compilation échoue sur Windows, consultez [Erreurs de compilation sur Windows](page:setup-problems#build-errors-on-windows).
 
 ## Vérifier l’installation
 

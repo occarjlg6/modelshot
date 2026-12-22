@@ -29,6 +29,7 @@
 .prose td code { overflow-wrap: break-word; }
 .whole { white-space: nowrap; }
 .prose :not(pre) > code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.prose h3 a > code { padding: 0; border: 0; background: none; font-size: 0.94em; }
 .prose th { font-weight: 600; font-size: 0.875rem; background: var(--sunken); }
 .prose thead:not(:has(th:not(:empty))) { display: none; }
 .prose tr + tr td, .prose thead + tbody td { border-top: 1px solid var(--line); }

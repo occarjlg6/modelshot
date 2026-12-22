@@ -14,7 +14,7 @@ In eight steps the tour points at the parts of a simulated comparison and of the
 
 ![The second step of the tour. The page is dark except for the two scores of a comparison, and a card beside them explains Replay and Fresh](images/tour.png)
 
-To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **Read 2 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
+To look around on your own, choose **Tools → Run offline example**. Two simulated snapshots open as a comparison. Choose **View 2 changed answers** to see each question, the expected answer, both responses side by side and the reason for every lost point. The example stays under `examples/`, separate from personal snapshots.
 
 After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
 
@@ -58,7 +58,7 @@ The manual opens beside the page and leaves the form, a typed key and a given pe
 
 They are saved in `interface.json` in the data folder. Permissions, keys and model names are never part of it.
 
-![The Settings page in the dark theme with text size, theme, sidebar, motion, first page, window and tour](images/settings.png)
+![The Settings page in the dark theme with language, text size, theme, sidebar, motion, startup page, window size and tour](images/settings.png)
 
 ### Take a snapshot
 
