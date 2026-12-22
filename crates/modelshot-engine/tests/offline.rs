@@ -5,6 +5,7 @@ use modelshot_core::{
 use modelshot_engine::{Capture, Permissions, judge};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
+use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -290,14 +291,16 @@ fn retry_after_is_respected_even_for_the_next_prompt() {
     );
 }
 
-/// A run that is stopped once `after` has passed.
-fn stopped_run(model: Model, after: Duration) -> (Record, Duration) {
+/// A run that is stopped a moment after the server gave its last answer, so a
+/// slow machine cannot stop it before its first request.
+fn stopped_run<T>(model: Model, server: &thread::JoinHandle<T>) -> (Record, Duration) {
     let home = std::env::temp_dir().join(format!(
         "modelshot-stop-{}-{:?}",
         std::process::id(),
         thread::current().id()
     ));
-    let start = Instant::now();
+    let answered = OnceLock::new();
+    let since = || answered.get_or_init(Instant::now).elapsed();
     let capture = Capture {
         model,
         plan: Plan::new(Settings::default(), 42, 1).unwrap(),
@@ -310,10 +313,10 @@ fn stopped_run(model: Model, after: Duration) -> (Record, Duration) {
             None,
             Permissions::default(),
             |_, _, _| {},
-            || start.elapsed() >= after,
+            || server.is_finished() && since() >= Duration::from_millis(300),
         )
         .unwrap();
-    let took = start.elapsed();
+    let took = since();
     std::fs::remove_dir_all(home).unwrap();
     (record, took)
 }
@@ -324,7 +327,7 @@ fn a_stop_sends_nothing_more_while_the_provider_asks_to_wait() {
     let (url, handle) = server_with_headers(vec![(429, String::new())], "Retry-After: 30\r\n");
     let mut m = Model::new(Provider::Compatible, "local".into());
     m.endpoint = Some(url);
-    let (record, took) = stopped_run(m, Duration::from_millis(700));
+    let (record, took) = stopped_run(m, &handle);
     assert_eq!(handle.join().unwrap().len(), 1);
     assert!(took < Duration::from_secs(10), "{took:?}");
     let responses = &record.run().observations;
@@ -342,7 +345,7 @@ fn a_stop_ends_the_retries_of_the_current_question() {
     let mut m = Model::new(Provider::Compatible, "local".into());
     m.endpoint = Some(url);
     m.retries = 3;
-    let (record, _) = stopped_run(m, Duration::from_millis(300));
+    let (record, _) = stopped_run(m, &handle);
     assert_eq!(handle.join().unwrap().len(), 1);
     let first = &record.run().observations[0].response;
     // What happened to the only request stays on record.
