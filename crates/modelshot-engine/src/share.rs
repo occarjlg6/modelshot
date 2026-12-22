@@ -312,7 +312,13 @@ fn changed(before: &Record, latest: &Record) -> Option<String> {
     {
         changes.push("the system prompt");
     }
-    if (old.provider, model(old)) == (new.provider, model(new)) && old.endpoint != new.endpoint {
+    // A run without an address went to the usual one.
+    let address = |model: &Model| {
+        let usual = names::usual_address(model.provider);
+        let written = model.endpoint.as_deref().unwrap_or(usual);
+        written.trim_end_matches('/').to_owned()
+    };
+    if (old.provider, model(old)) == (new.provider, model(new)) && address(old) != address(new) {
         changes.push("the server address");
     }
     let [a, b] = [before, latest].map(|record| hosts(record.run()));
@@ -706,7 +712,14 @@ fn model(model: &Model) -> String {
         _ => name,
     };
     if name.is_empty() {
-        return "Unnamed model".into();
+        // The fonts of the picture cannot draw every script.
+        let written = model.requested.chars().any(char::is_alphanumeric);
+        let missing = if written {
+            "Model name not displayable"
+        } else {
+            "Unnamed model"
+        };
+        return missing.into();
     }
     name
 }

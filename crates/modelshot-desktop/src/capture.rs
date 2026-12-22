@@ -360,16 +360,20 @@ impl App {
             let newest = self.history.entries.iter().rev().take(SHOWN);
             let seen = |e| (model_name(e), editor::asked(e), ago(e.time_ms, now));
             let rows: Vec<_> = newest.clone().map(seen).collect();
+            let minutes: Vec<_> = newest.clone().map(|e| when_short(e.time_ms)).collect();
             for (i, entry) in newest.enumerate() {
                 if i > 0 {
                     list_divider(ui);
                 }
                 // Rows that look the same are told apart by the time.
-                let alike = rows.iter().filter(|row| **row == rows[i]).count() > 1;
-                let age = if alike {
-                    when_short(entry.time_ms)
-                } else {
+                let alike = |n: &usize| *n != i && rows[*n] == rows[i];
+                let mut alike = (0..rows.len()).filter(alike).peekable();
+                let age = if alike.peek().is_none() {
                     rows[i].2.clone()
+                } else if alike.any(|n| minutes[n] == minutes[i]) {
+                    to_the_second(&minutes[i], entry.time_ms)
+                } else {
+                    minutes[i].clone()
                 };
                 let id = egui::Id::unique(("repeat", &entry.id));
                 let name = format!(

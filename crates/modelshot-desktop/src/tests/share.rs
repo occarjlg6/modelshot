@@ -165,6 +165,7 @@ fn a_saved_picture_gets_its_ending_and_replaces_nothing() {
     app.page = Page::Inspect;
     click(&mut app, &ctx, "Share");
     click(&mut app, &ctx, "Save image…");
+    frame(&mut app, &ctx, vec![]);
     let dialog = visible(&mut app, &ctx);
     let name = |line: &str| line.starts_with("modelshot-20") && line.ends_with("Z.png");
     assert!(dialog.lines().any(name), "{dialog}");
@@ -271,6 +272,38 @@ fn enter_on_the_button_asks_where_to_save_and_saves_nothing_yet() {
     frame(&mut app, &ctx, vec![enter(true, none)]);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(files(), 1);
+}
+
+#[test]
+fn the_name_of_the_file_can_be_typed_at_once() {
+    let w = Workspace::new("share-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    both(&mut app);
+    click(&mut app, &ctx, "Share");
+    let button = place(&mut app, &ctx, "Save image…");
+    forms::tab_until(&mut app, &ctx, button);
+    key(&mut app, &ctx, egui::Key::Enter);
+    // Somebody can type faster than the dialog opens.
+    for letter in ["m", "i", "n", "e", "", "", "s"] {
+        frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+    }
+    assert!(ctx.text_edit_focused());
+    let dialog = visible(&mut app, &ctx);
+    assert!(
+        dialog.contains("mines.png") && !dialog.contains("modelshot-20"),
+        "{dialog}"
+    );
+
+    // Without a file the cursor returns to the button.
+    key(&mut app, &ctx, egui::Key::Escape);
+    key(&mut app, &ctx, egui::Key::Escape);
+    for _ in 0..4 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(app.picker.is_none());
+    let button = place(&mut app, &ctx, "Save image…");
+    assert!(forms::cursor_at(&ctx, button));
 }
 
 #[test]

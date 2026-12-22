@@ -593,7 +593,15 @@ impl App {
                 };
                 let moment = |e: &Entry| {
                     let mark = if e.simulated { "  ·  Simulated" } else { "" };
-                    format!("·  {}{mark}", when(e.time_ms))
+                    let mut time = when(e.time_ms);
+                    if self.history.entries.iter().any(|o| {
+                        o.time_ms / 60_000 == e.time_ms / 60_000
+                            && o.id != e.id
+                            && (model_name(o), &o.benchmark) == (model_name(e), &e.benchmark)
+                    }) {
+                        time = to_the_second(&time, e.time_ms);
+                    }
+                    format!("·  {time}{mark}")
                 };
                 let label = |e: &Entry| (name(e), moment(e)).into_atoms();
                 // A picker shortens its text to the room around it, whatever

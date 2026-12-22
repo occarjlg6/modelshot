@@ -154,6 +154,12 @@ An independent reading of that change found 13 faults in it, all corrected. Thre
 - *The keyboard.* The title of a comparison gets the cursor after another snapshot was chosen in it.
 - *Lists.* Snapshots of the same hour show their exact time in a schedule. The end of a long OpenRouter identifier stays readable.
 
+**Shared image and marketplace accounts.** Two testers drove the last corrections, the shared image and the accounts of the marketplace in the real window, against a local marketplace service. 25 points gave 14 findings, one of them high: a list opened behind the panel it belongs to. All are corrected. Two testers and two readers then checked them again and found every one gone, with 14 further points next to them, 6 medium and 8 low. Those are corrected and covered by tests. The arrow keys inside the format list of the file dialog remain a limit of the library that draws it.
+
+- *What was written.* Ratings, reports and moderation reasons that are not sent stay with their benchmark and their author. Closing the window and signing out ask before they are lost.
+- *Lists and questions.* An open list lies in front of its panel and behind a later dialog. A question that opens below the visible part scrolls into view.
+- *The keyboard.* A key that is held presses a button once, except on the buttons of a number, which run on. A file name can be typed as soon as **Save image…** is chosen.
+
 **Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
 
 **Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.

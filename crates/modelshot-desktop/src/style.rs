@@ -546,6 +546,12 @@ pub fn when_short(ms: u64) -> String {
     }
 }
 
+/// One of these times with its seconds, for two runs of the same minute.
+pub fn to_the_second(minute: &str, ms: u64) -> String {
+    let minute = minute.trim_end_matches(" UTC");
+    format!("{minute}:{:02} UTC", ms / 1000 % 60)
+}
+
 /// Two times on one line. A shared date is written once.
 pub fn between(first: u64, second: u64) -> String {
     let (first, second) = (when(first), when(second));

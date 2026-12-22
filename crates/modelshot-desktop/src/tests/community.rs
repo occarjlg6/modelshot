@@ -543,7 +543,7 @@ fn a_second_click_does_not_close_the_next_report() {
     }));
     let mut app = visit(&place, &w, &ctx);
     app.market.desk.session = Some(session("boss"));
-    app.market.desk.open(View::Moderation);
+    app.market.desk.open(View::Moderation, &app.home);
     market::wait(&mut app, &ctx);
     app.market.desk.settle();
     let at = places(&mut app, &ctx, "Close the report")[0];
@@ -1125,6 +1125,286 @@ fn an_ended_session_keeps_the_words_and_a_newer_one_goes_on() {
 }
 
 #[test]
+fn a_rating_and_a_report_wait_with_their_benchmark_and_leave_after_a_question() {
+    let w = Workspace::new("unsent");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        what if what.starts_with("GET ratings") => (200, json!({ "ratings": [] }).to_string()),
+        "DELETE session" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    let titles: Vec<String> = {
+        let folder = include_str!("../../../../catalog/index.json");
+        let index: Value = serde_json::from_str(folder).unwrap();
+        let titles = index["entries"].as_array().unwrap().iter();
+        titles
+            .map(|e| e["title"].as_str().unwrap().into())
+            .collect()
+    };
+    let other = titles.iter().find(|t| *t != "Reading SQL queries").unwrap();
+    let tall = vec2(1160., 2600.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let open = |app: &mut App, title: &str| {
+        app.navigate(Page::Marketplace);
+        layout::press(app, &ctx, title);
+        market::wait(app, &ctx);
+    };
+    open(&mut app, "Reading SQL queries");
+    app.market.desk.opine(4, "Half a thought");
+    layout::press(&mut app, &ctx, "Report a problem");
+    app.market.desk.complain("Question 3 has a wrong answer.");
+
+    open(&mut app, other);
+    let page = shown(&mut app);
+    assert!(!page.contains("Half a thought"), "{page}");
+    assert!(!page.contains("Question 3"), "{page}");
+    open(&mut app, "Reading SQL queries");
+    let page = shown(&mut app);
+    assert!(page.contains("Half a thought"), "{page}");
+    assert!(page.contains("Question 3 has a wrong answer."), "{page}");
+    let facts = [
+        "A rating you began is not sent yet.",
+        "A report you began is not sent yet.",
+    ];
+    assert_eq!(app.ends_with_window(), facts);
+
+    app.navigate(Page::Marketplace);
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    click(&mut app, &ctx, "Sign out");
+    let page = visible(&mut app, &ctx);
+    assert!(facts.iter().all(|fact| page.contains(fact)), "{page}");
+    assert!(page.contains("Signing out discards what is not sent."));
+    click(&mut app, &ctx, "Stay signed in");
+    assert!(app.market.desk.session.is_some());
+    assert_eq!(app.market.desk.unsent(), facts);
+    assert!(!visible(&mut app, &ctx).contains("Signing out"));
+    click(&mut app, &ctx, "Sign out");
+    // The button of the question, under the one that asked it.
+    layout::press(&mut app, &ctx, "Sign out");
+    market::wait(&mut app, &ctx);
+    assert!(app.market.desk.session.is_none() && app.market.desk.unsent().is_empty());
+    assert_eq!(app.status, Some(("You are signed out.".into(), false)));
+    assert_eq!(place.asked("DELETE session").len(), 1);
+}
+
+#[test]
+fn the_words_of_one_person_are_never_sent_by_another() {
+    let w = Workspace::new("other-person");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "GET me" => (200, profile_of("ada").to_string()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    // Written by somebody without an account, who then signs in.
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    app.market.desk.complain("Written before.");
+    frame(&mut app, &ctx, vec![]);
+    app.market.desk.adopt(session("ada"));
+    market::wait(&mut app, &ctx);
+    app.market.desk.opine(2, "By ada.");
+    assert_eq!(app.market.desk.unsent().len(), 2);
+    frame(&mut app, &ctx, vec![]);
+    app.market.desk.adopt(session("bob"));
+    assert!(app.market.desk.unsent().is_empty());
+}
+
+#[test]
+fn a_space_at_the_end_of_a_rating_stays_while_somebody_types() {
+    let w = Workspace::new("rating-space");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            profile["ratings"] = json!([{ "name": "read-sql", "stars": 4, "text": "Clear.", "hidden": false, "note": "" }]);
+            (200, profile.to_string())
+        }
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    let tall = vec2(1160., 2600.);
+    let output = frame_at(&mut app, &ctx, tall, vec![]);
+    let field = text_place(&output, "Clear.").unwrap();
+    press_at(&mut app, &ctx, tall, field.right_center() + vec2(4., 0.));
+    for text in [" ", "But", " ", "short."] {
+        frame_at(&mut app, &ctx, tall, vec![Input::Text(text.into())]);
+        frame_at(&mut app, &ctx, tall, vec![]);
+    }
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("Clear. But short."), "{page}");
+}
+
+#[test]
+fn a_question_at_the_end_of_the_page_comes_into_view() {
+    let w = Workspace::new("question-view");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            let given = |n: usize| json!({ "name": format!("set-{n}"), "stars": 4, "text": "", "hidden": false, "note": "" });
+            profile["ratings"] = (0..14).map(given).collect::<Vec<_>>().into();
+            profile["sessions"] = 2.into();
+            (200, profile.to_string())
+        }
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    app.publish(
+        modelshot_engine::load_pack(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json"),
+        )
+        .unwrap(),
+    );
+    app.market.desk.form.as_mut().unwrap().entitle("Mine");
+    app.market.desk.leave_page();
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    // Down until the button is the last thing that shows.
+    let mut at = None;
+    for _ in 0..60 {
+        turn_wheel(&mut app, &ctx, WINDOW, -30.);
+        let output = frame(&mut app, &ctx, vec![]);
+        at = text_place(&output, "Sign out everywhere").filter(|r| r.bottom() < WINDOW.y - 8.);
+        if at.is_some() {
+            break;
+        }
+    }
+    press_at(&mut app, &ctx, WINDOW, at.unwrap().center());
+    for _ in 0..30 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    let answer = place_of(&mut app, &ctx, "Stay signed in");
+    assert!(answer.bottom() < WINDOW.y, "{answer:?}");
+}
+
+fn place_of(app: &mut App, ctx: &Context, wanted: &str) -> egui::Rect {
+    let output = frame(app, ctx, vec![]);
+    text_place(&output, wanted).unwrap_or_else(|| panic!("no {wanted:?}"))
+}
+
+#[test]
+fn a_sign_in_from_the_terminal_needs_no_second_one() {
+    let w = Workspace::new("from-terminal");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "DELETE session" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    let service = place.source.service().unwrap();
+    let ada = |letter: &str| -> Session {
+        serde_json::from_value(json!({ "login": "ada", "token": letter.repeat(43) })).unwrap()
+    };
+    let leave = |app: &mut App| {
+        app.market.desk.settle();
+        click(app, &ctx, "Sign out");
+        market::wait(app, &ctx);
+        assert!(app.market.desk.session.is_none());
+        app.navigate(Page::Marketplace);
+    };
+    service.keep(&app.home, &ada("a")).unwrap();
+    click(&mut app, &ctx, "Sign in");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.market.desk.view, Some(View::Account));
+    assert_eq!(app.market.desk.session, Some(ada("a")));
+    assert_eq!(
+        app.status,
+        Some(("You are signed in as ada.".into(), false))
+    );
+    leave(&mut app);
+
+    // The file of the session that has just ended does not count.
+    service.keep(&app.home, &ada("a")).unwrap();
+    click(&mut app, &ctx, "Sign in");
+    assert_eq!(app.market.desk.view, Some(View::SignIn));
+    // The page is open already.
+    service.keep(&app.home, &ada("b")).unwrap();
+    app.market.desk.settle();
+    click(&mut app, &ctx, "Continue with GitHub");
+    assert_eq!(app.market.desk.view, Some(View::Account));
+    assert_eq!(
+        app.status,
+        Some(("You are signed in as ada.".into(), false))
+    );
+    market::wait(&mut app, &ctx);
+    leave(&mut app);
+
+    service.keep(&app.home, &ada("c")).unwrap();
+    click(&mut app, &ctx, "Refresh");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.market.desk.session, Some(ada("c")));
+    assert!(visible(&mut app, &ctx).contains("Your account"));
+}
+
+#[test]
+fn a_second_attempt_takes_the_last_error_away() {
+    let w = Workspace::new("again");
+    let ctx = test_context();
+    let answer = Arc::new(AtomicBool::new(false));
+    let now = answer.clone();
+    let tries = AtomicUsize::new(0);
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "POST reports" if tries.fetch_add(1, Ordering::Relaxed) == 0 => {
+            (429, json!({ "error": "Try again later." }).to_string())
+        }
+        "POST reports" => {
+            while !now.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            (200, "{}".into())
+        }
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Report a problem");
+    app.market.desk.complain("Question 3 has a wrong answer.");
+    layout::press(&mut app, &ctx, "Send the report");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.status, Some(("Try again later.".into(), true)));
+    layout::press(&mut app, &ctx, "Send the report");
+    assert_eq!(app.status, None);
+    let tall = vec2(1160., 2600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let output = frame_at(&mut app, &ctx, tall, vec![]);
+    // Nothing can be added that would be lost with the answer.
+    let field = text_place(&output, "Question 3 has a wrong answer.").unwrap();
+    let page = texts(output).join("\n");
+    assert!(page.contains("Sending…"), "{page}");
+    press_at(&mut app, &ctx, tall, field.center());
+    assert!(!ctx.text_edit_focused());
+    answer.store(true, Ordering::Relaxed);
+    market::wait(&mut app, &ctx);
+    assert!(!app.status.clone().unwrap().1);
+    assert!(app.market.desk.unsent().is_empty());
+}
+
+#[test]
 fn withdrawing_a_version_says_that_others_are_left() {
     let w = Workspace::new("withdraw");
     let ctx = test_context();
@@ -1263,6 +1543,10 @@ fn signing_out_everywhere_can_be_tried_again() {
 fn hiding_answers_the_reports_with_one_decision() {
     let w = Workspace::new("hide-all");
     let ctx = test_context();
+    let index_page: Value = serde_json::from_str(&index("someone")).unwrap();
+    let mut entry = index_page["entries"][0].clone();
+    entry.as_object_mut().unwrap().remove("community");
+    let waiting = json!({ "entry": entry, "account": 7, "login": "ada", "sent_ms": 1 });
     let reported = Arc::new(AtomicBool::new(true));
     let now = reported.clone();
     let place = Place::new(Box::new(move |what, body| match what {
@@ -1284,7 +1568,7 @@ fn hiding_answers_the_reports_with_one_decision() {
             };
             (
                 200,
-                json!({ "waiting": [], "reports": reports }).to_string(),
+                json!({ "waiting": [waiting], "reports": reports }).to_string(),
             )
         }
         "GET ratings/read-sql" => {
@@ -1306,19 +1590,36 @@ fn hiding_answers_the_reports_with_one_decision() {
     app.market.desk.settle();
     click(&mut app, &ctx, "Moderation");
     market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Refuse…");
+    let refusal = app.market.desk.refusals.last_mut().unwrap();
+    refusal.explain("It is not finished.");
     layout::press(&mut app, &ctx, "Hide it…");
     let page = visible(&mut app, &ctx);
+    assert!(page.contains("It is not finished."), "{page}");
     assert!(page.contains("Modelshot cannot undo this."), "{page}");
     assert!(page.contains("only as a new version"), "{page}");
     layout::press(&mut app, &ctx, "Hide every version");
     assert!(place.asked("POST").is_empty(), "it needs a reason");
-    let refusal = app.market.desk.refusal.as_mut().unwrap();
+    let refusal = app.market.desk.refusals.last_mut().unwrap();
     refusal.explain("It copies a book.");
+    // The reason is still there after a look at another page.
+    click(&mut app, &ctx, "Back");
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    click(&mut app, &ctx, "Moderation");
+    market::wait(&mut app, &ctx);
+    assert!(visible(&mut app, &ctx).contains("It copies a book."));
     layout::press(&mut app, &ctx, "Hide every version");
     market::wait(&mut app, &ctx);
     let page = visible(&mut app, &ctx);
     assert!(page.contains("Nothing is reported."), "{page}");
     assert!(app.status.is_none(), "{:?}", app.status);
+    // The reason for the other one is still there, and not lost in silence.
+    assert!(page.contains("It is not finished."), "{page}");
+    let begun = ["A moderation reason you began is not sent yet."];
+    assert_eq!(app.market.desk.unsent(), begun);
+    layout::press(&mut app, &ctx, "Cancel");
+    assert!(app.market.desk.unsent().is_empty());
 
     // Closing the account answers them, too.
     reported.store(true, Ordering::Relaxed);

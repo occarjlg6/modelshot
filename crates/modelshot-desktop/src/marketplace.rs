@@ -574,7 +574,7 @@ impl App {
             },
         );
         if let Some(view) = view {
-            self.market.desk.open(view);
+            self.market.desk.open(view, &self.home);
             return;
         }
         let Some(mut offer) = self.market.offer.take() else {
@@ -616,7 +616,7 @@ impl App {
                     combo("market-order")
                         .width(150.)
                         .selected_text(name.map_or("", |(_, name)| name))
-                        .show_ui(ui, |ui| {
+                        .show_list(ui, |ui| {
                             for (order, name) in ORDERS {
                                 option(ui, &mut filter.order, order, name);
                             }
