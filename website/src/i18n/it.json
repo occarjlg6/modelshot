@@ -134,7 +134,7 @@
     "none": {
       "heading": "La prima versione non è ancora uscita",
       "text": "I pacchetti per Linux, macOS e Windows sono in preparazione. Il comando in questa pagina funzionerà non appena saranno pubblicati. Fino ad allora puoi compilare Modelshot dal codice sorgente.",
-      "description": "La prima versione di Modelshot per Linux, macOS e Windows è in arrivo. Fino ad allora puoi compilarla dal codice sorgente.",
+      "description": "La prima versione di Modelshot per Linux, macOS e Windows è in arrivo. Fino ad allora puoi compilare Modelshot dal codice sorgente.",
       "build": "Compila dal codice sorgente",
       "watch": "Vedi le versioni su GitHub"
     },
@@ -161,7 +161,7 @@
     "previous": "Precedente",
     "next": "Successiva",
     "untranslated": "Questa pagina non è ancora tradotta, quindi la vedi in inglese.",
-    "before": "Questa pagina descrive la versione che puoi compilare oggi. Legge una copia dell’elenco da GitHub, senza account né voti. La prima versione pubblicata userà il marketplace di questo sito.",
+    "before": "Questa pagina descrive la versione che puoi compilare oggi. Con questa versione, Modelshot legge una copia dell’elenco dei benchmark da GitHub, senza account né voti. La prima versione pubblicata userà il marketplace di questo sito.",
     "partly": "Alcuni argomenti non sono ancora tradotti e si aprono in inglese.",
     "englishOnly": "Questa pagina esiste solo in inglese.",
     "cards": {
@@ -215,7 +215,7 @@
   "market": {
     "title": "Marketplace dei benchmark",
     "description": "Elenchi di domande con le loro risposte, condivisi da altre persone, da provare con qualsiasi modello.",
-    "lead": "Elenchi di domande gratuiti, condivisi da altre persone. Guarda qui che cosa mette alla prova ognuno e usali in Modelshot con qualsiasi modello.",
+    "lead": "Elenchi di domande gratuiti, condivisi da altre persone. Guarda qui che cosa mette alla prova ciascun elenco e usali in Modelshot con qualsiasi modello.",
     "search": "Cerca benchmark",
     "searchButton": "Cerca",
     "language": "Lingua delle domande",
@@ -303,8 +303,8 @@
     "terms": "Condizioni del marketplace",
     "privacy": "Privacy",
     "website": "Su questo sito",
-    "websiteText": "Questo sito non imposta cookie e non carica nulla da altre aziende. Cloudflare, Inc. lo distribuisce per nostro conto e riceve il tuo indirizzo IP, per inviarti le pagine e proteggerle dagli attacchi. Abbiamo un interesse legittimo a un sito che funzioni (articolo 6, paragrafo 1, lettera f, del GDPR). Non conserviamo alcun registro di chi visita quale pagina. Il tuo browser ricorda se hai scelto il tema chiaro o quello scuro e se hai scelto una lingua o chiuso l’avviso sulle lingue. Entrambe le informazioni restano sul tuo computer.",
-    "soon": "Gli account, la pubblicazione, i voti e le segnalazioni dall’applicazione arriveranno con la prima versione di Modelshot. Fino ad allora, una copia compilata dal codice sorgente legge l’elenco da GitHub, che vede il tuo indirizzo IP, e il suo pulsante “Report a problem” apre lì un modulo pubblico. Per segnalare qualcosa in privato, scrivi a {contact}."
+    "websiteText": "Questo sito non imposta cookie e non carica nulla da altre aziende. Cloudflare, Inc. lo distribuisce per nostro conto e riceve il tuo indirizzo IP, per inviarti le pagine e proteggerle dagli attacchi. Abbiamo un legittimo interesse a un sito che funzioni (articolo 6, paragrafo 1, lettera f, del GDPR). Non conserviamo alcun registro di chi visita le singole pagine. Il tuo browser ricorda se hai scelto il tema chiaro o quello scuro e se hai scelto una lingua o chiuso l’avviso sulle lingue. Entrambe le informazioni restano sul tuo computer.",
+    "soon": "Gli account, la pubblicazione, i voti e le segnalazioni dall’applicazione arriveranno con la prima versione di Modelshot. Fino ad allora, una copia compilata dal codice sorgente legge l’elenco dei benchmark da GitHub, che vede il tuo indirizzo IP, e il suo pulsante “Report a problem” apre lì un modulo pubblico. Per segnalare qualcosa in privato, scrivi a {contact}."
   },
   "missing": {
     "title": "Pagina non trovata",

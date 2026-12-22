@@ -30,7 +30,7 @@ La base de données se trouve dans l’Union européenne. Cloudflare, Inc. l’e
 
 ## Vos choix
 
-Dans l’application, ouvrez **Marketplace** puis votre compte pour voir vos benchmarks, vos avis, vos commentaires et vos signalements, les supprimer un par un ou supprimer le compte. Deux choses restent affichées dans votre compte quand vous les supprimez : le nom, la version et les dates d’un benchmark qui était public, et les étoiles d’un avis que la modération avait masqué.
+Dans l’application, ouvrez **Marketplace** puis votre compte pour voir vos benchmarks, vos avis, vos commentaires et vos signalements, les supprimer un par un ou supprimer le compte. Deux choses restent affichées dans votre compte après la suppression d’un élément : le nom, la version et les dates d’un benchmark qui était public, et les étoiles d’un avis que la modération avait masqué.
 
 La suppression du compte efface immédiatement vos sessions, vos benchmarks, vos avis, vos commentaires, les données de votre profil et le texte de vos signalements. Voici ce qui reste, sans votre nom GitHub :
 

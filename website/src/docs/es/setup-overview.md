@@ -28,7 +28,7 @@ Cada sistema tiene su propia página, que explica qué cambia el instalador y c�
 1. Busca la última versión en GitHub y descarga el paquete para tu sistema.
 2. Compara el paquete con su SHA-256. Si no coinciden, se detiene y no abre nada.
 3. Inicia una vez el programa nuevo para verificar que funciona en tu ordenador.
-4. Pone la aplicación en una carpeta de tu usuario, o en Aplicaciones en un Mac, la añade al menú y deja el comando `modelshot` disponible en las terminales nuevas.
+4. Pone la aplicación en una carpeta de tu usuario (en un Mac, en Aplicaciones), la añade al menú y deja el comando `modelshot` disponible en las terminales nuevas.
 
 Si falla algún paso, no cambia nada, y la copia que ya tuvieras instalada sigue funcionando. Para [actualizar](page:setup-update), ejecuta otra vez el mismo comando.
 

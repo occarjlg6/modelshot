@@ -44,7 +44,7 @@ Vous pouvez lire le script avant de l’exécuter : [install.sh]({site}/install
 | macOS | Une puce Apple ou un processeur Intel. Les paquets sont compilés et testés sur macOS 26 pour les puces Apple et sur macOS 15 pour les processeurs Intel |
 | Windows | Windows 64 bits avec Direct3D 12. Le paquet est testé sur Windows Server 2025 |
 
-Le programme occupe environ 50 MB. La commande fonctionne sans écran, par exemple sur un serveur. Docker n’est nécessaire que pour [exécuter les programmes Rust écrits par un modèle](#code-execution).
+Le programme occupe environ 50 MB. La commande fonctionne sans écran, par exemple sur un serveur. Docker n’est nécessaire que pour [exécuter les programmes Rust écrits par un modèle](#code-execution).
 
 Pour poser des questions à un vrai modèle, il vous faut aussi un compte chez un fournisseur, ou un serveur de modèles sur votre ordinateur. Consultez [Fournisseur](#provider).
 

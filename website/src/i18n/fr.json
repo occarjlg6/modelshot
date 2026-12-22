@@ -134,7 +134,7 @@
     "none": {
       "heading": "La première version n’est pas encore sortie",
       "text": "Les paquets pour Linux, macOS et Windows sont en préparation. La commande de cette page fonctionnera dès leur publication. En attendant, vous pouvez compiler Modelshot à partir de son code source.",
-      "description": "La première version de Modelshot pour Linux, macOS et Windows est en préparation. En attendant, vous pouvez la compiler à partir de son code source.",
+      "description": "La première version de Modelshot pour Linux, macOS et Windows est en préparation. En attendant, vous pouvez compiler Modelshot à partir de son code source.",
       "build": "Compiler à partir du code source",
       "watch": "Voir les versions sur GitHub"
     },
@@ -161,7 +161,7 @@
     "previous": "Précédent",
     "next": "Suivant",
     "untranslated": "Cette page n’est pas encore traduite et s’affiche donc en anglais.",
-    "before": "Cette page décrit la version que vous pouvez compiler aujourd’hui. Elle lit une copie de la liste sur GitHub, sans comptes ni avis. La première version publiée utilisera le marketplace de ce site.",
+    "before": "Cette page décrit la version que vous pouvez compiler aujourd’hui. Cette version lit une copie de la liste sur GitHub, sans comptes ni avis. La première version publiée utilisera la marketplace de ce site.",
     "partly": "Certains sujets ne sont pas encore traduits et s’ouvrent en anglais.",
     "englishOnly": "Cette page n’existe qu’en anglais.",
     "cards": {
@@ -215,7 +215,7 @@
   "market": {
     "title": "Marketplace de benchmarks",
     "description": "Des ensembles de questions partagés par des utilisateurs, avec leurs réponses, à essayer avec n’importe quel modèle.",
-    "lead": "Des ensembles de questions gratuits, partagés par des utilisateurs. Voyez ici ce que chacun met à l’épreuve et utilisez-les dans Modelshot avec n’importe quel modèle.",
+    "lead": "Des ensembles de questions gratuits, partagés par des utilisateurs. Voyez ici ce que teste chacun de ces ensembles et utilisez-les dans Modelshot avec n’importe quel modèle.",
     "search": "Rechercher un benchmark",
     "searchButton": "Rechercher",
     "language": "Langue des questions",
@@ -282,8 +282,8 @@
       "versions": "Versions",
       "ratings": "Avis",
       "rate": "Vous pouvez donner un avis depuis la page « Marketplace » de l’application.",
-      "report": "Un problème avec ce benchmark ? Signalez-le depuis la page « Marketplace » de l’application ou écrivez à {contact}.",
-      "reportSoon": "Un problème avec ce benchmark ? Écrivez à {contact}.",
+      "report": "Un problème avec ce benchmark ? Signalez-le depuis la page « Marketplace » de l’application ou écrivez à {contact}.",
+      "reportSoon": "Un problème avec ce benchmark ? Écrivez à {contact}.",
       "deleted": "Compte supprimé",
       "stars": "Étoiles : {count} sur 5"
     },
@@ -303,8 +303,8 @@
     "terms": "Conditions de la marketplace",
     "privacy": "Confidentialité",
     "website": "Sur ce site web",
-    "websiteText": "Ce site web ne dépose aucun cookie et ne charge rien qui provienne d’autres entreprises. Cloudflare, Inc. le diffuse pour notre compte et reçoit votre adresse IP, afin de vous envoyer les pages et de les protéger contre les attaques. Nous avons un intérêt légitime à ce que le site fonctionne (article 6, paragraphe 1, point f, du RGPD). Nous ne conservons aucune trace des pages que chacun consulte. Votre navigateur retient si vous avez choisi le thème clair ou le thème sombre, et si vous avez choisi une langue ou fermé le message sur les langues. Ces deux informations restent sur votre ordinateur.",
-    "soon": "Les comptes, la publication, les avis et les signalements depuis l’application arriveront avec la première version de Modelshot. D’ici là, une copie compilée à partir du code source lit la liste sur GitHub, qui voit votre adresse IP, et son bouton « Report a problem » y ouvre un formulaire public. Pour signaler quelque chose en privé, écrivez à {contact}."
+    "websiteText": "Ce site web ne dépose aucun cookie et ne charge rien qui provienne d’autres entreprises. Cloudflare, Inc. le diffuse pour notre compte et reçoit votre adresse IP, afin de vous envoyer les pages et de les protéger contre les attaques. Nous avons un intérêt légitime à ce que le site fonctionne (article 6.1.f du RGPD). Nous ne conservons aucune trace des pages que chacun consulte. Votre navigateur retient si vous avez choisi le thème clair ou le thème sombre, et si vous avez choisi une langue ou fermé le message sur les langues. Ces deux informations restent sur votre ordinateur.",
+    "soon": "Les comptes, la publication, les avis et les signalements depuis l’application arriveront avec la première version de Modelshot. D’ici là, une copie compilée à partir du code source lit la liste sur GitHub, qui voit votre adresse IP, et son bouton « Report a problem » y ouvre un formulaire public. Pour signaler quelque chose en privé, écrivez à {contact}."
   },
   "missing": {
     "title": "Page introuvable",

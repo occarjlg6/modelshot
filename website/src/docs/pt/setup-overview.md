@@ -28,7 +28,7 @@ Cada sistema tem sua própria página, com o que o instalador altera e como inst
 1. Procura a versão mais recente no GitHub e baixa o pacote para o seu sistema.
 2. Compara o pacote com o SHA-256 dele. Se forem diferentes, a instalação é interrompida e nada é aberto.
 3. Inicia o novo programa uma vez para verificar se ele funciona neste computador.
-4. Coloca o aplicativo em uma pasta do seu usuário, ou em Aplicativos em um Mac, adiciona-o ao menu e deixa o comando `modelshot` disponível em novos terminais.
+4. Coloca o aplicativo em uma pasta do seu usuário (no Mac, na pasta Aplicativos), adiciona-o ao menu e deixa o comando `modelshot` disponível em novos terminais.
 
 Se alguma etapa falhar, nada muda, e uma cópia que já estava instalada continua funcionando. Execute o mesmo comando de novo para [atualizar](page:setup-update).
 

@@ -134,7 +134,7 @@
     "none": {
       "heading": "Die erste Version ist noch nicht erschienen",
       "text": "Die Pakete für Linux, macOS und Windows werden vorbereitet. Der Befehl auf dieser Seite funktioniert, sobald sie veröffentlicht sind. Bis dahin können Sie Modelshot aus dem Quellcode kompilieren.",
-      "description": "Die erste Version von Modelshot für Linux, macOS und Windows ist in Vorbereitung. Bis dahin können Sie sie aus dem Quellcode kompilieren.",
+      "description": "Die erste Version von Modelshot für Linux, macOS und Windows ist in Vorbereitung. Bis dahin können Sie Modelshot aus dem Quellcode kompilieren.",
       "build": "Aus dem Quellcode kompilieren",
       "watch": "Versionen auf GitHub ansehen"
     },
@@ -161,7 +161,7 @@
     "previous": "Zurück",
     "next": "Weiter",
     "untranslated": "Diese Seite ist noch nicht übersetzt, deshalb sehen Sie sie auf Englisch.",
-    "before": "Diese Seite beschreibt die Version, die Sie heute kompilieren können. Sie liest eine Kopie der Liste von GitHub, ohne Konten und Nutzerbewertungen. Die erste veröffentlichte Version wird den Marktplatz dieser Website verwenden.",
+    "before": "Diese Seite beschreibt die Version, die Sie heute kompilieren können. Diese Version lädt von GitHub eine Kopie der Liste, ohne Konten und Nutzerbewertungen. Die erste veröffentlichte Version wird den Marktplatz dieser Website verwenden.",
     "partly": "Einige Themen sind noch nicht übersetzt und erscheinen auf Englisch.",
     "englishOnly": "Diese Seite gibt es nur auf Englisch.",
     "cards": {
@@ -215,7 +215,7 @@
   "market": {
     "title": "Marktplatz für Benchmarks",
     "description": "Menschen teilen hier Fragenkataloge mit den Antworten dazu. Probieren Sie sie mit jedem Modell aus.",
-    "lead": "Kostenlose Fragenkataloge, die Menschen miteinander teilen. Hier sehen Sie, was jeder von ihnen prüft. In Modelshot verwenden Sie sie mit jedem Modell.",
+    "lead": "Kostenlose Fragenkataloge, die Menschen miteinander teilen. Hier sehen Sie, was jeder Fragenkatalog testet, und in Modelshot können Sie ihn mit jedem Modell verwenden.",
     "search": "Benchmarks durchsuchen",
     "searchButton": "Suchen",
     "language": "Sprache der Fragen",
@@ -246,7 +246,7 @@
     "publish": {
       "heading": "Eigenen Benchmark teilen",
       "text": "Erstellen Sie einen Benchmark in Modelshot und veröffentlichen Sie ihn direkt aus der Anwendung. Den ersten Benchmark jedes Kontos liest ein Mensch.",
-      "soon": "Mit der ersten Version von Modelshot können Sie einen Benchmark direkt aus der Anwendung veröffentlichen. Schreiben können Sie ihn schon jetzt. Den ersten Benchmark jedes Kontos liest ein Mensch.",
+      "soon": "Mit der ersten Version von Modelshot können Sie einen Benchmark direkt aus der Anwendung veröffentlichen. Erstellen können Sie ihn schon jetzt. Den ersten Benchmark jedes Kontos liest ein Mensch.",
       "link": "Mehr über eigene Benchmarks erfahren"
     },
     "item": {
@@ -257,7 +257,7 @@
       "install": "Dafür brauchen Sie zuerst Modelshot. {link}",
       "installLink": "Hier herunterladen",
       "installSoon": "Dafür brauchen Sie zuerst Modelshot. Die erste Version ist noch nicht erschienen, aber Sie können {link}.",
-      "installSoonLink": "es aus dem Quellcode kompilieren",
+      "installSoonLink": "Modelshot aus dem Quellcode kompilieren",
       "sample": "Eine der Fragen",
       "plan": "Die Fragen nach Stufe",
       "planLabel": "Fragen: {easy} leicht, {medium} mittel und {hard} schwer",
@@ -304,7 +304,7 @@
     "privacy": "Datenschutz",
     "website": "Auf dieser Website",
     "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer.",
-    "soon": "Konten, Veröffentlichungen, Nutzerbewertungen und Meldungen in der Anwendung beginnen mit der ersten Version von Modelshot. Bis dahin liest eine aus dem Quellcode kompilierte Kopie die Liste von GitHub, das dabei Ihre IP-Adresse sieht, und ihre Schaltfläche „Report a problem“ öffnet dort ein öffentliches Formular. Um etwas vertraulich zu melden, schreiben Sie an {contact}."
+    "soon": "Konten, Veröffentlichungen, Nutzerbewertungen und Meldungen in der Anwendung gibt es erst ab der ersten Version von Modelshot. Wenn Sie Modelshot bis dahin aus dem Quellcode kompilieren, ruft es die Liste bei GitHub ab. GitHub sieht dabei Ihre IP-Adresse. Die Schaltfläche „Report a problem“ öffnet ein öffentliches Formular auf GitHub. Wenn Sie etwas nicht öffentlich melden möchten, schreiben Sie an {contact}."
   },
   "missing": {
     "title": "Seite nicht gefunden",

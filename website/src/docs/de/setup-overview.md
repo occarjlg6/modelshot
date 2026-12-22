@@ -28,7 +28,7 @@ Jedes System hat eine eigene Seite. Dort steht, was das Installationsskript änd
 1. Es sucht auf GitHub die neueste Version und lädt das Paket für Ihr System herunter.
 2. Es vergleicht das Paket mit seiner SHA-256-Prüfsumme. Wenn die beiden nicht übereinstimmen, bricht es ab und öffnet nichts.
 3. Es startet das neue Programm einmal, um zu prüfen, ob es auf Ihrem System läuft.
-4. Es legt die Anwendung in einem Ordner Ihres Benutzerkontos oder auf einem Mac in „Programme“ ab, fügt sie dem Menü hinzu und macht den Befehl `modelshot` in neuen Terminals verfügbar.
+4. Es legt die Anwendung in einem Ordner Ihres Benutzerkontos ab (auf einem Mac im Ordner „Programme“), fügt sie dem Menü hinzu und macht den Befehl `modelshot` in neuen Terminals verfügbar.
 
 Wenn ein Schritt fehlschlägt, ändert sich nichts, und eine bereits installierte Kopie funktioniert weiter. Zum [Aktualisieren](page:setup-update) führen Sie denselben Befehl erneut aus.
 
