@@ -162,7 +162,6 @@
     "next": "Weiter",
     "inEnglish": "{title} (auf Englisch)",
     "untranslated": "Diese Seite ist noch nicht übersetzt.",
-    "before": "Diese Seite beschreibt den aktuellen Stand des Quellcodes. Er liest die Liste von GitHub und kennt weder Konten noch Nutzerbewertungen. Die erste veröffentlichte Version verwendet den Marktplatz dieser Website.",
     "partly": "Einige Themen sind noch nicht übersetzt und werden auf Englisch geöffnet.",
     "englishOnly": "Diese Seite ist nur auf Englisch verfügbar.",
     "cards": {
@@ -272,8 +271,8 @@
     "publish": {
       "heading": "Benchmark veröffentlichen",
       "text": "Erstellen Sie einen Benchmark in Modelshot und veröffentlichen Sie ihn aus der App. Wir prüfen Ihren ersten Beitrag vor der Veröffentlichung.",
-      "soon": "Das Veröffentlichen aus der App ist mit der ersten Version verfügbar. Wir prüfen Ihren ersten Beitrag vor der Veröffentlichung.",
-      "link": "Benchmark erstellen"
+      "link": "Benchmark erstellen",
+      "guide": "Anleitung zum Veröffentlichen"
     },
     "item": {
       "back": "Alle Benchmarks",
@@ -308,7 +307,6 @@
       "ratings": "Nutzerbewertungen",
       "rate": "Bewerten können Sie ihn in der App unter „Marketplace“.",
       "report": "Probleme mit diesem Benchmark melden Sie in der App unter „Marketplace“ oder an {contact}.",
-      "reportSoon": "Probleme mit diesem Benchmark melden Sie an {contact}.",
       "deleted": "Gelöschtes Konto",
       "stars": "{count} von 5 Sternen"
     },
@@ -328,8 +326,7 @@
     "terms": "Nutzungsbedingungen des Marktplatzes",
     "privacy": "Datenschutz",
     "website": "Auf dieser Website",
-    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer.",
-    "soon": "Konten, Veröffentlichungen, Nutzerbewertungen und Meldungen in der Anwendung gibt es erst ab der ersten Version von Modelshot. Wenn Sie Modelshot bis dahin aus dem Quellcode kompilieren, ruft es die Liste bei GitHub ab. GitHub sieht dabei Ihre IP-Adresse. Die Schaltfläche „Report a problem“ öffnet ein öffentliches Formular auf GitHub. Wenn Sie etwas nicht öffentlich melden möchten, schreiben Sie an {contact}."
+    "websiteText": "Diese Website setzt keine Cookies und lädt nichts von anderen Unternehmen. Cloudflare, Inc. liefert sie in unserem Auftrag aus und erhält Ihre IP-Adresse, um Ihnen die Seiten zu senden und sie vor Angriffen zu schützen. Wir haben ein berechtigtes Interesse an einer Website, die funktioniert (Artikel 6 Absatz 1 Buchstabe f DSGVO). Wir zeichnen nicht auf, wer welche Seite besucht. Ihr Browser merkt sich, ob Sie das helle oder das dunkle Design gewählt haben und ob Sie eine Sprache gewählt oder den Hinweis zu den Sprachen geschlossen haben. Beides bleibt auf Ihrem Computer."
   },
   "missing": {
     "title": "Seite nicht gefunden",

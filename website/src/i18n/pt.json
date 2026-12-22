@@ -162,7 +162,6 @@
     "next": "Próxima",
     "inEnglish": "{title} (em inglês)",
     "untranslated": "Esta página ainda não foi traduzida.",
-    "before": "Esta página descreve a versão atual compilada a partir do código-fonte, que lê a lista no GitHub e não tem contas nem avaliações. A primeira versão publicada usará o marketplace deste site.",
     "partly": "Alguns assuntos ainda não foram traduzidos e abrem em inglês.",
     "englishOnly": "Esta página está disponível apenas em inglês.",
     "cards": {
@@ -272,8 +271,8 @@
     "publish": {
       "heading": "Publique um benchmark",
       "text": "Crie um benchmark no Modelshot e publique-o pelo aplicativo. Revisamos seu primeiro envio antes de publicá-lo.",
-      "soon": "A publicação pelo aplicativo estará disponível na primeira versão. Revisaremos seu primeiro envio antes de publicá-lo.",
-      "link": "Criar um benchmark"
+      "link": "Criar um benchmark",
+      "guide": "Guia de publicação"
     },
     "item": {
       "back": "Todos os benchmarks",
@@ -308,7 +307,6 @@
       "ratings": "Avaliações",
       "rate": "Avalie-o no aplicativo, em “Marketplace”.",
       "report": "Para relatar um problema com este benchmark, abra-o em “Marketplace” no aplicativo ou escreva para {contact}.",
-      "reportSoon": "Para relatar um problema com este benchmark, escreva para {contact}.",
       "deleted": "Conta excluída",
       "stars": "{count} de 5 estrelas"
     },
@@ -328,8 +326,7 @@
     "terms": "Termos do marketplace",
     "privacy": "Privacidade",
     "website": "Neste site",
-    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. A Cloudflare, Inc. o distribui em nosso nome e recebe seu endereço IP para enviar as páginas a você e protegê-las de ataques. Temos um interesse legítimo em um site que funcione (artigo 6º, nº 1, alínea f, do GDPR). Não guardamos nenhum registro de quem visita cada página. Seu navegador lembra se você escolheu o tema claro ou o escuro e se escolheu um idioma ou fechou o aviso sobre idiomas. As duas informações ficam no seu computador.",
-    "soon": "As contas, a publicação, as avaliações e as denúncias pelo aplicativo começam com a primeira versão do Modelshot. Até lá, uma cópia compilada a partir do código-fonte lê a lista no GitHub, que vê seu endereço IP, e o botão “Report a problem” dessa cópia abre um formulário público no GitHub. Para denunciar algo de forma privada, escreva para {contact}."
+    "websiteText": "Este site não grava cookies e não carrega nada de outras empresas. A Cloudflare, Inc. o distribui em nosso nome e recebe seu endereço IP para enviar as páginas a você e protegê-las de ataques. Temos um interesse legítimo em um site que funcione (artigo 6º, nº 1, alínea f, do GDPR). Não guardamos nenhum registro de quem visita cada página. Seu navegador lembra se você escolheu o tema claro ou o escuro e se escolheu um idioma ou fechou o aviso sobre idiomas. As duas informações ficam no seu computador."
   },
   "missing": {
     "title": "Página não encontrada",

@@ -11,9 +11,6 @@ export interface Topic { slug: string; title: string; lang?: string; pages: { hr
 const translated = import.meta.glob<string>('../../../docs/manual/*.md', { eager: true, query: '?raw', import: 'default' });
 const english = split(manual);
 
-/** Whether the application of the manual has accounts, so that it can publish, rate and report. */
-export const accounts = chapters.some((chapter) => chapter.slug === 'share');
-
 /** Titles of pages with several sections come from the texts of the site. */
 export function title(doc: Doc, code: string): string {
   const own = doc.data.title;
