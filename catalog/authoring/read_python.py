@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 
-from listing import problem, write
+from listing import PLAIN, problem, write
 
 PROBLEMS = []
 
@@ -33,7 +33,7 @@ def ask(id, skill, level, lead, code, rationale, facts=()):
         run(code + "\n" + "\n".join(f"assert {fact}, {fact!r}" for fact in facts))
     prompt = (f"{lead}\n\n```python\n{code}\n```\n\nYou can reason first. Finish with one line of the form: "
               "The answer is: X\nHere X is exactly the line that the program prints when it is run with Python 3, with "
-              "no quotes, backticks or comments added around it.")
+              "no quotes, backticks or comments added around it." + PLAIN)
     PROBLEMS.append(problem(id, "code", skill, level, "bbeh_v1", prompt, out, rationale.format(out=out)))
 
 

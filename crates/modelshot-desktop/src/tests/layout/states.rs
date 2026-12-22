@@ -559,7 +559,7 @@ fn lists_and_menus() -> Vec<Screen> {
             "Use in new snapshot",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
+                app.library.preview(pack(), crate::library::Origin::File);
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
@@ -573,7 +573,7 @@ fn lists_and_menus() -> Vec<Screen> {
             "Validate and preview",
             |_, app, ctx| {
                 app.page = Page::Library;
-                app.library.review = Some(pack());
+                app.library.preview(pack(), crate::library::Origin::File);
                 press(app, ctx, "Edit or select subset");
                 press(app, ctx, "Credits and reuse terms");
                 for name in ["exact-wording", "fields", "final-answer", "explanation"] {
@@ -604,8 +604,7 @@ fn lists_and_menus() -> Vec<Screen> {
             |_, app, ctx| {
                 market::visit(app, ctx);
                 market::crowded(app);
-                let catalog = app.market.catalog.as_ref().unwrap();
-                app.market.open = Some(catalog.entries[0].clone());
+                app.market.open = Some(app.market.first());
                 press(app, ctx, "Name and verification");
             },
         ),

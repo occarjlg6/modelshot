@@ -5,7 +5,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        Reports are public. Do not repeat private data here. Say where it is and it will be removed.
+        Reports are public. Do not repeat private data here. Only say in which question it is. The benchmark is then taken off the list.
+  - type: input
+    id: benchmark
+    attributes:
+      label: Benchmark
+      description: Its name and version, as Modelshot shows them under Name and verification.
+      placeholder: read-sql 1
+    validations:
+      required: true
   - type: dropdown
     id: reason
     attributes:

@@ -560,7 +560,7 @@ impl App {
             Picker::ImportPack => {
                 let pack = modelshot_engine::load_pack(&path)?;
                 self.guard_pack(&pack)?;
-                self.library.review = Some(pack);
+                self.library.preview(pack, library::Origin::File);
                 self.page = Page::Library;
             }
             Picker::ExportPack => {

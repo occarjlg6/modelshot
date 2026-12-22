@@ -8,7 +8,7 @@ script goes through all arrangements and asserts that
 """
 from itertools import permutations, product
 
-from listing import problem, write
+from listing import PLAIN, problem, write
 
 WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"]
@@ -124,7 +124,7 @@ def puzzle(id, skill, difficulty, setup, states, clues, question, answer, form, 
     told = "\n".join(f"{i}. {t}" for i, t in enumerate(sentences, 1)) if numbered else " ".join(sentences)
     if len(fits) > 1:
         question += " The clues do not settle everything, but they do settle this."
-    prompt = "\n\n".join([setup, told, question, "You can reason first. Finish with one line of the form: The answer is: X\n" + looks])
+    prompt = "\n\n".join([setup, told, question, "You can reason first. Finish with one line of the form: The answer is: X\n" + looks + PLAIN])
     if len(fits) == 1:
         end = f"The only arrangement that fits is {show(fits[0])}, so the answer is {value}."
     elif len(fits) == 2:

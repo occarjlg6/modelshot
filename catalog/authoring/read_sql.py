@@ -11,7 +11,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from fractions import Fraction
 
-from listing import problem, write
+from listing import PLAIN, problem, write
 
 problems = []
 
@@ -87,7 +87,7 @@ def add(id, skill, difficulty, intro, tables, sql, ask, form, check, rationale, 
         *[t.text() for t in tables],
         "Query\n" + sql,
         ask + (" NULL marks a missing value." if nulls else ""),
-        "You can reason first. Finish with one line of the form: The answer is: X\n" + looks,
+        "You can reason first. Finish with one line of the form: The answer is: X\n" + looks + PLAIN,
     ])
     problems.append(problem(id, "code", skill, difficulty, "bbeh_v1", prompt, show(result), rationale(show(result))))
 

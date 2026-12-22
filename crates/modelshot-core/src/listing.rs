@@ -16,7 +16,7 @@ pub struct Rejected(pub String);
 pub const SCHEMA: u8 = 1;
 /// A pack of the largest accepted size and its description.
 pub const MAX_LISTING: u64 = 4 * 1024 * 1024 + 16 * 1024;
-const SAMPLE: usize = 700;
+const SAMPLE: usize = 1500;
 
 /// Terms that let others use, change and share a benchmark, with a plain
 /// description of each.
@@ -34,19 +34,45 @@ pub const LICENSES: [(&str, &str); 5] = [
     ("Apache-2.0", "Software terms with a patent grant"),
 ];
 
+const NEWER: &str = "it needs a newer version of Modelshot";
+
+/// Look at the version of a file before anything else, because a later one
+/// can have another shape. What is not readable at all is reported later.
+pub fn readable(bytes: &[u8]) -> Result<(), Rejected> {
+    #[derive(Deserialize)]
+    struct Header {
+        schema: u64,
+    }
+    match serde_json::from_slice(bytes) {
+        Ok(Header { schema }) if schema != u64::from(SCHEMA) => Err(rejected(NEWER)),
+        _ => Ok(()),
+    }
+}
+
 fn rejected(detail: impl Into<String>) -> Rejected {
     Rejected(detail.into())
 }
 
-/// One line of ordinary text. Marks that reorder what a reader sees are
-/// refused, because they can make a title claim something else.
+/// Characters that nobody sees, or that reorder what a reader sees. They can
+/// make a text claim something else.
+pub fn unseen(c: char) -> bool {
+    c.is_control()
+        || matches!(
+            c,
+            '\u{ad}'
+                | '\u{61c}'
+                | '\u{180e}'
+                | '\u{200b}'..='\u{200f}'
+                | '\u{2028}'..='\u{202e}'
+                | '\u{2060}'..='\u{206f}'
+                | '\u{feff}'
+                | '\u{e0000}'..='\u{e007f}'
+        )
+}
+
+/// One line of ordinary text.
 fn line(value: &str, range: std::ops::RangeInclusive<usize>) -> bool {
-    range.contains(&value.chars().count())
-        && value.trim() == value
-        && !value.chars().any(|c| {
-            c.is_control()
-                || matches!(c, '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-        })
+    range.contains(&value.chars().count()) && value.trim() == value && !value.chars().any(unseen)
 }
 
 fn word(value: &str) -> bool {
@@ -56,9 +82,19 @@ fn word(value: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || b"-_.".contains(&c))
 }
 
-/// A word that is also safe as the start of a file name.
+/// A word that is also safe as the start of a file name. Windows keeps some
+/// names for devices, whatever follows their first dot.
 fn label(value: &str) -> bool {
-    word(value) && value.starts_with(|c: char| c.is_ascii_alphanumeric())
+    let stem = value.split('.').next().unwrap_or_default();
+    let device = ["con", "prn", "aux", "nul"]
+        .iter()
+        .any(|d| stem.eq_ignore_ascii_case(d))
+        || stem.len() == 4
+            && stem.ends_with(|c: char| c.is_ascii_digit())
+            && ["com", "lpt"]
+                .iter()
+                .any(|d| stem[..3].eq_ignore_ascii_case(d));
+    word(value) && value.starts_with(|c: char| c.is_ascii_alphanumeric()) && !device
 }
 
 fn language(value: &str) -> bool {
@@ -78,6 +114,18 @@ fn tags(values: &[String]) -> bool {
 
 fn licensed(value: &str) -> bool {
     LICENSES.iter().any(|(id, _)| *id == value)
+}
+
+/// Whether a text about terms starts with these ones, as "CC BY 4.0, see …"
+/// starts with CC-BY-4.0.
+fn grants(text: &str, license: &str) -> bool {
+    let parts = |text: &str| -> Vec<String> {
+        text.split(|c: char| !c.is_alphanumeric() && c != '.')
+            .filter(|part| !part.is_empty())
+            .map(str::to_uppercase)
+            .collect()
+    };
+    parts(text).starts_with(&parts(license))
 }
 
 fn hex(value: &str) -> bool {
@@ -104,6 +152,8 @@ pub fn sha256(bytes: &[u8]) -> String {
 pub fn fold(text: &str) -> String {
     text.to_lowercase()
         .chars()
+        // Accents that are stored apart from their letter.
+        .filter(|c| !matches!(c, '\u{300}'..='\u{36f}'))
         .map(|c| match c {
             'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
             'é' | 'è' | 'ê' | 'ë' => 'e',
@@ -115,6 +165,34 @@ pub fn fold(text: &str) -> String {
             c => c,
         })
         .collect()
+}
+
+/// The English name of a language, or its code when it has none here.
+pub fn language_name(code: &str) -> String {
+    let name = match code {
+        "ar" => "Arabic",
+        "ca" => "Catalan",
+        "de" => "German",
+        "en" => "English",
+        "es" => "Spanish",
+        "eu" => "Basque",
+        "fr" => "French",
+        "gl" => "Galician",
+        "hi" => "Hindi",
+        "it" => "Italian",
+        "ja" => "Japanese",
+        "ko" => "Korean",
+        "nl" => "Dutch",
+        "pl" => "Polish",
+        "pt" => "Portuguese",
+        "ru" => "Russian",
+        "tr" => "Turkish",
+        "uk" => "Ukrainian",
+        "zh" => "Chinese",
+        "mul" => "Several languages",
+        other => return other.to_uppercase(),
+    };
+    name.into()
 }
 
 /// Topics from a line of text: "Math, everyday life" gives math and
@@ -171,7 +249,7 @@ impl Listing {
     }
 
     /// Name the author and write the chosen terms into the pack, which then
-    /// gets a new digest. Earlier terms stay visible beside the new ones.
+    /// gets a new digest. Earlier terms and authors stay visible.
     pub fn credit(&mut self, author: &str) -> Result<(), Rejected> {
         let count = self.pack.families.len();
         let manifest = self.pack.manifest.get_or_insert_with(|| Manifest {
@@ -181,15 +259,17 @@ impl Listing {
             ids: (1..=count).map(|i| format!("item-{i}")).collect(),
             ..Default::default()
         });
-        author.trim().clone_into(&mut manifest.author);
-        let bare = |text: &str| {
-            let kept = text.chars().filter(|c| c.is_alphanumeric() || *c == '.');
-            kept.collect::<String>().to_uppercase()
-        };
+        let before = std::mem::replace(&mut manifest.author, author.trim().into());
+        if !matches!(before.trim(), "" | "Local author" | "Unknown")
+            && before.trim() != manifest.author
+        {
+            let credits = format!("{} · earlier author: {}", manifest.source, before.trim());
+            manifest.source = credits;
+        }
         let before = manifest.license.trim();
         if matches!(before, "" | "Private" | "Check original terms") {
             manifest.license.clone_from(&self.license);
-        } else if !bare(before).contains(&bare(&self.license)) {
+        } else if !grants(before, &self.license) {
             manifest.license = format!("{} · earlier terms: {before}", self.license);
         }
         // Say what is missing in the words of the form, not of the format.
@@ -204,6 +284,7 @@ impl Listing {
         if bytes.len() as u64 > MAX_LISTING {
             return Err(rejected("the file is larger than 4 MiB"));
         }
+        readable(bytes)?;
         let listing: Self = serde_json::from_slice(bytes)
             // Never repeat text from the file, which can contain anything.
             .map_err(|e| {
@@ -254,7 +335,7 @@ impl Listing {
             (
                 Part::Name,
                 label(&self.pack.name) && label(&self.pack.version),
-                "Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit.",
+                "Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit. Windows keeps names such as aux and con.",
             ),
         ]
         .into_iter()
@@ -268,12 +349,26 @@ impl Listing {
 
     pub fn validate(&self) -> Result<(), Rejected> {
         if self.schema != SCHEMA {
-            return Err(rejected("it needs a newer version of Modelshot"));
+            return Err(rejected(NEWER));
         }
         if let Some(problem) = self.problem() {
             return Err(rejected(problem));
         }
+        let terms = self.pack.manifest.as_ref().map(|m| m.license.as_str());
+        if !terms.is_some_and(|terms| grants(terms, &self.license)) {
+            return Err(rejected(
+                "its description and its questions name different reuse terms",
+            ));
+        }
         self.pack.validate().map_err(|e| rejected(e.to_string()))
+    }
+
+    /// SHA-256 of the questions alone. It finds a copy whatever its name, its
+    /// author and its terms say.
+    pub fn content(&self) -> Result<String, Rejected> {
+        serde_json::to_vec(&self.pack.families)
+            .map(|bytes| sha256(&bytes))
+            .map_err(|e| rejected(e.to_string()))
     }
 
     pub fn file_name(&self) -> String {
@@ -302,7 +397,7 @@ impl Listing {
             &format!("{} {}", self.title, self.summary),
         );
         if let Some(m) = &self.pack.manifest {
-            for text in [&m.author, &m.source, &m.selection] {
+            for text in [&m.author, &m.source, &m.license, &m.selection] {
                 look("The credits", text);
             }
         }
@@ -395,6 +490,10 @@ pub fn file_name(name: &str, version: &str) -> String {
     // Neither part can contain the separator.
     format!("{name}@{version}.json")
 }
+
+/// Every word of `grading_key`. A list can already name rules that a later
+/// version of Modelshot adds.
+const GRADING: [&str; 5] = ["exact", "json-fields", "final-answer", "written", "rust"];
 
 /// A stable word per grading rule. Clients translate it for their readers.
 pub fn grading_key(rubric: &Rubric) -> &'static str {
@@ -551,8 +650,8 @@ impl Entry {
             && (1..=50).contains(&self.questions)
             && self.levels.iter().try_fold(0_u32, |n, x| n.checked_add(*x)) == Some(self.questions)
             && !self.grading.is_empty()
-            && self.grading.len() <= 8
-            && self.grading.iter().all(|g| word(g))
+            && self.grading.len() <= GRADING.len()
+            && self.grading.iter().all(|g| GRADING.contains(&g.as_str()))
             && self.skills.len() <= 50
             && self.skills.iter().all(|s| word(s))
             && !self.sample.trim().is_empty()
@@ -567,7 +666,8 @@ impl Entry {
     /// Every word of the query appears somewhere in the description.
     pub fn matches(&self, query: &str) -> bool {
         let text = fold(&format!(
-            "{} {} {} {} {} {}",
+            "{} {} {} {} {} {} {}",
+            language_name(&self.language),
             self.title,
             self.summary,
             self.author,

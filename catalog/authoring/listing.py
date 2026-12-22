@@ -8,6 +8,10 @@ import json
 from pathlib import Path
 
 LISTINGS = Path(__file__).resolve().parent.parent / "listings"
+# The grader of final answers reads "**The answer is:** 7" as a wrong answer,
+# so every prompt that asks for that line says how to write it.
+PLAIN = " Write that line as plain text, without bold or other markup."
+PLAIN_ES = " Escribe esa línea como texto sin formato, sin negritas ni otras marcas."
 
 
 def compact(value):
@@ -40,5 +44,5 @@ def write(*, name, version, title, summary, language, tags, problems,
     listing = dict(schema=1, title=title, summary=summary, language=language, tags=tags,
                    license=license, pack=dict(**pack, manifest=meta))
     path = LISTINGS / f"{name}@{version}.json"
-    path.write_bytes(compact(listing) + b"\n")
+    path.write_bytes(compact(listing))
     print(f"{path.name}: {len(families)} problems, {path.stat().st_size:,} bytes")

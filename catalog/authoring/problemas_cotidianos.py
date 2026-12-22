@@ -7,7 +7,7 @@ data. No randomness, so every run writes the same file.
 from fractions import Fraction as F
 from math import ceil, floor
 
-from listing import problem, write
+from listing import PLAIN_ES, problem, write
 
 PROBLEMS = []
 
@@ -55,7 +55,7 @@ def add(id, level, skill, text, form, answer, check, rationale, category="math")
     """`answer` and `check` come from two different calculations."""
     assert F(answer) == F(check), (id, answer, check)
     prompt = (f"{text}\n\nPuedes razonar antes. Termina con una sola línea con la forma: "
-              f"The answer is: X\nX es {form}.")
+              f"The answer is: X\nX es {form}.{PLAIN_ES}")
     PROBLEMS.append(problem(id, category, skill, level, "bbeh_v1", prompt,
                             fixed(answer, DECIMALS[form]), rationale))
 

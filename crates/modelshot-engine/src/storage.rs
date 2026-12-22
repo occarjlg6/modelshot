@@ -654,8 +654,14 @@ impl Home {
             return Err(Error::Options);
         }
         let path = self.pack_path(&pack.name, &pack.version, &pack.fingerprint()?);
-        if path.try_exists()? && crate::load_pack(&path)? == *pack {
-            return Ok(path);
+        if path.try_exists()? {
+            match crate::load_pack(&path) {
+                Ok(kept) if kept == *pack => return Ok(path),
+                // Somebody changed it by hand. It is not ours to replace.
+                Ok(_) => return Err(Error::Exists(path)),
+                // It cannot be read, and here is the whole of it again.
+                Err(_) => std::fs::rename(&path, path.with_extension("damaged"))?,
+            }
         }
         save_pack(&path, pack)?;
         Ok(path)

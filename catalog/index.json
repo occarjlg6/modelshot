@@ -4,7 +4,7 @@
     {
       "added": "2026-12-22",
       "author": "Copyright 2025 Google LLC. Kazemi et al. (2025), arXiv:2502.19187. Spatial reasoning builds on Yamada et al. (2023), arXiv:2310.14540.",
-      "bytes": 117439,
+      "bytes": 117438,
       "digest": "e454d16f67abaa68927615e4213180ccb15e6937bd71b6a5275a322a238eae6a",
       "fixed": true,
       "grading": [
@@ -19,8 +19,8 @@
       "license": "CC-BY-4.0",
       "name": "BBEH-Modelshot-30",
       "questions": 30,
-      "sample": "Consider the following new operations:\n\n$a ! b$ equals $(a + b)$ if $a - b > 0$; otherwise,  it equals $a * b$.\n$a : b$ equals $(a * b)$ if $a - b > 0$; otherwise,  it equals $-a * -b$.\n$a ~ b$ equals $(b : a) - b$ if $|a-b| < 2$ and $(a : b) - a$ otherwise.\n$a # b$ equals $(a ~ a) ! b$ if $b < 2$ and $(b ~ b) ! a$ otherwise.\n$a <> b$ equals $a # b$ if $gcd(a, b) == 1$ and $gcd(a, b)$ otherwise, where gcd stands for greatest common divisor.\n$a ][ b$ equals $min(a, b)$ if either $a$ or $b$ is prime and $max(a, b)$ otherwise.\nFor brevity, we use $a <op1><op2> b$ to denote $(a op1 b) op2 b$. For example, $4 +* -5$ means $(4 + -5) * -5$ and $4 *-- -5$ means $(4 * -5) -- -5$.\nLet A = ((((-10 -! t…",
-      "sha256": "d40e45868e0ccd7cc37c20dc55ca42d90b08aaa06e0aea142b1ac2c49eeb0e22",
+      "sample": "Consider the following new operations:\n\n$a ! b$ equals $(a + b)$ if $a - b > 0$; otherwise,  it equals $a * b$.\n$a : b$ equals $(a * b)$ if $a - b > 0$; otherwise,  it equals $-a * -b$.\n$a ~ b$ equals $(b : a) - b$ if $|a-b| < 2$ and $(a : b) - a$ otherwise.\n$a # b$ equals $(a ~ a) ! b$ if $b < 2$ and $(b ~ b) ! a$ otherwise.\n$a <> b$ equals $a # b$ if $gcd(a, b) == 1$ and $gcd(a, b)$ otherwise, where gcd stands for greatest common divisor.\n$a ][ b$ equals $min(a, b)$ if either $a$ or $b$ is prime and $max(a, b)$ otherwise.\nFor brevity, we use $a <op1><op2> b$ to denote $(a op1 b) op2 b$. For example, $4 +* -5$ means $(4 + -5) * -5$ and $4 *-- -5$ means $(4 * -5) -- -5$.\nLet A = ((((-10 -! ten) - (-6 #<> 10)) #*- ((-1 # -2) ][][ (seven ! -7))) ][ (((-2 ! -10) -* (-8 ~!+ -7)) #* ((nine *!! -2) *+<> (eight <> -2))))\nLet B = ((((-6 ][+ -3) - (-1 # -7)) -*<> ((-10 ! -6) <> (-6 : one))) * (((1 <> seven) -# (eight ][-* eight)) ][ ((-8 +:: 1) : (six #+ one))))\nLet C = ((((2 ! -3) #- (-4 +:~ -5)) :*# ((4 -<> four) # (5 # 2))) <> (((8 : -10) ][:! (2 **<> -1)) ][ ((-6 +! -4) - (4 * eight)))).\nCompute A + B - C. Your final answer must be in number form.",
+      "sha256": "97a029738cbfb8f1892c7966a34dd810aa82861fc78a2d8d7e616c514fb73af9",
       "skills": [
         "multistep_arithmetic",
         "spatial_reasoning",
@@ -38,8 +38,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 26698,
-      "digest": "b362b7f202b86a98c55effab14c96a2bc67fc0635e844df2d3d59c6d9e28960c",
+      "bytes": 27865,
+      "digest": "69e6d566ade73423a42c14af9beb2837d23660a938d58a9646e8e3e19d81a0ba",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -53,8 +53,8 @@
       "license": "CC-BY-4.0",
       "name": "comprension-lectora",
       "questions": 16,
-      "sample": "Lee este aviso colgado en el portal de un edificio.\n\nAviso a los vecinos: del lunes 4 al viernes 8 se pintará la escalera del portal 2. Durante esos días se podrá entrar y salir con normalidad, pero os rogamos que no os apoyéis en las paredes ni dejéis bicicletas o carritos en los rellanos.\n\nEl ascensor funcionará como siempre, salvo el miércoles por la mañana: se pintarán las puertas de cada planta y estará parado hasta las 14:00. Quien tenga prevista una mudanza o la entrega de un mueble deberá avisar al portero, Anselmo, con al menos dos días de antelación, para que pueda proteger el suelo. Los paquetes pequeños no necesitan aviso.\n\nLos trasteros se pintarán más adelante y…",
-      "sha256": "75749d070dbcc80a9d9e7cfc67dd7693a55b73a7577d1bbda5f924fa8924afbf",
+      "sample": "Lee este aviso colgado en el portal de un edificio.\n\nAviso a los vecinos: del lunes 4 al viernes 8 se pintará la escalera del portal 2. Durante esos días se podrá entrar y salir con normalidad, pero os rogamos que no os apoyéis en las paredes ni dejéis bicicletas o carritos en los rellanos.\n\nEl ascensor funcionará como siempre, salvo el miércoles por la mañana: se pintarán las puertas de cada planta y estará parado hasta las 14:00. Quien tenga prevista una mudanza o la entrega de un mueble deberá avisar al portero, Anselmo, con al menos dos días de antelación, para que pueda proteger el suelo. Los paquetes pequeños no necesitan aviso.\n\nLos trasteros se pintarán más adelante y anunciaremos la fecha en este mismo tablón. Disculpad las molestias.\n\nSegún el aviso, ¿cuál de estas personas tiene que avisar al portero?\n\nA) Un vecino que espera un paquete pequeño ese martes.\nB) Un vecino que suele usar el ascensor los miércoles por la mañana.\nC) Una vecina a la que le traen un sofá ese jueves.\nD) Una vecina que guarda cajas en su trastero.\n\nPuedes razonar antes. Termina con una sola línea con la forma: The answer is: X\nX es solo la letra de la opción correcta (A, B, C o D). Escribe esa línea como texto sin formato, sin negritas ni otras marcas.",
+      "sha256": "006abed4cd2cec6a6fd40fb93cba5a7b43816e878ddeb6591b8b87055df3af4e",
       "skills": [
         "inferencia",
         "referencia-pronombre",
@@ -75,8 +75,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 16110,
-      "digest": "6db7eca6506f935f397ef6b0cdb6b9328bf14fbed370dfec5badbe8acc81074a",
+      "bytes": 17390,
+      "digest": "4f63dac2945c5e02d099c9423c656315ac96f9c372f70c8981c85e546f631f4b",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -90,8 +90,8 @@
       "license": "CC-BY-4.0",
       "name": "dates-and-calendars",
       "questions": 21,
-      "sample": "Ngozi borrowed a library book on 18 January 2028 and returned it on 5 March 2028. How many days did she keep it? Do not count the day she borrowed it, but do count the day she returned it.\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is a whole number written with digits only, without units.",
-      "sha256": "840110c3ea6f8a719c6013e23f0db9aa5f2d284d564bb0c215de0de22ca57f80",
+      "sample": "Ngozi borrowed a library book on 18 January 2028 and returned it on 5 March 2028. How many days did she keep it? Do not count the day she borrowed it, but do count the day she returned it.\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is a whole number written with digits only, without units. Write that line as plain text, without bold or other markup.",
+      "sha256": "9c555d43832c686e17f773e877a876530ba2054fd7585d4b868976e09a28894e",
       "skills": [
         "days-between",
         "weekday-arithmetic",
@@ -119,7 +119,7 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 18728,
+      "bytes": 18727,
       "digest": "1d54ad9c0198bb39ff042dd50a9a3751a786a48a757357dd36cc530707da3518",
       "fixed": true,
       "grading": [
@@ -135,7 +135,7 @@
       "name": "follow-the-format",
       "questions": 18,
       "sample": "Here is a list of fruits: pear, fig, mango, plum, lychee, quince.\n\nWrite the same fruits in the same order on one line, all in capital letters. Between two fruits put a space, a vertical bar (|) and a space. Put no bar at the beginning or at the end of the line.\n\nWrite nothing else: no introduction, no surrounding quotes, no code fence, and no spaces or line breaks before or after your answer.",
-      "sha256": "fdbba1c506707ac0afe0ce9ba98eec96bf57b8990eeb86a20ea0cbcc9a9944c3",
+      "sha256": "ec806a7d0f7e244b839250aaf817151491862291903f95746775cf2af08fc285",
       "skills": [
         "list-joining",
         "word-order",
@@ -167,8 +167,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 17363,
-      "digest": "a2ec705f0b7c00aaedc29b4703d01505882030fb90b3d95700090325f9a09059",
+      "bytes": 18822,
+      "digest": "e8bb8a3bb5308e7a95abb594ff9ea5c7b43f736ac3e0d94522c01e33b33d4f38",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -182,8 +182,8 @@
       "license": "CC-BY-4.0",
       "name": "problemas-cotidianos",
       "questions": 20,
-      "sample": "Un abrigo marcado a 120 € tiene un 25 % de descuento en las rebajas. Además, por tener la tarjeta de la tienda, en caja te aplican otro 10 % sobre el precio ya rebajado. ¿Cuánto pagas por el abrigo?\n\nPuedes razonar antes. Termina con una sola línea con la forma: The answer is: X\nX es un número en euros con dos decimales, sin el símbolo € ni separador de miles, y con punto como separador decimal.",
-      "sha256": "7f4a139d61384440de8fb9b75089db1c017b7606c085fc9fb13e33ae3f8a4999",
+      "sample": "Un abrigo marcado a 120 € tiene un 25 % de descuento en las rebajas. Además, por tener la tarjeta de la tienda, en caja te aplican otro 10 % sobre el precio ya rebajado. ¿Cuánto pagas por el abrigo?\n\nPuedes razonar antes. Termina con una sola línea con la forma: The answer is: X\nX es un número en euros con dos decimales, sin el símbolo € ni separador de miles, y con punto como separador decimal. Escribe esa línea como texto sin formato, sin negritas ni otras marcas.",
+      "sha256": "c02cf68a1f74e999b5f9cdd75e84de8f7554d25680667258f732c812cb07ad8a",
       "skills": [
         "descuentos",
         "proporciones",
@@ -209,8 +209,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 17317,
-      "digest": "233cecc5c2ebdc541b695a01124ecc52ef519a8a5171e4e3473afdcae1c21932",
+      "bytes": 18475,
+      "digest": "3d5b06145e3cb86dae10fe1526249621b0776925a10311119c2f2cce463b97e2",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -224,8 +224,8 @@
       "license": "CC-BY-4.0",
       "name": "read-python",
       "questions": 19,
-      "sample": "What does this program print?\n\n```python\nword = \"lighthouse\"\nmiddle = word[2:7]\njumps = word[::-3]\nprint(middle + \"-\" + jumps)\n```\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is exactly the line that the program prints when it is run with Python 3, with no quotes, backticks or comments added around it.",
-      "sha256": "89ab5c582bf37ae3a4c86cc8a71222f746b602b645770d851e7cb79fff015beb",
+      "sample": "What does this program print?\n\n```python\nword = \"lighthouse\"\nmiddle = word[2:7]\njumps = word[::-3]\nprint(middle + \"-\" + jumps)\n```\n\nYou can reason first. Finish with one line of the form: The answer is: X\nHere X is exactly the line that the program prints when it is run with Python 3, with no quotes, backticks or comments added around it. Write that line as plain text, without bold or other markup.",
+      "sha256": "1f9aedd49b69e42435cc9e62c0e28127e04019043b036055cbee22ee2f768c09",
       "skills": [
         "slicing",
         "dictionaries",
@@ -255,8 +255,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 21942,
-      "digest": "1178120d1a4470ef9e59ddd56a140d009a282e0fb426e0c0d592be897a11f3b9",
+      "bytes": 23039,
+      "digest": "8fcd35dee09044bca9d84837cdbfa896bf9433aa5ea650d0c4e441a87fa2d177",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -270,8 +270,8 @@
       "license": "CC-BY-4.0",
       "name": "read-sql",
       "questions": 18,
-      "sample": "A library keeps its open loans in this table.\n\nTable loans\nid | book           | branch | days_late\n---+----------------+--------+----------\n1  | Tide Tables    | North  | 5\n2  | Clay and Glaze | South  | 9\n3  | The Paper Kite | North  | 3\n4  | Bread at Home  | North  | 0\n5  | Maps of Rivers | East   | 4\n6  | Knots          | North  | 2\n7  | Winter Gardens | South  | 3\n8  | Small Engines  | North  | 11\n\nQuery\nSELECT COUNT(*)\nFROM loans\nWHERE branch = 'North'\n  AND days_late >= 3;\n\nThe query is standard SQL as run by SQLite. Which single value does it return?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is a whole number written in digits.",
-      "sha256": "8ef35f00950724af06ce2cf8761e994f8b70fd85bc0258fab7070d45ecdb2c5f",
+      "sample": "A library keeps its open loans in this table.\n\nTable loans\nid | book           | branch | days_late\n---+----------------+--------+----------\n1  | Tide Tables    | North  | 5\n2  | Clay and Glaze | South  | 9\n3  | The Paper Kite | North  | 3\n4  | Bread at Home  | North  | 0\n5  | Maps of Rivers | East   | 4\n6  | Knots          | North  | 2\n7  | Winter Gardens | South  | 3\n8  | Small Engines  | North  | 11\n\nQuery\nSELECT COUNT(*)\nFROM loans\nWHERE branch = 'North'\n  AND days_late >= 3;\n\nThe query is standard SQL as run by SQLite. Which single value does it return?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is a whole number written in digits. Write that line as plain text, without bold or other markup.",
+      "sha256": "25849ebca12743beef9a6d0d39245407c8718f3a9fdfac3ae6074d2bc79947a1",
       "skills": [
         "sql-filter",
         "sql-order-limit",
@@ -304,8 +304,8 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 19643,
-      "digest": "cfb20c53e714f263e689ba1dfbcdcd04a79240656b58d8f7335585456877d2c8",
+      "bytes": 20740,
+      "digest": "5fa0155152f4d415ae725df826e39ac0af62e58c4a30dfa2d385f2d915445e84",
       "fixed": true,
       "grading": [
         "final-answer"
@@ -319,8 +319,8 @@
       "license": "CC-BY-4.0",
       "name": "seating-and-schedules",
       "questions": 18,
-      "sample": "Amara, Bilal, Chiyo, Dario and Edda fill a row of five cinema seats. The seats are numbered 1 to 5 from left to right.\n\nDario sits in seat 2. Amara sits immediately to the right of Chiyo. Edda sits somewhere to the right of Chiyo.\n\nWho sits in seat 4?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is one name from the puzzle.",
-      "sha256": "bebd7daff4d896b88e55ca65580f3944b7cc576fac579ddda177b8b1976c854d",
+      "sample": "Amara, Bilal, Chiyo, Dario and Edda fill a row of five cinema seats. The seats are numbered 1 to 5 from left to right.\n\nDario sits in seat 2. Amara sits immediately to the right of Chiyo. Edda sits somewhere to the right of Chiyo.\n\nWho sits in seat 4?\n\nYou can reason first. Finish with one line of the form: The answer is: X\nX is one name from the puzzle. Write that line as plain text, without bold or other markup.",
+      "sha256": "7c479c76b8a8ec00376c9681206e487204eb0392e4443623c44bd8db021719ff",
       "skills": [
         "seating-row",
         "arrival-order",
@@ -349,7 +349,7 @@
     {
       "added": "2026-12-22",
       "author": "Modelshot",
-      "bytes": 28715,
+      "bytes": 28714,
       "digest": "e627371b329652424a2fe2b572d305860fe3198ff9a8468d565ca8cf7bf6ed6b",
       "fixed": true,
       "grading": [
@@ -364,8 +364,8 @@
       "license": "CC-BY-4.0",
       "name": "text-to-json",
       "questions": 15,
-      "sample": "A small stationery shop received this email.\n\n--- start ---\nHi there,\n\nthis is Ingrid Solheim. Please send me 3 sketchbooks and 2 pencil tins. My order number is PK-2071. Could you wrap everything as a gift? It has to arrive on Friday 14 May 2027.\nI don't have a discount code this time.\n\nThanks,\nIngrid\n--- end ---\n\nReturn one JSON object with exactly these keys:\n- customer (string): first name and surname\n- order_number (string): the order number\n- total_items (integer): the sum of all quantities ordered\n- gift_wrap (boolean): true if gift wrapping is requested\n- delivery_date (string): the requested arrival date as YYYY-MM-DD\n- discount_code (string or null): the discount code, or null if t…",
-      "sha256": "c50bd80758b1871aa010dbad802940c19ac4471606fff16d12ce92764869adc8",
+      "sample": "A small stationery shop received this email.\n\n--- start ---\nHi there,\n\nthis is Ingrid Solheim. Please send me 3 sketchbooks and 2 pencil tins. My order number is PK-2071. Could you wrap everything as a gift? It has to arrive on Friday 14 May 2027.\nI don't have a discount code this time.\n\nThanks,\nIngrid\n--- end ---\n\nReturn one JSON object with exactly these keys:\n- customer (string): first name and surname\n- order_number (string): the order number\n- total_items (integer): the sum of all quantities ordered\n- gift_wrap (boolean): true if gift wrapping is requested\n- delivery_date (string): the requested arrival date as YYYY-MM-DD\n- discount_code (string or null): the discount code, or null if there is none\n\nCopy names and codes exactly as they are written. Answer only with the JSON object: no code fence and no text before or after it.",
+      "sha256": "98ea0cc8e04c3379f10d7ec055b293617ad0a35e2fbb434077baed67c80e2c26",
       "skills": [
         "order-email",
         "receipt",

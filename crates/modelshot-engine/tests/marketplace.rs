@@ -2,7 +2,7 @@
 //! No test contacts the public address.
 use modelshot_core::{
     bench::{Example, Family, Manifest, Pack, Rubric},
-    listing::{Entry, LICENSES, Listing, topics},
+    listing::{Community, Entry, LICENSES, Listing, topics},
 };
 use modelshot_engine::{
     Error,
@@ -215,7 +215,7 @@ fn a_benchmark_travels_from_its_author_to_another_library() {
     let catalog = server.source().list(&home).unwrap();
     assert_eq!(catalog.entries, std::slice::from_ref(&entry));
     assert_eq!(catalog.skipped, 0);
-    assert!(!catalog.stale());
+    assert!(!catalog::stale(catalog.fetched_ms));
     assert!(!catalog::library_path(&home, &entry).exists());
 
     let received = server.source().download(&entry).unwrap();
@@ -249,17 +249,46 @@ fn the_last_list_stays_readable_without_a_connection() {
     drop(server);
     assert!(message(source.list(&home)).contains("Check your internet connection"));
     assert_eq!(source.cached(&home).unwrap(), read);
-    // A copy belongs to the place it was read from.
+    // Each place has its own copy, and reading one never loses another.
     assert!(folder.source().cached(&home).is_none());
+    folder.source().list(&home).unwrap();
+    assert_eq!(source.cached(&home).unwrap(), read);
 
-    let copy = home.0.join("marketplace/index.json");
-    let damaged = fs::read_to_string(&copy)
-        .unwrap()
-        .replace("Small sums\"", "Small\\u202esums\"");
-    fs::write(&copy, damaged).unwrap();
+    // A later version of the program can read more of the same copy.
+    let change = |from: &str, to: &str| {
+        for file in fs::read_dir(home.0.join("marketplace")).unwrap() {
+            let copy = file.unwrap().path();
+            let text = fs::read_to_string(&copy).unwrap();
+            assert!(text.contains(from), "{text}");
+            fs::write(&copy, text.replace(from, to)).unwrap();
+        }
+    };
+    change("Small sums", "Small\u{202e}sums");
+    assert_eq!(source.cached(&home).unwrap().skipped, 1);
+    change("{", "");
     assert!(source.cached(&home).is_none());
-    fs::write(&copy, "{").unwrap();
-    assert!(source.cached(&home).is_none());
+}
+
+#[test]
+fn a_list_is_old_after_a_day_or_when_it_comes_from_the_future() {
+    const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+    let now = modelshot_core::study::now_ms().unwrap();
+    assert!(!catalog::stale(now - DAY_MS / 2));
+    assert!(catalog::stale(now - 2 * DAY_MS));
+    assert!(catalog::stale(now + 365 * DAY_MS));
+}
+
+#[test]
+fn a_damaged_copy_in_the_library_is_set_aside_and_replaced() {
+    let home = Folder::new().home();
+    let pack = listing("small-sums", "1", "Small sums").pack;
+    let path = home.add_pack(&pack).unwrap();
+    let whole = fs::read(&path).unwrap();
+    fs::write(&path, &whole[..whole.len() / 2]).unwrap();
+    assert_eq!(home.add_pack(&pack).unwrap(), path);
+    assert_eq!(fs::read(&path).unwrap(), whole);
+    assert_eq!(home.library().unwrap(), [path]);
+    fs::remove_dir_all(home.0).unwrap();
 }
 
 #[test]
@@ -318,7 +347,8 @@ fn every_failed_answer_says_what_to_do() {
     let folder = Folder::new();
     let home = folder.home();
     let list = |code, headers| {
-        let server = Server::one("/market/index.json", (code, headers, b"{}".to_vec()));
+        let body = if code == 200 { "<html>" } else { "" };
+        let server = Server::one("/market/index.json", (code, headers, body.into()));
         let text = message(server.source().list(&home));
         assert_eq!(server.asked().len(), 1, "no request is repeated");
         text
@@ -382,6 +412,13 @@ fn an_entry_that_cannot_be_shown_never_hides_the_others() {
         with("name", "../../etc/passwd".into()),
         with("name", ".hidden".into()),
         with("version", "1/2".into()),
+        // Windows keeps these names for devices.
+        with("name", "aux".into()),
+        with("name", "Lpt1.sums".into()),
+        // Invisible, or it changes the order of the text.
+        with("author", "Ana\u{61c}Author".into()),
+        with("title", "Small\u{ad}sums".into()),
+        with("title", "Small\u{e0041}sums".into()),
         with("license", "All rights reserved".into()),
         with("questions", 51.into()),
         with("levels", serde_json::json!([1, 0, 0])),
@@ -389,6 +426,8 @@ fn an_entry_that_cannot_be_shown_never_hides_the_others() {
         with("bytes", 0.into()),
         with("added", "yesterday".into()),
         with("grading", "exact".into()),
+        // A rule that only a later version can apply.
+        with("grading", serde_json::json!(["exact", "numeric"])),
         // The same name and version again.
         with("name", "SMALL-SUMS".into()),
         serde_json::json!(7),
@@ -407,9 +446,77 @@ fn an_entry_that_cannot_be_shown_never_hides_the_others() {
     assert_eq!(names, ["SMALL-SUMS", "from-the-future"]);
     assert_eq!(catalog.skipped, bad.len());
 
-    fs::write(&path, r#"{"schema":2,"entries":[]}"#).unwrap();
-    let refused = folder.source().list(&folder.home());
+    // A later format can have any shape and still asks for a newer version.
+    for later in [r#"{"schema":2,"entries":[]}"#, r#"{"schema":2,"items":{}}"#] {
+        fs::write(&path, later).unwrap();
+        let refused = folder.source().list(&folder.home());
+        assert!(message(refused).contains("newer version"));
+    }
+    let refused = Listing::decode(br#"{"schema":2,"pages":[]}"#);
     assert!(message(refused).contains("newer version"));
+}
+
+#[test]
+fn nobody_is_verified_without_accounts() {
+    let folder = Folder::new();
+    folder
+        .publish(&listing("small-sums", "1", "Small sums"))
+        .unwrap();
+    let path = folder.shelf().join("index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    list["entries"][0]["community"] =
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 9});
+    fs::write(&path, list.to_string()).unwrap();
+    assert_eq!(folder.list().entries[0].community, None);
+
+    list["accounts"] = true.into();
+    fs::write(&path, list.to_string()).unwrap();
+    let catalog = folder.list();
+    let community = catalog.entries[0].community.as_ref().unwrap();
+    assert_eq!(community.average(), Some(4.5));
+    // A download is compared without what only the list can know.
+    assert!(folder.source().download(&catalog.entries[0]).is_ok());
+
+    for impossible in [
+        serde_json::json!({"publisher": "a b", "downloads": 9, "ratings": 2, "stars": 9}),
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 11}),
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 1}),
+    ] {
+        list["entries"][0]["community"] = impossible;
+        fs::write(&path, list.to_string()).unwrap();
+        assert_eq!(folder.list().skipped, 1);
+    }
+    let none = Community {
+        publisher: "famous".into(),
+        downloads: 0,
+        ratings: 0,
+        stars: 0,
+    };
+    assert_eq!(none.average(), None);
+}
+
+#[test]
+fn the_newest_version_is_the_highest_one() {
+    for (order, newest) in [
+        (["9", "10", "2"], "10"),
+        (["1.9", "1.10", "1.2"], "1.10"),
+        (["v9", "v10", "v1"], "v10"),
+        (["2.0-beta", "2.0", "1.5"], "2.0"),
+        // A correction of an older version, published later.
+        (["2.0", "2.0.1", "1.9.9"], "2.0.1"),
+    ] {
+        let folder = Folder::new();
+        for (i, version) in order.iter().enumerate() {
+            let mut sent = listing("sums", version, "Some sums");
+            sent.pack.families[0].variants[0].prompt = format!("What is {i} + 4 - {i}?");
+            sent.credit("Example Author").unwrap();
+            folder.publish(&sent).unwrap();
+        }
+        let catalog = folder.list();
+        assert_eq!(catalog.find("sums", None).unwrap().version, newest);
+        assert_eq!(catalog.versions("SUMS")[0], newest);
+        assert_eq!(catalog.versions("sums").len(), 3);
+    }
 }
 
 #[test]
@@ -420,8 +527,10 @@ fn search_and_versions_follow_the_reader() {
         ("sums", "10", "Sumas y matemáticas"),
         ("dates", "1", "Calendar dates"),
     ] {
-        let entry = folder.publish(&listing(name, version, title));
-        assert!(entry.is_ok(), "{entry:?}");
+        let mut sent = listing(name, version, title);
+        sent.pack.families[0].variants[0].prompt = format!("What is 2 + 2 in {name}?");
+        sent.credit("Example Author").unwrap();
+        folder.publish(&sent).unwrap();
     }
     let catalog = folder.list();
     let latest: Vec<_> = catalog
@@ -436,6 +545,8 @@ fn search_and_versions_follow_the_reader() {
     let found = |query: &str| catalog.latest().iter().filter(|e| e.matches(query)).count();
     assert_eq!(found(""), 2);
     assert_eq!(found("MATEMATICAS"), 1);
+    assert_eq!(found("matema\u{301}ticas"), 1, "an accent stored apart");
+    assert_eq!(found("english"), 2);
     assert_eq!(found("example author math"), 2);
     assert_eq!(found("sumas calendar"), 0);
 }
@@ -494,6 +605,27 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
     assert_eq!(terms("Private", "CC-BY-4.0"), "CC-BY-4.0");
     assert_eq!(terms("", "MIT"), "MIT");
     assert_eq!(terms("CC BY 4.0", "CC-BY-4.0"), "CC BY 4.0");
+    // These letters are inside another word.
+    assert_eq!(
+        terms("Limited use", "MIT"),
+        "MIT · earlier terms: Limited use"
+    );
+    assert_eq!(
+        terms("MIT · earlier terms: CC-BY-4.0", "CC-BY-4.0"),
+        "CC-BY-4.0 · earlier terms: MIT · earlier terms: CC-BY-4.0"
+    );
+    let mut contradicts = listing("small-sums", "1", "Small sums");
+    contradicts.license = "CC0-1.0".into();
+    assert!(message(contradicts.validate()).contains("different reuse terms"));
+
+    // Whoever wrote it first stays in the credits.
+    let mut derived = listing("small-sums", "1", "Small sums");
+    derived.credit("Somebody Else").unwrap();
+    derived.credit("Somebody Else").unwrap();
+    let manifest = derived.pack.manifest.unwrap();
+    assert_eq!(manifest.author, "Somebody Else");
+    assert_eq!(manifest.source, "Original · earlier author: Example Author");
+
     assert_eq!(
         terms("Apache 2.0", "CC-BY-4.0"),
         "CC-BY-4.0 · earlier terms: Apache 2.0"
@@ -539,6 +671,9 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         assert!(message(catalog::save(&listing, &file)).contains("exists"));
         fs::remove_file(&file).unwrap();
     }
+    let mut terms = with("What is 2 + 2?");
+    terms.pack.manifest.as_mut().unwrap().license = "CC-BY-4.0, ask ana@company.com".into();
+    assert_eq!(terms.remarks().len(), 1);
     for text in [
         "Write to ana@shop.example",
         "What does the sk-learn library do?",
@@ -562,8 +697,12 @@ fn a_published_version_is_final_and_names_keep_their_author() {
     let mut taken = listing("Small-Sums", "2", "Other sums");
     taken.credit("Somebody Else").unwrap();
     assert!(message(folder.publish(&taken)).contains("belongs to Example Author"));
-    let copied = listing("tiny-sums", "1", "Small sums");
-    assert!(message(folder.publish(&copied)).contains("title or the content"));
+    let copied = listing("tiny-sums", "1", "Tiny sums");
+    assert!(message(folder.publish(&copied)).contains("same questions as small-sums 1"));
+    let mut titled = listing("tiny-sums", "1", "SMALL SUMS");
+    titled.pack.families[0].variants[0].prompt = "What is 1 + 3?".into();
+    titled.credit("Example Author").unwrap();
+    assert!(message(folder.publish(&titled)).contains("already has this title"));
     assert_eq!(fs::read(folder.shelf().join("index.json")).unwrap(), before);
     assert_eq!(
         fs::read_dir(folder.shelf().join("listings"))
@@ -577,6 +716,51 @@ fn a_published_version_is_final_and_names_keep_their_author() {
     let shelf = folder.shelf();
     folder.publish(&second).unwrap();
     assert_eq!(Shelf(&shelf).check().unwrap().len(), 2);
+}
+
+#[test]
+fn what_accept_refuses_is_also_refused_when_two_folders_are_joined() {
+    let folder = Folder::new();
+    let root = folder.shelf();
+    folder
+        .publish(&listing("small-sums", "1", "Small sums"))
+        .unwrap();
+    let mut other = listing("small-sums", "2", "Small sums");
+    other.credit("Somebody Else").unwrap();
+    let file = root.join("listings/small-sums@2.json");
+    catalog::save(&other, &file).unwrap();
+    assert!(message(Shelf(&root).rebuild(DAY)).contains("belongs to Example Author"));
+    assert!(message(Shelf(&root).check()).contains("belongs to Example Author"));
+    fs::remove_file(file).unwrap();
+
+    // Git can leave both sides of a conflict in the list.
+    let index = root.join("index.json");
+    let list = fs::read_to_string(&index).unwrap();
+    fs::write(&index, format!("<<<<<<< ours\n{list}")).unwrap();
+    assert!(message(Shelf(&root).rebuild(DAY)).contains("restore an earlier copy"));
+    // It can also end the lines as Windows does.
+    fs::write(&index, list.replace('\n', "\r\n")).unwrap();
+    assert_eq!(Shelf(&root).check().unwrap().len(), 1);
+}
+
+#[test]
+fn several_people_can_accept_at_once() {
+    let folder = Folder::new();
+    let root = folder.shelf();
+    thread::scope(|scope| {
+        for i in 0..8 {
+            let (root, folder) = (&root, &folder);
+            scope.spawn(move || {
+                let mut sent = listing(&format!("sums-{i}"), "1", &format!("Sums number {i}"));
+                sent.pack.families[0].variants[0].prompt = format!("What is {i} + 4 - {i}?");
+                sent.credit("Example Author").unwrap();
+                let file = folder.0.join(format!("sent-{i}.json"));
+                catalog::save(&sent, &file).unwrap();
+                Shelf(root).accept(&file, DAY).unwrap();
+            });
+        }
+    });
+    assert_eq!(Shelf(&root).check().unwrap().len(), 8);
 }
 
 #[test]
@@ -599,10 +783,14 @@ fn the_list_always_matches_the_files() {
     fs::write(root.join("listings/note.txt"), "hello").unwrap();
     assert!(shelf.check().is_err());
     fs::remove_file(root.join("listings/note.txt")).unwrap();
-    // White space changes the file and therefore its digest.
+    // A file manager leaves its own notes in a folder.
+    fs::write(root.join("listings/.DS_Store"), "Bud1").unwrap();
+    assert_eq!(shelf.check().unwrap().len(), 1);
+    // White space changes the file, and a published version never changes.
     fs::write(&kept, [bytes.as_slice(), b"\n"].concat()).unwrap();
-    assert!(message(shelf.check()).contains("does not match"));
-    assert!(shelf.rebuild(DAY).unwrap().1);
+    assert!(message(shelf.check()).contains("small-sums 1 has changed"));
+    assert!(message(shelf.rebuild(DAY)).contains("Give it a new version"));
+    fs::write(&kept, bytes).unwrap();
     shelf.check().unwrap();
     fs::remove_file(kept).unwrap();
     assert!(shelf.check().is_err());
@@ -618,7 +806,8 @@ fn a_report_opens_the_form_of_this_project() {
     assert!(url.starts_with(
         "https://github.com/occarjlg6/modelshot/issues/new?template=benchmark_report.yml&title=Report"
     ));
-    assert_eq!(url.matches('&').count(), 1);
+    assert_eq!(url.matches('&').count(), 2);
+    assert!(url.ends_with("&benchmark=small-sums+1"));
     assert!(!url.contains('#') && !url.contains(' '));
 }
 

@@ -1113,7 +1113,7 @@ fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
 fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let dir = Workspace::new();
     let shelf = dir.0.join("shelf");
-    fs::create_dir_all(shelf.join("listings")).unwrap();
+    fs::create_dir_all(&shelf).unwrap();
     let example = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../examples/bbeh-30.modelshot-pack"
@@ -1162,7 +1162,10 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let name = name.split('@').next().unwrap();
     let from = ["--from", "shelf"];
     let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
-    assert!(show.contains("First question"));
+    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    let missing = ["marketplace", "show", name, "--version", "7"];
+    let missing = dir.cli(&[&missing[..], &from].concat(), false);
+    assert!(missing.contains("Available: 1"), "{missing}");
     assert!(
         dir.cli(&["marketplace", "show", "none", "--from", "shelf"], false)
             .contains("none")

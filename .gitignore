@@ -10,3 +10,9 @@
 .env.*
 /dist/
 __pycache__/
+
+# The lock of a marketplace folder and what systems leave in one
+.lock
+.DS_Store
+Thumbs.db
+desktop.ini

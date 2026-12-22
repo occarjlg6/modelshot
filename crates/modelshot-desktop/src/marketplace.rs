@@ -6,15 +6,22 @@ use crate::icons::Icon;
 use crate::reader::passage;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
 use egui::Ui;
-use modelshot_core::listing::{Entry as Item, LICENSES, Listing};
+use library::Origin;
+use modelshot_core::listing::{Entry as Item, LICENSES, Listing, language_name};
 use modelshot_engine::{
     catalog::{self, Catalog, Source},
     load_pack,
 };
+use std::collections::BTreeMap;
 
 const WIDTH: f32 = 920.;
 /// An open window reads the list again on its own after this time.
 const AGAIN: Duration = Duration::from_secs(24 * 60 * 60);
+/// How many rows and topics are offered at once.
+const ROWS: usize = 60;
+const TOPICS: usize = 40;
+/// The second click of a double click arrives well before this.
+const SETTLE: Duration = Duration::from_millis(600);
 
 type Answer<T> = mpsc::Receiver<std::result::Result<T, String>>;
 
@@ -22,17 +29,75 @@ type Answer<T> = mpsc::Receiver<std::result::Result<T, String>>;
 pub(super) struct Market {
     /// Missing in tests, which therefore never reach the network.
     pub source: Option<Source>,
-    pub catalog: Option<Catalog>,
+    offer: Option<Offer>,
     pub problem: Option<String>,
     reading: Option<Answer<Catalog>>,
     /// When this window last asked for the list.
     asked: Option<Instant>,
     restored: bool,
+    filter: Filter,
+    pub open: Option<Item>,
+    fetches: Vec<Fetch>,
+    /// The benchmark that has just arrived, and when.
+    landed: Option<(String, Instant)>,
+}
+
+#[derive(Clone, Default, PartialEq)]
+struct Filter {
     query: String,
     language: Option<String>,
     topic: Option<String>,
-    pub open: Option<Item>,
-    fetch: Option<Fetch>,
+}
+
+impl Filter {
+    fn keeps(&self, entry: &Item) -> bool {
+        self.language.as_ref().is_none_or(|l| *l == entry.language)
+            && self.topic.as_ref().is_none_or(|t| entry.tags.contains(t))
+            && entry.matches(&self.query)
+    }
+}
+
+/// The list as the page shows it, worked out once and not on every frame.
+struct Offer {
+    fetched_ms: u64,
+    skipped: usize,
+    latest: Vec<Item>,
+    languages: Vec<(String, usize)>,
+    topics: Vec<(String, usize)>,
+    /// The filter that `found` answers to, and how many rows are open.
+    filter: Filter,
+    found: Vec<usize>,
+    rows: usize,
+}
+
+impl Offer {
+    fn new(catalog: &Catalog) -> Self {
+        let latest: Vec<Item> = catalog.latest().into_iter().cloned().collect();
+        let mut topics = tally(latest.iter().flat_map(|e| &e.tags));
+        topics.truncate(TOPICS);
+        Self {
+            fetched_ms: catalog.fetched_ms,
+            skipped: catalog.skipped,
+            languages: tally(latest.iter().map(|e| &e.language)),
+            topics,
+            filter: Filter::default(),
+            found: (0..latest.len()).collect(),
+            rows: ROWS,
+            latest,
+        }
+    }
+
+    fn apply(&mut self, filter: &Filter) {
+        if self.filter != *filter {
+            self.filter = filter.clone();
+            self.rows = ROWS;
+            let kept = self.latest.iter().enumerate();
+            self.found = kept
+                .filter(|(_, e)| filter.keeps(e))
+                .map(|(i, _)| i)
+                .collect();
+        }
+    }
 }
 
 struct Fetch {
@@ -45,12 +110,21 @@ struct Fetch {
 impl Market {
     #[cfg(test)]
     pub fn busy(&self) -> bool {
-        self.reading.is_some() || self.fetch.is_some()
+        self.reading.is_some() || !self.fetches.is_empty()
     }
 
     #[cfg(test)]
     pub fn search(&mut self, query: &str) {
-        self.query = query.into();
+        self.filter.query = query.into();
+    }
+
+    #[cfg(test)]
+    pub fn first(&self) -> Item {
+        self.offer.as_ref().unwrap().latest[0].clone()
+    }
+
+    pub fn show(&mut self, catalog: &Catalog) {
+        self.offer = Some(Offer::new(catalog));
     }
 
     /// Use the public marketplace, or the one that the environment names.
@@ -77,10 +151,17 @@ impl Market {
     fn arrive(&mut self, home: &Home) {
         if !self.restored {
             self.restored = true;
-            self.catalog = self.source.as_ref().and_then(|s| s.cached(home));
+            if let Some(catalog) = self.source.as_ref().and_then(|s| s.cached(home)) {
+                self.show(&catalog);
+            }
         }
         let due = self.asked.is_none_or(|at| at.elapsed() > AGAIN);
-        if due && self.catalog.as_ref().is_none_or(Catalog::stale) {
+        if due
+            && self
+                .offer
+                .as_ref()
+                .is_none_or(|o| catalog::stale(o.fetched_ms))
+        {
             self.read(home);
         }
     }
@@ -88,7 +169,9 @@ impl Market {
     fn fetch(&mut self, entry: &Item, keep: bool) {
         if let Some(source) = self.source.clone() {
             let wanted = entry.clone();
-            self.fetch = Some(Fetch {
+            // Nobody waits any longer for the questions of another one.
+            self.fetches.retain(|f| f.keep);
+            self.fetches.push(Fetch {
                 sha256: entry.sha256.clone(),
                 keep,
                 answer: work(move || source.download(&wanted)),
@@ -117,33 +200,6 @@ fn finished<T>(answer: &Answer<T>) -> Option<std::result::Result<T, String>> {
     }
 }
 
-fn language_name(code: &str) -> String {
-    let name = match code {
-        "ar" => "Arabic",
-        "ca" => "Catalan",
-        "de" => "German",
-        "en" => "English",
-        "es" => "Spanish",
-        "eu" => "Basque",
-        "fr" => "French",
-        "gl" => "Galician",
-        "hi" => "Hindi",
-        "it" => "Italian",
-        "ja" => "Japanese",
-        "ko" => "Korean",
-        "nl" => "Dutch",
-        "pl" => "Polish",
-        "pt" => "Portuguese",
-        "ru" => "Russian",
-        "tr" => "Turkish",
-        "uk" => "Ukrainian",
-        "zh" => "Chinese",
-        "mul" => "Several languages",
-        other => return other.to_uppercase(),
-    };
-    name.into()
-}
-
 fn grading_name(key: &str) -> String {
     let name = match key {
         "exact" => "Exact match",
@@ -161,7 +217,9 @@ fn grading_detail(key: &str) -> &'static str {
     match key {
         "exact" => "The whole answer has to match the reference.",
         "json-fields" => "The answer is a JSON object, and every field counts.",
-        "final-answer" => "Only the last line counts, so a model can reason first.",
+        "final-answer" => {
+            "Only the text after “The answer is:” counts, so a model can reason first."
+        }
         "written" => "You, or a model you choose, judge each answer by its criteria.",
         _ => "This kind of grading has its own rules.",
     }
@@ -173,14 +231,12 @@ fn kilobytes(bytes: u64) -> String {
 
 /// Languages or topics with how many benchmarks have each, common ones first.
 fn tally<'a>(values: impl Iterator<Item = &'a String>) -> Vec<(String, usize)> {
-    let mut found: Vec<(String, usize)> = Vec::new();
+    let mut counts: BTreeMap<&String, usize> = BTreeMap::new();
     for value in values {
-        match found.iter_mut().find(|(known, _)| known == value) {
-            Some((_, n)) => *n += 1,
-            None => found.push((value.clone(), 1)),
-        }
+        *counts.entry(value).or_default() += 1;
     }
-    found.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let mut found: Vec<_> = counts.into_iter().map(|(v, n)| (v.clone(), n)).collect();
+    found.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
     found
 }
 
@@ -264,7 +320,7 @@ impl App {
     /// Take in what the workers have read. It never interrupts a schedule.
     pub(super) fn market_poll(&mut self, ctx: &egui::Context) {
         let market = &mut self.market;
-        if market.reading.is_none() && market.fetch.is_none() {
+        if market.reading.is_none() && market.fetches.is_empty() {
             return;
         }
         ctx.request_repaint_after(Duration::from_millis(100));
@@ -272,37 +328,49 @@ impl App {
             market.reading = None;
             match result {
                 Ok(catalog) => {
-                    market.catalog = Some(catalog);
+                    market.show(&catalog);
                     market.problem = None;
                 }
                 Err(e) => market.problem = Some(e),
             }
         }
-        let Some(result) = market.fetch.as_ref().and_then(|f| finished(&f.answer)) else {
-            return;
-        };
-        let Some(fetch) = market.fetch.take() else {
-            return;
-        };
-        if let Err(e) = result
-            .map_err(Into::into)
-            .and_then(|l| self.received(l, &fetch))
-        {
-            self.status = Some((e.to_string(), true));
+        let mut done = Vec::new();
+        market.fetches.retain_mut(|fetch| {
+            let result = finished(&fetch.answer);
+            let waiting = result.is_none();
+            done.extend(result.map(|r| (fetch.sha256.clone(), fetch.keep, r)));
+            waiting
+        });
+        for (sha256, keep, result) in done {
+            // Whoever left the page no longer waits for its questions.
+            let here = self.page == Page::Marketplace
+                && self
+                    .market
+                    .open
+                    .as_ref()
+                    .is_some_and(|e| e.sha256 == sha256);
+            if !keep && !here {
+                continue;
+            }
+            let result = result
+                .map_err(Into::into)
+                .and_then(|l| self.received(l, sha256, keep));
+            if let Err(e) = result {
+                self.status = Some((e.to_string(), true));
+            }
         }
     }
 
-    fn received(&mut self, listing: Listing, fetch: &Fetch) -> Result<()> {
-        self.guard_pack(&listing.pack)?;
-        if fetch.keep {
+    fn received(&mut self, listing: Listing, sha256: String, keep: bool) -> Result<()> {
+        self.guard_download(&listing.pack)?;
+        if keep {
             self.home.add_pack(&listing.pack)?;
             self.library.files = None;
+            self.market.landed = Some((sha256, Instant::now()));
             let text = format!("{} is in your library.", listing.title);
             self.status = Some((text, false));
-        } else if self.page == Page::Marketplace
-            && self.market.open.as_ref().map(|e| &e.sha256) == Some(&fetch.sha256)
-        {
-            self.library.visit(listing.pack);
+        } else {
+            self.library.preview(listing.pack, Origin::Marketplace);
             self.page = Page::Library;
         }
         Ok(())
@@ -318,8 +386,8 @@ impl App {
     pub(super) fn market_page(&mut self, ui: &mut Ui) {
         self.market.arrive(&self.home);
         if self.library.files.is_none() {
-            // A folder that cannot be read is reported by the library itself.
-            self.library.files = Some(self.home.library().unwrap_or_default());
+            // The library page reports a folder that cannot be read.
+            self.library.files = self.home.library().ok();
         }
         match self.market.open.clone() {
             Some(entry) => {
@@ -339,7 +407,7 @@ impl App {
             Edges::column(ui, WIDTH),
             |ui| title(ui, "Marketplace"),
             |ui| {
-                if self.market.source.is_some() && self.market.catalog.is_some() {
+                if self.market.source.is_some() && self.market.offer.is_some() {
                     let text = if busy { "Reading…" } else { "Refresh" };
                     refresh = ui
                         .add_enabled_ui(!busy, |ui| companion(ui, text))
@@ -349,15 +417,12 @@ impl App {
                 }
             },
         );
-        let Some(catalog) = self.market.catalog.clone() else {
+        let Some(mut offer) = self.market.offer.take() else {
             if self.market_missing(ui, busy) || refresh {
                 self.market.read(&self.home);
             }
             return;
         };
-        let latest = catalog.latest();
-        let languages = tally(latest.iter().map(|e| &e.language));
-        let topics = tally(latest.iter().flat_map(|e| &e.tags));
         let mut chosen = None;
         scroll_page(ui, "marketplace", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -365,8 +430,22 @@ impl App {
                 ui,
                 "Benchmarks that people share. Choose one to see what it tests and its first question before you download it.",
             );
+            let filter = &mut self.market.filter;
+            ui.horizontal_wrapped(|ui| {
+                search(ui, &mut filter.query, "Search benchmarks", 300.);
+                if offer.languages.len() > 1 {
+                    let (chosen, options) = (&mut filter.language, &offer.languages);
+                    let salt = "market-language";
+                    choose(ui, salt, "Any language", chosen, options, language_name);
+                }
+                if offer.topics.len() > 1 {
+                    let (chosen, options) = (&mut filter.topic, &offer.topics);
+                    choose(ui, "market-topic", "Any topic", chosen, options, readable);
+                }
+            });
+            // Below the search, which would lose the keyboard if it moved.
             if let Some(problem) = &self.market.problem {
-                let read = ago(catalog.fetched_ms, now_ms().unwrap_or_default());
+                let read = ago(offer.fetched_ms, now_ms().unwrap_or_default());
                 let text = format!("{problem} This list was read {}.", read.to_lowercase());
                 callout_with(ui, Tone::Warn, &text, |ui| {
                     refresh |= ui
@@ -375,71 +454,42 @@ impl App {
                         .clicked();
                 });
             }
-            let market = &mut self.market;
-            ui.horizontal_wrapped(|ui| {
-                search(ui, &mut market.query, "Search benchmarks", 300.);
-                if languages.len() > 1 {
-                    let chosen = &mut market.language;
-                    let salt = "market-language";
-                    choose(ui, salt, "Any language", chosen, &languages, language_name);
-                }
-                if topics.len() > 1 {
-                    let chosen = &mut market.topic;
-                    choose(ui, "market-topic", "Any topic", chosen, &topics, readable);
-                }
+            offer.apply(&self.market.filter);
+            let newer = (offer.skipped > 0).then(|| {
+                let more = counted(offer.skipped, "benchmark");
+                format!("{more} need a newer version of Modelshot.")
             });
-            let shown: Vec<_> = latest
-                .iter()
-                .filter(|e| e.matches(&self.market.query))
-                .filter(|e| {
-                    self.market
-                        .language
-                        .as_ref()
-                        .is_none_or(|l| *l == e.language)
-                })
-                .filter(|e| {
-                    self.market
-                        .topic
-                        .as_ref()
-                        .is_none_or(|t| e.tags.contains(t))
-                })
-                .collect();
-            if shown.is_empty() {
-                let (name, detail) = if latest.is_empty() {
-                    (
-                        "Nothing here yet",
-                        "No benchmark is published at this address.",
-                    )
-                } else {
-                    (
-                        "Nothing matches",
-                        "Try other words, or show every benchmark.",
-                    )
-                };
-                empty(ui, Icon::Search, name, detail);
-                if !latest.is_empty() && way_out(ui, "Clear the filters") {
-                    self.market.query.clear();
-                    self.market.language = None;
-                    self.market.topic = None;
+            if offer.latest.is_empty() {
+                let detail = newer.as_deref();
+                let detail = detail.unwrap_or("No benchmark is published at this address.");
+                empty(ui, Icon::Market, "Nothing here yet", detail);
+                return;
+            }
+            if offer.found.is_empty() {
+                let detail = "Try other words, or show every benchmark.";
+                empty(ui, Icon::Search, "Nothing matches", detail);
+                if way_out(ui, "Clear the filters") {
+                    self.market.filter = Filter::default();
                 }
                 return;
             }
             list(ui, |ui| {
-                for (i, entry) in shown.iter().enumerate() {
+                for (i, at) in offer.found.iter().take(offer.rows).enumerate() {
+                    let entry = &offer.latest[*at];
                     if i > 0 {
                         list_divider(ui);
                     }
                     if entry_row(ui, entry, self.owned(entry)) {
-                        chosen = Some((**entry).clone());
+                        chosen = Some(entry.clone());
                     }
                 }
             });
-            if catalog.skipped > 0 {
-                let more = counted(catalog.skipped, "benchmark");
-                hint(
-                    ui,
-                    format!("{more} more need a newer version of Modelshot."),
-                );
+            let rest = offer.found.len().saturating_sub(offer.rows);
+            if rest > 0 && way_out(ui, &format!("Show {} more", rest.min(ROWS))) {
+                offer.rows += ROWS;
+            }
+            if let Some(newer) = newer {
+                hint(ui, newer);
             }
             ui.add_space(space::XS);
             let place = self.market.source.as_ref().map(Source::place);
@@ -451,7 +501,10 @@ impl App {
                 ),
             );
         });
+        self.market.offer = Some(offer);
         if refresh {
+            // Look again at what is in the library too.
+            self.library.files = None;
             self.market.read(&self.home);
         }
         if chosen.is_some() {
@@ -479,8 +532,15 @@ impl App {
     fn market_entry(&mut self, ui: &mut Ui, entry: &Item) -> Result<()> {
         let c = colors(ui);
         let owned = self.owned(entry);
-        let fetching = self.market.fetch.as_ref();
-        let busy = fetching.map(|f| f.keep);
+        let mut fetches = self.market.fetches.iter();
+        let busy = fetches.find(|f| f.sha256 == entry.sha256).map(|f| f.keep);
+        let landed = self.market.landed.as_ref();
+        let settling = landed
+            .filter(|(sha256, at)| *sha256 == entry.sha256 && at.elapsed() < SETTLE)
+            .map(|(_, at)| SETTLE.saturating_sub(at.elapsed()));
+        if let Some(rest) = settling {
+            ui.ctx().request_repaint_after(rest);
+        }
         let mut use_it = false;
         let mut read_it = false;
         let mut download = false;
@@ -492,7 +552,9 @@ impl App {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(busy.is_none(), |ui| {
                     if owned {
-                        use_it = primary(ui, "Use in new snapshot").clicked();
+                        // It takes the place of Download, so a second click
+                        // there must not press it.
+                        use_it = primary(ui, "Use in new snapshot").clicked() && settling.is_none();
                     } else {
                         let text = match busy {
                             Some(true) => "Downloading…",
@@ -512,7 +574,7 @@ impl App {
                 });
             },
         );
-        scroll_page(ui, "market-entry", WIDTH, |ui| {
+        scroll_page(ui, ("market-entry", &entry.sha256), WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             selectable(ui, |ui| {
                 headline(ui, &entry.title);
@@ -593,9 +655,11 @@ impl App {
                     );
                 });
             });
-            if quiet(ui, "Report a problem…")
-                .on_hover_text("Opens a form on GitHub in your browser. Nothing is sent from here.")
-                .clicked()
+            let official = self.market.source.as_ref().is_some_and(Source::official);
+            if official
+                && quiet(ui, "Report a problem…")
+                    .on_hover_text("Opens a public form on GitHub in your browser, with the name of this benchmark.")
+                    .clicked()
             {
                 let url = catalog::report_url(entry);
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
@@ -609,20 +673,23 @@ impl App {
             self.market.fetch(entry, true);
         }
         if read_it || use_it {
-            let path = catalog::library_path(&self.home, entry);
-            if !owned {
-                self.status = None;
-                self.market.fetch(entry, false);
+            self.status = None;
+            // A file that is gone or damaged is downloaded again.
+            let kept = owned
+                .then(|| load_pack(&catalog::library_path(&self.home, entry)).ok())
+                .flatten();
+            let Some(pack) = kept else {
+                self.library.files = None;
+                self.market.fetch(entry, owned);
+                return Ok(());
+            };
+            self.guard_pack(&pack)?;
+            if use_it {
+                self.navigate(Page::New);
+                self.editor.use_pack(pack);
             } else {
-                let pack = load_pack(&path)?;
-                self.guard_pack(&pack)?;
-                if use_it {
-                    self.navigate(Page::New);
-                    self.editor.use_pack(pack);
-                } else {
-                    self.library.visit(pack);
-                    self.page = Page::Library;
-                }
+                self.library.preview(pack, Origin::Marketplace);
+                self.page = Page::Library;
             }
         }
         Ok(())

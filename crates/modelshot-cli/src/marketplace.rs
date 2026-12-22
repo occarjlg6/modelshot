@@ -3,7 +3,7 @@
 use crate::Result;
 use clap::Subcommand;
 use modelshot_core::{
-    listing::{Entry, Listing, topics},
+    listing::{Entry, Listing, topics, unseen},
     study::now_ms,
 };
 use modelshot_engine::{
@@ -99,12 +99,14 @@ fn today() -> Result<String> {
     Ok(utc(now_ms()?).chars().take(10).collect())
 }
 
-/// A terminal obeys control characters, so none of them gets through.
+/// A terminal obeys control characters and marks that reorder a line, so none
+/// of them gets through.
 fn plain(text: &str) -> String {
-    text.chars()
+    text.replace("\r\n", "\n")
+        .chars()
         .map(|c| match c {
-            '\n' => '\n',
-            c if c.is_control() => '\u{fffd}',
+            '\n' | '\t' => c,
+            c if unseen(c) => '\u{fffd}',
             c => c,
         })
         .collect()
@@ -112,7 +114,13 @@ fn plain(text: &str) -> String {
 
 fn choose<'a>(catalog: &'a Catalog, name: &str, version: Option<&str>) -> Result<&'a Entry> {
     catalog.find(name, version).ok_or_else(|| {
-        format!("the marketplace has no benchmark {name:?}. Run modelshot marketplace list").into()
+        let versions = catalog.versions(name).join(", ");
+        if versions.is_empty() {
+            format!("the marketplace has no benchmark {name:?}. Run modelshot marketplace list")
+        } else {
+            format!("{name} has no such version. Available: {versions}")
+        }
+        .into()
     })
 }
 
@@ -134,8 +142,15 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             for e in &found {
                 writeln!(
                     out,
-                    "{}  {}\n    {}\n    {} questions · {} · {} · {}",
-                    e.name, e.title, e.summary, e.questions, e.language, e.license, e.author
+                    "{} {}  {}\n    {}\n    {} questions · {} · {} · {}",
+                    e.name,
+                    e.version,
+                    e.title,
+                    e.summary,
+                    e.questions,
+                    e.language,
+                    e.license,
+                    e.author
                 )?;
             }
             writeln!(out, "{} benchmarks", found.len())?;
@@ -157,6 +172,7 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             writeln!(out, "{}\n{}\n", e.title, e.summary)?;
             for (key, value) in [
                 ("Name", format!("{} {}", e.name, e.version)),
+                ("Versions", catalog.versions(&e.name).join(", ")),
                 ("Author", e.author.clone()),
                 ("Terms", e.license.clone()),
                 ("Language", e.language.clone()),

@@ -7,7 +7,7 @@ text gives dates, points or rules, the answer is also worked out in code.
 """
 from datetime import date, timedelta
 
-from listing import problem, write
+from listing import PLAIN_ES, problem, write
 
 LETTERS = "ABCD"
 PROBLEMS, ANSWERS, LONGEST = [], [], []
@@ -26,7 +26,7 @@ def add(id, level, skill, intro, text, question, letter, right, wrong, quotes, w
     listed = "\n".join(f"{mark}) {option}" for mark, option in zip(LETTERS, options))
     prompt = (f"{intro}\n\n{text}\n\n{question}\n\n{listed}\n\n"
               "Puedes razonar antes. Termina con una sola línea con la forma: The answer is: X\n"
-              "X es solo la letra de la opción correcta (A, B, C o D).")
+              "X es solo la letra de la opción correcta (A, B, C o D)." + PLAIN_ES)
     evidence = " / ".join(f"«{quote.rstrip('.')}»" for quote in quotes)
     PROBLEMS.append(problem(id, "language", skill, level, "bbeh_v1", prompt, letter,
                             f"El texto dice: {evidence}. {why}"))

@@ -3,7 +3,7 @@ from calendar import isleap, monthrange
 from datetime import date, datetime, timedelta, timezone
 from itertools import product
 
-from listing import problem, write
+from listing import PLAIN, problem, write
 
 DAY = timedelta(days=1)
 MINUTE = timedelta(minutes=1)
@@ -41,7 +41,7 @@ def add_months(d, months):
 
 def ask(id, skill, level, text, form, answer, rationale):
     prompt = (f"{text}\n\nYou can reason first. Finish with one line of the form: "
-              f"The answer is: X\nHere X is {form}.")
+              f"The answer is: X\nHere X is {form}.{PLAIN}")
     PROBLEMS.append(problem(id, "reasoning", skill, level, "bbeh_v1", prompt, str(answer), rationale))
 
 

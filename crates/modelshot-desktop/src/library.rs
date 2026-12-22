@@ -15,15 +15,26 @@ pub(super) struct Library {
     pub files: Option<Vec<PathBuf>>,
     draft: Option<Draft>,
     pub review: Option<Pack>,
-    /// The benchmark opened from the marketplace, where Back returns to.
-    visit: Option<Pack>,
+    origin: Origin,
+    /// Editing the previewed benchmark would discard the open draft, and the
+    /// author has not confirmed it yet.
+    replace: bool,
+}
+
+/// Where the previewed benchmark comes from, and so where Back leads.
+#[derive(Default, PartialEq)]
+pub(super) enum Origin {
+    #[default]
+    File,
+    Draft,
+    Marketplace,
 }
 
 impl Library {
-    /// Preview a benchmark of the marketplace.
-    pub fn visit(&mut self, pack: Pack) {
-        self.visit = Some(pack.clone());
+    pub fn preview(&mut self, pack: Pack, origin: Origin) {
         self.review = Some(pack);
+        self.origin = origin;
+        self.replace = false;
     }
 }
 
@@ -564,7 +575,7 @@ impl App {
                 let draft = self.library.draft.as_ref().ok_or("Open a draft first.")?;
                 let selection = draft.selection()?;
                 self.guard_pack(&selection)?;
-                self.library.review = Some(selection);
+                self.library.preview(selection, Origin::Draft);
             }
             Outcome::Stay => {}
         }
@@ -578,6 +589,7 @@ impl App {
         };
         let c = colors(ui);
         let mut edit = false;
+        let mut discard = false;
         let mut save = false;
         let mut use_pack = false;
         let mut share = false;
@@ -594,8 +606,25 @@ impl App {
                 edit = companion(ui, "Edit or select subset").clicked();
             },
         );
+        let replace = &mut self.library.replace;
         scroll_page(ui, "pack-preview", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
+            if *replace {
+                callout_with(
+                    ui,
+                    Tone::Warn,
+                    "You have an unfinished collection. Editing this one discards it.",
+                    |ui| {
+                        if secondary(ui, "Discard it and edit this one").clicked() {
+                            discard = true;
+                            edit = true;
+                        }
+                        if quiet(ui, "Keep it").clicked() {
+                            *replace = false;
+                        }
+                    },
+                );
+            }
             selectable(ui, |ui| headline(ui, &pack.name));
             ui.horizontal_wrapped(|ui| {
                 ui.label(words(
@@ -673,11 +702,16 @@ impl App {
             }
         }
         if edit {
-            self.library.draft = self.library.review.take().map(Draft::edit);
+            let other = self.library.draft.is_some() && self.library.origin != Origin::Draft;
+            if other && !discard {
+                self.library.replace = true;
+            } else {
+                self.library.draft = self.library.review.take().map(Draft::edit);
+            }
         }
         if back {
-            let shown = self.library.review.take();
-            if self.library.visit.take() == shown {
+            self.library.review = None;
+            if self.library.origin == Origin::Marketplace {
                 self.page = Page::Marketplace;
             }
         }
@@ -823,22 +857,29 @@ impl App {
             self.editor.use_preset(preset);
         }
         if let Some(path) = open {
-            self.library.review = Some(modelshot_engine::load_pack(&path)?);
+            let pack = modelshot_engine::load_pack(&path)?;
+            self.library.preview(pack, Origin::File);
         }
         if example {
             let pack: Pack =
                 serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack"))?;
             pack.validate()?;
-            self.library.review = Some(pack);
+            self.library.preview(pack, Origin::File);
         }
         Ok(())
     }
 
     pub(super) fn guard_pack(&self, pack: &Pack) -> Result<()> {
-        modelshot_engine::ensure_private(pack)?;
         if let Some(key) = self.editor.key()? {
             key.check(pack)?;
         }
+        self.guard_download(pack)
+    }
+
+    /// The same without the key of the form, which can be half typed when a
+    /// download ends.
+    pub(super) fn guard_download(&self, pack: &Pack) -> Result<()> {
+        modelshot_engine::ensure_private(pack)?;
         if let Some(key) = self.timer.as_ref().and_then(|t| t.key.as_ref()) {
             key.check(pack)?;
         }

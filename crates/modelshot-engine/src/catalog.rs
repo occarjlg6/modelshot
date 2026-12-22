@@ -15,10 +15,11 @@ use modelshot_core::{
 };
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// The public list. `MODELSHOT_MARKETPLACE` names another address or folder.
 pub const OFFICIAL: &str = "https://raw.githubusercontent.com/occarjlg6/modelshot/main/catalog/";
@@ -26,10 +27,14 @@ const PROJECT: &str = "https://github.com/occarjlg6/modelshot/issues/new";
 
 const INDEX: &str = "index.json";
 const LISTINGS: &str = "listings";
-const MAX_INDEX: u64 = 2 * 1024 * 1024;
+const MAX_INDEX: u64 = 8 * 1024 * 1024;
 const MAX_ENTRIES: usize = 2000;
 /// How long a saved list is shown before it is read again on its own.
 const FRESH_MS: u64 = 24 * 60 * 60 * 1000;
+/// The longest that one file can take, however slowly it arrives.
+const PATIENCE: Duration = Duration::from_secs(120);
+/// What systems leave in a folder that someone has looked at.
+const LITTER: [&str; 3] = [".DS_Store", "Thumbs.db", "desktop.ini"];
 
 fn rejected(detail: impl Into<String>) -> Error {
     listing::Rejected(detail.into()).into()
@@ -48,8 +53,8 @@ pub fn encode(listing: &Listing) -> Result<Vec<u8>, Error> {
     if let Some(found) = listing.remarks().into_iter().find(|r| r.secret) {
         return Err(rejected(found.to_string()));
     }
-    let mut bytes = serde_json::to_vec(listing)?;
-    bytes.push(b'\n');
+    // One line without an end, so that Git never changes its line endings.
+    let bytes = serde_json::to_vec(listing)?;
     if bytes.len() as u64 > MAX_LISTING {
         return Err(rejected("the file is larger than 4 MiB"));
     }
@@ -64,10 +69,17 @@ pub fn save(listing: &Listing, path: &Path) -> Result<(), Error> {
     Ok(())
 }
 
-/// Where a reader can report a benchmark. Opening it sends nothing.
+/// Where a reader can report a benchmark of the public list. The address
+/// carries its title, name and version to GitHub.
 pub fn report_url(entry: &Entry) -> String {
-    let title = format!("Report: {} ({} {})", entry.title, entry.name, entry.version);
-    let fields = [("template", "benchmark_report.yml"), ("title", &title)];
+    let title = format!("Report: {}", entry.title);
+    let benchmark = format!("{} {}", entry.name, entry.version);
+    let fields = [
+        ("template", "benchmark_report.yml"),
+        ("title", &title),
+        // Fills the field of the form with this identifier.
+        ("benchmark", &benchmark),
+    ];
     Url::parse_with_params(PROJECT, fields).map_or_else(|_| PROJECT.into(), Into::into)
 }
 
@@ -87,33 +99,40 @@ struct Index {
     entries: Vec<serde_json::Value>,
 }
 
+/// The last list as it arrived, so that a later version of Modelshot can read
+/// more of it.
+#[derive(Serialize, Deserialize)]
+struct Saved<'a> {
+    fetched_ms: u64,
+    index: Cow<'a, str>,
+}
+
 /// The benchmarks on offer, and when the list was read.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Catalog {
     pub entries: Vec<Entry>,
     /// Entries this version cannot show.
     pub skipped: usize,
     pub accounts: bool,
     pub fetched_ms: u64,
-    source: String,
 }
 
 impl Catalog {
-    fn decode(bytes: &[u8], source: String) -> Result<Self, Error> {
+    fn decode(bytes: &[u8], fetched_ms: u64) -> Result<Self, Error> {
+        listing::readable(bytes)
+            .map_err(|_| Error::Marketplace("Its list needs a newer version of Modelshot."))?;
         let index: Index = serde_json::from_slice(bytes)
-            .map_err(|_| rejected("the list of benchmarks is damaged"))?;
-        if index.schema != SCHEMA {
-            return Err(rejected("the list needs a newer version of Modelshot"));
-        }
+            .map_err(|_| Error::Marketplace("Its list is damaged. Try again later."))?;
         let total = index.entries.len();
         let mut entries: Vec<Entry> = Vec::new();
+        let mut known = HashSet::new();
         for value in index.entries.into_iter().take(MAX_ENTRIES) {
-            if let Ok(entry) = serde_json::from_value::<Entry>(value)
+            if let Ok(mut entry) = serde_json::from_value::<Entry>(value)
                 && entry.sane()
-                && !entries.iter().any(|e| {
-                    e.series() == entry.series() && e.version.eq_ignore_ascii_case(&entry.version)
-                })
+                && known.insert((entry.series(), entry.version.to_lowercase()))
             {
+                // Without accounts nobody has verified a publisher or a rating.
+                entry.community.take_if(|_| !index.accounts);
                 entries.push(entry);
             }
         }
@@ -121,8 +140,7 @@ impl Catalog {
             skipped: total - entries.len(),
             accounts: index.accounts,
             entries,
-            fetched_ms: now_ms()?,
-            source,
+            fetched_ms,
         })
     }
 
@@ -133,8 +151,8 @@ impl Catalog {
             newest
                 .entry(entry.series())
                 .and_modify(|kept| {
-                    if (&entry.added, numbered(&entry.version))
-                        > (&kept.added, numbered(&kept.version))
+                    if (numbered(&entry.version), &entry.added)
+                        > (numbered(&kept.version), &kept.added)
                     {
                         *kept = entry;
                     }
@@ -159,17 +177,54 @@ impl Catalog {
         }
     }
 
-    pub fn stale(&self) -> bool {
-        now_ms().is_ok_and(|now| now.saturating_sub(self.fetched_ms) > FRESH_MS)
+    /// The versions of a benchmark on offer, the newest first.
+    pub fn versions(&self, name: &str) -> Vec<&str> {
+        let mut found: Vec<_> = self
+            .entries
+            .iter()
+            .filter(|e| e.name.eq_ignore_ascii_case(name))
+            .map(|e| e.version.as_str())
+            .collect();
+        found.sort_by_cached_key(|v| std::cmp::Reverse(numbered(v)));
+        found
     }
 }
 
-/// Order "10" after "9" and "1.10" after "1.9".
-fn numbered(version: &str) -> Vec<(u64, String)> {
-    version
-        .split(['.', '-', '_'])
-        .map(|part| (part.parse().unwrap_or_default(), part.to_owned()))
-        .collect()
+/// Whether a list read then is old by now, or from the future of a clock that
+/// has been put right since.
+pub fn stale(fetched_ms: u64) -> bool {
+    now_ms().is_ok_and(|now| now.checked_sub(fetched_ms).is_none_or(|age| age > FRESH_MS))
+}
+
+/// A part of a version. The order of the variants puts 2.0-beta before 2.0,
+/// and 2.0 before 2.0.1.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Piece {
+    Text(String),
+    End,
+    Number(u128),
+}
+
+/// Order 10 after 9, 1.10 after 1.9 and v10 after v9.
+fn numbered(version: &str) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    let mut rest = version;
+    while let Some(first) = rest.chars().next() {
+        let digits = first.is_ascii_digit();
+        let end = rest
+            .find(|c: char| c.is_ascii_digit() != digits || !c.is_ascii_alphanumeric())
+            .unwrap_or(rest.len());
+        let (piece, more) = rest.split_at(end.max(1));
+        if digits {
+            // A name has at most 64 digits. Longer numbers than this one tie.
+            pieces.push(Piece::Number(piece.parse().unwrap_or(u128::MAX)));
+        } else if first.is_ascii_alphabetic() {
+            pieces.push(Piece::Text(piece.to_lowercase()));
+        }
+        rest = more;
+    }
+    pieces.push(Piece::End);
+    pieces
 }
 
 /// Where the list comes from. Addresses use HTTPS, except on this computer.
@@ -182,15 +237,20 @@ pub enum Source {
 impl Source {
     /// The public marketplace, or the one named by `MODELSHOT_MARKETPLACE`.
     pub fn discover() -> Result<Self, Error> {
-        match std::env::var("MODELSHOT_MARKETPLACE") {
-            Ok(place) if !place.trim().is_empty() => Self::parse(place.trim()),
-            _ => Self::parse(OFFICIAL),
+        match std::env::var_os("MODELSHOT_MARKETPLACE") {
+            None => Self::parse(OFFICIAL),
+            Some(place) => match place.to_str().map(str::trim) {
+                Some("") => Self::parse(OFFICIAL),
+                Some(place) => Self::parse(place),
+                // Only a folder can have a name that is not text.
+                None => Ok(Self::Folder(std::path::absolute(place)?)),
+            },
         }
     }
 
     pub fn parse(place: &str) -> Result<Self, Error> {
         if !place.contains("://") {
-            return Ok(Self::Folder(place.into()));
+            return Ok(Self::Folder(std::path::absolute(place)?));
         }
         let mut url = Url::parse(place).map_err(|_| Error::MarketplaceSource)?;
         let here = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
@@ -215,10 +275,15 @@ impl Source {
         }
     }
 
+    /// The list of this project, whose problems are reported on its page.
+    pub fn official(&self) -> bool {
+        matches!(self, Self::Web(url) if url.as_str() == OFFICIAL)
+    }
+
     /// What a reader should know about where the list is.
     pub fn place(&self) -> String {
         match self {
-            Self::Web(url) if url.as_str() == OFFICIAL => "GitHub".into(),
+            _ if self.official() => "GitHub".into(),
             Self::Web(url) => url.host_str().unwrap_or("this address").into(),
             Self::Folder(_) => "a folder on this computer".into(),
         }
@@ -264,31 +329,37 @@ impl Source {
             }
             _ => return Err(Error::Marketplace("It answered with an error. Try later.")),
         }
-        let mut bytes = Vec::new();
-        reply
-            .take(limit + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| Error::Marketplace("The connection was interrupted. Try again."))?;
-        if bytes.len() as u64 > limit {
-            return Err(rejected("the file is larger than expected"));
-        }
-        Ok(bytes)
+        body(reply, limit, Instant::now() + PATIENCE)
     }
 
     /// Read the list and keep a copy for the next time, also without network.
     pub fn list(&self, home: &Home) -> Result<Catalog, Error> {
-        let catalog = Catalog::decode(&self.read(INDEX, MAX_INDEX)?, self.name())?;
+        let bytes = self.read(INDEX, MAX_INDEX)?;
+        let catalog = Catalog::decode(&bytes, now_ms()?)?;
         // The copy only saves a request. A full disk must not hide the list.
-        let _ = keep(home, &catalog);
+        let _ = self.keep(home, &bytes, catalog.fetched_ms);
         Ok(catalog)
+    }
+
+    /// Each place has its own copy, so that one never hides another.
+    fn copy(&self, home: &Home) -> PathBuf {
+        let place = listing::sha256(self.name().as_bytes());
+        let file = format!("list-{}.json", &place[..16]);
+        home.0.join("marketplace").join(file)
+    }
+
+    fn keep(&self, home: &Home, bytes: &[u8], fetched_ms: u64) -> Result<(), Error> {
+        let index = String::from_utf8_lossy(bytes);
+        let saved = serde_json::to_vec(&Saved { fetched_ms, index })?;
+        replace(&self.copy(home), &saved)
     }
 
     /// The copy of the last list from this same place.
     pub fn cached(&self, home: &Home) -> Option<Catalog> {
-        let bytes = read_bounded(&cache(home), 2 * MAX_INDEX).ok()?;
-        let catalog: Catalog = serde_json::from_slice(&bytes).ok()?;
-        (catalog.source == self.name() && catalog.entries.iter().all(Entry::sane))
-            .then_some(catalog)
+        // Quotes take twice their room inside a text.
+        let bytes = read_bounded(&self.copy(home), 2 * MAX_INDEX + 1024).ok()?;
+        let saved: Saved = serde_json::from_slice(&bytes).ok()?;
+        Catalog::decode(saved.index.as_bytes(), saved.fetched_ms).ok()
     }
 
     /// Fetch one benchmark and check that it is the one the list describes.
@@ -313,12 +384,26 @@ impl Source {
     }
 }
 
-fn cache(home: &Home) -> PathBuf {
-    home.0.join("marketplace").join(INDEX)
-}
-
-fn keep(home: &Home, catalog: &Catalog) -> Result<(), Error> {
-    replace(&cache(home), &serde_json::to_vec(catalog)?)
+/// The body of an answer, unless it is too long or takes too much time. The
+/// timeout of the client starts again with every piece.
+fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Error> {
+    let mut bytes = Vec::new();
+    let mut piece = [0; 16 * 1024];
+    loop {
+        let read = reply
+            .read(&mut piece)
+            .map_err(|_| Error::Marketplace("The connection was interrupted. Try again."))?;
+        if read == 0 {
+            return Ok(bytes);
+        }
+        bytes.extend_from_slice(&piece[..read]);
+        if bytes.len() as u64 > limit {
+            return Err(rejected("the file is larger than expected"));
+        }
+        if Instant::now() > expiry {
+            return Err(Error::Marketplace("It took too long to answer. Try again."));
+        }
+    }
 }
 
 /// Swap a derived file in one step. Never used for evidence.
@@ -332,6 +417,42 @@ fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
         return Err(e.into());
     }
     Ok(())
+}
+
+/// Why a listing cannot stand beside the others: its name, its title or its
+/// questions belong to one of them.
+fn conflict<'a>(
+    listing: &Listing,
+    others: impl Iterator<Item = &'a Listing>,
+) -> Result<Option<String>, Error> {
+    let author = |l: &Listing| l.pack.manifest.as_ref().map(|m| m.author.clone());
+    let content = listing.content()?;
+    for other in others {
+        let known = format!("{} {}", other.pack.name, other.pack.version);
+        if !other.pack.name.eq_ignore_ascii_case(&listing.pack.name) {
+            if other.content()? == content {
+                return Ok(Some(format!("it has the same questions as {known}")));
+            }
+            if fold(&other.title) == fold(&listing.title) {
+                return Ok(Some(format!("{known} already has this title")));
+            }
+        } else if other
+            .pack
+            .version
+            .eq_ignore_ascii_case(&listing.pack.version)
+        {
+            return Ok(Some(format!(
+                "{known} is already published and never changes, so this needs a new version"
+            )));
+        } else if author(other) != author(listing) {
+            return Ok(Some(format!(
+                "the name {} belongs to {}",
+                other.pack.name,
+                author(other).unwrap_or_default()
+            )));
+        }
+    }
+    Ok(None)
 }
 
 /// The folder behind the public address, for whoever looks after it.
@@ -349,6 +470,10 @@ impl Shelf<'_> {
         let mut found: Vec<(Listing, Vec<u8>)> = Vec::new();
         let mut names: Vec<String> = Vec::new();
         for path in paths {
+            let name = path.file_name().and_then(|n| n.to_str());
+            if name.is_some_and(|n| LITTER.contains(&n)) {
+                continue;
+            }
             let fail = |detail: String| Error::Input(path.clone(), detail);
             if !path.symlink_metadata()?.is_file() {
                 return Err(fail("expected only regular files".into()));
@@ -381,23 +506,39 @@ impl Shelf<'_> {
             return Ok(Vec::new());
         }
         let bytes = read_file(&path, MAX_INDEX)?;
-        Ok(Catalog::decode(&bytes, String::new())?.entries)
+        let damaged = |_| {
+            Error::Input(
+                path.clone(),
+                "restore an earlier copy of it, which keeps the dates, or delete it".into(),
+            )
+        };
+        Ok(Catalog::decode(&bytes, 0).map_err(damaged)?.entries)
     }
 
     /// The list that these files should have. A listing keeps its first date.
     fn index(&self, today: &str) -> Result<(Vec<Entry>, Vec<u8>), Error> {
         let previous = self.previous()?;
+        let listings = self.listings()?;
         let mut entries = Vec::new();
-        for (listing, bytes) in self.listings()? {
-            let mut entry = listing.entry(&bytes, today)?;
+        for (i, (listing, bytes)) in listings.iter().enumerate() {
+            let mut entry = listing.entry(bytes, today)?;
+            let name = format!("{} {}", entry.name, entry.version);
             if let Some(old) = previous
                 .iter()
                 .find(|e| e.name == entry.name && e.version == entry.version)
             {
+                if old.sha256 != entry.sha256 {
+                    return Err(rejected(format!(
+                        "{name} has changed and a published version never does. Give it a new version. If nobody can have it yet, delete its entry in {INDEX}"
+                    )));
+                }
                 entry.added.clone_from(&old.added);
             }
+            if let Some(conflict) = conflict(listing, listings[..i].iter().map(|(l, _)| l))? {
+                return Err(rejected(format!("{name}: {conflict}")));
+            }
             if !entry.sane() {
-                return Err(rejected(format!("{} cannot be listed", entry.name)));
+                return Err(rejected(format!("{name} cannot be listed")));
             }
             entries.push(entry);
         }
@@ -412,16 +553,33 @@ impl Shelf<'_> {
         let mut bytes = serde_json::to_vec_pretty(&index)?;
         bytes.push(b'\n');
         if bytes.len() as u64 > MAX_INDEX {
-            return Err(rejected("the list would be larger than 2 MiB"));
+            return Err(rejected("the list would be larger than 8 MiB"));
         }
         Ok((entries, bytes))
     }
 
+    /// One change at a time. The system releases the lock with the file.
+    fn lock(&self) -> Result<std::fs::File, Error> {
+        let mut options = std::fs::File::options();
+        let lock = options
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(self.0.join(".lock"))?;
+        lock.lock()?;
+        Ok(lock)
+    }
+
     /// Write the list again from the files. True when it changed.
     pub fn rebuild(&self, today: &str) -> Result<(Vec<Entry>, bool), Error> {
+        let _lock = self.lock()?;
+        self.write(today)
+    }
+
+    fn write(&self, today: &str) -> Result<(Vec<Entry>, bool), Error> {
         let (entries, bytes) = self.index(today)?;
         let path = self.0.join(INDEX);
-        if path.try_exists()? && read_file(&path, MAX_INDEX)? == bytes {
+        if path.try_exists()? && self.same(&bytes)? {
             return Ok((entries, false));
         }
         replace(&path, &bytes)?;
@@ -434,36 +592,21 @@ impl Shelf<'_> {
         Ok((entries, true))
     }
 
+    /// Whether the list has these lines, however Git has ended them.
+    fn same(&self, bytes: &[u8]) -> Result<bool, Error> {
+        let kept = read_file(&self.0.join(INDEX), MAX_INDEX)?;
+        Ok(kept.iter().filter(|b| **b != b'\r').eq(bytes))
+    }
+
     /// Verify every file and that the list matches them.
     pub fn check(&self) -> Result<Vec<Entry>, Error> {
         let (entries, bytes) = self.index("0000-00-00")?;
-        if read_file(&self.0.join(INDEX), MAX_INDEX)? != bytes {
+        if !self.same(&bytes)? {
             return Err(rejected(
                 "index.json does not match the listings. Rebuild it with modelshot marketplace index",
             ));
         }
         Ok(entries)
-    }
-
-    /// Why this name, title or content cannot be published here.
-    fn conflict(&self, listing: &Listing) -> Result<Option<String>, Error> {
-        let author = listing.pack.manifest.as_ref().map(|m| m.author.as_str());
-        let digest = listing.pack.fingerprint()?;
-        let conflict = |entry: Entry| {
-            let known = format!("{} {}", entry.name, entry.version);
-            if !entry.name.eq_ignore_ascii_case(&listing.pack.name) {
-                (entry.digest == digest || entry.title == listing.title)
-                    .then(|| format!("it has the title or the content of {known}"))
-            } else if entry.version.eq_ignore_ascii_case(&listing.pack.version) {
-                Some(format!(
-                    "{known} is already published and never changes, so this needs a new version"
-                ))
-            } else {
-                (Some(entry.author.as_str()) != author)
-                    .then(|| format!("the name {} belongs to {}", entry.name, entry.author))
-            }
-        };
-        Ok(self.previous()?.into_iter().find_map(conflict))
     }
 
     /// Put a listing on the shelf. A published version is final.
@@ -472,10 +615,20 @@ impl Shelf<'_> {
         if let Some(remark) = listing.remarks().into_iter().find(|r| r.secret) {
             return Err(rejected(remark.to_string()));
         }
-        if let Some(conflict) = self.conflict(&listing)? {
+        let folder = self.0.join(LISTINGS);
+        if !self.0.is_dir() {
+            let detail = "create this folder first, or choose another one";
+            return Err(Error::Input(self.0.into(), detail.into()));
+        }
+        let _lock = self.lock()?;
+        if !folder.try_exists()? {
+            std::fs::create_dir(&folder)?;
+        }
+        let kept = self.listings()?;
+        if let Some(conflict) = conflict(&listing, kept.iter().map(|(l, _)| l))? {
             return Err(rejected(conflict));
         }
-        let path = self.0.join(LISTINGS).join(listing.file_name());
+        let path = folder.join(listing.file_name());
         require_new(&path)?;
         write_new(&path, &bytes)?;
         #[cfg(unix)]
@@ -483,12 +636,36 @@ impl Shelf<'_> {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644))?;
         }
-        match self.rebuild(today) {
+        match self.write(today) {
             Ok(_) => Ok(listing.entry(&bytes, today)?),
             Err(e) => {
                 let _ = std::fs::remove_file(path);
                 Err(e)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One byte at a time, for ever.
+    struct Drip;
+
+    impl Read for Drip {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            into[0] = b' ';
+            Ok(1)
+        }
+    }
+
+    #[test]
+    fn an_answer_ends_in_time_and_in_size() {
+        let late = body(Drip, u64::MAX, Instant::now() + Duration::from_millis(20));
+        assert!(late.unwrap_err().to_string().contains("too long"));
+        let later = Instant::now() + Duration::from_secs(60);
+        assert!(body(Drip, 1000, later).is_err());
+        assert_eq!(body(&b"1234"[..], 4, later).unwrap(), b"1234");
     }
 }
