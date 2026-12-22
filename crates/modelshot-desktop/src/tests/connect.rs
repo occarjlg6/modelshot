@@ -253,7 +253,7 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     assert!(form.contains(DOTS) && !form.contains("Paste"));
     click(&mut app, &ctx, DOTS);
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("Paste another key") && !form.contains(DOTS));
+    assert!(form.contains("Paste your Google Gemini key") && !form.contains(DOTS));
     assert!(form.contains("Load models sends the key to Google Gemini to get its list."));
     assert!(app.connections.ready(Provider::Gemini));
     // A key that cannot be used never falls back to the environment.
@@ -276,6 +276,37 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     );
     click(&mut app, &ctx, "Remove key");
     assert!(app.connections.ready(Provider::Gemini));
+}
+
+#[test]
+fn a_refused_key_of_the_environment_stays_refused() {
+    let w = Workspace::new("refused-environment");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.connections.environment = vec![Provider::Gemini];
+    app.page = Page::New;
+    app.editor.provider = Provider::Gemini;
+    let held = |app: &App| app.connections.held(Provider::Gemini);
+    let refused = "Google Gemini did not accept this key.";
+    app.connections
+        .answer(Provider::Gemini, Err(Trouble::Key.into()));
+    assert!(visible(&mut app, &ctx).contains(refused));
+    // Another key is judged by itself, and the variable is still the same
+    // afterwards.
+    app.connections.enter(Provider::Gemini, FAKE);
+    assert_eq!(held(&app), Some(Held::Ready));
+    click(&mut app, &ctx, "Remove key");
+    let form = visible(&mut app, &ctx);
+    assert!(
+        form.contains(refused) && !form.contains("Key ready"),
+        "{form}"
+    );
+    assert_eq!(held(&app), None);
+    // Only the provider can take it back.
+    app.connections.sent(Provider::Gemini);
+    app.connections.answered(Provider::Gemini, false);
+    assert_eq!(held(&app), Some(Held::Ready));
+    assert!(visible(&mut app, &ctx).contains("Key ready"));
 }
 
 /// The providers whose tile carries the sign of a key: a ring at the end of
@@ -342,10 +373,10 @@ fn the_tiles_show_which_providers_have_a_key() {
     app.connections.keep(Provider::Anthropic, State::Locked);
     assert_eq!(signed(&mut app, &ctx), ["OpenAI", "Google Gemini"]);
     let held = |provider| app.connections.held(provider);
-    assert_eq!(held(Provider::Anthropic), Some(Held::Locked));
+    assert_eq!(held(Provider::Anthropic), Some(Held::Shut(None)));
     assert_eq!(held(Provider::Openai), Some(Held::Ready));
     assert_eq!(held(Provider::Openrouter), None);
-    assert_ne!(Held::Locked.sign(), Held::Ready.sign());
+    assert_ne!(Held::Shut(None).sign(), Held::Ready.sign());
     // Looking asked nobody, neither a provider nor the password store.
     assert!(store.calls().is_empty() && !app.home.kept_keys_path().exists());
 }
@@ -1396,6 +1427,7 @@ fn a_saved_key_survives_a_slip_and_a_key_for_one_session() {
     click(&mut app, &ctx, "Remove key");
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Your saved key is not in use."), "{form}");
+    assert!(!form.contains("No key yet."), "{form}");
     assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
     store.calls();
     click(&mut app, &ctx, "Use it");
@@ -1661,6 +1693,9 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     app.page = Page::New;
     app.editor.provider = Provider::Anthropic;
     until(&mut app, &ctx, "Your saved key could not be read.");
+    // The tile gives the same reason, and not that the store is locked.
+    let held = app.connections.held(Provider::Anthropic).unwrap();
+    assert_eq!(held.sign().1, "Your saved key could not be read.");
     *store.trouble.lock().unwrap() = None;
     click(&mut app, &ctx, "Try again");
     until(&mut app, &ctx, "Clear the box to delete it.");

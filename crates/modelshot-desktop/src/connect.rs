@@ -57,6 +57,9 @@ struct Connection {
     entered: bool,
     /// The provider refused the key and the field does not show it yet.
     refused: bool,
+    /// The provider refused the key of the environment, which stays the same
+    /// for as long as the application runs.
+    turned_down: bool,
     /// A run was started with the key as it is.
     sent: bool,
     open: bool,
@@ -111,18 +114,19 @@ enum Order {
 pub(super) enum Held {
     /// A request would use it.
     Ready,
-    /// In the password store, which has to be unlocked first.
-    Locked,
+    /// In the password store, which has not given it yet, and why.
+    Shut(Option<Notice>),
 }
 
 impl Held {
-    pub fn sign(self) -> (Icon, &'static str) {
+    pub fn sign(self) -> (Icon, String) {
         match self {
-            Self::Ready => (Icon::Key, t!("Key ready")),
-            Self::Locked => (
+            Self::Ready => (Icon::Key, t!("Key ready").into()),
+            Self::Shut(None | Some(Notice::StayedLocked)) => (
                 Icon::Lock,
-                t!("Your key is saved. The password store is locked."),
+                t!("Your key is saved. The password store is locked.").into(),
             ),
+            Self::Shut(Some(other)) => (Icon::Lock, say(&other.to_string()).into()),
         }
     }
 }
@@ -154,7 +158,12 @@ impl Connection {
         if let List::Asking { cancel, .. } = &self.list {
             cancel.store(true, Ordering::Release);
         }
-        self.list = List::Unasked;
+        self.list = if self.turned_down && self.key.is_empty() {
+            let error = Trouble::Key.into();
+            List::Failed { key: true, error }
+        } else {
+            List::Unasked
+        };
         self.fold();
     }
 
@@ -165,14 +174,17 @@ impl Connection {
     }
 
     fn receive(&mut self, provider: Provider, answer: Answer) {
+        let environment = self.key.is_empty();
         self.list = match answer {
             Ok(catalog) => {
+                self.turned_down &= !environment;
                 self.arrived = true;
                 List::Known(catalog)
             }
             Err(e) => {
                 self.refused = provider.remote()
                     && matches!(e, Error::ModelList(Trouble::Key) | Error::MissingKey(_));
+                self.turned_down |= self.refused && environment;
                 self.arrived = !self.refused;
                 List::Failed {
                     key: self.refused,
@@ -254,7 +266,7 @@ impl Connections {
         } else if environment {
             Some(Held::Ready)
         } else {
-            (connection.kept == Kept::Locked).then_some(Held::Locked)
+            (connection.kept == Kept::Locked).then_some(Held::Shut(connection.trouble))
         }
     }
 
@@ -274,6 +286,7 @@ impl Connections {
             connection.receive(provider, Err(Error::ModelList(Trouble::Key)));
         } else if matches!(connection.list, List::Failed { key: true, .. }) {
             // What an earlier answer said of the key is out of date.
+            connection.turned_down &= !connection.key.is_empty();
             connection.forget_list();
         }
     }
@@ -529,8 +542,6 @@ impl Connections {
             let filled = environment && !ui.memory(|m| m.has_focus(id));
             let prompt = if filled {
                 DOTS.to_owned()
-            } else if environment {
-                t!("Paste another key to use it in this session instead.").into()
             } else {
                 let name = editor::provider_label(provider);
                 t!("Paste your {provider} key", provider = name)
@@ -599,8 +610,10 @@ impl Connections {
                             ),
                         );
                     } else if usable(provider, &connection.key) || !typed && environment {
-                        // The box below tells the same of a key in the field.
-                        let boxed = store && offer;
+                        // The box below tells where the key in the field is.
+                        let boxed = store
+                            && offer
+                            && matches!(connection.kept, Kept::Nothing | Kept::This { .. });
                         let origin = if !typed {
                             t!("Using {variable} from the environment", variable)
                         } else if boxed {
@@ -614,12 +627,12 @@ impl Connections {
                         };
                         let known = matches!(connection.list, List::Known(_));
                         key_line(ui, known, &origin);
-                    } else if !typed && connection.kept == Kept::Locked {
+                    } else if connection.kept != Kept::Nothing {
                         small(
                             ui,
                             t!("Paste another key to use it in this session instead."),
                         );
-                    } else {
+                    } else if !matches!(&connection.work, Some(w) if matches!(w.order, Order::Open { .. })) {
                         small(ui, t!("No key yet."));
                     }
                 },
@@ -1607,7 +1620,9 @@ fn key_line(ui: &mut Ui, accepted: bool, origin: &str) {
     let text = |font, color| egui::TextFormat::simple(font, color);
     line.append(state, 0., text(medium(size::SMALL), ink));
     if !origin.is_empty() {
-        line.append(origin, space::S, text(regular(size::SMALL), c.muted));
+        // The space lets the line break here.
+        let origin = format!(" {origin}");
+        line.append(&origin, space::XS, text(regular(size::SMALL), c.muted));
     }
     ui.add(egui::Label::new(line).wrap());
 }

@@ -572,7 +572,7 @@ Los proveedores del grupo **En la nube** son servicios en línea. El formulario 
 
 Deja el puntero sobre una opción para ver qué significa. En una comprobación, en una programación y durante una ejecución, **Simulación** se llama **Simulación (sin conexión)**. Fuera de estas opciones, **Servidor local** se llama **Local compatible con OpenAI**.
 
-Una llave al final de una opción indica que Modelshot tiene una [clave de API](#api-key) de ese proveedor. Un candado indica que la clave está guardada y que el almacén de contraseñas está bloqueado. Ninguno de los dos indica que el proveedor haya aceptado la clave.
+Una llave al final de una opción indica que Modelshot tiene una [clave de API](#api-key) de ese proveedor. Un candado indica que la clave está guardada, pero que todavía no se puede leer, por ejemplo porque el almacén de contraseñas está bloqueado. Ninguno de los dos indica que el proveedor haya aceptado la clave.
 
 Modelshot solo envía texto. No activa ninguna herramienta, así que el modelo no puede buscar en la web ni ejecutar programas a través de Modelshot.
 
@@ -629,7 +629,7 @@ Una clave en el campo tiene prioridad sobre la variable. Si cambias una variable
 La línea de debajo del campo indica el estado:
 
 - **Aún no hay clave.** Una ejecución con este proveedor necesita una.
-- **Clave lista**: la clave todavía no se ha probado. La línea puede añadir de dónde procede: una variable de entorno, el almacén de contraseñas o esta sesión.
+- **Clave lista**: una ejecución usaría esta clave. Modelshot todavía no ha cargado la lista de modelos con ella. La línea puede añadir de dónde procede: una variable de entorno, el almacén de contraseñas o esta sesión.
 - **Clave aceptada**: el proveedor ha enviado su lista de modelos. Esto no demuestra que tu cuenta tenga saldo.
 - **La clave está incompleta o contiene espacios. Cópiala otra vez.** Tiene menos de 8 caracteres o contiene un espacio.
 - **Esto parece una clave de Anthropic, no de OpenAI.** Elige el otro proveedor o pega la otra clave.

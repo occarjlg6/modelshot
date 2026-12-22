@@ -572,7 +572,7 @@ The service or local program that runs the model. The provider determines where 
 
 Rest the pointer on a tile to read what it means. On a recheck, on a schedule and during a run, **Simulation** is called **Simulation (offline)**. Away from the tiles, **Local server** is called **Local OpenAI-compatible**.
 
-A key at the end of a tile means that Modelshot has an [API key](#api-key) for that provider. A padlock means that the key is saved and the password store is locked. Neither means that the provider accepted the key.
+A key at the end of a tile means that Modelshot has an [API key](#api-key) for that provider. A padlock means that the key is saved, but cannot be read yet, for example because the password store is locked. Neither means that the provider accepted the key.
 
 Modelshot sends text only. It turns no tools on, so a model cannot search the web or run programs through it.
 
@@ -629,7 +629,7 @@ A key in the field wins over the variable. If you change a variable, restart Mod
 The line below the field tells you how things stand:
 
 - **No key yet.** A run with this provider needs a key.
-- **Key ready**: the key has not been tested yet. The line can add where it comes from: an environment variable, the password store or this session.
+- **Key ready**: a run would use this key. Modelshot has not loaded the list of models with it yet. The line can add where it comes from: an environment variable, the password store or this session.
 - **Key accepted**: the provider sent its list of models. This does not prove that your account has credit.
 - **The key is incomplete or contains spaces. Copy it again.** It is shorter than 8 characters or contains a space.
 - **This looks like a key for Anthropic, not for OpenAI.** Choose the other provider or paste the other key.

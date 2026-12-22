@@ -572,7 +572,7 @@ Les fournisseurs **Cloud** sont des services en ligne. Le formulaire les signale
 
 Survolez une tuile pour lire sa description. Dans un nouveau test, dans une planification et pendant une exécution, **Simulation** s’appelle **Simulation (hors ligne)**. En dehors des tuiles, **Serveur local** s’appelle **Local, compatible avec OpenAI**.
 
-Une clé à la fin d’une tuile indique que Modelshot dispose d’une [clé API](#api-key) pour ce fournisseur. Un cadenas indique que la clé est enregistrée et que le trousseau de mots de passe est verrouillé. Aucun des deux ne signifie que le fournisseur a accepté la clé.
+Une clé à la fin d’une tuile indique que Modelshot dispose d’une [clé API](#api-key) pour ce fournisseur. Un cadenas indique que la clé est enregistrée, mais qu’elle ne peut pas encore être lue, par exemple parce que le trousseau de mots de passe est verrouillé. Aucun des deux ne signifie que le fournisseur a accepté la clé.
 
 Modelshot n’envoie que du texte et n’active aucun outil : un modèle ne peut ni chercher sur le web ni exécuter de programmes par son intermédiaire.
 
@@ -629,7 +629,7 @@ Une clé dans le champ l’emporte sur la variable. Après avoir changé une var
 La ligne sous le champ indique l’état de la clé :
 
 - **Pas encore de clé.** Une exécution avec ce fournisseur en exige une.
-- **Clé prête** : la clé n’a pas encore été testée. La ligne peut préciser d’où elle vient : une variable d’environnement, le trousseau de mots de passe ou cette session.
+- **Clé prête** : une exécution utiliserait cette clé. Modelshot n’a pas encore chargé la liste des modèles avec elle. La ligne peut préciser d’où elle vient : une variable d’environnement, le trousseau de mots de passe ou cette session.
 - **Clé acceptée** : le fournisseur a envoyé sa liste de modèles. Cela ne prouve pas que votre compte dispose de crédits.
 - **La clé est incomplète ou contient des espaces. Copiez-la de nouveau.** Elle a moins de 8 caractères ou contient un espace.
 - **Cette clé semble destinée à Anthropic, pas à OpenAI.** Choisissez l’autre fournisseur ou collez l’autre clé.

@@ -572,7 +572,7 @@ Os provedores em **Nuvem** são serviços online. O formulário os marca com **p
 
 Pare o ponteiro sobre uma opção para ver o que ela significa. Em um novo teste, em um agendamento e durante uma execução, **Simulação** aparece como **Simulação (offline)**. Fora dessas opções, **Servidor local** aparece como **Servidor local compatível com OpenAI**.
 
-Uma chave no fim de uma opção indica que o Modelshot tem uma [chave de API](#api-key) desse provedor. Um cadeado indica que a chave está salva e que o cofre de senhas está bloqueado. Nenhum dos dois indica que o provedor aceitou a chave.
+Uma chave no fim de uma opção indica que o Modelshot tem uma [chave de API](#api-key) desse provedor. Um cadeado indica que a chave está salva, mas ainda não pode ser lida, por exemplo porque o cofre de senhas está bloqueado. Nenhum dos dois indica que o provedor aceitou a chave.
 
 O Modelshot envia somente texto e não ativa nenhuma ferramenta. Assim, um modelo não pode pesquisar na internet nem executar programas por meio dele.
 
@@ -629,7 +629,7 @@ Uma chave no campo prevalece sobre a variável. Se você mudar uma variável, re
 A linha abaixo do campo mostra o estado da chave:
 
 - **Nenhuma chave ainda.** Uma execução com este provedor precisa de uma.
-- **Chave pronta**: a chave ainda não foi testada. A linha pode acrescentar de onde ela vem: de uma variável de ambiente, do cofre de senhas ou desta sessão.
+- **Chave pronta**: uma execução usaria esta chave. O Modelshot ainda não carregou a lista de modelos com ela. A linha pode acrescentar de onde ela vem: de uma variável de ambiente, do cofre de senhas ou desta sessão.
 - **Chave aceita**: o provedor enviou a lista de modelos. Isso não prova que sua conta tem saldo.
 - **A chave está incompleta ou contém espaços. Copie-a de novo.** Ela tem menos de 8 caracteres ou contém um espaço.
 - **Isto parece uma chave do provedor Anthropic, não do provedor OpenAI.** Selecione o outro provedor ou cole a outra chave.

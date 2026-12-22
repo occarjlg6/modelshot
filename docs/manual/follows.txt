@@ -20,8 +20,8 @@ simulated-and-partial-tags 31547ba1b6f93b19
 interrupted-damaged-and-duplicate-files 6bc2a2638f4e0d9c
 take-a-snapshot d0e86a8febc6208f
 new-snapshot 94835941e73c4dbc
-provider 687b795e1b2ff1fa
-api-key d272ed65ec022462
+provider 92498dc00ec546cd
+api-key a9b95ad0fad85ee5
 remember-a-key 7dd6d4deaa233a0a
 model-identifier 7ec258e9fbe2debe
 model-list 11bfec10f2f48faa

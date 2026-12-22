@@ -572,7 +572,7 @@ I provider **Cloud** sono servizi online. Il modulo li contrassegna con **può a
 
 Passa il puntatore su un riquadro per leggerne il significato. In un nuovo test, in una pianificazione e durante un’esecuzione, **Simulazione** si chiama **Simulazione (offline)**. Fuori dai riquadri, **Server locale** si chiama **Locale compatibile con OpenAI**.
 
-Una chiave alla fine di un riquadro indica che Modelshot ha una [chiave API](#api-key) per quel provider. Un lucchetto indica che la chiave è salvata e che l’archivio delle password è bloccato. Nessuno dei due indica che il provider ha accettato la chiave.
+Una chiave alla fine di un riquadro indica che Modelshot ha una [chiave API](#api-key) per quel provider. Un lucchetto indica che la chiave è salvata, ma non può ancora essere letta, per esempio perché l’archivio delle password è bloccato. Nessuno dei due indica che il provider ha accettato la chiave.
 
 Modelshot invia solo testo. Non attiva strumenti, quindi un modello non può usarlo per cercare sul web o eseguire programmi.
 
@@ -615,7 +615,7 @@ Uso della chiave:
 
 Scrivere o incollare una chiave non invia nulla. Se la cambi o la rimuovi, devi dare di nuovo il consenso a un’esecuzione. Una pianificazione prende una propria copia della chiave all’avvio e la tiene in memoria finché non termina, anche se rimuovi la chiave dal campo. Le copie negli appunti sono fuori dal controllo di Modelshot.
 
-Puoi anche impostare una variabile d’ambiente prima di avviare Modelshot. In questo caso il campo mostra dei punti e la riga sotto dice, per esempio, **Viene usata la variabile d’ambiente OPENAI_API_KEY**. Con **Cambia** puoi incollare un’altra chiave per questa sessione. Un valore che contiene uno spazio, o che comincia come la chiave di un altro provider, non viene mai usato, e la riga lo segnala.
+Puoi anche impostare una variabile d’ambiente prima di avviare Modelshot. In questo caso il campo mostra dei puntini e la riga sotto dice, per esempio, **Viene usata la variabile d’ambiente OPENAI_API_KEY**. Con **Cambia** puoi incollare un’altra chiave per questa sessione. Un valore che contiene uno spazio, o che comincia come la chiave di un altro provider, non viene mai usato, e la riga lo segnala.
 
 | Provider | Variabile d’ambiente |
 | --- | --- |
@@ -629,7 +629,7 @@ Una chiave nel campo ha la precedenza sulla variabile. Se cambi una variabile, r
 La riga sotto il campo indica lo stato della chiave:
 
 - **Ancora nessuna chiave.** Un’esecuzione con questo provider ne richiede una.
-- **Chiave pronta**: la chiave non è ancora stata provata. La riga può aggiungere da dove proviene: una variabile d’ambiente, l’archivio delle password o questa sessione.
+- **Chiave pronta**: un’esecuzione userebbe questa chiave. Modelshot non ha ancora caricato l’elenco dei modelli con essa. La riga può aggiungere da dove proviene: una variabile d’ambiente, l’archivio delle password o questa sessione.
 - **Chiave accettata**: il provider ha inviato il suo elenco di modelli. Questo non dimostra che l’account abbia credito.
 - **La chiave è incompleta o contiene spazi. Copiala di nuovo.** Ha meno di 8 caratteri o contiene uno spazio.
 - **Sembra una chiave di Anthropic, non di OpenAI.** Scegli l’altro provider o incolla l’altra chiave.

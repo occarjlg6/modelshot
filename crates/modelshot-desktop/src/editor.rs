@@ -621,16 +621,14 @@ impl Editor {
                                 mark: Some(provider.into()),
                                 name,
                                 detail: "",
-                                sign,
+                                sign: sign.as_ref().map(|(icon, words)| (*icon, &**words)),
                             };
                             let tile = tile.show(ui).about(ui, Topic::Provider);
-                            let tile = tile.on_hover_ui(|ui| {
-                                ui.label(tip);
-                                if let Some((_, words)) = sign {
-                                    ui.label(words);
-                                }
-                            });
-                            if tile.clicked() && provider != old {
+                            let tip = match &sign {
+                                Some((_, words)) => format!("{tip}\n{words}"),
+                                None => tip.to_owned(),
+                            };
+                            if tile.on_hover_text(tip).clicked() && provider != old {
                                 self.choose(provider);
                             }
                         }
