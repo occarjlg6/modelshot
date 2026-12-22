@@ -996,7 +996,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
                 "--reasoning-effort",
                 "high",
             ],
-            "reasoning-effort",
+            "reasoning effort",
         ),
         (
             vec![

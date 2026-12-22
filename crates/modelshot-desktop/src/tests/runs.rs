@@ -161,6 +161,27 @@ fn a_run_made_by_hand_neither_stops_nor_fails_the_schedule() {
 }
 
 #[test]
+fn the_last_run_of_a_stopped_schedule_does_not_seem_to_stop_the_next_one() {
+    let w = Workspace::new("next-schedule");
+    let mut app = w.app();
+    let ctx = test_context();
+    let [first, second] = pair(&mut app);
+    for next in [false, true] {
+        arm(&mut app, first.clone());
+        let end = pretend(&mut app, true);
+        app.perform(Action::Stop).unwrap();
+        if next {
+            arm(&mut app, first.clone());
+        }
+        end.send(Event::Done(Ok(second.clone()))).unwrap();
+        app.tick(&ctx);
+        let (text, error) = app.status.clone().unwrap();
+        assert_eq!(text.starts_with("Schedule stopped."), !next, "{text}");
+        assert!(!error && app.timer.is_some() == next);
+    }
+}
+
+#[test]
 fn a_program_that_was_not_run_says_whether_it_was_allowed() {
     let w = Workspace::new("not-allowed");
     let mut app = w.app();
@@ -393,6 +414,38 @@ fn the_keyboard_scrolls_a_page_and_stays_in_the_file_dialog() {
 }
 
 #[test]
+fn one_escape_closes_the_file_dialog_except_in_a_text_field() {
+    let w = Workspace::new("dialog-escape");
+    let mut app = w.app();
+    let ctx = test_context();
+    // How many buttons stand before the search depends on the disks and the
+    // folders of the computer.
+    let mut open = |stop: &dyn Fn(usize) -> bool| {
+        app.perform(Action::Dialog(Picker::Open)).unwrap();
+        frame(&mut app, &ctx, vec![]);
+        let mut tabs = 0;
+        while !stop(tabs) {
+            key(&mut app, &ctx, egui::Key::Tab);
+            tabs += 1;
+            assert!(tabs < 300, "no text field in the dialog");
+        }
+        frame(&mut app, &ctx, vec![]);
+        let writing = ctx.text_edit_focused();
+        key(&mut app, &ctx, egui::Key::Escape);
+        assert_eq!(app.picker.is_some(), writing, "after {tabs} times Tab");
+        if writing {
+            key(&mut app, &ctx, egui::Key::Escape);
+            assert!(app.picker.is_none());
+        }
+        frame(&mut app, &ctx, vec![]);
+        writing
+    };
+    let fields = (0..12).filter(|wanted| open(&|tabs| tabs == *wanted));
+    assert!(fields.count() < 10, "hardly any button was tried");
+    assert!(open(&|_| ctx.text_edit_focused()));
+}
+
+#[test]
 fn a_refused_start_keeps_the_questions_that_were_reviewed() {
     let w = Workspace::new("refused-start");
     let mut app = w.app();
@@ -539,4 +592,29 @@ fn a_built_in_size_brings_its_extra_tasks_and_seed_back() {
     assert!(!editor.settings.writing && editor.seed.is_empty());
     editor.use_preset(before.preset);
     assert_eq!((&editor.settings, editor.seed.as_str()), (&before, "42"));
+}
+
+#[test]
+fn answers_that_a_stop_leaves_out_are_not_counted() {
+    let w = Workspace::new("stopped-count");
+    let mut app = w.app();
+    app.navigate(Page::New);
+    app.editor.settings.preset = modelshot_core::bench::Preset::Thorough;
+    app.editor.repeats = 10;
+    app.perform(Action::Capture).unwrap();
+    let job = app.job.take().unwrap();
+    job.cancel.store(true, Ordering::Release);
+    let (mut arrived, mut path) = (0, None);
+    while path.is_none() {
+        match job.events.recv().unwrap() {
+            Event::Progress(i, _) => arrived = i,
+            Event::Done(result) => path = Some(result.unwrap()),
+        }
+    }
+    let record = Opened::load(path.unwrap()).unwrap();
+    let run = record.study().unwrap().run().clone();
+    let answers = run.observations.iter().map(|o| o.response.status);
+    let cancelled = answers.filter(|s| *s == modelshot_core::study::Status::Cancelled);
+    assert_eq!(arrived + cancelled.count(), run.observations.len());
+    assert!(arrived < run.observations.len());
 }

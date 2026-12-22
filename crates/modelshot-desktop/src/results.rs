@@ -68,24 +68,36 @@ impl App {
     /// the last one. When its answer has left the list, the next one opens.
     pub(super) fn resume(&mut self, saved: Arc<Opened>, (task, attempt): (String, u8)) {
         let alone = self.page == Page::Inspect;
-        let filter = self.reading.filter.filter(|_| alone);
+        let judged = |row: &&Row| (&row.id, row.attempt) == (&task, attempt);
+        let filter = self.view().and_then(|view| {
+            // The list may still show the filter that it opened with. From a
+            // comparison only the answers that wait go on.
+            let waited = view.rows.iter().find(judged).is_some_and(|r| r.waiting);
+            if alone {
+                Some(self.shown_filter(&view))
+            } else {
+                waited.then_some(Filter::Ungraded)
+            }
+        });
         let search = std::mem::take(&mut self.filter);
         self.set_current(saved);
         self.filter = search;
         self.reading.open(filter.or(Some(Filter::All)), None);
         let Some(view) = self.view() else { return };
-        let key = |row: &Row| (row.id.clone(), row.attempt);
-        let at = view
-            .rows
-            .iter()
-            .find(|row| key(row) == (task.clone(), attempt))
-            .map(|row| row.index);
-        let shown = view.listed(self.reading.filter.unwrap_or(Filter::All), &self.filter);
-        let next = shown
-            .iter()
-            .find(|row| Some(row.index) >= at)
+        let at = view.rows.iter().find(judged).map(|row| row.index);
+        let filter = self.shown_filter(&view);
+        let shown = view.listed(filter, &self.filter);
+        // Nobody has to judge a program that did not run, for example.
+        let mut waiting = shown.iter().filter(|row| row.waiting);
+        let waiting = (filter == Filter::Ungraded).then(|| {
+            let first = waiting.clone().next();
+            waiting.find(|row| Some(row.index) >= at).or(first)
+        });
+        let next = waiting
+            .flatten()
+            .or_else(|| shown.iter().find(|row| Some(row.index) >= at))
             .or(shown.last());
-        self.reading.selected = next.map(|row| key(row));
+        self.reading.selected = next.map(|row| (row.id.clone(), row.attempt));
         self.reading.reveal = true;
     }
 
@@ -501,7 +513,7 @@ impl App {
                     if points > 1 {
                         "History adds trend values only. It does not add other snapshots’ answers."
                     } else {
-                        "There is no history to add yet. It needs two complete snapshots of the same questions and settings."
+                        "There is no history to add yet. It needs two complete snapshots of the same questions and settings. One with a review does not count."
                     },
                 );
             });
@@ -613,6 +625,7 @@ impl App {
                                     } else {
                                         Action::CompareWith(e.path.clone())
                                     });
+                                    ui.close();
                                 }
                             }
                             help::explains(ui, ui.min_rect(), Topic::Compare);

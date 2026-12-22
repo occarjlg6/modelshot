@@ -427,6 +427,7 @@ control, add its command and a line here.
 | `Judge N answers` | `modelshot review SNAPSHOT` |
 | Judge N answer | `modelshot review SNAPSHOT` |
 | `field` | `modelshot inspect SNAPSHOT --search WORDS` |
+| Search all answers | `modelshot inspect SNAPSHOT --search WORDS`, without `--only` |
 | `Next answer` `Previous answer` | `modelshot inspect SNAPSHOT --task ID` |
 | `Width of the answer list` | Window only: the terminal has no columns to drag. |
 
@@ -689,6 +690,7 @@ control, add its command and a line here.
 | --- | --- |
 | `Save benchmark` `Save new version` | `modelshot benchmark save SHEET` |
 | `Take me there` | `modelshot benchmark check SHEET` names the place of everything that is missing |
+| Hide | Window only: it puts the line away that says when nothing is missing any more. |
 | `Discard draft` `Keep editing` | Window only: the sheet is a file of yours. Delete it or keep it. |
 
 ## [Settings page](MANUAL.md#settings-page)

@@ -198,7 +198,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 18] = [
     ),
     (
         "editor.rs",
-        "menu_item(ui, &saved.name, &library::detail(saved))",
+        "menu_item(ui, &one.name, &library::brief(one, saved))",
         &[],
     ),
     ("marketplace.rs", "companion(ui, text)", &["Refresh"]),

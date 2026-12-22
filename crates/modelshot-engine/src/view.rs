@@ -279,14 +279,15 @@ impl View {
                 row.sign = match (row.before, after, direction) {
                     (_, _, Some(Ordering::Less)) => Sign::Lower,
                     (_, _, Some(Ordering::Greater)) => Sign::Higher,
-                    (Some(_), None, _) => Sign::Lost,
+                    // One that a person has to judge again lost nothing.
+                    (Some(_), None, _) if !waiting => Sign::Lost,
                     (None, Some(_), _) => Sign::Gained,
                     _ => plain,
                 };
                 match row.sign {
                     Sign::Lost => row.note = Some(Note::NewlyUngraded),
                     Sign::Gained => row.note = Some(Note::NewlyGraded),
-                    _ if another => row.note = Some(Note::MethodChanged),
+                    _ if another && !waiting => row.note = Some(Note::MethodChanged),
                     _ => {}
                 }
             }
@@ -333,6 +334,8 @@ pub fn question_title(task: &Task, own: bool) -> String {
 /// How the paired questions moved. Counts questions, not attempts.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Moves {
+    /// Answers that a person has to judge first.
+    pub waiting: usize,
     pub lower: usize,
     pub higher: usize,
     pub same: usize,
@@ -351,12 +354,15 @@ impl Moves {
             let same = |p: &&Pair| went(p) == Some(direction);
             cmp.paired.iter().filter(same).count()
         };
+        let judged = |row: &&Row| row.waiting && row.before.is_some();
+        let lost: usize = cmp.paired.iter().map(|p| p.lost_attempts.len()).sum();
         Self {
+            waiting: view.waiting().count(),
             lower: count(Ordering::Less),
             higher: count(Ordering::Greater),
             same: count(Ordering::Equal),
             matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
-            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
+            lost: lost.saturating_sub(view.rows.iter().filter(judged).count()),
             regraded: view.rows.iter().filter(|row| row.regraded).count(),
         }
     }

@@ -1199,6 +1199,18 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
         &dir.cli(&allowed, false),
         &["there is no key for OpenRouter"],
     );
+    let warm = [
+        "--provider",
+        "anthropic",
+        "--model",
+        "m",
+        "--temperature",
+        "1.5",
+    ];
+    says(
+        &dir.cli(&[&watch[..], &warm].concat(), false),
+        &["between 0 and 1"],
+    );
     let mock = [&watch[..], &["--model", "mock:perfect"]].concat();
     says(&dir.cli(&mock, false), &["a simulation cannot repeat"]);
     let once = ["watch", "latest", "--every", "6h", "--dry-run"];

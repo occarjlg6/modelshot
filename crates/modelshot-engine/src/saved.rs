@@ -102,7 +102,7 @@ fn trim(text: &mut Option<String>) {
 fn no_key(texts: &[&str]) -> Result<(), Error> {
     if texts.iter().any(|text| keys::holds_key(text)) {
         return Err(Error::Saved(
-            "this holds what looks like a key of a provider, which is never kept here. Take it out",
+            "this holds what looks like an API key, which is never kept here. Take it out",
         ));
     }
     Ok(())
@@ -514,7 +514,7 @@ impl Home {
         if bytes.len() as u64 > MAX_FILE {
             return Err(Error::Saved("delete an entry first. The list is full"));
         }
-        self.replace(&self.saved_path(), &bytes)?;
+        self.replace_own(&self.saved_path(), "your models and profiles", &bytes)?;
         Ok(saved)
     }
 
@@ -537,6 +537,43 @@ impl Home {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn a_failed_write_names_what_was_not_kept() {
+        let folder = Folder::new("kept");
+        let missing = folder.0.0.join("missing").join("saved.json");
+        let failed = folder.0.replace_own(&missing, "your defaults", b"{}");
+        let text = failed.unwrap_err().to_string();
+        assert!(text.starts_with("could not save your defaults: "), "{text}");
+    }
+
+    #[test]
+    fn a_key_kept_before_can_only_be_corrected() {
+        let folder = Folder::new("key-names");
+        let key = SavedModel::new(Provider::Openai, "sk-ant-qa-synthetic-for-tests");
+        let old = Saved {
+            models: vec![key.clone()],
+            ..Default::default()
+        };
+        fs::create_dir_all(&folder.0.0).unwrap();
+        fs::write(folder.0.saved_path(), serde_json::to_vec(&old).unwrap()).unwrap();
+        let alias = |name: &str| {
+            let named = SavedModel {
+                alias: Some(name.into()),
+                ..key.clone()
+            };
+            folder.0.change_saved(|s| {
+                s.keep_model(named);
+                Ok(())
+            })
+        };
+        assert!(alias("sk-or-qa-synthetic-for-tests").is_err());
+        assert!(alias("Daily").is_err());
+        let fixed = SavedModel::new(Provider::Openai, "example-mini");
+        let now = folder.0.saved().unwrap().models()[0].clone();
+        let changed = folder.0.change_saved(|s| s.change_model(&now, Some(fixed)));
+        assert_eq!(changed.unwrap().models()[0].id, "example-mini");
+    }
 
     #[test]
     fn a_file_too_large_to_be_read_again_is_not_written() {
@@ -805,7 +842,7 @@ mod tests {
             add(prompt),
         ] {
             let error = refused.unwrap_err().to_string();
-            assert!(error.contains("looks like a key"), "{error}");
+            assert!(error.contains("looks like an API key"), "{error}");
             assert!(!error.contains("synthetic"), "{error}");
         }
         assert!(!home.saved_path().exists());

@@ -47,17 +47,29 @@ fn an_unavailable_answer_never_earns_zero() {
 }
 
 #[test]
-fn a_question_that_was_not_sent_keeps_the_reason_that_older_files_hold() {
+fn an_answer_that_never_came_keeps_the_reason_that_older_files_hold() {
     let plan = Plan::new(Settings::default(), 7, 1).unwrap();
-    let unsent = Response::unavailable(Status::NotSent);
-    let o = Observation::new(&plan.tasks[0], 1, unsent, None).unwrap();
     // The digest covers these words, so another text would damage old files.
-    let recorded = "Not sent after endpoint or credential failure";
-    assert_eq!(o.original.unscored.as_deref(), Some(recorded));
-    assert_eq!(
-        o.unscored(&o.original),
-        Some("Not sent after earlier failures")
-    );
+    // What the application shows for a status is free to change.
+    for (status, recorded) in [
+        (
+            Status::NotSent,
+            "Not sent after endpoint or credential failure",
+        ),
+        (
+            Status::UnknownFinish,
+            "Unknown finish reason (completion unconfirmed)",
+        ),
+        (
+            Status::CredentialBlocked,
+            "Credential echo blocked (response discarded)",
+        ),
+        (Status::BudgetSkipped, "No score for BudgetSkipped."),
+    ] {
+        let response = Response::unavailable(status);
+        let o = Observation::new(&plan.tasks[0], 1, response, None).unwrap();
+        assert_eq!(o.original.unscored.as_deref(), Some(recorded));
+    }
 }
 
 #[test]

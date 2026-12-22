@@ -152,7 +152,7 @@ impl Model {
             return Err(Error::Settings("temperature must be between 0 and 2"));
         }
         if self.top_p.is_some_and(|t| !(0.0..=1.0).contains(&t)) {
-            return Err(Error::Settings("top-p must be between 0 and 1"));
+            return Err(Error::Settings("top p must be between 0 and 1"));
         }
         if self
             .max_output_tokens
@@ -177,12 +177,12 @@ impl Model {
         if let Some(effort) = self.reasoning_effort.as_deref() {
             if !p.reasoning_effort() && p != Provider::Manual {
                 return Err(Error::Settings(
-                    "reasoning-effort is unsupported by this provider",
+                    "reasoning effort is unsupported by this provider",
                 ));
             }
             if !matches!(effort, "minimal" | "low" | "medium" | "high" | "xhigh") {
                 return Err(Error::Settings(
-                    "reasoning-effort must be minimal, low, medium, high or xhigh",
+                    "reasoning effort must be minimal, low, medium, high or xhigh",
                 ));
             }
         }

@@ -309,7 +309,25 @@ impl Home {
         prefs.validate()?;
         // Never silently replace unreadable settings after a fallback.
         self.settings()?;
-        self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
+        self.replace_own(
+            &self.preferences_path(),
+            "your defaults",
+            &serde_json::to_vec_pretty(prefs)?,
+        )
+    }
+
+    /// The same as `replace` for what a person asked to keep. An error names
+    /// that and not a snapshot.
+    pub(crate) fn replace_own(
+        &self,
+        path: &Path,
+        what: &'static str,
+        bytes: &[u8],
+    ) -> Result<(), Error> {
+        self.replace(path, bytes).map_err(|e| match e {
+            Error::Io(io) | Error::Folder(_, io) => Error::Kept(what, io),
+            e => e,
+        })
     }
 
     /// Hold this while a file of this folder is read, changed and written, so

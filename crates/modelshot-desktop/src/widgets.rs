@@ -991,6 +991,24 @@ pub fn ends(
     fits
 }
 
+/// One entry of a list. The toolkit closes the list after a click of the
+/// mouse only, and Enter is a choice as well.
+pub fn option<T: PartialEq>(ui: &mut Ui, chosen: &mut T, value: T, text: impl Into<String>) {
+    if ui.selectable_value(chosen, value, text.into()).clicked() {
+        ui.close();
+    }
+}
+
+/// A name in a line. It is cut where what follows it would lose its room,
+/// because that tells entries with the same name apart.
+pub fn yielding(ui: &mut Ui, name: egui::RichText, follows: f32) {
+    let most = ui.available_width() - follows - ui.spacing().item_spacing.x;
+    ui.scope(|ui| {
+        ui.set_max_width(most.max(80.));
+        ui.add(egui::Label::new(name).truncate());
+    });
+}
+
 /// The start of a text that may be long, for use inside a sentence.
 pub fn short(text: &str, most: usize) -> String {
     match text.char_indices().nth(most) {
@@ -1431,6 +1449,45 @@ pub fn combo(salt: impl std::hash::Hash + std::fmt::Debug) -> egui::ComboBox<'st
     })
 }
 
+/// The digits of a whole number that was typed in groups of three, such as
+/// 4,096. The app writes them that way, and so does the manual. Anything else
+/// stays as it is.
+pub fn ungrouped(text: &str) -> std::borrow::Cow<'_, str> {
+    let text = text.trim();
+    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
+    let grouped = |mark: char| {
+        let mut parts = text.split(mark);
+        let first = parts.next().unwrap_or_default();
+        let mut rest = parts.peekable();
+        (1..=3).contains(&first.len())
+            && digits(first)
+            && rest.peek().is_some()
+            && rest.all(|part| part.len() == 3 && digits(part))
+    };
+    // A narrow space, a wide one and the marks of other languages.
+    match [',', '.', ' ', '\'', '\u{a0}', '\u{202f}']
+        .into_iter()
+        .find(|mark| grouped(*mark))
+    {
+        Some(mark) => text.replace(mark, "").into(),
+        None => text.into(),
+    }
+}
+
+/// A number with a comma as its decimal sign, as many languages write it.
+/// `1,500` could be either, so it stays as it is and is refused.
+pub fn decimal(text: &str) -> std::borrow::Cow<'_, str> {
+    let text = text.trim();
+    match text.split_once(',') {
+        Some((whole, rest))
+            if (rest.len() != 3 || whole == "0") && !text.contains('.') && !rest.contains(',') =>
+        {
+            format!("{whole}.{rest}").into()
+        }
+        _ => text.into(),
+    }
+}
+
 /// A numeric field with a button at each end, so it needs no explanation.
 /// The number in the middle can still be typed or dragged.
 pub fn number<N: egui::emath::Numeric>(
@@ -1470,7 +1527,12 @@ pub fn number<N: egui::emath::Numeric>(
         look.bg_stroke = Stroke::NONE;
     }
     let mut response = middle
-        .add(egui::DragValue::new(value).range(range).speed(step / 10.))
+        .add(
+            egui::DragValue::new(value)
+                .range(range)
+                .speed(step / 10.)
+                .custom_parser(|text| ungrouped(text).parse().ok()),
+        )
         .on_hover_text("Click to type a value, or drag to change it.");
     for (name, area, direction) in [
         ("Decrease", edge(rect.left()), -1.),

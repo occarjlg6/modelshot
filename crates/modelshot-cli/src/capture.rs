@@ -1336,6 +1336,11 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result
         counted(moves.lower, "question"),
         moves.higher
     )?;
+    if moves.waiting > 0 {
+        let wait = if moves.waiting == 1 { "waits" } else { "wait" };
+        let answers = counted(moves.waiting, "answer");
+        write!(out, " · {answers} {wait} for your judgment")?;
+    }
     if moves.lost > 0 {
         write!(out, " · {} lost the grade", counted(moves.lost, "answer"))?;
     }

@@ -368,8 +368,10 @@ impl App {
                         |ui| {
                             let c = colors(ui);
                             let name = model_name(entry);
-                            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
-                            small(ui, format!("{}  ·  {age}", editor::asked(entry)));
+                            let what = format!("{}  ·  {age}", editor::asked(entry));
+                            let room = figures(ui, &what, &regular(size::SMALL), c.muted).size().x;
+                            yielding(ui, words(name, Weight::Medium, size::BODY, c.ink), room);
+                            small(ui, what);
                         },
                         |ui| {
                             if entry.gaps() {

@@ -155,7 +155,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     fs::write(dir.0.join("Capitals.csv"), rows).unwrap();
     let told = [
         "2 questions found",
-        "1 line with more than three columns left out",
+        "1 line with too many columns left out",
         "1 line without a question or an answer is left out: “Half”",
         "   1 · Capital of France? · Paris\n   2 · 2, 3 or 5? · 5\n",
         "Capitals v1 · 2 questions · fixed",
@@ -269,7 +269,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         ),
         ("empty.csv", "Every line needs a question and its answer"),
         // Nobody can tell whether a text belongs to the question.
-        ("words.csv", "Every line needs a question and its answer"),
+        ("words.csv", "no question is left. Keep only three columns"),
         (
             "wide.csv",
             "no question is left. Keep only three columns: the question,",
@@ -284,7 +284,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         holds(&error, &[why]);
     }
     let (told, _) = refused(&dir, &["benchmark", "check", "wide.csv"]);
-    holds(&told, &["\n2 lines with more than three columns left out."]);
+    holds(&told, &["\n2 lines with too many columns left out."]);
     // A number for each question is left out, and the terminal says so. The
     // headings can put the answer first, and a tab can stand in a sentence.
     for (rows, told) in [
