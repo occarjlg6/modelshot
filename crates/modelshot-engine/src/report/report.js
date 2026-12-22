@@ -8,6 +8,10 @@
   const scoreColor = v => v == null || Math.abs(v) < 1e-10 ? "" : v < 0 ? "bad" : "green";
   const group = (s,track) => s?.summary.groups.find(g => !g.category && g.track === track);
   const delta = track => cmp?.groups.find(g => !g.category && g.track === track);
+  // Whether both scores of a comparison rest on every planned answer.
+  const complete = d => d.usable === d.tasks &&
+    [d.before_coverage,d.after_coverage].every(c => c.graded === c.total) &&
+    (d.matched_attempts == null || d.matched_attempts === d.before_coverage.total);
   function coverage(c) {
     if (!c) return "";
     const graded = c.graded ?? c.scored_responses, total = c.total ?? c.responses;
@@ -63,7 +67,7 @@
     const diff = before == null || after == null ? null : after - before;
     const name = track === "replay" ? "Replay score" : "Fresh score";
     const missing = [latest,earlier].some(g=>g && g.scored_responses < g.responses);
-    const partial = missing || d && d.usable < d.tasks;
+    const partial = missing || d && !complete(d);
     if (!partial) {
       card(name,percent(after),coverage(latest) +
         (old ? " · From " + percent(before) + " (" + coverage(earlier) + ") · " + signed(diff) : ""));
@@ -71,10 +75,14 @@
       // Both values rest on what the two runs have in common, so neither is
       // the score of a whole run. Lead with the change and say so.
       const how = " graded " + (missing ? "" : "the same way ") + "in both runs. ";
-      const basis = track === "fresh" ? "skills" : d.usable + (d.usable === 1 ? " question" : " questions");
+      const several = d.before_coverage.total > d.tasks;
+      const count = several ? d.matched_attempts : d.usable;
+      const basis = track === "fresh" ? "skills" : count + (several ? " attempt" : " question") + (count === 1 ? "" : "s");
+      const whole = [earlier.mean,latest.mean].map(percent);
       card(name + " change",signed(diff),(d.usable ? percent(before) + " → " + percent(after) + " on the " + basis :
         "No " + (track === "fresh" ? "skill" : "question")) + how +
-        "Baseline " + coverage(earlier) + ". Latest " + coverage(latest) + ".");
+        "Baseline " + coverage(earlier) + ". Latest " + coverage(latest) + "." +
+        (whole[0] !== percent(before) || whole[1] !== percent(after) ? " Every graded answer: " + whole.join(" → ") + "." : ""));
     } else {
       // An incomplete run must not read like a complete one.
       card(name,latest.scored_responses + "/" + latest.responses + " graded",
@@ -95,6 +103,7 @@
     ops.charges ? ops.charges + " reported · " + ops.unreported + " unreported" : "No per-request charge available",true);
   if (!cmp && run.simulated) note("Scripted examples only. These scores say nothing about a real model.");
   for (const w of cmp?.warnings || []) note(w);
+  if (redacted && cmp?.changed?.length) note("Changed between the runs: " + cmp.changed.join(", ") + ".");
   if(cmp?.fresh_mix && Object.keys(cmp.fresh_mix).length) {
     const mix=fold($("alerts"),"Fresh operations by design level");
     const counts=table(node(mix,"div",null,"scroll"),["Operation","Baseline","Latest"]);
@@ -167,7 +176,7 @@
   }
   $("metrics-note").textContent=old ?
     "Replay uses identical challenges. Fresh scores compare matched groups by skill and design difficulty. Changes are in percentage points." +
-    (cmp?.groups.some(g=>g.usable < g.tasks) ? " Where grades are missing, both scores use only what the two runs have graded, so they can differ from the score of each run." : "") :
+    (cmp?.groups.some(g=>!complete(g)) ? " Where an answer is not graded the same way in both runs, both scores leave it out, so they can differ from the score of each run." : "") :
     "Each task has equal weight. Repeated answers are averaged within a task. Missing grades are excluded.";
   const groups=table($("groups"),old?
     ["Track / category","Baseline","Latest","Change","95% interval","Slots","p value"] :
@@ -268,31 +277,37 @@
     if(!g||g.unscored||!g.criteria.length)return null;
     return g.criteria.reduce((v,c)=>v+c.awarded,0)/g.criteria.reduce((v,c)=>v+c.maximum,0);
   }
-  function entry(task,first,second,tag) {
+  // An answer that stayed the same did not get better or worse.
+  const [worse,better]=cmp?.regraded_copy?["Scored lower","Scored higher"]:["Regressed","Improved"];
+  // One of a pair is absent when the report holds a single kind of grade and
+  // that answer has none of it.
+  function entry(task,first,second,tag,pair) {
     const a=fraction(first),b=fraction(second);
-    const status=b==null?(second.waiting?"To judge":a!=null?"Newly ungraded":"Unscored"):first && a==null?"Newly graded":first && first.grade.method!==second.grade.method?"Method changed":
-      a==null?b===1?"Pass":"Failure":a>b?"Regressed":a<b?"Improved":"Unchanged";
-    return {task,first,second,status,tag,score:b};
+    const status=b==null?(second?.waiting?"To judge":a!=null?"Newly ungraded":"Unscored"):pair && a==null?"Newly graded":pair && first.grade.method!==second.grade.method?"Method changed":
+      a==null?b===1?"Pass":"Failure":a>b?worse:a<b?better:"Unchanged";
+    return {task,first,second,status,tag,pair,score:b,shown:second??first};
   }
   const key=a=>a.task+"#"+a.attempt;
   const previous=new Map((old?.answers||[]).map(o=>[key(o),o]));
   const tasks=new Map(run.tasks.map(t=>[t.id,t]));
   const rows=run.answers.map(o=>{
-    const t=tasks.get(o.task);
-    return entry(t,t.track==="replay"?previous.get(key(o)):null,o,"Latest");
+    const t=tasks.get(o.task),pair=!!old && t.track==="replay";
+    return entry(t,pair?previous.get(key(o)):null,o,"Latest",pair);
   });
   if(old){
     const oldTasks=new Map(old.tasks.map(t=>[t.id,t]));
+    const present=new Set(run.answers.map(key));
     for(const answer of old.answers){
       const t=oldTasks.get(answer.task);
-      if(t.track==="fresh")rows.push(entry(t,null,answer,"Baseline"));
+      if(t.track==="fresh")rows.push(entry(t,null,answer,"Baseline",false));
+      else if(!present.has(key(answer)))rows.push(entry(t,answer,null,"Latest",true));
     }
   }
   const categories=[...new Set(run.tasks.map(t=>t.category))];
   for(const c of categories.sort()) node($("category"),"option",c).value=c;
   for(const s of [...new Set(run.tasks.map(t=>t.skill))].sort())node($("skill"),"option",s).value=s;
   if(!group(run,"fresh"))$("track").querySelector('[value="fresh"]').remove();
-  const order=["Regressed","Newly ungraded","To judge","Improved","Failure","Unscored","Newly graded","Method changed","Unchanged","Pass"];
+  const order=[worse,"Newly ungraded","To judge",better,"Failure","Unscored","Newly graded","Method changed","Unchanged","Pass"];
   rows.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status));
   function diff(parent,left,right) {
     if(left==null||right==null||left===right)return;
@@ -312,6 +327,11 @@
   }
   function answer(box,a,label) {
     const parent=node(box,"div");
+    if(!a){
+      node(parent,"h3",label);
+      node(parent,"p","This answer has no grade by the method “"+report.method+"”, so the report leaves it out.");
+      return;
+    }
     const score=fraction(a);
     node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
     node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
@@ -343,17 +363,17 @@
     if(a.failed_judgments?.length)fold(parent,"Unusable judge responses (grade unchanged)",a.failed_judgments);
   }
   function render(row) {
-    const {task,first,second,status,tag,score}=row;
+    const {task,first,second,status,tag,pair,score,shown}=row;
     const el=node($("items"),"details",null,"item");
     const head=node(el,"summary");
-    node(head,"span",status,"badge "+(status==="Regressed"||status==="Failure"?"bad":status==="Pass"||status==="Improved"?"green":""));
+    node(head,"span",status,"badge "+(status===worse||status==="Failure"?"bad":status==="Pass"||status===better?"green":""));
     // Somebody's own questions often share one category, so their words tell
     // them apart. The category stands below then.
     const kind=task.category+" / "+task.skill;
     const words=run.meta.pack?(task.prompt.split("\n").map(l=>l.trim()).find(Boolean)||"").slice(0,200):"";
     const name=node(head,"div",words||kind,"name");
-    node(name,"span",(words?kind+"  ·  ":"")+task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
-    node(head,"span",(first?percent(fraction(first))+" → ":"")+percent(score),"mono");
+    node(name,"span",(words?kind+"  ·  ":"")+task.id+"  ·  attempt "+shown.attempt+(pair?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
+    node(head,"span",(pair?percent(fraction(first))+" → ":"")+percent(score),"mono");
     el.addEventListener("toggle",()=>{
       if(!el.open||el.children.length>1)return;
       const d=node(el,"div",null,"detail");
@@ -361,22 +381,22 @@
       node(d,"h3","Expected answer");node(d,"pre",task.reference);node(d,"p",task.rationale);
       if(task.rubric?.criteria)fold(d,"Written rubric",task.rubric.criteria);
       const side=node(d,"div",null,"side");
-      if(first)answer(side,first,"Baseline");
+      if(pair)answer(side,first,"Baseline");
       answer(side,second,tag);
-      if(first)diff(d,first.response.raw,second.response.raw);
+      if(first&&second)diff(d,first.response.raw,second.response.raw);
     });
   }
   const controls=["search","track","category","method","outcome","skill"];
   function reset(){controls.forEach(id=>$(id).value="");}
   function filter(){
     const [query,track,cat,method,,skill]=controls.map(id=>$(id).value);
-    const paired=rows.filter(r=>r.first && track!=="fresh" && (!cat||r.task.category===cat) &&
-      (!skill||r.task.skill===skill) && (!method||r.second.grade.method===method));
+    const paired=rows.filter(r=>r.pair && track!=="fresh" && (!cat||r.task.category===cat) &&
+      (!skill||r.task.skill===skill) && (!method||r.shown.grade.method===method));
     const canChange=paired.some(r=>fraction(r.first)!=null && fraction(r.second)!=null && r.first.grade.method===r.second.grade.method);
-    const canLose=paired.some(r=>fraction(r.first)!=null && !r.second.waiting);
+    const canLose=paired.some(r=>fraction(r.first)!=null && !r.second?.waiting);
     const canGain=paired.some(r=>fraction(r.first)==null && fraction(r.second)!=null);
     const choices=$("outcome");
-    for(const [name,available] of [["Regressed",canChange],["Improved",canChange],["Newly ungraded",canLose],["Newly graded",canGain]]){
+    for(const [name,available] of [[worse,canChange],[better,canChange],["Newly ungraded",canLose],["Newly graded",canGain]]){
       const option=Array.from(choices.options).find(o=>o.value===name);
       if(available&&!option)node(choices,"option",name).value=name;
       if(!available&&option){if(choices.value===name)choices.value="";option.remove();}
@@ -385,10 +405,10 @@
       !old?"Single snapshot. Failed answers are not evidence of regression. Export a comparison to see paired changes.":
       canChange?"Individual changes use comparable Replay attempts only. Fresh answers appear separately.":"No scored Replay pairs for this selection.";
     const outcome=choices.value;
-    const filtered=rows.filter(({task,first,second,status,score})=>
-      (!skill||task.skill===skill)&&(!track||task.track===track)&&(!cat||task.category===cat)&&(!method||second.grade.method===method)&&
+    const filtered=rows.filter(({task,first,second,status,score,shown})=>
+      (!skill||task.skill===skill)&&(!track||task.track===track)&&(!cat||task.category===cat)&&(!method||shown.grade.method===method)&&
       (!outcome||(outcome==="Failure"?score!=null&&score<1:outcome==="Unscored"?score==null:status===outcome))&&
-      (!query||[task.id,task.skill,task.category,task.prompt,task.reference,first?.response.raw,second.response.raw].some(s=>s?.toLowerCase().includes(query.toLowerCase()))));
+      (!query||[task.id,task.skill,task.category,task.prompt,task.reference,first?.response.raw,second?.response.raw].some(s=>s?.toLowerCase().includes(query.toLowerCase()))));
     $("visible").textContent=filtered.length+" of "+rows.length+" evidence rows";
     $("items").replaceChildren();
     filtered.forEach(render);

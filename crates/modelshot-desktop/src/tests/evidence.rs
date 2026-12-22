@@ -209,6 +209,17 @@ fn a_review_that_changes_a_grade_is_named_in_the_comparison() {
         "{page}"
     );
     assert!(page.contains("kept their score"), "{page}");
+    // The map agrees, because no answer got worse.
+    assert!(page.contains("1 graded in another way"), "{page}");
+    assert!(!page.contains("1 scored lower"), "{page}");
+    // Nor did the model do anything between the two.
+    for told in [
+        "The same answers, graded again",
+        "so a test would compare only the graders.",
+        "A change of the score says nothing about the model.",
+    ] {
+        assert!(page.contains(told), "{told}: {page}");
+    }
 }
 
 #[test]

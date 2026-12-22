@@ -28,7 +28,12 @@ struct Earlier {
     value: Option<f64>,
     coverage: Coverage,
     effect: Option<f64>,
-    /// Questions behind both values, out of all that were planned.
+    /// Whether both values rest on every planned answer.
+    complete: bool,
+    /// Whether each question was asked several times.
+    several: bool,
+    /// Questions behind both values, or attempts when there are several, out
+    /// of all that were planned.
     shared: (usize, usize),
     /// The scores of both whole runs, as their own pages show them.
     whole: [Option<f64>; 2],
@@ -36,23 +41,33 @@ struct Earlier {
 
 impl Score {
     fn partial(&self) -> bool {
-        self.now.1.partial()
-            || self
-                .earlier
-                .as_ref()
-                .is_some_and(|e| e.coverage.partial() || e.shared.0 < e.shared.1)
+        match &self.earlier {
+            Some(earlier) => !earlier.complete,
+            None => self.now.1.partial(),
+        }
     }
 }
 
 /// How the paired questions moved, in words.
 trait Told {
     fn headline(&self) -> String;
+    /// How the scores of the questions moved.
+    fn scored(&self) -> String;
     fn sentence(&self) -> String;
     fn outcome(&self) -> String;
 }
 
 impl Told for Moves {
     fn headline(&self) -> String {
+        // What moved is then the work of a grader, and the headline is what
+        // people remember.
+        if self.regraded_copy {
+            return t!("The same answers, graded again").into();
+        }
+        self.scored()
+    }
+
+    fn scored(&self) -> String {
         let n = self.matched;
         match (self.lower, self.higher) {
             _ if n == 0 => t!("No comparable Replay scores").into(),
@@ -107,9 +122,10 @@ impl Told for Moves {
         // The headline has said all about a single question that moved.
         let alone = self.matched == 1 && !quiet;
         let left = self.lost + self.waiting + self.regraded;
-        let outcome = !alone && (!quiet || left == 0);
+        let outcome = !alone && (!quiet || left == 0 && !self.regraded_copy);
         let outcome = outcome.then(|| self.outcome());
-        let parts: Vec<String> = [outcome, waiting, lost, regraded]
+        let scored = self.regraded_copy.then(|| format!("{}.", self.scored()));
+        let parts: Vec<String> = [scored, outcome, waiting, lost, regraded]
             .into_iter()
             .flatten()
             .collect();
@@ -206,7 +222,12 @@ impl App {
                     value: d.before,
                     coverage: d.before_coverage,
                     effect: d.effect,
-                    shared: (d.usable, d.tasks),
+                    complete: d.complete(),
+                    several: d.several_attempts(),
+                    shared: match d.matched_attempts {
+                        Some(matched) => (matched, d.before_coverage.total),
+                        None => (d.usable, d.tasks),
+                    },
                     whole: [&a, &b].map(|run| match d.track {
                         Track::Replay => run.entry.replay,
                         Track::Fresh => run.entry.fresh,
@@ -220,9 +241,7 @@ impl App {
             .find(|d| d.category.is_none() && d.track == Track::Replay);
         panel(ui, &scores, |ui| {
             if let Some(delta) = replay {
-                help::about(ui, Topic::Certainty, |ui| {
-                    certainty(ui, delta, view.repeats);
-                });
+                help::about(ui, Topic::Certainty, |ui| certainty(ui, &cmp, delta));
             }
         });
 
@@ -566,6 +585,20 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
     let basis = match (score.track, shared, missing) {
         (Track::Replay, 0, true) => t!("No question is graded in both runs").into(),
         (Track::Replay, 0, false) => t!("No question is graded the same way in both runs").into(),
+        (Track::Replay, _, true) if earlier.several => plural!(
+            shared,
+            "{before} → {after} on the 1 attempt graded in both runs",
+            "{before} → {after} on the {n} attempts graded in both runs",
+            before,
+            after
+        ),
+        (Track::Replay, _, false) if earlier.several => plural!(
+            shared,
+            "{before} → {after} on the 1 attempt graded the same way in both runs",
+            "{before} → {after} on the {n} attempts graded the same way in both runs",
+            before,
+            after
+        ),
         (Track::Replay, _, true) => plural!(
             shared,
             "{before} → {after} on the 1 question graded in both runs",
@@ -647,7 +680,7 @@ fn graded(ui: &mut Ui, text: &str, partial: bool) {
 
 /// How far the Replay result can be trusted, in plain words. An observed
 /// difference, an exact test and an interval are kept apart.
-fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
+fn certainty(ui: &mut Ui, cmp: &Comparison, d: &Delta) {
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 5.;
     line(ui, 20., |ui| {
@@ -655,8 +688,13 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ui.label(words(t!("Exact test"), Weight::Semibold, size::BODY, c.ink));
         help::sign(ui, Topic::Certainty);
     });
-    let certainty = Certainty::of(d, repeats);
+    let certainty = Certainty::of(cmp, d);
     let (verdict, reason) = match certainty {
+        Certainty::SameAnswers => (
+            t!("No exact test"),
+            t!("Both snapshots hold the same answers, so a test would compare only the graders.")
+                .to_owned(),
+        ),
         Certainty::SeveralAttempts => (
             t!("No exact test"),
             t!("It needs a single attempt per question, and these runs have several.").to_owned(),
@@ -987,10 +1025,12 @@ mod tests {
         for (lower, higher, same) in
             few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
         {
-            for (lost, waiting, regraded) in
-                few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+            for (lost, waiting, regraded, regraded_copy) in few()
+                .flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+                .flat_map(|(a, b, c)| [false, true].map(|copy| (a, b, c, copy)))
             {
                 let moves = Moves {
+                    regraded_copy,
                     lower,
                     higher,
                     same,

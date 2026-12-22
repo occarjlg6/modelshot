@@ -95,6 +95,48 @@ fn history_is_rebuildable_and_invalid_documents_are_visible() {
     fs::remove_dir_all(root).unwrap();
 }
 
+#[test]
+fn a_score_that_changed_inside_the_index_is_read_again_from_its_file() {
+    let root = std::env::temp_dir().join(format!(
+        "modelshot-row-test-{}-{}",
+        std::process::id(),
+        modelshot_core::study::now_ms().unwrap()
+    ));
+    fs::create_dir(&root).unwrap();
+    let home = Home(root.clone());
+    home.init().unwrap();
+    let job = Capture {
+        model: Model::new(Provider::Mock, "perfect".into()),
+        plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+        parent_id: None,
+        answers: None,
+    };
+    let record = job.run(Permissions::default(), |_, _, _| {}).unwrap();
+    home.save(&record, None).unwrap();
+    let row = |sql: &str| -> (i64, String) {
+        let db = rusqlite::Connection::open(home.index_path()).unwrap();
+        db.execute_batch(sql).unwrap();
+        let read = "SELECT rowid, summary FROM snapshots";
+        db.query_row(read, [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+    };
+    let score = || home.history(false).unwrap().entries[0].replay;
+    assert_eq!(score(), Some(1.0));
+    let kept = row("");
+    // The row is used as it is while nothing changed.
+    assert_eq!(score(), Some(1.0));
+    assert_eq!(row(""), kept);
+    // A valid database and a score in range, but not the one of the file.
+    let forged =
+        row("UPDATE snapshots SET summary = replace(summary, '\"replay\":1.0', '\"replay\":0.0')");
+    assert_ne!(forged.1, kept.1);
+    assert_eq!(score(), Some(1.0));
+    let mended = row("");
+    assert_eq!(mended.1, kept.1);
+    assert_ne!(mended.0, kept.0);
+    fs::remove_dir_all(root).unwrap();
+}
+
 #[cfg(unix)]
 #[test]
 fn history_accepts_an_aliased_parent_but_never_a_linked_database() {

@@ -336,6 +336,7 @@ remote access requires explicit --allow-remote
 could not initialize a verified HTTPS client
 refusing to use or save data containing a provider credential from {variable}
 refusing to use or save data containing a provider credential from this session
+this holds what looks like an API key, which is never kept here. Take it out
 output "{path}" already exists. Choose a new filename to preserve the original
 could not read "{path}". {detail}
 the sheet "{path}" and the private file beside it do not belong together. Use the two files that were saved together
@@ -621,7 +622,6 @@ a simulation needs no saved model. Its three kinds are always there
 a model whose answers you import cannot be saved, because Modelshot never asks it
 this is not a model ID of Google Gemini. Write it without "models/" in front
 this is not a model ID. It has a hidden character
-this holds what looks like an API key, which is never kept here. Take it out
 
 # crates/modelshot-engine/src/saved.rs, named, Error::Saved
 enter a name

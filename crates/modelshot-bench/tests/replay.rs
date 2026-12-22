@@ -83,6 +83,57 @@ fn data_pack_rotates_fresh_prompt_and_validates_references() {
     assert!(pack.validate().is_err());
 }
 
+#[test]
+fn rechecks_of_a_pack_with_other_seeds_ask_other_questions() {
+    let family = |versions: usize| Family {
+        category: "own".into(),
+        skill: format!("skill-{versions}"),
+        difficulty: 1,
+        rubric: Rubric::Exact,
+        variants: (1..=versions)
+            .map(|n| Example {
+                prompt: format!("What is {versions} plus {n}?"),
+                reference: (versions + n).to_string(),
+                rationale: "Addition.".into(),
+            })
+            .collect(),
+    };
+    let pack = |versions: &[usize]| Settings {
+        pack: Some(Pack {
+            manifest: None,
+            name: "local".into(),
+            version: "1".into(),
+            families: versions.iter().copied().map(family).collect(),
+        }),
+        ..Default::default()
+    };
+    let fresh = |plan: &Plan| -> Vec<String> {
+        let tasks = plan.tasks.iter().filter(|t| t.track == Track::Fresh);
+        tasks.map(|t| t.prompt.clone()).collect()
+    };
+    let first = Plan::new(pack(&[3, 4, 5, 6]), 1, 1).unwrap();
+    let mut asked = BTreeSet::new();
+    for seed in 1..=20 {
+        let next = first.recheck(seed).unwrap();
+        next.validate().unwrap();
+        assert_eq!(next, first.recheck(seed).unwrap());
+        let prompts = fresh(&next);
+        for (now, before) in prompts.iter().zip(fresh(&first)) {
+            assert_ne!(*now, before);
+        }
+        asked.insert(prompts);
+    }
+    // Sixteen sets have no question of the first run in common.
+    assert!(asked.len() >= 10, "only {} sets", asked.len());
+
+    // With this many different lengths most seeds repeat some question.
+    let many: Vec<usize> = (3..=20).collect();
+    let mut plan = Plan::new(pack(&many), 1, 1).unwrap();
+    for seed in 0..40 {
+        plan = plan.recheck(seed).unwrap();
+    }
+}
+
 /// Independent exhaustive solver for all low-difficulty order prompts.
 #[test]
 fn public_order_constraints_have_a_unique_solution() {

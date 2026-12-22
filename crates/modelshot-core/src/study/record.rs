@@ -97,18 +97,16 @@ impl Observation {
     }
 
     /// The latest review is effective. A filter selects the latest verdict made by that method.
+    pub fn effective_review(&self, method: Option<Method>) -> Option<&Review> {
+        let made = |review: &&Review| method.is_none_or(|m| m == review.method());
+        self.reviews.iter().rev().find(made)
+    }
+
     /// Borrow the recorded grade on the common path. Only an applicable
     /// override needs to materialize a new set of criteria.
     pub fn effective(&self, task: &Task, method: Option<Method>) -> Option<Cow<'_, Grade>> {
-        for review in self.reviews.iter().rev() {
-            let this = if review.judge.is_some() {
-                Method::Ai
-            } else {
-                Method::Human
-            };
-            if method.is_none_or(|m| m == this) {
-                return review.evaluate(task, &self.response).ok().map(Cow::Owned);
-            }
+        if let Some(review) = self.effective_review(method) {
+            return review.evaluate(task, &self.response).ok().map(Cow::Owned);
         }
         method
             .is_none_or(|m| m == self.original.method)

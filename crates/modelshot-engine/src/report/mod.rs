@@ -194,8 +194,10 @@ pub fn render(
                     if r.run().plan.settings.pack.is_some() {
                         comparison.groups.retain(|g| g.category.is_none());
                     }
+                    // What changed is named without its values.
                     bundle["comparison"] = json!({
                         "groups":comparison.groups, "warnings":comparison.warnings,
+                        "changed":comparison.changed, "regraded_copy":comparison.regraded_copy,
                         "old_gap":comparison.old_gap,"new_gap":comparison.new_gap,
                         "threshold":comparison.threshold
                     });

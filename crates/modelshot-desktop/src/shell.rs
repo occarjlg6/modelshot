@@ -39,6 +39,13 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
         .replace(same!("Ctrl"), t!("Ctrl" as key))
 }
 
+/// The key of most shortcuts as this system names it, which is Ctrl but on a
+/// Mac.
+pub(super) fn command_key(ui: &Ui) -> String {
+    let key = ui.ctx().format_modifiers(Modifiers::COMMAND);
+    key.replace(same!("Ctrl"), t!("Ctrl" as key))
+}
+
 /// How many recent snapshots the sidebar offers.
 const RECENT: usize = 7;
 

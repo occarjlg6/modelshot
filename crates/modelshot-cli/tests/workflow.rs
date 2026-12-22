@@ -1171,7 +1171,7 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
     let replay = "Replay 100.0% →  75.0% on 4 of 6 questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7% · -25.0 pp";
     assert!(short.contains(replay), "{short}");
     let text = capture(&["compare", "a.modelshot", "b.modelshot", "--details"]);
-    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched answers · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
+    let replay = "replay all categories   100.0% →  75.0% on 4/6 matched questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
     assert!(text.contains(replay), "{text}");
     assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
 }

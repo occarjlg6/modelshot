@@ -56,6 +56,25 @@ impl Reading {
     }
 }
 
+/// The minute of a snapshot, as exact as it takes to tell it from the others
+/// of that minute with the same names. A review can be saved in the same
+/// second as its answers, and then only the ID is left.
+pub(super) fn told_apart<'a>(
+    minute: String,
+    entry: &Entry,
+    alike: impl Iterator<Item = &'a Entry>,
+) -> String {
+    let mut alike = alike.peekable();
+    if alike.peek().is_none() {
+        return minute;
+    }
+    let time = to_the_second(&minute, entry.time_ms);
+    if alike.any(|other| other.time_ms / 1000 == entry.time_ms / 1000) {
+        return format!("{time}  ·  {}", entry.short());
+    }
+    time
+}
+
 impl App {
     /// Go to a list of answers, or to one of them. A search typed earlier
     /// must not hide what was asked for.
@@ -631,14 +650,12 @@ impl App {
                     None => model_name(e).to_owned(),
                 };
                 let moment = |e: &Entry| {
-                    let mut time = when(e.time_ms);
-                    if self.history.entries.iter().any(|o| {
+                    let alike = self.history.entries.iter().filter(|o| {
                         o.time_ms / 60_000 == e.time_ms / 60_000
                             && o.id != e.id
                             && (model_name(o), &o.benchmark) == (model_name(e), &e.benchmark)
-                    }) {
-                        time = to_the_second(&time, e.time_ms);
-                    }
+                    });
+                    let time = told_apart(when(e.time_ms), e, alike);
                     if e.simulated {
                         format!("·  {time}  ·  {}", t!("Simulated" as snapshot))
                     } else {

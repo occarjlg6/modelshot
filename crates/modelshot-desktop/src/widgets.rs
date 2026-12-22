@@ -874,6 +874,7 @@ impl Drawn for Sign {
             Self::Ungraded => t!("Ungraded" as answer),
             Self::Lost => t!("Lost its grade"),
             Self::Gained => t!("Newly graded" as answer),
+            Self::Regraded => t!("Grading method changed"),
             Self::Same => t!("Unchanged score"),
         }
     }
@@ -883,7 +884,7 @@ impl Drawn for Sign {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
             Self::Ungraded | Self::Lost => Tone::Warn,
-            Self::Gained | Self::Same => Tone::Neutral,
+            Self::Gained | Self::Regraded | Self::Same => Tone::Neutral,
         }
     }
 
@@ -984,6 +985,20 @@ impl Drawn for Sign {
             Self::Gained => {
                 let stroke = Stroke::new(side * 0.22, c.secondary);
                 painter.circle_stroke(rect.center(), side * 0.39, stroke);
+            }
+            Self::Regraded if large => {
+                painter.rect_filled(rect, radius, c.secondary);
+                icon(Icon::Compare, c.sheet);
+            }
+            Self::Regraded => {
+                let r = rect;
+                let points = vec![
+                    r.center_top(),
+                    r.right_center(),
+                    r.center_bottom(),
+                    r.left_center(),
+                ];
+                painter.add(Shape::convex_polygon(points, c.secondary, Stroke::NONE));
             }
             Self::Same => {
                 painter.rect_filled(rect, radius, c.pressed);

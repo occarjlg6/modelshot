@@ -158,6 +158,23 @@ fn the_wheel_with_control_and_the_keyboard_change_the_size_of_text() {
 }
 
 #[test]
+fn the_key_beside_the_wheel_is_the_one_of_this_system() {
+    let w = Workspace::new("zoom-key");
+    let mut app = w.app();
+    app.navigate(Page::Settings);
+    let ctx = test_context();
+    let mut told = |system| {
+        ctx.set_os(system);
+        let page = visible(&mut app, &ctx);
+        let line = page.lines().find(|line| line.starts_with("Or hold"));
+        line.expect("the wheel is explained").to_owned()
+    };
+    assert!(told(egui::os::OperatingSystem::Windows).starts_with("Or hold Ctrl and"));
+    let mac = told(egui::os::OperatingSystem::Mac);
+    assert!(mac.contains('⌘') || mac.contains("Cmd"), "{mac}");
+}
+
+#[test]
 fn sizes_move_in_round_steps_between_their_limits() {
     for (from, steps, to) in [
         (120, 1, 130),

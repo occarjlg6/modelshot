@@ -568,21 +568,19 @@ impl Home {
                 continue;
             };
             let size = bytes.len() as i64;
-            // Keep the 0.2.0 schema usable. The modified column used to hold
-            // an mtime. A prefixed digest invalidates old rows even if an edit
-            // preserves size and mtime. The number in it rises with every new
-            // field of a summary. Decode the same bytes on a cache miss.
-            let stamp = format!("sha256-v3:{:x}", Sha256::digest(&bytes));
+            // Decode the same bytes on a cache miss.
+            let source = Sha256::digest(&bytes);
             let name = entry.file_name().into_string().ok();
             if let (Some(tx), Some(name)) = (&tx, &name) {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
                 if !rebuild
-                    && let Ok(json) = tx.query_row::<String, _, _>(
-                        "SELECT summary FROM snapshots WHERE name=?1 AND size=?2 AND modified=?3
+                    && let Ok((json, kept)) = tx.query_row::<(String, String), _, _>(
+                        "SELECT summary, modified FROM snapshots WHERE name=?1 AND size=?2
                          AND length(summary)<65536",
-                        params![name, size, stamp],
-                        |row| row.get(0),
+                        params![name, size],
+                        |row| Ok((row.get(0)?, row.get(1)?)),
                     )
+                    && kept == stamp(&source, &json)
                     && let Ok(mut summary) = serde_json::from_str::<Entry>(&json)
                     && summary.sane()
                     && ensure_private(&summary).is_ok()
@@ -599,7 +597,7 @@ impl Home {
                         if tx
                             .execute(
                                 "INSERT OR REPLACE INTO snapshots VALUES (?1,?2,?3,?4)",
-                                params![name, size, stamp, json],
+                                params![name, size, stamp(&source, &json), json],
                             )
                             .is_err()
                         {
@@ -640,6 +638,16 @@ impl Home {
         });
         Ok(history)
     }
+}
+
+/// Binds a row of the index to the bytes of its file and to its own summary.
+/// A file that was edited and a row that was damaged both miss, and the row is
+/// made again from the file. This keeps the 0.2.0 schema usable: the column
+/// used to hold the time of the last change. The number rises with every new
+/// field of a summary.
+fn stamp(source: &[u8], summary: &str) -> String {
+    let both = Sha256::new().chain_update(source).chain_update(summary);
+    format!("sha256-v4:{:x}", both.finalize())
 }
 
 #[derive(Default)]

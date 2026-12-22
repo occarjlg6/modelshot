@@ -601,11 +601,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             "A bar is the exploratory 95% interval, and a hollow point has none. The test is McNemar's exact test, with Holm's adjustment for categories."
         ),
     );
-    if cmp
-        .groups
-        .iter()
-        .any(|d| d.usable < d.tasks || d.before_coverage.partial() || d.after_coverage.partial())
-    {
+    if cmp.groups.iter().any(|d| !d.complete()) {
         hint(
             ui,
             t!(

@@ -147,20 +147,7 @@ fn execute(
 ) -> (ExecutionStatus, String, String, u64) {
     let now = Instant::now();
     let (status, stdout, diagnostics) = match run(target, answer, tests) {
-        Ok((code, stdout, stderr)) => {
-            let status = match code {
-                0 => ExecutionStatus::Ran,
-                41 => ExecutionStatus::CompileFailed,
-                42 => ExecutionStatus::RuntimeFailed,
-                43 => ExecutionStatus::TimedOut,
-                _ => ExecutionStatus::Unavailable,
-            };
-            if status == ExecutionStatus::Unavailable {
-                (status, String::new(), "Container failed, resource limits could not be verified or output exceeded the limit.".into())
-            } else {
-                (status, stdout, stderr)
-            }
-        }
+        Ok((code, stdout, stderr)) => outcome(code, stdout, stderr),
         Err(_) => (
             ExecutionStatus::Unavailable,
             String::new(),
@@ -173,6 +160,38 @@ fn execute(
         diagnostics,
         now.elapsed().as_millis() as u64,
     )
+}
+
+/// What the exit code of a container says about the program in it, with the
+/// texts that a record keeps.
+fn outcome(code: i32, stdout: Captured, stderr: Captured) -> (ExecutionStatus, String, String) {
+    let status = match code {
+        // The line that each case asks for never comes near the limit.
+        0 if stdout.cut => ExecutionStatus::RuntimeFailed,
+        0 => ExecutionStatus::Ran,
+        41 => ExecutionStatus::CompileFailed,
+        42 => ExecutionStatus::RuntimeFailed,
+        43 => ExecutionStatus::TimedOut,
+        _ => {
+            return (
+                ExecutionStatus::Unavailable,
+                String::new(),
+                "The container failed, or its resource limits could not be verified.".into(),
+            );
+        }
+    };
+    let parts = [
+        stdout
+            .cut
+            .then_some("The output is longer than 16 KiB. Only its start is saved."),
+        stderr
+            .cut
+            .then_some("The messages are longer than 16 KiB. Only their start is saved."),
+        Some(stderr.text.as_str()).filter(|text| !text.is_empty()),
+    ];
+    let mut told = parts.into_iter().flatten().collect::<Vec<_>>().join("\n");
+    told.truncate(told.floor_char_boundary(LIMIT));
+    (status, stdout.text, told)
 }
 
 fn docker_cli() -> Command {
@@ -321,17 +340,27 @@ const FLAGS: &[&str] = &[
     "--log-driver=none",
 ];
 
-fn capture(mut pipe: impl Read) -> io::Result<Option<String>> {
-    let mut bytes = Vec::new();
-    (&mut pipe).take(LIMIT as u64 + 1).read_to_end(&mut bytes)?;
-    if bytes.len() > LIMIT {
-        return Ok(None);
-    }
-    let text = String::from_utf8_lossy(&bytes);
-    Ok((text.len() <= LIMIT).then(|| text.into_owned()))
+/// The start of what came through a pipe.
+#[derive(Default)]
+struct Captured {
+    text: String,
+    /// There was more than a record holds.
+    cut: bool,
 }
 
-fn run(target: &Target, answer: &str, tests: &[Case]) -> io::Result<(i32, String, String)> {
+/// The rest is read as well. A program that nobody listens to waits or fails
+/// for that reason alone, and what it would have done is lost.
+fn capture(mut pipe: impl Read) -> io::Result<Captured> {
+    let mut bytes = Vec::new();
+    (&mut pipe).take(LIMIT as u64 + 1).read_to_end(&mut bytes)?;
+    io::copy(&mut pipe, &mut io::sink())?;
+    let mut text = String::from_utf8_lossy(&bytes).into_owned();
+    let cut = text.len() > LIMIT;
+    text.truncate(text.floor_char_boundary(LIMIT));
+    Ok(Captured { text, cut })
+}
+
+fn run(target: &Target, answer: &str, tests: &[Case]) -> io::Result<(i32, Captured, Captured)> {
     let name = format!(
         "modelshot-{}-{}-{}",
         std::process::id(),
@@ -385,16 +414,14 @@ fn run(target: &Target, answer: &str, tests: &[Case]) -> io::Result<(i32, String
         thread::sleep(Duration::from_millis(25));
     };
     if !matches!(writer.join(), Ok(Ok(()))) {
-        return Ok((70, String::new(), String::new()));
+        return Ok((70, Captured::default(), Captured::default()));
     }
     let join_error = |_| io::Error::other("sandbox output error");
-    match (
+    Ok((
+        code,
         out.join().map_err(join_error)??,
         err.join().map_err(join_error)??,
-    ) {
-        (Some(stdout), Some(stderr)) => Ok((code, stdout, stderr)),
-        _ => Ok((70, String::new(), String::new())),
-    }
+    ))
 }
 
 #[cfg(test)]
@@ -424,6 +451,76 @@ mod tests {
     }
 
     #[test]
+    fn a_long_text_is_cut_and_never_hides_how_a_program_ended() {
+        let said = |text: &str| capture(text.as_bytes()).unwrap();
+        let short = said("one\ntwo\n");
+        assert!(short.text == "one\ntwo\n" && !short.cut);
+        let whole = said(&"a".repeat(LIMIT));
+        assert!(whole.text.len() == LIMIT && !whole.cut);
+        // Signs of several bytes stay whole, also those that replace a bad one.
+        for long in ["a".repeat(LIMIT + 1), "é".repeat(LIMIT)] {
+            let long = said(&long);
+            assert!(long.cut && long.text.len() == LIMIT, "{}", long.text.len());
+        }
+        let bad = capture(&[0xff_u8; LIMIT][..]).unwrap();
+        assert!(bad.cut && bad.text.len() <= LIMIT);
+        let mut flood = io::repeat(b'a').take(1 << 20);
+        assert!(capture(&mut flood).unwrap().cut && flood.limit() == 0);
+
+        let long = "e".repeat(LIMIT + 1);
+        for (code, output, messages, status, told) in [
+            (0, "1\n", "a note", ExecutionStatus::Ran, "a note"),
+            (
+                0,
+                "1\n",
+                &long,
+                ExecutionStatus::Ran,
+                "The messages are longer",
+            ),
+            (
+                0,
+                &long,
+                "",
+                ExecutionStatus::RuntimeFailed,
+                "The output is longer",
+            ),
+            (
+                41,
+                "",
+                &long,
+                ExecutionStatus::CompileFailed,
+                "The messages are longer",
+            ),
+            (
+                42,
+                &long,
+                &long,
+                ExecutionStatus::RuntimeFailed,
+                "The output is longer",
+            ),
+            (
+                43,
+                &long,
+                "",
+                ExecutionStatus::TimedOut,
+                "The output is longer",
+            ),
+            (
+                70,
+                &long,
+                &long,
+                ExecutionStatus::Unavailable,
+                "The container failed",
+            ),
+        ] {
+            let (seen, stdout, diagnostics) = outcome(code, said(output), said(messages));
+            assert_eq!(seen, status, "{code}");
+            assert!(diagnostics.starts_with(told), "{code}: {diagnostics}");
+            assert!(stdout.len() <= LIMIT && diagnostics.len() <= LIMIT);
+        }
+    }
+
+    #[test]
     fn safety_profile_and_bounded_output() {
         for flag in [
             "--pull=never",
@@ -442,7 +539,6 @@ mod tests {
         ] {
             assert!(FLAGS.contains(&flag));
         }
-        assert!(capture(io::repeat(b'a')).unwrap().is_none());
         assert_eq!(
             input(&[Case {
                 input: vec![-2, 5],

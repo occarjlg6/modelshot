@@ -942,8 +942,7 @@ fn keys(ui: &mut Ui) {
         [combined(a), vec!["or".into()], combined(b)].concat()
     };
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
-    let command = combined(&JUMP).first().cloned().unwrap_or_default();
-    let command = command.trim_end_matches('K');
+    let command = shell::command_key(ui);
     let with = |rest: &str| words(&format!("{command} {rest}"));
     let tabs = t!(
         "{overview}, {answers} or the last tab",

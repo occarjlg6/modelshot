@@ -757,6 +757,36 @@ fn another_snapshot_to_compare_leaves_the_cursor_on_the_title() {
 }
 
 #[test]
+fn snapshots_of_the_same_second_are_told_apart_by_their_ids() {
+    let w = Workspace::new("same-second");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(19).unwrap();
+    for record in [&a, &a.regrade().unwrap()] {
+        app.home.save(record, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    let ids = [0, 1].map(|i| app.history.entries[i].short().to_owned());
+    for (later, named) in [(0, 2), (999, 2), (1_000, 0)] {
+        let times = [1_797_637_789_000, 1_797_637_789_000 + later];
+        for (entry, ms) in app.history.entries.iter_mut().zip(times) {
+            entry.time_ms = ms;
+        }
+        // The list of a comparison opens, and the one of a schedule is there.
+        app.navigate(Page::Compare);
+        tab_to(&mut app, &ctx, "Select a saved snapshot");
+        key(&mut app, &ctx, egui::Key::Enter);
+        let chooser = visible(&mut app, &ctx);
+        key(&mut app, &ctx, egui::Key::Escape);
+        app.navigate(Page::Schedule);
+        for page in [chooser, visible(&mut app, &ctx)] {
+            let shown = ids.iter().filter(|id| page.contains(*id)).count();
+            assert_eq!(shown, named, "{later} ms: {page}");
+        }
+    }
+}
+
+#[test]
 fn a_key_that_is_held_presses_a_button_once() {
     let w = Workspace::new("held-key");
     let mut app = w.app();

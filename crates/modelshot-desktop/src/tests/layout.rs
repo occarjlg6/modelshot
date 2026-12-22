@@ -936,6 +936,7 @@ fn every_sign_can_be_told_apart_without_color() {
         Sign::Ungraded,
         Sign::Lost,
         Sign::Gained,
+        Sign::Regraded,
     ];
     // The largest and the two smallest sizes of the answer map.
     for side in [24., 11., 8.] {
