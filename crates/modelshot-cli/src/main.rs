@@ -263,18 +263,18 @@ fn start() -> ExitCode {
     };
     match run(command, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(err) => {
+        Err(mut err) => {
             if err
                 .downcast_ref::<io::Error>()
                 .is_some_and(|e| e.kind() == io::ErrorKind::BrokenPipe)
             {
-                let _ = writeln!(
-                    io::stderr(),
-                    "modelshot: the reader of this output closed it. Stopped before the next request."
-                );
-                return ExitCode::FAILURE;
+                let why = "the reader of this output closed it. Stopped before the next request.";
+                err = stop::Stopped(why.into()).into();
             }
-            let mut told = err.to_string();
+            let mut told = match err.downcast_ref() {
+                Some(modelshot_engine::Error::Spreadsheet) => benchmark::SPREADSHEET.into(),
+                _ => err.to_string(),
+            };
             if key_typed(&args) && keys::holds_key(&told) {
                 told = KEY_TYPED.into();
             }

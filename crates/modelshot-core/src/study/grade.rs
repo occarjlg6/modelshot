@@ -213,9 +213,8 @@ pub fn grade(
         // Historical criteria/1 reasons are part of the hashed content.
         // Preserve their byte representation when rescoring earlier records.
         let reason = match response.status {
-            Status::NotSent | Status::UnknownFinish | Status::CredentialBlocked => {
-                response.status.label().to_owned()
-            }
+            Status::NotSent => "Not sent after endpoint or credential failure".to_owned(),
+            Status::UnknownFinish | Status::CredentialBlocked => response.status.label().to_owned(),
             status => format!("No score for {status:?}."),
         };
         return Ok(Grade::skip(reason));

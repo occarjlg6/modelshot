@@ -155,19 +155,63 @@ fn a_list_has_one_line_for_each_chosen_answer() {
         ["replay-001"]
     );
     let one = ["inspect", "before.modelshot"];
+    let whole = dir.cli(&one, true);
+    let left = follow(&dir, &whole, "Grade what waits for a person with ");
+    assert!(left.contains("1 answer waits for a person:"), "{left}");
     let waiting = dir.cli(&with(&one, &["--only", "waiting", "--list"]), true);
     assert!(waiting.contains("1 answer waits for your judgment. Scores leave it out"));
     assert!(waiting.contains("1 of 3 answers shown."), "{waiting}");
     let none = dir.cli(&with(&one, &["--search", "zebra", "--list"]), true);
     assert!(none.contains("use modelshot find"), "{none}");
+    // The benchmark has names of its own, and a question can have a number.
+    for typed in ["peru", "2"] {
+        let shown = dir.cli(&with(&one, &["--question", typed, "--list"]), true);
+        assert!(shown.contains("replay-002 #1") && !shown.contains("replay-001 #1"));
+        let shown = dir.cli(&with(&PAIR, &["--task", typed]), true);
+        assert!(shown.contains("Peru: Lima") && !shown.contains("replay-001"));
+    }
+    let asked = dir.cli(&["review", "before.modelshot", "--task", "table"], true);
+    assert!(asked.contains("--task replay-003 --reviewer"), "{asked}");
+    let judge = ["judge", "before.modelshot", "--task", "1"];
+    let local = ["--provider", "ollama", "--model", "m"];
+    let told = dir.cli(&with(&judge, &local), false);
+    assert!(
+        told.contains("replay-001 is graded automatically"),
+        "{told}"
+    );
     for (more, why) in [
         (&["--only", "changed"][..], "modelshot compare"),
         (&["--task", "nope"], "--list"),
+        (&["--task", "4"], "no question has the ID or number \"4\""),
         (&["--task", "replay-001", "--attempt", "2"], "has 1 attempt"),
     ] {
         let told = dir.cli(&with(&one, more), false);
         assert!(told.contains(why), "{told}");
     }
+}
+
+#[test]
+fn a_question_that_changes_has_a_version_for_each_track() {
+    let dir = Workspace::new();
+    let version =
+        |n| json!({"prompt": format!("Mammal {n}?"), "reference": "yes", "rationale": "Made up."});
+    let question = json!({
+        "category": "own", "skill": "words", "difficulty": 1, "rubric": {"type": "exact"},
+        "variants": [version(1), version(2), version(3)],
+    });
+    let pack = json!({"name": "Solo", "version": "1", "families": [question]});
+    let file = "solo.modelshot-pack";
+    fs::write(dir.0.join(file), pack.to_string()).unwrap();
+    dir.cli(&["snapshot", "--pack", file], true);
+    for command in ["inspect", "review"] {
+        let told = dir.cli(&[command, "latest", "--task", "1"], false);
+        assert!(
+            told.contains("Name one of them, replay-001 or fresh-001"),
+            "{told}"
+        );
+    }
+    let twice = dir.cli(&["calibrate", "latest", "latest"], true);
+    assert!(twice.contains(" 1 duplicate prompt excluded"), "{twice}");
 }
 
 #[test]
@@ -355,6 +399,10 @@ fn what_was_just_saved_comes_with_the_command_that_shows_what_matters() {
     assert!(follow(&dir, &again, "did not change with ").contains("McNemar"));
     assert!(!again.contains("McNemar"), "{again}");
 
+    let hint = "See every answer on one line with ";
+    let list = follow(&dir, &dir.cli(&["inspect", "latest"], true), hint);
+    assert!(list.contains("replay-001 #1") && !list.contains(hint));
+
     let mark = ["--reviewer", "Ana", "--mark", "fail:No."];
     let review = ["review", "latest", "--task", "replay-001"];
     let graded = dir.cli(&[&review[..], &mark, &["--out", "graded"]].concat(), true);
@@ -381,6 +429,17 @@ fn a_lost_point_is_explained_without_the_name_of_the_grader() {
     let why = "Lost 1 · Final answer · The final answer is not the expected one.";
     assert!(shown.contains(why), "{shown}");
     assert!(!shown.contains("BBEH v1 final answer"), "{shown}");
+    // A page shows the same words, and a program reads the recorded ones.
+    let page = r#""told":[["Final answer","The final answer is not the expected one."]]"#;
+    for (name, plain) in [("a.html", true), ("a.json", false)] {
+        dir.cli(&["export", "latest", "--out", name], true);
+        let report = fs::read_to_string(dir.0.join(name)).unwrap();
+        assert_eq!(
+            (report.contains(page), report.contains("told\":")),
+            (plain, plain)
+        );
+        assert!(report.contains("BBEH v1 final answer"));
+    }
 }
 
 /// A name that came from somebody else never becomes a part of the command.
@@ -388,12 +447,16 @@ fn a_lost_point_is_explained_without_the_name_of_the_grader() {
 #[test]
 fn a_name_in_a_command_stays_a_name() {
     let dir = Workspace::new();
-    for name in ["it's $5.modelshot", "a `touch pwned` b.modelshot"] {
-        let args = ["snapshot", "--model", "mock:regressed", "--out", name];
+    let names = ["it's $5.modelshot", "a `touch pwned` b.modelshot"];
+    for name in [names[0], names[1], "-dash.modelshot"] {
+        let to = format!("--out={name}");
+        let args = ["snapshot", "--writing", "--model", "mock:regressed", &to];
         let taken = dir.cli(&args, true);
         let read = paste(&dir, &taken, "Read what lost points with ");
-        assert!(read.contains("4 of 12 answers shown."), "{read}");
-        let shown = dir.cli(&["compare", name, name, "--list"], true);
+        assert!(read.contains(" of 14 answers shown."), "{read}");
+        let left = paste(&dir, &taken, "Grade what waits for a person with ");
+        paste(&dir, &left, "To read one and its criteria, run ");
+        let shown = dir.cli(&["compare", "--list", "--", name, name], true);
         assert!(!shown.contains(" with modelshot"), "{shown}");
     }
     assert!(!dir.0.join("pwned").exists());
@@ -458,6 +521,48 @@ fn when_nothing_fits_only_the_option_that_is_to_blame_is_named() {
     ];
     let shown = dir.cli(&with(&pair, &["--search", "fresh-001", "--list"]), true);
     assert!(shown.contains("Add --fresh to see them."), "{shown}");
+
+    // A person graded one answer, and the other questions are still there.
+    let grade = |file: &str, task: &str, to: &str| {
+        let review = ["review", file, "--task", task, "--reviewer", "Ana"];
+        dir.cli(&with(&review, &["--mark", "pass:Yes.", "--out", to]), true);
+    };
+    grade("before.modelshot", "replay-003", "graded.modelshot");
+    let human = ["inspect", "graded.modelshot", "--method", "human"];
+    let alone = "No answer to this question has a grade by a person.";
+    for (more, why) in [
+        (&["--search", "capital"][..], all),
+        (&["--search", "zebra"], words),
+        (&["--task", "replay-002"], alone),
+    ] {
+        let shown = dir.cli(&with(&human, &with(more, &["--list"])), true);
+        assert!(shown.contains(why), "{more:?}: {shown}");
+    }
+    let field = ["--task", "replay-002", "--field", "answer"];
+    let told = dir.cli(&with(&human, &field), false);
+    assert!(told.contains(alone), "{told}");
+    grade(pair[2], "fresh-001", "fresh.modelshot");
+    let pair = ["compare", pair[1], "fresh.modelshot", "--method", "human"];
+    let shown = dir.cli(&with(&pair, &["--list"]), true);
+    assert!(
+        shown.contains("Only Fresh answers have a grade by a person. Add --fresh to see them."),
+        "{shown}"
+    );
+    assert!(!shown.contains("--diff") && !shown.contains("No answer here"));
+
+    // What a person graded waits for nobody, whichever grade counts.
+    let rule = ["inspect", "graded.modelshot", "--method", "deterministic"];
+    let shown = dir.cli(&with(&rule, &["--task", "replay-003", "--text"]), true);
+    assert!(
+        shown
+            .contains("No score · No rule can grade a written answer, so a person or a judge did.")
+    );
+    for more in [&[][..], &["--only", "waiting", "--list"]] {
+        let shown = dir.cli(&with(&rule, more), true);
+        for wrong in ["your judgment", "To judge", "waits for a person with"] {
+            assert!(!shown.contains(wrong), "{wrong}: {shown}");
+        }
+    }
 }
 
 #[test]
@@ -614,6 +719,8 @@ fn words_are_found_where_they_stand() {
     place("Two lines", "expected");
     place("41 minutes", "answer");
     place("politely", "name");
+    // As the lists print it.
+    place("ask-politely", "name");
     let shown = place("14 minutes", "before");
     assert!(follow(&dir, &shown, "Open one with ").contains("\nAnswer before\n"));
     let first = dir.cli(
@@ -693,6 +800,15 @@ fn a_report_says_what_it_holds_and_gets_a_name_of_its_own() {
         some.contains("1 of 12 answers, those with a grade by a person"),
         "{some}"
     );
+    own_questions(&dir);
+    let own = ["export", "before.modelshot", "--method", "deterministic"];
+    let rule = dir.cli(&own, true);
+    for part in [
+        "every question and answer",
+        " 2 of 3 answers have an automatic grade.\n",
+    ] {
+        assert!(rule.contains(part), "{rule}");
+    }
     let none = dir.cli(&with(&export, &["ai", "--out", "none"]), true);
     assert!(
         none.contains("No answer here has a grade by an AI judge."),

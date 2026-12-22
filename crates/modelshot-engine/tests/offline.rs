@@ -418,10 +418,25 @@ fn a_failed_run_names_its_own_reason() {
             "asks for a password or a key (HTTP 401)",
         ),
         ((429, String::new()), "rate limit"),
-        ((500, String::new()), "HTTP 500"),
+        (
+            (400, String::new()),
+            "(HTTP 400). Check the settings, because not every model takes all of them.",
+        ),
+        (
+            (500, String::new()),
+            "(HTTP 500). Look at what the local server says about it.",
+        ),
     ] {
         let why = failed(vec![reply]).unwrap();
         assert!(why.contains(words), "{words} in {why}");
     }
     assert!(failed(vec![(200, response("hello"))]).is_none());
+
+    let hosted = |code: &str| {
+        let mut response = Response::unavailable(Status::ProviderError);
+        response.finish_reason = Some(code.into());
+        modelshot_engine::unanswered(Provider::Openai, &response)
+    };
+    assert!(hosted("HTTP 401").contains("a new one at https://platform.openai.com/api-keys "));
+    assert!(hosted("HTTP 503").ends_with("Try again later."));
 }

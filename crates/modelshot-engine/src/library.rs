@@ -27,6 +27,8 @@ const MOST: u64 = 1024 * 1024;
 pub const EXAMPLE: &str = "BIG-Bench Extra Hard";
 /// What to type for it. No benchmark of the library takes this name away.
 pub const PUBLIC: &str = "example";
+/// The names of the built-in sizes. Reading one always shows the built-in one.
+pub const SIZES: [&str; 3] = ["quick", "standard", "thorough"];
 
 /// What it is, for whoever meets its name in a list.
 pub const EXAMPLE_NOTE: &str = "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.";
@@ -190,13 +192,15 @@ pub fn named<'a>(saved: &'a [Saved], typed: &str) -> Option<&'a Saved> {
 }
 
 /// What to type for one of the library, in the order of `benchmarks`: its
-/// name, its name and version when a newer one has that name, or its path
-/// when even both lead to another file or to an option of the command.
+/// name, its name and version when a newer one or one that comes with
+/// Modelshot has that name, or its path when even both lead to another file
+/// or to an option of the command.
 pub fn typed(saved: &[Saved], wanted: &Saved) -> String {
     let full = format!("{}@{}", wanted.name, wanted.version);
     let leads = |typed: &String| {
         named(saved, typed) == Some(wanted)
             && typed != PUBLIC
+            && !SIZES.contains(&typed.as_str())
             && !typed.starts_with('-')
             && !Path::new(typed).is_file()
     };
@@ -317,9 +321,10 @@ mod tests {
             // Somebody else's, which has the name and version of another.
             saved("Quiz", "1", "/d"),
             saved("-x", "1", "/e"),
+            saved("quick", "1", "/f"),
         ];
         let names: Vec<_> = all.iter().map(|s| typed(&all, s)).collect();
-        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "/d", "/e"]);
+        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "/d", "/e", "quick@1"]);
         // Other capitals are enough while nobody has that very name.
         assert_eq!(named(&all, "QUIZ@1"), Some(&all[1]));
         assert_eq!(named(&all, "quiz@2"), Some(&all[0]));

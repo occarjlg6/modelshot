@@ -276,6 +276,13 @@ fn accepted(
             "{name} does not let this key list models, so this check cannot say whether it can ask questions"
         )
         .into()),
+        Err(Error::ModelList(trouble @ (Trouble::Status(_) | Trouble::Unreadable))) => {
+            let what = match trouble {
+                Trouble::Status(code) => format!("answered with an error, HTTP {code}"),
+                _ => "sent no readable answer".into(),
+            };
+            Err(format!("{name} {what}. This says nothing about the key. Try again later").into())
+        }
         Err(Error::ModelList(trouble)) => Err(trouble.explained(provider, None).into()),
         Err(error) => Err(error.into()),
     }
@@ -812,6 +819,11 @@ mod tests {
             (Trouble::Key, "https://openrouter.ai/keys"),
             (Trouble::Forbidden, "cannot say"),
             (Trouble::Timeout, "Try again"),
+            (
+                Trouble::Status(500),
+                "HTTP 500. This says nothing about the key",
+            ),
+            (Trouble::Unreadable, "This says nothing about the key"),
         ] {
             let error = check(Err(trouble.into())).1.unwrap();
             assert!(error.contains(told), "{error}");

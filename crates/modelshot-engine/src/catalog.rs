@@ -41,8 +41,12 @@ fn rejected(detail: impl Into<String>) -> Error {
 }
 
 /// The listing in a file together with the exact bytes that were checked.
+/// Some editors put a mark in front of the text, which nobody publishes.
 pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
-    let bytes = read_file(path, MAX_LISTING)?;
+    let mut bytes = read_file(path, MAX_LISTING)?;
+    if bytes.starts_with(b"\xef\xbb\xbf") {
+        bytes.drain(..3);
+    }
     Ok((Listing::decode(&bytes)?, bytes))
 }
 
@@ -431,6 +435,10 @@ impl Source {
         let listing = Listing::decode(&bytes)?;
         let mut described = listing.entry(&bytes, &entry.added)?;
         described.community.clone_from(&entry.community);
+        // An older list does not say this.
+        if entry.earlier_author.is_none() && entry.earlier_terms.is_none() {
+            (described.earlier_author, described.earlier_terms) = (None, None);
+        }
         if described != *entry {
             return Err(rejected("its content differs from its description"));
         }
@@ -500,9 +508,13 @@ fn conflict<'a>(
 pub struct Shelf<'a>(pub &'a Path);
 
 impl Shelf<'_> {
-    /// Refuse the folder listings of a marketplace, which looks like a
-    /// marketplace that is still empty.
+    /// Refuse a folder that does not exist, and the folder listings of a
+    /// marketplace, which looks like a marketplace that is still empty.
     fn outside(&self) -> Result<(), Error> {
+        if !self.0.is_dir() {
+            let detail = "Create this folder first, or choose another one";
+            return Err(Error::Input(self.0.into(), detail.into()));
+        }
         let real = self.0.canonicalize().unwrap_or_default();
         if real.ends_with(LISTINGS) && real.with_file_name(INDEX).is_file() {
             let detail =
@@ -685,12 +697,8 @@ impl Shelf<'_> {
         if let Some(remark) = listing.remarks().into_iter().find(|r| r.secret) {
             return Err(rejected(remark.to_string()));
         }
-        let folder = self.0.join(LISTINGS);
-        if !self.0.is_dir() {
-            let detail = "Create this folder first, or choose another one";
-            return Err(Error::Input(self.0.into(), detail.into()));
-        }
         self.outside()?;
+        let folder = self.0.join(LISTINGS);
         let _lock = self.lock()?;
         if !folder.try_exists()? {
             std::fs::create_dir(&folder)?;

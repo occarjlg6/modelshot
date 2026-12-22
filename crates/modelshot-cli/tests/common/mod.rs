@@ -10,6 +10,9 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// What stands around a name with a space in a command that is printed.
+pub const QUOTE: char = if cfg!(windows) { '"' } else { '\'' };
+
 pub struct Workspace(pub PathBuf);
 
 impl Workspace {

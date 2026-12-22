@@ -1,11 +1,12 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files. The other commands work on local files only.
 use crate::{
-    benchmark::{show, unique},
-    common::{Result, json, plain, preflight_output},
+    benchmark::{replaced, show, unique},
+    common::{Result, json, plain, preflight_kind, preflight_output},
 };
 use clap::{Args, Subcommand};
 use modelshot_core::{
+    bench::Pack,
     listing::{
         Entry, LICENSES, Listing, Part, grading_detail, grading_name, language_code, language_name,
         topic, topics,
@@ -15,7 +16,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed, typed_path},
     library, load_pack,
     names::{grouped, sentence},
     storage::{Home, save_pack, utc},
@@ -71,7 +72,9 @@ impl Place {
 
     fn again(&self) -> String {
         let from = self.from.as_ref();
-        from.map_or_else(String::new, |place| format!(" --from {}", typed(place)))
+        from.map_or_else(String::new, |place| {
+            format!(" --from {}", typed_path(place))
+        })
     }
 }
 
@@ -156,11 +159,14 @@ impl Reading {
     /// The entry that somebody asked for as NAME or NAME@VERSION.
     fn choose(&self, name: &str, version: Option<&str>) -> Result<&Entry> {
         let (name, version) = match (name.split_once('@'), version) {
-            (Some((name, typed)), None) => (name, Some(typed)),
-            (Some((name, typed)), Some(version)) if typed == version => (name, Some(typed)),
-            (Some((name, typed)), Some(version)) => {
+            (Some((name, own)), None) => (name, Some(own)),
+            (Some((name, own)), Some(version)) if own == version => (name, Some(own)),
+            (Some((name, own)), Some(version)) => {
                 return Err(format!(
-                    "you ask for two versions, {typed} and {version}. Use only {name}@{version}"
+                    "you ask for two versions, {} and {}. Use only {}",
+                    plain(own),
+                    plain(version),
+                    typed(format!("{name}@{version}"))
                 )
                 .into());
             }
@@ -214,7 +220,15 @@ fn language(code: &str) -> String {
     }
 }
 
-fn terms(license: &str) -> String {
+/// The terms and what they allow. Who wrote the benchmark before can have asked
+/// for more, so then nothing is promised.
+fn terms(license: &str, [author, terms]: [Option<&str>; 2]) -> String {
+    if let Some(terms) = terms {
+        return format!("{license}. The earlier terms still apply: {}", plain(terms));
+    }
+    if author.is_some() {
+        return format!("{license}. Credit the earlier author too.");
+    }
     let known = LICENSES.iter().find(|(id, _)| *id == license);
     known.map_or_else(|| license.into(), |(id, text)| format!("{id}. {text}."))
 }
@@ -416,10 +430,14 @@ impl Show {
         let home = Home::discover()?;
         let reading = Reading::new(&self.place, &home, self.offline)?;
         reading.warn()?;
-        let e = reading.choose(&self.name, self.version.as_deref())?;
-        let listing = self.questions.then(|| reading.download(e)).transpose()?;
+        let mut e = reading.choose(&self.name, self.version.as_deref())?.clone();
+        let listing = self.questions.then(|| reading.download(&e)).transpose()?;
+        if let Some(listing) = &listing {
+            // In full, and also when an older list does not say it.
+            [e.earlier_author, e.earlier_terms] = listing.earlier();
+        }
         writeln!(out, "{}\n{}\n", e.title, e.summary)?;
-        for (key, value) in facts(e, &reading.catalog, &home) {
+        for (key, value) in facts(&e, &reading.catalog, &home) {
             writeln!(out, "{key:<12} {value}")?;
         }
         if let Some(listing) = listing {
@@ -430,10 +448,10 @@ impl Show {
         }
         writeln!(out, "{TRUST}")?;
         if reading.source.official() {
-            let url = catalog::report_url(e);
+            let url = catalog::report_url(&e);
             writeln!(out, "Report a problem with it in a public form · {url}")?;
         }
-        let path = library_path(&home, e);
+        let path = library_path(&home, &e);
         if path.is_file() {
             writeln!(out, "{}", try_it(&short(&home, &path)))?;
         } else {
@@ -461,10 +479,15 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
     } else {
         "rotating. Each has variants, so a recheck can ask new ones."
     };
+    let earlier = [e.earlier_author.as_deref(), e.earlier_terms.as_deref()];
+    let mut author = e.author.clone();
+    if let Some(name) = earlier[0] {
+        author += &format!(" · earlier author: {}", plain(name));
+    }
     let mut rows = vec![
         ("Name", format!("{} {}", e.name, e.version)),
         ("Versions", catalog.versions(&e.name).join(", ")),
-        ("Author", e.author.clone()),
+        ("Author", author),
     ];
     if let Some(community) = &e.community {
         let rated = rating(e).unwrap_or_else(|| "Not rated yet".into());
@@ -475,7 +498,7 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
         ]);
     }
     rows.extend([
-        ("Terms", terms(&e.license)),
+        ("Terms", terms(&e.license, earlier)),
         ("Language", language(&e.language)),
         ("Topics", e.tags.join(", ")),
         ("Questions", format!("{}, {asked}", e.questions)),
@@ -509,7 +532,7 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
 fn short(home: &Home, path: &Path) -> String {
     let saved = home.benchmarks().unwrap_or_default();
     let this = saved.iter().find(|s| s.path == path);
-    this.map_or_else(|| typed(path), |this| library::typed(&saved, this))
+    this.map_or_else(|| typed_path(path), |this| library::typed(&saved, this))
 }
 
 fn try_it(pack: &str) -> String {
@@ -598,9 +621,10 @@ impl Get {
             free()?;
         }
         let listing = reading.download(entry)?;
+        let mut before = Vec::new();
         let (path, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
-            let pack = typed(&path);
+            let pack = typed_path(&path);
             (path, pack)
         } else {
             // Only now, because nobody else can save while this is held.
@@ -608,6 +632,7 @@ impl Get {
             if alone {
                 free()?;
             }
+            before = home.benchmarks()?;
             let path = home.add_pack(&listing.pack)?;
             let pack = short(&home, &path);
             (path, pack)
@@ -620,6 +645,9 @@ impl Get {
             )?;
         }
         writeln!(out, "Saved {what} to {}", shown(&path))?;
+        if !before.is_empty() {
+            replaced(out, &before, &home.benchmarks()?, &listing.pack)?;
+        }
         writeln!(out, "Read the questions first. {}", try_it(&pack))?;
         Ok(())
     }
@@ -655,7 +683,7 @@ pub struct Prepare {
     /// Publish it as this version, for example for a correction
     #[arg(long)]
     version: Option<String>,
-    /// The new file to write
+    /// The new .json file to write. Needed unless you give --dry-run
     #[arg(long, value_name = "FILE", required_unless_present = "dry_run")]
     out: Option<PathBuf>,
     /// Check everything and write nothing
@@ -665,9 +693,12 @@ pub struct Prepare {
 
 impl Prepare {
     fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "json")?;
         let file = self.out.clone().filter(|_| !self.dry_run);
-        let listing = self.listing()?;
+        let pack = Home::discover()?.benchmark(&self.pack)?;
+        let said = pack.manifest.as_ref();
+        let said = said.map_or_else(String::new, |m| m.license.trim().into());
+        let listing = self.listing(pack)?;
         let remarks = listing.remarks();
         let secrets = remarks.iter().filter(|r| r.secret);
         let secrets: Vec<_> = secrets.map(|r| format!("{r}.")).collect();
@@ -695,18 +726,23 @@ impl Prepare {
             listing.tags.join(", "),
             plain(listing.author().unwrap_or("nobody"))
         )?;
-        writeln!(out, "Terms · {}", terms(&listing.license))?;
+        let earlier = listing.earlier();
+        let earlier = earlier.each_ref().map(Option::as_deref);
+        writeln!(out, "Terms · {}", terms(&listing.license, earlier))?;
         for remark in &remarks {
             writeln!(out, "Check before you share it: {remark}.")?;
+        }
+        for remark in credited(&listing, &said) {
+            writeln!(out, "Check before you share it: {}", plain(&remark))?;
         }
         Ok(())
     }
 
     /// The benchmark with its description, or everything that is missing.
-    fn listing(self) -> Result<Listing> {
-        let mut listing = Listing::new(Home::discover()?.benchmark(&self.pack)?);
-        listing.title = self.title;
-        listing.summary = self.summary;
+    fn listing(self, pack: Pack) -> Result<Listing> {
+        let mut listing = Listing::new(pack);
+        listing.title = self.title.trim().into();
+        listing.summary = self.summary.trim().into();
         listing.language = language_code(&self.language);
         listing.tags = topics(&self.topics);
         if let Some(typed) = self.terms {
@@ -722,6 +758,32 @@ impl Prepare {
             Err(e) => Err(incomplete(&listing).unwrap_or_else(|| e.to_string()).into()),
         }
     }
+}
+
+/// What the file already says about its author and its terms, for whoever is
+/// about to share it. `said` are its terms before the new ones.
+fn credited(listing: &Listing, said: &str) -> Vec<String> {
+    const YOURS: &str = "Share it only if the questions are yours or their author agrees.";
+    let mut found = Vec::new();
+    match listing.earlier() {
+        [None, None] => {}
+        [Some(author), None] => found.push(format!(
+            "the file already names the author “{author}”, who stays in the credits beside you."
+        )),
+        [author, Some(terms)] => {
+            let by = author.map_or_else(String::new, |a| format!(" of the author “{a}”"));
+            found.push(format!(
+                "the file already has the terms “{terms}”{by}. They still apply, so share it only if they allow that."
+            ));
+        }
+    }
+    let kept = listing.pack.manifest.as_ref();
+    if said.is_empty() {
+        found.push(format!("the file says nothing about its terms. {YOURS}"));
+    } else if !kept.is_some_and(|m| m.license.contains(said)) {
+        found.push(format!("the file says “{said}” about its terms. {YOURS}"));
+    }
+    found
 }
 
 /// Everything that is wrong with a description, each with the option that
