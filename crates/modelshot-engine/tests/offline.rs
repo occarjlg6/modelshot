@@ -132,7 +132,7 @@ fn ai_review_is_reproducible_without_recontacting_the_judge() {
     let (url, handle) = server(vec![(200, response(&text))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&demo, "replay-007", 1, m, false).unwrap();
+    let revised = judge(&demo, "replay-007", 1, m, false, None, &|| false).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let loaded = Record::decode(&revised.encode().unwrap()).unwrap();
     let (task, obs) = loaded.run().find("replay-007", 1).unwrap();
@@ -220,7 +220,7 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     let (url, handle) = server(vec![(200, response("not a verdict"))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&record, "replay-007", 1, m, false).unwrap();
+    let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let (task, obs) = revised.run().find("replay-007", 1).unwrap();
     assert_eq!(obs.effective(task, None).unwrap().fraction(), None);
@@ -230,6 +230,18 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
         Some("not a verdict")
     );
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
+
+    // A judge that reasons can use up its tokens before it writes anything.
+    let cut = response("").replace("\"stop\"", "\"length\"");
+    let (url, handle) = server(vec![(200, cut)]);
+    let mut m = Model::new(Provider::Compatible, "judge".into());
+    m.endpoint = Some(url);
+    let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
+    handle.join().unwrap();
+    let (_, obs) = revised.run().find("replay-007", 1).unwrap();
+    let cut = &obs.failed_judgments[0].judge.response;
+    let why = modelshot_engine::unanswered(Provider::Compatible, cut, false);
+    assert!(why.contains("output token cap"), "{why}");
 }
 #[test]
 fn http_auth_or_excessive_retry_after_stops_before_another_call() {
@@ -413,12 +425,143 @@ fn a_failed_run_names_its_own_reason() {
     for (reply, words) in [
         ((200, cut), "output token cap"),
         ((404, String::new()), "HTTP 404"),
-        ((401, String::new()), "API key (HTTP 401)"),
+        (
+            (401, String::new()),
+            "asks for a password or a key (HTTP 401)",
+        ),
         ((429, String::new()), "rate limit"),
-        ((500, String::new()), "HTTP 500"),
+        (
+            (400, String::new()),
+            "(HTTP 400). Check the model identifier, and leave out the settings that this model does not take.",
+        ),
+        (
+            (500, String::new()),
+            "(HTTP 500). Look at what the local server says about it.",
+        ),
     ] {
         let why = failed(vec![reply]).unwrap();
         assert!(why.contains(words), "{words} in {why}");
     }
     assert!(failed(vec![(200, response("hello"))]).is_none());
+
+    let hosted = |code: &str| {
+        let mut response = Response::unavailable(Status::ProviderError);
+        response.finish_reason = Some(code.into());
+        modelshot_engine::unanswered(Provider::Openai, &response, false)
+    };
+    assert!(hosted("HTTP 401").contains("a new one at https://platform.openai.com/api-keys "));
+    assert!(hosted("HTTP 503").ends_with("Try again later."));
+}
+
+#[test]
+fn a_limit_does_not_hide_the_failure_that_ended_a_run() {
+    let told = |last: Response, rest: Status, stop_at: bool| {
+        let mut model = Model::new(Provider::Openrouter, "m".into());
+        model.stop_at_usd = stop_at.then(|| "1".parse().unwrap());
+        let plan = Plan::new(Settings::default(), 42, 1).unwrap();
+        let answers = plan.tasks.iter().enumerate().map(|(i, task)| {
+            let answer = match i {
+                0 => last.clone(),
+                _ => Response::unavailable(rest),
+            };
+            Observation::new(task, 1, answer, None).unwrap()
+        });
+        let answers = answers.collect();
+        let record = Record::new(model, plan, None, answers).unwrap();
+        modelshot_engine::gave_up(&record)
+    };
+    let mut unpaid = Response::unavailable(Status::ProviderError);
+    unpaid.finish_reason = Some("HTTP 402".into());
+    let credit = "so 11 of 12 requests were not sent. The provider wants to be paid first (HTTP 402). Check the credit of the account.";
+    let limited = Status::BudgetSkipped;
+    for (rest, stop_at, why) in [
+        (
+            Status::NotSent,
+            true,
+            "Modelshot gave up after earlier failures, ",
+        ),
+        (
+            limited,
+            true,
+            "The last request failed and its cost is not known, ",
+        ),
+        (
+            limited,
+            false,
+            "The last request failed and the request limit is used up, ",
+        ),
+    ] {
+        let told = told(unpaid.clone(), rest, stop_at).unwrap();
+        assert!(told.starts_with(why) && told.contains(credit), "{told}");
+    }
+    let mut answer = Response::answer("x".into());
+    let unknown = told(answer.clone(), limited, true).unwrap();
+    assert!(
+        unknown.contains("did not report the whole cost"),
+        "{unknown}"
+    );
+    // The limit that somebody set did what it is for.
+    assert!(told(answer.clone(), limited, false).is_none());
+    answer.usage.charge = Some(Charge {
+        usd: "1".parse().unwrap(),
+        source: ChargeSource::OpenRouterUsageCost,
+        upstream_byok: Some(false),
+    });
+    assert!(told(answer.clone(), limited, true).is_none());
+    // Somebody else's bill is no part of this charge.
+    answer.usage.charge.as_mut().unwrap().upstream_byok = Some(true);
+    let linked = told(answer, limited, true).unwrap();
+    assert!(linked.contains("billed to your own account"), "{linked}");
+}
+
+#[test]
+fn a_run_given_up_after_some_answers_says_why() {
+    let hello = || (200, response("hello"));
+    for (replies, words) in [
+        (
+            vec![hello(), (401, String::new())],
+            ["10 of 12 requests were", "HTTP 401"],
+        ),
+        (
+            vec![
+                hello(),
+                hello(),
+                (429, String::new()),
+                (429, String::new()),
+                (429, String::new()),
+            ],
+            ["7 of 12 requests were", "rate limit"],
+        ),
+        // The model answered before, so its name and options are right.
+        (
+            vec![
+                hello(),
+                (400, String::new()),
+                (400, String::new()),
+                (400, String::new()),
+            ],
+            ["8 of 12 requests were", "refused this question (HTTP 400)"],
+        ),
+    ] {
+        let (url, handle) = server(replies);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        handle.join().unwrap();
+        assert!(modelshot_engine::failure(&record).is_none());
+        let why = modelshot_engine::gave_up(&record).unwrap();
+        assert!(why.starts_with("Modelshot gave up "), "{why}");
+        for words in words {
+            assert!(why.contains(words), "{words} in {why}");
+        }
+    }
+    let (a, _) = modelshot_engine::example(7).unwrap();
+    assert!(modelshot_engine::gave_up(&a).is_none());
 }

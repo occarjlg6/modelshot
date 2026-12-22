@@ -271,7 +271,7 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
         format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
     ));
     if let Some(pack) = &plan.settings.pack {
-        rows.push(("Benchmark", overview::benchmark(plan)));
+        rows.push(("Benchmark", modelshot_engine::names::benchmark(plan)));
         if let Some(m) = &pack.manifest {
             rows.push(("Author", m.author.clone()));
             rows.push(("License", m.license.clone()));
@@ -376,7 +376,7 @@ pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'stat
     if model.subject != Subject::Simulation {
         for (name, value) in [
             ("Temperature", model.temperature.map(|v| v.to_string())),
-            ("Top-p", model.top_p.map(|v| v.to_string())),
+            ("Top p", model.top_p.map(|v| v.to_string())),
             (
                 "Output limit",
                 model

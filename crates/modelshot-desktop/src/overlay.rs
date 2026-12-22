@@ -2,7 +2,7 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
-use crate::find::{Hit, Needle, PLACES, Place, named};
+use crate::find::{Hit, PLACES, Place, named};
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -12,7 +12,7 @@ use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
-use modelshot_engine::interface::Theme;
+use modelshot_engine::{interface::Theme, search::Needle};
 use modelshot_guide::manual;
 use std::ops::Range;
 
@@ -49,6 +49,8 @@ impl Dialog {
 pub(super) struct Jump {
     query: String,
     index: usize,
+    /// Enter came together with letters, so the list had not read them yet.
+    entered: bool,
     answers: Answers,
     /// Sections of the manual, with the words they were found for.
     sections: (String, Vec<modelshot_guide::Hit>),
@@ -89,6 +91,9 @@ enum Target {
     Entry(Option<Dialog>, String),
     Answer(usize),
 }
+
+/// The heading above everything that is done at once.
+const ACTIONS: &str = "Actions";
 
 struct Choice {
     group: &'static str,
@@ -217,7 +222,6 @@ impl App {
     /// Everything that can be reached by its name. The settings and what is
     /// saved apart from snapshots wait for a query, so the first list is short.
     fn choices(&mut self, query: &str) -> Vec<Choice> {
-        const ACTIONS: &str = "Actions";
         let mut kept = Vec::new();
         if !query.is_empty() {
             let shelf = &self.shelf.data;
@@ -253,8 +257,9 @@ impl App {
                     Target::Entry(None, name.into()),
                 )
             }));
-            kept.extend(self.saved_benchmarks().iter().map(|saved| Choice {
-                detail: saved.detail(),
+            let all = self.saved_benchmarks();
+            kept.extend(all.iter().map(|saved| Choice {
+                detail: library::detail(saved, all),
                 ..Choice::new(
                     "Benchmarks",
                     Icon::Benchmarks,
@@ -303,12 +308,18 @@ impl App {
         found.append(&mut kept);
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
-        found.push(Choice::new(
-            ACTIONS,
-            Icon::Plus,
-            "New benchmark",
-            Target::NewBenchmark,
-        ));
+        // With a draft open, its place among the settings says what comes first.
+        if self.library.draft.is_none() || query.is_empty() {
+            let detail = match self.library.draft {
+                Some(_) => library::OPEN_DRAFT.into(),
+                None => String::new(),
+            };
+            let target = Target::NewBenchmark;
+            found.push(Choice {
+                detail,
+                ..Choice::new(ACTIONS, Icon::Plus, "New benchmark", target)
+            });
+        }
         found.extend(
             [
                 (Icon::Folder, "Open snapshot…", "", open),
@@ -357,6 +368,15 @@ impl App {
             let text = format!("{} {}", choice.name, choice.detail).to_lowercase();
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
+        });
+        // An action does what a setting with the same name only points at.
+        let actions: Vec<_> = choices
+            .iter()
+            .filter(|choice| choice.group == ACTIONS)
+            .map(|choice| choice.name.clone())
+            .collect();
+        choices.retain(|choice| {
+            !matches!(choice.target, Target::Setting(_)) || !actions.contains(&choice.name)
         });
         if !query.is_empty() {
             // Enter opens the first row, so a group with this name comes
@@ -438,7 +458,8 @@ impl App {
             moved = true;
         }
         jump.index = jump.index.min(last);
-        let mut chosen = pressed(Key::Enter).then_some(jump.index);
+        let entered = pressed(Key::Enter) | std::mem::take(&mut jump.entered);
+        let mut chosen = entered.then_some(jump.index);
 
         let id = Id::unique("jump");
         let limit = ctx.content_rect().size();
@@ -471,6 +492,11 @@ impl App {
                 }
                 if field.changed() {
                     jump.index = 0;
+                    // The rows below belong to the text before this change.
+                    if chosen.take().is_some() {
+                        jump.entered = true;
+                        ctx.request_repaint();
+                    }
                 }
                 icons::paint_at(
                     ui.painter(),
@@ -913,6 +939,7 @@ fn keys(ui: &mut Ui) {
     ];
     let room = (ui.ctx().content_rect().height() - 170.).max(200.);
     let list = egui::ScrollArea::vertical()
+        .id_salt("keys")
         .auto_shrink([false, true])
         .max_height(room)
         .min_scrolled_height(room);
@@ -997,6 +1024,7 @@ fn about(ui: &mut Ui) {
         disclosure(ui, "font-license", "Typeface license", |ui| {
             let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
             egui::ScrollArea::vertical()
+                .id_salt("license")
                 .max_height(room)
                 .min_scrolled_height(room)
                 .show(ui, |ui| {

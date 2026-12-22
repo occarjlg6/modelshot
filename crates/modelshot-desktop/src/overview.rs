@@ -5,13 +5,16 @@ use crate::charts::{chance_scale, meter};
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::map;
-use crate::view::{Filter, Row, View};
 use eframe::egui::{self, Color32, Ui, vec2};
 use modelshot_core::{
     analysis::{Coverage, Delta},
-    bench::{Plan, Track},
+    bench::Track,
 };
-use modelshot_engine::display;
+use modelshot_engine::{
+    display,
+    names::benchmark,
+    view::{Certainty, Filter, Moves, Row, View},
+};
 
 const SIMULATED: &str =
     "Simulated data illustrates the method only. It says nothing about a real model.";
@@ -45,43 +48,22 @@ impl Score {
     }
 }
 
-/// How the paired questions moved. Counts questions, not attempts.
-struct Moves {
-    lower: usize,
-    higher: usize,
-    same: usize,
-    matched: usize,
-    /// Attempts that had a grade and no longer do.
-    lost: usize,
-    /// Attempts with two grades that came from different methods, such as a
-    /// human review of one of them.
-    regraded: usize,
+/// How the paired questions moved, in words.
+trait Told {
+    fn headline(&self) -> String;
+    fn sentence(&self) -> String;
+    fn outcome(&self) -> String;
 }
 
-impl Moves {
-    fn count(cmp: &Comparison, view: &View) -> Self {
-        let count = |test: fn(f64, f64) -> bool| {
-            cmp.paired
-                .iter()
-                .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
-                .count()
-        };
-        Self {
-            lower: count(|x, y| y < x),
-            higher: count(|x, y| y > x),
-            same: count(|x, y| x == y),
-            matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
-            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
-            regraded: view.rows.iter().filter(|row| row.regraded).count(),
-        }
-    }
-
+impl Told for Moves {
     fn headline(&self) -> String {
         let n = self.matched;
         match (self.lower, self.higher) {
             _ if n == 0 => "No comparable Replay scores".into(),
             (0, 0) if n == 1 => "The one comparable question kept its score".into(),
             (0, 0) => format!("All {n} comparable questions kept their score"),
+            (0, _) if n == 1 => "The one comparable question scored higher".into(),
+            _ if n == 1 => "The one comparable question scored lower".into(),
             (0, up) => format!("{up} of {n} Replay questions scored higher"),
             (down, _) => format!("{down} of {n} Replay questions scored lower"),
         }
@@ -93,6 +75,13 @@ impl Moves {
             1 => Some("1 answer lost its grade and is left out.".to_owned()),
             n => Some(format!("{n} answers lost their grade and are left out.")),
         };
+        let waiting = match self.waiting {
+            0 => None,
+            1 => Some("1 answer waits for your judgment and is left out.".to_owned()),
+            n => Some(format!(
+                "{n} answers wait for your judgment and are left out."
+            )),
+        };
         let regraded = match self.regraded {
             0 => None,
             1 => Some("1 answer was graded in another way and is left out.".to_owned()),
@@ -101,8 +90,15 @@ impl Moves {
             )),
         };
         let quiet = self.matched > 0 && self.lower + self.higher == 0;
-        let outcome = (!quiet || self.lost + self.regraded == 0).then(|| self.outcome());
-        let parts: Vec<String> = [outcome, lost, regraded].into_iter().flatten().collect();
+        // The headline has said all about a single question that moved.
+        let alone = self.matched == 1 && !quiet;
+        let left = self.lost + self.waiting + self.regraded;
+        let outcome = !alone && (!quiet || left == 0);
+        let outcome = outcome.then(|| self.outcome());
+        let parts: Vec<String> = [outcome, waiting, lost, regraded]
+            .into_iter()
+            .flatten()
+            .collect();
         parts.join(" ")
     }
 
@@ -280,7 +276,10 @@ impl App {
                 n => format!("All {n} graded answers earned full credit"),
             }
         } else {
-            format!("All {} answers earned full credit", coverage.total)
+            match coverage.total {
+                1 => "The only answer earned full credit".into(),
+                n => format!("All {n} answers earned full credit"),
+            }
         };
         let sentence = if waiting == 1 && coverage.graded == 0 {
             "Read it and say whether it does what you asked for. Then it has a score.".into()
@@ -578,22 +577,27 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ));
         help::sign(ui, Topic::Certainty);
     });
-    let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
-    let (verdict, reason) = match d.exact_p {
-        None if repeats > 1 => (
+    let certainty = Certainty::of(d, repeats);
+    let (verdict, reason) = match certainty {
+        Certainty::SeveralAttempts => (
             "No exact test",
             "It needs a single attempt per question, and these runs have several.".to_owned(),
         ),
-        None => (
+        Certainty::NoPairs => (
             "No exact test",
             "No question was graded the same way in both runs.".to_owned(),
         ),
-        Some(_) if lost + gained == 0 => (
+        Certainty::NoMoves => (
             "Nothing to test",
             "No answer moved between full credit and less.".to_owned(),
         ),
-        Some(p) => (
-            if d.adjusted_p.unwrap_or(p) <= 0.05 {
+        Certainty::Tested {
+            lost,
+            gained,
+            p,
+            clear,
+        } => (
+            if clear {
                 "Unlikely if nothing changed"
             } else {
                 "Inconclusive"
@@ -608,7 +612,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ),
     };
     ui.label(words(verdict, Weight::Semibold, size::TITLE, c.ink));
-    if let Some(p) = d.exact_p.filter(|_| lost + gained > 0) {
+    if let Certainty::Tested { p, .. } = certainty {
         ui.add_space(1.);
         chance_scale(ui, p);
     }
@@ -667,14 +671,6 @@ pub(super) fn p_value(p: f64) -> String {
         "p < 0.0001".into()
     } else {
         format!("p = {p:.4}")
-    }
-}
-
-/// The name of a benchmark, as its author or the form calls it.
-pub(super) fn benchmark(plan: &Plan) -> String {
-    match &plan.settings.pack {
-        Some(pack) => format!("{} {}", pack.name, editor::version_name(&pack.version)),
-        None => editor::preset_label(plan.settings.preset, 0).0.into(),
     }
 }
 
@@ -802,4 +798,38 @@ pub(super) fn bullet(ui: &mut Ui, text: &str) {
 pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
     let accent: Color32 = colors(ui).accent;
     ui.link(words(text, Weight::Medium, size::BODY, accent))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use modelshot_engine::told;
+
+    /// The terminal prints the sentences of `told`. The window has its own,
+    /// because they are translated and lead to its buttons.
+    #[test]
+    fn the_window_and_the_terminal_say_the_same_about_a_comparison() {
+        let few = || 0..3_usize;
+        for (lower, higher, same) in
+            few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+        {
+            for (lost, waiting, regraded) in
+                few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+            {
+                let moves = Moves {
+                    lower,
+                    higher,
+                    same,
+                    matched: lower + higher + same,
+                    lost,
+                    waiting,
+                    regraded,
+                };
+                let told = told::comparison(&moves);
+                assert_eq!(moves.headline(), told.title, "{moves:?}");
+                assert!(moves.sentence().starts_with(&told.detail), "{moves:?}");
+                assert_eq!(moved(lower, higher), told::crossed(lower, higher));
+            }
+        }
+    }
 }

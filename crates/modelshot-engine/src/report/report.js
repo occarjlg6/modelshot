@@ -43,7 +43,7 @@
   $("title").textContent = redacted ? "Evaluation summary" :
     old ? old.name + " → " + run.name : run.name;
   $("subtitle").textContent = redacted ? "Aggregate results only. Source text, identity, billing and configuration omitted." :
-    [changed("provider"), changed("time"), run.meta.generator, run.meta.grader].join("   ·   ");
+    [run.meta.pack?.[0], changed("provider"), changed("time"), run.meta.generator, run.meta.grader].filter(Boolean).join("   ·   ");
   function card(name,main,description,compact=false) {
     const el = node($("cards"), "article", null, "card");
     node(el, "span", name, "label");
@@ -254,7 +254,10 @@
       const j=judge.operations;
       const title=name+" judge history · "+judge.provider;
       const count=(n,what)=>n+" "+what+(n===1?"":"s");
-      node($("settings"),"p",title+" · "+count(j.responses,"response")+" · "+count(judge.failed_verdicts,"unusable verdict")+" · "+money(j),"small");
+      const requests=j.responses+j.retries,silent=requests-(j.status.complete||0);
+      const unusable=judge.failed_verdicts-(silent-j.retries);
+      node($("settings"),"p",[title,count(requests,"request"),...(silent?[silent+" without a complete answer"]:[]),
+        ...(unusable?[count(unusable,"unusable verdict")]:[]),money(j)].join(" · "),"small");
       node($("settings"),"p",r.judge_billing[i],"small");
       fold($("settings"),title+" usage and model identity",j);
     }
@@ -320,10 +323,11 @@
       node(parent,"p",d.reason,"small");
     }
     if(a.format_only)node(parent,"p","Format-only miss. Strict points are unchanged.","bad");
-    for(const c of a.grade.criteria){
+    for(const [i,c] of a.grade.criteria.entries()){
+      const [name,why]=a.told?.[i]??[c.name,c.explanation];
       const el=node(parent,"div",null,"rule");
-      node(el,"strong",c.awarded+" / "+c.maximum+"  "+c.name,c.awarded===c.maximum?"green":"bad");
-      node(el,"p",c.explanation);
+      node(el,"strong",c.awarded+" / "+c.maximum+"  "+name,c.awarded===c.maximum?"green":"bad");
+      node(el,"p",why);
       if(c.awarded!==c.maximum)node(el,"pre","Expected  "+c.expected+"\nActual    "+c.actual);
     }
     const {raw,...rest}=a.response;
@@ -343,8 +347,12 @@
     const el=node($("items"),"details",null,"item");
     const head=node(el,"summary");
     node(head,"span",status,"badge "+(status==="Regressed"||status==="Failure"?"bad":status==="Pass"||status==="Improved"?"green":""));
-    const name=node(head,"div",task.category+" / "+task.skill,"name");
-    node(name,"span",task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
+    // Somebody's own questions often share one category, so their words tell
+    // them apart. The category stands below then.
+    const kind=task.category+" / "+task.skill;
+    const words=run.meta.pack?(task.prompt.split("\n").map(l=>l.trim()).find(Boolean)||"").slice(0,200):"";
+    const name=node(head,"div",words||kind,"name");
+    node(name,"span",(words?kind+"  ·  ":"")+task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
     node(head,"span",(first?percent(fraction(first))+" → ":"")+percent(score),"mono");
     el.addEventListener("toggle",()=>{
       if(!el.open||el.children.length>1)return;

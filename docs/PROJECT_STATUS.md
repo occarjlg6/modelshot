@@ -53,6 +53,18 @@ The owner asked for a complete manual and for a click beside each option that op
 
 **Known limits.** The manual is in English like the interface. It was compared with the source code section by section, so it describes what the program does today. The PDF was opened with Poppler and MuPDF, not with the readers of macOS or Windows. Ctrl with a click on macOS is the secondary click of the system, so Command is the key there, and that has not been tried on a Mac. Nobody new to Modelshot has read it yet.
 
+## Terminal and application in step
+
+The owner keeps the command line on one condition: every function of the application also works in the terminal, now and after each change. [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal) to [ADR 054](DECISIONS.md#adr-054--say-first-what-changed-and-keep-the-tables-for-whoever-asks) hold the decisions.
+
+- **What is new in the terminal.** Own benchmarks from a sheet or a spreadsheet, keys in the password store, the models of a provider, saved models and settings profiles, a search in the answers, the list and the chart of the history, the pinned baseline, the review of an answer, and a run that ends in order after Ctrl+C. Each of them uses the same code and the same files as the window.
+- **What keeps both in step.** [PARITY.md](PARITY.md) names the command for each control of the window, or the reason why only a window needs it. One test walks through every screen and one reads the names of all buttons in the code. Both fail when a control has no line. Others fail when a command in that list or in the manual does not exist, when a section of the manual with a control has no line about the terminal, when [COMMANDS.md](COMMANDS.md) differs from the program, and when the same choices in the window and in the terminal give two different runs.
+- **What only one of them has.** The theme, the text size, the tour and the places of panels need a window. An AI judge, calibration, power and grades by method are in the terminal only.
+
+**Local verification.** All 704 tests of the workspace pass on Linux with formatting, Clippy with warnings as errors, both demos and the build of the website, with the corrections of the second round above. The checks on GitHub run the same tests on Linux, macOS and Windows. Independent readers compared the program with the window, the code and the manual in several rounds and tried the commands by hand. Their first 118 faults and about 80 smaller ones from the checks afterwards were corrected or decided otherwise. A comparison with 2,500 tables made by chance, in the form that spreadsheets save, read 8 of them wrongly. All 8 have no headings, commas between the columns and semicolons in a question. The page and the terminal show the questions before they are used. The trials used simulations and servers on the same computer. In the first round one trial sent a single request for the list of models to a hosted provider, with a made-up key and no question. The provider refused it. Later rounds ran in a network that holds nothing but the computer itself.
+
+**Not verified.** No hosted model was asked, no real key was used and nothing was paid for. The key commands were tried with GNOME Keyring 46 and a made-up key, which was saved, listed, found by a dry run and deleted. No file held it as readable text. They were not tried on Windows, where only the test of the password store itself runs. Submitted Rust programs were not run, because this computer cannot offer the container they need. On Windows and macOS only the tests ran. Nobody has used the commands by hand there.
+
 ## Backlog work under review
 
 Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are implemented in the desktop. The snapshot schemas, the scoring, `preferences.json` and the commands of the CLI are unchanged.
@@ -111,14 +123,23 @@ On 2026-12-22 the desktop window and every command were driven offline on Linux 
 
 **Checked after the fixes.** Linux x86-64 passed 209 Rust tests including 100 desktop tests, strict Clippy, formatting, the offline demo and the report checks at 390 and 1,300 pixels. In the real window a second pass covered the full disk and its recovery, Stop during a long wait, a schedule of two runs that completed, one that stopped because its server was down, a double click on the bookmark and on **Review schedule**, and Tab through 58 snapshots. GitHub Actions runs the same tests on Linux, macOS and Windows.
 
-**Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, real providers and real charges.
+**Second round, on the joined work.** The same day the application was driven again with saved models, profiles, search, the tour, the manual, the marketplace and the benchmark editor in it. 791 options and states were listed. 675 worked, 95 showed a defect, none of them critical or high, and 21 could not be tried there. Four readers then read the corrections without knowing the reasons for them and found 29 more points. The most serious one was in a correction: a new wording of the status **Not sent** had changed a sentence that the digest of a snapshot covers, so older files with such an answer could not be opened. The recorded sentences are fixed now and have a test of their own. The other corrections concern these places.
+
+- *Results.* A run that was given up early says why, also when a USD limit or the length of a question was the reason. An answer that waits for a judgment is no longer called lost.
+- *The editor.* The headings of a spreadsheet decide which sign separates its columns and which column is which. A line that nobody can assign is left out and counted. Two different benchmarks with one name and version can be told apart, and saving looks at the folder again.
+- *The keyboard.* A list that was opened with the keyboard closes after the choice and gives the cursor back. After a deletion the cursor is on **Undo**.
+- *The window.* A fullscreen window does not replace the size to come back to, also with a second display. The tour can go back from its last steps.
+
+**Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
+
+**Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.
 
 **Left as they are.** These need a decision or belong to other work.
 
 - BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. The editor accepts it without a warning.
 - JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. Two different values can count as equal.
 - The bundled fonts have no Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai or emoji shapes. Such text appears as empty boxes. The stored text is not affected.
-- The System theme is always light on Linux. In the file dialog, Escape after Tab needs a second press.
+- The System theme is always light on Linux. The file dialog names a file that exists already only when the pointer rests on its button.
 
 ## Verification notes
 
@@ -163,7 +184,7 @@ The [owner checklist](RELEASE.md#owner-checklist) covers first launch on persona
 - Scheduling lasts only while a client remains active. An interrupted or timed-out request may have been billed. Recovery cannot recover an incomplete answer or stand-alone judge call.
 - Difficulty is structural. Calibration is descriptive for the chosen observations. Small, related samples and repeated monitoring limit statistical conclusions. No universal capability ranking or contamination detector is claimed.
 - The Rust container shares a kernel with its Docker host. It requires separate security review. Elapsed sandbox times include compilation and startup. The multi-file task measures constrained repairs, without running arbitrary repository checkouts.
-- Desktop and CLI capabilities differ. AI judging, calibration, power and detailed method filters are CLI workflows. [The threat model](THREAT_MODEL.md) covers the trust boundaries.
+- Every function of the desktop works in the terminal, as [PARITY.md](PARITY.md) lists. The other way round, an AI judge, calibration, power and filters by grading method exist only in the terminal. [The threat model](THREAT_MODEL.md) covers the trust boundaries.
 
 ## Remaining work and decisions
 

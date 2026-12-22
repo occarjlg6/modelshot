@@ -368,8 +368,10 @@ impl App {
                         |ui| {
                             let c = colors(ui);
                             let name = model_name(entry);
-                            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
-                            small(ui, format!("{}  ·  {age}", editor::asked(entry)));
+                            let what = format!("{}  ·  {age}", editor::asked(entry));
+                            let room = figures(ui, &what, &regular(size::SMALL), c.muted).size().x;
+                            yielding(ui, words(name, Weight::Medium, size::BODY, c.ink), room);
+                            small(ui, what);
                         },
                         |ui| {
                             if entry.gaps() {
@@ -722,7 +724,7 @@ impl App {
         let planned = scheduling || self.editor.preview(base).is_ok();
         let gap = if !planned {
             Some("Correct the problem above to continue.")
-        } else if crate::connect::is_key(&self.editor.name) {
+        } else if modelshot_engine::keys::is_key(&self.editor.name) {
             Some("Type the name of a model instead of an API key to continue.")
         } else if self.editor.name.trim().is_empty() {
             Some(if manual {

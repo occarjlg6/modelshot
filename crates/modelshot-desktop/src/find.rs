@@ -6,12 +6,14 @@
 //! authorizes a run.
 use super::*;
 use crate::overlay::Dialog;
-use crate::view::Filter;
 use eframe::egui::{
     self, Align, Context, Id, Order, Rect, Stroke, StrokeKind, Ui, epaint::RectShape,
     layers::ShapeIdx, style::ScrollAnimation, vec2,
 };
-use modelshot_core::bench::Track;
+use modelshot_engine::{
+    search::{self, Needle, Part, Quote},
+    view::Filter,
+};
 use std::ops::Range;
 
 /// How long the highlight stays once the place is in view, in seconds.
@@ -22,101 +24,6 @@ pub const FADE: f64 = 0.35;
 const SETTLE: f64 = 0.25;
 /// How many answers the list offers at once.
 const MOST: usize = 50;
-
-/// Text to look for, without regard to case. Any white space is alike.
-#[derive(Clone, PartialEq, Debug)]
-pub struct Needle {
-    phrase: Vec<char>,
-    words: Vec<Vec<char>>,
-}
-
-fn fold(c: char) -> char {
-    match c {
-        c if c.is_ascii() => match c.to_ascii_lowercase() {
-            c if c.is_ascii_whitespace() => ' ',
-            c => c,
-        },
-        c if c.is_whitespace() => ' ',
-        // The Greek small sigma has a second form at the end of a word.
-        'ς' => 'σ',
-        c => c.to_lowercase().next().unwrap_or(c),
-    }
-}
-
-/// How many bytes at the start of `text` match.
-fn starts(text: &str, wanted: &[char]) -> Option<usize> {
-    let mut chars = text.chars();
-    let mut end = 0;
-    for w in wanted {
-        let c = chars.next()?;
-        if fold(c) != *w {
-            return None;
-        }
-        end += c.len_utf8();
-    }
-    Some(end)
-}
-
-fn places(text: &str, wanted: &[char]) -> Vec<Range<usize>> {
-    let mut found: Vec<Range<usize>> = Vec::new();
-    for (at, _) in text.char_indices() {
-        if found.last().is_none_or(|last| last.end <= at)
-            && let Some(length) = starts(&text[at..], wanted)
-        {
-            found.push(at..at + length);
-        }
-    }
-    found
-}
-
-impl Needle {
-    /// Nothing under two letters, which would match almost everywhere.
-    pub fn new(query: &str) -> Option<Self> {
-        let words: Vec<Vec<char>> = query
-            .split_whitespace()
-            .map(|word| word.chars().map(fold).collect())
-            .collect();
-        let phrase = words.join(&' ');
-        (phrase.len() > 1).then_some(Self { phrase, words })
-    }
-
-    /// Only the whole phrase, for texts that hold it.
-    fn exact(mut self) -> Self {
-        self.words.clear();
-        self
-    }
-
-    /// Where the text holds the whole phrase, or else any of its words.
-    pub fn find(&self, text: &str) -> Vec<Range<usize>> {
-        let whole = places(text, &self.phrase);
-        if !whole.is_empty() || self.words.len() < 2 {
-            return whole;
-        }
-        let words = self.words.iter().filter(|word| word.len() > 1);
-        let mut all: Vec<_> = words.flat_map(|word| places(text, word)).collect();
-        all.sort_by_key(|range| range.start);
-        let mut end = 0;
-        all.retain(|range| {
-            let apart = range.start >= end;
-            if apart {
-                end = range.end;
-            }
-            apart
-        });
-        all
-    }
-
-    /// Whether these texts together hold every word.
-    fn within(&self, texts: &[&str]) -> bool {
-        let holds = |word: &[char]| texts.iter().any(|text| holds(text, word));
-        self.words.iter().all(|word| holds(word))
-    }
-}
-
-fn holds(text: &str, wanted: &[char]) -> bool {
-    text.char_indices()
-        .any(|(at, _)| starts(&text[at..], wanted).is_some())
-}
 
 /// What the reader is being led to.
 #[derive(Clone)]
@@ -359,6 +266,11 @@ pub static PLACES: &[Place] = &[
         "password secret token temporary remember environment",
     ),
     place(
+        At::Model,
+        "Simulated responses",
+        "all correct some incorrect unstable offline",
+    ),
+    place(
         At::Benchmark,
         "Benchmark",
         "quick standard thorough own file questions preset",
@@ -406,10 +318,10 @@ pub static PLACES: &[Place] = &[
         At::Schedule,
         "Schedule interval",
         "Every",
-        "hour day week time",
+        "every hour day week time",
     ),
     labelled(At::Schedule, "Number of runs", "Runs", "schedule count"),
-    place(At::Schedule, "First run", "schedule now"),
+    place(At::Schedule, "First run", "schedule start now"),
     place(
         At::Library,
         "New benchmark",
@@ -514,40 +426,53 @@ pub struct Hit {
     needle: Option<Needle>,
 }
 
-/// One line around a match: `Response · … the words before it and after`.
-fn quote(part: &str, text: &str, range: &Range<usize>) -> (String, Range<usize>) {
-    const BEFORE: usize = 18;
-    const AFTER: usize = 60;
-    let from = text[..range.start]
-        .char_indices()
-        .rev()
-        .take(BEFORE)
-        .last()
-        .map_or(range.start, |(at, _)| at);
-    // Start at a word, unless all of it belongs to one.
-    let from = match text[from..range.start].find(char::is_whitespace) {
-        Some(gap) if from > 0 => from + gap,
-        _ => from,
-    };
-    let flat = |text: &str| -> String {
-        let mut line = String::new();
-        for c in text.chars() {
-            if !c.is_whitespace() {
-                line.push(c);
-            } else if !line.ends_with(' ') {
-                line.push(' ');
+/// What the found text is, in front of the line that holds it.
+fn part(part: Part) -> &'static str {
+    match part {
+        Part::Question => "Question",
+        Part::Expected => "Expected answer",
+        Part::Before => "Before",
+        Part::After => "After",
+        Part::Response => "Response",
+    }
+}
+
+impl Hit {
+    fn of(found: search::Hit, repeats: u8) -> Self {
+        // Before the skill, which is the part a narrow list cuts off.
+        let attempt = if repeats > 1 {
+            format!("  ·  attempt {}", found.attempt)
+        } else {
+            String::new()
+        };
+        let name = format!("{}{attempt}  ·  {}", found.id, found.skill);
+        let (quote, marked, needle) = match found.quote {
+            Some(Quote {
+                part: from,
+                text,
+                marked,
+                needle,
+            }) => {
+                let start = format!("{}  ·  ", part(from));
+                let marked = start.len() + marked.start..start.len() + marked.end;
+                (start + &text, marked, Some(needle))
             }
+            None => (found.category, 0..0, None),
+        };
+        Self {
+            id: found.id,
+            attempt: found.attempt,
+            name,
+            quote,
+            marked,
+            page: if found.paired {
+                Page::Compare
+            } else {
+                Page::Inspect
+            },
+            needle,
         }
-        line
-    };
-    let mut line = format!("{part}  ·  {}", if from > 0 { "…" } else { "" });
-    line += flat(&text[from..range.start]).trim_start();
-    let start = line.len();
-    line += &flat(&text[range.clone()]);
-    let end = line.len();
-    let rest: String = text[range.end..].chars().take(AFTER).collect();
-    line += &flat(&rest);
-    (line, start..end)
+    }
 }
 
 impl App {
@@ -563,83 +488,24 @@ impl App {
         [self.current.clone(), before]
     }
 
-    /// The answers that hold every word, and whether there are more. Those
-    /// with the whole phrase come first.
+    /// The answers that hold every word, and whether there are more.
     pub(super) fn search_answers(&self, needle: &Needle) -> (Vec<Hit>, bool) {
-        let (mut exact, mut loose) = (Vec::new(), Vec::new());
-        let mut more = false;
-        let Some(latest) = self.current.as_deref().and_then(Opened::study) else {
-            return (exact, false);
+        let [latest, before] = self.searched();
+        let Some(latest) = latest.as_deref().and_then(Opened::study) else {
+            return (Vec::new(), false);
         };
-        let pair = self.reads_pair();
-        let base = self.baseline.as_deref().and_then(Opened::study);
-        let mut before = base.filter(|_| pair).map(|record| record.run().rows());
-        for (task, observation) in latest.run().rows() {
-            let old = before.as_mut().and_then(Iterator::next);
-            // A comparison lists only the questions that both runs asked. The
-            // others are read in the open snapshot by itself.
-            let pair = pair && task.track == Track::Replay;
-            let old = old.filter(|_| pair);
-            let raw = |o: &modelshot_core::study::Observation| o.response.raw.clone();
-            let after = raw(observation).unwrap_or_default();
-            let old = old.and_then(|(_, o)| raw(o)).unwrap_or_default();
-            let parts = [
-                ("Question", task.prompt.as_str()),
-                ("Expected answer", task.reference.as_str()),
-                (if pair { "Before" } else { "" }, old.as_str()),
-                (if pair { "After" } else { "Response" }, after.as_str()),
-            ];
-            let (category, skill) = (readable(&task.category), readable(&task.skill));
-            let mut texts = vec![task.id.as_str(), &category, &skill];
-            texts.extend(parts.iter().map(|(_, text)| *text));
-            if !needle.within(&texts) {
-                continue;
-            }
-            let whole = parts.iter().any(|(_, text)| holds(text, &needle.phrase));
-            let first = whole || texts[..3].iter().any(|text| holds(text, &needle.phrase));
-            let found = if first { &mut exact } else { &mut loose };
-            if found.len() == MOST {
-                more = true;
-                continue;
-            }
-            let needle = if whole {
-                needle.clone().exact()
-            } else {
-                needle.clone()
-            };
-            let first = parts.iter().find_map(|(part, text)| {
-                let range = needle.find(text).into_iter().next()?;
-                Some(quote(part, text, &range))
-            });
-            let needle = first.is_some().then_some(needle);
-            let (quote, marked) = first.unwrap_or_else(|| (category.clone(), 0..0));
-            // Before the skill, which is the part a narrow list cuts off.
-            let attempt = if latest.run().plan.repeats > 1 {
-                format!("  ·  attempt {}", observation.attempt)
-            } else {
-                String::new()
-            };
-            let name = format!("{}{attempt}  ·  {skill}", task.id);
-            found.push(Hit {
-                id: task.id.clone(),
-                attempt: observation.attempt,
-                name,
-                quote,
-                marked,
-                page: if pair { Page::Compare } else { Page::Inspect },
-                needle,
-            });
-        }
-        exact.append(&mut loose);
-        more |= exact.len() > MOST;
-        exact.truncate(MOST);
-        (exact, more)
+        let before = before.as_deref().and_then(Opened::study);
+        let (found, more) = search::answers(latest, before, needle, MOST);
+        let repeats = latest.run().plan.repeats;
+        let hits = found.into_iter().map(|hit| Hit::of(hit, repeats));
+        (hits.collect(), more)
     }
 
     /// Open the evidence at the searched words.
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
         self.status = None;
         self.page = hit.page;
+        self.shell.book.leave_page();
         self.filter.clear();
         let answer = (hit.id.clone(), hit.attempt);
         self.reading.open(Some(Filter::All), Some(answer));
@@ -714,6 +580,9 @@ impl App {
             (At::Model, "Model identifier") if provider == Provider::Mock => {
                 gap(format!("{who} needs no model."), "Model")
             }
+            (At::Model, "Simulated responses") if provider != Provider::Mock => {
+                gap("Only for Simulation (offline).", "Model")
+            }
             (At::Model, "API key") if !provider.remote() => {
                 gap(format!("{who} needs no key."), "Model")
             }
@@ -768,10 +637,9 @@ impl App {
                 gap("Correct the settings first.", "Model identifier")
             }
             (At::Schedule, _) => self.schedule_gap(),
-            (At::Library, _) if let Some(draft) = &self.library.draft => gap(
-                "Finish or discard the open draft first.",
-                draft.save_label(),
-            ),
+            (At::Library, _) if let Some(draft) = &self.library.draft => {
+                gap(crate::library::OPEN_DRAFT, draft.save_label())
+            }
             _ => None,
         }
     }
@@ -807,6 +675,7 @@ impl App {
             }
             self.page = page;
         }
+        self.shell.book.leave_page();
         self.library.leave();
         self.status = missing.as_ref().map(|gap| (gap.reason.clone(), false));
         let form = (page == Page::Schedule, self.editor.paired);
@@ -817,7 +686,10 @@ impl App {
             ("Model identifier", _) if self.editor.provider == Provider::Manual => "Model name",
             (label, _) => label,
         };
-        if matches!(label, "Model identifier" | "Model name") {
+        if matches!(
+            label,
+            "Model identifier" | "Model name" | "Simulated responses"
+        ) {
             unfold(ctx, disclosure_id(("change-model", form)));
         }
         let seed = matches!(label, "Seed" | "Fresh seed");
@@ -855,7 +727,7 @@ impl App {
                 self.navigate(Page::Library);
                 self.library.leave();
                 if self.library.draft.is_some() {
-                    let wait = "Finish or discard the open draft first.";
+                    let wait = crate::library::OPEN_DRAFT;
                     self.status = Some((wait.into(), false));
                 }
                 point_at(ctx, name);

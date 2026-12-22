@@ -381,7 +381,8 @@ fn evidence(app: &mut App, path: &Path, wanted: fn(&Rubric) -> bool, skip: usize
     let mut found = rows.filter(|(task, _)| wanted(&task.rubric)).skip(skip);
     let (task, observation) = found.next().unwrap();
     let chosen = (task.id.clone(), observation.attempt);
-    app.reading.open(Some(view::Filter::All), Some(chosen));
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::All), Some(chosen));
 }
 
 fn program(rubric: &Rubric) -> bool {
@@ -470,13 +471,13 @@ fn searches() -> Vec<Screen> {
         }),
         screen("found, words in an answer", "", |f, app, ctx| {
             compare(app, &f.rare.mixed);
-            let needle = crate::find::Needle::new("not sure").unwrap();
+            let needle = modelshot_engine::search::Needle::new("not sure").unwrap();
             let (hits, _) = app.search_answers(&needle);
             app.go_to_answer(ctx, &hits[0]);
         }),
         screen("found, an answer by its name", "", |f, app, ctx| {
             open(app, &f.large[0]);
-            let needle = crate::find::Needle::new("replay-030").unwrap();
+            let needle = modelshot_engine::search::Needle::new("replay-030").unwrap();
             let (hits, _) = app.search_answers(&needle);
             app.go_to_answer(ctx, &hits[0]);
         }),
@@ -651,7 +652,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("every outcome, answers", "", |f, app, _| {
             compare(app, &f.rare.mixed);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("every outcome, analysis", "", |f, app, _| {
             compare(app, &f.rare.mixed);
@@ -673,7 +675,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("no difference, changed answers", "", |f, app, _| {
             compare(app, &f.rare.same);
-            app.reading.open(Some(view::Filter::Changed), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::Changed), None);
         }),
         screen("100 questions, analysis", "", |f, app, _| {
             compare(app, &f.large);
@@ -684,7 +687,8 @@ fn answers_and_results() -> Vec<Screen> {
         }),
         screen("three attempts, answers", "", |f, app, _| {
             compare(app, &f.rare.repeated);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("three attempts, details", "", |f, app, _| {
             open(app, &f.rare.repeated[1]);
@@ -1073,7 +1077,7 @@ fn lists_and_menus() -> Vec<Screen> {
             press(app, ctx, "Paste questions from a spreadsheet");
             let many = (0..60).map(|n| format!("A long question number {n}. {LONG_NAME}\t{n}\n"));
             let text = many.chain(["No answer\t\n".into()]).collect();
-            app.library.draft.as_mut().unwrap().pasted("", text);
+            app.library.draft.as_mut().unwrap().pasted("", false, text);
         }),
         screen("pasted, leaving", "Add 1 question", |_, app, ctx| {
             app.write_benchmark();
@@ -1153,7 +1157,7 @@ fn lists_and_menus() -> Vec<Screen> {
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
             app.review.as_mut().unwrap().marks[0].pass = Some(true);
-            app.library.draft = Some(draft::Draft::example());
+            app.library.draft = Some(modelshot_engine::draft::Draft::example().into());
             app.library.draft.as_mut().unwrap().content.name = LONG_NAME.into();
             app.shell.closing = Some(Closing::Asked(None));
         }),

@@ -2,7 +2,7 @@ use crate::icons::{self, Icon};
 use crate::{
     Result,
     help::{self, Explained, Topic},
-    library::Saved,
+    library,
     style::*,
     widgets::*,
 };
@@ -11,8 +11,14 @@ use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
 };
+/// What the forms call these things, the same in the terminal.
+pub use modelshot_engine::names::{
+    provider as provider_label, simulation as profile_label, usual_address, version as version_name,
+};
 use modelshot_engine::{
     ensure_private,
+    library::Saved,
+    names,
     saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
@@ -379,13 +385,13 @@ impl Editor {
             m.retries = self.retries;
             m.timeout_seconds = self.timeout;
             m.temperature = read(
-                &self.temperature,
+                &decimal(&self.temperature),
                 "Temperature must be a number from 0 to 2",
                 &mut problem,
             );
             m.top_p = read(
-                &self.top_p,
-                "Top-p must be a number from 0 to 1",
+                &decimal(&self.top_p),
+                "Top p must be a number from 0 to 1",
                 &mut problem,
             );
             m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
@@ -393,14 +399,14 @@ impl Editor {
             m.endpoint = self.address();
             if limits {
                 m.max_requests = read(
-                    &self.max_requests,
+                    &ungrouped(&self.max_requests),
                     "Maximum requests must be a positive whole number",
                     &mut problem,
                 );
                 if self.provider == Provider::Openrouter {
                     m.stop_at_usd = read(
-                        &self.stop_at,
-                        "Stop threshold must be a positive USD amount",
+                        &decimal(&self.stop_at),
+                        "Stop threshold must be a positive USD amount, such as 0.05",
                         &mut problem,
                     );
                 }
@@ -425,6 +431,7 @@ impl Editor {
         let read = value.is_some();
         set(&mut m, value);
         read && modelshot_engine::sendable(&m).is_ok()
+            && modelshot_engine::ensure_private(&m).is_ok()
     }
 
     /// Whether the seed is a number, or left to the application.
@@ -443,8 +450,12 @@ impl Editor {
 
     pub fn use_pack(&mut self, pack: modelshot_core::bench::Pack) {
         self.paired = false;
-        if self.settings.pack.is_none() {
-            self.built_in = Some((self.settings.clone(), self.seed.clone()));
+        let before = self.settings.pack.as_ref().map(|pack| pack.fixed());
+        match (before, &mut self.built_in) {
+            // Fixed questions hid the seed, and here it is used again.
+            (Some(true), Some((_, seed))) => self.seed.clone_from(seed),
+            (Some(false), Some((_, seed))) => seed.clone_from(&self.seed),
+            _ => self.built_in = Some((self.settings.clone(), self.seed.clone())),
         }
         if pack.fixed() {
             self.seed.clear();
@@ -636,11 +647,12 @@ impl Editor {
 
     /// Choose a built-in benchmark, in place of a file if there was one.
     pub fn use_preset(&mut self, preset: Preset) {
-        if self.settings.pack.take().is_some() {
+        if let Some(pack) = self.settings.pack.take() {
             self.clear_permissions();
             if let Some((settings, seed)) = self.built_in.take() {
                 self.settings = settings;
-                if self.seed.is_empty() {
+                // Elsewhere the reader saw the seed, and may have emptied it.
+                if pack.fixed() {
                     self.seed = seed;
                 }
             }
@@ -652,14 +664,15 @@ impl Editor {
     /// where those should come from, once chosen.
     pub fn benchmark_ui(&mut self, ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         const GAP: f32 = 8.;
-        let extras = [
-            self.settings.code,
-            self.settings.writing,
-            self.settings.repository,
-        ]
-        .into_iter()
-        .filter(|v| *v)
-        .count()
+        // The extra tasks come back with a built-in size.
+        let back = match (&self.settings.pack, &self.built_in) {
+            (Some(_), Some((settings, _))) => settings,
+            _ => &self.settings,
+        };
+        let extras = [back.code, back.writing, back.repository]
+            .into_iter()
+            .filter(|v| *v)
+            .count()
             * 2;
         let width = ui.available_width();
         let columns = if width >= 480. { 4 } else { 2 };
@@ -764,9 +777,10 @@ impl Editor {
                                     .map_or("Mixed".into(), |x| x.to_string()),
                             )
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut self.settings.difficulty, None, "Mixed");
+                                option(ui, &mut self.settings.difficulty, None, "Mixed");
                                 for i in 1..=3 {
-                                    ui.selectable_value(
+                                    option(
+                                        ui,
                                         &mut self.settings.difficulty,
                                         Some(i),
                                         i.to_string(),
@@ -816,11 +830,11 @@ impl Editor {
                 cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
-                let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
+                let valid = self.accepts(&decimal(&self.temperature), |m, v| m.temperature = v);
                 cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
                     setting(ui, &mut self.temperature, "Default", valid);
                 });
-                let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
+                let valid = self.accepts(&decimal(&self.top_p), |m, v| m.top_p = v);
                 cell(ui, 140., ("Top p", Topic::TopP), |ui| {
                     setting(ui, &mut self.top_p, "Default", valid);
                 });
@@ -847,14 +861,16 @@ impl Editor {
     pub fn limits(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
-            let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
+            let requests = ungrouped(&self.max_requests);
+            let valid = self.accepts(&requests, |m, v| m.max_requests = v);
+            drop(requests);
             cell(ui, 150., ("Max requests", Topic::MaxRequests), |ui| {
                 if setting(ui, &mut self.max_requests, "Full plan", valid) {
                     self.clear_permissions();
                 }
             });
             if self.provider == Provider::Openrouter {
-                let valid = self.accepts(&self.stop_at, |m, v| m.stop_at_usd = v);
+                let valid = self.accepts(&decimal(&self.stop_at), |m, v| m.stop_at_usd = v);
                 cell(
                     ui,
                     190.,
@@ -936,9 +952,9 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         egui::ScrollArea::vertical()
             .max_height(7. * CONTROL)
             .show(ui, |ui| {
-                for saved in saved.iter().filter(|s| s.questions.is_some()) {
-                    if menu_item(ui, &saved.name, &saved.detail()).clicked() {
-                        chosen = Some(Own::Saved(saved.path.clone()));
+                for one in saved.iter().filter(|s| s.questions.is_some()) {
+                    if menu_item(ui, &one.name, &library::brief(one, saved)).clicked() {
+                        chosen = Some(Own::Saved(one.path.clone()));
                     }
                 }
             });
@@ -951,6 +967,9 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         chosen = Some(Own::File);
     }
     help::explains(ui, ui.min_rect(), Topic::BenchmarkSize);
+    if chosen.is_some() {
+        ui.close();
+    }
     chosen
 }
 
@@ -968,9 +987,9 @@ pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
         .width(ui.available_width())
         .selected_text(shown)
         .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, String::new(), "Default");
+            option(ui, chosen, String::new(), "Default");
             for effort in EFFORTS {
-                ui.selectable_value(chosen, effort.into(), effort);
+                option(ui, chosen, effort.into(), effort);
             }
             help::explains(ui, ui.min_rect(), Topic::Effort);
         });
@@ -982,27 +1001,6 @@ pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool 
         let field = input(text).hint_text(hint).desired_width(f32::INFINITY);
         ui.add(field).changed()
     })
-}
-
-/// Where a server on this computer listens unless it was told otherwise.
-pub fn usual_address(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Ollama => "http://127.0.0.1:11434",
-        _ => "http://127.0.0.1:8080",
-    }
-}
-
-pub fn provider_label(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Mock => "Simulation (offline)",
-        Provider::Manual => "Manual import",
-        Provider::Compatible => "Local OpenAI-compatible",
-        Provider::Ollama => "Ollama",
-        Provider::Openai => "OpenAI",
-        Provider::Gemini => "Google Gemini",
-        Provider::Openrouter => "OpenRouter",
-        Provider::Anthropic => "Anthropic",
-    }
 }
 
 /// A name short enough for a tile, and what choosing it means.
@@ -1038,15 +1036,6 @@ pub fn tile_label(provider: Provider) -> (&'static str, &'static str) {
     }
 }
 
-fn profile_label(name: &str) -> &str {
-    match name {
-        "perfect" => "All correct",
-        "regressed" => "Some incorrect",
-        "flaky" => "Some unavailable",
-        _ => name,
-    }
-}
-
 /// The model of a snapshot as the forms call it. The recorded names of the
 /// scripted ones say nothing to a person.
 pub fn model_name(entry: &Entry) -> &str {
@@ -1075,26 +1064,9 @@ pub fn asked(entry: &Entry) -> String {
     }
 }
 
-/// A version as people write it, once with its v.
-pub fn version_name(version: &str) -> String {
-    let mut signs = version.chars();
-    let marked =
-        matches!(signs.next(), Some('v' | 'V')) && signs.next().is_some_and(|c| c.is_ascii_digit());
-    if marked {
-        version.to_owned()
-    } else {
-        format!("v{version}")
-    }
-}
-
 pub fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {
-    let name = match preset {
-        Preset::Quick => "Quick",
-        Preset::Standard => "Standard",
-        Preset::Thorough => "Thorough",
-    };
     (
-        name,
+        names::preset(preset),
         format!("{} questions", preset.per_track() * 2 + extras),
     )
 }

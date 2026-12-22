@@ -4,11 +4,9 @@
 //! K or the pointer, so ten answers take ten key presses and no scrolling
 //! back and forth.
 use super::*;
-use crate::diff::{self, Line};
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
-use crate::view::{Filter, Row, View, outcome};
 use eframe::egui::{
     self, CursorIcon, EventFilter, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense,
     Stroke, Ui, WidgetInfo, pos2, vec2,
@@ -17,17 +15,26 @@ use modelshot_core::{
     bench::Task,
     study::{Criterion, Diagnostic, Grade, Method, Observation, Status},
 };
-use modelshot_engine::{display, storage::utc};
+use modelshot_engine::{
+    diff::{self, Line},
+    display::{self, outcome},
+    storage::utc,
+    view::{Filter, Note, Row, View},
+};
 
 const ROW: f32 = 50.;
 
 impl App {
-    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
-        let filter = self
-            .reading
+    /// The chosen filter, or the one that the list opens with.
+    pub(super) fn shown_filter(&self, view: &View) -> Filter {
+        self.reading
             .filter
             .filter(|f| *f == Filter::All || view.count(*f) > 0)
-            .unwrap_or_else(|| view.opening());
+            .unwrap_or_else(|| view.opening())
+    }
+
+    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
+        let filter = self.shown_filter(view);
         let listed = view.listed(filter, &self.filter);
         let is_selected = |row: &&Row| {
             self.reading
@@ -83,6 +90,18 @@ impl App {
             ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
                 // A filter without answers is never offered, so only the
                 // search can leave this list empty.
+                let all = view.listed(Filter::All, &self.filter).len();
+                if all > 0 {
+                    let detail = match all {
+                        1 => "The filter hides 1 answer that matches.".to_owned(),
+                        n => format!("The filter hides {n} answers that match."),
+                    };
+                    empty(ui, Icon::Search, "No matching answers here", &detail);
+                    if help::about(ui, Topic::Answers, |ui| way_out(ui, "Search all answers")) {
+                        self.reading.filter = Some(Filter::All);
+                    }
+                    return;
+                }
                 empty(
                     ui,
                     Icon::Search,
@@ -106,6 +125,7 @@ impl App {
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                shell::page_keys(ui);
                 egui::Frame::new()
                     .inner_margin(Margin {
                         left: 22,
@@ -234,16 +254,18 @@ impl App {
                                 ))
                                 .truncate(),
                             );
-                            let mut detail = readable(&row.category);
+                            // What tells the answers apart comes first,
+                            // because a narrow window cuts off the end.
+                            let mut detail = row.id.clone();
+                            if view.repeats > 1 {
+                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
+                            }
+                            detail.push_str("  ·  ");
+                            detail.push_str(&readable(&row.category));
                             // Built-in identifiers already name their track.
                             if !row.id.starts_with(row.track.label()) {
                                 detail.push_str("  ·  ");
                                 detail.push_str(track_name(row.track));
-                            }
-                            detail.push_str("  ·  ");
-                            detail.push_str(&row.id);
-                            if view.repeats > 1 {
-                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
                             }
                             ui.add(
                                 egui::Label::new(words(
@@ -270,7 +292,7 @@ impl App {
                         });
                         ui.add_space(space::XS);
                         small(ui, format!("{} of {count}", active + 1));
-                        if !view.pair() && self.reviewable(row) {
+                        if (!view.pair() || row.waiting) && self.reviewable(row) {
                             ui.add_space(6.);
                             let judge = if row.waiting {
                                 primary(ui, "Judge this answer")
@@ -561,6 +583,19 @@ fn answer_list(
     picked
 }
 
+/// The note beside an answer, in a few words.
+pub(super) fn noted(note: Note) -> &'static str {
+    match note {
+        Note::Unanswered(status) => outcome(status).0,
+        Note::ToJudge => "To judge",
+        Note::Ungraded => "Ungraded",
+        Note::FormatOnly => "Format-only",
+        Note::NewlyUngraded => "Newly ungraded",
+        Note::NewlyGraded => "Newly graded",
+        Note::MethodChanged => "Grading method changed",
+    }
+}
+
 fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let painter = ui.painter();
     let sign = Rect::from_center_size(pos2(rect.left() + 20., rect.center().y), vec2(20., 20.));
@@ -576,15 +611,15 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let score = figures(ui, &score, &medium(size::SMALL), ink);
     let taken = score.size().x;
     painter.galley(pos2(right - taken, upper - score.size().y / 2.), score, ink);
-    let (note, tint) = match &row.note {
-        Some(note) if row.ungraded => (note.clone(), c.warn),
-        Some(note) => (note.clone(), c.muted),
+    let (note, tint) = match row.note {
+        Some(note) if row.ungraded => (noted(note).to_owned(), c.warn),
+        Some(note) => (noted(note).to_owned(), c.muted),
         None if view.pair() && row.changed => (format!("was {}", pct(row.before)), c.muted),
         None => (String::new(), c.muted),
     };
     let note = truncated(ui, &note, regular(size::TINY), tint, rect.width() * 0.46);
-    let noted = note.size().x;
-    painter.galley(pos2(right - noted, lower - note.size().y / 2.), note, tint);
+    let width = note.size().x;
+    painter.galley(pos2(right - width, lower - note.size().y / 2.), note, tint);
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
@@ -594,19 +629,30 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         right - taken - 10. - left,
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
-    let detail = if view.repeats > 1 {
-        format!("{} · attempt {}", row.id, row.attempt)
+    // The attempt is all that tells two rows of one question apart, so it
+    // gets shorter first, and then the ID gives it the room.
+    let room = right - width - 10. - left;
+    let fit = |text: &str, room| truncated(ui, text, regular(size::TINY), c.muted, room);
+    let ends = if view.repeats > 1 {
+        let attempt = row.attempt;
+        vec![
+            format!(" · attempt {attempt}"),
+            format!(" · {attempt}/{}", view.repeats),
+        ]
     } else {
-        row.id.clone()
+        vec![String::new()]
     };
-    let detail = truncated(
-        ui,
-        &detail,
-        regular(size::TINY),
-        c.muted,
-        right - noted - 10. - left,
-    );
-    painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
+    let ends = ends.iter().map(|end| fit(end, f32::INFINITY));
+    let ends: Vec<_> = ends.collect();
+    let id = fit(&row.id, f32::INFINITY).size().x;
+    let whole = ends.iter().find(|end| id + end.size().x <= room);
+    if let Some(end) = whole.or(ends.last()).cloned() {
+        let id = fit(&row.id, room - end.size().x);
+        let at = pos2(left, lower - id.size().y / 2.);
+        let next = at + vec2(id.size().x, 0.);
+        painter.galley(at, id, c.muted);
+        painter.galley(next, end, c.muted);
+    }
 }
 
 fn question(ui: &mut Ui, id: Id, task: &Task) {
@@ -808,6 +854,7 @@ impl<'a> Side<'a> {
                 criterion(ui, index);
             }
             if first < lost.len() {
+                // At least four, because a short list is shown whole.
                 let more = format!("{} more criteria lost points", lost.len() - first);
                 disclosure(ui, ("lost", id), &more, |ui| {
                     ui.spacing_mut().item_spacing.y = space::S;
@@ -821,7 +868,10 @@ impl<'a> Side<'a> {
                 disclosure(
                     ui,
                     ("kept", id),
-                    &format!("{} criteria earned full points", kept.len()),
+                    &match kept.len() {
+                        1 => "1 criterion earned full points".to_owned(),
+                        n => format!("{n} criteria earned full points"),
+                    },
                     |ui| {
                         for &index in &kept {
                             criterion(ui, index);

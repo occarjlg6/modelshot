@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Error, keys};
 use modelshot_core::study::Provider;
 use serde::Serialize;
 use zeroize::Zeroizing;
@@ -27,42 +27,11 @@ pub(crate) fn environment(provider: Provider) -> Option<Zeroizing<String>> {
     plausible(&value).then(|| Zeroizing::new(value.trim().to_owned()))
 }
 
-/// How the keys of each provider start.
-const MARKS: [(&str, Provider); 4] = [
-    ("sk-ant-", Provider::Anthropic),
-    ("sk-or-", Provider::Openrouter),
-    ("AIza", Provider::Gemini),
-    // Last, because the first two start the same way.
-    ("sk-", Provider::Openai),
-];
-
-/// The provider whose keys start like this text.
-pub fn key_owner(text: &str) -> Option<Provider> {
-    let mut marks = MARKS.iter();
-    marks
-        .find(|(mark, _)| text.starts_with(mark))
-        .map(|(_, owner)| *owner)
-}
-
-/// The same key, if it can be one of this provider. A value with white space
-/// inside is some other text, and one that starts like the key of another
-/// provider belongs to that one. Nobody else should receive either.
-pub(crate) fn usable(provider: Provider) -> Option<Zeroizing<String>> {
-    environment(provider).filter(|value| {
-        value.bytes().all(|b| b.is_ascii_graphic())
-            && key_owner(value).is_none_or(|owner| owner == provider)
-    })
-}
-
-/// Whether the variable of a provider holds something that is no key of it.
-pub fn unusable_in_environment(provider: Provider) -> bool {
-    let value = key_name(provider).and_then(std::env::var_os);
-    value.is_some_and(|value| !value.is_empty()) && usable(provider).is_none()
-}
-
-/// Whether the environment holds a key that a request would use.
+/// Whether the environment holds a key that a request would use. A value with
+/// white space inside is some other text, and a key of another provider would
+/// go to the wrong one.
 pub fn key_in_environment(provider: Provider) -> bool {
-    usable(provider).is_some()
+    keys::in_environment(provider).is_ok_and(|key| key.is_some())
 }
 
 /// Whether serialized data repeats a key word for word.
@@ -124,7 +93,7 @@ impl SessionKey {
     }
     pub fn check<T: Serialize>(&self, data: &T) -> Result<(), Error> {
         if repeats(&serde_json::to_string(data)?, &self.value)? {
-            return Err(Error::Credential("temporary key"));
+            return Err(Error::Credential("this session"));
         }
         Ok(())
     }

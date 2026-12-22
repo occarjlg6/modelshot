@@ -75,7 +75,7 @@ pub(super) struct Book {
     /// The control it was on before Escape, which takes it away from there.
     used: Option<Id>,
     /// It was asked for from a dialog, so it lies on top of that dialog.
-    over: bool,
+    pub over: bool,
 }
 
 enum Step {
@@ -231,24 +231,34 @@ impl App {
         }
         let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let mut asked = help::asked(ctx);
+        // The question before the window closes lies over a manual that was
+        // open already.
+        let behind = self.shell.closing.is_some() && !self.shell.book.over;
+        let floating = self.floating(ctx) && !behind;
         if pressed(Key::F1) {
             let shown = self.shell.book.is_page() && !self.dialog_open();
-            if shown || self.floating(ctx) {
+            if shown || floating {
                 self.close_book(ctx);
             } else {
                 asked = help::here(ctx).or(Some(Topic::Window));
             }
         }
         if let Some(place) = asked.and_then(Topic::place) {
-            if !self.floating(ctx) {
+            if !floating {
                 self.shell.book.focus = ctx.memory(|m| m.focused());
                 self.shell.book.over = self.dialog_open();
+            }
+            if behind {
+                ctx.move_to_top(egui::LayerId::new(
+                    Order::Foreground,
+                    Id::unique("manual-over"),
+                ));
             }
             self.shell.book.read(place);
             help::reveal(ctx, asked);
         }
         // What was opened last closes first.
-        let mine = self.floating(ctx) || !self.dialog_open();
+        let mine = !behind && self.floating(ctx) || !self.dialog_open();
         if self.shell.book.is_open()
             && mine
             && !egui::Popup::is_any_open(ctx)
@@ -271,7 +281,7 @@ impl App {
         )
     }
 
-    fn close_book(&mut self, ctx: &egui::Context) {
+    pub(super) fn close_book(&mut self, ctx: &egui::Context) {
         // Beside the page the manual never took the keyboard away.
         let focus = self.shell.book.focus.filter(|_| self.floating(ctx));
         self.shell.book.close();
@@ -1154,10 +1164,15 @@ fn shares_of(
         let spare = (room - total) / head.len().max(1) as f32;
         return wants.iter().map(|w| w + spare).collect();
     }
-    // Too many long words. No column takes most of the room for its own.
+    // Too many long words. The widest columns share what the others leave, so
+    // that a short word in a narrow column stays whole.
     if least.iter().sum::<f32>() > room {
-        for width in &mut least {
-            *width = width.min(room * 0.4 + pad);
+        let mut order: Vec<_> = (0..least.len()).collect();
+        order.sort_by(|a, b| least[*a].total_cmp(&least[*b]));
+        let mut left = room;
+        for (done, i) in order.iter().enumerate() {
+            least[*i] = least[*i].min(left / (least.len() - done) as f32);
+            left -= least[*i];
         }
     }
     let spare = (room - least.iter().sum::<f32>()).max(0.);

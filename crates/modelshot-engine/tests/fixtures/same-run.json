@@ -1,0 +1,130 @@
+{
+  "preferences": {
+    "provider": "compatible",
+    "model": "one",
+    "preset": "quick",
+    "repeats": 2,
+    "max_output_tokens": 900,
+    "desktop_code": true,
+    "desktop_writing": true
+  },
+  "saved": {
+    "version": 1,
+    "models": [
+      {
+        "provider": "ollama",
+        "id": "two",
+        "alias": "Second"
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Careful",
+        "max_requests": 500,
+        "temperature": 0.5,
+        "top_p": 0.9,
+        "timeout_seconds": 30,
+        "retries": 1,
+        "reasoning_effort": "low",
+        "system_prompt": "Answer in one line."
+      }
+    ]
+  },
+  "runs": {
+    "saved defaults": {
+      "model": {
+        "endpoint": null,
+        "max_output_tokens": 900,
+        "max_requests": null,
+        "provider": "compatible",
+        "reasoning_effort": null,
+        "requested": "one",
+        "retries": 0,
+        "stop_at_usd": null,
+        "subject": "local",
+        "system_prompt": null,
+        "temperature": null,
+        "timeout_seconds": 90,
+        "tools_enabled": false,
+        "top_p": null
+      },
+      "plan": "6d8c834f9b0c8a21c88f4d2bd59e80c7d2698f301244427ef49cbd57a78bd576"
+    },
+    "with a profile": {
+      "model": {
+        "endpoint": null,
+        "max_output_tokens": 512,
+        "max_requests": 500,
+        "provider": "compatible",
+        "reasoning_effort": "low",
+        "requested": "one",
+        "retries": 1,
+        "stop_at_usd": null,
+        "subject": "local",
+        "system_prompt": "Answer in one line.",
+        "temperature": 0.5,
+        "timeout_seconds": 30,
+        "tools_enabled": false,
+        "top_p": 0.9
+      },
+      "plan": "6d8c834f9b0c8a21c88f4d2bd59e80c7d2698f301244427ef49cbd57a78bd576"
+    },
+    "asked again": {
+      "model": {
+        "endpoint": null,
+        "max_output_tokens": 512,
+        "max_requests": 500,
+        "provider": "compatible",
+        "reasoning_effort": "low",
+        "requested": "one",
+        "retries": 1,
+        "stop_at_usd": null,
+        "subject": "local",
+        "system_prompt": "Answer in one line.",
+        "temperature": 0.5,
+        "timeout_seconds": 30,
+        "tools_enabled": false,
+        "top_p": 0.9
+      },
+      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+    },
+    "another model": {
+      "model": {
+        "endpoint": null,
+        "max_output_tokens": 512,
+        "max_requests": 500,
+        "provider": "ollama",
+        "reasoning_effort": null,
+        "requested": "two",
+        "retries": 1,
+        "stop_at_usd": null,
+        "subject": "local",
+        "system_prompt": null,
+        "temperature": 0.5,
+        "timeout_seconds": 30,
+        "tools_enabled": false,
+        "top_p": 0.9
+      },
+      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+    },
+    "another model without the profile": {
+      "model": {
+        "endpoint": null,
+        "max_output_tokens": 512,
+        "max_requests": null,
+        "provider": "ollama",
+        "reasoning_effort": null,
+        "requested": "two",
+        "retries": 0,
+        "stop_at_usd": null,
+        "subject": "local",
+        "system_prompt": null,
+        "temperature": null,
+        "timeout_seconds": 90,
+        "tools_enabled": false,
+        "top_p": null
+      },
+      "plan": "670a943a5993069f15d9e9ae50e2b5fe33dd49ff43bfc0917c44590c66d2c9b7"
+    }
+  }
+}

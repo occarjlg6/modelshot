@@ -23,8 +23,8 @@ fn main() {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sandbox = Sandbox::detect(true);
-    if !sandbox.available() {
-        return Err("Missing required Docker controls or pinned image. No code ran.".into());
+    if let Some(why) = sandbox.unready() {
+        return Err(format!("{why} No code ran.").into());
     }
     let plan = Plan::new(
         Settings {

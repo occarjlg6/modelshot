@@ -15,7 +15,7 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. When your library has another benchmark with the same name and version, `get` saves nothing until you add `--out FILE` or `--keep-both`. With both in the library, only the path of a file says which one you mean, and `benchmark list` shows it. `show` lists the versions on offer and `--version` selects one of them.
 
 ## What is sent and what is kept
 
@@ -64,7 +64,7 @@ modelshot marketplace index --catalog my-marketplace --check
 modelshot marketplace list --from my-marketplace
 ```
 
-`prepare` writes the author and the terms into the pack and keeps earlier ones beside them. It refuses text that looks like an API key and points out email addresses and personal paths. `accept` checks the file again, adds it and updates the list. It refuses a version that is already published, a name that belongs to another author, a title that is taken and the same questions under another name. `index` writes the list again from the files and applies the same rules. It refuses a published file that has changed. With `--check` it changes nothing and fails when a file or the list does not match.
+`prepare` writes the author and the terms into the pack and keeps earlier ones beside them. They still apply, so it says what the file named before, and the list has them in `earlier_author` and `earlier_terms`. It refuses text that looks like an API key and points out email addresses and personal paths. `accept` checks the file again, adds it and updates the list. It refuses a version that is already published, a name that belongs to another author, a title that is taken and the same questions under another name. `index` writes the list again from the files and applies the same rules. It refuses a published file that has changed. With `--check` it changes nothing and fails when a file or the list does not match.
 
 In a Git repository, add these lines to `.gitattributes`. Otherwise Windows can change the files and their digests.
 

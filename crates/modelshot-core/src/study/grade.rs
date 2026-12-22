@@ -213,9 +213,9 @@ pub fn grade(
         // Historical criteria/1 reasons are part of the hashed content.
         // Preserve their byte representation when rescoring earlier records.
         let reason = match response.status {
-            Status::NotSent | Status::UnknownFinish | Status::CredentialBlocked => {
-                response.status.label().to_owned()
-            }
+            Status::NotSent => "Not sent after endpoint or credential failure".to_owned(),
+            Status::UnknownFinish => "Unknown finish reason (completion unconfirmed)".to_owned(),
+            Status::CredentialBlocked => "Credential echo blocked (response discarded)".to_owned(),
             status => format!("No score for {status:?}."),
         };
         return Ok(Grade::skip(reason));
@@ -386,13 +386,15 @@ pub fn judge_prompt(task: &Task, answer: &str) -> String {
     )
 }
 
+impl Mark {
+    fn explained(&self) -> bool {
+        !self.evidence.trim().is_empty() && self.evidence.len() <= 2048
+    }
+}
+
 impl Verdict {
     fn valid_for(&self, n: usize) -> bool {
-        self.marks.len() == n
-            && self
-                .marks
-                .iter()
-                .all(|m| !m.evidence.trim().is_empty() && m.evidence.len() <= 2048)
+        self.marks.len() == n && self.marks.iter().all(Mark::explained)
     }
 }
 
@@ -440,16 +442,42 @@ pub struct FailedJudgment {
 }
 
 impl Review {
+    /// What this review lacks, in words for whoever wrote it.
+    pub fn flaw(&self, task: &Task, response: &Response) -> Option<String> {
+        if response.status != Status::Complete || response.raw.is_none() {
+            return Some("only a complete answer can be graded".into());
+        }
+        if self.reviewer.trim().is_empty() || self.reviewer.len() > 256 {
+            return Some("the reviewer needs a name of up to 256 bytes".into());
+        }
+        let marks = &self.verdict.marks;
+        match review_criteria(task).len() {
+            n if n == marks.len() => {}
+            1 => {
+                return Some(format!(
+                    "this question has one criterion, so it needs one mark instead of {}",
+                    marks.len()
+                ));
+            }
+            n => {
+                return Some(format!(
+                    "this question has {n} criteria, so it needs {n} marks instead of {}",
+                    marks.len()
+                ));
+            }
+        }
+        let bare = marks.iter().position(|mark| !mark.explained())?;
+        Some(format!(
+            "criterion {} needs a reason of up to 2048 bytes",
+            bare + 1
+        ))
+    }
+
     pub fn evaluate(&self, task: &Task, response: &Response) -> Result<Grade, Error> {
-        let rules = review_criteria(task);
-        if response.status != Status::Complete
-            || response.raw.is_none()
-            || !self.verdict.valid_for(rules.len())
-            || self.reviewer.trim().is_empty()
-            || self.reviewer.len() > 256
-        {
+        if self.flaw(task, response).is_some() {
             return Err(Error::Review);
         }
+        let rules = review_criteria(task);
         let method = if let Some(ai) = &self.judge {
             if self.reviewer != ai.model.requested
                 || ai.verdict(task, response, true)?.as_ref() != Some(&self.verdict)

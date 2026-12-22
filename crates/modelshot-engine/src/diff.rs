@@ -1,7 +1,7 @@
 //! Differences between two recorded answers.
 //!
 //! This is a reading aid for the side by side view. It never feeds scoring,
-//! and both answers are always shown in full next to the highlight.
+//! and the full text of both answers is always one step away.
 use std::collections::HashSet;
 use std::ops::Range;
 
@@ -18,6 +18,9 @@ pub struct Line {
     /// The parts that differ from the line's counterpart, as byte ranges.
     /// Empty when the whole line is new or unrelated.
     pub words: Vec<Range<usize>>,
+    /// Where the line and its counterpart begin to be the same up to their
+    /// end, as a byte position. A cut line needs it when `words` is empty.
+    pub until: usize,
 }
 
 #[derive(Default)]
@@ -32,17 +35,63 @@ impl Diff {
     pub fn visible(&self) -> bool {
         self.before.iter().chain(&self.after).any(|l| l.changed)
     }
+
+    /// Both answers as one text: the lines they share once, and at each
+    /// difference first what was there and then what is there now.
+    pub fn steps<'a>(&'a self, before: &'a str, after: &'a str) -> Vec<Step<'a>> {
+        let (a, b): (Vec<_>, Vec<_>) = (before.lines().collect(), after.lines().collect());
+        let gone = |i: usize| Step::Gone(a[i], &self.before[i].words);
+        let new = |j: usize| Step::New(b[j], &self.after[j].words);
+        let mut steps = Vec::new();
+        let (mut i, mut j) = (0, 0);
+        while i < a.len() || j < b.len() {
+            let start = (i, j);
+            while self.before.get(i).is_some_and(|line| line.changed) {
+                steps.push(gone(i));
+                i += 1;
+            }
+            while self.after.get(j).is_some_and(|line| line.changed) {
+                steps.push(new(j));
+                j += 1;
+            }
+            if start != (i, j) {
+                continue;
+            }
+            if i < a.len() && a.get(i) == b.get(j) {
+                steps.push(Step::Same(a[i]));
+            } else {
+                // Very long answers are compared without the order of their
+                // lines, so a line can stand at another place.
+                steps.extend((i < a.len()).then(|| gone(i)));
+                steps.extend((j < b.len()).then(|| new(j)));
+            }
+            i += 1;
+            j += 1;
+        }
+        steps
+    }
+}
+
+/// A line of two answers that are read as one text. The ranges are the parts
+/// that differ from the line it replaces or that replaces it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Step<'a> {
+    Same(&'a str),
+    Gone(&'a str, &'a [Range<usize>]),
+    New(&'a str, &'a [Range<usize>]),
 }
 
 pub fn compare(before: &str, after: &str) -> Diff {
     let a: Vec<&str> = before.lines().collect();
     let b: Vec<&str> = after.lines().collect();
-    let lines = |flags: Vec<bool>| {
+    let lines = |flags: Vec<bool>, text: &[&str]| {
         flags
             .into_iter()
-            .map(|changed| Line {
+            .zip(text)
+            .map(|(changed, line)| Line {
                 changed,
                 words: Vec::new(),
+                until: if changed { line.len() } else { 0 },
             })
             .collect::<Vec<_>>()
     };
@@ -51,13 +100,13 @@ pub fn compare(before: &str, after: &str) -> Diff {
         let in_a: HashSet<&str> = a.iter().copied().collect();
         let in_b: HashSet<&str> = b.iter().copied().collect();
         return Diff {
-            before: lines(a.iter().map(|line| !in_b.contains(line)).collect()),
-            after: lines(b.iter().map(|line| !in_a.contains(line)).collect()),
+            before: lines(a.iter().map(|line| !in_b.contains(line)).collect(), &a),
+            after: lines(b.iter().map(|line| !in_a.contains(line)).collect(), &b),
         };
     };
     let mut diff = Diff {
-        before: lines(left),
-        after: lines(right),
+        before: lines(left, &a),
+        after: lines(right, &b),
     };
     // Lines between two matches replace one another in order, so the first
     // changed line on one side is read against the first on the other.
@@ -66,6 +115,9 @@ pub fn compare(before: &str, after: &str) -> Diff {
         match (diff.before[i].changed, diff.after[j].changed) {
             (true, true) => {
                 (diff.before[i].words, diff.after[j].words) = words(a[i], b[j]);
+                let same = tail(a[i], b[j]);
+                diff.before[i].until = a[i].len() - same;
+                diff.after[j].until = b[j].len() - same;
                 i += 1;
                 j += 1;
             }
@@ -78,6 +130,13 @@ pub fn compare(before: &str, after: &str) -> Diff {
         }
     }
     diff
+}
+
+/// How many bytes at the end of two lines are the same.
+fn tail(a: &str, b: &str) -> usize {
+    let pairs = a.chars().rev().zip(b.chars().rev());
+    let same = pairs.take_while(|(a, b)| a == b);
+    same.map(|(c, _)| c.len_utf8()).sum()
 }
 
 /// For each item of both lists, whether it is missing from their longest
@@ -206,6 +265,46 @@ mod tests {
         assert_eq!(flags(&d.after), [false]);
     }
 
+    /// The steps as `diff` writes them.
+    fn written(before: &str, after: &str) -> Vec<String> {
+        compare(before, after)
+            .steps(before, after)
+            .into_iter()
+            .map(|step| match step {
+                Step::Same(line) => format!(" {line}"),
+                Step::Gone(line, _) => format!("-{line}"),
+                Step::New(line, _) => format!("+{line}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn two_answers_read_as_one_text() {
+        assert_eq!(
+            written("one\ntwo\nthree\nfour", "one\n2\nthree\nfour\nfive"),
+            [" one", "-two", "+2", " three", " four", "+five"]
+        );
+        assert_eq!(written("", "new"), ["+new"]);
+        assert_eq!(written("old\nstays", "stays"), ["-old", " stays"]);
+        // Too long for an exact comparison: a line that moved is told, and
+        // no line of either answer is lost.
+        let long: Vec<_> = (0..1100).map(|i| i.to_string()).collect();
+        let mut other = long.clone();
+        other.swap(3, 7);
+        other.push("extra".into());
+        let steps = written(&long.join("\n"), &other.join("\n"));
+        let side = |sign| -> Vec<_> {
+            let of = |s: &String| {
+                s.strip_prefix(sign)
+                    .or(s.strip_prefix(' '))
+                    .map(str::to_owned)
+            };
+            steps.iter().filter_map(of).collect()
+        };
+        assert_eq!(side('-'), long);
+        assert_eq!(side('+'), other);
+    }
+
     #[test]
     fn long_answers_use_the_membership_fallback() {
         let before = (0..1100)
@@ -232,6 +331,10 @@ mod tests {
         assert_eq!(d.after[0].words, vec![8..10]);
         let d = compare("the quick brown fox", "[]");
         assert!(d.before[0].changed && d.before[0].words.is_empty());
+        // Extra words of the other answer are where this one has none.
+        let d = compare("one three", "one two three");
+        assert!(d.before[0].words.is_empty());
+        assert_eq!((d.before[0].until, d.after[0].until), (3, 7));
         // Ranges always fall on character boundaries.
         let (before, after) = ("café está listo", "café está lista ✓");
         let d = compare(before, after);

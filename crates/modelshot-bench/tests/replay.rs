@@ -77,7 +77,7 @@ fn data_pack_rotates_fresh_prompt_and_validates_references() {
     assert_eq!(next.tasks[0], first.tasks[0]);
     assert_ne!(next.tasks[1], first.tasks[1]);
     pack.families[0].rubric = Rubric::JsonFields;
-    assert!(matches!(pack.validate(), Err(Error::Pack(_))));
+    assert!(matches!(pack.validate(), Err(Error::Question(_, _))));
     pack.families[0].rubric = Rubric::Exact;
     pack.families[0].variants[1] = pack.families[0].variants[0].clone();
     assert!(pack.validate().is_err());
@@ -167,7 +167,7 @@ fn documented_pack_is_usable_and_ambiguous_reference_keys_are_rejected() {
     assert_eq!(routes.len(), 3);
     pack.families[0].variants[0].reference = r#"{"route":"direct","duration":14}"#.into();
     assert!(
-        matches!(pack.validate(),Err(Error::Pack(message)) if message.contains("same field names"))
+        matches!(pack.validate(), Err(Error::Question(which, what)) if which == "1" && what.contains("same field names"))
     );
     assert!(
         Plan::new(
@@ -220,4 +220,34 @@ fn mixed_quick_covers_every_level_and_rechecks_preserve_the_design() {
         let other = plan.recheck(1337).unwrap();
         assert_eq!(plan.fresh_mix(), other.fresh_mix());
     }
+}
+
+#[test]
+fn a_question_that_cannot_be_used_is_named_with_what_is_wrong() {
+    let dispatch: Pack =
+        serde_json::from_str(include_str!("../../../examples/dispatch.json")).unwrap();
+    let told = |change: fn(&mut Family)| {
+        let mut pack = dispatch.clone();
+        change(pack.families.last_mut().unwrap());
+        pack.validate().unwrap_err().to_string()
+    };
+    // Without an ID it is known by its place.
+    let place = format!("invalid benchmark: question {}: ", dispatch.families.len());
+    for (message, what) in [
+        (told(|f| f.category = "two words".into()), "the category"),
+        (told(|f| f.skill.clear()), "the skill"),
+        (told(|f| f.difficulty = 4), "difficulty must be 1, 2 or 3"),
+        (told(|f| f.variants.truncate(2)), "3 to 128 variants"),
+    ] {
+        assert!(message.starts_with(&place), "{message}");
+        assert!(message.contains(what), "{message}");
+    }
+    let mut fixed: Pack =
+        serde_json::from_str(include_str!("../../../examples/bbeh-30.modelshot-pack")).unwrap();
+    let last = fixed.families.last_mut().unwrap();
+    last.variants.push(last.variants[0].clone());
+    let message = fixed.seal().unwrap_err().to_string();
+    let id = fixed.manifest.unwrap().ids.pop().unwrap();
+    assert!(message.contains(&format!("question {id}: ")), "{message}");
+    assert!(message.contains("exactly 1 variant"), "{message}");
 }

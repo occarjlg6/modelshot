@@ -784,3 +784,30 @@ fn no_word_of_the_manual_is_broken() {
     }
     assert!(broken.is_empty(), "{broken:#?}");
 }
+
+#[test]
+fn what_is_opened_from_the_manual_takes_its_place() {
+    let w = Workspace::new("manual-makes-room");
+    let ctx = test_context();
+    let mut app = w.app();
+    let pack =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/bbeh-30.modelshot-pack");
+    let theme = crate::find::PLACES.iter().find(|p| p.name == "Theme");
+    let theme = theme.unwrap();
+    app.navigate(Page::Settings);
+    for what in [
+        "a setting of the page behind it",
+        "a file",
+        "a new benchmark",
+    ] {
+        app.shell.book.open_page();
+        frame(&mut app, &ctx, vec![]);
+        assert!(app.shell.book.is_page());
+        match what {
+            "a file" => app.dropped(pack.clone()).unwrap(),
+            "a new benchmark" => app.write_benchmark(),
+            _ => app.go_to(&ctx, theme),
+        }
+        assert!(!app.shell.book.is_page(), "{what}");
+    }
+}

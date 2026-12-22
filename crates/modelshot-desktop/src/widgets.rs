@@ -13,6 +13,8 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::numbers::{decimal, ungrouped};
+pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -783,28 +785,17 @@ pub fn disclosure<'a, R>(
         .map(|r| r.inner)
 }
 
-/// What happened to one answer. The same sign appears in the answer map, in
-/// lists and beside the evidence. A solid sign means the score changed and a
-/// soft one that it did not, so changes stand out before any color is read.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Sign {
-    Lower,
-    Higher,
-    Full,
-    Below,
-    /// The content was right and only the required format was not met.
-    Format,
-    Ungraded,
-    /// Graded in the baseline and not any more.
-    Lost,
-    /// Not graded in the baseline, so there is no score to compare with.
-    Gained,
-    /// No change in a group score.
-    Same,
+/// How a sign of an answer looks and what it is called. A solid one means the
+/// score changed and a soft one that it did not, so changes stand out before
+/// any color is read.
+pub trait Drawn {
+    fn label(self) -> &'static str;
+    fn tone(self) -> Tone;
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette);
 }
 
-impl Sign {
-    pub fn label(self) -> &'static str {
+impl Drawn for Sign {
+    fn label(self) -> &'static str {
         match self {
             Self::Lower => "Scored lower",
             Self::Higher => "Scored higher",
@@ -818,7 +809,7 @@ impl Sign {
         }
     }
 
-    pub fn tone(self) -> Tone {
+    fn tone(self) -> Tone {
         match self {
             Self::Lower | Self::Below | Self::Format => Tone::Bad,
             Self::Higher | Self::Full => Tone::Good,
@@ -829,7 +820,7 @@ impl Sign {
 
     /// Paint the sign to fill `rect`. Small signs drop the icon and keep a
     /// distinct silhouette, so they never depend on color alone.
-    pub fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
+    fn paint(self, painter: &Painter, rect: Rect, c: &Palette) {
         let side = rect.width();
         let radius = (side * 0.26).round() as u8;
         let large = side >= 14.;
@@ -999,6 +990,24 @@ pub fn ends(
         }
     }
     fits
+}
+
+/// One entry of a list. The toolkit closes the list after a click of the
+/// mouse only, and Enter is a choice as well.
+pub fn option<T: PartialEq>(ui: &mut Ui, chosen: &mut T, value: T, text: impl Into<String>) {
+    if ui.selectable_value(chosen, value, text.into()).clicked() {
+        ui.close();
+    }
+}
+
+/// A name in a line. It is cut where what follows it would lose its room,
+/// because that tells entries with the same name apart.
+pub fn yielding(ui: &mut Ui, name: egui::RichText, follows: f32) {
+    let most = ui.available_width() - follows - ui.spacing().item_spacing.x;
+    ui.scope(|ui| {
+        ui.set_max_width(most.max(80.));
+        ui.add(egui::Label::new(name).truncate());
+    });
 }
 
 /// The start of a text that may be long, for use inside a sentence.
@@ -1480,7 +1489,12 @@ pub fn number<N: egui::emath::Numeric>(
         look.bg_stroke = Stroke::NONE;
     }
     let mut response = middle
-        .add(egui::DragValue::new(value).range(range).speed(step / 10.))
+        .add(
+            egui::DragValue::new(value)
+                .range(range)
+                .speed(step / 10.)
+                .custom_parser(|text| ungrouped(text).parse().ok()),
+        )
         .on_hover_text("Click to type a value, or drag to change it.");
     for (name, area, direction) in [
         ("Decrease", edge(rect.left()), -1.),

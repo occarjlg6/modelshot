@@ -152,7 +152,7 @@ impl Model {
             return Err(Error::Settings("temperature must be between 0 and 2"));
         }
         if self.top_p.is_some_and(|t| !(0.0..=1.0).contains(&t)) {
-            return Err(Error::Settings("top-p must be between 0 and 1"));
+            return Err(Error::Settings("top p must be between 0 and 1"));
         }
         if self
             .max_output_tokens
@@ -160,14 +160,16 @@ impl Model {
             || ((p.remote() || p.local()) && self.max_output_tokens.is_none())
         {
             return Err(Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "the output token limit must be between 1 and 32768",
             ));
         }
         if self.retries > 3 {
             return Err(Error::Settings("retries must be between 0 and 3"));
         }
         if !(1..=900).contains(&self.timeout_seconds) {
-            return Err(Error::Settings("timeout-seconds must be between 1 and 900"));
+            return Err(Error::Settings(
+                "the timeout must be between 1 and 900 seconds",
+            ));
         }
         if (p.remote() || p.local()) && self.tools_enabled != Some(false) {
             return Err(Error::Settings("tools must be disabled for live models"));
@@ -175,12 +177,12 @@ impl Model {
         if let Some(effort) = self.reasoning_effort.as_deref() {
             if !p.reasoning_effort() && p != Provider::Manual {
                 return Err(Error::Settings(
-                    "reasoning-effort is unsupported by this provider",
+                    "reasoning effort is unsupported by this provider",
                 ));
             }
             if !matches!(effort, "minimal" | "low" | "medium" | "high" | "xhigh") {
                 return Err(Error::Settings(
-                    "reasoning-effort must be minimal, low, medium, high or xhigh",
+                    "reasoning effort must be minimal, low, medium, high or xhigh",
                 ));
             }
         }
@@ -201,15 +203,17 @@ impl Model {
             }
         }
         if self.max_requests == Some(0) {
-            return Err(Error::Settings("max-requests must be at least 1"));
+            return Err(Error::Settings("the request limit must be at least 1"));
         }
         if let Some(price) = self.stop_at_usd {
             if price == Usd::ZERO {
-                return Err(Error::Settings("stop-at must be greater than zero USD"));
+                return Err(Error::Settings(
+                    "the stop-at amount must be greater than zero USD",
+                ));
             }
             if p != Provider::Openrouter {
                 return Err(Error::Settings(
-                    "stop-at needs per-request USD charges and is only supported on OpenRouter",
+                    "a stop-at amount needs the charge of each request, which only OpenRouter reports",
                 ));
             }
         }
@@ -242,7 +246,7 @@ pub enum Status {
     Cancelled,
     /// Capture stopped before this slot was durably recorded. Billing is unknown.
     Interrupted,
-    /// Capture stopped after an endpoint or credential failure. Nothing sent.
+    /// Capture gave up after earlier failures. Nothing sent.
     NotSent,
     CredentialBlocked,
     UnknownFinish,
@@ -265,7 +269,7 @@ impl Status {
             Self::Interrupted => "Interrupted",
             Self::InvalidResponse => "Invalid response",
             Self::UnknownFinish => "Unknown finish reason (completion unconfirmed)",
-            Self::NotSent => "Not sent after endpoint or credential failure",
+            Self::NotSent => "Not sent after earlier failures",
             Self::CredentialBlocked => "Credential echo blocked (response discarded)",
         }
     }

@@ -2,7 +2,6 @@
 //!
 //! Text is shown exactly as recorded. It wraps inside its block, can be
 //! selected or copied whole, and long content opens on request.
-use crate::diff::Line;
 use crate::find;
 use crate::icons::{self, Icon};
 use crate::style::*;
@@ -12,6 +11,7 @@ use eframe::egui::{
     text::{CCursor, LayoutJob},
     vec2,
 };
+use modelshot_engine::diff::Line;
 use std::ops::Range;
 
 const PREVIEW_LINES: usize = 18;
@@ -224,7 +224,12 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
             if long {
                 let below = marks.is_some_and(|marks| {
                     let seen = shown.lines().count();
-                    marks.iter().skip(seen).any(|line| line.changed)
+                    // The preview can end inside a line.
+                    let start = shown.rfind('\n').map_or(0, |at| at + 1);
+                    let last = shown.len() - start;
+                    let cut = marks.get(seen.saturating_sub(1)).filter(|_| last > 0);
+                    let cut = cut.is_some_and(|line| line.changed && line.until > last);
+                    cut || marks.iter().skip(seen).any(|line| line.changed)
                 });
                 let mut label = if expanded {
                     "Show less".to_owned()

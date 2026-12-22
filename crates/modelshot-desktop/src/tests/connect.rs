@@ -6,6 +6,7 @@ use crate::connect::{HOSTED, KEEP, OTHER_USES};
 use modelshot_engine::{
     Error,
     model_list::{Catalog, Listed, Trouble},
+    vault,
 };
 use std::{
     collections::BTreeMap,
@@ -786,6 +787,25 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
         let form = visible(&mut app, &ctx);
         assert!(!form.contains("Asking") && form.contains("Load models"));
     }
+}
+
+#[test]
+fn ollama_knows_a_name_without_its_tag() {
+    let w = Workspace::new("ollama-tag");
+    let mut app = w.app();
+    let ctx = test_context();
+    let body = r#"{"models":[{"name":"qa-model:latest"},{"name":"other:small"}]}"#;
+    let (origin, _asked) = server("200 OK", body);
+    app.page = Page::New;
+    click(&mut app, &ctx, "Ollama");
+    app.editor.endpoint = origin;
+    app.editor.name = "qa-model".into();
+    click(&mut app, &ctx, "Load models");
+    let form = until(&mut app, &ctx, "In the list of Ollama.");
+    assert!(!form.contains("Not in the list"), "{form}");
+    // Any other tag has to be written.
+    app.editor.name = "other".into();
+    assert!(visible(&mut app, &ctx).contains("Not in the list of Ollama."));
 }
 
 #[test]

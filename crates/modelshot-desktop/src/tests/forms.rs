@@ -358,7 +358,7 @@ fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
     let w = Workspace::new("same-benchmark");
     let mut app = w.app();
     let ctx = test_context();
-    let mut draft = draft::Draft::example();
+    let mut draft = modelshot_engine::draft::Draft::example();
     draft.content.name = "Mine".into();
     app.editor.use_pack(draft.pack().unwrap());
     app.editor.repeats = 2;
@@ -505,4 +505,130 @@ fn a_key_arrives_whole_while_a_scheduled_run_comes_and_goes() {
         assert!(whole && !part, "{height} high");
         assert!(!app.editor.consent);
     }
+}
+
+#[test]
+fn a_number_typed_with_a_separator_is_read_whole() {
+    for (typed, plain) in [
+        ("4,096", "4096"),
+        ("4.096", "4096"),
+        (" 32 768 ", "32768"),
+        ("1'000'000", "1000000"),
+        ("4\u{202f}096", "4096"),
+        ("4096", "4096"),
+        ("0.5", "0.5"),
+        ("4,09", "4,09"),
+        ("4,0960", "4,0960"),
+        ("1,000.000", "1,000.000"),
+        (",096", ",096"),
+        ("", ""),
+    ] {
+        assert_eq!(ungrouped(typed), plain, "{typed:?}");
+    }
+    let w = Workspace::new("grouped-number");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    click(&mut app, &ctx, "Ollama");
+    click(&mut app, &ctx, "Advanced settings");
+    turn_wheel(&mut app, &ctx, WINDOW, -900.);
+    click(&mut app, &ctx, "512");
+    // Letter by letter, as a person types.
+    for letter in "4,096".chars() {
+        frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+    }
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.editor.max_output, 4096);
+}
+
+#[test]
+fn a_visit_to_other_questions_keeps_the_seed_and_the_extra_tasks() {
+    let w = Workspace::new("other-questions");
+    let mut app = w.app();
+    let ctx = test_context();
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let [fixed, several] = ["bbeh-30.modelshot-pack", "dispatch.json"]
+        .map(|name| modelshot_engine::load_pack(&examples.join(name)).unwrap());
+    assert!(fixed.fixed() && !several.fixed());
+    app.navigate(Page::New);
+    app.editor.settings.code = true;
+    app.editor.settings.writing = true;
+    app.editor.seed = "99".into();
+    app.editor.use_pack(several.clone());
+    // The sizes say what choosing one of them brings back.
+    let page = visible(&mut app, &ctx);
+    for questions in ["16 questions", "54 questions", "104 questions"] {
+        assert!(page.contains(questions), "{page}");
+    }
+    app.editor.use_pack(fixed.clone());
+    assert_eq!(app.editor.seed, "", "fixed questions use none");
+    app.editor.use_pack(several.clone());
+    assert_eq!(app.editor.seed, "99");
+    app.editor.use_pack(fixed);
+    app.editor.use_preset(modelshot_core::bench::Preset::Quick);
+    assert_eq!(app.editor.seed, "99");
+    assert!(app.editor.settings.code && app.editor.settings.writing);
+
+    // Where the seed is on the page, an empty field is a choice too.
+    app.editor.use_pack(several);
+    app.editor.seed.clear();
+    app.editor.use_preset(modelshot_core::bench::Preset::Quick);
+    assert_eq!(app.editor.seed, "");
+}
+
+/// Tab until the cursor is on the control with this text, and say where it is.
+fn tab_to(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
+    let spot = place(app, ctx, title);
+    for _ in 0..120 {
+        if cursor_at(ctx, spot) {
+            return spot;
+        }
+        key(app, ctx, egui::Key::Tab);
+    }
+    panic!("no way to {title} with the keyboard");
+}
+
+fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
+    let focused = ctx.memory(|m| m.focused());
+    let control = focused.and_then(|id| ctx.read_response(id));
+    control.is_some_and(|control| control.interact_rect.contains(spot))
+}
+
+#[test]
+fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
+    let w = Workspace::new("keyboard-lists");
+    let mut app = w.app();
+    let ctx = test_context();
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let pack = modelshot_engine::load_pack(&examples.join("dispatch.json")).unwrap();
+    app.home.add_pack(&pack).unwrap();
+    app.navigate(Page::New);
+    click(&mut app, &ctx, "Advanced settings");
+    let choose = |app: &mut App, list: &str, entry: &str| {
+        let opener = tab_to(app, &ctx, list);
+        key(app, &ctx, egui::Key::Enter);
+        frame(app, &ctx, vec![]);
+        assert!(egui::Popup::is_any_open(&ctx), "{list}");
+        tab_to(app, &ctx, entry);
+        key(app, &ctx, egui::Key::Enter);
+        let up = Input::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: false,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for events in [vec![up], vec![], vec![]] {
+            frame(app, &ctx, events);
+        }
+        assert!(!egui::Popup::is_any_open(&ctx), "{list}");
+        // The next Tab goes on from there and not from the sidebar.
+        assert!(cursor_at(&ctx, opener), "{list}");
+        assert_eq!(app.page, Page::New);
+    };
+    choose(&mut app, "Mixed", "2");
+    assert_eq!(app.editor.settings.difficulty, Some(2));
+    choose(&mut app, "Your own", &pack.name);
+    assert!(app.editor.settings.pack.is_some());
 }

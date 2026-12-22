@@ -145,7 +145,8 @@ impl Observation {
 
     /// Why this answer has no score under `grade`. The grader records one
     /// sentence for every program that was not run. The recorded execution
-    /// tells a permission that was not given from a sandbox that is missing.
+    /// tells a permission that was not given from a sandbox that is missing. For
+    /// a question that was not sent it names only two of the possible reasons.
     pub fn unscored<'a>(&self, grade: &'a Grade) -> Option<&'a str> {
         let recorded = grade.unscored.as_deref()?;
         Some(match self.execution.as_ref().map(|e| e.status) {
@@ -155,6 +156,7 @@ impl Observation {
             Some(ExecutionStatus::Unavailable) => {
                 "No safe sandbox was available, so this program was not run. The diagnostics say what it needs."
             }
+            _ if self.response.status == Status::NotSent => Status::NotSent.label(),
             _ => recorded,
         })
     }

@@ -5,28 +5,32 @@
 //! file asks for gets a sensible value here and can be changed under
 //! More options. Nothing typed is altered in silence: a name that has to be
 //! written differently is shown, and a gap is named where it is.
-use super::*;
+use crate::{names, rows};
 use modelshot_core::{
     bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
+    listing,
     study::{Response, grade},
 };
 use serde_json::value::RawValue;
-use std::collections::{BTreeMap, HashMap, HashSet, hash_map::Entry};
+use std::{
+    collections::{BTreeMap, HashMap, HashSet, hash_map::Entry},
+    fmt,
+};
 
 /// How many questions, and versions of one question, a file can hold.
-pub(super) const QUESTIONS: usize = 50;
-pub(super) const VERSIONS: std::ops::RangeInclusive<usize> = 3..=128;
-pub(super) const CRITERIA: usize = 12;
+pub const QUESTIONS: usize = 50;
+pub const VERSIONS: std::ops::RangeInclusive<usize> = 3..=128;
+pub const CRITERIA: usize = 12;
 
 /// The last line of a question whose answer is read from the reply. The
 /// grader looks for these words.
-pub(super) const FINISH: &str = "End your reply with one line in this form: The answer is: X";
+pub const FINISH: &str = "End your reply with one line in this form: The answer is: X";
 const NO_REASON: &str = "The author gave no explanation.";
 const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
 
 /// Who decides whether a reply is right, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Grading {
+pub enum Grading {
     /// The answer at the end of a reply, whatever surrounds it.
     Final,
     /// The whole reply, letter by letter.
@@ -38,7 +42,7 @@ pub(super) enum Grading {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Question {
+pub struct Question {
     /// Tells the questions apart while they move.
     pub key: usize,
     pub id: String,
@@ -58,7 +62,7 @@ pub(super) struct Question {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Credits {
+pub struct Credits {
     pub author: String,
     pub source: String,
     pub license: String,
@@ -67,7 +71,7 @@ pub(super) struct Credits {
 
 /// Everything that was typed or chosen.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Content {
+pub struct Content {
     pub name: String,
     pub version: String,
     pub credits: Credits,
@@ -75,12 +79,15 @@ pub(super) struct Content {
     pub questions: Vec<Question>,
 }
 
-pub(super) struct Draft {
+pub struct Draft {
     pub content: Content,
     /// Made from a benchmark that already exists.
     pub existing: bool,
     /// The fingerprint of that benchmark.
     pub parent: Option<String>,
+    /// Its sheet has a question without an ID, which then gets one for its
+    /// place in the list.
+    pub placed: bool,
     /// The content when it was opened, to know if anything would be lost.
     before: Content,
     seed: Option<u64>,
@@ -90,12 +97,13 @@ pub(super) struct Draft {
     given: HashSet<String>,
     /// Names and versions in the library, which a new file must not repeat.
     saved: Vec<(String, String)>,
-    pub view: writer::View,
+    /// The questions that were taken out, and where they were.
+    pub removed: Vec<(usize, Question)>,
 }
 
 /// A control of the editor, to lead someone to it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Part {
+pub enum Part {
     Ask,
     Answer,
     Why,
@@ -107,7 +115,7 @@ pub(super) enum Part {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Place {
+pub enum Place {
     Name,
     Version,
     Credits,
@@ -118,12 +126,139 @@ pub(super) enum Place {
 
 /// Something that keeps the draft from being a benchmark yet.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Gap {
+pub struct Gap {
     pub place: Place,
-    /// Which question it is about, for a list of several.
-    pub whose: String,
-    /// What to do, as a sentence that stands on its own under the control.
-    pub text: String,
+    pub whose: Whose,
+    pub problem: Problem,
+}
+
+/// What a gap is about, for a list of several. Questions and versions are
+/// counted from one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Whose {
+    #[error("Benchmark")]
+    Benchmark,
+    #[error("Name")]
+    Name,
+    #[error("Version")]
+    Version,
+    #[error("Credits")]
+    Credits,
+    #[error("Questions")]
+    Questions,
+    #[error("Question {0}")]
+    Question(usize),
+    #[error("Question {0}, version {1}")]
+    Variant(usize, usize),
+}
+
+/// What to do about a gap, as a sentence that stands on its own under the
+/// control.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+pub enum Problem {
+    #[error("A benchmark holds up to 50 questions. Remove some.")]
+    TooMany,
+    #[error("Give the benchmark a name.")]
+    Unnamed,
+    #[error("Use at least one letter from A to Z or one digit.")]
+    NoLetter,
+    #[error("Add a question.")]
+    NoQuestions,
+    #[error("Select at least one question.")]
+    NoneSelected,
+    #[error("Write the question.")]
+    NoQuestion,
+    #[error("Shorten the question to 96 KiB.")]
+    LongQuestion,
+    #[error("This repeats another version of the same question.")]
+    RepeatsVersion,
+    #[error("This asks the same as question {0}.")]
+    RepeatsQuestion(usize),
+    #[error("Add the correct answer.")]
+    NoAnswer,
+    #[error("Shorten the answer to 8 KiB.")]
+    LongAnswer,
+    #[error("{0}")]
+    Unmatched(Unfit),
+    #[error("Shorten the explanation to 4 KiB.")]
+    LongReason,
+    #[error("Write 3 to 128 versions of this question.")]
+    Versions,
+    #[error("Say what a good answer must do.")]
+    NoCriterion,
+    #[error("Shorten this to 1 KiB.")]
+    LongCriterion,
+    #[error("Question {0} has the same ID.")]
+    RepeatsId(usize),
+    #[error("Give it a version, such as 1.")]
+    NoVersion,
+    #[error("Your library already has this version. Write another one.")]
+    TakenVersion,
+    /// The names of those that are empty, too long or on several lines.
+    #[error("Fill in the four credits, each on one line.")]
+    Credits(Vec<&'static str>),
+    #[error(r#"Write the answer as JSON, such as {{"city": "Paris"}}."#)]
+    NotJson,
+    /// The grader takes no field twice.
+    #[error("The same field stands there twice. Keep one.")]
+    FieldTwice,
+    #[error("Use 1 to 12 fields.")]
+    FieldCount,
+    #[error(
+        "Rename the field {0:?}. Use letters from A to Z, digits, hyphens, underscores or dots."
+    )]
+    FieldName(String),
+    #[error("The number in {0:?} is too long to be compared exactly. Put it in quotes.")]
+    LongNumber(String),
+    #[error("Use the same field names in every version.")]
+    OtherFields,
+    /// What the file refuses beyond all of the above, such as its total size.
+    #[error("{0}")]
+    File(String),
+}
+
+/// Why a short answer can never be found in a reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Unfit {
+    #[error("This cannot be checked as a short answer. Write it on one line.")]
+    Lines,
+    #[error("Write only the answer, without “The answer is”.")]
+    Phrase,
+    #[error("This cannot be checked as a short answer. Choose Exact text for it.")]
+    Signs,
+}
+
+/// Why an answer that someone tried does not get full credit.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+pub enum Lost {
+    #[error("{name} should be {expected}.")]
+    Field { name: String, expected: String },
+    #[error("It must be one JSON object with exactly these fields.")]
+    Shape,
+    #[error("The text differs, spaces and signs included.")]
+    Text,
+    #[error("The final answer differs.")]
+    Answer,
+    #[error("The reply has to be only the answer, or end with “The answer is: …”.")]
+    Unmarked,
+}
+
+/// What a tried answer got, and why that is not everything.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shortfall {
+    pub got: u32,
+    pub most: u32,
+    pub lost: Vec<Lost>,
+}
+
+impl fmt::Display for Shortfall {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.got {
+            0 => write!(f, "No credit.")?,
+            got => write!(f, "{got} of {} points.", self.most)?,
+        }
+        self.lost.iter().try_for_each(|why| write!(f, " {why}"))
+    }
 }
 
 fn blank() -> Example {
@@ -136,30 +271,24 @@ fn blank() -> Example {
 
 /// Text as a benchmark file can hold it: letters without accents, digits and
 /// a few signs. What already fits stays as it is.
-pub(super) fn label(text: &str) -> String {
+pub fn label(text: &str) -> String {
     let fits = |c: char| c.is_ascii_alphanumeric() || "-_.".contains(c);
     let text = text.trim();
     if text.chars().all(fits) {
         return text.chars().take(64).collect();
     }
     let mut out = String::new();
+    let mut letter = [0; 4];
     for c in text.chars() {
+        let folded = listing::plain(c);
         let plain: &str = match c.to_lowercase().next().unwrap_or(c) {
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => "a",
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => "e",
-            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ő' => "o",
-            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => "u",
-            'ý' | 'ÿ' => "y",
-            'ñ' | 'ń' | 'ň' => "n",
-            'ç' | 'ć' | 'č' => "c",
-            'ś' | 'š' | 'ş' | 'ș' => "s",
-            'ź' | 'ž' | 'ż' => "z",
-            'ď' | 'đ' | 'ð' => "d",
-            'ł' | 'ľ' => "l",
-            'ř' => "r",
-            'ť' | 'ţ' | 'ț' => "t",
-            'ğ' => "g",
+            // The accent of the letter before it.
+            c if listing::mark(c) => continue,
+            _ if folded.is_ascii_alphanumeric() => folded.encode_utf8(&mut letter),
+            'ø' => "o",
+            'ı' => "i",
+            'đ' | 'ð' => "d",
+            'ł' => "l",
             'ß' => "ss",
             'æ' => "ae",
             'œ' => "oe",
@@ -222,6 +351,22 @@ fn findable(answer: &str) -> Option<String> {
     }
     let plain = plain.strip_suffix('.').unwrap_or(plain).trim();
     (!plain.is_empty() && found(plain)).then(|| plain.to_owned())
+}
+
+/// Whether `label` keeps something to read, and not only signs.
+fn legible(text: &str) -> bool {
+    label(text).chars().any(|c| c.is_ascii_alphanumeric())
+}
+
+/// Why an answer is not `findable`.
+fn unfindable(answer: &str) -> Unfit {
+    if answer.trim().contains(['\n', '\r']) {
+        Unfit::Lines
+    } else if answer.to_lowercase().contains("answer is") {
+        Unfit::Phrase
+    } else {
+        Unfit::Signs
+    }
 }
 
 /// A question for the real grader that belongs to no benchmark.
@@ -310,7 +455,7 @@ impl Question {
 
     /// What the real grader says about the answer that is tried. `None` for
     /// an empty answer, an unfinished question or one that a person judges.
-    pub fn try_out(&self) -> Option<std::result::Result<(), String>> {
+    pub fn try_out(&self) -> Option<Result<(), Shortfall>> {
         let version = self.versions.first()?;
         let fields = || json_object(&version.reference).is_some_and(|o| !o.is_empty());
         if self.trial.trim().is_empty()
@@ -324,24 +469,24 @@ impl Question {
         let (prompt, reference) = (example.prompt, example.reference);
         let task = trial(self.rubric(), prompt, reference, example.rationale);
         let given = grade(&task, &Response::answer(self.trial.clone()), None).ok()?;
-        let lost: Vec<String> = given
+        let lost: Vec<Lost> = given
             .criteria
             .iter()
             .filter(|c| c.awarded < c.maximum)
             .map(|c| match self.grading {
-                Grading::Fields if c.name != "JSON shape" => {
-                    format!("{} should be {}.", c.name, c.expected)
-                }
-                Grading::Fields => "It must be one JSON object with exactly these fields.".into(),
-                Grading::Exact => "The text differs, spaces and signs included.".into(),
+                Grading::Fields if c.name != "JSON shape" => Lost::Field {
+                    name: c.name.clone(),
+                    expected: c.expected.clone(),
+                },
+                Grading::Fields => Lost::Shape,
+                Grading::Exact => Lost::Text,
                 _ => {
                     let marked = self.trial.to_lowercase().contains("answer is");
                     let words = |text: &str| text.split_whitespace().count();
                     if marked || words(&self.trial) <= words(&version.reference) {
-                        "The final answer differs.".into()
+                        Lost::Answer
                     } else {
-                        "The reply has to be only the answer, or end with “The answer is: …”."
-                            .into()
+                        Lost::Unmarked
                     }
                 }
             })
@@ -352,10 +497,8 @@ impl Question {
         });
         Some(if lost.is_empty() {
             Ok(())
-        } else if got == 0 {
-            Err(format!("No credit. {}", lost.join(" ")))
         } else {
-            Err(format!("{got} of {most} points. {}", lost.join(" ")))
+            Err(Shortfall { got, most, lost })
         })
     }
 }
@@ -369,16 +512,17 @@ impl Draft {
             content,
             existing,
             parent: None,
+            placed: false,
             seed,
             saved: Vec::new(),
-            view: Default::default(),
+            removed: Vec::new(),
         }
     }
 
     /// Keep clear of what the library holds. The version of a copy goes up
     /// until it is free.
     pub fn beside(mut self, saved: Vec<(String, String)>) -> Self {
-        self.saved = saved;
+        self.look_again(saved);
         // One more than there are can always be free.
         for _ in 0..=self.saved.len() {
             if self.existing && self.taken() {
@@ -387,6 +531,12 @@ impl Draft {
         }
         self.before = self.content.clone();
         self
+    }
+
+    /// What the library holds by now. The version stays as it was typed, and
+    /// is a gap when somebody else took it in the meantime.
+    pub fn look_again(&mut self, saved: Vec<(String, String)>) {
+        self.saved = saved;
     }
 
     /// An empty benchmark with one question to fill in.
@@ -441,11 +591,9 @@ impl Draft {
     /// Take out the questions that nobody wrote anything into.
     fn empty(&mut self) {
         self.content.questions.retain(|q| !q.untouched());
-        if self.content.questions.is_empty() && self.view.removed.is_empty() {
+        if self.content.questions.is_empty() && self.removed.is_empty() {
             self.next = 1;
             self.given.clear();
-            // The first number names another text box from now on.
-            self.view.turn += 1;
         }
     }
 
@@ -541,6 +689,19 @@ impl Draft {
         &mut self.content.questions[at]
     }
 
+    /// Take a question out and keep it at hand.
+    pub fn remove(&mut self, i: usize) {
+        self.removed.push((i, self.content.questions.remove(i)));
+    }
+
+    /// Bring back the question that was taken out last.
+    pub fn restore(&mut self) {
+        if let Some((i, question)) = self.removed.pop() {
+            let at = i.min(self.content.questions.len());
+            self.content.questions.insert(at, question);
+        }
+    }
+
     /// Whether the benchmark is another one than at the start.
     pub fn written(&self) -> bool {
         self.content != self.before
@@ -560,26 +721,28 @@ impl Draft {
     pub fn gaps(&self) -> Vec<Gap> {
         let content = &self.content;
         let mut found = Vec::new();
-        let mut gap = |place, whose: &str, text: &str| {
+        let mut gap = |place, whose, problem| {
             found.push(Gap {
                 place,
-                whose: whose.into(),
-                text: text.into(),
+                whose,
+                problem,
             });
         };
         if content.questions.iter().filter(|q| q.selected).count() > QUESTIONS {
-            let text = "A benchmark holds up to 50 questions. Remove some.";
-            gap(Place::Questions, "Questions", text);
+            gap(Place::Questions, Whose::Questions, Problem::TooMany);
         }
         if content.name.trim().is_empty() {
-            gap(Place::Name, "Name", "Give the benchmark a name.");
-        } else if label(&content.name).is_empty() {
-            let text = "Use at least one letter from A to Z or one digit.";
-            gap(Place::Name, "Name", text);
+            gap(Place::Name, Whose::Name, Problem::Unnamed);
+        } else if !legible(&content.name) {
+            gap(Place::Name, Whose::Name, Problem::NoLetter);
         }
         if !content.questions.iter().any(|q| q.selected) {
-            let text = "Select at least one question.";
-            gap(Place::Questions, "Questions", text);
+            let problem = if content.questions.is_empty() {
+                Problem::NoQuestions
+            } else {
+                Problem::NoneSelected
+            };
+            gap(Place::Questions, Whose::Questions, problem);
         }
         let mut asked: HashMap<String, usize> = HashMap::new();
         let mut ids: HashMap<String, usize> = HashMap::new();
@@ -588,33 +751,30 @@ impl Draft {
                 continue;
             }
             let n = i + 1;
-            let whose = format!("Question {n}");
             let used = self.used(q);
             for (j, version) in used.iter().enumerate() {
                 let whose = if content.rotating {
-                    format!("{whose}, version {}", j + 1)
+                    Whose::Variant(n, j + 1)
                 } else {
-                    whose.clone()
+                    Whose::Question(n)
                 };
-                let mut gap = |part, text: &str| {
-                    gap(Place::Question(q.key, j, part), &whose, text);
+                let mut gap = |part, problem| {
+                    gap(Place::Question(q.key, j, part), whose, problem);
                 };
                 if version.prompt.trim().is_empty() {
-                    gap(Part::Ask, "Write the question.");
+                    gap(Part::Ask, Problem::NoQuestion);
                 } else {
                     let sent = q.example(version).prompt;
                     if sent.len() > MAX_PROMPT {
-                        gap(Part::Ask, "Shorten the question to 96 KiB.");
+                        gap(Part::Ask, Problem::LongQuestion);
                     }
                     // Compared the way the file compares them.
                     match asked.entry(sent.trim().to_owned()) {
                         Entry::Occupied(other) if *other.get() == n => {
-                            let text = "This repeats another version of the same question.";
-                            gap(Part::Ask, text);
+                            gap(Part::Ask, Problem::RepeatsVersion);
                         }
                         Entry::Occupied(other) => {
-                            let text = format!("This asks the same as question {}.", other.get());
-                            gap(Part::Ask, &text);
+                            gap(Part::Ask, Problem::RepeatsQuestion(*other.get()));
                         }
                         Entry::Vacant(place) => {
                             place.insert(n);
@@ -624,76 +784,80 @@ impl Draft {
                 let answer = &version.reference;
                 if answer.trim().is_empty() {
                     if q.grading != Grading::Written {
-                        gap(Part::Answer, "Add the correct answer.");
+                        gap(Part::Answer, Problem::NoAnswer);
                     }
                 } else if answer.len() > 8192 {
-                    gap(Part::Answer, "Shorten the answer to 8 KiB.");
+                    gap(Part::Answer, Problem::LongAnswer);
                 } else if q.grading == Grading::Final && findable(answer).is_none() {
-                    let text = "This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.";
-                    gap(Part::Answer, text);
+                    gap(Part::Answer, Problem::Unmatched(unfindable(answer)));
                 } else if q.grading == Grading::Fields
-                    && let Some(text) = fields_gap(answer, &used[0].reference)
+                    && let Some(problem) = fields_gap(answer, &used[0].reference)
                 {
-                    gap(Part::Answer, &text);
+                    gap(Part::Answer, problem);
                 }
                 if version.rationale.len() > 4096 {
-                    gap(Part::Why, "Shorten the explanation to 4 KiB.");
+                    gap(Part::Why, Problem::LongReason);
                 }
             }
-            let mut gap = |part, text: &str| {
-                gap(Place::Question(q.key, 0, part), &whose, text);
+            let mut gap = |part, problem| {
+                gap(Place::Question(q.key, 0, part), Whose::Question(n), problem);
             };
             if content.rotating && !VERSIONS.contains(&used.len()) {
-                gap(Part::Versions, "Write 3 to 128 versions of this question.");
+                gap(Part::Versions, Problem::Versions);
             }
             if q.grading == Grading::Written {
                 for (j, criterion) in q.criteria.iter().enumerate() {
                     if criterion.trim().is_empty() {
-                        gap(Part::Criterion(j), "Say what a good answer must do.");
+                        gap(Part::Criterion(j), Problem::NoCriterion);
                     } else if criterion.len() > 1024 {
-                        gap(Part::Criterion(j), "Shorten this to 1 KiB.");
+                        gap(Part::Criterion(j), Problem::LongCriterion);
                     }
                 }
             }
-            let text = "Use at least one letter from A to Z or one digit.";
             for (part, value) in [(Part::Topic, &q.topic), (Part::Skill, &q.skill)] {
-                if label(value).is_empty() {
-                    gap(part, text);
+                if !legible(value) {
+                    gap(part, Problem::NoLetter);
                 }
             }
-            let id = label(&q.id);
-            if id.is_empty() {
-                gap(Part::Id, text);
-            } else if let Some(other) = ids.insert(id, n) {
-                gap(Part::Id, &format!("Question {other} has the same ID."));
+            if !legible(&q.id) {
+                gap(Part::Id, Problem::NoLetter);
+            } else if let Some(other) = ids.insert(label(&q.id), n) {
+                gap(Part::Id, Problem::RepeatsId(other));
             }
         }
-        if label(&content.version).is_empty() {
-            gap(Place::Version, "Version", "Give it a version, such as 1.");
+        if !legible(&content.version) {
+            gap(Place::Version, Whose::Version, Problem::NoVersion);
         } else if self.taken() {
-            let text = "Your library already has this version. Write another one.";
-            gap(Place::Version, "Version", text);
+            gap(Place::Version, Whose::Version, Problem::TakenVersion);
         }
         let c = &content.credits;
-        if [&c.author, &c.source, &c.license, &c.selection]
-            .iter()
-            .any(|s| s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control))
-        {
-            let text = "Fill in the four credits, each on one line.";
-            gap(Place::Credits, "Credits", text);
+        let mut wrong = vec![
+            ("author", &c.author),
+            ("source", &c.source),
+            ("license", &c.license),
+            ("selection", &c.selection),
+        ];
+        wrong.retain(|(_, s)| {
+            s.trim().is_empty() || s.len() > 4096 || s.chars().any(char::is_control)
+        });
+        if !wrong.is_empty() {
+            let names = wrong.into_iter().map(|(name, _)| name).collect();
+            gap(Place::Credits, Whose::Credits, Problem::Credits(names));
         }
         found
     }
 
-    /// The library holds another benchmark with this name and version. The
-    /// file would be kept beside it and nobody could tell the two apart.
+    /// The library holds another benchmark with this name, in any capitals,
+    /// and this version. The file would be kept beside it and nobody could
+    /// tell the two apart.
     fn taken(&self) -> bool {
         let (name, version) = (label(&self.content.name), label(&self.content.version));
-        self.saved.iter().any(|(n, v)| *n == name && *v == version)
+        let mut saved = self.saved.iter();
+        saved.any(|(n, v)| n.eq_ignore_ascii_case(&name) && *v == version)
     }
 
     /// The finished benchmark, or what is missing.
-    pub fn pack(&self) -> std::result::Result<Pack, Vec<Gap>> {
+    pub fn pack(&self) -> Result<Pack, Vec<Gap>> {
         let gaps = self.gaps();
         if !gaps.is_empty() {
             return Err(gaps);
@@ -730,8 +894,8 @@ impl Draft {
         pack.seal().map_err(|error| {
             vec![Gap {
                 place: Place::Questions,
-                whose: "Benchmark".into(),
-                text: sentence(&error.to_string()),
+                whose: Whose::Benchmark,
+                problem: Problem::File(names::sentence(&error.to_string())),
             }]
         })?;
         Ok(pack)
@@ -778,29 +942,31 @@ fn known(key: usize, id: String, family: Family) -> Question {
 }
 
 /// What is wrong with an answer that has to be a JSON object.
-fn fields_gap(answer: &str, first: &str) -> Option<String> {
+fn fields_gap(answer: &str, first: &str) -> Option<Problem> {
     let Some(object) = json_object(answer) else {
-        return Some(r#"Write the answer as JSON, such as {"city": "Paris"}."#.into());
+        // Any other mistake stops this one too, so the grader took a field twice.
+        let last = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(answer);
+        return Some(if last.is_ok() {
+            Problem::FieldTwice
+        } else {
+            Problem::NotJson
+        });
     };
     if !(1..=12).contains(&object.len()) {
-        return Some("Use 1 to 12 fields.".into());
+        return Some(Problem::FieldCount);
     }
     if let Some(name) = object
         .keys()
         .find(|k| label(k) != **k || k.is_empty() || k.len() > 64)
     {
-        return Some(format!(
-            "Rename the field {name:?}. Use letters from A to Z, digits, hyphens, underscores or dots."
-        ));
+        return Some(Problem::FieldName(name.clone()));
     }
     let written: BTreeMap<String, Box<RawValue>> = serde_json::from_str(answer).unwrap_or_default();
     if let Some((name, _)) = written.iter().find(|(_, value)| vast(value.get())) {
-        return Some(format!(
-            "The number in {name:?} is too long to be compared exactly. Put it in quotes."
-        ));
+        return Some(Problem::LongNumber(name.clone()));
     }
     let same = json_object(first).is_none_or(|other| other.keys().eq(object.keys()));
-    (!same).then(|| "Use the same field names in every version.".into())
+    (!same).then_some(Problem::OtherFields)
 }
 
 /// Whether a whole number in this JSON has more digits than the grader keeps.
@@ -846,7 +1012,7 @@ mod tests {
             "{\"n\":100000000000000000001}",
             "{\"n\":[{\"m\":-9223372036854775809}]}",
         ] {
-            assert!(gap(long).unwrap().contains("Put it in quotes"), "{long}");
+            assert!(matches!(gap(long), Some(Problem::LongNumber(_))), "{long}");
         }
     }
 
@@ -863,7 +1029,8 @@ mod tests {
 
     fn missing(draft: &Draft) -> Vec<(Place, String)> {
         let gaps = draft.gaps().into_iter();
-        gaps.map(|gap| (gap.place, gap.text)).collect()
+        gaps.map(|gap| (gap.place, gap.problem.to_string()))
+            .collect()
     }
 
     #[test]
@@ -874,6 +1041,10 @@ mod tests {
             ("  spaced  out!  ", "spaced-out"),
             ("l'été", "lete"),
             ("Straße", "Strasse"),
+            ("Øre Łódź ıŞ Čz Œuvre", "Ore-Lodz-iS-Cz-Oeuvre"),
+            // The same letters as macOS writes them in the name of a file.
+            ("Ana\u{301}lisis N\u{303}", "Analisis-N"),
+            ("Άλφα й 3", "3"),
             ("already-fine_1.2", "already-fine_1.2"),
             ("-kept-as-it-is-", "-kept-as-it-is-"),
             ("数学", ""),
@@ -927,7 +1098,7 @@ mod tests {
             };
             let pack = draft.pack().unwrap();
             let again = Draft::edit(pack.clone());
-            assert!(!again.changed());
+            assert!(!again.written());
             let (one, other) = (&draft.content.questions[0], &again.content.questions[0]);
             assert_eq!(one.versions, other.versions, "{grading:?}");
             assert_eq!(one.finish, other.finish, "{grading:?}");
@@ -1054,8 +1225,9 @@ mod tests {
         };
         assert_eq!(tried(r#"{"river": "Seine", "city": "Paris"}"#), Ok(()));
         let part = tried(r#"{"city": "Paris", "river": "Rhône"}"#).unwrap_err();
+        let part = part.to_string();
         assert!(part.starts_with("2 of 3 points. river should be"), "{part}");
-        let none = tried("Paris").unwrap_err();
+        let none = tried("Paris").unwrap_err().to_string();
         assert!(none.starts_with("No credit."), "{none}");
     }
 
@@ -1075,19 +1247,6 @@ mod tests {
     }
 
     #[test]
-    fn pasting_into_an_empty_benchmark_starts_other_text_boxes() {
-        let mut draft = Draft::new(Grading::Final);
-        let before = draft.view.turn;
-        let row = rows::Row {
-            question: "One?".into(),
-            answer: "1".into(),
-            why: String::new(),
-        };
-        draft.filled(vec![row], true);
-        assert_ne!(draft.view.turn, before);
-    }
-
-    #[test]
     fn a_tried_answer_gets_the_real_grade() {
         let mut draft = Draft::example();
         let mut tried = |i: usize, answer: &str| {
@@ -1101,10 +1260,9 @@ mod tests {
             tried(2, "Let me see.\n\nThe answer is: carla."),
             Some(Ok(()))
         );
-        assert_eq!(
-            tried(2, "Anna"),
-            Some(Err("No credit. The final answer differs.".into()))
-        );
+        let anna = tried(2, "Anna").unwrap().unwrap_err();
+        assert_eq!(anna.lost, [Lost::Answer]);
+        assert_eq!(anna.to_string(), "No credit. The final answer differs.");
         assert_eq!(tried(1, "The answer is: (B)"), Some(Ok(())));
         let question = &mut draft.content.questions[0];
         question.grading = Grading::Fields;
@@ -1114,16 +1272,18 @@ mod tests {
         question.versions[0].reference = r#"{"city": "Paris"}"#.into();
         assert_eq!(
             question.try_out(),
-            Some(Err("1 of 2 points. city should be \"Paris\".".into()))
+            Some(Err(Shortfall {
+                got: 1,
+                most: 2,
+                lost: vec![Lost::Field {
+                    name: "city".into(),
+                    expected: "\"Paris\"".into(),
+                }],
+            }))
         );
         question.trial = "Paris".into();
-        assert!(
-            question
-                .try_out()
-                .unwrap()
-                .unwrap_err()
-                .contains("one JSON object")
-        );
+        let lost = question.try_out().unwrap().unwrap_err();
+        assert_eq!(lost.lost[0], Lost::Shape);
         question.grading = Grading::Written;
         assert_eq!(question.try_out(), None);
     }
@@ -1150,10 +1310,11 @@ mod tests {
             assert_eq!(following(version), next);
         }
         let pack = written(Draft::new(Grading::Final)).pack().unwrap();
-        let saved = ["1", "2"].map(|v| ("Quiz".to_owned(), v.to_owned()));
+        // The same name in other capitals is the same name.
+        let saved = [("Quiz", "1"), ("QUIZ", "2")].map(|(n, v)| (n.to_owned(), v.to_owned()));
         let mut copy = Draft::edit(pack).beside(saved.to_vec());
         assert_eq!(copy.content.version, "3");
-        assert!(!copy.changed());
+        assert!(!copy.written());
         copy.content.version = "2".into();
         assert_eq!(missing(&copy)[0].0, Place::Version);
     }
@@ -1177,6 +1338,49 @@ mod tests {
         let mut draft = written(Draft::new(Grading::Final));
         draft.content.questions[0].versions[0].reference = answer.into();
         draft
+    }
+
+    #[test]
+    fn a_message_says_what_to_change() {
+        let first = |draft: &Draft| {
+            draft
+                .gaps()
+                .first()
+                .map_or(String::new(), |g| g.problem.to_string())
+        };
+        for (answer, says) in [
+            ("The answer is Paris", "without “The answer is”"),
+            ("Paris\nFrance", "Write it on one line."),
+            ("2**3", "Choose Exact text"),
+        ] {
+            let text = first(&answered(answer));
+            assert!(text.contains(says), "{answer:?}: {text}");
+        }
+        let twice = fields_gap(r#"{"a": 1, "a": 2}"#, r#"{"a": 1}"#);
+        assert_eq!(twice, Some(Problem::FieldTwice));
+        // Other text that cannot be used is not that.
+        for other in [
+            r#"{"n": 1e999}"#,
+            r#"{"icon": "\ud83d"}"#,
+            r#"{"a": 1"#,
+            "{a: 1}",
+        ] {
+            assert_eq!(fields_gap(other, other), Some(Problem::NotJson), "{other}");
+        }
+
+        let mut draft = answered("Paris");
+        draft.content.questions.clear();
+        assert_eq!(first(&draft), "Add a question.");
+        // A name needs something to read, and so does everything like it.
+        let mut draft = answered("Paris");
+        for (name, version) in [("---", "1"), ("...", "."), ("Quiz", ".")] {
+            draft.content.name = name.into();
+            draft.content.version = version.into();
+            assert!(draft.pack().is_err(), "{name} {version}");
+        }
+        draft.content.version = "1".into();
+        draft.content.questions[0].topic = "--".into();
+        assert!(draft.pack().is_err());
     }
 
     #[test]
