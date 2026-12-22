@@ -103,8 +103,8 @@ pub enum Error {
     #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
-        "a pending capture exists. Inspect it with modelshot recover {path} or choose another output filename",
-        path = display::path(.0)
+        "a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename",
+        file = display::typed(.0)
     )]
     Pending(PathBuf),
     /// The run was not saved as a snapshot. This checkpoint holds its answers.

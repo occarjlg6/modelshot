@@ -7,21 +7,21 @@ use crate::{
     options::{fraction, method},
     render,
 };
-use answers::{Field, Reading, typed};
+use answers::{Field, Reading, SAME};
 use clap::{Args, ValueEnum};
 use modelshot_core::{
     bench::Track,
     study::{Method, Record},
 };
 use modelshot_engine::{
-    display::counted,
-    lookup::Lost,
+    display::{counted, path as shown, typed},
+    lookup::{self, Lost},
     search::{self, Needle, Part},
     storage::Document,
     view::{Filter, Row, Sign},
 };
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Which answers to show and how. It is the same for one snapshot and for two.
 #[derive(Args)]
@@ -111,13 +111,6 @@ impl Pick {
         }
         let filter = self.only.map_or(Filter::All, Only::filter);
         let words = self.search.as_deref().unwrap_or_default();
-        let words = words.trim().to_lowercase();
-        // A Fresh question has no counterpart, so a comparison shows one only
-        // when it is asked for.
-        let within = |row: &&Row| match &self.task {
-            Some(id) => row.id == *id && self.attempt.is_none_or(|n| row.attempt == n),
-            None => !pair || fresh || row.track == Track::Replay,
-        };
         let failed = |row: &&Row| {
             let ungraded = if pair {
                 row.sign == Sign::Lost
@@ -128,10 +121,19 @@ impl Pick {
         };
         let rows = reading.view.rows.iter();
         Ok(rows
-            .filter(within)
+            .filter(|row| self.within(row, pair, fresh))
             .filter(failed)
-            .filter(|row| row.matches(filter) && row.named(&words))
+            .filter(|row| row.matches(filter) && row.named(words))
             .collect())
+    }
+
+    /// Whether an answer belongs to the chosen question. A Fresh question has
+    /// no counterpart, so a comparison shows one only when it is asked for.
+    fn within(&self, row: &Row, pair: bool, fresh: bool) -> bool {
+        match &self.task {
+            Some(id) => row.id == *id && self.attempt.is_none_or(|n| row.attempt == n),
+            None => !pair || fresh || row.track == Track::Replay,
+        }
     }
 
     /// Say why there is nothing to show, or that this is only a part.
@@ -144,20 +146,38 @@ impl Pick {
         fresh: bool,
     ) -> Result<()> {
         let pair = reading.view.pair();
+        let rows = &reading.view.rows;
         let all = |row: &&Row| !pair || fresh || row.track == Track::Replay;
-        let all = reading.view.rows.iter().filter(all).count();
+        let words = self.search.as_deref().unwrap_or_default();
+        let kind = failures || self.only.is_some_and(|only| only != Only::All);
+        let used = [
+            self.task.is_some(),
+            self.search.is_some(),
+            kind,
+            reading.method.is_some(),
+        ];
+        // One option is blamed only when it leaves nothing by itself.
         let text = match self.only {
             _ if shown > 0 && !self.filtered(failures) => return Ok(()),
-            _ if shown > 0 => format!("{shown} of {all} answers shown."),
-            _ if reading.view.rows.is_empty() || self.task.is_some() => reading.no_grade(),
-            _ if self.search.is_some() => {
+            _ if shown > 0 => {
+                let all = counted(rows.iter().filter(all).count(), "answer");
+                format!("{shown} of {all} shown.")
+            }
+            _ if !rows.iter().any(|row| self.within(row, pair, fresh)) => reading.no_grade(),
+            _ if !rows.iter().any(|row| row.named(words)) => {
                 "No question has these words in its ID, category, skill or title. To look in the texts, use modelshot find.".into()
+            }
+            _ if !rows.iter().filter(all).any(|row| row.named(words)) => {
+                "Only Fresh questions have these words. Add --fresh to see them.".into()
+            }
+            _ if used.iter().filter(|used| **used).count() > 1 => {
+                "No answer fits all of these options. Leave one out to see more.".into()
             }
             _ if failures && pair => {
                 "No repeated answer is below full credit or lost its grade.".into()
             }
             _ if failures => "Every answer shown here earned full credit.".into(),
-            Some(Only::Changed) => "No answer changed its score or the way it is graded.".into(),
+            Some(Only::Changed) => render::UNCHANGED.into(),
             Some(Only::Below) => "No answer is below full credit.".into(),
             Some(Only::Ungraded) => "Every answer has a grade.".into(),
             Some(Only::Waiting) => "No answer waits for a person.".into(),
@@ -183,21 +203,28 @@ pub struct Inspect {
     failures: bool,
 }
 
+/// The option of a command that repeats this choice of grades.
+fn by(method: Option<Method>) -> String {
+    method.map_or(String::new(), |m| format!(" --method {}", m.label()))
+}
+
 impl Inspect {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        match load(&self.file)? {
+        let path = lookup::snapshot(&self.file)?;
+        match load(&path)? {
             Document::Demo(r) => {
                 if !self.pick.usual() || self.method.is_some() || self.failures {
                     return Err("a file of the first version is always shown in full. Leave out the options".into());
                 }
+                writeln!(out, "File {}", shown(&path))?;
                 legacy::inspect(out, &r)
             }
-            Document::Study(r) => self.study(out, &r),
+            Document::Study(r) => self.study(out, &r, &path),
         }
     }
 
-    fn study(&self, out: &mut impl Write, r: &Record) -> Result<()> {
-        let command = format!("modelshot inspect {}", typed(&self.file));
+    fn study(&self, out: &mut impl Write, r: &Record, path: &Path) -> Result<()> {
+        let command = format!("modelshot inspect {}{}", typed(&self.file), by(self.method));
         let reading = Reading::new(None, r, self.method, Some(command));
         let pick = &self.pick;
         let rows = pick.rows(&reading, self.failures, false)?;
@@ -216,7 +243,7 @@ impl Inspect {
         } else {
             render::opening(out, r, &reading)?;
             self.next(out, &reading)?;
-            render::details(out, r, self.method, true)?;
+            render::details(out, r, self.method, Some(path))?;
             reading.evidence(out, &rows)?;
         }
         pick.closing(out, &reading, rows.len(), self.failures, false)
@@ -244,6 +271,10 @@ pub struct Compare {
     /// Show line by line how the two answers to a question differ
     #[arg(long, conflicts_with_all = ["list", "field", "skills"])]
     diff: bool,
+    /// Show everything: the scores of every category, how each run went, the settings that differ and
+    /// the answers that did not change
+    #[arg(long, conflicts_with_all = ["list", "text", "field", "skills", "diff"])]
+    details: bool,
     /// Show the Fresh answers of the later snapshot too, which have no earlier answer
     #[arg(long, conflicts_with = "skills")]
     fresh: bool,
@@ -289,10 +320,21 @@ impl Compare {
     fn study(&self, out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
         let cmp = render::compared(a, b, self.method, self.threshold)?;
         let (from, to) = (typed(&self.baseline), typed(&self.latest));
-        let command = format!("modelshot compare {from} {to}");
+        let mut command = format!("modelshot compare {from} {to}{}", by(self.method));
+        if self.threshold != DEFAULT_THRESHOLD {
+            command += &format!(" --threshold {}", self.threshold);
+        }
         let reading = Reading::new(Some(a), b, self.method, Some(command));
         let pick = &self.pick;
-        let rows = pick.rows(&reading, self.failures, self.fresh)?;
+        let mut rows = pick.rows(&reading, self.failures, self.fresh)?;
+        let texts = self.diff || pick.text || pick.task.is_some() && !pick.list;
+        let chosen = pick.filtered(self.failures) || pick.only.is_some();
+        // Without a choice, what stayed the same waits for --details.
+        let usual = !(texts || pick.list || self.details);
+        let short = usual && !chosen;
+        if texts && pick.field.is_none() && reading.same() {
+            writeln!(out, "{SAME}")?;
+        }
         if let Some(part) = pick.field {
             reading.field(out, &rows, part)?;
         } else if pick.skills {
@@ -316,14 +358,28 @@ impl Compare {
                 if pick.list {
                     render::notes(out, &cmp)?;
                     reading.list(out, &rows, render::matched_scores(&cmp))?;
-                } else {
+                } else if self.details {
                     render::groups(out, a, b, &cmp, self.method)?;
-                    reading.changes(out, &cmp, &rows)?;
+                    reading.pairs(out, &cmp)?;
+                    reading.changes(out, &rows)?;
+                } else {
+                    render::brief(out, a, b, &cmp, self.method)?;
+                    if short {
+                        rows.retain(|row| row.changed || row.track == Track::Fresh);
+                        render::changed(out, &reading, &rows)?;
+                    } else {
+                        reading.changes(out, &rows)?;
+                    }
                 }
             }
-            pick.closing(out, &reading, rows.len(), self.failures, self.fresh)?;
-            if !(self.fresh || self.diff || pick.text || pick.task.is_some()) {
+            if !short {
+                pick.closing(out, &reading, rows.len(), self.failures, self.fresh)?;
+            }
+            if !(self.fresh || texts) {
                 reading.more_fresh(out)?;
+            }
+            if usual {
+                render::more(out, &reading)?;
             }
         }
         if !self.fail_on_regression {
@@ -413,9 +469,10 @@ impl Find {
         if !unknown {
             return error;
         }
-        let words = self.words.join(" ");
+        let words: Vec<_> = self.words.iter().map(typed).collect();
         format!(
-            "{error}. The snapshot comes first and then the words, such as modelshot find latest {words}"
+            "{error}. The snapshot comes first and then the words, such as modelshot find latest {}",
+            words.join(" ")
         )
         .into()
     }

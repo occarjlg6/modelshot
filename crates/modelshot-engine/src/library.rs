@@ -25,6 +25,8 @@ const MOST: u64 = 1024 * 1024;
 
 /// The name of the public example.
 pub const EXAMPLE: &str = "BIG-Bench Extra Hard";
+/// What to type for it. No benchmark of the library takes this name away.
+pub const PUBLIC: &str = "example";
 
 /// What it is, for whoever meets its name in a list.
 pub const EXAMPLE_NOTE: &str = "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.";
@@ -194,11 +196,12 @@ pub fn typed(saved: &[Saved], wanted: &Saved) -> String {
     let full = format!("{}@{}", wanted.name, wanted.version);
     let leads = |typed: &String| {
         named(saved, typed) == Some(wanted)
+            && typed != PUBLIC
             && !typed.starts_with('-')
             && !Path::new(typed).is_file()
     };
     let found = [wanted.name.clone(), full].into_iter().find(leads);
-    found.unwrap_or_else(|| display::path(&wanted.path))
+    found.unwrap_or_else(|| display::typed(&wanted.path))
 }
 
 /// Questions and answers from a file of a spreadsheet: what it says, and the
@@ -316,7 +319,7 @@ mod tests {
             saved("-x", "1", "/e"),
         ];
         let names: Vec<_> = all.iter().map(|s| typed(&all, s)).collect();
-        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "\"/d\"", "\"/e\""]);
+        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "/d", "/e"]);
         // Other capitals are enough while nobody has that very name.
         assert_eq!(named(&all, "QUIZ@1"), Some(&all[1]));
         assert_eq!(named(&all, "quiz@2"), Some(&all[0]));

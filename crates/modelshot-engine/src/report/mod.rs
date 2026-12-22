@@ -105,6 +105,19 @@ fn demo(s: &Snapshot, redact: bool) -> Value {
     data
 }
 
+/// How many answers of a snapshot a report by one kind of grade holds, and how
+/// many there are.
+pub fn held(current: &Document, method: Option<Method>) -> (usize, usize) {
+    match current {
+        Document::Study(r) => {
+            let rows = || r.run().rows();
+            let graded = rows().filter(|(t, o)| o.effective(t, method).is_some());
+            (graded.count(), rows().count())
+        }
+        Document::Demo(s) => (s.run().evaluations.len(), s.run().evaluations.len()),
+    }
+}
+
 /// What a report without enough runs for a chart has to say.
 pub const NO_HISTORY: &str = "The report has no history chart. It needs two complete runs of the same model and questions in the personal history, up to this one.";
 

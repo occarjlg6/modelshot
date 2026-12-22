@@ -1,6 +1,6 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
-    common::{Result, plain, study},
+    common::{Result, escaped, plain, study},
     options::provider,
 };
 use clap::{Args, Subcommand, ValueEnum};
@@ -9,7 +9,7 @@ use modelshot_core::{
     study::{Model, Provider, read_bounded},
 };
 use modelshot_engine::{
-    display::{counted, path as shown, settings},
+    display::{counted, path as shown, settings, typed},
     names,
     saved::{Profile, SavedModel},
     sendable,
@@ -54,20 +54,6 @@ fn reset(out: &mut impl Write, home: &Home) -> Result<()> {
     }
     writeln!(out, "Your list of saved models and profiles is empty now.")?;
     Ok(())
-}
-
-/// A name or an ID as it is typed behind a command.
-pub fn typed(text: &str) -> String {
-    let simple = |c: char| c.is_ascii_alphanumeric() || "-_./:@+,=".contains(c);
-    if !text.is_empty() && text.chars().all(simple) {
-        text.to_owned()
-    } else if quotable(text) {
-        format!("\"{text}\"")
-    } else if text.contains('\'') || text.chars().any(hidden) {
-        format!("{text:?}")
-    } else {
-        format!("'{text}'")
-    }
 }
 
 /// Whether every shell reads this text between quotes as it is.
@@ -208,7 +194,7 @@ fn list_models(
         .collect();
     let all: Vec<&SavedModel> = wanted.iter().flat_map(|p| of(*p)).collect();
     if json {
-        writeln!(out, "{}", serde_json::to_string_pretty(&all)?)?;
+        writeln!(out, "{}", escaped(&serde_json::to_string_pretty(&all)?))?;
         return Ok(());
     }
     if all.is_empty() {
@@ -281,7 +267,7 @@ impl AddModel {
             "{says} · {} · {}\nAsk it with modelshot snapshot --saved-model {}",
             names::provider(provider),
             whole(kept),
-            typed(&saved.name_of(kept))
+            typed(saved.name_of(kept))
         )?;
         Ok(())
     }
@@ -536,7 +522,7 @@ fn list_profiles(out: &mut impl Write, home: &Home, json: bool) -> Result<()> {
     let saved = home.saved()?;
     let all = saved.profiles();
     if json {
-        writeln!(out, "{}", serde_json::to_string_pretty(all)?)?;
+        writeln!(out, "{}", escaped(&serde_json::to_string_pretty(all)?))?;
         return Ok(());
     }
     if all.is_empty() {
@@ -733,18 +719,4 @@ fn preview(out: &mut impl Write, profile: &Profile, model: &Model) -> Result<()>
         )?;
     }
     Ok(())
-}
-
-#[test]
-fn a_name_can_be_pasted_behind_a_command() {
-    for (name, pasted) in [
-        ("lab/model:8b", "lab/model:8b"),
-        ("Every day", "\"Every day\""),
-        ("Under $5", "'Under $5'"),
-        ("Jo's $5", "\"Jo's $5\""),
-        ("", "\"\""),
-        ("a\u{202e}b", "\"a\\u{202e}b\""),
-    ] {
-        assert_eq!(typed(name), pasted);
-    }
 }

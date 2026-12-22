@@ -1,6 +1,6 @@
 //! Asking a model, or taking in answers that somebody collected by hand.
 use crate::{
-    common::{DEFAULT_THRESHOLD, Result, plain, preflight_output, save, study},
+    common::{DEFAULT_THRESHOLD, Result, plain, preflight_output, save, saved_as, study},
     options::{CaptureOptions, Inherited, Suite, Target, model_id, subject},
     render, stop,
 };
@@ -12,7 +12,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Capture, Error, Permissions, SessionKey, asking, billing_note, checkpoint,
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     estimate, lookup, manual, names, schedule,
     storage::{Entry, Home, utc},
     view::{Moves, View},
@@ -101,7 +101,9 @@ impl Recheck {
         };
         let seeded = self.fresh_seed.is_some();
         if let Some(new) = ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
-            compare(out, &old, &new)?;
+            let earlier = lasting_name(&Home::discover()?, &self.baseline, &old)?;
+            let later = saved_as(&new, self.options.out.as_deref());
+            compare(out, (&old, &earlier), (&new, &later))?;
         }
         Ok(())
     }
@@ -374,7 +376,7 @@ impl Prepare {
             "{what}\nFill answer fields in {}. Share only each prompt with the model.\nKeep {} private and beside the sheet.\nThen run modelshot import {} --model NAME",
             shown(&self.out),
             shown(&manual::companion(&self.out)),
-            shown(&self.out)
+            typed(&self.out)
         )?;
         Ok(())
     }
@@ -438,13 +440,16 @@ impl Import {
             return Ok(());
         };
         match repeated(&home, &parent)? {
-            Some(old) => compare(out, &old, &saved.record),
+            Some(old) => {
+                let later = saved_as(&saved.record, options.out.as_deref());
+                compare(out, (&old, short(&old)), (&saved.record, &later))
+            }
             None => {
                 writeln!(
                     out,
                     "\nThis repeats the snapshot {}, which is not in your history. Compare them with modelshot compare FILE {}",
                     &parent[..12],
-                    shown(&saved.path)
+                    typed(&saved.path)
                 )?;
                 Ok(())
             }
@@ -493,7 +498,8 @@ impl Recover {
         };
         let (saved, archived) = home.recover_and_archive(&own).map_err(failed)?;
         writeln!(out, "Saved {}", shown(&saved))?;
-        render::summary(out, &Record::load(&saved)?, None, false)?;
+        let record = Record::load(&saved)?;
+        render::summary(out, &record, &saved_as(&record, None))?;
         writeln!(
             out,
             "Recovered offline. The original checkpoint is now {}. An interrupted request may have incurred a charge.",
@@ -540,7 +546,7 @@ fn interrupted(out: &mut impl Write, home: &Home) -> Result<()> {
             }
             Err(e) => writeln!(out, "\nCannot be read. {e}")?,
         }
-        writeln!(out, "  modelshot recover {}", shown(&file))?;
+        writeln!(out, "  modelshot recover {}", typed(&file))?;
     }
     Ok(())
 }
@@ -790,9 +796,9 @@ fn unmatched(model: &Model) -> String {
         return "the baseline has real answers, which a simulation cannot repeat. Choose a real model with --provider and --model".into();
     }
     format!(
-        "the baseline is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} --model {:?}, then watch that one",
+        "the baseline is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} --model {}, then watch that one",
         model.provider.name(),
-        model.requested
+        typed(&model.requested)
     )
 }
 
@@ -879,7 +885,7 @@ fn send(
     if sends {
         writeln!(out, "Took {}", clock(start.elapsed()))?;
     }
-    render::summary(out, &record, None, false)?;
+    render::summary(out, &record, &saved_as(&record, options.out.as_deref()))?;
     if options.execute_code {
         render::not_executed(out, &record)?;
     }
@@ -892,7 +898,7 @@ fn unsaved(e: Error) -> Box<dyn std::error::Error> {
         Error::Unsaved(file, why) => format!(
             "{}. The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem, then run modelshot recover {}",
             why.to_string().trim_end_matches('.'),
-            shown(&file)
+            typed(&file)
         )
         .into(),
         e => e.into(),
@@ -908,9 +914,13 @@ fn clock(time: Duration) -> String {
     }
 }
 
-fn compare(out: &mut impl Write, old: &Record, new: &Record) -> Result<()> {
-    if old.run().simulated == new.run().simulated {
-        render::comparison(out, old, new, None, DEFAULT_THRESHOLD, true)?;
+/// What changed since the snapshot that this one repeats. Each comes with its
+/// name for the next command.
+fn compare(out: &mut impl Write, old: (&Record, &str), new: (&Record, &str)) -> Result<()> {
+    if old.0.run().simulated == new.0.run().simulated {
+        let command = format!("modelshot compare {} {}", old.1, new.1);
+        writeln!(out)?;
+        render::comparison(out, old.0, new.0, command)?;
     } else {
         writeln!(
             out,
@@ -962,18 +972,18 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, first: bool) -> Resul
     Ok(())
 }
 
-/// Enough of an ID to name a snapshot of the history.
+/// Enough of an ID to name a snapshot of the history, as the list shows it.
 fn short(record: &Record) -> &str {
-    &record.id()[..12]
+    &record.id()[..8]
 }
 
 /// What names this snapshot also after other runs. `latest` will not.
-fn lasting_name(home: &Home, typed: &Path, record: &Record) -> Result<String> {
-    let path = lookup::snapshot(typed)?;
+fn lasting_name(home: &Home, name: &Path, record: &Record) -> Result<String> {
+    let path = lookup::snapshot(name)?;
     Ok(if path.parent() == Some(home.snapshots().as_path()) {
         short(record).into()
     } else {
-        shown(&path)
+        typed(&path)
     })
 }
 

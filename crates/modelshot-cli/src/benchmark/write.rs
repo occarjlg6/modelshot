@@ -10,7 +10,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
     ensure_private,
     library::{self, taken},
@@ -121,6 +121,9 @@ impl New {
             return if path.is_some() { Ok(()) } else { left(&gaps) };
         }
         match path {
+            Some(path) if self.next_version => {
+                write(out, home, &beside(home, draft, true)?, None, &path)
+            }
             Some(path) => write(out, home, &draft, None, &path),
             None => {
                 if self.from.is_some() {
@@ -405,8 +408,8 @@ fn write(
     // Read before anything is written, because a library can be unreadable.
     let next = next_free(home, draft)?;
     sheet::write(draft, seed, path)?;
-    let file = shown(path);
-    writeln!(out, "Wrote {file} · {}", drafted(draft))?;
+    writeln!(out, "Wrote {} · {}", shown(path), drafted(draft))?;
+    let file = typed(path);
     let gaps = draft.gaps().len();
     if gaps > 0 {
         writeln!(
@@ -451,6 +454,8 @@ fn store(
     next_version: bool,
     by: By,
 ) -> Result<Pack> {
+    // Two commands at the same time never take the same free version.
+    let _held = home.lock()?;
     let draft = beside(home, draft, next_version)?;
     match draft.pack() {
         Ok(pack) => {
@@ -623,7 +628,7 @@ impl Check {
         let Some(path) = home.benchmark_file(&self.file)? else {
             return usable(out, library::example()?);
         };
-        let file = shown(&self.file);
+        let file = typed(&self.file);
         match sheet::open(&path) {
             Ok(Opened::Benchmark(pack)) => usable(out, pack),
             Ok(Opened::Sheet(draft)) => {
@@ -714,8 +719,8 @@ impl Save {
             }
             Opened::Rows(_) => Err(Error::Rows(self.sheet).into()),
             Opened::Benchmark(_) => {
-                let file = shown(&self.sheet);
-                Err(format!("{file} is a finished benchmark. Add it to your library with modelshot benchmark add {file}").into())
+                let (file, name) = (shown(&self.sheet), typed(&self.sheet));
+                Err(format!("{file} is a finished benchmark. Add it to your library with modelshot benchmark add {name}").into())
             }
         }
     }

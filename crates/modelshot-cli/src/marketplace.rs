@@ -15,7 +15,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     library, load_pack,
     names::{grouped, sentence},
     storage::{Home, save_pack, utc},
@@ -71,7 +71,7 @@ impl Place {
 
     fn again(&self) -> String {
         let from = self.from.as_ref();
-        from.map_or_else(String::new, |place| format!(" --from {place:?}"))
+        from.map_or_else(String::new, |place| format!(" --from {}", typed(place)))
     }
 }
 
@@ -509,7 +509,7 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
 fn short(home: &Home, path: &Path) -> String {
     let saved = home.benchmarks().unwrap_or_default();
     let this = saved.iter().find(|s| s.path == path);
-    this.map_or_else(|| shown(path), |this| library::typed(&saved, this))
+    this.map_or_else(|| typed(path), |this| library::typed(&saved, this))
 }
 
 fn try_it(pack: &str) -> String {
@@ -586,6 +586,10 @@ impl Get {
         if let Some(problem) = &reading.problem {
             return Err(problem.to_string().into());
         }
+        let _held = match self.out {
+            None => Some(home.lock()?),
+            Some(_) => None,
+        };
         if self.out.is_none() && !self.keep_both {
             unique(
                 &home.benchmarks()?,
@@ -596,7 +600,7 @@ impl Get {
         let listing = reading.download(entry)?;
         let (path, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
-            let pack = shown(&path);
+            let pack = typed(&path);
             (path, pack)
         } else {
             let path = home.add_pack(&listing.pack)?;

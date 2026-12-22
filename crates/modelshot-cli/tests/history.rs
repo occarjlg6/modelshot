@@ -81,24 +81,26 @@ fn the_list_says_what_each_snapshot_is_and_can_be_narrowed() {
     in_order(
         &all,
         &[
-            "manual / \"Älpha 1\" · Baseline · replay 100.0% (6/6 graded) · fresh 100.0% (6/6 graded)",
+            "ID        Time (UTC)        Replay        Fresh         Model               Benchmark  Kind\n",
             &format!(
-                "benchmark \"Quick\" · 40 days ago · ID {} ·",
-                &id(&old)[..8]
+                "{}  {}  100.0%        100.0%        manual / \"Älpha 1\"  Quick      First run\n",
+                &id(&old)[..8],
+                modelshot_engine::storage::utc(now - 40 * DAY)[..16].replace('T', " ")
             ),
-            "manual / \"beta\" · Baseline · PARTIAL · replay 40.0% (PARTIAL 5/6 graded)",
-            "3 days ago",
-            "SIMULATED mock / \"perfect\"",
-            "just now",
+            " 40.0% (5/6)   40.0% (5/6)  manual / \"beta\"     Quick      First run · PARTIAL\n",
+            "mock / \"perfect\"    Quick      First run · SIMULATED\n",
             "3 snapshots in",
         ],
     );
+    // The path is in the JSON, which keeps the recorded kind.
+    assert_eq!(all.matches("personal/snapshots").count(), 1, "{all}");
     let date = &modelshot_engine::storage::utc(now - 10 * DAY)[..10];
     for (args, count) in [
         (&["--search", "alpha"][..], 1),
         (&["--search", "MANUAL quick"], 2),
         (&["--search", "manual", "beta"], 1),
         (&["--search", "all correct"], 1),
+        (&["--search", "first run", "beta"], 1),
         (&["--since", "7d"], 2),
         (&["--since", date], 2),
         (&["--last", "2"], 2),
@@ -137,6 +139,7 @@ fn the_list_says_what_each_snapshot_is_and_can_be_narrowed() {
     assert_eq!(list[0]["time_ms"], now - 40 * DAY);
     assert_eq!(list[0]["replay_coverage"]["graded"], 6);
     assert_eq!(list[1]["partial"], true);
+    assert_eq!(list[1]["kind"], "Baseline");
     assert_eq!(list[2]["simulated"], true);
     assert!(PathBuf::from(list[1]["path"].as_str().unwrap()).is_file());
     let aside = String::from_utf8(output.stderr).unwrap();
@@ -230,9 +233,14 @@ fn a_baseline_is_pinned_shown_and_removed_without_touching_a_snapshot() {
         dir.cli(&["history"], true)
             .contains("the pinned baseline is missing")
     );
+    // Nobody says that a snapshot is there when it is not.
+    let clear = ["baseline", "--clear"];
+    let cleared = dir.cli(&clear, true);
+    assert_eq!(cleared, "The baseline is no longer pinned.\n");
+    dir.cli(&["baseline", start], true);
     assert!(
-        dir.cli(&["baseline", "--clear"], true)
-            .contains("no longer pinned")
+        dir.cli(&clear, true)
+            .contains("Its snapshot is still there")
     );
     assert!(
         dir.cli(&["baseline", "--clear"], true)
@@ -253,8 +261,11 @@ fn a_recheck_leaves_the_pinned_baseline_alone() {
     dir.cli(&["recheck", "baseline", "--model", "mock:regressed"], true);
     dir.cli(&["recheck", "latest"], true);
     let list = dir.cli(&["history"], true);
-    let first = list.lines().next().unwrap();
-    assert!(first.contains("PINNED BASELINE"), "{list}");
+    let first = list.lines().nth(1).unwrap();
+    assert!(
+        first.ends_with("First run · SIMULATED · PINNED BASELINE"),
+        "{list}"
+    );
     assert_eq!(list.matches("PINNED BASELINE").count(), 1);
 }
 
@@ -319,6 +330,18 @@ fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
     in_order(&earlier, &["2 comparable runs", "1 later run is left out"]);
     let first = dir.cli(&["trend", &id(&runs[0])[..8]], true);
     in_order(&first, &["the first run of its kind", start]);
+    // The list tells two series of one model apart.
+    let list = dir.cli(&["history"], true);
+    let line =
+        format!("Trend \"m\" (3 comparable runs up to {start}) · benchmark \"Quick\" · slope");
+    assert!(list.contains(&line), "{list}");
+    // A program gets an empty list, and its author the reason.
+    let args = ["trend", "latest", "--json"];
+    let output = dir.command(&args).output().unwrap();
+    let data: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(output.status.success() && data["runs"].as_array().unwrap().is_empty());
+    let why = String::from_utf8(output.stderr).unwrap();
+    assert!(why.contains("missing or have no grade"), "{why}");
     // The newest run has a gap. It has no trend, and it does not hide the others.
     let gap = dir.cli(&["trend", "latest"], true);
     in_order(&gap, &["no trend", "missing or have no grade"]);
@@ -586,4 +609,16 @@ fn a_judge_reads_only_written_answers_and_says_what_still_waits() {
         &["Saved", "1 answer waits for a person", "--task fresh-007"],
     );
     assert_eq!(judge.requests().len(), 1);
+
+    let lost = Server::saying("no verdict");
+    let args = ["judge", "latest", "--task", "fresh-007", "--retries", "0"];
+    let with = ["--provider", "compatible", "--model", "j", "--endpoint"];
+    let args = [&args[..], &with, &[&lost.address]].concat();
+    let output = dir.command(&args).output().unwrap();
+    let told = String::from_utf8(output.stdout).unwrap();
+    assert!(told.contains("up to 1 request\n"), "{told}");
+    for command in [&["history"][..], &["inspect", "latest"]] {
+        let shown = dir.cli(command, true);
+        assert!(shown.contains("Failed judgment"), "{shown}");
+    }
 }

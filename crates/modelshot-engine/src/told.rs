@@ -1,12 +1,18 @@
-//! What a result says, in words for people: what was found in one sentence,
-//! how sure that is, what happened to each answer and why two snapshots
-//! cannot be compared. The numbers come from the analysis and the view.
+//! What a result says in the terminal, in words for people: what was found in
+//! one sentence, how sure that is, what happened to each answer, why it lost a
+//! point and why two snapshots cannot be compared. The numbers come from the
+//! analysis and the view. The window has sentences of its own, because they
+//! are translated.
 use crate::{
     display::{counted, outcome},
     names,
     view::{Certainty, Filter, Moves, Note, Sign, View},
 };
-use modelshot_core::{analysis::Coverage, bench::Plan, study::Record};
+use modelshot_core::{
+    analysis::Coverage,
+    bench::Plan,
+    study::{Criterion, Method, Record},
+};
 
 /// A sentence that says it, and what it rests on or leaves out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,7 +59,37 @@ pub fn note(note: Note) -> &'static str {
     }
 }
 
-/// What one snapshot shows.
+/// The name and the reason of a grade for people. Records keep the wording of
+/// the grader, which names its method.
+pub fn criterion(rule: &Criterion) -> (&str, &str) {
+    if rule.name != "BBEH v1 final answer" {
+        return (&rule.name, &rule.explanation);
+    }
+    let reason = if rule.awarded == rule.maximum {
+        "The final answer is the expected one."
+    } else {
+        "The final answer is not the expected one."
+    };
+    ("Final answer", reason)
+}
+
+/// Who gave a grade.
+pub fn grade_by(method: Method) -> &'static str {
+    match method {
+        Method::Deterministic => "an automatic grade",
+        Method::Ai => "a grade by an AI judge",
+        Method::Human => "a grade by a person",
+    }
+}
+
+/// Why nothing is left when only one kind of grade counts.
+pub fn no_grade(method: Option<Method>) -> String {
+    method.map_or("No answer matches.".into(), |method| {
+        format!("No answer here has {}.", grade_by(method))
+    })
+}
+
+/// What one snapshot shows. The command that opens the answers stands below.
 pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
     let below = view.count(Filter::Below);
     let ungraded = view.count(Filter::Ungraded);
@@ -84,8 +120,7 @@ pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
             coverage.total
         )
     } else if below > 0 {
-        "Open one to see the question, the expected answer and the reason for every lost point."
-            .into()
+        "Every lost point is saved with its reason.".into()
     } else {
         "Recheck later to see whether that still holds.".into()
     };
@@ -136,10 +171,7 @@ fn others(moves: &Moves) -> String {
         _ if moves.matched == 0 => {
             "No repeated question was graded the same way in both snapshots.".into()
         }
-        (0, 0, _) => {
-            "The wording of the answers may still differ. Open any of them to compare the text."
-                .into()
-        }
+        (0, 0, _) => "The wording of the answers may still differ.".into(),
         (0, _, 0) | (_, 0, 0) => "No repeated question kept its score.".into(),
         (0, _, 1) | (_, 0, 1) => "The other one kept its score.".into(),
         (0, _, same) | (_, 0, same) => format!("The other {same} kept their score."),
@@ -149,7 +181,7 @@ fn others(moves: &Moves) -> String {
     }
 }
 
-/// How sure a difference is. The title has no period, as in the application.
+/// How sure a difference is. The title has no period.
 pub fn certainty(certainty: Certainty) -> Finding {
     let (title, detail) = match certainty {
         Certainty::SeveralAttempts => (
@@ -298,7 +330,7 @@ mod tests {
     use crate::{Capture, Permissions, example, view::tally};
     use modelshot_core::{
         analysis::{compare, summarize},
-        study::{Method, Model, Provider},
+        study::{Mark, Method, Model, Provider, Review, Verdict},
     };
 
     #[test]
@@ -315,7 +347,7 @@ mod tests {
             (
                 none,
                 "All 6 comparable questions kept their score",
-                "The wording",
+                "The wording of the answers may still differ.",
             ),
             (
                 Moves {
@@ -405,6 +437,24 @@ mod tests {
         assert_eq!(by(Some(Method::Deterministic)), (12, 2));
         // Nobody reviewed anything, so there is nothing to call a failure.
         assert_eq!(by(Some(Method::Human)), (0, 0));
+        // A review of one of the two is a change, whichever comes first.
+        let review = Review {
+            reviewer: "Ana".into(),
+            verdict: Verdict {
+                marks: vec![Mark {
+                    pass: true,
+                    evidence: "right".into(),
+                }],
+            },
+            recorded_ms: 1,
+            judge: None,
+        };
+        let reviewed = b.review("replay-001", 1, review).unwrap();
+        for (a, b, sign) in [(&a, &reviewed, Sign::Gained), (&reviewed, &a, Sign::Lost)] {
+            let view = View::graded(Some(a), b, Some(Method::Human));
+            let signs: Vec<_> = view.rows.iter().map(|row| row.sign).collect();
+            assert_eq!((signs, view.count(Filter::Changed)), (vec![sign], 1));
+        }
         let view = View::new(None, &b);
         let told = snapshot(&view, summarize(&b, None).coverage());
         assert_eq!(told.title, "4 of 12 answers fell below full credit");
@@ -415,6 +465,34 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["8 full credit", "4 below full credit"]
         );
+    }
+
+    #[test]
+    fn a_question_is_found_by_its_words_in_any_order_and_without_accents() {
+        let (_, b) = example(42).unwrap();
+        let mut view = View::new(None, &b);
+        view.rows[0].title = "¿Qué número sigue?".into();
+        view.rows[0].skill = "time_sum".into();
+        for typed in ["sum time", "NUMERO que", "replay-001 time_sum", ""] {
+            assert!(view.rows[0].named(typed), "{typed}");
+        }
+        assert!(!view.rows[0].named("sum zebra"));
+    }
+
+    #[test]
+    fn a_reason_does_not_name_the_method_of_the_grader() {
+        let mut rule = Criterion {
+            name: "BBEH v1 final answer".into(),
+            expected: "4".into(),
+            actual: "5".into(),
+            awarded: 0,
+            maximum: 1,
+            explanation: "differs under BBEH v1".into(),
+        };
+        let wrong = "The final answer is not the expected one.";
+        assert_eq!(criterion(&rule), ("Final answer", wrong));
+        rule.name = "Exact answer".into();
+        assert_eq!(criterion(&rule), ("Exact answer", "differs under BBEH v1"));
     }
 
     #[test]

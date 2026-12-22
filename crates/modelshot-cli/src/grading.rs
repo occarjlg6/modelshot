@@ -1,6 +1,6 @@
 //! Adding a grade or repeating one. The snapshot that is read never changes.
 use crate::{
-    common::{Result, load, plain, preflight_output, save, study},
+    common::{Result, load, plain, preflight_output, save, saved_as, study},
     legacy,
     options::Target,
 };
@@ -14,7 +14,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     billing_note,
-    display::{counted, outcome, path as shown},
+    display::{counted, outcome, path as shown, typed},
     storage::{Document, Home},
     view::{Row, View},
 };
@@ -191,17 +191,6 @@ impl ReviewAnswer {
     }
 }
 
-/// An argument as somebody can type it again.
-fn typed(name: &Path) -> String {
-    let text = name.to_string_lossy();
-    let bare = |c: char| c.is_ascii_alphanumeric() || "._-/".contains(c);
-    if text.chars().all(bare) {
-        text.into_owned()
-    } else {
-        shown(name)
-    }
-}
-
 /// The option that names an attempt, when it is not the first.
 fn attempt(number: u8) -> String {
     match number {
@@ -304,7 +293,7 @@ fn command(name: &str, row: &Row) -> String {
 
 /// After a grade: what still waits, in the new snapshot.
 fn left(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<()> {
-    let name = custom.map_or_else(|| record.id()[..8].to_owned(), typed);
+    let name = saved_as(record, custom);
     let view = View::new(None, record);
     match view.waiting().next() {
         Some(next) => writeln!(
@@ -408,13 +397,14 @@ impl Judge {
         // Last, because it can ask a person.
         let key = target.key(out, &model)?;
         let prompt = study::judge_prompt(t, o.response.raw.as_deref().unwrap_or_default());
+        let requests = (1 + u32::from(model.retries)).min(model.max_requests.unwrap_or(u32::MAX));
         writeln!(
             out,
-            "Judge request includes question, rubric, reference and answer for {} / {:?} · {} bytes · up to {} requests\n{}",
+            "Judge request includes question, rubric, reference and answer for {} / {:?} · {} bytes · up to {}\n{}",
             model.provider.name(),
             model.requested,
             prompt.len(),
-            (1 + u32::from(model.retries)).min(model.max_requests.unwrap_or(u32::MAX)),
+            counted(requests as usize, "request"),
             billing_note(model.provider)
         )?;
         out.flush()?;

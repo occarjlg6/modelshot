@@ -7,7 +7,7 @@ use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -143,6 +143,7 @@ fn used(out: &mut impl Write, saved: &[Saved], pack: &Pack) -> Result<()> {
 
 fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Result<()> {
     let pack = home.benchmark(file)?;
+    let _held = home.lock()?;
     let saved = home.benchmarks()?;
     if library::same(&saved, &pack).is_some() {
         writeln!(out, "Already in your library · {}", line(&pack))?;
@@ -151,7 +152,7 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
     if !keep_both {
         let instead = format!(
             "Make a new version of this one with modelshot benchmark edit {} --out SHEET",
-            shown(file)
+            typed(file)
         );
         let own = [&pack.name, &pack.version, &pack.fingerprint()?];
         unique(&saved, own.map(String::as_str), &instead)?;

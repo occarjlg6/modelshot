@@ -1,7 +1,7 @@
 //! A snapshot or a benchmark by the name a person gives it, so that nobody
 //! has to copy a long path. A file that exists always goes first.
 use crate::{
-    Error, library, load_pack, names,
+    Error, display, library, load_pack, names,
     saved::{Profile, Saved, SavedModel},
     storage::{Entry, Home},
 };
@@ -27,6 +27,8 @@ pub enum Lost {
     Several(String, String),
     #[error("type at least {SHORTEST} characters of the ID")]
     Short,
+    #[error("{0} is a folder. Name one snapshot in it")]
+    Folder(String),
     #[error(
         "there is no file {0:?}, and no benchmark of your library has that name. Run modelshot benchmark list to see them"
     )]
@@ -52,10 +54,20 @@ fn file(name: &Path, ending: &str) -> bool {
 /// The file of a snapshot: a path, `latest`, `baseline`, or the start of the
 /// ID of one in the history. Whoever opens it still verifies it.
 pub fn snapshot(name: &Path) -> Result<PathBuf, Error> {
+    let folder = || Lost::Folder(display::path(name)).into();
     if file(name, "modelshot") {
-        return Ok(name.to_owned());
+        return if name.is_dir() {
+            Err(folder())
+        } else {
+            Ok(name.to_owned())
+        };
     }
-    Home::discover()?.snapshot(&name.to_string_lossy())
+    // A folder called latest or like an ID does not hide the snapshot.
+    let found = Home::discover()?.snapshot(&name.to_string_lossy());
+    found.map_err(|error| match error {
+        Error::Lost(Lost::Snapshot(_) | Lost::Short) if name.is_dir() => folder(),
+        error => error,
+    })
 }
 
 impl Home {
@@ -112,13 +124,14 @@ impl Home {
             return Ok(Some(name.to_owned()));
         }
         let typed = name.to_string_lossy();
+        // It always means the public one, so that a benchmark of the library
+        // never changes what a script asks. That one answers to its version.
+        if typed == library::PUBLIC {
+            return Ok(None);
+        }
         let saved = self.benchmarks()?;
-        let public = typed == "example";
-        match library::named(&saved, &typed) {
-            // Its name belongs to the public one, unless this is spelled the same.
-            Some(found) if !public || found.name == typed => return Ok(Some(found.path.clone())),
-            _ if public => return Ok(None),
-            _ => {}
+        if let Some(found) = library::named(&saved, &typed) {
+            return Ok(Some(found.path.clone()));
         }
         let (wanted, version) = library::parts(&typed);
         let usable = || saved.iter().filter(|s| s.questions.is_some());

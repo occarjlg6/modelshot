@@ -168,10 +168,10 @@ impl Coverage {
             return "N/A".into();
         }
         let marker = if self.partial() { "PARTIAL " } else { "" };
-        let details = if self.format_only > 0 {
-            format!(", {} format-only misses", self.format_only)
-        } else {
-            String::new()
+        let details = match self.format_only {
+            0 => String::new(),
+            1 => ", 1 format-only miss".into(),
+            n => format!(", {n} format-only misses"),
         };
         format!("{marker}{}/{} graded{details}", self.graded, self.total)
     }

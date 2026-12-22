@@ -1,14 +1,19 @@
 //! The snapshots of this computer: the list, the pinned baseline and trends.
 use crate::{
-    common::{DEFAULT_THRESHOLD, Result, load},
+    common::{self, DEFAULT_THRESHOLD, Result, load},
     options::fraction,
+    reading::answers::line,
     render::percent,
 };
 use clap::Args;
-use modelshot_core::{analysis, study::now_ms};
+use modelshot_core::{
+    analysis::{self, Coverage},
+    study::now_ms,
+};
 use modelshot_engine::{
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     lookup::{self, Lost},
+    names,
     storage::{Document, Entry, History, Home, ago, since, utc},
 };
 use serde_json::{Value, json};
@@ -78,9 +83,8 @@ impl List {
             return print(out, &Value::Array(all));
         }
         unfinished(out, &history, self.rebuild)?;
-        let now = now_ms()?;
-        for entry in &found {
-            row(out, entry, pinned.as_deref(), now)?;
+        if !found.is_empty() {
+            list(out, &found, pinned.as_deref())?;
         }
         if history.entries.is_empty() {
             writeln!(
@@ -142,10 +146,11 @@ fn unfinished(out: &mut impl Write, history: &History, rebuilt: bool) -> Result<
         writeln!(out, "The damaged index was kept as {}", shown(kept))?;
     }
     for file in &history.pending {
-        let file = shown(file);
         writeln!(
             out,
-            "In progress or interrupted · {file} · after stopping, use modelshot recover {file}"
+            "In progress or interrupted · {} · after stopping, use modelshot recover {}",
+            shown(file),
+            typed(file)
         )?;
     }
     Ok(())
@@ -179,7 +184,7 @@ fn model(entry: &Entry) -> String {
 
 fn kind(entry: &Entry) -> String {
     let mark = if entry.gaps() { " · PARTIAL" } else { "" };
-    format!("{}{mark}", entry.kind)
+    format!("{}{mark}", names::kind(&entry.kind))
 }
 
 fn scores(entry: &Entry) -> String {
@@ -192,23 +197,46 @@ fn scores(entry: &Entry) -> String {
     )
 }
 
-fn row(out: &mut impl Write, entry: &Entry, pinned: Option<&str>, now: u64) -> Result<()> {
-    let mut facts = vec![
-        format!("{} {}", utc(entry.time_ms), model(entry)),
-        kind(entry),
-        scores(entry),
-    ];
-    if let Some(name) = &entry.benchmark {
-        facts.push(format!("benchmark {name:?}"));
+/// One line for each snapshot, with the start of its ID first, since that names
+/// it in every other command. Its path is in the JSON and in inspect.
+fn list(out: &mut impl Write, found: &[&Entry], pinned: Option<&str>) -> Result<()> {
+    // A longer name moves only the rest of its own line.
+    const WIDEST: usize = 40;
+    let head = ["ID", "Time (UTC)", "Replay", "Fresh", "Model", "Benchmark"].map(String::from);
+    let mut rows = vec![(head, "Kind".to_owned())];
+    for entry in found {
+        let score = |score, coverage: Coverage| {
+            let part = format!(" ({}/{})", coverage.graded, coverage.total);
+            let part = if coverage.partial() { &part } else { "" };
+            format!("{:>6}{part}", percent(score))
+        };
+        let cells = [
+            entry.short().to_owned(),
+            utc(entry.time_ms)[..16].replace('T', " "),
+            score(entry.replay, entry.replay_coverage),
+            score(entry.fresh, entry.fresh_coverage),
+            format!("{} / {:?}", entry.provider, entry.model),
+            entry.benchmark.as_deref().map_or("—".into(), line),
+        ];
+        let mut last = kind(entry);
+        if entry.simulated {
+            last += " · SIMULATED";
+        }
+        if pinned == Some(&entry.id) {
+            last += " · PINNED BASELINE";
+        }
+        rows.push((cells, last));
     }
-    facts.extend(ago(entry.time_ms, now));
-    facts.push(format!("ID {}", entry.short()));
-    if pinned == Some(&entry.id) {
-        facts.push("PINNED BASELINE".into());
+    let widths: [usize; 6] = std::array::from_fn(|i| {
+        let widest = rows.iter().map(|(cells, _)| cells[i].chars().count()).max();
+        widest.unwrap_or(0).min(WIDEST)
+    });
+    for (cells, last) in &rows {
+        for (cell, width) in cells.iter().zip(widths) {
+            write!(out, "{cell:width$}  ")?;
+        }
+        writeln!(out, "{last}")?;
     }
-    // Last, so that a script finds it after the last separator.
-    facts.push(shown(&entry.path));
-    writeln!(out, "{}", facts.join(" · "))?;
     Ok(())
 }
 
@@ -236,8 +264,7 @@ fn object(entry: &Entry, pinned: Option<&str>) -> Value {
 }
 
 fn print(out: &mut impl Write, value: &Value) -> Result<()> {
-    serde_json::to_writer_pretty(&mut *out, value)?;
-    writeln!(out)?;
+    writeln!(out, "{}", common::json(value)?)?;
     Ok(())
 }
 
@@ -246,18 +273,22 @@ fn trends(out: &mut impl Write, found: &[&Entry], threshold: f64) -> Result<()> 
     let mut series = std::collections::BTreeMap::new();
     for entry in found {
         if let (Some(key), Some(score)) = (&entry.series, entry.replay) {
-            let scores = series
+            let (scores, last) = series
                 .entry((&entry.model, key))
-                .or_insert_with(Vec::<f64>::new);
+                .or_insert((Vec::<f64>::new(), *entry));
             scores.push(score);
+            *last = entry;
         }
     }
-    for ((name, _), scores) in series {
+    for ((name, _), (scores, last)) in series {
         if let Some(t) = analysis::trend(&scores, threshold) {
-            let count = scores.len();
+            let benchmark = last.benchmark.as_ref();
             writeln!(
                 out,
-                "Trend {name:?} ({count} comparable runs) · {}",
+                "Trend {name:?} ({} comparable runs up to {}){} · {}",
+                scores.len(),
+                last.short(),
+                benchmark.map_or(String::new(), |name| format!(" · benchmark {name:?}")),
                 movement(&t)
             )?;
         }
@@ -299,15 +330,20 @@ impl Baseline {
         let before = home.pinned_id();
         if self.clear {
             home.pin(None)?;
-            let done = match before {
-                Some(_) => "The baseline is no longer pinned. Its snapshot is still there.",
+            let there = |id: &String| {
+                let history = home.history(false);
+                history.is_ok_and(|all| all.entries.iter().any(|e| e.id == *id))
+            };
+            let done = match &before {
+                Some(id) if there(id) => {
+                    "The baseline is no longer pinned. Its snapshot is still there."
+                }
+                Some(_) => "The baseline is no longer pinned.",
                 None => "No baseline was pinned.",
             };
             writeln!(out, "{done}")?;
             return Ok(());
         }
-        let history = home.history(false)?;
-        let of = |id: &str| history.entries.iter().find(|e| e.id == id);
         let Some(name) = &self.snapshot else {
             let Some(id) = before else {
                 writeln!(
@@ -316,7 +352,9 @@ impl Baseline {
                 )?;
                 return Ok(());
             };
-            let entry = of(&id).ok_or(Lost::BaselineGone)?;
+            let history = home.history(false)?;
+            let entry = history.entries.iter().find(|e| e.id == id);
+            let entry = entry.ok_or(Lost::BaselineGone)?;
             // The list trusts its index. Whoever relies on this one reads the file.
             load(&entry.path)?;
             writeln!(out, "Pinned baseline")?;
@@ -327,6 +365,9 @@ impl Baseline {
             Document::Demo(r) => r.id().to_owned(),
             Document::Study(r) => r.id().to_owned(),
         };
+        // Read after the name, which can be a snapshot that was just saved.
+        let history = home.history(false)?;
+        let of = |id: &str| history.entries.iter().find(|e| e.id == id);
         let entry = of(&id).ok_or_else(|| {
             format!(
                 "{} is not in your history, so it cannot be pinned. Copy it into {} first, or give its path to compare and recheck",
@@ -415,12 +456,17 @@ const TRACKS: [Track; 2] = [("replay", |e| e.replay), ("fresh", |e| e.fresh)];
 impl Trend {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
-        let history = home.history(false)?;
-        let last = match &self.snapshot {
+        let named = match &self.snapshot {
             Some(name) => {
                 let path = lookup::snapshot(name)?;
-                Entry::from_document(&load(&path)?, path)?
+                Some(Entry::from_document(&load(&path)?, path)?)
             }
+            None => None,
+        };
+        // Read after the name, which can be a snapshot that was just saved.
+        let history = home.history(false)?;
+        let last = match named {
+            Some(entry) => entry,
             None => history
                 .newest_run()
                 .or(history.entries.last())
@@ -436,7 +482,12 @@ impl Trend {
             let scores: Vec<f64> = runs.iter().filter_map(|e| score(e)).collect();
             analysis::trend(&scores, self.threshold)
         });
+        let series = history.entries.iter().filter(|e| e.series == last.series);
+        let later: Vec<_> = series.filter(|e| e.time_ms > last.time_ms).collect();
         if self.json {
+            if runs.len() < 2 {
+                too_few(&mut io::stderr(), &last, &history, &later)?;
+            }
             let pinned = home.pinned_id();
             let runs: Vec<_> = runs.iter().map(|e| object(e, pinned.as_deref())).collect();
             let [replay, fresh] = numbers;
@@ -451,8 +502,6 @@ impl Trend {
             head.push(format!("{} comparable runs, oldest first", runs.len()));
         }
         writeln!(out, "{}", head.join(" · "))?;
-        let series = history.entries.iter().filter(|e| e.series == last.series);
-        let later: Vec<_> = series.filter(|e| e.time_ms > last.time_ms).collect();
         if runs.len() < 2 {
             return too_few(out, &last, &history, &later);
         }
@@ -487,7 +536,7 @@ fn too_few(out: &mut impl Write, last: &Entry, history: &History, later: &[&Entr
     let name = if history.entries.iter().any(|e| e.id == last.id) {
         last.short().to_owned()
     } else {
-        shown(&last.path)
+        typed(&last.path)
     };
     if let Some(why) = last.alone() {
         writeln!(

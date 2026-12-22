@@ -1,11 +1,10 @@
 //! Preparing this computer: the data folder, the defaults, the offline
 //! example, the sandbox and the manual.
 use crate::{
-    common::{Result, preflight_output, study},
+    common::{Result, escaped, preflight_output, study},
     legacy,
     options::{mock_profile, model_id, preset, provider},
     render,
-    saved::typed,
     wrap::wrapped,
 };
 use clap::{Args, ValueEnum};
@@ -14,7 +13,10 @@ use modelshot_core::{
     study::{self, Provider},
 };
 use modelshot_engine::{
-    display::path as shown, model_list::askable, sandbox as docker, storage::Home,
+    display::{path as shown, typed},
+    model_list::askable,
+    sandbox as docker,
+    storage::Home,
 };
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -205,11 +207,15 @@ impl Config {
         prefs.desktop_code = self.code.unwrap_or(prefs.desktop_code);
         prefs.desktop_writing = self.writing.unwrap_or(prefs.desktop_writing);
         prefs.desktop_repository = self.repository.unwrap_or(prefs.desktop_repository);
-        let text = serde_json::to_string_pretty(&prefs)?;
-        if text != serde_json::to_string_pretty(&before)? {
+        if serde_json::to_string(&prefs)? != serde_json::to_string(&before)? {
             home.save_settings(&prefs)?;
         }
-        writeln!(out, "{}\n{text}", shown(&home.preferences_path()))?;
+        writeln!(
+            out,
+            "{}\n{}",
+            shown(&home.preferences_path()),
+            escaped(&serde_json::to_string_pretty(&prefs)?)
+        )?;
         Ok(())
     }
 }
@@ -266,11 +272,13 @@ impl Demo {
         a.save(&first)?;
         b.save(&last)?;
         let (a, b) = (study(&first)?, study(&last)?);
-        let (first, last) = (shown(&first), shown(&last));
         writeln!(
             out,
-            "SIMULATED offline demo · no API charges\nSaved {first}\nSaved {last}"
+            "SIMULATED offline demo · no API charges\nSaved {}\nSaved {}",
+            shown(&first),
+            shown(&last)
         )?;
+        let (first, last) = (typed(&first), typed(&last));
         writeln!(
             out,
             "Reproduced all {} baseline challenges independently with seed {seed}.",

@@ -701,6 +701,12 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
     new("Example", true);
     assert_eq!([answer("example"), answer("Example")], ["10828", "1"]);
 
+    // One with exactly that name needs its version, and the list says so.
+    let made = new("example", true);
+    holds(&made, &["benchmark show example@1\n", "--pack example@1\n"]);
+    holds(&dir.cli(&["benchmark", "list"], true), &["example@1 · "]);
+    assert_eq!([answer("example"), answer("example@1")], ["10828", "1"]);
+
     // What the program prints to type works as it stands.
     for name in ["ends.modelshot-pack", "-x"] {
         let name = format!("--name={name}");
@@ -709,6 +715,31 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
         let typed = typed.lines().next().unwrap().trim_matches('"');
         assert_eq!(answer(typed), "1", "{made}");
     }
+}
+
+#[test]
+fn commands_at_the_same_time_take_different_versions() {
+    let dir = Workspace::new();
+    dir.cli(&["benchmark", "new", "--example", "--name", "Quiz"], true);
+    let running: Vec<_> = ["1", "2", "3", "1-2", "2-3"]
+        .map(|only| {
+            let mut command = dir.command(&["benchmark", "edit", "Quiz@1", "--only", only]);
+            command.stdout(std::process::Stdio::null()).spawn().unwrap()
+        })
+        .into();
+    for mut child in running {
+        assert!(child.wait().unwrap().success());
+    }
+    let list = dir.cli(&["benchmark", "list", "--search", "quiz"], true);
+    for version in 1..=6 {
+        assert_eq!(list.matches(&format!("v{version} ·")).count(), 1, "{list}");
+    }
+
+    // A sheet gets the free version as well.
+    let next = ["benchmark", "new", "--example", "--name", "Quiz"];
+    let next = [&next[..], &["--next-version", "--out", "quiz.json"]].concat();
+    holds(&dir.cli(&next, true), &["Quiz v7"]);
+    assert_eq!(json_of(&dir, "quiz.json")["version"], "7");
 }
 
 #[test]

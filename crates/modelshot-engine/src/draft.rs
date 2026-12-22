@@ -8,6 +8,7 @@
 use crate::{names, rows};
 use modelshot_core::{
     bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
+    listing,
     study::{Response, grade},
 };
 use serde_json::value::RawValue;
@@ -263,23 +264,17 @@ pub fn label(text: &str) -> String {
         return text.chars().take(64).collect();
     }
     let mut out = String::new();
+    let mut letter = [0; 4];
     for c in text.chars() {
+        let folded = listing::plain(c);
         let plain: &str = match c.to_lowercase().next().unwrap_or(c) {
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' | 'ā' | 'ă' | 'ą' => "a",
-            'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => "e",
-            'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' | 'ı' => "i",
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' | 'ø' | 'ō' | 'ő' => "o",
-            'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => "u",
-            'ý' | 'ÿ' => "y",
-            'ñ' | 'ń' | 'ň' => "n",
-            'ç' | 'ć' | 'č' => "c",
-            'ś' | 'š' | 'ş' | 'ș' => "s",
-            'ź' | 'ž' | 'ż' => "z",
-            'ď' | 'đ' | 'ð' => "d",
-            'ł' | 'ľ' => "l",
-            'ř' => "r",
-            'ť' | 'ţ' | 'ț' => "t",
-            'ğ' => "g",
+            // The accent of the letter before it.
+            c if listing::mark(c) => continue,
+            _ if folded.is_ascii_alphanumeric() => folded.encode_utf8(&mut letter),
+            'ø' => "o",
+            'ı' => "i",
+            'đ' | 'ð' => "d",
+            'ł' => "l",
             'ß' => "ss",
             'æ' => "ae",
             'œ' => "oe",
@@ -1000,6 +995,10 @@ mod tests {
             ("  spaced  out!  ", "spaced-out"),
             ("l'été", "lete"),
             ("Straße", "Strasse"),
+            ("Øre Łódź ıŞ Čz Œuvre", "Ore-Lodz-iS-Cz-Oeuvre"),
+            // The same letters as macOS writes them in the name of a file.
+            ("Ana\u{301}lisis N\u{303}", "Analisis-N"),
+            ("Άλφα й 3", "3"),
             ("already-fine_1.2", "already-fine_1.2"),
             ("-kept-as-it-is-", "-kept-as-it-is-"),
             ("数学", ""),

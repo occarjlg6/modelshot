@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private, names, schedule, search};
+use crate::{Error, ensure_private, names, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -621,12 +621,20 @@ impl Entry {
 
     /// Whether the model, the provider, the benchmark, the kind and the date
     /// together hold every word. Both the recorded names and those that the
-    /// application shows count.
+    /// clients show count.
     pub fn matches(&self, typed: &str) -> bool {
         let known = serde_json::from_value(self.provider.clone().into());
         let provider = known.map_or(self.provider.as_str(), |p| names::provider(p));
         let date = utc(self.time_ms);
-        let mut texts = vec![&*self.model, &self.provider, provider, &self.kind, &date];
+        let kind = names::kind(&self.kind);
+        let mut texts = vec![
+            &*self.model,
+            &self.provider,
+            provider,
+            &self.kind,
+            kind,
+            &date,
+        ];
         if self.simulated {
             texts.push(names::simulation(&self.model));
         }
@@ -749,12 +757,22 @@ impl Entry {
     }
 }
 
-/// The time that `7d` or `2026-12-01` stands for: an age before `now`, or a
-/// date or time as `utc` writes it.
+/// The time that `7d` or `2026-12-01` stands for: an age before `now` of any
+/// length, or a date or time as `utc` writes it.
 pub fn since(text: &str, now: u64) -> Option<u64> {
     let text = text.trim();
-    if let Ok(age) = schedule::interval(text) {
-        return now.checked_sub(age.as_millis().try_into().ok()?);
+    let units = [
+        ('m', 60_000),
+        ('h', 3_600_000),
+        ('d', 86_400_000),
+        ('w', 604_800_000),
+        ('s', 1_000),
+    ];
+    for (unit, ms) in units {
+        let number = text.strip_suffix(unit).and_then(|n| n.parse::<u64>().ok());
+        if let Some(n) = number.filter(|n| *n > 0) {
+            return Some(now.saturating_sub(n.saturating_mul(ms)));
+        }
     }
     let format = &time::format_description::well_known::Rfc3339;
     let date = time::OffsetDateTime::parse(text, format)
