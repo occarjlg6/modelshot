@@ -14,6 +14,7 @@ use std::sync::Mutex;
 
 /// What was asked: method and path, the session, and the body.
 type Asked = (String, Option<String>, String);
+/// The status and the body. The connection ends without an answer after 0.
 type Answers = Box<dyn Fn(&str, &str) -> (u16, String) + Send>;
 
 pub struct Place {
@@ -60,6 +61,9 @@ impl Place {
                 log.lock()
                     .unwrap()
                     .push((what, field("authorization"), body));
+                if code == 0 {
+                    continue;
+                }
                 let _ = write!(
                     &stream,
                     "HTTP/1.1 {code} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
@@ -342,6 +346,50 @@ fn publishing_needs_every_field_and_both_confirmations() {
 }
 
 #[test]
+fn the_form_names_the_terms_that_the_file_keeps() {
+    let w = Workspace::new("publish-terms");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "POST listings?terms=2026-12-22" => (
+            201,
+            json!({ "state": "waiting", "name": "read-sql", "version": "1" }).to_string(),
+        ),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    let file = include_str!("../../../../catalog/listings/read-sql@1.json");
+    app.publish(Listing::decode(file.as_bytes()).unwrap().pack);
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    let tall = vec2(1160., 2200.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let page = shown(&mut app);
+    assert!(!page.contains("earlier terms"), "they are the same: {page}");
+    // It says so before anything else is written.
+    app.market.desk.form.as_mut().unwrap().license("CC0-1.0");
+    let page = shown(&mut app);
+    assert!(
+        page.contains("The file also names its earlier terms, CC-BY-4.0."),
+        "{page}"
+    );
+    let form = app.market.desk.form.as_mut().unwrap();
+    form.describe("My SQL questions");
+    form.confirm("2026-12-22");
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    let sent = place.asked("POST listings")[0].2.clone();
+    let entry = Listing::decode(sent.as_bytes()).unwrap();
+    let entry = entry.entry(sent.as_bytes(), "2026-12-22").unwrap();
+    assert_eq!(entry.earlier_terms.as_deref(), Some("CC-BY-4.0"));
+}
+
+#[test]
 fn a_key_of_this_session_is_never_published() {
     const KEY: &str = "synthetic-0123456789abcdef";
     let w = Workspace::new("publish-key");
@@ -510,6 +558,52 @@ fn ratings_and_reports_are_deleted_only_after_a_question() {
 }
 
 #[test]
+fn the_page_of_a_benchmark_asks_before_it_deletes_a_rating() {
+    let w = Workspace::new("delete-own-rating");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET ratings/read-sql" => (200, json!({ "ratings": [] }).to_string()),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            profile["ratings"] = json!([{ "name": "read-sql", "stars": 4, "text": "Clear.", "hidden": false, "note": "" }]);
+            (200, profile.to_string())
+        }
+        "DELETE ratings/read-sql" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    let tall = vec2(1160., 2600.);
+    let asks = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        let page = texts(frame_at(app, &ctx, tall, vec![])).join("\n");
+        page.contains("Delete your rating of read-sql? It cannot be brought back.")
+    };
+    // The second click of a double click only asks the same again.
+    for _ in 0..2 {
+        layout::press(&mut app, &ctx, "Delete…");
+        assert!(asks(&mut app));
+    }
+    layout::press(&mut app, &ctx, "Keep it");
+    assert!(!asks(&mut app));
+    // Nor does the question wait for the next visit.
+    layout::press(&mut app, &ctx, "Delete…");
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Reading SQL queries");
+    assert!(!asks(&mut app));
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("DELETE").is_empty());
+    layout::press(&mut app, &ctx, "Delete…");
+    layout::press(&mut app, &ctx, "Delete it");
+    assert!(!asks(&mut app));
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("DELETE").len(), 1);
+}
+
+#[test]
 fn a_rating_is_counted_at_once_and_a_report_needs_no_account() {
     let w = Workspace::new("rate");
     let ctx = test_context();
@@ -614,6 +708,166 @@ fn a_session_that_ended_leads_back_to_the_sign_in() {
 }
 
 #[test]
+fn a_deletion_without_an_answer_is_explained_where_one_signs_in() {
+    let w = Workspace::new("deleted-unanswered");
+    let ctx = test_context();
+    // Whether the marketplace has carried it out.
+    let gone = Arc::new(AtomicBool::new(false));
+    let now = gone.clone();
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "DELETE me" => (0, String::new()),
+        "GET me" if now.load(Ordering::Relaxed) => {
+            (401, json!({ "error": "Sign in again." }).to_string())
+        }
+        "GET me" => (200, profile_of("ada").to_string()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    let warning = "Signing in would then make a new one.";
+    let account = |app: &mut App| {
+        app.navigate(Page::Marketplace);
+        click(app, &ctx, "Your account");
+        market::wait(app, &ctx);
+    };
+    app.market.desk.session = Some(session("ada"));
+    account(&mut app);
+    layout::press(&mut app, &ctx, "Delete your account");
+    layout::press(&mut app, &ctx, "Delete my account…");
+    layout::press(&mut app, &ctx, "Delete everything");
+    market::wait(&mut app, &ctx);
+    // It was not carried out, and the page has looked.
+    assert_eq!(app.market.desk.view, Some(View::Account));
+    let status = app.status.clone().unwrap().0;
+    assert!(status.contains("may be deleted already"), "{status}");
+    assert_eq!(place.asked("GET me").len(), 2);
+    // So a session that ends later has nothing to do with it.
+    gone.store(true, Ordering::Relaxed);
+    account(&mut app);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Continue with GitHub"), "{page}");
+    assert!(!page.contains(warning), "{page}");
+
+    gone.store(false, Ordering::Relaxed);
+    app.market.desk.session = Some(session("ada"));
+    account(&mut app);
+    layout::press(&mut app, &ctx, "Delete my account…");
+    gone.store(true, Ordering::Relaxed);
+    layout::press(&mut app, &ctx, "Delete everything");
+    market::wait(&mut app, &ctx);
+    assert_eq!(app.market.desk.view, Some(View::SignIn));
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains(warning), "{page}");
+    assert!(!page.contains("Sign in again."), "{page}");
+    // It stays until someone signs in.
+    app.navigate(Page::Marketplace);
+    click(&mut app, &ctx, "Sign in");
+    assert!(visible(&mut app, &ctx).contains(warning));
+    app.market.desk.adopt(session("ada"));
+    app.market.desk.session = None;
+    assert!(!visible(&mut app, &ctx).contains(warning));
+}
+
+#[test]
+fn a_change_without_an_answer_is_looked_up() {
+    let w = Workspace::new("unanswered");
+    let ctx = test_context();
+    let rated = Arc::new(AtomicBool::new(false));
+    let now = rated.clone();
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("boss");
+            profile["moderator"] = true.into();
+            if now.load(Ordering::Relaxed) {
+                profile["ratings"] = json!([{ "name": "read-sql", "stars": 3, "text": "", "hidden": false, "note": "" }]);
+            }
+            (200, profile.to_string())
+        }
+        "GET ratings/read-sql" => {
+            let mine =
+                json!({ "account": 7, "login": "boss", "stars": 3, "text": "", "written_ms": 1 });
+            let ratings = if now.load(Ordering::Relaxed) {
+                vec![mine]
+            } else {
+                vec![]
+            };
+            (200, json!({ "ratings": ratings }).to_string())
+        }
+        "GET moderation" => {
+            let report = json!({
+                "id": 3, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.",
+                "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
+            });
+            (
+                200,
+                json!({ "waiting": [], "reports": [report] }).to_string(),
+            )
+        }
+        // It is carried out, and only the answer is lost.
+        "PUT ratings/read-sql" => {
+            now.store(true, Ordering::Relaxed);
+            (0, String::new())
+        }
+        "POST moderation" => (0, String::new()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("boss"));
+    click(&mut app, &ctx, "Reading SQL queries");
+    market::wait(&mut app, &ctx);
+    app.market.desk.opine(3, "");
+    layout::press(&mut app, &ctx, "Publish my rating");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(
+        bad && text.contains("Look at your account before you try again."),
+        "{text}"
+    );
+    let tall = vec2(1160., 2600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("Change my rating"), "{page}");
+    assert!(page.contains("3.0 of 5, 1 rating"), "{page}");
+
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    click(&mut app, &ctx, "Moderation");
+    market::wait(&mut app, &ctx);
+    let before = place.asked("GET moderation").len();
+    layout::press(&mut app, &ctx, "Close the report");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && text.contains("Trying again does no harm."), "{text}");
+    assert_eq!(place.asked("GET moderation").len(), before + 1);
+}
+
+#[test]
+fn a_lost_answer_is_told_in_the_words_of_the_engine() {
+    use modelshot_engine::{Error, account::Decision};
+    let w = Workspace::new("lost-words");
+    let home = w.app().home;
+    let place = Place::new(Box::new(|_, _| (0, String::new())));
+    let service = place.source.service().unwrap();
+    let ada = session("ada");
+    let decision = Decision::Ban { account: 8 };
+    for (code, lost) in [
+        ("unanswered", service.withdraw(&ada, "read-sql", "1")),
+        ("unanswered-again", service.decide(&ada, &decision)),
+        ("unanswered-delete", service.leave(&home, &ada)),
+    ] {
+        let Err(Error::Service(mut refusal)) = lost else {
+            panic!("{lost:?}");
+        };
+        assert_eq!(refusal.code, code);
+        let text = std::mem::replace(&mut refusal.text, "Only the engine knows it".into());
+        assert_eq!(crate::refusals::told(&Error::Service(refusal)), text);
+    }
+}
+
+#[test]
 fn a_moderator_approves_only_the_file_that_was_read() {
     let w = Workspace::new("moderate");
     let ctx = test_context();
@@ -703,6 +957,11 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     // Closing an account asks again.
     layout::press(&mut app, &ctx, "Close the account…");
     assert_eq!(place.asked("POST moderation").len(), 3);
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("can no longer take part. Modelshot cannot undo this."),
+        "{page}"
+    );
     layout::press(&mut app, &ctx, "Close the account");
     market::wait(&mut app, &ctx);
     let sent = place.asked("POST moderation");
@@ -838,7 +1097,10 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("It insults someone."), "{page}");
     assert!(!page.contains("Change my rating") && page.contains("4.5 of 5, 2 ratings"));
-    layout::press(&mut app, &ctx, "Delete its text");
+    layout::press(&mut app, &ctx, "Delete its text…");
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("DELETE").is_empty(), "it asks first");
+    layout::press(&mut app, &ctx, "Delete it");
     market::wait(&mut app, &ctx);
     assert_eq!(place.asked("DELETE ratings").len(), 1);
     let status = app.status.clone().unwrap().0;
@@ -855,8 +1117,11 @@ fn signing_out_everywhere_can_be_tried_again() {
     let ctx = test_context();
     let down = Arc::new(AtomicBool::new(true));
     let now = down.clone();
+    let mute = Arc::new(AtomicBool::new(false));
+    let lost = mute.clone();
     let place = Place::new(Box::new(move |what, _| match what {
         "GET index.json" => (200, index("someone")),
+        "DELETE session?everywhere=1" if lost.load(Ordering::Relaxed) => (0, String::new()),
         "GET me" => {
             let mut profile = profile_of("ada");
             profile["sessions"] = 2.into();
@@ -883,6 +1148,17 @@ fn signing_out_everywhere_can_be_tried_again() {
         "{text}"
     );
     assert!(app.market.desk.session.is_some() && service.session(&app.home).is_some());
+
+    // Without an answer nobody knows that, and the account is read again.
+    mute.store(true, Ordering::Relaxed);
+    let before = place.asked("GET me").len();
+    layout::press(&mut app, &ctx, "Sign out everywhere");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && !text.contains("still signed in"), "{text}");
+    assert!(text.starts_with("The answer did not arrive"), "{text}");
+    assert_eq!(place.asked("GET me").len(), before + 1);
+    mute.store(false, Ordering::Relaxed);
 
     down.store(false, Ordering::Relaxed);
     layout::press(&mut app, &ctx, "Sign out everywhere");

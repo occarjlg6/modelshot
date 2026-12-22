@@ -10,13 +10,17 @@ use crate::writer::{Begin, Outcome, begin, first_line};
 use egui::Ui;
 use modelshot_core::{
     bench::{Pack, Preset, Rubric},
+    listing::unseen,
     study::read_bounded,
 };
+use modelshot_lang::t;
 
 /// Width of the library and of one benchmark.
 const WIDTH: f32 = 920.;
 /// More than fifty questions need, and little enough to show in a field.
 const MAX_ROWS: u64 = 1024 * 1024;
+/// How much of an author or of terms fits beside a name.
+const CREDIT: usize = 28;
 
 #[derive(Default)]
 pub(super) struct Library {
@@ -82,8 +86,39 @@ pub(super) struct Saved {
     pub version: String,
     /// `None` when the file cannot be used.
     pub questions: Option<usize>,
+    author: String,
+    terms: String,
+    /// Which of its parts it shows, because another entry would look the same.
+    apart: [bool; 3],
     changed_ms: u64,
     fingerprint: String,
+}
+
+/// An author or terms, short enough for a row.
+fn brief(text: &str) -> String {
+    let mut letters = text.trim().chars().filter(|c| !unseen(*c));
+    let mut line: String = letters.by_ref().take(CREDIT).collect();
+    if letters.next().is_some() {
+        line.truncate(line.trim_end().len());
+        line.push('…');
+    }
+    line
+}
+
+/// Entries that would look the same show what is different in them: the
+/// author, then the terms, and only if nothing else helps a mark of the file.
+fn tell_apart(saved: &mut [Saved]) {
+    for part in 0..3 {
+        let looks = saved.iter();
+        let looks: Vec<_> = looks
+            .map(|s| (s.name.clone(), s.detail(), s.part(part)))
+            .collect();
+        for (entry, (name, detail, own)) in saved.iter_mut().zip(&looks) {
+            entry.apart[part] = looks
+                .iter()
+                .any(|(n, d, other)| n == name && d == detail && other != own);
+        }
+    }
 }
 
 impl Saved {
@@ -95,14 +130,20 @@ impl Saved {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_millis() as u64);
         match modelshot_engine::load_pack(&path) {
-            Ok(pack) => Self {
-                fingerprint: pack.fingerprint().unwrap_or_default(),
-                questions: Some(pack.families.len()),
-                name: pack.name,
-                version: pack.version,
-                changed_ms,
-                path,
-            },
+            Ok(pack) => {
+                let credits = pack.manifest.as_ref();
+                Self {
+                    fingerprint: pack.fingerprint().unwrap_or_default(),
+                    questions: Some(pack.families.len()),
+                    author: credits.map_or_else(String::new, |m| brief(&m.author)),
+                    terms: credits.map_or_else(String::new, |m| brief(&m.license)),
+                    apart: [false; 3],
+                    name: pack.name,
+                    version: pack.version,
+                    changed_ms,
+                    path,
+                }
+            }
             Err(_) => Self {
                 name: path
                     .file_name()
@@ -111,6 +152,9 @@ impl Saved {
                     .into(),
                 version: String::new(),
                 questions: None,
+                author: String::new(),
+                terms: String::new(),
+                apart: [false; 3],
                 changed_ms,
                 fingerprint: String::new(),
                 path,
@@ -118,16 +162,37 @@ impl Saved {
         }
     }
 
-    /// The version and the size, beside the name.
+    /// The version and the size, beside the name, and what tells the entry
+    /// from another one.
     pub fn detail(&self) -> String {
-        match self.questions {
-            Some(n) => format!(
-                "{} · {}",
-                editor::version_name(&self.version),
-                counted(n, "question")
-            ),
-            None => "This file cannot be read".into(),
+        let Some(n) = self.questions else {
+            return "This file cannot be read".into();
+        };
+        let version = editor::version_name(&self.version);
+        let mut detail = format!("{version} · {}", counted(n, "question"));
+        for part in (0..3).filter(|i| self.apart[*i]) {
+            let part = self.part(part);
+            if !part.is_empty() {
+                detail = format!("{detail} · {part}");
+            }
         }
+        detail
+    }
+
+    fn part(&self, part: usize) -> String {
+        match part {
+            0 => self.author.clone(),
+            1 => self.terms.clone(),
+            _ => {
+                let mark = self.fingerprint.get(..6).unwrap_or_default();
+                t!("file {mark}", mark)
+            }
+        }
+    }
+
+    /// Whether another entry has the same name, version and size.
+    pub fn has_twin(&self) -> bool {
+        self.apart.contains(&true)
     }
 }
 
@@ -313,6 +378,7 @@ impl App {
                 let after = sorted.iter().rposition(|s| s.name == saved.name);
                 sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
             }
+            tell_apart(&mut sorted);
             self.library.saved = Some(sorted);
         }
         self.library.saved()

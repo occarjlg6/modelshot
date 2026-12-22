@@ -579,7 +579,7 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(380.);
                 ui.spacing_mut().item_spacing.y = space::S;
-                titled(ui, "Close Modelshot?", Topic::Closing);
+                line(ui, 26., |ui| titled(ui, "Close Modelshot?", Topic::Closing));
                 for fact in facts {
                     ui.label(words(
                         fact,

@@ -13,7 +13,7 @@ use modelshot_engine::{
     catalog::{self, Catalog, Source},
     load_pack,
 };
-use modelshot_lang::t;
+use modelshot_lang::{plural, say, t};
 use std::collections::BTreeMap;
 
 pub(super) const WIDTH: f32 = 920.;
@@ -26,6 +26,8 @@ const TOPICS: usize = 40;
 pub(super) const SETTLE: Duration = Duration::from_millis(600);
 
 pub(super) type Answer<T> = mpsc::Receiver<std::result::Result<T, modelshot_engine::Error>>;
+/// The message on screen, and whether it is about a failure.
+type Shown<'a> = Option<&'a (String, bool)>;
 
 #[derive(Default)]
 pub(super) struct Market {
@@ -40,6 +42,8 @@ pub(super) struct Market {
     filter: Filter,
     pub open: Option<Item>,
     fetches: Vec<Fetch>,
+    /// The downloads that failed since the last message went away, by reason.
+    failed: Vec<(String, Vec<String>)>,
     /// Something has changed since the reading started.
     stale: bool,
     /// The benchmark that has just arrived, and when.
@@ -118,6 +122,7 @@ impl Offer {
 
 struct Fetch {
     sha256: String,
+    title: String,
     /// Keep it in the library, or only read its questions.
     keep: bool,
     answer: Answer<Listing>,
@@ -234,11 +239,57 @@ impl Market {
             self.fetches.retain(|f| f.keep);
             self.fetches.push(Fetch {
                 sha256: entry.sha256.clone(),
+                title: entry.title.clone(),
                 keep,
                 answer: work(move || source.download(&wanted)),
             });
         }
     }
+
+    /// What the message about downloads that failed says. By then nobody may
+    /// be on the page of any of them.
+    fn missing(&self) -> String {
+        let told = self.failed.iter().map(|(detail, titles)| {
+            let titles = titles.join(", ");
+            t!(
+                "Not saved to your library: {titles}. {detail}",
+                titles,
+                detail
+            )
+        });
+        told.collect::<Vec<_>>().join(" ")
+    }
+
+    /// Name one more, beside those that the message on screen names already.
+    fn fail(&mut self, status: Shown, title: String, detail: String) -> String {
+        if !self.missed(status) {
+            self.failed.clear();
+        }
+        match self.failed.iter_mut().find(|(d, _)| *d == detail) {
+            Some((_, titles)) => titles.push(title),
+            None => self.failed.push((detail, vec![title])),
+        }
+        self.missing()
+    }
+
+    /// Whether the message on screen names downloads that failed.
+    fn missed(&self, status: Shown) -> bool {
+        !self.failed.is_empty() && status.is_some_and(|(text, _)| text.ends_with(&self.missing()))
+    }
+}
+
+/// When a list was read that is shown because a newer one did not arrive.
+fn read_on(fetched_ms: u64, now: u64) -> String {
+    let read = ago(fetched_ms, now);
+    // There is a date in it once the list is old, or from the future of a
+    // clock that has been put right since.
+    if when(fetched_ms).starts_with(&read) {
+        return t!("This list was read on {date}.", date = read);
+    }
+    let mut letters = read.chars();
+    let first = letters.next().into_iter().flat_map(char::to_lowercase);
+    let time: String = first.chain(letters).collect();
+    t!("This list was read {time}.", time)
 }
 
 /// Run a slow read beside the interface and hand over its result.
@@ -414,10 +465,10 @@ impl App {
         market.fetches.retain_mut(|fetch| {
             let result = finished(&fetch.answer);
             let waiting = result.is_none();
-            done.extend(result.map(|r| (fetch.sha256.clone(), fetch.keep, r)));
+            done.extend(result.map(|r| (fetch.sha256.clone(), fetch.title.clone(), fetch.keep, r)));
             waiting
         });
-        for (sha256, keep, result) in done {
+        for (sha256, title, keep, result) in done {
             // Whoever left the page no longer waits for its questions.
             let here = self.page == Page::Marketplace
                 && self
@@ -432,7 +483,13 @@ impl App {
                 .map_err(Into::into)
                 .and_then(|l| self.received(l, sha256, keep));
             if let Err(e) = result {
-                self.status = Some((sentence(&e.to_string()), true));
+                let detail = sentence(&say(&e.to_string()));
+                let text = if keep {
+                    self.market.fail(self.status.as_ref(), title, detail)
+                } else {
+                    detail
+                };
+                self.status = Some((text, true));
             }
         }
     }
@@ -444,7 +501,12 @@ impl App {
             self.library.reread();
             self.market.landed = Some((sha256, Instant::now()));
             let text = format!("{} is in your library.", listing.title);
-            self.status = Some((text, false));
+            // Another one that failed a moment ago is still not there.
+            self.status = Some(if self.market.missed(self.status.as_ref()) {
+                (format!("{text} {}", self.market.missing()), true)
+            } else {
+                (text, false)
+            });
         } else {
             self.library.preview(listing.pack, Origin::Marketplace);
             self.page = Page::Library;
@@ -567,8 +629,8 @@ impl App {
             .about(ui, Topic::MarketFilters);
             // Below the search, which would lose the keyboard if it moved.
             if let Some(problem) = &self.market.problem {
-                let read = ago(offer.fetched_ms, now_ms().unwrap_or_default());
-                let text = format!("{problem} This list was read {}.", read.to_lowercase());
+                let read = read_on(offer.fetched_ms, now_ms().unwrap_or_default());
+                let text = format!("{problem} {read}");
                 callout_with(ui, Tone::Warn, &text, |ui| {
                     refresh |= ui
                         .add_enabled_ui(!busy, |ui| secondary(ui, "Try again"))
@@ -579,8 +641,11 @@ impl App {
             }
             offer.apply(&self.market.filter);
             let newer = (offer.skipped > 0).then(|| {
-                let more = counted(offer.skipped, "benchmark");
-                format!("{more} need a newer version of Modelshot.")
+                plural!(
+                    offer.skipped,
+                    "1 benchmark needs a newer version of Modelshot.",
+                    "{n} benchmarks need a newer version of Modelshot."
+                )
             });
             if offer.latest.is_empty() {
                 let detail = newer.as_deref();
@@ -757,6 +822,9 @@ impl App {
                     line(if i == 0 { "Grading" } else { "" }, text);
                 }
                 line("Author", entry.author.clone());
+                if let Some(before) = &entry.earlier_author {
+                    line(t!("Earlier author"), before.clone());
+                }
                 if let Some(community) = &entry.community {
                     line("Published by", format!("{} on GitHub", community.publisher));
                     line("Downloads", grouped(community.downloads));
@@ -764,6 +832,9 @@ impl App {
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
                 let terms = terms.map_or("", |(_, text)| text);
                 line("Reuse terms", format!("{}. {terms}.", entry.license));
+                if let Some(before) = &entry.earlier_terms {
+                    line(t!("Earlier terms"), before.clone());
+                }
                 line(
                     "Version",
                     format!(
@@ -797,6 +868,7 @@ impl App {
         });
         if back {
             self.market.open = None;
+            self.market.desk.sure = None;
         }
         if download {
             self.status = None;

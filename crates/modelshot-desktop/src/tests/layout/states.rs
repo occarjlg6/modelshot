@@ -305,7 +305,7 @@ fn reviewed(record: &Record) -> Record {
 const LONG_NAME_LABEL: &str = "house-rules-for-every-department-of-the-company-and-its-partners";
 
 /// One question for each kind of grading that a benchmark file may hold.
-fn pack() -> Pack {
+pub fn pack() -> Pack {
     let family = |skill: &str, rubric: Rubric, reference: &str| Family {
         category: "house-rules".into(),
         skill: skill.into(),
@@ -358,7 +358,7 @@ pub fn press(app: &mut App, ctx: &Context, wanted: &str) {
     press_in(app, ctx, TALL, wanted);
 }
 
-fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
+pub fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
     let output = settle(app, ctx, size);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
         Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
@@ -1131,6 +1131,14 @@ fn lists_and_menus() -> Vec<Screen> {
         screen("sign in", "Continue with GitHub", |_, app, _| {
             community::crowded(app, View::SignIn);
         }),
+        screen(
+            "sign in, account deleted",
+            "Continue with GitHub",
+            |_, app, _| {
+                community::crowded(app, View::SignIn);
+                app.market.desk.gone = true;
+            },
+        ),
         screen("account", "Publish a benchmark", |_, app, ctx| {
             community::crowded(app, View::Account);
             press(app, ctx, "Delete your account");

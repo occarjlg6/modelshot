@@ -587,6 +587,40 @@ fn a_list_of_long_names_stays_in_the_window_with_every_date() {
     }
 }
 
+#[test]
+fn the_list_of_own_benchmarks_has_room_for_what_tells_them_apart() {
+    let ctx = test_context();
+    let w = Workspace::new("twins");
+    let screen = menu("own benchmarks", "Write a new benchmark", |_, _, _| {});
+    let mut pack = states::pack();
+    pack.name = "house-rules-for-every-department-of-the-company".into();
+    for author in ["Someone", "Somebody with a long name and many credits"] {
+        pack.manifest.as_mut().unwrap().author = author.into();
+        pack.seal().unwrap();
+        w.app().home.add_pack(&pack).unwrap();
+    }
+    for size in [vec2(window::LEAST.x, WINDOW.y), WINDOW] {
+        let mut app = w.app();
+        app.page = Page::New;
+        states::press_in(&mut app, &ctx, size, "Your own");
+        let output = settle(&mut app, &ctx, size);
+        check_layout(&screen, size, &output);
+        for author in ["Someone", "Somebody with a long name an…"] {
+            let detail = format!("v2 · 4 questions · {author}");
+            let shown = output.shapes.iter().any(|s| match &s.shape {
+                Shape::Text(t) => t.galley.text() == detail && !t.galley.elided,
+                _ => false,
+            });
+            assert!(shown, "{detail} at {size}");
+        }
+        ctx.memory_mut(|memory| {
+            let options = std::mem::take(&mut memory.options);
+            *memory = Default::default();
+            memory.options = options;
+        });
+    }
+}
+
 fn luminance(color: Color32) -> f32 {
     let linear = |value: u8| {
         let x = f32::from(value) / 255.;

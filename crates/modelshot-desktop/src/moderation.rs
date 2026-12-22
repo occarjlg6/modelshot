@@ -156,7 +156,7 @@ impl Pressed {
             return;
         }
         let text = t!(
-            "Close the account of {login}? Everything it has published and rated is hidden, and it can no longer take part.",
+            "Close the account of {login}? Everything it has published and rated is hidden, and it can no longer take part. Modelshot cannot undo this.",
             login
         );
         let answers = (t!("Close the account"), t!("Cancel"));
