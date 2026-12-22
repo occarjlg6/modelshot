@@ -17,7 +17,7 @@ pub use search::Hit;
 pub use text::{Block, Span, address, plain};
 
 use std::collections::BTreeMap;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, OnceLock};
 
 /// The text as it is written, for whoever wants to read the source.
 pub const SOURCE: &str = include_str!("../../../docs/MANUAL.md");
@@ -37,6 +37,8 @@ pub struct Manual {
     pub language: &'static Language,
     /// Every address, so that a screen full of signs is cheap to draw.
     places: BTreeMap<String, Place>,
+    /// Made by the first search.
+    indexed: OnceLock<Vec<search::Indexed>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -162,6 +162,37 @@ fn a_question_finds_its_section() {
     assert!(missed.is_empty(), "{}", missed.join("\n"));
 }
 
+/// The manual quotes what the application says between quotation marks. Who
+/// copies such a message has to come to a section that explains it.
+#[test]
+fn a_copied_message_finds_the_section_that_quotes_it() {
+    let mut quoted = BTreeSet::new();
+    let mut lines = Vec::new();
+    for (_, block) in blocks(manual()) {
+        block.lines(&mut lines);
+    }
+    for line in &lines {
+        // Every second part stands between two marks.
+        let parts = line.split('"').skip(1).step_by(2);
+        quoted.extend(parts.filter(|text| text.split_whitespace().count() > 4));
+    }
+    assert!(quoted.len() > 50, "{} messages", quoted.len());
+    let mut missed = Vec::new();
+    for message in quoted {
+        let hits = manual().search(message);
+        let first = hits.first().and_then(|hit| manual().section(hit.place));
+        let first = first.expect(message);
+        let mut lines = Vec::new();
+        for block in &first.blocks {
+            block.lines(&mut lines);
+        }
+        if !lines.iter().any(|line| line.contains(message)) {
+            missed.push(format!("{message:?} finds {:?}", first.title));
+        }
+    }
+    assert!(missed.is_empty(), "{}", missed.join("\n"));
+}
+
 #[test]
 fn a_text_is_read_block_by_block() {
     let read = Manual::read(

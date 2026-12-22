@@ -572,6 +572,19 @@ pub fn no_completions(record: &Record) -> bool {
             .any(|o| o.response.status == Status::Complete)
 }
 
+/// Whether the provider said that the key itself is wrong. HTTP 403 can also
+/// mean that a good key may not use this model.
+pub fn key_refused(record: &Record) -> bool {
+    let run = record.run();
+    run.model.provider.remote()
+        && run.observations.iter().any(|o| {
+            let reason = o.response.finish_reason.as_deref().unwrap_or_default();
+            o.response.status == Status::ProviderError
+                && reason != "HTTP 403"
+                && provider::KEY_REFUSED.contains(&reason)
+        })
+}
+
 /// What stopped a capture that has no completed answer, and what to check.
 /// The first request that failed says it. Those after it were often not sent.
 pub fn failure(record: &Record) -> Option<String> {
@@ -630,7 +643,7 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if remote && matches!(http, "HTTP 401" | "HTTP 403") => {
+        Status::ProviderError if remote && provider::KEY_REFUSED.contains(&http) => {
             format!(
                 "The provider did not accept the API key ({http}). Check the key, or create a new one at {} instead.",
                 keys::page(provider)
@@ -638,10 +651,6 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         }
         Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
-        }
-        // Google answers a wrong key like a request that it cannot read.
-        Status::ProviderError if provider == Provider::Gemini && http == "HTTP 400" => {
-            format!("The provider refused the request ({http}). Google also answers a wrong API key like this, so check the key and the settings.")
         }
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")

@@ -42,10 +42,10 @@ impl Library {
     pub fn subject(&self) -> Topic {
         if self.review.is_some() {
             Topic::Preview
-        } else if self.beginning {
-            Topic::NewBenchmark
         } else if self.draft.is_some() {
             Topic::Editor
+        } else if self.beginning {
+            Topic::NewBenchmark
         } else {
             Topic::Benchmarks
         }
