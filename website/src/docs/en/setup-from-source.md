@@ -59,6 +59,8 @@ modelshot-desktop
 
 ## Update or uninstall
 
+On Windows, close Modelshot first. Cargo cannot replace or delete a running program and stops with [`Access is denied. (os error 5)`](page:setup-problems#access-is-denied-os-error-5).
+
 To update, run in the repository directory:
 
 ```sh
