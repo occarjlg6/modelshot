@@ -61,7 +61,7 @@ const terminal = [
 
   <section class="window">
     <figure class="wrap">
-      <div class="frame"><Shot name="compare" alt={t.window} eager /></div>
+      <div class="frame"><Shot code={code} name="compare" alt={t.window} eager /></div>
       <figcaption class="small muted">{t.windowNote}</figcaption>
     </figure>
   </section>
@@ -74,7 +74,7 @@ const terminal = [
           <p>{t[f.key].text}</p>
           <a class="more" href={page(f.to)}>{guide(code, t[f.key].link)}</a>
         </div>
-        <div class={`frame part ${f.key}`}><Shot name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
+        <div class={`frame part ${f.key}`}><Shot code={code} name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
       </div>
     </section>
   ))}
@@ -151,7 +151,7 @@ const terminal = [
   .feature { padding-block: clamp(56px, 7vw, 104px); }
   /* The part of the window that matters, without its sidebar of 270 of 1440 points. */
   .part { aspect-ratio: 1170 / 920; }
-  .part.review { aspect-ratio: 1170 / 560; }
+  .part.review { aspect-ratio: 1170 / 610; }
   .part.own { aspect-ratio: 1170 / 600; }
   .part :global(img) { width: 123%; max-width: none; margin: 0 0 0 -23%; }
   .feature + .feature { border-top: 1px solid var(--line); }
