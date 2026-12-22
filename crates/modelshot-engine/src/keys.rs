@@ -2,11 +2,12 @@
 //! one in the password store of the system for a person who asked for that.
 //! No key is ever written to a file or a message.
 use crate::{
-    Error, SessionKey, names,
+    Error, SessionKey, key_name, names, privacy,
     storage::Home,
     vault::{Found, Place, Store, Trouble},
 };
 use modelshot_core::study::Provider;
+use zeroize::Zeroizing;
 
 /// Every provider that takes a key, in the order the clients show them.
 pub const HOSTED: [Provider; 4] = [
@@ -58,6 +59,19 @@ pub fn is_key(text: &str) -> bool {
     })
 }
 
+/// Whether a longer text, such as a system prompt, has a key in it. A text may
+/// speak about keys, so the mark alone is not enough.
+pub fn holds_key(text: &str) -> bool {
+    let written = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+    text.split(|c| !written(c)).any(|word| {
+        MARKS.iter().any(|(mark, _)| {
+            let enough = if mark.len() > 4 { 8 } else { 20 };
+            word.strip_prefix(mark)
+                .is_some_and(|tail| tail.len() >= enough)
+        })
+    })
+}
+
 /// What speaks against a key. One that names another provider is never sent
 /// to this one. Nothing typed is no flaw.
 pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {
@@ -80,6 +94,18 @@ pub fn flaw(provider: Provider, typed: &str) -> Option<Flaw> {
 /// Whether there is a key and nothing speaks against it.
 pub fn usable(provider: Provider, typed: &str) -> bool {
     !typed.is_empty() && flaw(provider, typed).is_none()
+}
+
+/// The key of a provider in the environment, or why a request cannot use what
+/// is there. A placeholder too short to be a key counts as none.
+pub fn in_environment(provider: Provider) -> Result<Option<Zeroizing<String>>, Error> {
+    let Some((name, key)) = key_name(provider).zip(privacy::environment(provider)) else {
+        return Ok(None);
+    };
+    match flaw(provider, &key) {
+        Some(flaw) => Err(Error::KeyFlaw(name, flaw)),
+        None => Ok(Some(key)),
+    }
 }
 
 /// What the password store could not do.
@@ -221,4 +247,32 @@ fn a_key_is_told_from_the_name_of_a_model() {
     ] {
         assert!(!is_key(model), "{model}");
     }
+}
+
+/// Only a child of this test has the variable, because changing the one of a
+/// running process is not safe.
+#[test]
+fn a_key_of_another_provider_in_the_environment_is_never_sent() {
+    let provider = Provider::Openai;
+    if std::env::var_os("MODELSHOT_CHILD").is_some() {
+        let told = in_environment(provider).unwrap_err().to_string();
+        assert!(told.contains("OPENAI_API_KEY") && told.contains("Anthropic"));
+        assert!(!told.contains("synthetic"), "{told}");
+        assert!(matches!(
+            crate::provider::credential(provider, None),
+            Err(Error::KeyFlaw(..))
+        ));
+        assert!(in_environment(Provider::Gemini).unwrap().is_none());
+        return;
+    }
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args(["a_key_of_another_provider_in", "--test-threads=1"])
+        .env("MODELSHOT_CHILD", "1")
+        .env("OPENAI_API_KEY", "sk-ant-synthetic-0123456789")
+        // A placeholder, which counts as no key.
+        .env("GEMINI_API_KEY", "none")
+        .stdout(std::process::Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success());
 }

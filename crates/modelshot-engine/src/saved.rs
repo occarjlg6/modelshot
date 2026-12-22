@@ -1,11 +1,11 @@
 //! Models and settings profiles that the owner of this computer names and
-//! keeps for later runs.
+//! keeps for later runs, the same ones in both clients.
 //!
-//! They live in `saved.json`, apart from the defaults both clients share.
+//! They live in `saved.json`, apart from the defaults of a new snapshot.
 //! The file holds choices only. A key, a permission, a benchmark or a result
 //! has no field here, and a credential typed into one of the texts is refused.
 //! Snapshots never refer to this file: each one keeps the settings it used.
-use crate::{Error, ensure_private, storage::Home};
+use crate::{Error, ensure_private, keys, model_list::askable, names::grouped, storage::Home};
 use modelshot_core::study::{Model, Provider, read_bounded};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -54,6 +54,58 @@ impl SavedModel {
         model.validate()?;
         self.alias.as_deref().map_or(Ok(()), named)
     }
+
+    /// As it is kept: without the spaces around a text, and without a text
+    /// that is empty.
+    fn tidy(&mut self) {
+        self.id = self.id.trim().into();
+        trim(&mut self.alias);
+        trim(&mut self.endpoint);
+    }
+
+    /// Whether it may be added. An entry of an older file that breaks one of
+    /// these rules stays, so that nobody loses the rest of the list over it.
+    fn addable(&self) -> Result<(), Error> {
+        match self.provider {
+            Provider::Mock => {
+                return Err(Error::Saved(
+                    "a simulation needs no saved model. Its three kinds are always there",
+                ));
+            }
+            Provider::Manual => {
+                return Err(Error::Saved(
+                    "a model whose answers you import cannot be saved, because Modelshot never asks it",
+                ));
+            }
+            _ => {}
+        }
+        if !askable(self.provider, &self.id) {
+            return Err(Error::Saved(if self.provider == Provider::Gemini {
+                "this is not a model ID of Google Gemini. Write it without \"models/\" in front"
+            } else {
+                "this is not a model ID. It has a hidden character"
+            }));
+        }
+        Ok(())
+    }
+}
+
+fn trim(text: &mut Option<String>) {
+    *text = text
+        .take()
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty());
+}
+
+/// Refuse a text that holds something written like the key of a provider.
+/// The message never repeats it.
+fn no_key(texts: &[&str]) -> Result<(), Error> {
+    if texts.iter().any(|text| keys::holds_key(text)) {
+        return Err(Error::Saved(
+            "this holds what looks like a key of a provider, which is never kept here. Take it out",
+        ));
+    }
+    Ok(())
 }
 
 /// Generation settings and limits, independent of any model or benchmark. A
@@ -173,12 +225,57 @@ impl Profile {
         .collect()
     }
 
+    /// What this profile fixes, in one line.
+    pub fn summary(&self) -> String {
+        let parts = [
+            self.max_requests
+                .map(|n| format!("at most {}", requests(n))),
+            self.max_output_tokens
+                .map(|n| format!("{} output tokens", grouped(n.into()))),
+            self.temperature.map(|n| format!("temperature {n}")),
+            self.top_p.map(|n| format!("top p {n}")),
+            self.reasoning_effort
+                .as_ref()
+                .map(|effort| format!("{effort} reasoning effort")),
+            self.timeout_seconds.map(|n| format!("{n} s timeout")),
+            self.retries.map(|n| match n {
+                1 => "1 retry".into(),
+                n => format!("{n} retries"),
+            }),
+            self.system_prompt
+                .as_ref()
+                .map(|_| "a system prompt".into()),
+        ];
+        let parts: Vec<String> = parts.into_iter().flatten().collect();
+        if parts.is_empty() {
+            return "every setting at its default".into();
+        }
+        parts.join(", ")
+    }
+
+    /// As it is kept: without the spaces around the name, and an empty system
+    /// prompt is none.
+    fn tidy(&mut self) {
+        self.name = self.name.trim().into();
+        self.system_prompt = self
+            .system_prompt
+            .take()
+            .filter(|text| !text.trim().is_empty());
+    }
+
     fn validate(&self) -> Result<(), Error> {
         named(&self.name)?;
         // This local provider takes every setting a profile can hold.
         let any = Model::new(Provider::Compatible, "model".into());
         self.apply(&any).model.validate()?;
         Ok(())
+    }
+}
+
+fn requests(n: u32) -> String {
+    match n {
+        1 => "1 request".into(),
+        n => format!("{} requests", grouped(n.into())),
     }
 }
 
@@ -256,8 +353,9 @@ impl Saved {
         &self.profiles
     }
 
+    /// A profile by its name, in any case, because no two differ only in that.
     pub fn profile(&self, name: &str) -> Option<&Profile> {
-        self.profiles.iter().find(|p| p.name == name)
+        self.profiles.iter().find(|p| alike(&p.name, name.trim()))
     }
 
     /// Keep a model. One that is already there only takes the new alias.
@@ -297,6 +395,30 @@ impl Saved {
             n => format!("{short} copy {n}"),
         });
         copies.find(free).unwrap_or_default()
+    }
+
+    fn tidy(&mut self) {
+        self.models.iter_mut().for_each(SavedModel::tidy);
+        self.profiles.iter_mut().for_each(Profile::tidy);
+    }
+
+    /// Whether everything that was not there before may be added.
+    fn addable(&self, before: &Self) -> Result<(), Error> {
+        for model in &self.models {
+            if !before.models.iter().any(|m| m.same(model)) {
+                model.addable()?;
+            }
+            if !before.models.contains(model) {
+                no_key(&[&model.id, model.alias.as_deref().unwrap_or_default()])?;
+            }
+        }
+        for profile in &self.profiles {
+            if !before.profiles.contains(profile) {
+                let prompt = profile.system_prompt.as_deref().unwrap_or_default();
+                no_key(&[&profile.name, prompt])?;
+            }
+        }
+        Ok(())
     }
 
     fn validate(&self) -> Result<(), Error> {
@@ -340,7 +462,7 @@ fn change<T: PartialEq>(list: &mut Vec<T>, old: &T, new: Option<T>) -> Result<()
         .iter()
         .position(|entry| entry == old)
         .ok_or(Error::Saved(
-            "this entry was changed in another window. Open the list again",
+            "this entry was changed elsewhere in the meantime. Look at the list again",
         ))?;
     match new {
         Some(new) => list[at] = new,
@@ -380,9 +502,12 @@ impl Home {
         &self,
         change: impl FnOnce(&mut Saved) -> Result<(), Error>,
     ) -> Result<Saved, Error> {
-        let mut saved = self.saved()?;
+        let before = self.saved()?;
+        let mut saved = before.clone();
         change(&mut saved)?;
+        saved.tidy();
         saved.validate()?;
+        saved.addable(&before)?;
         let bytes = serde_json::to_vec_pretty(&saved)?;
         // A larger file could be written, but never read again.
         if bytes.len() as u64 > MAX_FILE {
@@ -528,10 +653,6 @@ mod tests {
                 ..SavedModel::new(Provider::Openai, "other")
             },
             SavedModel {
-                alias: Some(" ".into()),
-                ..SavedModel::new(Provider::Openai, "other")
-            },
-            SavedModel {
                 endpoint: Some("http://192.0.2.1:80".into()),
                 ..SavedModel::new(Provider::Ollama, "other")
             },
@@ -575,6 +696,93 @@ mod tests {
             ..SavedModel::new(Provider::Openrouter, "example")
         })
         .unwrap();
+    }
+
+    #[test]
+    fn only_a_model_that_can_be_asked_is_added_and_an_older_entry_stays() {
+        let folder = Folder::new("askable");
+        let home = &folder.0;
+        for (provider, id, why) in [
+            (Provider::Mock, "perfect", "simulation"),
+            (Provider::Manual, "a chat", "answers you import"),
+            (Provider::Gemini, "models/example", "models/"),
+            (Provider::Openai, "exam\u{200b}ple", "hidden character"),
+        ] {
+            let error = home.save_model(SavedModel::new(provider, id)).unwrap_err();
+            assert!(error.to_string().contains(why), "{id}: {error}");
+        }
+        assert!(!home.saved_path().exists());
+        // An earlier version kept this one, and it does not lock the list.
+        fs::create_dir_all(&home.0).unwrap();
+        let old = r#"{"version":1,"models":[{"provider":"manual","id":"a chat"}]}"#;
+        fs::write(home.saved_path(), old).unwrap();
+        home.save_model(SavedModel::new(Provider::Openai, "example"))
+            .unwrap();
+        let named = SavedModel {
+            alias: Some(" Chat ".into()),
+            ..SavedModel::new(Provider::Manual, "a chat")
+        };
+        let saved = home.save_model(named).unwrap();
+        assert_eq!(saved.models()[0].alias.as_deref(), Some("Chat"));
+        let old = saved.models()[0].clone();
+        let left = home.change_saved(|s| s.change_model(&old, None)).unwrap();
+        assert_eq!(left.models().len(), 1);
+    }
+
+    #[test]
+    fn what_looks_like_a_key_is_not_kept_and_not_repeated() {
+        let folder = Folder::new("key");
+        let home = &folder.0;
+        let key = "sk-ant-synthetic-0123456789";
+        let alias = SavedModel {
+            alias: Some(key.into()),
+            ..SavedModel::new(Provider::Openai, "example")
+        };
+        let prompt = Profile {
+            system_prompt: Some(format!("Use key={key}.")),
+            ..profile("Key")
+        };
+        let add = |new: Profile| {
+            home.change_saved(|s| {
+                s.add_profile(new);
+                Ok(())
+            })
+        };
+        for refused in [
+            home.save_model(SavedModel::new(Provider::Openai, key)),
+            home.save_model(alias),
+            add(prompt),
+        ] {
+            let error = refused.unwrap_err().to_string();
+            assert!(error.contains("looks like a key"), "{error}");
+            assert!(!error.contains("synthetic"), "{error}");
+        }
+        assert!(!home.saved_path().exists());
+        // Words that only begin that way are no key.
+        add(Profile {
+            system_prompt: Some("Explain sk-learn and a risk-adjusted mean.".into()),
+            ..profile("Words")
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn a_profile_says_what_it_fixes_and_answers_in_any_case() {
+        let mut saved = Saved::default();
+        saved.add_profile(Profile {
+            max_requests: Some(1),
+            max_output_tokens: Some(2048),
+            temperature: Some(0.2),
+            retries: Some(1),
+            system_prompt: Some(" ".into()),
+            ..profile(" Daily ")
+        });
+        saved.tidy();
+        assert_eq!(
+            saved.profile("daily").unwrap().summary(),
+            "at most 1 request, 2,048 output tokens, temperature 0.2, 1 retry"
+        );
+        assert_eq!(profile("x").summary(), "every setting at its default");
     }
 
     #[test]

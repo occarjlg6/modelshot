@@ -3,7 +3,7 @@
 use crate::{
     common::{Result, preflight_output, study},
     legacy,
-    options::{mock_profile, preset, provider},
+    options::{mock_profile, model_id, preset, provider},
     render,
     wrap::wrapped,
 };
@@ -12,7 +12,9 @@ use modelshot_core::{
     bench::Preset,
     study::{self, Provider},
 };
-use modelshot_engine::{display::path as shown, sandbox as docker, storage::Home};
+use modelshot_engine::{
+    display::path as shown, model_list::askable, sandbox as docker, storage::Home,
+};
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
@@ -104,11 +106,13 @@ impl Config {
         }
         let before = home.settings()?;
         let mut prefs = before.clone();
+        let asked = self.model.as_deref();
+        let asked = asked.map(|m| model_id("--model", m)).transpose()?;
         // Accept the same spelling as snapshot and recheck.
-        let profile = self.model.as_deref().and_then(mock_profile);
+        let profile = asked.and_then(mock_profile);
         let (provider, model) = match (self.provider, profile.map(str::to_owned)) {
             (None | Some(Provider::Mock), Some(name)) => (Some(Provider::Mock), Some(name)),
-            _ => (self.provider, self.model),
+            _ => (self.provider, asked.map(str::to_owned)),
         };
         if provider == Some(Provider::Manual) {
             return Err("manual answers come from prepare and import, so manual cannot be a default provider".into());
@@ -121,6 +125,9 @@ impl Config {
         }
         prefs.provider = provider.unwrap_or(prefs.provider);
         prefs.model = model.unwrap_or(prefs.model);
+        if prefs.provider != Provider::Mock && !askable(prefs.provider, &prefs.model) {
+            return Err(modelshot_engine::Error::InvalidModel.into());
+        }
         if let Some(address) = self.endpoint {
             if !prefs.provider.local() {
                 return Err(

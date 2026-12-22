@@ -1,0 +1,264 @@
+//! Saved models and settings profiles, which the app reads from the same file.
+mod common;
+
+use common::{Workspace, server::Server};
+use serde_json::{Value, json};
+use std::fs;
+
+fn json(dir: &Workspace, what: &str) -> Value {
+    serde_json::from_str(&dir.cli(&["saved", what, "list", "--json"], true)).unwrap()
+}
+
+/// Run the command that a deletion printed, as somebody would paste it.
+fn paste(dir: &Workspace, told: &str) {
+    let line = told.lines().nth(2).or(told.lines().nth(1)).unwrap().trim();
+    let parts: Vec<&str> = line
+        .split('"')
+        .enumerate()
+        .flat_map(|(i, part)| match i % 2 {
+            0 => part.split_whitespace().collect(),
+            _ => vec![part],
+        })
+        .collect();
+    assert_eq!(parts[0], "modelshot", "{told}");
+    dir.cli(&parts[1..], true);
+}
+
+#[test]
+fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
+    let dir = Workspace::new();
+    let run = |args: &[&str], success| dir.cli(&[&["saved", "model"], args].concat(), success);
+    assert!(run(&["list"], true).contains("No saved models yet"));
+    let told = run(
+        &["add", "openai", " example-1 ", "--name", " Every day "],
+        true,
+    );
+    assert!(told.contains("--saved-model \"Every day\""), "{told}");
+    assert!(run(&["add", "openai", "example-1"], true).starts_with("Already saved"));
+    let usual = "http://127.0.0.1:8080";
+    run(&["add", "compatible", "local", "--endpoint", usual], true);
+    let kept = json!([
+        {"provider": "openai", "id": "example-1", "alias": "Every day"},
+        {"provider": "compatible", "id": "local"},
+    ]);
+    assert_eq!(json(&dir, "model"), kept);
+
+    // A refused command says why and changes nothing.
+    for (args, why) in [
+        (&["add", "mock", "perfect"][..], "simulation"),
+        (&["add", "manual", "a chat"], "answers you import"),
+        (&["add", "gemini", "models/example"], "models/"),
+        (
+            &["add", "openai", "other", "--name", "every DAY"],
+            "same alias",
+        ),
+        (
+            &["add", "openai", "sk-synthetic-0123456789abcdef"],
+            "looks like a key",
+        ),
+        (
+            &["add", "ollama", "x", "--endpoint", "http://192.0.2.1:80"],
+            "local",
+        ),
+        (&["edit", "every day"], "nothing would change"),
+        (&["edit", "nobody", "--name", "x"], "saved model list"),
+    ] {
+        let told = run(args, false);
+        assert!(told.contains(why), "{args:?}: {told}");
+        assert!(!told.contains("synthetic"), "{told}");
+    }
+    assert_eq!(json(&dir, "model"), kept);
+
+    run(&["edit", "every day", "--id", "example-2"], true);
+    let there = "http://127.0.0.1:9000";
+    run(
+        &["edit", "local", "--name", "Mine", "--endpoint", there],
+        true,
+    );
+    run(&["edit", "openai:example-2", "--unset", "name"], true);
+    let changed = json!([
+        {"provider": "openai", "id": "example-2"},
+        {"provider": "compatible", "id": "local", "alias": "Mine", "endpoint": there},
+    ]);
+    assert_eq!(json(&dir, "model"), changed);
+    let told = run(&["delete", "mine"], true);
+    assert_eq!(json(&dir, "model").as_array().unwrap().len(), 1);
+    paste(&dir, &told);
+    assert_eq!(json(&dir, "model"), changed);
+}
+
+#[test]
+fn a_profile_is_saved_changed_copied_deleted_and_brought_back() {
+    let dir = Workspace::new();
+    let run = |args: &[&str], success| dir.cli(&[&["saved", "profile"], args].concat(), success);
+    let told = run(
+        &[
+            "add",
+            " Daily ",
+            "--temperature",
+            "0.2",
+            "--max-requests",
+            "5",
+            "--system",
+            "Be brief.",
+        ],
+        true,
+    );
+    let line = "Daily · at most 5 requests, temperature 0.2, a system prompt";
+    assert!(told.contains(line), "{told}");
+    assert!(run(&["show", "daily"], true).contains("Be brief."));
+    // An empty prompt is none, and a profile of defaults is a profile.
+    run(&["add", "Plain", "--system", " "], true);
+    let kept = json!([
+        {"name": "Daily", "max_requests": 5, "temperature": 0.2, "system_prompt": "Be brief."},
+        {"name": "Plain"},
+    ]);
+    assert_eq!(json(&dir, "profile"), kept);
+    for (args, why) in [
+        (&["add", "daily"][..], "same name"),
+        (&["add", "Hot", "--temperature", "3"], "between 0 and 2"),
+        (
+            &["add", "Key", "--system", "sk-ant-synthetic-01234567"],
+            "looks like a key",
+        ),
+        (
+            &["add", "File", "--system-file", "missing"],
+            "--system-file",
+        ),
+        (&["edit", "Daily", "--name", "plain"], "same name"),
+        (&["edit", "Daily"], "nothing would change"),
+        (&["show", "nobody"], "saved profile list"),
+    ] {
+        let told = run(args, false);
+        assert!(told.contains(why), "{args:?}: {told}");
+        assert!(!told.contains("synthetic"), "{told}");
+    }
+    assert_eq!(json(&dir, "profile"), kept);
+
+    let more = [
+        "--name",
+        "Weekly",
+        "--unset",
+        "temperature",
+        "--retries",
+        "2",
+    ];
+    run(&[&["edit", "DAILY"], &more[..]].concat(), true);
+    run(&["copy", "weekly"], true);
+    let weekly =
+        |name| json!({"name": name, "max_requests": 5, "retries": 2, "system_prompt": "Be brief."});
+    let now = json(&dir, "profile");
+    assert_eq!(
+        (&now[0], &now[2]),
+        (&weekly("Weekly"), &weekly("Weekly copy"))
+    );
+    paste(&dir, &run(&["delete", "weekly copy"], true));
+    assert_eq!(json(&dir, "profile"), now);
+
+    // Signs that a shell would read are printed below, not in the command.
+    fs::write(dir.0.join("system"), "Costs $5.\nSay \"yes\".\n").unwrap();
+    run(&["add", "Signs", "--system-file", "system"], true);
+    let told = run(&["delete", "signs"], true);
+    assert!(told.contains("add Signs --system-file FILE\n"), "{told}");
+    assert!(told.contains("Costs $5.\nSay \"yes\"."), "{told}");
+}
+
+#[test]
+fn a_snapshot_gives_its_model_and_its_settings() {
+    let dir = Workspace::new();
+    let server = Server::saying("x");
+    fs::write(dir.0.join("system"), "Be brief.").unwrap();
+    let at = [
+        "--provider",
+        "compatible",
+        "--model",
+        "local",
+        "--endpoint",
+        &server.address,
+    ];
+    let how = [
+        "--system-file",
+        "system",
+        "--temperature",
+        "0.5",
+        "--max-requests",
+        "2",
+    ];
+    dir.cli(&[&["snapshot"], &at[..], &how].concat(), true);
+    dir.cli(&["saved", "model", "add", "--from", "latest"], true);
+    assert_eq!(
+        json(&dir, "model"),
+        json!([{"provider": "compatible", "id": "local", "endpoint": server.address}])
+    );
+    let add = |name, more: &[&str]| {
+        let args = ["saved", "profile", "add", name, "--from", "latest"];
+        dir.cli(&[&args[..], more].concat(), true)
+    };
+    assert!(add("Without", &["--retries", "1"]).contains("Add --with-system-prompt"));
+    add("With", &["--with-system-prompt"]);
+    let kept = json(&dir, "profile");
+    assert_eq!(kept[0]["temperature"], 0.5);
+    assert_eq!(
+        (&kept[0]["retries"], &kept[1]["retries"]),
+        (&json!(1), &json!(0))
+    );
+    assert_eq!(kept[0].get("system_prompt"), None);
+    assert_eq!(kept[1]["system_prompt"], "Be brief.");
+
+    // What a run would ask for, without asking.
+    let asked = server.requests().len();
+    let shown = dir.cli(
+        &["saved", "profile", "show", "with", "--saved-model", "local"],
+        true,
+    );
+    assert!(shown.contains("Temperature 0.5"), "{shown}");
+    dir.cli(
+        &[
+            "saved",
+            "profile",
+            "add",
+            "Hot",
+            "--temperature",
+            "1.5",
+            "--reasoning-effort",
+            "low",
+        ],
+        true,
+    );
+    let to = ["--provider", "anthropic", "--model", "example"];
+    let shown = dir.cli(
+        &[&["saved", "profile", "show", "hot"], &to[..]].concat(),
+        true,
+    );
+    assert!(shown.contains("takes no reasoning effort"), "{shown}");
+    assert!(shown.contains("between 0 and 1"), "{shown}");
+    assert_eq!(server.requests().len(), asked);
+
+    dir.cli(&["snapshot", "--model", "mock:perfect"], true);
+    for what in [&["model", "add"][..], &["profile", "add", "Mock"]] {
+        let told = dir.cli(&[&["saved"], what, &["--from", "latest"]].concat(), false);
+        assert!(told.to_lowercase().contains("simulation"), "{told}");
+    }
+}
+
+#[test]
+fn only_a_file_that_cannot_be_read_is_put_aside() {
+    let dir = Workspace::new();
+    dir.cli(&["saved", "model", "add", "ollama", "example"], true);
+    let told = dir.cli(&["saved", "reset"], false);
+    assert!(told.contains("nothing was reset"), "{told}");
+    let file = dir.0.join("personal/saved.json");
+    fs::write(&file, "{ not json").unwrap();
+    for args in [&["model", "list"][..], &["profile", "add", "Daily"]] {
+        let told = dir.cli(&[&["saved"], args].concat(), false);
+        assert!(told.contains("modelshot saved reset"), "{told}");
+    }
+    assert_eq!(fs::read_to_string(&file).unwrap(), "{ not json");
+    let told = dir.cli(&["saved", "reset"], true);
+    let kept = told.split('"').nth(1).unwrap();
+    assert_eq!(fs::read_to_string(kept).unwrap(), "{ not json");
+    assert!(
+        dir.cli(&["saved", "model", "list"], true)
+            .contains("No saved models")
+    );
+}

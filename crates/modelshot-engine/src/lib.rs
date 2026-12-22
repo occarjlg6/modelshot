@@ -59,7 +59,7 @@ pub enum Error {
     )]
     Preferences,
     #[error(
-        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it"
+        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it. Correct the file, or use modelshot saved reset to put it aside and start with an empty list"
     )]
     SavedFile,
     #[error("{0}")]
@@ -88,6 +88,8 @@ pub enum Error {
     InvalidModel,
     #[error("this provider needs a key. Enter or save one, or set {0} in the environment")]
     MissingKey(&'static str),
+    #[error("the key in {0} cannot be used. {1}")]
+    KeyFlaw(&'static str, keys::Flaw),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
     #[error(transparent)]
