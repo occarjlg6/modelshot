@@ -215,7 +215,13 @@ impl Draft {
                     ("Selection", &mut m.selection),
                 ] {
                     field(ui, title, |ui| {
-                        ui.add(input(value).desired_width(460_f32.min(ui.available_width())));
+                        // One paragraph that wraps, because the end of a source
+                        // or of a checksum matters as much as its start.
+                        let width = 460_f32.min(ui.available_width());
+                        let area = text_area(value, 1).desired_width(width);
+                        if ui.add(area.return_key(None)).changed() {
+                            *value = value.replace('\n', " ");
+                        }
                     });
                 }
             },

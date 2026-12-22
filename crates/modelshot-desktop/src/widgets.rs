@@ -502,9 +502,20 @@ pub fn beside(
     gap: f32,
     contents: impl FnMut(&mut Ui, usize),
 ) -> (Rect, Vec<f32>) {
-    let spaces = gap * count.saturating_sub(1) as f32;
-    let each = ((ui.available_width() - spaces) / count.max(1) as f32).floor();
-    arranged(ui, &vec![each; count], gap, contents)
+    let widths = shares(ui.available_width(), count, gap);
+    arranged(ui, &widths, gap, contents)
+}
+
+/// The widths of `count` equal pieces, `gap` apart. They are whole points, and
+/// the first ones take what is left over, so that the last one ends exactly
+/// where the other content of a page does.
+pub fn shares(room: f32, count: usize, gap: f32) -> Vec<f32> {
+    let room = room - gap * count.saturating_sub(1) as f32;
+    let each = (room / count.max(1) as f32).floor();
+    let spare = (room - each * count as f32) as usize;
+    (0..count)
+        .map(|i| each + if i < spare { 1. } else { 0. })
+        .collect()
 }
 
 /// Columns of the given widths, `gap` apart.
@@ -889,6 +900,23 @@ pub fn empty(ui: &mut Ui, icon: Icon, title: &str, detail: &str) {
     });
 }
 
+/// The way out of an empty screen, under its message. True when it was taken.
+pub fn way_out(ui: &mut Ui, text: &str) -> bool {
+    ui.add_space(space::S);
+    ui.vertical_centered(|ui| secondary(ui, text).clicked())
+        .inner
+}
+
+/// How many cells to put on a line: the most that fit, or down to half of
+/// that when it completes every line. A full block is counted at a glance.
+pub fn whole_lines(count: usize, most: usize) -> usize {
+    let most = most.clamp(1, count.max(1));
+    (most.div_ceil(2)..=most)
+        .rev()
+        .find(|n| count.is_multiple_of(*n))
+        .unwrap_or(most)
+}
+
 /// A row of text and small signs. The toolkit makes other rows as tall as a
 /// button, which pushes lines of text apart.
 pub fn line<R>(ui: &mut Ui, height: f32, contents: impl FnOnce(&mut Ui) -> R) -> R {
@@ -952,6 +980,33 @@ pub fn divider(ui: &mut Ui) {
 /// A single line input with the shared control height.
 pub fn input(text: &mut dyn egui::TextBuffer) -> egui::TextEdit<'_> {
     egui::TextEdit::singleline(text).margin(Margin::symmetric(9, 7))
+}
+
+/// Controls whose value cannot be used keep a red outline until it can.
+pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let bad = Stroke::new(1.5_f32, colors(ui).bad);
+    ui.scope(|ui| {
+        if !valid {
+            let v = ui.visuals_mut();
+            for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
+                state.bg_stroke = bad;
+            }
+            v.selection.stroke = bad;
+        }
+        contents(ui)
+    })
+    .inner
+}
+
+/// What is wrong with a value, right under the control that holds it.
+pub fn problem(ui: &mut Ui, text: &str) {
+    let bad = colors(ui).bad;
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 6.;
+        let (rect, _) = ui.allocate_exact_size(vec2(14., 16.), Sense::hover());
+        icons::paint_at(ui.painter(), rect.center(), 14., Icon::Warning, bad);
+        ui.add(egui::Label::new(words(text, Weight::Medium, size::BODY, bad)).wrap());
+    });
 }
 
 /// A search field with a leading icon.

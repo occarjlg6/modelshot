@@ -10,7 +10,7 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_core::analysis::Interval;
-use modelshot_engine::storage::{Entry, utc};
+use modelshot_engine::storage::Entry;
 
 const MINT: Color32 = Color32::from_rgb(191, 234, 216);
 const DEEP: Color32 = Color32::from_rgb(19, 46, 45);
@@ -266,13 +266,14 @@ impl Axis {
 
 /// Scores of comparable runs over time. Replay is a solid line with filled
 /// points. Fresh is dashed with hollow points, so the two tracks differ by
-/// shape as well as by tone. Returns the run whose point was clicked.
+/// shape as well as by tone. Returns the run whose point was clicked. Only a
+/// pointer reaches the chart: the list below it opens the same runs with Tab.
 pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize> {
     if values.len() < 2 {
         return None;
     }
     let c = colors(ui);
-    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 148.), Sense::click());
+    let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 148.), Sense::CLICK);
     let p = ui.painter();
     let (left, right) = (r.left() + 40., r.right() - 92.);
     let last = values.len() - 1;
@@ -330,21 +331,26 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
             }
             previous = Some(point);
         }
-        for (i, entry) in values.iter().enumerate() {
-            let Some(value) = score(entry, replay) else {
-                continue;
-            };
-            let point = pos2(x(i), y(value));
-            let grown = if pointed == Some(i) { 1.5 } else { 0. };
+    }
+    for (i, entry) in values.iter().enumerate() {
+        let at = |replay| score(entry, replay).map(|value| pos2(x(i), y(value)));
+        let (dot, ring) = (at(true), at(false));
+        let grown = if pointed == Some(i) { 1.5 } else { 0. };
+        for point in [dot, ring].into_iter().flatten() {
             if open == Some(entry.id.as_str()) {
                 p.circle_filled(point, 8., c.accent_soft);
             }
             p.circle_filled(point, 6. + grown, c.raised);
-            if replay {
-                p.circle_filled(point, 4. + grown, color);
-            } else {
-                p.circle_stroke(point, 3.5 + grown, Stroke::new(1.5_f32, color));
-            }
+        }
+        if let Some(point) = ring {
+            // Nearly equal scores share a place. The ring then goes around the
+            // dot, so that neither track looks as if it had no score.
+            let near = dot.is_some_and(|dot| (dot.y - point.y).abs() < 8.);
+            let radius = if near { 7.5 } else { 3.5 };
+            p.circle_stroke(point, radius + grown, Stroke::new(1.5_f32, c.secondary));
+        }
+        if let Some(point) = dot {
+            p.circle_filled(point, 4. + grown, c.accent);
         }
     }
     // Name both lines at their latest value. Keep the names apart when the
@@ -407,6 +413,6 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
                     );
                 }
             }
-            small(ui, format!("{}  ·  Click to open", utc(entry.time_ms)));
+            small(ui, format!("{}  ·  Click to open", when(entry.time_ms)));
         })
 }

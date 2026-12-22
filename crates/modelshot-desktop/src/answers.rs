@@ -79,15 +79,17 @@ impl App {
         let Some(row) = listed.get(active) else {
             let shown = ui.available_rect_before_wrap();
             ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
-                let (title, detail) = if self.filter.trim().is_empty() {
-                    ("No answers here", "Select All to see every answer.")
-                } else {
-                    (
-                        "No matching answers",
-                        "Search looks at question IDs, categories and skills.",
-                    )
-                };
-                empty(ui, Icon::Search, title, detail);
+                // A filter without answers is never offered, so only the
+                // search can leave this list empty.
+                empty(
+                    ui,
+                    Icon::Search,
+                    "No matching answers",
+                    "Search looks at question IDs, categories and skills.",
+                );
+                if way_out(ui, "Clear search") {
+                    self.filter.clear();
+                }
             });
             return;
         };
@@ -775,8 +777,20 @@ impl<'a> Side<'a> {
             };
             let (lost, kept): (Vec<_>, Vec<_>) = (0..g.criteria.len())
                 .partition(|&i| g.criteria[i].awarded != g.criteria[i].maximum);
-            for &index in &lost {
+            // A program that never ran loses every case for one reason. The
+            // first ones tell it, and a short list is shown whole.
+            let first = if lost.len() > 6 { 3 } else { lost.len() };
+            for &index in &lost[..first] {
                 criterion(ui, index);
+            }
+            if first < lost.len() {
+                let more = format!("{} more criteria lost points", lost.len() - first);
+                disclosure(ui, ("lost", id), &more, |ui| {
+                    ui.spacing_mut().item_spacing.y = space::S;
+                    for &index in &lost[first..] {
+                        criterion(ui, index);
+                    }
+                });
             }
             // Long rubrics lead with the deductions. Full marks stay one click away.
             if g.criteria.len() > 6 && !kept.is_empty() {

@@ -583,6 +583,10 @@ fn test_context() -> Context {
         s.animation_time = 0.;
         s.scroll_animation = egui::style::ScrollAnimation::none();
     });
+    // The first frame loads the typeface. Without it a test that clears the
+    // memory before it draws would measure other letters.
+    let mut first = ctx.run_ui(RawInput::default(), |_| {});
+    first.textures_delta.clear();
     ctx
 }
 
@@ -835,6 +839,46 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     assert_eq!(pct(None), "—");
     assert_eq!(provider_name("mock"), "Simulation");
     assert_eq!(provider_name("future-provider"), "future-provider");
+}
+
+#[test]
+fn counts_and_messages_are_whole_sentences() {
+    let count = |graded, format_only| {
+        graded_of(modelshot_core::analysis::Coverage {
+            graded,
+            total: 3,
+            format_only,
+        })
+    };
+    assert_eq!(count(3, 0), "3/3 graded");
+    assert_eq!(count(2, 1), "Partial, 2/3 graded, 1 format-only miss");
+    assert_eq!(count(3, 2), "3/3 graded, 2 format-only misses");
+    assert_eq!(
+        sentence("top-p must be a number"),
+        "Top-p must be a number."
+    );
+    assert_eq!(sentence("Already one."), "Already one.");
+}
+
+#[test]
+fn columns_fill_their_row_and_cells_complete_their_lines() {
+    for (room, count) in [(100., 3), (541., 4), (300., 1)] {
+        let widths = shares(room, count, 8.);
+        let used: f32 = widths.iter().sum::<f32>() + 8. * (count - 1) as f32;
+        assert_eq!((widths.len(), used), (count, room));
+        let (low, high) = (widths[count - 1], widths[0]);
+        assert!(high - low <= 1., "{widths:?}");
+    }
+    for (count, most, expected) in [
+        (100, 29, 25),
+        (1000, 41, 40),
+        (25, 29, 25),
+        (25, 22, 22),
+        (7, 30, 7),
+        (0, 5, 1),
+    ] {
+        assert_eq!(whole_lines(count, most), expected, "{count} in {most}");
+    }
 }
 
 fn shortcut(app: &mut App, ctx: &Context, key: egui::Key) {

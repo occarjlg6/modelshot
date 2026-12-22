@@ -808,18 +808,14 @@ fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
 fn progress_grid(ui: &mut Ui, done: usize, total: usize) {
     let c = colors(ui);
     let width = 420_f32.min(ui.available_width());
-    let (side, gap) = match total {
-        0..=24 => (22., 5.),
-        25..=80 => (16., 4.),
-        81..=240 => (11., 3.),
-        _ => (7., 2.),
+    let (side, gap, most) = match total {
+        0..=24 => (22., 5., 15),
+        25..=80 => (13., 3., usize::MAX),
+        81..=240 => (11., 3., usize::MAX),
+        _ => (7., 2., usize::MAX),
     };
-    let fits = (((width + gap) / (side + gap)).floor() as usize).max(1);
-    let columns = match total {
-        0..=24 => fits.min(12),
-        _ => fits,
-    }
-    .min(total.max(1));
+    let fits = ((width + gap) / (side + gap)) as usize;
+    let columns = whole_lines(total, fits.min(most));
     let rows = total.div_ceil(columns).max(1);
     let extent = |n: usize| n as f32 * (side + gap) - gap;
     let (rect, response) =

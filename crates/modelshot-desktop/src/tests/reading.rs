@@ -369,6 +369,30 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
 }
 
 #[test]
+fn a_search_without_results_offers_the_way_back() {
+    let w = Workspace::new("empty-search");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = Plan::new(Settings::default(), 14, 1).unwrap();
+    let path = app.home.save(&mock(plan, "perfect"), None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Snapshots);
+    app.search = "no such model".into();
+    assert!(visible(&mut app, &ctx).contains("No matching snapshots"));
+    click(&mut app, &ctx, "Clear search");
+    assert!(app.search.is_empty());
+    assert!(!visible(&mut app, &ctx).contains("No matching snapshots"));
+
+    app.picked(Picker::Open, path).unwrap();
+    app.reading.open(Some(view::Filter::All), None);
+    app.filter = "no such question".into();
+    assert!(visible(&mut app, &ctx).contains("No matching answers"));
+    click(&mut app, &ctx, "Clear search");
+    assert!(app.filter.is_empty());
+    assert!(visible(&mut app, &ctx).contains("Model response"));
+}
+
+#[test]
 fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     let w = Workspace::new("elsewhere");
     let mut app = w.app();
@@ -387,6 +411,67 @@ fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     app.navigate(Page::Snapshots);
     let shown = visible(&mut app, &ctx);
     assert!(shown.lines().any(|line| line == "Baseline"), "{shown}");
+}
+
+#[test]
+fn a_point_of_the_score_history_shows_both_scores_and_opens_its_run() {
+    let w = Workspace::new("history-chart");
+    let store = w.app().home;
+    let first = mock(Plan::new(Settings::default(), 3, 1).unwrap(), "perfect");
+    store.save(&first, None).unwrap();
+    for seed in [2, 4] {
+        let plan = first.run().plan.recheck(seed).unwrap();
+        store.save(&mock(plan, "perfect"), None).unwrap();
+    }
+    let mut app = w.app();
+    app.navigate(Page::Snapshots);
+    let ctx = test_context();
+    ctx.all_styles_mut(|s| {
+        s.interaction.tooltip_delay = 0.;
+        s.interaction.show_tooltips_only_when_still = false;
+    });
+    assert!(visible(&mut app, &ctx).contains("3 comparable snapshots"));
+    let output = frame(&mut app, &ctx, vec![]);
+    let text = |wanted: &str| {
+        let found = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
+            _ => None,
+        });
+        found.unwrap_or_else(|| panic!("no {wanted:?}"))
+    };
+    let circles: Vec<(Pos2, f32, bool)> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Circle(dot) => Some((dot.center, dot.radius, dot.stroke.width > 0.)),
+            _ => None,
+        })
+        .collect();
+    // The second of three points sits halfway between the first and the last.
+    let level = text("100%").center().y;
+    let columns = circles
+        .iter()
+        .filter(|(center, ..)| (center.y - level).abs() < 1.)
+        .map(|(center, ..)| center.x);
+    let ends = columns.clone().fold(f32::MAX, f32::min) + columns.fold(0., f32::max);
+    let point = Pos2::new(ends / 2., level);
+    // Replay and Fresh are equal here. The ring has to go around the dot.
+    let widest = |hollow: bool| {
+        circles
+            .iter()
+            .filter(|(center, _, ring)| *ring == hollow && center.distance(point) < 1.)
+            .fold(0., |widest: f32, (_, radius, _)| widest.max(*radius))
+    };
+    assert!(widest(true) > widest(false));
+
+    let second = app.history.entries[1].clone();
+    frame(&mut app, &ctx, vec![Input::PointerMoved(point)]);
+    let shown = visible(&mut app, &ctx);
+    let tip = format!("{}  ·  Click to open", when(second.time_ms));
+    assert!(shown.contains(&tip), "no {tip:?} in {shown}");
+    press_at(&mut app, &ctx, WINDOW, point);
+    assert_eq!(app.page, Page::Inspect);
+    assert_eq!(app.current.as_ref().unwrap().entry.id, second.id);
 }
 
 #[test]

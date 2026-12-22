@@ -92,38 +92,49 @@ impl Fit {
 
 /// What the signs mean, with how many answers carry each one.
 pub fn legend(ui: &mut Ui, view: &View) {
-    let c = colors(ui);
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(6., 4.);
-        for sign in [
-            Sign::Lower,
-            Sign::Higher,
-            Sign::Lost,
-            Sign::Gained,
-            Sign::Full,
-            Sign::Below,
-            Sign::Format,
-            Sign::Ungraded,
-        ] {
-            let count = view.rows.iter().filter(|row| row.sign == sign).count();
-            if count == 0 {
-                continue;
+    let present = [
+        Sign::Lower,
+        Sign::Higher,
+        Sign::Lost,
+        Sign::Gained,
+        Sign::Full,
+        Sign::Below,
+        Sign::Format,
+        Sign::Ungraded,
+    ]
+    .map(|sign| (sign, view.rows.iter().filter(|r| r.sign == sign).count()));
+    ui.add_space(4.);
+    ui.scope(|ui| {
+        // Lines of text and signs. Those of controls would stand far apart.
+        ui.spacing_mut().interact_size.y = 22.;
+        ui.spacing_mut().item_spacing = vec2(14., 2.);
+        ui.horizontal_wrapped(|ui| {
+            for (sign, count) in present.into_iter().filter(|(_, count)| *count > 0) {
+                let name = match sign {
+                    Sign::Format => "right content, wrong format",
+                    Sign::Lost if count > 1 => "lost their grade",
+                    _ => sign.label(),
+                };
+                entry(ui, sign, format!("{count} {}", name.to_lowercase()));
             }
-            mark_sized(ui, sign, 16.);
-            let name = match sign {
-                Sign::Format => "right content, wrong format",
-                Sign::Lost if count > 1 => "lost their grade",
-                _ => sign.label(),
-            };
-            ui.label(words(
-                format!("{count} {}", name.to_lowercase()),
-                Weight::Regular,
-                size::SMALL,
-                c.secondary,
-            ));
-            ui.add_space(space::S);
-        }
+        });
     });
+}
+
+/// A sign and its meaning as one piece, so that a narrow window moves both to
+/// the next line instead of breaking between them.
+fn entry(ui: &mut Ui, sign: Sign, text: String) {
+    const SIDE: f32 = 16.;
+    const GAP: f32 = 6.;
+    let c = colors(ui);
+    let text = ui
+        .painter()
+        .layout_no_wrap(text, regular(size::SMALL), c.secondary);
+    let (rect, _) = ui.allocate_exact_size(vec2(SIDE + GAP + text.size().x, SIDE), Sense::hover());
+    let mark = Rect::from_min_size(rect.min, vec2(SIDE, SIDE));
+    sign.paint(ui.painter(), mark, c);
+    let at = pos2(mark.right() + GAP, rect.center().y - text.size().y / 2.);
+    ui.painter().galley(at, text, c.secondary);
 }
 
 /// Paint the map and return the row that was opened.

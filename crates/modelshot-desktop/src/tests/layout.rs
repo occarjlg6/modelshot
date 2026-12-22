@@ -7,6 +7,8 @@ use egui::{FullOutput, Theme, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use std::path::Path;
 
+mod states;
+
 const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
 
 const SIZES: [Vec2; 7] = [
@@ -32,6 +34,7 @@ struct Fixture {
     large: [PathBuf; 2],
     named: [PathBuf; 2],
     first_version: PathBuf,
+    rare: states::Rare,
 }
 
 impl Fixture {
@@ -83,6 +86,7 @@ impl Fixture {
             ],
             named: [save(&first), save(&second)],
             first_version,
+            rare: states::Rare::new(&home.0),
             empty: Workspace::new(&format!("{name}-empty")),
             home,
         }
@@ -93,9 +97,18 @@ struct Screen {
     name: &'static str,
     /// The control that has to stay in view at every size.
     action: &'static str,
-    /// It floats above another page, which shows through around it.
-    floats: bool,
+    above: Above,
     prepare: fn(&Fixture, &mut App, &Context),
+}
+
+/// What floats above the page, which shows through around it.
+#[derive(Clone, Copy, PartialEq)]
+enum Above {
+    Nothing,
+    /// It leaves the page within reach.
+    Menu,
+    /// It keeps the keyboard until it closes.
+    Dialog,
 }
 
 fn screen(
@@ -106,18 +119,29 @@ fn screen(
     Screen {
         name,
         action,
-        floats: false,
+        above: Above::Nothing,
         prepare,
     }
 }
 
-fn floating(
+fn menu(
     name: &'static str,
     action: &'static str,
     prepare: fn(&Fixture, &mut App, &Context),
 ) -> Screen {
     Screen {
-        floats: true,
+        above: Above::Menu,
+        ..screen(name, action, prepare)
+    }
+}
+
+fn dialog(
+    name: &'static str,
+    action: &'static str,
+    prepare: fn(&Fixture, &mut App, &Context),
+) -> Screen {
+    Screen {
+        above: Above::Dialog,
         ..screen(name, action, prepare)
     }
 }
@@ -138,6 +162,26 @@ fn hosted(app: &mut App) {
     app.editor.name = "example-lab/model".into();
 }
 
+/// Five comparable runs, a day apart, made from one saved snapshot. Their
+/// scores are apart, close and equal, up to both ends of the chart.
+fn week(app: &mut App, path: &Path) {
+    const DAY: u64 = 86_400_000;
+    let last = Opened::load(path.to_owned()).unwrap().entry;
+    assert!(last.series.is_some());
+    let scores = [(1., 1.), (0.9, 1.), (0.8, 0.5), (0.5, 0.52), (0., 0.)];
+    let days = (0..5).rev().zip(scores);
+    app.history.entries = days
+        .map(|(days, (replay, fresh))| Entry {
+            id: format!("{days:064}"),
+            time_ms: last.time_ms - days * DAY,
+            replay: Some(replay),
+            fresh: Some(fresh),
+            ..last.clone()
+        })
+        .collect();
+    app.page = Page::Snapshots;
+}
+
 /// A run on screen, without a worker behind it.
 fn job(app: &mut App, scheduled: bool) {
     let (sender, events) = mpsc::channel();
@@ -154,11 +198,20 @@ fn job(app: &mut App, scheduled: bool) {
 }
 
 fn screens() -> Vec<Screen> {
+    let mut all = usual();
+    all.extend(states::screens());
+    all
+}
+
+fn usual() -> Vec<Screen> {
     vec![
         screen("welcome", "Run offline example", |_, _, _| {}),
         screen("snapshots", "", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Snapshots;
+        }),
+        screen("snapshots, score history", "", |f, app, _| {
+            week(app, &f.pair[0]);
         }),
         screen("damaged files", "", |_, app, _| {
             app.preferences_issue = true;
@@ -283,16 +336,16 @@ fn screens() -> Vec<Screen> {
         screen("snapshot, first version", "", |f, app, _| {
             open(app, &f.first_version);
         }),
-        floating("jump list", "", |_, app, _| {
+        dialog("jump list", "", |_, app, _| {
             app.shell.jump = Some(Default::default());
         }),
-        floating("shortcuts", "Keyboard shortcuts", |_, app, _| {
+        dialog("shortcuts", "Keyboard shortcuts", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::Keys);
         }),
-        floating("about", "About Modelshot", |_, app, _| {
+        dialog("about", "About Modelshot", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::About);
         }),
-        floating("human review", "Save review", |f, app, _| {
+        dialog("human review", "Save review", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
@@ -340,17 +393,24 @@ fn each_screen(fixture: &Fixture, ctx: &Context, mut check: impl FnMut(&Screen, 
     }
 }
 
-/// The text a frame shows, without what a page below a dialog shows.
+/// The text a frame shows, without what a page below a dialog or menu shows.
 fn shown<'a>(
     screen: &Screen,
     output: &'a FullOutput,
     size: Vec2,
 ) -> Vec<(usize, &'a TextShape, Rect)> {
     let window = Rect::from_min_size(Pos2::ZERO, size);
-    let backdrop = output.shapes.iter().rposition(|s| {
-        matches!(&s.shape, Shape::Rect(r) if r.fill.a() < 255 && r.fill.a() > 0 && r.rect.contains_rect(window))
+    // Only what floats casts a shadow, and it is painted after the page.
+    let raised = output.shapes.iter().rposition(|s| match &s.shape {
+        Shape::Vec(parts) => {
+            matches!(parts.first(), Some(Shape::Rect(shadow)) if shadow.blur_width > 0.)
+        }
+        _ => false,
     });
-    let from = backdrop.filter(|_| screen.floats).map_or(0, |i| i + 1);
+    let from = match screen.above {
+        Above::Nothing => 0,
+        _ => raised.unwrap_or_else(|| panic!("nothing floats on {}", screen.name)),
+    };
     let mut found = Vec::new();
     for (i, clipped) in output.shapes.iter().enumerate().skip(from) {
         let Shape::Text(text) = &clipped.shape else {
@@ -637,13 +697,12 @@ fn tab_reaches_every_control_and_shows_which_one_it_is_on() {
             );
             ctx.memory_mut(|m| m.request_focus(id));
         }
-        // A dialog keeps the keyboard until it closes.
         let missed: Vec<_> = offered
             .iter()
             .filter(|(id, _)| !reached.contains(id))
             .collect();
         assert!(
-            screen.floats || missed.is_empty(),
+            screen.above == Above::Dialog || missed.is_empty(),
             "{}: {missed:?}",
             screen.name
         );

@@ -46,7 +46,11 @@ impl App {
             &[
                 ("Provider", provider_name(&row.provider).to_owned()),
                 ("Captured", utc(row.time_ms)),
-                ("Responses", display::statuses(&summary.operations)),
+                (
+                    "Responses",
+                    // A count stays on the line of its name.
+                    display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
+                ),
                 ("Design", display::design(&record.run().plan)),
                 (
                     "Spending",
@@ -57,7 +61,7 @@ impl App {
                     },
                 ),
                 ("Billing", billing_note(record.run().model.provider).into()),
-                ("Kind", row.kind.clone()),
+                ("Kind", kind(&row.kind).to_owned()),
                 ("Integrity", "SHA-256 verified".into()),
                 ("File", row.path.display().to_string()),
             ],
@@ -85,26 +89,46 @@ pub(super) fn facts(ui: &mut Ui, rows: &[(&str, String)]) {
     });
 }
 
+/// What made a snapshot, in words. The record keeps the name of the variant.
+pub(super) fn kind(recorded: &str) -> &str {
+    match recorded {
+        "FailedJudgment" => "Failed judgment",
+        other => other,
+    }
+}
+
+/// The models that graded written answers. Their requests are billed apart
+/// from those of the model under test, so they have their own list.
 fn judges(ui: &mut Ui, summary: &Summary) {
+    if summary.judging.is_empty() {
+        return;
+    }
+    section(ui, "AI judge");
     for judge in &summary.judging {
-        ui.label(format!(
-            "AI judge history · {} · {} responses · {} unusable verdicts",
-            judge.provider.name(),
-            judge.operations.responses,
-            judge.failed_verdicts
-        ));
-        hint(ui, billing_note(judge.provider));
         let op = &judge.operations;
-        if let Some(known) = op.known_usd {
-            let partial = if op.unreported != 0 || op.linked_billing {
-                " (partial)"
-            } else {
-                ""
-            };
-            hint(ui, format!("Reported USD {known}{partial}"));
-        } else {
-            hint(ui, "Exact judge spending unavailable.");
-        }
+        let verdicts = match judge.failed_verdicts {
+            0 => String::new(),
+            n => format!(", {n} without a usable verdict"),
+        };
+        let spending = match op.known_usd {
+            Some(known) if op.unreported != 0 || op.linked_billing => {
+                format!("Reported USD {known} (partial)")
+            }
+            Some(known) => format!("Reported USD {known}"),
+            None => "Exact judge spending unavailable".into(),
+        };
+        facts(
+            ui,
+            &[
+                ("Judge", provider_name(judge.provider.name()).to_owned()),
+                (
+                    "Responses",
+                    format!("{}{verdicts}", counted(op.responses, "response")),
+                ),
+                ("Spending", spending),
+                ("Billing", billing_note(judge.provider).into()),
+            ],
+        );
     }
 }
 
@@ -113,15 +137,40 @@ fn judges(ui: &mut Ui, summary: &Summary) {
 fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     let c = colors(ui);
     let width = ui.available_width();
+    let plain = |text: String, color| {
+        ui.painter()
+            .layout_no_wrap(text, regular(size::BODY), color)
+    };
+    let groups: Vec<_> = summary
+        .groups
+        .iter()
+        .filter(|g| g.skill.is_some())
+        .map(|g| {
+            let coverage = g.coverage();
+            let tint = if coverage.partial() {
+                c.warn
+            } else {
+                c.secondary
+            };
+            let (graded, total) = (coverage.graded, coverage.total);
+            let note = format_only(coverage.format_only);
+            (g, plain(format!("{graded}/{total}{note}"), tint))
+        })
+        .collect();
+    // Even steps across the table, closer together when a note is long.
+    let widest = groups.iter().map(|(_, graded)| graded.size().x);
+    let widest = widest.fold(44., f32::max);
+    let graded = if repeated {
+        (width * 0.78).min(width - 126.)
+    } else {
+        width
+    };
+    let score = (width * if repeated { 0.6 } else { 0.76 }).min(graded - widest - 24.);
     let columns = [
         ("Skill", 0., false),
-        ("Track", width * 0.42, false),
-        ("Score", width * if repeated { 0.62 } else { 0.76 }, true),
-        (
-            "Graded",
-            width * if repeated { 0.66 } else { 1. },
-            !repeated,
-        ),
+        ("Track", (width * 0.42).min(score - 116.), false),
+        ("Score", score, true),
+        ("Graded", graded, true),
         ("Range within task", width, true),
     ];
     let columns = &columns[..if repeated { 5 } else { 4 }];
@@ -147,43 +196,25 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
             put(ui, head, x, right, galley);
         }
         let number = medium(size::BODY);
-        for g in summary.groups.iter().filter(|g| g.skill.is_some()) {
+        for (g, graded) in groups {
             let rect = line(ui, 32.);
             ui.painter()
                 .hline(rect.x_range(), rect.top(), Stroke::new(1.0_f32, c.line));
-            let coverage = g.coverage();
             let name = format!(
                 "{} / {}",
                 readable(g.category.as_deref().unwrap_or_default()),
                 readable(g.skill.as_deref().unwrap_or_default())
             );
             let name = truncated(ui, &name, regular(size::BODY), c.ink, columns[1].1 - 12.);
-            put(ui, rect, columns[0].1, false, name);
-            let plain = |ui: &Ui, text: String, color| {
-                ui.painter()
-                    .layout_no_wrap(text, regular(size::BODY), color)
-            };
-            put(
-                ui,
-                rect,
-                columns[1].1,
-                false,
-                plain(ui, track_name(g.track).into(), c.secondary),
+            let track = ui.painter().layout_no_wrap(
+                track_name(g.track).to_owned(),
+                regular(size::BODY),
+                c.secondary,
             );
-            put(
-                ui,
-                rect,
-                columns[2].1,
-                true,
-                figures(ui, &pct(g.mean), &number, c.ink),
-            );
-            let tint = if coverage.partial() {
-                c.warn
-            } else {
-                c.secondary
-            };
-            let graded = plain(ui, graded_of(coverage), tint);
-            put(ui, rect, columns[3].1, columns[3].2, graded);
+            let score = figures(ui, &pct(g.mean), &number, c.ink);
+            for (galley, &(_, x, right)) in [name, track, score, graded].into_iter().zip(columns) {
+                put(ui, rect, x, right, galley);
+            }
             if let Some(&(_, x, right)) = columns.get(4) {
                 let range = figures(ui, &pct(g.repeat_variation), &number, c.secondary);
                 put(ui, rect, x, right, range);
@@ -230,60 +261,10 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
             }
         }
     }
-    if let Some(endpoint) = &model.endpoint {
-        rows.push(("Endpoint", endpoint.clone()));
-    }
     let live = model.provider.remote() || model.provider.local();
-    if live {
-        let limit = match model.max_requests {
-            Some(n) => format!("at most {}", counted(n as usize, "request")),
-            None => "no request limit".into(),
-        };
-        rows.push((
-            "Limits",
-            format!(
-                "{} s timeout, {}, {limit}",
-                model.timeout_seconds,
-                match model.retries {
-                    1 => "1 retry".to_owned(),
-                    n => format!("{n} retries"),
-                }
-            ),
-        ));
-        if let Some(usd) = model.stop_at_usd {
-            rows.push((
-                "Budget",
-                format!("Stop after USD {usd} reported (post-call)"),
-            ));
-        }
-    }
-    if model.subject != Subject::Simulation {
-        for (name, value) in [
-            ("Temperature", model.temperature.map(|v| v.to_string())),
-            ("Top-p", model.top_p.map(|v| v.to_string())),
-            (
-                "Output limit",
-                model
-                    .max_output_tokens
-                    .map(|n| format!("{} tokens", grouped(n))),
-            ),
-            ("Reasoning effort", model.reasoning_effort.clone()),
-            (
-                "Tools",
-                model
-                    .tools_enabled
-                    .map(|on| if on { "Enabled" } else { "Disabled" }.to_owned()),
-            ),
-        ] {
-            match value {
-                Some(value) => rows.push((name, value)),
-                None => missing.push(name),
-            }
-        }
-        if let Some(prompt) = &model.system_prompt {
-            rows.push(("System prompt", prompt.clone()));
-        }
-    }
+    let (request, unset) = request(model);
+    rows.extend(request);
+    missing.extend(unset);
     match (op.median_ms, op.p95_ms) {
         (None, None) => missing.push("Latency"),
         (median, p95) => rows.push((
@@ -336,6 +317,67 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
         }
     }
     facts(ui, &rows);
+}
+
+/// The settings that travel with every request, and the names of those that
+/// were left out, which the provider decides.
+pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'static str>) {
+    let mut rows = Vec::new();
+    let mut unset = Vec::new();
+    if let Some(endpoint) = &model.endpoint {
+        rows.push(("Endpoint", endpoint.clone()));
+    }
+    if model.provider.remote() || model.provider.local() {
+        let limit = match model.max_requests {
+            Some(n) => format!("at most {}", counted(n as usize, "request")),
+            None => "no request limit".into(),
+        };
+        rows.push((
+            "Limits",
+            format!(
+                "{} s timeout, {}, {limit}",
+                model.timeout_seconds,
+                match model.retries {
+                    1 => "1 retry".to_owned(),
+                    n => format!("{n} retries"),
+                }
+            ),
+        ));
+        if let Some(usd) = model.stop_at_usd {
+            rows.push((
+                "Budget",
+                format!("Stop after USD {usd} reported (post-call)"),
+            ));
+        }
+    }
+    if model.subject != Subject::Simulation {
+        for (name, value) in [
+            ("Temperature", model.temperature.map(|v| v.to_string())),
+            ("Top-p", model.top_p.map(|v| v.to_string())),
+            (
+                "Output limit",
+                model
+                    .max_output_tokens
+                    .map(|n| format!("{} tokens", grouped(n))),
+            ),
+            ("Reasoning effort", model.reasoning_effort.clone()),
+            (
+                "Tools",
+                model
+                    .tools_enabled
+                    .map(|on| if on { "Enabled" } else { "Disabled" }.to_owned()),
+            ),
+        ] {
+            match value {
+                Some(value) => rows.push((name, value)),
+                None => unset.push(name),
+            }
+        }
+        if let Some(prompt) = &model.system_prompt {
+            rows.push(("System prompt", prompt.clone()));
+        }
+    }
+    (rows, unset)
 }
 
 fn subject(subject: Subject) -> &'static str {

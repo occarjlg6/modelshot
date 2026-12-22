@@ -87,6 +87,9 @@ impl App {
                         "No snapshot is open",
                         "Choose one in Snapshots, or open a snapshot file from Tools.",
                     );
+                    if way_out(ui, "Show snapshots") {
+                        self.navigate(Page::Snapshots);
+                    }
                 }
             });
             return;
@@ -403,22 +406,26 @@ impl App {
             });
         }
         disclosure(ui, "export-selection", "Selected snapshots", |ui| {
-            let id = |o: &Arc<Opened>| {
-                format!(
-                    "{} · {} · {}",
-                    o.entry.model,
-                    utc(o.entry.time_ms),
-                    o.entry.id.chars().take(10).collect::<String>()
-                )
+            let chosen = |ui: &mut Ui, role: &str, opened: &Opened| {
+                let c = colors(ui);
+                let entry = &opened.entry;
+                let id: String = entry.id.chars().take(10).collect();
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    line(ui, 18., |ui| {
+                        ui.label(words(role, Weight::Regular, size::BODY, c.muted));
+                        let name = words(&entry.model, Weight::Medium, size::BODY, c.ink);
+                        ui.add(egui::Label::new(name).truncate());
+                    });
+                    small(ui, format!("{}  ·  {id}", when(entry.time_ms)));
+                });
             };
             if let Some(current) = &self.current {
                 if comparison && let Some(base) = &self.baseline {
-                    hint(
-                        ui,
-                        format!("Both snapshots · {} to {}", id(base), id(current)),
-                    );
+                    chosen(ui, "Before", base);
+                    chosen(ui, "After", current);
                 } else {
-                    hint(ui, format!("One snapshot · {}", id(current)));
+                    chosen(ui, "Snapshot", current);
                 }
             }
         });
@@ -615,7 +622,7 @@ impl App {
         stats::facts(
             ui,
             &[
-                ("Kind", row.kind.clone()),
+                ("Kind", stats::kind(&row.kind).to_owned()),
                 ("Integrity", "SHA-256 verified".into()),
                 ("File", row.path.display().to_string()),
             ],

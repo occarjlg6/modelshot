@@ -454,13 +454,38 @@ pub fn grouped(n: impl Into<u128>) -> String {
     out
 }
 
-/// The engine's coverage in sentence case: "Partial, 5/6 graded".
+/// How much of a score was measured, in sentence case: "Partial, 5/6 graded".
 pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
-    let label = coverage.label();
-    match label.strip_prefix("PARTIAL ") {
-        Some(rest) => format!("Partial, {rest}"),
-        None => label,
+    if coverage.total == 0 {
+        return "N/A".into();
     }
+    let start = if coverage.partial() { "Partial, " } else { "" };
+    format!(
+        "{start}{}/{} graded{}",
+        coverage.graded,
+        coverage.total,
+        format_only(coverage.format_only)
+    )
+}
+
+/// The answers that lost points for their format alone, to follow a count.
+pub fn format_only(misses: usize) -> String {
+    match misses {
+        0 => String::new(),
+        1 => ", 1 format-only miss".into(),
+        n => format!(", {n} format-only misses"),
+    }
+}
+
+/// A message of the engine about a setting, as a sentence of its own.
+pub fn sentence(message: &str) -> String {
+    let mut letters = message.trim().chars();
+    let first = letters.next().map(char::to_uppercase);
+    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    if !text.ends_with(['.', '!', '?']) {
+        text.push('.');
+    }
+    text
 }
 
 /// A count with its noun: "1 answer", "4 answers".

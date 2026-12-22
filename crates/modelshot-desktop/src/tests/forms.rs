@@ -214,6 +214,68 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
 }
 
 #[test]
+fn a_wrong_setting_is_named_in_the_form_and_holds_the_next_step() {
+    let w = Workspace::new("wrong-setting");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.editor.provider = Provider::Compatible;
+    app.editor.name = "local-model".into();
+    app.page = Page::New;
+    // The engine words it, and the form starts it like a sentence.
+    const PROBLEM: &str = "Temperature must be ";
+    for wrong in ["hot", "3", "-1"] {
+        app.editor.temperature = wrong.into();
+        let form = visible(&mut app, &ctx);
+        assert!(form.contains(PROBLEM), "{wrong}: {form}");
+        // The step stays in sight, and does nothing until this is put right.
+        click(&mut app, &ctx, "Review snapshot");
+        assert_eq!(app.page, Page::New, "{wrong}");
+    }
+    app.editor.temperature = "0.5".into();
+    assert!(!visible(&mut app, &ctx).contains(PROBLEM));
+    click(&mut app, &ctx, "Review snapshot");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+
+    // A limit is typed on this page and corrected on this page. It never
+    // holds the form, which does not show it.
+    click(&mut app, &ctx, "Full plan");
+    frame(&mut app, &ctx, vec![Input::Text("none".into())]);
+    assert!(app.editor.model().is_err() && app.editor.refusal().is_none());
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Review snapshot");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+    assert!(app.job.is_none());
+}
+
+#[test]
+fn a_simulation_and_a_real_run_never_share_a_schedule() {
+    let w = Workspace::new("mixed-schedule");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    let base = app.current.clone().unwrap();
+    app.perform(Action::Pin(base.entry.path.clone())).unwrap();
+    app.edit_recheck(base.study().unwrap());
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "local-model".into();
+    const MIXED: &str = "A simulation cannot be compared with a real run.";
+
+    app.page = Page::Schedule;
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains(MIXED), "{form}");
+    assert!(form.contains("Choose a provider of the same kind as the baseline."));
+    click(&mut app, &ctx, "Review schedule");
+    assert_eq!(app.page, Page::Schedule);
+    assert!(app.timer.is_none() && app.job.is_none());
+
+    // A single run is worth something on its own, so it only warns.
+    app.page = Page::New;
+    assert!(visible(&mut app, &ctx).contains(MIXED));
+    click(&mut app, &ctx, "Review snapshot");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+}
+
+#[test]
 fn a_local_server_is_never_presented_as_private() {
     let w = Workspace::new("local-server");
     let mut app = w.app();

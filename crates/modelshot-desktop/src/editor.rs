@@ -19,10 +19,10 @@ pub struct Editor {
     pub consent: bool,
     pub temporary: zeroize::Zeroizing<String>,
     pub system: String,
-    endpoint: String,
+    pub endpoint: String,
     pub max_output: u32,
-    temperature: String,
-    top_p: String,
+    pub temperature: String,
+    pub top_p: String,
     effort: String,
     max_requests: String,
     stop_at: String,
@@ -117,6 +117,17 @@ impl Editor {
     }
 
     pub fn model(&self) -> Result<Model> {
+        self.described(true)
+    }
+
+    /// What the review page would refuse about this form, said here, where it
+    /// can be corrected. The limits are entered on that page, so not those.
+    pub fn refusal(&self) -> Option<String> {
+        let refused = self.described(false).err()?;
+        Some(sentence(&refused.to_string()))
+    }
+
+    fn described(&self, limits: bool) -> Result<Model> {
         let mut m = Model::new(self.provider, self.name.trim().into());
         if self.provider.local() || self.provider.remote() {
             m.max_output_tokens = Some(self.max_output);
@@ -140,7 +151,7 @@ impl Editor {
             if !self.effort.is_empty() {
                 m.reasoning_effort = Some(self.effort.clone());
             }
-            if !self.max_requests.is_empty() {
+            if limits && !self.max_requests.is_empty() {
                 m.max_requests = Some(
                     self.max_requests
                         .parse()
@@ -150,7 +161,7 @@ impl Editor {
             if self.provider.local() && !self.endpoint.is_empty() {
                 m.endpoint = Some(self.endpoint.clone());
             }
-            if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
+            if limits && self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
                 m.stop_at_usd = Some(
                     self.stop_at
                         .parse()
@@ -161,6 +172,23 @@ impl Editor {
         m.validate()?;
         ensure_private(&m)?;
         Ok(m)
+    }
+
+    /// Whether the engine takes this text for one setting, whatever the others
+    /// say. An empty field leaves the setting out.
+    fn accepts<T: std::str::FromStr>(
+        &self,
+        text: &str,
+        set: impl FnOnce(&mut Model, Option<T>),
+    ) -> bool {
+        if text.is_empty() {
+            return true;
+        }
+        let mut m = Model::new(self.provider, "model".into());
+        let value = text.parse().ok();
+        let read = value.is_some();
+        set(&mut m, value);
+        read && m.validate().is_ok()
     }
 
     /// Load data once, so the preview and capture see the same version
@@ -230,7 +258,7 @@ impl Editor {
         } else {
             self.seed
                 .parse()
-                .map_err(|_| "Seed must be an unsigned 64-bit whole number")?
+                .map_err(|_| "Seed must be a whole number of at most 19 digits")?
         };
         if self.paired {
             let previous = old.ok_or("Choose a baseline first.")?;
@@ -250,7 +278,7 @@ impl Editor {
         let width = ui.available_width();
         // Two full rows of four, or four rows of two. Never a lonely tile.
         let columns = if width >= 540. { 4 } else { 2 };
-        let each = ((width - GAP * (columns - 1) as f32) / columns as f32).floor();
+        let widths = shares(width, columns, GAP);
         // Grouped by where the prompts go, which matters more than the brand.
         for (icon, place, detail, providers) in [
             (
@@ -287,10 +315,10 @@ impl Editor {
             for providers in providers.chunks(columns) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
-                    for provider in providers.iter().copied() {
+                    for (provider, &width) in providers.iter().copied().zip(&widths) {
                         let (name, tip) = tile_label(provider);
                         let tile = Tile {
-                            width: each,
+                            width,
                             selected: self.provider == provider,
                             icon: None,
                             name,
@@ -381,7 +409,7 @@ impl Editor {
             * 2;
         let width = ui.available_width();
         let columns = if width >= 480. { 4 } else { 2 };
-        let each = ((width - GAP * (columns - 1) as f32) / columns as f32).floor();
+        let widths = shares(width, columns, GAP);
         let own = self
             .settings
             .pack
@@ -398,7 +426,7 @@ impl Editor {
         for choices in choices.chunks(columns) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP;
-                for choice in choices.iter().copied() {
+                for (choice, &width) in choices.iter().copied().zip(&widths) {
                     let (selected, name, detail) = match (choice, &own) {
                         (Some(option), _) => {
                             let (name, detail) = preset_label(option, extras);
@@ -409,7 +437,7 @@ impl Editor {
                         (None, None) => (false, "Your own".into(), "Choose a file…".into()),
                     };
                     let tile = Tile {
-                        width: each,
+                        width,
                         selected,
                         icon: None,
                         name: &name,
@@ -499,28 +527,23 @@ impl Editor {
                 }
                 if !fixed {
                     let label = if self.paired { "Fresh seed" } else { "Seed" };
+                    let valid = self.seed.is_empty() || self.seed.parse::<u64>().is_ok();
                     cell(ui, 200., label, |ui| {
-                        ui.add(
-                            input(&mut self.seed)
-                                .hint_text("Automatic")
-                                .desired_width(f32::INFINITY),
-                        );
+                        setting(ui, &mut self.seed, "Automatic", valid);
                     });
                 }
             });
         }
         if self.provider.local() {
+            let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 300., "Loopback origin", |ui| {
-                    ui.add(
-                        input(&mut self.endpoint)
-                            .hint_text(if self.provider == Provider::Ollama {
-                                "http://127.0.0.1:11434"
-                            } else {
-                                "http://127.0.0.1:8080"
-                            })
-                            .desired_width(f32::INFINITY),
-                    );
+                cell(ui, 300., "Server address on this computer", |ui| {
+                    let usual = if self.provider == Provider::Ollama {
+                        "http://127.0.0.1:11434"
+                    } else {
+                        "http://127.0.0.1:8080"
+                    };
+                    setting(ui, &mut self.endpoint, usual, valid);
                 });
             });
         }
@@ -535,30 +558,35 @@ impl Editor {
                 cell(ui, 140., "Timeout (s)", |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
+                let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
                 cell(ui, 140., "Temperature", |ui| {
-                    ui.add(
-                        input(&mut self.temperature)
-                            .hint_text("Default")
-                            .desired_width(f32::INFINITY),
-                    );
+                    setting(ui, &mut self.temperature, "Default", valid);
                 });
+                let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
                 cell(ui, 140., "Top p", |ui| {
-                    ui.add(
-                        input(&mut self.top_p)
-                            .hint_text("Default")
-                            .desired_width(f32::INFINITY),
-                    );
+                    setting(ui, &mut self.top_p, "Default", valid);
                 });
                 if matches!(
                     self.provider,
                     Provider::Openai | Provider::Compatible | Provider::Openrouter
                 ) {
                     cell(ui, 140., "Reasoning effort", |ui| {
-                        ui.add(
-                            input(&mut self.effort)
-                                .hint_text("Default")
-                                .desired_width(f32::INFINITY),
-                        );
+                        let chosen = match self.effort.as_str() {
+                            "" => "Default",
+                            effort => effort,
+                        };
+                        combo("effort")
+                            .width(ui.available_width())
+                            .selected_text(chosen)
+                            .show_ui(ui, |ui| {
+                                let mut choose = |effort: &str, name| {
+                                    ui.selectable_value(&mut self.effort, effort.into(), name);
+                                };
+                                choose("", "Default");
+                                for effort in EFFORTS {
+                                    choose(effort, effort);
+                                }
+                            });
                     });
                 }
             });
@@ -571,28 +599,16 @@ impl Editor {
     pub fn limits(&mut self, ui: &mut Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
+            let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
             cell(ui, 150., "Max requests", |ui| {
-                if ui
-                    .add(
-                        input(&mut self.max_requests)
-                            .hint_text("Full plan")
-                            .desired_width(f32::INFINITY),
-                    )
-                    .changed()
-                {
+                if setting(ui, &mut self.max_requests, "Full plan", valid) {
                     self.clear_permissions();
                 }
             });
             if self.provider == Provider::Openrouter {
+                let valid = self.accepts(&self.stop_at, |m, v| m.stop_at_usd = v);
                 cell(ui, 190., "Stop after reported USD", |ui| {
-                    if ui
-                        .add(
-                            input(&mut self.stop_at)
-                                .hint_text("Optional")
-                                .desired_width(f32::INFINITY),
-                        )
-                        .changed()
-                    {
+                    if setting(ui, &mut self.stop_at, "Optional", valid) {
                         self.clear_permissions();
                     }
                 });
@@ -686,6 +702,17 @@ impl Editor {
             },
         );
     }
+}
+
+/// What the engine accepts as reasoning effort, in the words it records.
+const EFFORTS: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
+
+/// A text field as wide as its cell. True when its text changed.
+fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
+    checked(ui, valid, |ui| {
+        let field = input(text).hint_text(hint).desired_width(f32::INFINITY);
+        ui.add(field).changed()
+    })
 }
 
 pub fn provider_label(provider: Provider) -> &'static str {

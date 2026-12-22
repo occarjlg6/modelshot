@@ -428,8 +428,11 @@ impl App {
                     {
                         self.every = COMMON[i].into();
                     }
-                    ui.add(input(&mut self.every).desired_width(64.))
-                        .on_hover_text("Any interval, such as 30m, 6h or 7d.");
+                    let valid = schedule::interval(&self.every).is_ok();
+                    checked(ui, valid, |ui| {
+                        ui.add(input(&mut self.every).desired_width(64.))
+                            .on_hover_text("Any interval, such as 30m, 6h or 7d.");
+                    });
                 });
             });
             cell(ui, 104., "Runs", |ui| {
@@ -439,10 +442,17 @@ impl App {
                 ui.checkbox(&mut self.start_now, "Start now");
             });
         });
-        hint(
-            ui,
-            "Use 30m, 6h or 7d. Keep the app open. Missed runs are skipped.",
-        );
+        if schedule::interval(&self.every).is_ok() {
+            hint(
+                ui,
+                "Use 30m, 6h or 7d. Keep the app open. Missed runs are skipped.",
+            );
+        } else {
+            problem(
+                ui,
+                "Enter an interval between 1 second and 365 days, such as 30m.",
+            );
+        }
     }
 
     /// What will be asked and where it goes, kept up to date with the form.
@@ -450,15 +460,14 @@ impl App {
         let provider = self.editor.provider;
         let every = schedule::interval(&self.every).ok();
         let (runs, now) = (self.count, self.start_now);
-        let simulated = provider == Provider::Mock;
-        let mixed = self.editor.paired && base.is_some_and(|r| r.run().simulated != simulated);
+        let mixed = self.mixed(base);
         let plan = if scheduling {
             base.map(|r| &r.run().plan)
         } else {
             match self.editor.preview(base) {
                 Ok(plan) => Some(plan),
                 Err(e) => {
-                    callout(ui, Tone::Bad, &e.to_string());
+                    callout(ui, Tone::Bad, &sentence(&e.to_string()));
                     None
                 }
             }
@@ -478,11 +487,9 @@ impl App {
         ui.add_space(space::S);
         destination(ui, provider);
         if mixed {
-            callout(
-                ui,
-                Tone::Bad,
-                "A simulation cannot be compared with a real run.",
-            );
+            // It stops a schedule. A single run can still be made and read.
+            let tone = if scheduling { Tone::Bad } else { Tone::Warn };
+            callout(ui, tone, "A simulation cannot be compared with a real run.");
         }
         if !scheduling && plan.settings.code && !provider.remote() && !provider.local() {
             ui.add_space(space::S);
@@ -490,13 +497,18 @@ impl App {
         }
     }
 
+    /// Whether a simulation and a real run would meet in one comparison.
+    fn mixed(&self, base: Option<&Record>) -> bool {
+        let simulated = self.editor.provider == Provider::Mock;
+        self.editor.paired && base.is_some_and(|r| r.run().simulated != simulated)
+    }
+
     /// The next step. Hosted and local runs go through the review page first.
+    /// A step that would only lead to an error waits here, with the reason.
     fn capture_step(&mut self, ui: &mut Ui, scheduling: bool, base: Option<&Record>) {
         let provider = self.editor.provider;
-        if !scheduling && self.editor.preview(base).is_err() {
-            return;
-        }
-        if scheduling && provider == Provider::Manual {
+        let manual = provider == Provider::Manual;
+        if scheduling && manual {
             callout(
                 ui,
                 Tone::Neutral,
@@ -504,73 +516,74 @@ impl App {
             );
             return;
         }
-        let wide = ui.available_width().min(FORM_WIDTH);
-        let next = |ui: &mut Ui, text: &str| {
-            Push::new(Look::Primary, text)
-                .height(36.)
-                .width(wide)
-                .show(ui)
-                .clicked()
+        let planned = scheduling || self.editor.preview(base).is_ok();
+        let gap = if !planned {
+            Some("Correct the problem above to continue.")
+        } else if self.editor.name.trim().is_empty() {
+            Some(if manual {
+                "Enter a model name to import answers."
+            } else {
+                "Enter a model identifier to continue."
+            })
+        } else if scheduling && schedule::interval(&self.every).is_err() {
+            Some("Correct the interval to continue.")
+        } else if scheduling && self.mixed(base) {
+            Some("Choose a provider of the same kind as the baseline.")
+        } else {
+            None
         };
-        let named = !self.editor.name.trim().is_empty();
-        if provider == Provider::Manual {
-            if Push::new(Look::Secondary, "Prepare answer sheet…")
-                .height(36.)
-                .width(wide)
-                .show(ui)
-                .clicked()
-            {
+        let refusal = match gap {
+            None => self.editor.refusal(),
+            Some(_) => None,
+        };
+        let ready = gap.is_none() && refusal.is_none();
+        let wide = ui.available_width().min(FORM_WIDTH);
+        let step = |ui: &mut Ui, look: Look, text: &str, enabled: bool| {
+            ui.add_enabled_ui(enabled, |ui| {
+                Push::new(look, text)
+                    .height(36.)
+                    .width(wide)
+                    .show(ui)
+                    .clicked()
+            })
+            .inner
+        };
+        let simulated = provider == Provider::Mock;
+        let note = if manual {
+            if step(ui, Look::Secondary, "Prepare answer sheet…", planned) {
                 self.action = Some(Action::Dialog(Picker::Prepare));
             }
-            ui.add_enabled_ui(named, |ui| {
-                if next(ui, "Import answers…") {
-                    self.action = Some(Action::Dialog(Picker::Import));
-                }
-            });
-            small(
-                ui,
-                if named {
-                    "Keep the private companion file beside the filled sheet."
-                } else {
-                    "Enter a model name to import answers."
-                },
-            );
-        } else if !scheduling && provider == Provider::Mock {
-            if next(ui, "Capture snapshot") {
+            if step(ui, Look::Primary, "Import answers…", ready) {
+                self.action = Some(Action::Dialog(Picker::Import));
+            }
+            "Keep the private companion file beside the filled sheet."
+        } else if simulated && !scheduling {
+            if step(ui, Look::Primary, "Capture snapshot", ready) {
                 self.action = Some(Action::Capture);
             }
+            ""
         } else {
-            if scheduling && schedule::interval(&self.every).is_err() {
-                callout(
-                    ui,
-                    Tone::Bad,
-                    "Enter an interval between 1 second and 365 days, such as 30m.",
-                );
-                return;
-            }
-            ui.add_enabled_ui(named, |ui| {
-                let text = if scheduling {
-                    "Review schedule"
-                } else {
-                    "Review snapshot"
+            let text = if scheduling {
+                "Review schedule"
+            } else {
+                "Review snapshot"
+            };
+            if step(ui, Look::Primary, text, ready) {
+                self.status = None;
+                self.page = Page::Confirm {
+                    schedule: scheduling,
                 };
-                if next(ui, text) {
-                    self.status = None;
-                    self.page = Page::Confirm {
-                        schedule: scheduling,
-                    };
-                }
-            });
-            small(
-                ui,
-                if !named {
-                    "Enter a model identifier to continue."
-                } else if provider == Provider::Mock {
-                    "Next: check the plan. Simulated runs send nothing."
-                } else {
-                    "Next: check requests and limits. Nothing is sent yet."
-                },
-            );
+            }
+            if simulated {
+                "Next: check the plan. Simulated runs send nothing."
+            } else {
+                "Next: check requests and limits. Nothing is sent yet."
+            }
+        };
+        if let Some(refusal) = refusal {
+            problem(ui, &refusal);
+        } else if !gap.unwrap_or(note).is_empty() {
+            small(ui, gap.unwrap_or(note));
         }
     }
 
@@ -813,7 +826,7 @@ impl App {
             .reviewed(schedule, base)
             .and_then(|(model, plan)| review_amounts(ui, plan, &model, runs.as_ref()));
         if let Err(e) = shown {
-            callout(ui, Tone::Bad, &e.to_string());
+            callout(ui, Tone::Bad, &sentence(&e.to_string()));
         }
         // The limits stay in reach of a plan they made impossible.
         if sends {
@@ -821,7 +834,11 @@ impl App {
             self.editor.limits(ui);
             hint(
                 ui,
-                "Retries count toward the request limit. Charges can vary.",
+                if self.editor.provider.remote() {
+                    "Retries count toward the request limit. Charges can vary."
+                } else {
+                    "Retries count toward the request limit."
+                },
             );
         }
         if let Ok((model, plan)) = self.reviewed(schedule, base) {
@@ -953,21 +970,28 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
     }
 }
 
-/// Filled cells repeat on a recheck, hollow ones are replaced.
+/// Filled cells repeat on a recheck, hollow ones are replaced. A large plan
+/// gives each kind its own lines where the numbers allow it.
 fn cells(ui: &mut Ui, replay: usize, fresh: usize) {
     let c = colors(ui);
     let width = ui.available_width().min(320.);
     let total = replay + fresh;
-    let (side, gap) = match total {
-        // A short run stays on one line, also in a narrow panel.
-        0..=14 => {
-            let fits = (width + 4.) / total.max(1) as f32 - 4.;
-            (fits.clamp(11., 17.).floor(), 4.)
-        }
-        15..=60 => (11., 3.),
-        _ => (8., 2.4),
+    let alone = ((width + 4.) / total.max(1) as f32 - 4.).floor();
+    let (side, gap, per_line) = if alone >= 11. {
+        // A short plan stays on one line, also in a narrow panel.
+        (alone.min(17.), 4., total.max(1))
+    } else {
+        const GAP: f32 = 2.4;
+        let most = replay.max(fresh);
+        let lines = |side: f32| {
+            let fits = ((width + GAP) / (side + GAP)) as usize;
+            (side, GAP, whole_lines(most, fits))
+        };
+        // The narrow panel is a few points short for the usual plans.
+        let whole = [8., 7.].map(lines).into_iter();
+        let mut whole = whole.filter(|(.., n)| most.is_multiple_of(*n));
+        whole.next().unwrap_or_else(|| lines(8.))
     };
-    let per_line = (((width + gap) / (side + gap)).floor() as usize).max(1);
     let lines = total.div_ceil(per_line).max(1);
     let height = lines as f32 * (side + gap) - gap;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
@@ -1243,18 +1267,24 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
         "review-request-details",
         "Request details and questions",
         |ui| {
+            let mut rows = Vec::new();
             if let Ok(e) = estimate(model, plan) {
-                hint(
-                    ui,
+                rows.push((
+                    "Input",
                     format!(
-                        "Full input about {} tokens at 4 bytes/token before wrappers.",
-                        e.estimated_input_tokens
+                        "about {} tokens at 4 bytes per token, before wrappers",
+                        grouped(e.estimated_input_tokens)
                     ),
-                );
+                ));
             }
-            for line in display::settings(model) {
-                hint(ui, line);
+            // The destination and the system prompt are already on the page.
+            let (request, unset) = stats::request(model);
+            let known = |name: &str| ["Endpoint", "System prompt"].contains(&name);
+            rows.extend(request.into_iter().filter(|(name, _)| !known(name)));
+            if !unset.is_empty() {
+                rows.push(("Not set", unset.join(", ").to_lowercase()));
             }
+            stats::facts(ui, &rows);
             prompts(ui, plan, schedule);
         },
     );

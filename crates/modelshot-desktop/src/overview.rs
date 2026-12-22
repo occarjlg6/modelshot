@@ -373,10 +373,12 @@ fn graded(ui: &mut Ui, text: &str, partial: bool) {
         small(ui, text);
         return;
     }
-    line(ui, 16., |ui| {
+    ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 5.;
-        icons::icon(ui, Icon::Warning, 13., c.warn);
-        ui.label(words(text, Weight::Medium, size::SMALL, c.warn));
+        // As tall as a line of the text, which can take two in a narrow column.
+        let (rect, _) = ui.allocate_exact_size(vec2(13., 15.), egui::Sense::hover());
+        icons::paint_at(ui.painter(), rect.center(), 13., Icon::Warning, c.warn);
+        ui.add(egui::Label::new(words(text, Weight::Medium, size::SMALL, c.warn)).wrap());
     });
 }
 

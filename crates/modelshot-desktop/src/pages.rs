@@ -288,9 +288,12 @@ impl App {
             empty(
                 ui,
                 Icon::Search,
-                "No matching snapshots.",
+                "No matching snapshots",
                 "Search looks at model and provider names.",
             );
+            if way_out(ui, "Clear search") {
+                self.search.clear();
+            }
             return;
         }
         let mut action = None;
