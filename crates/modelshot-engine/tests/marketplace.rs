@@ -631,6 +631,7 @@ fn a_description_is_complete_before_it_is_published() {
         topics(" Math, Everyday  life;matemáticas,math,, "),
         ["math", "everyday-life", "matematicas"]
     );
+    assert_eq!(topics("Straßenverkehr"), ["strassenverkehr"]);
     let mut later = good.clone();
     later.schema = 2;
     assert!(message(later.validate()).contains("newer version"));

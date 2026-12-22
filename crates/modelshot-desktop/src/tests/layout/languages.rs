@@ -91,7 +91,9 @@ fn made_from(text: &str, pattern: &str) -> bool {
 /// The English words of a text that should be in another language, if it has
 /// any. What people wrote, such as a question, is no text of the interface.
 fn left_in_english(text: &str) -> Option<&'static str> {
-    if WRITTEN.contains(&text) {
+    // The list of languages names each by its own word.
+    let own = |language: &Language| language.name() == text;
+    if WRITTEN.contains(&text) || Language::ALL.iter().any(own) {
         return None;
     }
     // Several languages share words, such as "Status" and "Format".

@@ -13,8 +13,7 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
-// `decimal` is the other way round here: it writes a number for the reader.
-pub use modelshot_engine::numbers::{decimal as typed, ungrouped};
+pub use modelshot_engine::numbers::ungrouped;
 pub use modelshot_engine::view::Sign;
 use modelshot_lang::{plural, same, t};
 

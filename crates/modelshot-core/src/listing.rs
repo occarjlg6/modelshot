@@ -208,7 +208,14 @@ pub fn plain(c: char) -> char {
 
 /// Lowercase without accents, so that "matematicas" finds "Matemáticas".
 pub fn fold(text: &str) -> String {
-    text.chars().filter(|c| !mark(*c)).map(plain).collect()
+    let mut folded = String::with_capacity(text.len());
+    for c in text.chars().filter(|c| !mark(*c)) {
+        match c {
+            'ß' | 'ẞ' => folded.push_str("ss"),
+            c => folded.push(plain(c)),
+        }
+    }
+    folded
 }
 
 /// Languages with an English name. A list can hold others by their code.

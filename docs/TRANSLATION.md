@@ -11,6 +11,7 @@ The command line, exported data, file names, logs and error messages on the comm
 - **What a model receives.** Prompts, system prompts, answer sheets and the line `The answer is:` are the same in every language. Another wording would measure something else.
 - **What a snapshot holds.** Its notes, statuses, grades and digests are in English.
 - **What a person wrote.** Benchmarks, reviews, names and profiles stay as they are.
+- **What the editor puts into a benchmark file.** The credits that it suggests, such as `Local author`, are in English in its fields, because the file keeps them. Other screens show them translated.
 
 The crates that ask models, grade answers and write files do not depend on `modelshot-lang`, so they cannot know the language. A test keeps it that way.
 

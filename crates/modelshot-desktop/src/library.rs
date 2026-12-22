@@ -89,7 +89,7 @@ pub(super) fn detail(saved: &Saved) -> String {
     );
     match &saved.apart {
         None => detail,
-        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{} · {detail}", credit(own)),
         Some(Apart::File(mark)) => format!("{} · {detail}", t!("file {mark}", mark)),
     }
 }
@@ -461,7 +461,10 @@ impl App {
             ));
             if let Some(m) = &pack.manifest {
                 selectable(ui, |ui| {
-                    hint(ui, format!("{} · {}", m.author, credit(&m.license)))
+                    hint(
+                        ui,
+                        format!("{} · {}", credit(&m.author), credit(&m.license)),
+                    )
                 });
             }
             hint(

@@ -252,7 +252,10 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                 let mut label = if expanded {
                     t!("Show less").to_owned()
                 } else if lines > PREVIEW_LINES {
-                    t!("Show all {lines} lines", lines)
+                    t!(
+                        "Show all {lines} lines",
+                        lines = modelshot_lang::whole(lines as u64)
+                    )
                 } else {
                     t!("Show the whole text").to_owned()
                 };

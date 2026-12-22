@@ -32,6 +32,17 @@ const LANGUAGES: [&str; 20] = [
     "ru", "tr", "uk", "mul",
 ];
 
+/// The same with their names, in the order of a reader who looks for one: the
+/// language of the window, the others by name and at last more than one.
+fn languages() -> Vec<(&'static str, String)> {
+    let mut named = LANGUAGES.map(|code| (code, language(code))).to_vec();
+    named.sort_by_cached_key(|(code, name)| {
+        let own = *code == modelshot_lang::current().code();
+        (*code == "mul", !own, modelshot_lang::folded(name))
+    });
+    named
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum View {
     SignIn,
@@ -1774,8 +1785,7 @@ impl Form {
                     .width(180.)
                     .selected_text(language(&listing.language))
                     .show_ui(ui, |ui| {
-                        for code in LANGUAGES {
-                            let name = language(code);
+                        for (code, name) in languages() {
                             option(ui, &mut listing.language, code.into(), name);
                         }
                         help::explains(ui, ui.min_rect(), Topic::Publish);
@@ -1861,6 +1871,10 @@ impl Form {
                 .width(ui.available_width().min(520.))
                 .selected_text(named(&listing.license))
                 .show_ui(ui, |ui| {
+                    // They are whole sentences, and longer in some languages
+                    // than the smallest window is wide.
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                    ui.set_max_width(ui.available_width());
                     for (id, _) in LICENSES {
                         option(ui, &mut listing.license, id.into(), named(id));
                     }
@@ -1912,16 +1926,16 @@ impl Form {
             callout(ui, Tone::Warn, &found.join(" "));
         }
         let site = service.map_or("", Service::host);
-        let missing = |ui: &mut Ui, done: bool| {
+        let missing = |ui: &mut Ui, done: bool, wanted: &str| {
             if self.tried && !done {
-                problem(ui, t!("Tick this to publish."));
+                problem(ui, wanted);
             }
         };
         ui.checkbox(
             &mut self.rights,
             t!("I wrote these questions or may share them under these terms, and they hold nothing private."),
         );
-        missing(ui, self.rights);
+        missing(ui, self.rights, t!("Tick this to publish."));
         let mut read = false;
         ui.horizontal_wrapped(|ui| {
             // New terms need a new answer.
@@ -1933,7 +1947,9 @@ impl Form {
             self.accepted = terms.filter(|_| accepted).map(Into::into);
             read = quiet(ui, t!("Read the terms")).clicked();
         });
-        missing(ui, self.accepted.is_some());
+        // A long language puts it below the button.
+        let wanted = t!("Accept the terms to publish.");
+        missing(ui, self.accepted.is_some(), wanted);
         read
     }
 }

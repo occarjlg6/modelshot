@@ -434,6 +434,9 @@ PARTIAL · At most {reachable}/{tasks} tasks ({replay} Replay + {fresh} Fresh), 
 Its list needs a newer version of Modelshot.
 Its list is damaged. Try again later.
 
+# crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Input)
+It holds no index.json, so it is not a marketplace. An address starts with https://
+
 # crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Marketplace)
 Nothing is published at its address yet, or this benchmark was removed.
 It received too many requests. Try again in a few minutes.

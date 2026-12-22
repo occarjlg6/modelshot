@@ -552,7 +552,7 @@ fn the_lists_of_the_marketplace_explain_their_entries_too() {
     let file = app.home.library().unwrap();
     let file = crate::community::told_apart(&file[0], &file);
     asked(&mut app, &label(&pack), &file, publish);
-    asked(&mut app, "English", "Spanish", publish);
+    asked(&mut app, "English", "Arabic", publish);
     let [first, second] = [0, 1].map(|i| {
         let (id, text) = modelshot_core::listing::LICENSES[i];
         format!("{id}. {text}.")

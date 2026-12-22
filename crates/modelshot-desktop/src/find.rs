@@ -375,8 +375,8 @@ pub static PLACES: &[Place] = &[
         At::Interface,
         mark!("Language"),
         // Somebody who cannot read the present one still finds it.
-        same!(
-            "language idioma lengua langue sprache lingua translation english español français deutsch português italiano"
+        mark!(
+            "language idioma lengua langue sprache lingua translation english spanish french german portuguese italian español français deutsch português italiano"
         ),
     ),
     place(
@@ -734,7 +734,7 @@ impl App {
                 t!("Choose a provider of the same kind as the baseline first."),
                 mark!("Model"),
             ),
-            (At::Review, _) if scheduled && schedule::interval(&self.every).is_err() => {
+            (At::Review, _) if scheduled && capture::interval(&self.every).is_err() => {
                 gap(t!("Correct the interval first."), mark!("Every"))
             }
             (At::Review, _) if form.name.trim().is_empty() => gap(
