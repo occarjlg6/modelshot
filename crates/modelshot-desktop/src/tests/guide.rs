@@ -43,6 +43,19 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
             key(&mut app, &ctx, Key::ArrowRight);
             frame(&mut app, &ctx, vec![]);
         }
+        // Also from the form, behind which the example still lies.
+        if step.title == "Your own snapshot starts here" {
+            for _ in 0..i {
+                key(&mut app, &ctx, Key::ArrowLeft);
+                frame(&mut app, &ctx, vec![]);
+                assert!(spot(&ctx).is_some() && app.comparison.is_some());
+            }
+            assert!(visible(&mut app, &ctx).contains(STEPS[0].title));
+            for _ in 0..i {
+                key(&mut app, &ctx, Key::ArrowRight);
+                frame(&mut app, &ctx, vec![]);
+            }
+        }
         let next = if i + 1 == STEPS.len() {
             "Finish"
         } else {

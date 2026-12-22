@@ -621,4 +621,20 @@ fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
     assert!(app.shell.closing.is_some() && !app.shell.book.is_open());
     key(&mut app, Key::Escape);
     assert!(app.shell.closing.is_none());
+
+    // One that explained another dialog goes with it, so that Escape and F1
+    // belong to the question again.
+    app.open_shelf(crate::overlay::Dialog::Models);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert!(app.shell.book.over && app.shell.book.is_open());
+    assert!(stays(&mut app, &ctx));
+    assert!(!app.shell.book.is_open());
+    frame(&mut app);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert_eq!(ctx.memory(|m| m.top_modal_layer()), Some(over));
+    key(&mut app, Key::Escape);
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
 }

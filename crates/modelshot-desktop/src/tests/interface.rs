@@ -653,6 +653,14 @@ fn a_window_over_the_whole_display_does_not_replace_the_size_before_it() {
     desk.window = vec2(1200., 800.);
     desk.frame(&mut app, &ctx, vec![]);
     assert_eq!(app.interface.window.map(|w| w.width), Some(1200));
+
+    // On a larger display beside the first one it is an ordinary window.
+    desk.display = Some(vec2(3840., 2160.));
+    desk.window = vec2(2800., 1600.);
+    for _ in 0..2 {
+        desk.frame(&mut app, &ctx, vec![]);
+    }
+    assert_eq!(app.interface.window.map(|w| w.width), Some(2800));
 }
 
 #[test]

@@ -1419,6 +1419,10 @@ impl App {
         self.shell.jump = None;
         self.shell.dialog = None;
         self.picker = None;
+        // The manual too, if it explained one of these.
+        if self.shell.book.over {
+            self.close_book(ctx);
+        }
     }
 
     fn tick(&mut self, ctx: &egui::Context) {

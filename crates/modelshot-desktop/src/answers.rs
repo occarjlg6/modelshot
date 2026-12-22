@@ -614,25 +614,29 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
     // The attempt is all that tells two rows of one question apart, so it
-    // gets shorter before it would be cut off.
-    let details = if view.repeats > 1 {
-        let (id, attempt) = (&row.id, row.attempt);
+    // gets shorter first, and then the ID gives it the room.
+    let room = right - noted - 10. - left;
+    let fit = |text: &str, room| truncated(ui, text, regular(size::TINY), c.muted, room);
+    let ends = if view.repeats > 1 {
+        let attempt = row.attempt;
         vec![
-            format!("{id} · attempt {attempt}"),
-            format!("{id} · {attempt}/{}", view.repeats),
+            format!(" · attempt {attempt}"),
+            format!(" · {attempt}/{}", view.repeats),
         ]
     } else {
-        vec![row.id.clone()]
+        vec![String::new()]
     };
-    let room = right - noted - 10. - left;
-    let fits = |text: &&String| {
-        let whole = truncated(ui, text, regular(size::TINY), c.muted, f32::INFINITY);
-        whole.size().x <= room
-    };
-    let detail = details.iter().find(fits).or(details.last());
-    let detail = detail.map(String::as_str).unwrap_or_default();
-    let detail = truncated(ui, detail, regular(size::TINY), c.muted, room);
-    painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
+    let ends = ends.iter().map(|end| fit(end, f32::INFINITY));
+    let ends: Vec<_> = ends.collect();
+    let id = fit(&row.id, f32::INFINITY).size().x;
+    let whole = ends.iter().find(|end| id + end.size().x <= room);
+    if let Some(end) = whole.or(ends.last()).cloned() {
+        let id = fit(&row.id, room - end.size().x);
+        let at = pos2(left, lower - id.size().y / 2.);
+        let next = at + vec2(id.size().x, 0.);
+        painter.galley(at, id, c.muted);
+        painter.galley(next, end, c.muted);
+    }
 }
 
 fn question(ui: &mut Ui, id: Id, task: &Task) {

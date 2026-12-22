@@ -138,6 +138,16 @@ impl Saved {
         }
     }
 
+    /// The same for a menu, which has room for little beside the name.
+    pub fn brief(&self) -> String {
+        match self.fingerprint.get(..8) {
+            Some(start) if self.twin => {
+                format!("{} · {start}…", editor::version_name(&self.version))
+            }
+            _ => self.detail(),
+        }
+    }
+
     fn same_name(&self, other: &Self) -> bool {
         self.questions.is_some() && self.name == other.name && self.version == other.version
     }
@@ -161,7 +171,8 @@ fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str, note: &str) -> 
         egui::Sides::new().shrink_left().truncate().show(
             ui,
             |ui| {
-                ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                let room = figures(ui, detail, &regular(size::SMALL), c.muted).size().x;
+                yielding(ui, words(name, Weight::Medium, size::BODY, c.ink), room);
                 small(ui, detail);
             },
             |ui| {
@@ -244,6 +255,9 @@ pub(super) fn kind(path: &std::path::Path) -> String {
     let ending = path.extension().unwrap_or_default();
     ending.to_string_lossy().to_lowercase()
 }
+
+/// Why a second benchmark cannot begin.
+pub(super) const OPEN_DRAFT: &str = "Finish or discard the open draft first.";
 
 /// Files that `import_benchmark` reads, or knows a way for.
 pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
@@ -370,6 +384,7 @@ impl App {
         self.shell.book.leave_page();
         self.library.review = None;
         self.library.beginning = true;
+        self.status.take_if(|(_, error)| *error);
     }
 
     fn begin(&mut self, chosen: Begin) {
@@ -393,7 +408,8 @@ impl App {
 
     /// Open a file someone shares, or questions from a spreadsheet.
     pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
-        match kind(path).as_str() {
+        let ending = kind(path);
+        match ending.as_str() {
             "csv" | "tsv" | "txt" => {
                 if path.metadata().is_ok_and(|file| file.len() > MAX_ROWS) {
                     return Err("This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.".into());
@@ -411,7 +427,7 @@ impl App {
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
-                    draft.pasted(&name.to_string_lossy(), text);
+                    draft.pasted(&name.to_string_lossy(), ending == "csv", text);
                 }
                 self.library.review = None;
             }
@@ -447,6 +463,8 @@ impl App {
                 self.status = None;
             }
             Outcome::Save => {
+                // Another window or a copied file may have added one since.
+                self.library.reread();
                 let saved = self.taken_versions();
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
                 draft.compare(saved);
@@ -580,6 +598,9 @@ impl App {
                         Tone::Warn,
                         "This file has no checksum of its own. Check the author and the terms of reuse.",
                     );
+                    selectable(ui, |ui| {
+                        ui.label(mono(format!("Calculated SHA-256 · {fingerprint}"), c.ink));
+                    });
                 }
                 let copy = ("Share a copy", Topic::ExportPack);
                 disclosure(ui, "pack-share", copy, |ui| {
@@ -763,7 +784,7 @@ impl App {
                 "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",
             );
         });
-        if refresh || open.is_some() {
+        if refresh || example || open.is_some() {
             // What failed before is tried again, and says so if it must.
             self.status.take_if(|(_, error)| *error);
         }

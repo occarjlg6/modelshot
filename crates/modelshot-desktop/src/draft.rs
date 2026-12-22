@@ -804,7 +804,8 @@ fn known(key: usize, id: String, family: Family) -> Question {
 /// What is wrong with an answer that has to be a JSON object.
 fn fields_gap(answer: &str, first: &str) -> Option<String> {
     let Some(object) = json_object(answer) else {
-        let last = serde_json::from_str::<BTreeMap<String, Box<RawValue>>>(answer);
+        // Any other mistake stops this one too.
+        let last = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(answer);
         if last.is_ok() {
             // The grader takes no field twice.
             return Some("The same field stands there twice. Keep one.".into());
@@ -1226,6 +1227,11 @@ mod tests {
         }
         let twice = fields_gap(r#"{"a": 1, "a": 2}"#, r#"{"a": 1}"#).unwrap();
         assert!(twice.contains("twice"), "{twice}");
+        // Other text that cannot be used is not that.
+        for other in [r#"{"n": 1e999}"#, r#"{"icon": "\ud83d"}"#, r#"{"a": 1"#] {
+            let gap = fields_gap(other, other).unwrap();
+            assert!(gap.contains("as JSON"), "{gap}");
+        }
         assert!(fields_gap("{a: 1}", "{}").unwrap().contains("as JSON"));
 
         let mut draft = answered("Paris");

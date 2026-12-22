@@ -777,10 +777,9 @@ impl App {
                 gap("Correct the settings first.", "Model identifier")
             }
             (At::Schedule, _) => self.schedule_gap(),
-            (At::Library, _) if let Some(draft) = &self.library.draft => gap(
-                "Finish or discard the open draft first.",
-                draft.save_label(),
-            ),
+            (At::Library, _) if let Some(draft) = &self.library.draft => {
+                gap(crate::library::OPEN_DRAFT, draft.save_label())
+            }
             _ => None,
         }
     }
@@ -868,7 +867,7 @@ impl App {
                 self.navigate(Page::Library);
                 self.library.leave();
                 if self.library.draft.is_some() {
-                    let wait = "Finish or discard the open draft first.";
+                    let wait = crate::library::OPEN_DRAFT;
                     self.status = Some((wait.into(), false));
                 }
                 point_at(ctx, name);

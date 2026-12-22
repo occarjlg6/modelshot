@@ -1021,7 +1021,7 @@ Some models refuse a temperature. Then the requests fail with **Provider error**
 
 Keep the same value for snapshots that you want to compare. A change in temperature can change the score without any change in the model.
 
-Use a point for decimals, as in `0.7`. A value that cannot be used shows one of these messages:
+Write decimals with a point or a comma, as in `0.7` or `0,7`. A value that cannot be used shows one of these messages:
 
 - **Temperature must be a number from 0 to 2.**
 - **Temperature must be between 0 and 2.**
@@ -1043,7 +1043,7 @@ If you want to influence how varied the answers are, change [Temperature](#tempe
 
 Keep the same value for snapshots that you want to compare.
 
-Use a point for decimals. Anything else shows **Top-p must be a number from 0 to 1.** or **Top-p must be between 0 and 1.**
+Write decimals with a point or a comma. A value that cannot be used shows **Top p must be a number from 0 to 1.** or **Top p must be between 0 and 1.**
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1293,7 +1293,7 @@ Every [retry](#retries) counts as a request, so a run can also reach the limit w
 
 A recheck and a schedule start with the number of the snapshot they repeat. So empty the field after a test. A [settings profile](#settings-profiles) can hold the number too. A change on the review page clears your consent.
 
-A wrong entry shows **Maximum requests must be a positive whole number.** or **Max-requests must be at least 1.**
+A wrong entry shows **Maximum requests must be a positive whole number.** or **Max requests must be at least 1.**
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1317,7 +1317,7 @@ A recheck starts with the amount of the snapshot it repeats. If that one came fr
 
 > For a firm limit, set one in your account at the provider as well.
 
-A wrong entry shows **Stop threshold must be a positive USD amount, such as 0.05.** or **Stop-at must be greater than zero USD.** A change clears your consent.
+Write cents with a point or a comma, as in `0.05`. An amount such as `1,500` is refused, because it could mean two things. A wrong entry shows **Stop threshold must be a positive USD amount, such as 0.05.** or **Stop-at must be greater than zero USD.** A change clears your consent.
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1332,7 +1332,7 @@ Open the line **Request details and questions** on the review page:
 - **Input** is the estimated size of everything that can be sent, in tokens, with your system prompt and all possible retries. Before wrappers means that the small additions of a provider around each question are not counted.
 - **Limits** shows the [timeout](#timeout), the [retries](#retries) and the request limit.
 - **Budget** shows the amount at which the run stops, if you set one. Post-call means that it is checked after each answer.
-- **Temperature**, **Top-p** and **Reasoning effort** appear if you set them.
+- **Temperature**, **Top p** and **Reasoning effort** appear if you set them.
 - **Output limit** is the [output token cap](#output-token-cap).
 - **Tools** says **Disabled**. The model cannot search the web or run programs through Modelshot.
 - **Not set** lists the settings that are not sent. The provider decides them, and it can change its choice later.
@@ -1739,7 +1739,7 @@ The card is called **Every answer**. Each row is a category, and each column is 
 | **Full credit** | Pale green, check mark | Every point. |
 | **Below full credit** | Pale red, cross | At least one point lost. |
 | **Format-only** | Red outline, lines of text | Right content in the wrong form. It still loses points. |
-| **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. |
+| **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. A written answer that waits for your [judgment](#review-an-answer) looks like this too, also if the baseline had a grade. |
 | **Unchanged score** | Gray, equals sign | Stands beside a score, never in the map. |
 
 With many answers the signs shrink and lose their icons. Then a triangle pointing down scored lower, one pointing up scored higher, a filled circle lost its grade and a ring is newly graded. A pale square has full credit, and one with an outline is below it. An outline with a line inside is format-only, and a dashed one is ungraded.
@@ -1837,7 +1837,7 @@ Some parts are folded. Choose a line to open it:
 - **Original and review history** has every earlier grade.
 - **Unusable judge responses (grade unchanged)** has replies of an [AI judge](#ai-judge) that could not be used.
 
-Under **This snapshot**, a complete answer has the button **Review answer**, or **Judge this answer** if it waits for a grade. See [Review an answer](#review-an-answer).
+A complete answer that waits for a grade has the button **Judge this answer**. Under **This snapshot**, one with a grade has **Review answer**. See [Review an answer](#review-an-answer).
 
 ### Response statuses
 
@@ -1905,7 +1905,7 @@ A [review](#review-an-answer) takes the place of the automatic grade. The origin
 
 Judge one answer yourself and record why. Use it for written answers, which have no automatic score, or when you disagree with an automatic grade.
 
-1. Open the snapshot, choose **This snapshot**, then **Answers**, and pick the answer.
+1. Open the snapshot, choose **This snapshot**, then **Answers**, and pick the answer. In a comparison you can also judge an answer that waits. Saving then leaves the comparison and opens the new snapshot.
 2. Choose **Judge this answer** if it waits for a grade, or **Review answer** if it already has one. Only answers with the status **Complete** have this button. In a wide window the form shows the response, the question and the expected answer beside it.
 3. Type your name or initials under **Reviewer name**.
 4. For each criterion choose **Did not pass** or **Passed**. Nothing is selected at first.
@@ -2046,7 +2046,7 @@ It is part of the **Details** tab and has two groups.
 | **Endpoint** | The [address](#server-address) of a local server, if you set one. |
 | **Limits** | [Timeout](#timeout), [retries](#retries) and [request limit](#max-requests). |
 | **Budget** | The [reported USD](#stop-after-reported-usd) after which the run stops, if you set it. |
-| **Temperature**, **Top-p**, **Reasoning effort** | The settings you chose. |
+| **Temperature**, **Top p**, **Reasoning effort** | The settings you chose. |
 | **Output limit**, **System prompt** | The longest answer you allowed, and your text ahead of every question. |
 | **Tools** | Whether the model could use other programs. Modelshot itself never allows it. |
 | **Not set** | Settings you left empty, so the provider decided. |
@@ -2242,7 +2242,7 @@ A benchmark gets here in three ways:
 
 Before the first one, the list says **No benchmarks of your own yet**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row. If two different benchmarks have the same name and version, their rows also show the start of their SHA-256, the checksum under **Source and verification**.
+A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row. If two different benchmarks have the same name and version, their rows also show the start of their SHA-256. The preview of each has it in full, under **Source and verification** or below the notice about a missing checksum.
 
 | Control | What it does |
 | --- | --- |
@@ -2746,10 +2746,11 @@ The page opens with **Paste questions from a spreadsheet** when you begin a benc
 
 How the lines are read:
 
-- One line of the spreadsheet is one question. Empty lines are skipped.
-- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count. Otherwise Modelshot takes the sign that splits the largest part of the lines into two or three columns.
+- One line of the spreadsheet is one question. Empty lines are skipped, and so is a first line such as `sep=;`, which some programs write for Excel.
+- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings, or in a `.csv` file because it splits every line and the tab does not. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- A first line with headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`, says which column is which, in any order. A column headed `ID` or `#` is left out, and one that remains is the reason. Without such a line, the question comes first. Any other heading is taken for a question, so remove it.
+- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it. A comma or semicolon that makes more cells than there are headings belongs to a sentence, so that line is left out and counted.
+- A first column with numbers is left out if its heading is `No`, `Nr`, `#`, `ID` or a similar word, or if every cell in it is empty or a number such as `1` or `q-1`. You then read **The first column, “No”, is left out. If the questions need it, write it into them.** If that column holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question. The same happens with headings such as `Input`, `Question` and `Answer`.
 
 New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
 
@@ -2759,7 +2760,7 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 | --- | --- |
 | **Every line needs a question and its answer. Copy both columns at once.** | No question was found. Often only one column was copied. |
 | **1 line without a question or an answer is left out: “Capital?”.** | One of the two cells is empty. The message quotes the first such line. |
-| **1 line with more than three columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. |
+| **1 line with too many columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. A cell that holds the separating sign has to stand in double quotes. |
 | **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
 
 Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** or, for a file, **3 questions of the file are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.

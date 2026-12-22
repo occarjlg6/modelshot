@@ -577,30 +577,58 @@ fn a_visit_to_other_questions_keeps_the_seed_and_the_extra_tasks() {
     assert_eq!(app.editor.seed, "");
 }
 
+/// Tab until the cursor is on the control with this text, and say where it is.
+fn tab_to(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
+    let spot = place(app, ctx, title);
+    for _ in 0..120 {
+        if cursor_at(ctx, spot) {
+            return spot;
+        }
+        key(app, ctx, egui::Key::Tab);
+    }
+    panic!("no way to {title} with the keyboard");
+}
+
+fn cursor_at(ctx: &Context, spot: Pos2) -> bool {
+    let focused = ctx.memory(|m| m.focused());
+    let control = focused.and_then(|id| ctx.read_response(id));
+    control.is_some_and(|control| control.interact_rect.contains(spot))
+}
+
 #[test]
-fn a_choice_with_the_keyboard_closes_its_list() {
+fn a_choice_with_the_keyboard_closes_its_list_and_returns_to_it() {
     let w = Workspace::new("keyboard-lists");
     let mut app = w.app();
     let ctx = test_context();
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let pack = modelshot_engine::load_pack(&examples.join("dispatch.json")).unwrap();
+    app.home.add_pack(&pack).unwrap();
     app.navigate(Page::New);
-    click(&mut app, &ctx, "Your own");
-    frame(&mut app, &ctx, vec![]);
-    assert!(egui::Popup::is_any_open(&ctx));
-    let reached = |ctx: &egui::Context, spot: egui::Pos2| {
-        let id = ctx.memory(|m| m.focused())?;
-        let entry = ctx.read_response(id)?.interact_rect;
-        entry.contains(spot).then_some(())
-    };
-    let entry = place(&mut app, &ctx, "Write a new benchmark");
-    for _ in 0..80 {
-        if reached(&ctx, entry).is_some() {
-            break;
+    click(&mut app, &ctx, "Advanced settings");
+    let choose = |app: &mut App, list: &str, entry: &str| {
+        let opener = tab_to(app, &ctx, list);
+        key(app, &ctx, egui::Key::Enter);
+        frame(app, &ctx, vec![]);
+        assert!(egui::Popup::is_any_open(&ctx), "{list}");
+        tab_to(app, &ctx, entry);
+        key(app, &ctx, egui::Key::Enter);
+        let up = Input::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: false,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        for events in [vec![up], vec![], vec![]] {
+            frame(app, &ctx, events);
         }
-        key(&mut app, &ctx, egui::Key::Tab);
-    }
-    assert!(reached(&ctx, entry).is_some());
-    key(&mut app, &ctx, egui::Key::Enter);
-    frame(&mut app, &ctx, vec![]);
-    assert!(!egui::Popup::is_any_open(&ctx));
-    assert_ne!(app.page, Page::New);
+        assert!(!egui::Popup::is_any_open(&ctx), "{list}");
+        // The next Tab goes on from there and not from the sidebar.
+        assert!(cursor_at(&ctx, opener), "{list}");
+        assert_eq!(app.page, Page::New);
+    };
+    choose(&mut app, "Mixed", "2");
+    assert_eq!(app.editor.settings.difficulty, Some(2));
+    choose(&mut app, "Your own", &pack.name);
+    assert!(app.editor.settings.pack.is_some());
 }

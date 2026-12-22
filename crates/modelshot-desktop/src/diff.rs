@@ -18,6 +18,9 @@ pub struct Line {
     /// The parts that differ from the line's counterpart, as byte ranges.
     /// Empty when the whole line is new or unrelated.
     pub words: Vec<Range<usize>>,
+    /// Where the line and its counterpart begin to be the same up to their
+    /// end, as a byte position. A cut line needs it when `words` is empty.
+    pub until: usize,
 }
 
 #[derive(Default)]
@@ -37,12 +40,14 @@ impl Diff {
 pub fn compare(before: &str, after: &str) -> Diff {
     let a: Vec<&str> = before.lines().collect();
     let b: Vec<&str> = after.lines().collect();
-    let lines = |flags: Vec<bool>| {
+    let lines = |flags: Vec<bool>, text: &[&str]| {
         flags
             .into_iter()
-            .map(|changed| Line {
+            .zip(text)
+            .map(|(changed, line)| Line {
                 changed,
                 words: Vec::new(),
+                until: if changed { line.len() } else { 0 },
             })
             .collect::<Vec<_>>()
     };
@@ -51,13 +56,13 @@ pub fn compare(before: &str, after: &str) -> Diff {
         let in_a: HashSet<&str> = a.iter().copied().collect();
         let in_b: HashSet<&str> = b.iter().copied().collect();
         return Diff {
-            before: lines(a.iter().map(|line| !in_b.contains(line)).collect()),
-            after: lines(b.iter().map(|line| !in_a.contains(line)).collect()),
+            before: lines(a.iter().map(|line| !in_b.contains(line)).collect(), &a),
+            after: lines(b.iter().map(|line| !in_a.contains(line)).collect(), &b),
         };
     };
     let mut diff = Diff {
-        before: lines(left),
-        after: lines(right),
+        before: lines(left, &a),
+        after: lines(right, &b),
     };
     // Lines between two matches replace one another in order, so the first
     // changed line on one side is read against the first on the other.
@@ -66,6 +71,9 @@ pub fn compare(before: &str, after: &str) -> Diff {
         match (diff.before[i].changed, diff.after[j].changed) {
             (true, true) => {
                 (diff.before[i].words, diff.after[j].words) = words(a[i], b[j]);
+                let same = tail(a[i], b[j]);
+                diff.before[i].until = a[i].len() - same;
+                diff.after[j].until = b[j].len() - same;
                 i += 1;
                 j += 1;
             }
@@ -78,6 +86,13 @@ pub fn compare(before: &str, after: &str) -> Diff {
         }
     }
     diff
+}
+
+/// How many bytes at the end of two lines are the same.
+fn tail(a: &str, b: &str) -> usize {
+    let pairs = a.chars().rev().zip(b.chars().rev());
+    let same = pairs.take_while(|(a, b)| a == b);
+    same.map(|(c, _)| c.len_utf8()).sum()
 }
 
 /// For each item of both lists, whether it is missing from their longest
@@ -232,6 +247,10 @@ mod tests {
         assert_eq!(d.after[0].words, vec![8..10]);
         let d = compare("the quick brown fox", "[]");
         assert!(d.before[0].changed && d.before[0].words.is_empty());
+        // Extra words of the other answer are where this one has none.
+        let d = compare("one three", "one two three");
+        assert!(d.before[0].words.is_empty());
+        assert_eq!((d.before[0].until, d.after[0].until), (3, 7));
         // Ranges always fall on character boundaries.
         let (before, after) = ("café está listo", "café está lista ✓");
         let d = compare(before, after);

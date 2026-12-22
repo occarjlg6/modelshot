@@ -225,14 +225,11 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                 let below = marks.is_some_and(|marks| {
                     let seen = shown.lines().count();
                     // The preview can end inside a line.
-                    let cut = !expanded && !text[end..].starts_with('\n');
-                    let last = shown.len() - shown.rfind('\n').map_or(0, |at| at + 1);
-                    let rest = marks.get(seen.saturating_sub(1)).filter(|_| cut);
-                    let rest = rest.is_some_and(|line| {
-                        line.changed
-                            && (line.words.is_empty() || line.words.iter().any(|w| w.end > last))
-                    });
-                    rest || marks.iter().skip(seen).any(|line| line.changed)
+                    let start = shown.rfind('\n').map_or(0, |at| at + 1);
+                    let last = shown.len() - start;
+                    let cut = marks.get(seen.saturating_sub(1)).filter(|_| last > 0);
+                    let cut = cut.is_some_and(|line| line.changed && line.until > last);
+                    cut || marks.iter().skip(seen).any(|line| line.changed)
                 });
                 let mut label = if expanded {
                     "Show less".to_owned()

@@ -173,6 +173,35 @@ fn a_double_click_on_delete_takes_one_saved_model() {
 }
 
 #[test]
+fn after_a_deletion_with_the_keyboard_the_cursor_is_on_undo() {
+    let w = Workspace::new("keyboard-delete");
+    let ctx = test_context();
+    let mut app = w.app();
+    let all = ["one", "two", "three"].map(|id| saved(Provider::Openai, id, None));
+    keep(&mut app, &all, &[]);
+    app.open_shelf(Dialog::Models);
+    let pos = cross(&mut app, &ctx);
+    let focused = |ctx: &Context| {
+        let id = ctx.memory(|m| m.focused())?;
+        Some(ctx.read_response(id)?.interact_rect)
+    };
+    for _ in 0..20 {
+        if focused(&ctx).is_some_and(|rect| rect.contains(pos)) {
+            break;
+        }
+        key(&mut app, &ctx, egui::Key::Tab);
+    }
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.home.saved().unwrap().models(), &all[1..]);
+    let undo = place(&mut app, &ctx, "Undo");
+    assert!(focused(&ctx).is_some_and(|rect| rect.contains(undo)));
+    // Another Enter brings it back and deletes nothing more.
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.home.saved().unwrap().models().len(), 3);
+}
+
+#[test]
 fn a_dialog_opens_at_its_beginning_wherever_the_last_one_was_left() {
     let w = Workspace::new("dialog-scroll");
     let ctx = test_context();
@@ -1002,7 +1031,7 @@ fn requested_settings_stand_apart_from_what_came_back() {
     };
     let split = at("What came back");
     assert!(at("What was requested") < at("Temperature") && at("Temperature") < split);
-    assert!(at("Not set\ntop-p, reasoning effort") < split);
+    assert!(at("Not set\ntop p, reasoning effort") < split);
     assert!(split < at("example/model-2026-12-01") && split < at("Not reported"));
     assert!(!page[split..].contains("Temperature"));
 }

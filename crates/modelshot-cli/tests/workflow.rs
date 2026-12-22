@@ -1495,4 +1495,17 @@ fn a_watch_without_its_key_ends_before_it_waits() {
     let refused = watch.arg("--allow-remote").output().unwrap();
     assert!(!refused.status.success());
     assert!(String::from_utf8_lossy(&refused.stderr).contains("OPENROUTER_API_KEY"));
+
+    // Neither does one with a setting that its provider refuses.
+    let mut watch = Command::new(env!("CARGO_BIN_EXE_modelshot"));
+    watch
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("ANTHROPIC_API_KEY", "sk-ant-synthetic-key-for-tests")
+        .args(["watch", baseline, "--every", "1d", "--runs", "2"])
+        .args(["--provider", "anthropic", "--model", "example"])
+        .args(["--temperature", "1.5", "--allow-remote"]);
+    let refused = watch.output().unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("between 0 and 1"));
 }

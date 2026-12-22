@@ -307,12 +307,18 @@ impl App {
         found.append(&mut kept);
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
-        found.push(Choice::new(
-            ACTIONS,
-            Icon::Plus,
-            "New benchmark",
-            Target::NewBenchmark,
-        ));
+        // With a draft open, its place among the settings says what comes first.
+        if self.library.draft.is_none() || query.is_empty() {
+            let detail = match self.library.draft {
+                Some(_) => library::OPEN_DRAFT.into(),
+                None => String::new(),
+            };
+            let target = Target::NewBenchmark;
+            found.push(Choice {
+                detail,
+                ..Choice::new(ACTIONS, Icon::Plus, "New benchmark", target)
+            });
+        }
         found.extend(
             [
                 (Icon::Folder, "Open snapshot…", "", open),

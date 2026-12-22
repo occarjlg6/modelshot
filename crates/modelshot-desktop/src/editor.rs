@@ -385,7 +385,7 @@ impl Editor {
             );
             m.top_p = read(
                 &decimal(&self.top_p),
-                "Top-p must be a number from 0 to 1",
+                "Top p must be a number from 0 to 1",
                 &mut problem,
             );
             m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
@@ -947,7 +947,7 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
             .max_height(7. * CONTROL)
             .show(ui, |ui| {
                 for saved in saved.iter().filter(|s| s.questions.is_some()) {
-                    if menu_item(ui, &saved.name, &saved.detail()).clicked() {
+                    if menu_item(ui, &saved.name, &saved.brief()).clicked() {
                         chosen = Some(Own::Saved(saved.path.clone()));
                     }
                 }

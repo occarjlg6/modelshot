@@ -534,8 +534,9 @@ fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
     other.families.pop();
     other.manifest.as_mut().unwrap().ids.pop();
     other.seal().unwrap();
+    // Its list was read before that, as with a second window.
+    app.saved_benchmarks();
     app.home.add_pack(&other).unwrap();
-    app.library.reread();
     click(&mut app, &ctx, "Save benchmark");
     let page = visible(&mut app, &ctx);
     let taken = "Your library already has this version. Write another one.";
@@ -553,6 +554,10 @@ fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
     let start = &other.fingerprint().unwrap()[..8];
     assert!(rows.iter().all(|row| row.contains("SHA-256")), "{rows:?}");
     assert!(rows.iter().any(|row| row.contains(start)), "{rows:?}");
+    // The menu of the form has less room, and the name needs it.
+    let menu: Vec<_> = app.saved_benchmarks().iter().map(|s| s.brief()).collect();
+    assert!(menu.iter().all(|row| row.len() < 20), "{menu:?}");
+    assert!(menu.iter().any(|row| row.contains(start)), "{menu:?}");
 }
 
 #[test]
@@ -573,13 +578,21 @@ fn an_error_of_the_library_leaves_with_the_next_try() {
     click(&mut app, &ctx, "Refresh");
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.status, None);
-    fs::rename(&file, &away).unwrap();
-    click(&mut app, &ctx, "Everyday-questions");
-    assert!(app.status.is_some());
-    fs::rename(&away, &file).unwrap();
-    click(&mut app, &ctx, "Everyday-questions");
-    assert_eq!(app.status, None);
-    assert!(app.library.review.is_some());
+    // The other ways out of the list do not take it with them either.
+    for (way, found) in [
+        ("Everyday-questions", true),
+        (library::EXAMPLE, true),
+        ("New benchmark", false),
+    ] {
+        fs::rename(&file, &away).unwrap();
+        click(&mut app, &ctx, "Everyday-questions");
+        assert!(app.status.is_some(), "{way}");
+        fs::rename(&away, &file).unwrap();
+        click(&mut app, &ctx, way);
+        assert_eq!(app.status, None, "{way}");
+        assert_eq!(app.library.review.is_some(), found, "{way}");
+        click(&mut app, &ctx, "Back");
+    }
 }
 
 #[test]
@@ -601,6 +614,23 @@ fn questions_of_a_file_wait_like_pasted_ones_and_another_file_may_replace_them()
     .unwrap();
     click(&mut app, &ctx, "Back");
     let waiting = "2 questions of the file are not added yet.";
+    assert!(visible(&mut app, &ctx).contains(waiting));
+    // Other lines in the place of those are in no file.
+    click(&mut app, &ctx, "Show");
+    let whole = "Capital of Peru?;Lima\nCapital of Chile?;Santiago";
+    click(&mut app, &ctx, whole);
+    shortcut(&mut app, &ctx, egui::Key::A);
+    frame(
+        &mut app,
+        &ctx,
+        vec![Input::Paste("Capital of Peru?\tLima".into())],
+    );
+    click(&mut app, &ctx, "Back");
+    let pasted = "1 pasted question is not added yet.";
+    assert!(visible(&mut app, &ctx).contains(pasted));
+    click(&mut app, &ctx, "Discard");
+    app.dropped(w.0.join("one.csv")).unwrap();
+    click(&mut app, &ctx, "Back");
     assert!(visible(&mut app, &ctx).contains(waiting));
     click(&mut app, &ctx, "Save benchmark");
     assert!(app.home.library().unwrap().is_empty());

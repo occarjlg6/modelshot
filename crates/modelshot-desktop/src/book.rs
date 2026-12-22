@@ -75,7 +75,7 @@ pub(super) struct Book {
     /// The control it was on before Escape, which takes it away from there.
     used: Option<Id>,
     /// It was asked for from a dialog, so it lies on top of that dialog.
-    over: bool,
+    pub over: bool,
 }
 
 enum Step {
@@ -281,7 +281,7 @@ impl App {
         )
     }
 
-    fn close_book(&mut self, ctx: &egui::Context) {
+    pub(super) fn close_book(&mut self, ctx: &egui::Context) {
         // Beside the page the manual never took the keyboard away.
         let focus = self.shell.book.focus.filter(|_| self.floating(ctx));
         self.shell.book.close();

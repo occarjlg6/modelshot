@@ -191,10 +191,11 @@ impl App {
     /// Bring up the page that a step talks about.
     fn tour_page(&mut self, at: Anchor) {
         match at {
+            // Not `navigate`, which puts the reader's own baseline back. A step
+            // back still needs the two runs of the example.
             Anchor::Form | Anchor::Summary => {
-                if self.page != Page::New {
-                    self.navigate(Page::New);
-                }
+                self.page = Page::New;
+                self.status = None;
             }
             Anchor::Evidence => {
                 self.page = Page::Compare;
@@ -353,6 +354,8 @@ impl App {
             }
             if finished || had {
                 self.update_comparison();
+            } else if self.page == Page::New {
+                self.restore_draft();
             }
         }
         ctx.data_mut(|d| {

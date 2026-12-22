@@ -457,18 +457,27 @@ fn a_second_click_in_recent_stays_on_the_snapshot() {
 }
 
 #[test]
-fn a_cut_line_says_that_the_difference_is_further_down() {
+fn a_cut_line_says_whether_the_difference_is_further_down() {
     let ctx = test_context();
-    let long = "the same words again ".repeat(200);
-    let difference = diff::compare(&format!("{long}first"), &format!("{long}second"));
-    let mut output = ctx.run_ui(RawInput::default(), |ui| {
-        let text = format!("{long}first");
-        reader::code(ui, egui::Id::unique("cut"), &text, Some(&difference.before));
-    });
-    output.textures_delta.clear();
-    let shown = texts(output);
-    let offer = "Show the whole text  ·  more differences below";
-    assert!(shown.iter().any(|s| s == offer), "{shown:?}");
+    let offer = "Show the whole text";
+    let below = "Show the whole text  ·  more differences below";
+    let words = "the same words again ".repeat(200);
+    // One long word has word ranges, and many words have too many for them.
+    for long in [words, format!("again {}", "a".repeat(4000))] {
+        let last = [format!("{long}first"), format!("{long}second")];
+        let first = [format!("first {long}"), format!("second {long}")];
+        // Only the other answer has something here that this one lacks.
+        let lacks = [long.clone(), format!("more {long}")];
+        for ([text, other], wanted) in [(last, below), (first, offer), (lacks, offer)] {
+            let difference = diff::compare(&text, &other);
+            let mut output = ctx.run_ui(RawInput::default(), |ui| {
+                reader::code(ui, egui::Id::unique("cut"), &text, Some(&difference.before));
+            });
+            output.textures_delta.clear();
+            let shown = texts(output);
+            assert!(shown.iter().any(|s| s == wanted), "{wanted}: {shown:?}");
+        }
+    }
 }
 
 #[test]
@@ -498,4 +507,40 @@ fn enter_on_an_export_button_leaves_the_choice_of_the_name() {
     }
     assert!(app.picker.is_some(), "{:?}", app.status);
     assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+}
+
+#[test]
+fn the_smallest_list_keeps_the_attempt_and_shortens_the_id() {
+    use modelshot_core::study::{Observation, Response, Status};
+    let w = Workspace::new("small-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settings = Settings {
+        preset: Preset::Quick,
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 5, 3).unwrap();
+    let slots = plan
+        .tasks
+        .iter()
+        .flat_map(|task| [1, 2, 3].map(|n| (task, n)));
+    let rows = slots.map(|(task, attempt)| {
+        let response = Response::unavailable(Status::InvalidResponse);
+        Observation::new(task, attempt, response, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Manual, "external".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.reading.tab = Tab::Answers;
+    let size = vec2(774., 600.);
+    frame_at(&mut app, &ctx, size, vec![]);
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let rect = |wanted: &str| text_place(&output, wanted).unwrap_or_else(|| panic!("{wanted}"));
+    let note = rect("Invalid response");
+    for attempt in ["1/3", "2/3", "3/3"] {
+        let shown = rect(&format!(" · {attempt}"));
+        assert!(shown.right() < note.left(), "{attempt}: {shown:?} {note:?}");
+    }
 }

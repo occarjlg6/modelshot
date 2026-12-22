@@ -197,6 +197,7 @@ pub struct Capture {
 /// Whether a request to this model could be sent, before anybody waits for
 /// the first one. Contacts nobody.
 pub fn ready(model: &Model, allow_remote: bool) -> Result<(), Error> {
+    budget::sendable(model)?;
     if model.provider.local() || model.provider.remote() {
         ClientSession::with_key(model, allow_remote, None)?;
     }
@@ -431,7 +432,7 @@ pub fn failure(record: &Record) -> Option<String> {
     }
     let run = record.run();
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
-    let why = trouble(first, run.model.provider.remote());
+    let why = trouble(first, run.model.provider.remote(), false);
     Some(format!("No answer could be graded. {why}"))
 }
 
@@ -448,11 +449,23 @@ pub fn ended_early(record: &Record) -> Option<String> {
     let end = responses.iter().position(|r| unsent(r))?;
     let last = responses[..end].iter().copied().rev().find(sent)?;
     let left = responses.iter().filter(|r| unsent(r)).count();
+    let cause = || trouble(last, run.model.provider.remote(), true);
+    let failed = matches!(
+        last.status,
+        Status::Timeout | Status::RateLimited | Status::TransportError | Status::ProviderError
+    );
     let why = if responses[end].status == Status::NotSent {
-        trouble(last, run.model.provider.remote())
+        cause()
     } else {
         run.model.stop_at_usd?;
         match last.usage.charge {
+            None if failed => {
+                return Some(format!(
+                    "The run ended early. {} {} A request without a known cost ends a run with a limit in USD.",
+                    not_sent(left, responses.len()),
+                    cause()
+                ));
+            }
             None => "The last request reported no cost, so the limit in USD could not be watched.",
             Some(charge) if charge.upstream_byok == Some(true) => {
                 "This model is billed to your own account at its provider, so the limit in USD could not be watched. Remove that limit and set Max requests instead."
@@ -462,16 +475,20 @@ pub fn ended_early(record: &Record) -> Option<String> {
         .into()
     };
     Some(format!(
-        "The run ended early. {left} of {} {} not sent. {why}",
-        responses.len(),
-        if left == 1 { "was" } else { "were" },
+        "The run ended early. {} {why}",
+        not_sent(left, responses.len())
     ))
+}
+
+fn not_sent(left: usize, of: usize) -> String {
+    let verb = if left == 1 { "was" } else { "were" };
+    format!("{left} of {of} {verb} not sent.")
 }
 
 /// Why an answer of a judge that did not arrive in full gave no verdict.
 pub fn unjudged(judge: &JudgeEvidence) -> Option<String> {
     let remote = judge.model.provider.remote();
-    (judge.response.status != Status::Complete).then(|| trouble(&judge.response, remote))
+    (judge.response.status != Status::Complete).then(|| trouble(&judge.response, remote, false))
 }
 
 fn sent(response: &&Response) -> bool {
@@ -481,8 +498,9 @@ fn sent(response: &&Response) -> bool {
     )
 }
 
-/// What went wrong with one request, and what to check.
-fn trouble(response: &Response, remote: bool) -> String {
+/// What went wrong with one request, and what to check. If the same model
+/// answered other questions of the run, its name and options are right.
+fn trouble(response: &Response, remote: bool, answered: bool) -> String {
     // The recorded reason is "HTTP 404" for an answer that was an error.
     let http = response
         .finish_reason
@@ -510,7 +528,12 @@ fn trouble(response: &Response, remote: bool) -> String {
         Status::ProviderError if provider::KEY_REFUSED.contains(&http) => {
             format!("The provider did not accept the API key ({http}).")
         }
-        Status::ProviderError if http == "HTTP 404" => {
+        Status::ProviderError if answered && http == "HTTP 400" => {
+            format!(
+                "The provider refused this question ({http}). It may be too long for the model."
+            )
+        }
+        Status::ProviderError if !answered && http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
         }
         // OpenRouter answers a wrong model with this one, and other providers

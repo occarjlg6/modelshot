@@ -182,7 +182,7 @@ impl App {
             self.fit_window(ctx, display);
             self.maximize_again(ctx);
         }
-        self.keep(ctx);
+        self.keep(ctx, display);
     }
 
     fn resize_text(&mut self, ctx: &egui::Context) {
@@ -290,7 +290,8 @@ impl App {
     }
 
     /// Notice how the window was left, and write what changed once it rests.
-    fn keep(&mut self, ctx: &egui::Context) {
+    /// `display` is the one it is on now, if the system names it.
+    fn keep(&mut self, ctx: &egui::Context, display: Option<Vec2>) {
         if self.interface.forget_window {
             self.interface.window = None;
         } else if self.window.fitted.is_some() && self.window.maximizing == 0 {
@@ -300,7 +301,7 @@ impl App {
                 window_now(
                     i.viewport(),
                     size,
-                    self.window.display,
+                    display.or(self.window.display),
                     self.interface.window,
                 )
             });

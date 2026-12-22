@@ -31,6 +31,8 @@ pub(super) struct Shelf {
     profile: Option<ProfileForm>,
     /// The entry deleted last, while the dialog stays open.
     deleted: Option<Deleted>,
+    /// It was deleted with the keyboard, which goes on at Undo.
+    undoing: bool,
     error: Option<String>,
 }
 
@@ -438,7 +440,8 @@ impl App {
             ui,
             "Exact identifiers for later runs. Keys and permissions are never saved.",
         );
-        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let cursor = std::mem::take(&mut self.shelf.undoing);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
         let mut ask = help::about(ui, Topic::SavedModels, notices);
         if self.shelf.problem.is_none() && self.shelf.data.models().is_empty() {
             nothing(
@@ -470,7 +473,7 @@ impl App {
             }
         });
         if let Some(ask) = ask {
-            self.ask(ask);
+            self.ask_from(ui, ask);
         }
     }
 
@@ -486,7 +489,8 @@ impl App {
             ui,
             "Settings for any model and benchmark. Keys and permissions are never saved.",
         );
-        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let cursor = std::mem::take(&mut self.shelf.undoing);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
         let mut ask = help::about(ui, Topic::Profiles, notices);
         if self.shelf.problem.is_none() && self.shelf.data.profiles().is_empty() {
             nothing(
@@ -559,7 +563,7 @@ impl App {
         }
         if let Some(ask) = ask {
             let used = matches!(ask, Ask::UseProfile(_));
-            self.ask(ask);
+            self.ask_from(ui, ask);
             if used {
                 // Show what it did. The choice and its notices are folded away
                 // in a form that was not opened for them.
@@ -571,7 +575,7 @@ impl App {
     }
 
     /// What went wrong, and the way back from the last deletion.
-    fn shelf_notices(&self, ui: &mut Ui) -> Option<Ask> {
+    fn shelf_notices(&self, ui: &mut Ui, cursor: bool) -> Option<Ask> {
         let mut ask = None;
         if let Some(problem) = &self.shelf.problem {
             ui.add_space(space::XS);
@@ -590,13 +594,25 @@ impl App {
                 Deleted::Profile(profile) => &profile.name,
             };
             callout_with(ui, Tone::Neutral, &format!("Deleted {name}."), |ui| {
-                if quiet(ui, "Undo").clicked() {
+                let undo = quiet(ui, "Undo");
+                if cursor {
+                    undo.request_focus();
+                }
+                if undo.clicked() {
                     ask = Some(Ask::Undo);
                 }
             });
         }
         ui.add_space(space::XS);
         ask
+    }
+
+    /// The same from a list. A button that was pressed with the keyboard is
+    /// gone after a deletion, so the cursor goes to the way back.
+    fn ask_from(&mut self, ui: &Ui, ask: Ask) {
+        self.ask(ask);
+        let mouse = ui.input(|i| i.pointer.any_released());
+        self.shelf.undoing = self.shelf.deleted.is_some() && !mouse;
     }
 
     fn ask(&mut self, ask: Ask) {

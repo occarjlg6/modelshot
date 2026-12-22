@@ -258,7 +258,7 @@ fn a_note_about_a_draft_goes_with_the_draft() {
     app.write_benchmark();
     click(&mut app, &ctx, "Each question has one short answer");
     app.go_to_entry(&ctx, None, "BIG-Bench Extra Hard");
-    let note = "Finish or discard the open draft first.";
+    let note = library::OPEN_DRAFT;
     assert!(visible(&mut app, &ctx).contains(note));
     click(&mut app, &ctx, "Back");
     assert!(app.library.draft.is_none());
@@ -819,7 +819,20 @@ fn new_benchmark_and_enter_lead_to_its_page() {
     assert!(visible(&mut app, &ctx).contains("How can you tell that an answer is right?"));
     // Its other words still find the setting.
     app.library.leave();
+    app.page = Page::Settings;
     shortcut(&mut app, &ctx, egui::Key::K);
     frame(&mut app, &ctx, vec![Input::Text("csv spreadsheet".into())]);
-    assert!(visible(&mut app, &ctx).contains("New benchmark"));
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.page, Page::Library);
+
+    // An open draft comes first, and the list says so.
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    app.page = Page::Settings;
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    let first = selected(&mut app, &ctx);
+    assert!(first.iter().any(|t| t == library::OPEN_DRAFT), "{first:?}");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert!(visible(&mut app, &ctx).contains(library::OPEN_DRAFT));
 }

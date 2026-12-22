@@ -458,6 +458,16 @@ fn a_run_given_up_after_some_answers_says_why() {
             ],
             ["7 of 12 were", "rate limit"],
         ),
+        // The model answered before, so its name and options are right.
+        (
+            vec![
+                hello(),
+                (400, String::new()),
+                (400, String::new()),
+                (400, String::new()),
+            ],
+            ["8 of 12 were", "refused this question (HTTP 400)"],
+        ),
     ] {
         let (url, handle) = server(replies);
         let mut m = Model::new(Provider::Compatible, "local".into());

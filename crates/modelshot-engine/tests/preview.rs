@@ -54,13 +54,20 @@ fn remaining_balance_does_not_split_comparable_series_or_hide_reported_charges()
 
 /// The first answer of a run with this charge, and nothing after it.
 fn stopped(charge: Option<Charge>) -> Option<String> {
+    stopped_after(1, charge)
+}
+
+/// The same with a request that failed behind that many answers.
+fn stopped_after(answered: usize, charge: Option<Charge>) -> Option<String> {
     let whole = fixture(Plan::new(Settings::default(), 45, 1).unwrap(), "5");
     let run = whole.run();
     let answers = run.plan.tasks.iter().enumerate().map(|(i, task)| {
         let mut response = Response::unavailable(Status::BudgetSkipped);
-        if i == 0 {
+        if i < answered {
             response = Response::answer(task.reference.clone());
             response.usage.charge = charge;
+        } else if i == answered && answered > 1 {
+            response = Response::unavailable(Status::RateLimited);
         }
         Observation::new(task, 1, response, None).unwrap()
     });
@@ -83,6 +90,11 @@ fn a_limit_in_money_that_could_not_be_watched_says_so() {
     assert!(missing.contains("reported no cost"), "{missing}");
     // A limit that was reached did what it is for.
     assert_eq!(stopped(Some(charge(false))), None);
+    // A failed request has no cost either, but the failure is the reason.
+    let failed = stopped_after(4, Some(charge(false))).unwrap();
+    assert!(failed.contains("7 of 12 were not sent"), "{failed}");
+    assert!(failed.contains("rate limit"), "{failed}");
+    assert!(!failed.contains("reported no cost"), "{failed}");
 }
 
 #[test]
