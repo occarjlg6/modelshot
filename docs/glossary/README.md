@@ -20,12 +20,12 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | English | Spanish | French | German | Portuguese (Brazil) | Italian |
 | --- | --- | --- | --- | --- | --- |
 | snapshot | instantánea | instantané | Snapshot | snapshot | snapshot |
-| capture (a snapshot) | crear (una instantánea) | prendre (un instantané) | Snapshot aufnehmen | criar (um snapshot) | crea snapshot |
-| take a snapshot | crear una instantánea | prendre un instantané | einen Snapshot aufnehmen | criar um snapshot | crea uno snapshot |
+| capture (a snapshot) | crear (una instantánea) | prendre (un instantané) | Snapshot erstellen | criar (um snapshot) | crea snapshot |
+| take a snapshot | crear una instantánea | prendre un instantané | einen Snapshot erstellen | criar um snapshot | crea uno snapshot |
 | baseline | referencia | référence | Vergleichsbasis | referência | snapshot di riferimento |
 | pin, unpin | fijar / dejar de fijar | épingler / désépingler | als Vergleichsbasis festlegen / als Vergleichsbasis entfernen | fixar / desafixar | imposta come riferimento / rimuovi come riferimento |
 | latest | última | dernier | aktueller Snapshot | mais recente | ultimo |
-| recheck | volver a comprobar / comprobación | retester | erneut befragen / erneute Befragung | rechecar / rechecagem | ricontrolla |
+| recheck | volver a comprobar / comprobación | retester / nouveau test | erneut testen / erneuter Test | testar de novo / novo teste | ripetere il test / nuovo test |
 | Replay | Repetidas | Répétées | Wiederholte Fragen | Repetidas | Ripetute |
 | Fresh | Nuevas | Nouvelles | Neue Fragen | Novas | Nuove |
 | track | grupo | groupe | Fragen | grupo | gruppo |
@@ -59,8 +59,8 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | format-only miss | fallo solo de formato | erreur de forme | reiner Formatfehler | erro só de formato | errore solo di formato |
 | regrade (offline) | volver a calificar (sin conexión) | renoter (hors ligne) | offline neu bewerten | recalcular notas offline | rivaluta offline |
 | grader | reglas de calificación | règles de notation | Bewertungsregeln | regras da nota | regole di valutazione |
-| AI judge, to judge | modelo juez / evaluar | juge IA / juger | Beurteilungsmodell / beurteilen | modelo juiz / avaliar | giudice AI / giudica |
-| review an answer, human review, reviewer | evaluar una respuesta / evaluación humana / evaluador | évaluer une réponse / évaluation humaine / évaluateur | Antwort beurteilen / menschliche Beurteilung / beurteilt von | avaliar resposta / avaliação humana / quem avalia | valuta la risposta / valutazione umana / valutatore |
+| AI judge, to judge | modelo juez / evaluar | juge IA / juger | Judge-Modell / beurteilen | modelo juiz / avaliar | giudice IA / giudica |
+| review an answer, human review, reviewer | evaluar una respuesta / evaluación humana / evaluador | évaluer une réponse / évaluation humaine / évaluateur | Antwort beurteilen / menschliche Beurteilung / beurteilt von | revisar resposta / revisão humana / revisor | valuta la risposta / valutazione umana / valutatore |
 | evidence | justificación | justification | Beleg | justificativa | motivazione |
 | deterministic | determinista | déterministe | deterministisch | determinístico | deterministico |
 | review (a snapshot or schedule before sending) | revisar | vérifier (avant l’envoi) | prüfen | revisar | rivedi |
@@ -80,11 +80,11 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | limits | límites / limitaciones (de una comparación) | limites | Limits | limites | limiti |
 | output token cap | límite de tokens de salida | limite de tokens de sortie | Max. Ausgabe-Token | limite de tokens de saída | limite di token di output |
 | token | token | token | Token | token | token |
-| retries | reintentos | nouvelles tentatives | Neuversuche | reenvios | nuovi tentativi |
+| retries | reintentos | nouvelles tentatives | Retries | reenvios | nuovi tentativi |
 | timeout | tiempo de espera | délai d’attente | Zeitlimit | tempo limite | timeout |
 | temperature | temperatura | température | Temperatur | temperatura | temperatura |
 | top p | top p | top p | Top-p | top p | top p |
-| reasoning effort | esfuerzo de razonamiento | effort de raisonnement | Denkaufwand | esforço de raciocínio | sforzo di ragionamento |
+| reasoning effort | esfuerzo de razonamiento | effort de raisonnement | Reasoning-Aufwand | esforço de raciocínio | sforzo di ragionamento |
 | seed | semilla | graine | Seed | seed | seed |
 | preset, benchmark size (Quick, Standard, Thorough) | tamaño predefinido / tamaño del benchmark (Rápido, Estándar, Exhaustivo) | préréglage / taille du benchmark (Rapide, Standard, Approfondi) | vorgegebener Umfang / Umfang / Schnell / Normal / Gründlich | predefinição / tamanho do benchmark / Rápido / Normal / Aprofundado | dimensione del benchmark / Rapido / Standard / Approfondito |
 | difficulty, level (easy, medium, hard, mixed) | dificultad / nivel (fácil, media, difícil, mixta) | difficulté / niveau (facile, moyen, difficile, mixte) | Schwierigkeit / Stufe / leicht / mittel / schwer / gemischt | dificuldade / nível / fácil / médio / difícil / misto | difficoltà / livello / facile / media / difficile / mista |
@@ -99,7 +99,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | answer sheet | hoja de respuestas | feuille de réponses | Antwortbogen | folha de respostas | foglio risposte |
 | private companion file | archivo privado de soluciones | fichier privé associé | private Begleitdatei | arquivo complementar privado | file privato abbinato |
 | schedule | programación / programar | planification / planifier | Zeitplan / planen | agendamento / agendar | pianificazione / pianifica |
-| interval | intervalo | fréquence | Zeitabstand | intervalo | intervallo |
+| interval | intervalo | fréquence | Intervall | intervalo | intervallo |
 | 95% interval, confidence interval | intervalo del 95 % / intervalo de confianza | intervalle à 95 % / intervalle de confiance | 95-%-Intervall / Konfidenzintervall | intervalo de 95% / intervalo de confiança de 95% | intervallo di confidenza al 95% / intervallo di confidenza |
 | compare, comparison | comparar / comparación | comparer / comparaison | vergleichen / Vergleich | comparar / comparação | confronta / confronto |
 | comparable | comparable | comparable | vergleichbar | comparável | confrontabile |
@@ -113,7 +113,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | skill | habilidad | compétence | Fähigkeit | habilidade | abilità |
 | category, topic | categoría / tema | catégorie / sujet | Kategorie / Thema | categoria / assunto | categoria / argomento |
 | overview, analysis, details | Resumen / Análisis / Detalles | Synthèse / Analyse / Détails | Übersicht / Analyse / Details | Visão geral / Análise / Detalhes | Panoramica / Analisi / Dettagli |
-| latency | latencia | temps de réponse | Antwortzeit | latência | tempo di risposta |
+| latency | latencia | temps de réponse | Latenz | latência | latenza |
 | report, export | informe / exportar | rapport / exporter | Bericht / exportieren | relatório / exportar | report / esporta |
 | aggregate only, aggregate results | solo datos agregados / resultados agregados | données agrégées uniquement / résultats agrégés | nur Gesamtwerte / Gesamtwerte | só dados agregados / resultados agregados | solo dati aggregati / risultati aggregati |
 | record | archivo guardado | données du fichier | Snapshot-Datei | arquivo salvo | dati del file |
@@ -127,7 +127,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | Transport error | Error de conexión | Erreur réseau | Übertragungsfehler | Erro de conexão | Errore di rete |
 | Provider error | Error del proveedor | Erreur du fournisseur | Fehler beim Anbieter | Erro do provedor | Errore del provider |
 | Refused | Negativa a responder | Refus de répondre | Antwort verweigert | Recusa em responder | Rifiuto di rispondere |
-| Truncated | Cortada | Tronquée | Abgeschnitten | Cortada | Troncata |
+| Truncated | Cortada | Tronquée | Abgeschnitten | Truncada | Troncata |
 | Over the limit | Límite de la ejecución | Limite atteinte | Eigenes Limit erreicht | Limite da execução | Limite raggiunto |
 | Cancelled | Cancelada | Annulée | Abgebrochen | Cancelada | Annullata |
 | Interrupted | Interrumpida | Interrompue | Unterbrochen | Interrompida | Interrotta |
@@ -140,15 +140,15 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | variant, version of a question | variante / variante de una pregunta | variante / variante | Variante / Variante einer Frage | variante / variante de uma pergunta | variante / variante |
 | version (of a benchmark or the app) | versión | version | Version | versão | versione |
 | draft | borrador | brouillon | Entwurf | rascunho | bozza |
-| credits, author, source | créditos / autoría / fuente | crédits / auteur / source | Herkunftsangaben / Autor / Quelle | créditos / autor / fonte | riconoscimenti / autore / fonte |
+| credits, author, source | créditos / autor / fuente | crédits / auteur / source | Herkunftsangaben / Autor / Quelle | créditos / autor / fonte | riconoscimenti / autore / fonte |
 | reuse terms, license | condiciones de reutilización / licencia | conditions de réutilisation / licence | Bedingungen der Weiterverwendung / Lizenz | termos de reutilização / licença | condizioni di riutilizzo / licenza |
 | validate | validar | vérifier | auf Fehler prüfen | validar | convalida |
 | preview | vista previa / previsualizar | aperçu / afficher l’aperçu | Vorschau / Vorschau anzeigen | prévia / ver prévia | anteprima / vedi anteprima |
 | explanation | explicación | explication | Erklärung | explicação | spiegazione |
-| marketplace | marketplace | marketplace | Marktplatz | marketplace | marketplace |
+| marketplace | marketplace | marketplace | Marketplace | marketplace | marketplace |
 | download, downloads | descargar / descargas | télécharger / téléchargements | herunterladen / Downloads | baixar / downloads | scarica / download |
 | publish, publisher, published by | publicar / quien publica / publicado por | publier / personne qui publie / publié par | veröffentlichen / Herausgeber / veröffentlicht von | publicar / quem publica / publicado por | pubblica / chi pubblica / pubblicato da |
-| rating, stars, opinion (user review of a benchmark) | valoración / estrellas / opinión | avis / étoiles / avis | Nutzerbewertung / Sterne / Meinung | classificação / estrelas / opinião | voto / stelle / recensione |
+| rating, stars, opinion (user review of a benchmark) | valoración / estrellas / opinión | note / étoiles / avis écrit | Bewertung / Sterne / Meinung | avaliação / estrelas / opinião | valutazione / stelle / recensione |
 | sign in, sign out, account | iniciar sesión / cerrar sesión / cuenta | se connecter / se déconnecter / compte | anmelden / abmelden / Konto | entrar / sair da conta / conta | accedi / disconnetti / account |
 | built in | integrado | intégré | mitgeliefert | incluído no aplicativo | integrato |
 | offline | sin conexión | hors ligne | offline | offline | offline |
@@ -167,10 +167,10 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | problem (something went wrong) | problema | problème | Problem | problema | problema |
 | release, releases page | versión / página de versiones | version / page des versions | Version / Seite mit den Versionen | versão / página de versões | versione / pagina delle versioni |
 | installer | instalador | programme d’installation | Installationsskript | instalador | programma di installazione |
-| How sure you can be | cuánta certeza puedes tener | degré de certitude | wie sicher Sie sich sein können | quanta certeza você pode ter | quanto è certo il risultato |
+| Interpreting score changes | cómo interpretar los cambios de puntuación | interpréter les écarts de score | Aussagekraft des Vergleichs | como interpretar as diferenças de pontuação | come interpretare le differenze di punteggio |
 | report (a benchmark in the marketplace) | avisar de un problema | signaler | melden | denunciar | segnala |
 | review (the page before sending) | revisión | vérification | Prüfung | revisão | verifica |
-| Best rated | Mejor valorados | Les mieux notés | Am besten bewertet | Mais bem classificados | Voto più alto |
+| Highest rated | Mejor valorados | Mieux notés | Beste Bewertung | Mais bem avaliados | Valutazione più alta |
 | build from source | compilar desde el código fuente | compiler à partir du code source | aus dem Quellcode kompilieren | compilar a partir do código-fonte | compilare dal codice sorgente |
 | Passwords and Keys | Contraseñas y claves | Mots de passe et clés | Passwörter und Schlüssel | Senhas e chaves | Password e chiavi |
 
@@ -190,7 +190,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 - es: Crear instantánea
 - fr: Prendre l’instantané
-- de: Snapshot aufnehmen
+- de: Snapshot erstellen
 - pt: Criar snapshot
 - it: Crea snapshot
 
@@ -198,9 +198,9 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 - es: Volver a comprobar
 - fr: Retester
-- de: Erneut befragen
-- pt: Rechecar
-- it: Ricontrolla
+- de: Erneut testen
+- pt: Testar de novo
+- it: Ripeti il test
 
 **Pin as baseline. Later snapshots are compared with it.**
 
@@ -264,15 +264,15 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - fr: Par le seul fait du hasard, une répartition au moins aussi inégale apparaît dans 50 % des cas (p = 0,50).
 - de: Allein durch Zufall tritt eine mindestens so ungleiche Aufteilung in 50 % der Fälle auf (p = 0,50).
 - pt: Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes (p = 0,50).
-- it: Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta il 50% delle volte (p = 0,50).
+- it: Per solo effetto del caso, uno squilibrio almeno pari a questo si presenta con questa frequenza: 50% (p = 0,50).
 
 **Replay asks exactly the same questions again. Fresh asks new ones of the same kind, which a model cannot know by heart.**
 
-- es: Las preguntas repetidas son exactamente las mismas de antes. Las nuevas son otras del mismo tipo, que un modelo no puede saberse de memoria.
-- fr: Les questions répétées sont reposées à l’identique. Les questions nouvelles sont du même type, et un modèle ne peut pas les connaître par cœur.
-- de: Wiederholte Fragen werden genau so noch einmal gestellt. Neue Fragen sind andere Fragen derselben Art, die ein Modell nicht auswendig kennen kann.
-- pt: As perguntas repetidas são exatamente as mesmas, feitas de novo. As perguntas novas são do mesmo tipo, e um modelo não tem como sabê-las de cor.
-- it: Le domande ripetute sono esattamente le stesse di prima. Le domande nuove sono dello stesso tipo, ma un modello non può saperle a memoria.
+- es: En «Repetidas» se hacen exactamente las mismas preguntas de antes. En «Nuevas» se hacen otras del mismo tipo, que un modelo no puede saberse de memoria.
+- fr: « Répétées » : exactement les mêmes questions, posées de nouveau. « Nouvelles » : d’autres questions du même type, qu’un modèle ne peut pas connaître par cœur.
+- de: Wiederholte Fragen werden unverändert erneut gestellt. Neue Fragen sind andere Fragen derselben Art, die ein Modell nicht auswendig kennen kann.
+- pt: Repetidas: exatamente as mesmas perguntas, feitas de novo. Novas: outras perguntas do mesmo tipo, que um modelo não pode ter memorizado.
+- it: Ripetute: di nuovo esattamente le stesse domande. Nuove: domande nuove dello stesso tipo, che un modello non può sapere a memoria.
 
 **Left out of the score. A missing answer does not count as wrong.**
 
@@ -316,7 +316,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 **Scripted answers. Nothing is sent and nothing is billed.**
 
-- es: Respuestas preparadas de antemano. No se envía nada y no se cobra nada.
+- es: Respuestas predefinidas. No se envía ni se cobra nada.
 - fr: Réponses écrites à l’avance. Rien n’est envoyé et rien n’est facturé.
 - de: Vorgefertigte Antworten. Es wird nichts gesendet und nichts in Rechnung gestellt.
 - pt: Respostas predefinidas. Nada é enviado e nada é cobrado.
@@ -340,11 +340,11 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 **Schedule rechecks**
 
-- es: Programar comprobaciones
-- fr: Retester régulièrement
-- de: Erneute Befragungen planen
-- pt: Agendar rechecagens
-- it: Ricontrolla regolarmente
+- es: Programar nuevas ejecuciones
+- fr: Planifier de nouveaux tests
+- de: Testläufe planen
+- pt: Agendar novas execuções
+- it: Pianifica nuovi test
 
 **Keep the app open. Missed runs are skipped.**
 
@@ -359,16 +359,16 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - es: Evaluar esta respuesta
 - fr: Juger cette réponse
 - de: Diese Antwort beurteilen
-- pt: Avaliar esta resposta
+- pt: Revisar esta resposta
 - it: Giudica questa risposta
 
 **3 answers wait for your judgment**
 
-- es: 3 respuestas esperan tu evaluación
+- es: 3 respuestas pendientes de tu evaluación
 - fr: 3 réponses attendent votre jugement
 - de: 3 Antworten warten auf Ihr Urteil
-- pt: 3 respostas aguardam sua avaliação
-- it: 3 risposte attendono il tuo giudizio
+- pt: 3 respostas aguardam sua revisão
+- it: 3 risposte da giudicare
 
 **Regrade offline**
 
@@ -380,7 +380,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 **Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.**
 
-- es: Vuelve a calificar las respuestas guardadas sin enviar ninguna solicitud. Solo se guarda una instantánea nueva si cambia alguna puntuación.
+- es: Las respuestas guardadas se vuelven a calificar sin enviar ninguna solicitud. Solo se guarda una instantánea nueva si cambia alguna puntuación.
 - fr: Renote les réponses enregistrées, sans envoyer de requête. Un nouvel instantané n’est enregistré que si un score change.
 - de: Bewertet die gespeicherten Antworten neu, ohne eine Anfrage zu senden. Ein neuer Snapshot wird nur gespeichert, wenn sich ein Score ändert.
 - pt: Recalcula as notas das respostas salvas sem enviar nenhuma solicitação. Um novo snapshot só é salvo quando alguma pontuação muda.
@@ -399,7 +399,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - es: Cada instantánea repite una variante de cada pregunta y hace otra que cambia. Las variantes deberían ser igual de difíciles.
 - fr: Chaque instantané répète une variante de chaque question et en pose une autre, qui change. Les variantes devraient être de difficulté égale.
 - de: Jeder Snapshot wiederholt von jeder Frage eine Variante und stellt eine weitere, die wechselt. Die Varianten sollten gleich schwer sein.
-- pt: Cada snapshot repete uma variante de cada pergunta e faz outra que muda. As variantes deveriam ter a mesma dificuldade.
+- pt: Cada snapshot repete uma variante de cada pergunta e faz outra, diferente a cada vez. As variantes devem ter a mesma dificuldade.
 - it: Ogni snapshot ripete una variante di ogni domanda e ne pone un’altra che cambia. Le varianti dovrebbero avere la stessa difficoltà.
 
 **The other 4 kept their score.**
@@ -414,17 +414,17 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 - es: Pega tu clave de OpenAI
 - fr: Collez votre clé OpenAI
-- de: OpenAI-Schlüssel einfügen
-- pt: Cole sua chave da OpenAI
+- de: Schlüssel für OpenAI einfügen
+- pt: Cole sua chave OpenAI
 - it: Incolla la tua chiave OpenAI
 
 **Load models asks Anthropic for its list. No question is sent.**
 
-- es: «Cargar modelos» pide a Anthropic su lista. No se envía ninguna pregunta.
+- es: «Cargar modelos» pide la lista de modelos a Anthropic. No se envía ninguna pregunta.
 - fr: « Charger les modèles » demande sa liste à Anthropic. Aucune question n’est envoyée.
-- de: „Modelle laden“ ruft die Modellliste von Anthropic ab. Es wird keine Frage gesendet.
-- pt: “Carregar modelos” pede à Anthropic a lista de modelos. Nenhuma pergunta é enviada.
-- it: “Carica modelli” chiede ad Anthropic l’elenco dei suoi modelli. Non viene inviata nessuna domanda.
+- de: „Modelle laden“ ruft die Liste von Anthropic ab. Es wird keine Frage gesendet.
+- pt: “Carregar modelos” pede ao provedor Anthropic a lista de modelos. Nenhuma pergunta é enviada.
+- it: “Carica modelli” richiede a Anthropic l’elenco dei modelli. Non viene inviata nessuna domanda.
 
 **A run was interrupted**
 
@@ -440,7 +440,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - fr: Une fois l’exécution arrêtée, vous pouvez enregistrer les réponses déjà reçues. Aucune nouvelle requête n’est envoyée.
 - de: Sobald er gestoppt ist, können Sie die bisher gesammelten Antworten speichern. Es werden keine neuen Anfragen gesendet.
 - pt: Depois que ela parar, você pode salvar as respostas coletadas até o momento. Nenhuma nova solicitação é enviada.
-- it: Quando si sarà fermata potrai salvare le risposte raccolte finora. Non vengono inviate nuove richieste.
+- it: Quando è terminata, puoi salvare le risposte raccolte finora. Non vengono inviate nuove richieste.
 
 **Import answers…**
 
@@ -455,7 +455,7 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 - es: Conserva el archivo privado de soluciones junto a la hoja rellenada.
 - fr: Gardez le fichier privé associé dans le même dossier que la feuille remplie.
 - de: Lassen Sie die private Begleitdatei im selben Ordner wie den ausgefüllten Antwortbogen.
-- pt: Mantenha o arquivo complementar privado na mesma pasta que a folha preenchida.
+- pt: Mantenha o arquivo complementar privado na mesma pasta da folha preenchida.
 - it: Tieni il file privato abbinato nella stessa cartella del foglio compilato.
 
 **Based on answers that both runs have graded**
@@ -476,19 +476,19 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 **See when a model changes**
 
-- es: Averigua cuándo cambia un modelo
-- fr: Voyez quand un modèle change
-- de: Sehen Sie, wann sich ein Modell ändert
-- pt: Veja quando um modelo muda
+- es: Detecta cambios en las respuestas
+- fr: Suivez l’évolution d’un modèle
+- de: Modelländerungen erkennen
+- pt: Veja quando as respostas de um modelo mudam
 - it: Scopri quando un modello cambia
 
 **Ask a model the same questions today and later. Modelshot shows which answers changed, and why.**
 
-- es: Haz a un modelo las mismas preguntas hoy y más adelante. Modelshot muestra qué respuestas han cambiado y por qué.
+- es: Hazle a un modelo las mismas preguntas hoy y más adelante. Modelshot muestra qué respuestas han cambiado y por qué.
 - fr: Posez les mêmes questions à un modèle aujourd’hui et plus tard. Modelshot montre quelles réponses ont changé, et pourquoi.
 - de: Stellen Sie einem Modell heute und später dieselben Fragen. Modelshot zeigt, welche Antworten sich geändert haben und warum.
 - pt: Faça as mesmas perguntas a um modelo hoje e mais tarde. O Modelshot mostra quais respostas mudaram e por quê.
-- it: Fai a un modello le stesse domande oggi e più avanti. Modelshot mostra quali risposte sono cambiate e perché.
+- it: Fai le stesse domande a un modello oggi e più avanti. Modelshot mostra quali risposte sono cambiate e perché.
 
 **Self-comparison**
 
@@ -516,19 +516,19 @@ Examples of the voice, and the exact text of the permission and cost sentences.
 
 **Benchmarks that people share. Choose one to see what it tests and its first question before you download it.**
 
-- es: Benchmarks que comparte la gente. Elige uno para ver qué pone a prueba y cuál es su primera pregunta antes de descargarlo.
-- fr: Benchmarks partagés par des utilisateurs. Choisissez-en un pour voir ce qu’il teste et sa première question avant de le télécharger.
-- de: Benchmarks, die andere teilen. Wählen Sie einen aus, um vor dem Herunterladen zu sehen, was er testet und wie seine erste Frage lautet.
-- pt: Benchmarks que as pessoas compartilham. Escolha um para ver o que ele testa e a primeira pergunta antes de baixar.
-- it: Benchmark condivisi da altre persone. Scegline uno per vedere che cosa verifica e leggerne la prima domanda, ancora prima di scaricarlo.
+- es: Benchmarks compartidos por la comunidad. Elige uno para ver qué pone a prueba y cuál es su primera pregunta antes de descargarlo.
+- fr: Benchmarks partagés par la communauté. Choisissez-en un pour voir ce qu’il teste et sa première question avant de le télécharger.
+- de: Benchmarks aus der Community. Wählen Sie einen aus, um vor dem Herunterladen zu sehen, was er testet und wie die erste Frage lautet.
+- pt: Benchmarks compartilhados pela comunidade. Escolha um para ver o que ele testa e a primeira pergunta antes de baixá-lo.
+- it: Benchmark condivisi dalla community. Selezionane uno per vedere che cosa verifica e leggere la prima domanda prima di scaricarlo.
 
 **This list was read 3 h ago.**
 
-- es: Esta lista se leyó hace 3 h.
-- fr: Cette liste a été lue il y a 3 h.
-- de: Diese Liste wurde vor 3 Std. abgerufen.
-- pt: Esta lista foi lida há 3 h.
-- it: Questo elenco è stato letto 3 h fa.
+- es: Lista actualizada hace 3 h.
+- fr: Liste actualisée il y a 3 h.
+- de: Diese Liste wurde vor 3 h abgerufen.
+- pt: Lista atualizada há 3 h.
+- it: Elenco aggiornato 3 h fa.
 
 **Settings that differ (2)**
 
