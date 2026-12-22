@@ -162,6 +162,27 @@ fn a_question_finds_its_section() {
     assert!(missed.is_empty(), "{}", missed.join("\n"));
 }
 
+/// Who names an option means that option, whatever other sections say.
+#[test]
+fn the_name_of_an_option_in_a_question_comes_first() {
+    for (question, wanted) in [
+        ("set API key", "API key"),
+        ("how do I use New snapshot", "New snapshot"),
+        ("set text size", "Text size"),
+        ("system prompt setting", "System prompt"),
+        ("open Export a report", "Export a report"),
+        ("server address ollama", "Server address"),
+    ] {
+        let hits = manual().search(question);
+        let first = hits.first().and_then(|hit| manual().section(hit.place));
+        assert_eq!(first.unwrap().title, wanted, "{question}");
+    }
+    // A whole page in the field is no question. It ends, and soon.
+    let start = std::time::Instant::now();
+    assert!(!manual().search(&SOURCE[..60_000]).is_empty());
+    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
+}
+
 /// The manual quotes what the application says between quotation marks. Who
 /// copies such a message has to come to a section that explains it.
 #[test]

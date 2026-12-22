@@ -132,7 +132,7 @@ pub fn remember(checkpoint: &Path) {
     state().work = Work::Run(checkpoint.to_owned(), 0);
 }
 
-/// One more complete answer is in that file.
+/// One more answer is in that file.
 pub fn answered() {
     if let Work::Run(_, answers) = &mut state().work {
         *answers += 1;
@@ -164,7 +164,7 @@ pub fn told(error: &(dyn Error + 'static)) -> String {
 fn left(state: &State) -> String {
     match (&state.work, &state.saved) {
         (Work::Run(file, 0), _) if file.exists() => format!(
-            " No complete answer had arrived, so you can delete {}. The last request can still have cost money.",
+            " No answer had arrived, so you can delete {}. The last request can still have cost money.",
             shown(file)
         ),
         (Work::Run(file, _), _) if file.exists() => format!(

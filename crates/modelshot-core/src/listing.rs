@@ -675,6 +675,22 @@ fn parts(c: char) -> bool {
     c.is_whitespace() || "\"'`<>()[]{},;=".contains(c)
 }
 
+/// How often the kind of character changes within the words of a stretch. Names
+/// change little, and letters by chance do it all the time.
+fn jumble(text: &str) -> usize {
+    let kind = |c: u8| match c {
+        b'0'..=b'9' => 1,
+        b'a'..=b'z' => 2,
+        b'A'..=b'Z' => 3,
+        _ => 0,
+    };
+    let kinds: Vec<u8> = text.bytes().map(kind).collect();
+    let changes = kinds.windows(2);
+    changes
+        .filter(|w| w[0] != w[1] && w[0] > 0 && w[1] > 0)
+        .count()
+}
+
 /// Whether a text has a key in it. A key is one stretch of letters, digits and
 /// two signs, and the first place in a stretch that starts like one says all
 /// there is to know about it.
@@ -696,10 +712,11 @@ fn has_key(text: &str) -> bool {
                 return false;
             };
             // "sk" is also the start of names, as in the web address of an
-            // article on sk-hynix. A key has a long piece without a hyphen.
+            // article on sk-hynix. A key has a long piece or looks like chance.
             let named = prefix == "sk-" && !(alone && run.starts_with(prefix));
             let long = |piece: &str| piece.len() >= 16 && digit(piece);
-            rest.len() >= least && digit(rest) && (!named || rest.split(['-', '_']).any(long))
+            let chance = || rest.split(['-', '_']).any(long) || jumble(rest) >= 7;
+            rest.len() >= least && digit(rest) && (!named || chance())
         });
         if found {
             return true;

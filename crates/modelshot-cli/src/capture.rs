@@ -1237,7 +1237,15 @@ fn send(
             options.out.as_deref(),
             permissions,
             |i, n, s| {
-                if s == Status::Complete {
+                // One that was cut off can be read and graded all the same.
+                if matches!(
+                    s,
+                    Status::Complete
+                        | Status::Truncated
+                        | Status::Refused
+                        | Status::UnknownFinish
+                        | Status::InvalidResponse
+                ) {
                     stop::answered();
                 }
                 // After a stop nothing else is asked, which one message says.

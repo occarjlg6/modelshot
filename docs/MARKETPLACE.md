@@ -15,7 +15,7 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. When your library has another benchmark with the same name and version, `get` saves nothing until you add `--out FILE` or `--keep-both`. `show` lists the versions on offer and `--version` selects one of them. It names an earlier author or earlier terms when the file has them. `show NAME --questions` prints the credits of the file and every question and answer, without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. When your library has another benchmark with the same name and version, `get` saves nothing until you add `--out FILE` or `--keep-both`. With both in the library, only the path of a file says which one you mean, and `benchmark list` shows it. `show` lists the versions on offer and `--version` selects one of them. It names an earlier author or earlier terms when the file has them. `show NAME --questions` prints the credits of the file and every question and answer, without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
 
 ## What is sent and what is kept
 

@@ -731,6 +731,16 @@ fn another_size_of_the_window_or_the_text_keeps_the_place_in_the_manual() {
             assert_eq!(app.shell.book.here(), here, "{topic:?} {size} {zoom}");
         }
     }
+    // The panel beside the page moves over it with the same width of text.
+    app.shell.book.close();
+    app.shell.book.read(Topic::Retries.place().unwrap());
+    settle(&mut app, vec2(1159., 815.));
+    let here = app.shell.book.here();
+    for (width, docked) in [(1156., false), (1159., true), (1100., false)] {
+        settle(&mut app, vec2(width, 815.));
+        assert_eq!(matches!(app.book_shape(width), Room::Docked(_)), docked);
+        assert_eq!(app.shell.book.here(), here, "{width}");
+    }
 }
 
 #[test]
@@ -762,6 +772,36 @@ fn the_contents_show_the_section_that_is_being_read() {
             assert!(shown, "{title:?} is out of view in {size}");
         }
     }
+}
+
+/// The same list has a place of its own in the panel beside the page.
+#[test]
+fn the_contents_show_it_beside_the_page_too() {
+    let w = Workspace::new("contents-beside");
+    let mut app = w.app();
+    let ctx = test_context();
+    let size = vec2(1300., 700.);
+    app.shell.book.open_page();
+    app.shell.book.read(Topic::Export.place().unwrap());
+    for _ in 0..40 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    for name in ["Read beside the page", "Contents"] {
+        assert!(reaches(&mut app, &ctx, size, name), "{name}");
+        key(&mut app, &ctx, Key::Enter);
+        for _ in 0..40 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+    }
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let title = section(&app);
+    let shown = output.shapes.iter().any(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == title => {
+            s.clip_rect.contains_rect(t.visual_bounding_rect())
+        }
+        _ => false,
+    });
+    assert!(shown, "{title:?} is out of view");
 }
 
 /// Beside a form the manual is narrow, and its tables are narrower.
