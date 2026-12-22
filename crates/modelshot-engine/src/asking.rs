@@ -59,21 +59,34 @@ pub fn mixed(base: &Record, model: &Model) -> bool {
     base.run().simulated != (model.provider == Provider::Mock)
 }
 
-/// Whether the model of a snapshot is asked again.
-pub fn likeness(base: &Record, model: &Model) -> &'static str {
+/// Whether the model of a snapshot is asked again. `name` is what the reader
+/// calls that snapshot, such as "the baseline".
+pub fn likeness(base: &Record, model: &Model, name: &str) -> String {
     let old = &base.run().model;
     let same = (old.provider, &old.requested) == (model.provider, &model.requested);
     let bare = old.system_prompt.is_some() && model.system_prompt.is_none();
     match (same, bare) {
         _ if mixed(base, model) => {
-            "Not the model of the baseline. A simulated and a real snapshot cannot be compared."
+            format!("Not the model of {name}. A simulated and a real snapshot cannot be compared.")
         }
-        (true, true) => "The same model as the baseline, without its system prompt.",
-        (true, false) => "The same model as the baseline.",
-        (false, true) => {
-            "Not the model of the baseline, and without its system prompt. The result will compare two models."
+        (true, true) => format!("The same model as {name}, without its system prompt."),
+        (true, false) => format!("The same model as {name}."),
+        (false, true) => format!(
+            "Not the model of {name}, and without its system prompt. The result will compare two models."
+        ),
+        (false, false) => {
+            format!("Not the model of {name}. The result will compare two models.")
         }
-        (false, false) => "Not the model of the baseline. The result will compare two models.",
+    }
+}
+
+/// How often a failed request is repeated. With a spending stop never, so that
+/// its charge is known before anything else is sent.
+pub fn retries(m: &Model) -> u8 {
+    if m.stop_at_usd.is_some() {
+        0
+    } else {
+        m.retries
     }
 }
 
@@ -141,7 +154,7 @@ pub fn settings(m: &Model) -> String {
             counted(m.max_output_tokens.unwrap_or_default() as usize, "token")
         ),
         format!("timeout {} s", m.timeout_seconds),
-        format!("retries {}", m.retries),
+        format!("retries {}", retries(m)),
     ];
     let mut unset = Vec::new();
     let numbers = [("temperature", m.temperature), ("top-p", m.top_p)];
@@ -253,5 +266,9 @@ mod tests {
             settings(&model),
             "at most 512 tokens per answer · timeout 90 s · retries 0 · temperature 0.5 · no tools · left to the provider: top-p, reasoning effort"
         );
+        model.retries = 3;
+        assert!(settings(&model).contains("retries 3"));
+        model.stop_at_usd = Some("1".parse().unwrap());
+        assert!(settings(&model).contains("retries 0"));
     }
 }

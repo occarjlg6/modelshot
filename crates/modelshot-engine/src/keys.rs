@@ -108,6 +108,17 @@ pub fn in_environment(provider: Provider) -> Result<Option<Zeroizing<String>>, E
     }
 }
 
+/// Whether the environment holds something that is too short to be a key, such
+/// as one that was cut off while it was copied. It counts as none, and whoever
+/// looks for the key has to learn why.
+pub fn too_short(provider: Provider) -> bool {
+    let value = key_name(provider).and_then(|name| std::env::var(name).ok());
+    value.is_some_and(|value| {
+        let value = Zeroizing::new(value);
+        !value.trim().is_empty() && !privacy::plausible(&value)
+    })
+}
+
 /// What the password store could not do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Notice {
@@ -264,6 +275,7 @@ fn a_key_of_another_provider_in_the_environment_is_never_sent() {
             Err(Error::KeyFlaw(..))
         ));
         assert!(in_environment(Provider::Gemini).unwrap().is_none());
+        assert!(too_short(Provider::Gemini) && !too_short(provider));
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())

@@ -1,8 +1,10 @@
 //! Adding a grade or repeating one. The snapshot that is read never changes.
 use crate::{
+    capture::{nothing_sent, terms},
     common::{Result, load, plain, preflight_output, save, saved_as, study},
     legacy,
     options::Target,
+    render, stop,
 };
 use clap::{ArgGroup, Args};
 use modelshot_core::{
@@ -13,9 +15,10 @@ use modelshot_core::{
     },
 };
 use modelshot_engine::{
-    billing_note,
+    asking, billing_note,
     display::{counted, outcome, path as shown, typed},
     storage::{Document, Home},
+    unanswered,
     view::{Row, View},
 };
 use std::io::{self, Read, Write};
@@ -371,6 +374,9 @@ pub struct Judge {
     /// Save to a new file instead of your snapshots
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
+    /// Show what would be sent and what is still missing, without contacting the judge
+    #[arg(long)]
+    dry_run: bool,
 }
 
 impl Judge {
@@ -383,7 +389,9 @@ impl Judge {
         if target.provider == Some(Provider::Mock) {
             return Err("mock profiles simulate candidate answers only. For judge choose a local or hosted model, or use review for offline grading.".into());
         }
-        let model = target.resolve(&Home::discover()?.settings()?)?.tell(out)?;
+        let home = Home::discover()?;
+        let choice = target.resolve(&home.settings()?)?;
+        let model = choice.model;
         let item = study(&self.file)?;
         let name = typed(&self.file);
         let (t, o) = find(&item, &task, self.attempt, &name)?;
@@ -394,20 +402,30 @@ impl Judge {
             )
             .into());
         }
-        // Last, because it can ask a person.
-        let key = target.key(out, &model)?;
         let prompt = study::judge_prompt(t, o.response.raw.as_deref().unwrap_or_default());
-        let requests = (1 + u32::from(model.retries)).min(model.max_requests.unwrap_or(u32::MAX));
+        let most = 1 + u32::from(asking::retries(&model));
+        let most = most.min(model.max_requests.unwrap_or(u32::MAX));
         writeln!(
             out,
-            "Judge request includes question, rubric, reference and answer for {} / {:?} · {} bytes · up to {}\n{}",
+            "Judge request includes question, rubric, reference and answer for {} / {:?} · {} bytes · up to {}",
             model.provider.name(),
             model.requested,
             prompt.len(),
-            counted(requests as usize, "request"),
-            billing_note(model.provider)
+            counted(most as usize, "request")
         )?;
+        terms(out, &model, &choice.notes)?;
+        writeln!(out, "{}", billing_note(model.provider))?;
+        if self.dry_run {
+            return nothing_sent(out, &home, &target, &model);
+        }
+        // Last, because it can ask a person.
+        let key = target.key(out, &model)?;
         out.flush()?;
+        let ending = stop::listen();
+        let _ = writeln!(io::stderr(), "  Waiting for the judge. {ending}");
+        if stop::before_request() {
+            return Err(stop::Stopped("stopped before anything was sent".into()).into());
+        }
         let revised = modelshot_engine::judge(
             &item,
             &task,
@@ -415,13 +433,30 @@ impl Judge {
             model,
             target.allow_remote,
             key.as_ref(),
+            &stop::before_request,
         )?;
-        save(out, &revised, self.out.as_deref())?;
-        if revised.run().kind == study::Kind::FailedJudgment {
-            return Err(
-                "judge returned no usable verdict. Evidence saved and previous grade retained"
-                    .into(),
+        let path = home.save(&revised, self.out.as_deref())?;
+        writeln!(out, "Saved {}", shown(&path))?;
+        render::summary(out, &revised, &saved_as(&revised, self.out.as_deref()))?;
+        let (_, judged) = revised.run().find(&task, self.attempt)?;
+        let failed = revised.run().kind == study::Kind::FailedJudgment;
+        if let Some(failed) = judged.failed_judgments.last().filter(|_| failed) {
+            let judge = &failed.judge;
+            let why = match judge.response.status {
+                Status::Complete => {
+                    "It answered, but not with one mark and a reason for each criterion.".into()
+                }
+                _ => unanswered(judge.model.provider, &judge.response),
+            };
+            let why = format!(
+                "the judge gave no verdict, so the grade stays as it was. {why} Evidence saved at {}",
+                shown(&path)
             );
+            return Err(if stop::asked() {
+                stop::Stopped(why).into()
+            } else {
+                why.into()
+            });
         }
         left(out, &revised, self.out.as_deref())
     }

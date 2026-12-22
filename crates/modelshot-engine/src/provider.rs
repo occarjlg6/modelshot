@@ -2,7 +2,7 @@
 //! evaluation seeds are deliberately absent from the provider interface.
 
 use crate::{
-    Error,
+    Error, asking,
     budget::{Budget, from_generation, from_usage},
     keys, privacy,
 };
@@ -237,8 +237,7 @@ impl<'a> ClientSession<'a> {
             self.budget.reconcile(&output);
             if retry
                 && !self.failures.stopped
-                && self.model.stop_at_usd.is_none()
-                && failures.len() < usize::from(self.model.retries)
+                && failures.len() < usize::from(asking::retries(self.model))
                 && self.budget.reserve()
             {
                 let pause = Duration::from_millis(500 << failures.len());

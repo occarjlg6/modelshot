@@ -61,6 +61,10 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
             "local",
         ),
         (&["edit", "every day"], "nothing would change"),
+        (
+            &["edit", "every day", "--name", "x", "--unset", "name"],
+            "--unset name and --name contradict each other. Leave one of them out",
+        ),
         (&["edit", "nobody", "--name", "x"], "saved model list"),
     ] {
         let told = run(args, false);
@@ -127,6 +131,10 @@ fn a_profile_is_saved_changed_copied_deleted_and_brought_back() {
         ),
         (&["edit", "Daily", "--name", "plain"], "same name"),
         (&["edit", "Daily"], "nothing would change"),
+        (
+            &["edit", "Daily", "--retries", "2", "--unset", "retries"],
+            "--unset retries and --retries contradict each other",
+        ),
         (&["show", "nobody"], "saved profile list"),
     ] {
         let told = run(args, false);

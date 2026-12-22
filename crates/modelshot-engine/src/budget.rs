@@ -1,5 +1,5 @@
 //! Request limits and post-call stop conditions. Never calculate dollars from tokens.
-use super::Error;
+use super::{Error, asking};
 use modelshot_core::{
     bench::Plan,
     study::{Charge, ChargeSource, Model, Provider, Response, Usd},
@@ -34,13 +34,7 @@ pub fn sendable(m: &Model) -> Result<(), Error> {
 pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
     sendable(m)?;
     let mut result = Estimate::default();
-    // With a spending stop nothing is retried, so its charge is known first.
-    let retries = if m.stop_at_usd.is_some() {
-        0
-    } else {
-        m.retries
-    };
-    let times = u64::from(plan.repeats) * (1 + u64::from(retries));
+    let times = u64::from(plan.repeats) * (1 + u64::from(asking::retries(m)));
     for task in &plan.tasks {
         let bytes = task.prompt.len() + m.system_prompt.as_deref().map_or(0, str::len);
         result.max_requests += times;

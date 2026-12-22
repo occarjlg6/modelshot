@@ -308,6 +308,12 @@ fn manual_provider_exposes_only_prompts_and_accepts_missing_answers() {
     sheet["responses"][0]["prompt"] = serde_json::json!("altered");
     fs::write(&path, sheet.to_string()).unwrap();
     dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    fs::remove_file(dir.0.join("sheet.json.private.json")).unwrap();
+    let told = dir.cli(&["import", "sheet.json", "--model", "external"], false);
+    assert!(
+        told.contains("It needs the file \"sheet.json.private.json\""),
+        "{told}"
+    );
 }
 
 #[test]
@@ -887,7 +893,7 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     assert_eq!(view.matches("Unscored:").count(), 18);
     assert!(
         dir.cli(&["recheck", b, "--dry-run"], true)
-            .contains("PARTIAL baseline")
+            .contains("PARTIAL snapshot")
     );
 }
 
@@ -1005,7 +1011,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
         ),
         (
             vec!["import", "absent.json", "--model", "fixture"],
-            "absent.json.private.json",
+            "\"absent.json\"",
         ),
     ] {
         let message = dir.cli(&args, false);

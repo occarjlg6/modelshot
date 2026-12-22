@@ -1996,6 +1996,7 @@ dependencies = [
  "modelshot-core",
  "modelshot-engine",
  "modelshot-guide",
+ "nix",
  "rpassword",
  "rustix 1.1.6",
  "serde_json",

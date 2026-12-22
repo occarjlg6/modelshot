@@ -485,7 +485,6 @@ pub fn failure(record: &Record) -> Option<String> {
         return None;
     }
     let run = record.run();
-    let remote = run.model.provider.remote();
     let sent = |r: &&Response| {
         !matches!(
             r.status,
@@ -493,9 +492,16 @@ pub fn failure(record: &Record) -> Option<String> {
         )
     };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    let why = unanswered(run.model.provider, first);
+    Some(format!("No answer could be graded. {why}"))
+}
+
+/// Why one request brought no complete answer, and what to check.
+pub fn unanswered(provider: Provider, first: &Response) -> String {
+    let remote = provider.remote();
     // The recorded reason is "HTTP 404" for an answer that was an error.
     let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
-    let why = match first.status {
+    match first.status {
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -521,7 +527,7 @@ pub fn failure(record: &Record) -> Option<String> {
             format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
         }
         // Google answers a wrong key like a request that it cannot read.
-        Status::ProviderError if run.model.provider == Provider::Gemini && http == "HTTP 400" => {
+        Status::ProviderError if provider == Provider::Gemini && http == "HTTP 400" => {
             format!("The provider refused the request ({http}). Google also answers a wrong API key like this, so check the key and the settings.")
         }
         Status::ProviderError if http == "HTTP 404" => {
@@ -534,13 +540,14 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::UnknownFinish => {
             "The provider did not confirm that its answer was complete.".into()
         }
+        Status::Cancelled => "It was stopped before the request was sent.".into(),
         _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
-    };
-    Some(format!("No answer could be graded. {why}"))
+    }
 }
 
 /// A judge is a separate, explicitly authorized request. Store the exact
-/// question, candidate evidence, rubric, settings and structured verdict.
+/// question, candidate evidence, rubric, settings and structured verdict. A
+/// stop takes effect before the request and before it is repeated.
 pub fn judge(
     record: &Record,
     task_id: &str,
@@ -548,6 +555,7 @@ pub fn judge(
     model: Model,
     allow_remote: bool,
     key: Option<&SessionKey>,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<Record, Error> {
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
@@ -562,7 +570,7 @@ pub fn judge(
     }
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
     let response =
-        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, &|| false)?;
+        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, cancelled)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,

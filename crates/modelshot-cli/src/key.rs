@@ -1,6 +1,6 @@
 //! The key of a hosted provider in the terminal. No key is ever an argument
 //! of a command, written to a file or printed, not even in part.
-use crate::common::Result;
+use crate::{common::Result, stop::Stopped};
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::study::Provider;
 use modelshot_engine::{
@@ -10,9 +10,10 @@ use modelshot_engine::{
     model_list::{self, Catalog, Trouble},
     names,
     storage::Home,
-    vault::{self, Found, Place, Store},
+    vault::{self, Found, Place, Store, Trouble as Refusal},
 };
-use std::io::{self, BufRead, Read, Write};
+use std::fs::File;
+use std::io::{self, Read, Write};
 use zeroize::Zeroizing;
 
 /// Where a run takes the key of a hosted provider from.
@@ -125,8 +126,18 @@ fn list(out: &mut impl Write, home: &Home, store: bool) -> Result<()> {
         let environment = keys::in_environment(provider);
         let (holds, used) = match &environment {
             Ok(Some(_)) => ("a key in", "a run uses the variable"),
-            Ok(None) if saved => ("no key in", "a run uses the saved key"),
-            Ok(None) => ("no key in", "a run has no key yet"),
+            Ok(None) => (
+                if keys::too_short(provider) {
+                    "an unusable key in"
+                } else {
+                    "no key in"
+                },
+                if saved {
+                    "a run uses the saved key"
+                } else {
+                    "a run has no key yet"
+                },
+            ),
             Err(_) => (
                 "an unusable key in",
                 "a run stops until you correct the variable",
@@ -138,10 +149,12 @@ fn list(out: &mut impl Write, home: &Home, store: bool) -> Result<()> {
             names::provider(provider),
             if saved { "one saved" } else { "none saved" },
         )?;
-        match environment {
-            Err(why) => writeln!(out, "  {}", names::sentence(&why.to_string()))?,
-            Ok(None) if !saved => writeln!(out, "  Create one at {}", keys::page(provider))?,
-            Ok(_) => {}
+        let flaw = environment.as_ref().err().map(ToString::to_string);
+        if let Some(why) = flaw.or_else(|| cut_short(provider)) {
+            writeln!(out, "  {}", names::sentence(&why))?;
+        }
+        if matches!(environment, Ok(None)) && !saved {
+            writeln!(out, "  Create one at {}", keys::page(provider))?;
         }
     }
     if store {
@@ -162,45 +175,73 @@ fn list(out: &mut impl Write, home: &Home, store: bool) -> Result<()> {
 impl Save {
     fn run(self, out: &mut impl Write, home: &Home, store: Option<&dyn Store>) -> Result<()> {
         let provider = self.provider;
-        let name = names::provider(provider);
-        let place = Place::here().name();
         // Before anybody types a key that cannot be kept.
-        let store = store.ok_or_else(|| no_store(provider))?;
+        let store = answers(store, provider)?;
         let key = if self.from_env {
             let variable = key_name(provider).unwrap_or_default();
-            keys::in_environment(provider)?.ok_or_else(|| format!("{variable} holds no key"))?
+            keys::in_environment(provider)?.ok_or_else(|| {
+                cut_short(provider).unwrap_or_else(|| format!("{variable} holds no key"))
+            })?
         } else if self.stdin {
-            line(&mut io::stdin().lock())?
+            line(&mut input()?)?
         } else {
             writeln!(
                 out,
-                "The key goes to {place}. Create one at {}",
+                "The key goes to {}. Create one at {}",
+                Place::here().name(),
                 keys::page(provider)
             )?;
             ask(provider, "--stdin")?
         };
-        typed(provider, &key)?;
-        let before = home.kept_keys().contains(&provider);
-        tell_if_locked(out, store, provider)?;
-        keys::keep(home, store, provider, key.trim())?;
-        let instead = if before {
-            ", in place of the earlier one"
-        } else {
-            ""
-        };
+        keep(out, home, store, provider, &key)
+    }
+}
+
+/// The password store, once it answered. Without one a person learns what to
+/// do instead.
+fn answers(store: Option<&dyn Store>, provider: Provider) -> Result<&dyn Store> {
+    let store = store.ok_or_else(|| no_store(provider))?;
+    if matches!(store.find(provider, false), Err(Refusal::Missing)) {
+        return Err(format!(
+            "no password store answers on this computer, so no key can be saved. {}",
+            instead(provider)
+        )
+        .into());
+    }
+    Ok(store)
+}
+
+/// Check a key and put it into the store.
+fn keep(
+    out: &mut impl Write,
+    home: &Home,
+    store: &dyn Store,
+    provider: Provider,
+    key: &str,
+) -> Result<()> {
+    typed(provider, key)?;
+    let before = home.kept_keys().contains(&provider);
+    tell_if_locked(out, store, provider)?;
+    keys::keep(home, store, provider, key.trim())?;
+    let instead = if before {
+        ", in place of the earlier one"
+    } else {
+        ""
+    };
+    writeln!(
+        out,
+        "Saved your key for {} in {}{instead}.\n{}",
+        names::provider(provider),
+        Place::here().name(),
+        Place::here().protection()
+    )?;
+    if let Some(variable) = key_name(provider).filter(|_| key_in_environment(provider)) {
         writeln!(
             out,
-            "Saved your key for {name} in {place}{instead}.\n{}",
-            Place::here().protection()
+            "{variable} is set too, and a run takes that key first. Use the saved one with --key-from saved"
         )?;
-        if let Some(variable) = key_name(provider).filter(|_| key_in_environment(provider)) {
-            writeln!(
-                out,
-                "{variable} is set too, and a run takes that key first. Use the saved one with --key-from saved"
-            )?;
-        }
-        Ok(())
     }
+    Ok(())
 }
 
 impl Check {
@@ -291,29 +332,53 @@ fn forget(
     store: Option<&dyn Store>,
     provider: Provider,
 ) -> Result<()> {
-    let name = names::provider(provider);
-    let noted = home.kept_keys().contains(&provider);
-    if let Some(store) = store {
-        tell_if_locked(out, store, provider)?;
-    }
-    match store.map(|store| keys::forget(home, store, provider)) {
-        Some(Err(notice)) if noted => return Err(notice.into()),
-        Some(Err(_)) => writeln!(
-            out,
-            "Modelshot has saved no key for {name} from this data folder, and the password store does not answer."
-        )?,
-        Some(Ok(())) if noted => writeln!(
-            out,
-            "Deleted the saved key for {name} from {}. The key itself still works. To end it, delete it at {}",
-            Place::here().name(),
-            keys::page(provider)
-        )?,
-        _ => writeln!(out, "No key for {name} is saved.")?,
-    }
+    let told = match store {
+        Some(store) => {
+            tell_if_locked(out, store, provider)?;
+            forgotten(home, store, provider)?
+        }
+        None => format!("No key for {} is saved.", names::provider(provider)),
+    };
+    writeln!(out, "{told}")?;
     if let Some(variable) = key_name(provider).filter(|_| key_in_environment(provider)) {
         writeln!(out, "{variable} is still set, so a run uses that key.")?;
     }
     Ok(())
+}
+
+/// Delete a key, and say what happened to it. The store has one for each
+/// provider, whichever data folder saved it, so a folder that noted none has
+/// to look there first.
+fn forgotten(home: &Home, store: &dyn Store, provider: Provider) -> Result<String> {
+    let name = names::provider(provider);
+    let mut whose = String::new();
+    if !home.kept_keys().contains(&provider) {
+        match store.find(provider, true) {
+            Ok(Found::Nothing) => return Ok(format!("No key for {name} is saved.")),
+            Err(Refusal::Missing) => {
+                return Ok(format!(
+                    "Modelshot has saved no key for {name} from this data folder, and the password store does not answer."
+                ));
+            }
+            Err(Refusal::Locked) => {
+                return Err(format!(
+                    "the password store stayed locked, so nobody can see whether it holds a key for {name}. Nothing was deleted"
+                )
+                .into());
+            }
+            _ => {
+                whose = format!(
+                    " It was saved from another data folder, which has no key for {name} any more either."
+                );
+            }
+        }
+    }
+    keys::forget(home, store, provider)?;
+    Ok(format!(
+        "Deleted the saved key for {name} from {}.{whose} The key itself still works. To end it, delete it at {}",
+        Place::here().name(),
+        keys::page(provider)
+    ))
 }
 
 /// The window that asks belongs to the system, and it can stay behind others.
@@ -337,16 +402,49 @@ fn exposed(readable: bool) -> &'static str {
 
 fn no_store(provider: Provider) -> String {
     format!(
-        "this system has no password store that Modelshot can use safely, so no key is saved. Set {}, or type the key for one run with --key-from ask",
+        "this system has no password store that Modelshot can use safely, so no key is saved. {}",
+        instead(provider)
+    )
+}
+
+/// How to give a key that cannot be saved.
+fn instead(provider: Provider) -> String {
+    format!(
+        "Set {}, or type the key for one run with --key-from ask",
         key_name(provider).unwrap_or_default()
     )
 }
 
+/// What to say about a variable that holds only a part of a key.
+pub fn cut_short(provider: Provider) -> Option<String> {
+    let variable = key_name(provider).filter(|_| keys::too_short(provider))?;
+    Some(format!(
+        "{variable} is set, but its text is too short to be a key. Copy the whole key again"
+    ))
+}
+
+/// Refuse a choice of key for a provider that takes none.
+pub fn taken(provider: Provider, from: KeyFrom) -> Result<()> {
+    if key_name(provider).is_some() || from == KeyFrom::Auto {
+        return Ok(());
+    }
+    Err(format!(
+        "--key-from is for hosted providers, and {} takes no key. Leave it out",
+        provider.name()
+    )
+    .into())
+}
+
 fn missing(provider: Provider) -> String {
+    let first = cut_short(provider).unwrap_or_else(|| {
+        format!(
+            "there is no key for {}. Set {}",
+            names::provider(provider),
+            key_name(provider).unwrap_or_default()
+        )
+    });
     format!(
-        "there is no key for {}. Set {}, save one with modelshot key save {}, or type it with --key-from ask. Create one at {}",
-        names::provider(provider),
-        key_name(provider).unwrap_or_default(),
+        "{first}, save one with modelshot key save {}, or type it with --key-from ask. Create one at {}",
         provider.name(),
         keys::page(provider)
     )
@@ -361,12 +459,21 @@ pub fn session(
     provider: Provider,
     from: KeyFrom,
 ) -> Result<Option<SessionKey>> {
+    taken(provider, from)?;
     let Some(variable) = key_name(provider) else {
         return Ok(None);
     };
     match from {
-        KeyFrom::Ask => return Ok(Some(typed(provider, &ask(provider, "--key-from stdin")?)?)),
-        KeyFrom::Stdin => return Ok(Some(typed(provider, &line(&mut io::stdin().lock())?)?)),
+        KeyFrom::Ask => {
+            let key = typed(provider, &ask(provider, "--key-from stdin")?)?;
+            writeln!(out, "Key · the one you typed")?;
+            return Ok(Some(key));
+        }
+        KeyFrom::Stdin => {
+            let key = typed(provider, &line(&mut input()?)?)?;
+            writeln!(out, "Key · from standard input")?;
+            return Ok(Some(key));
+        }
         // One that cannot be used stops here. Nobody expects another key then.
         KeyFrom::Auto | KeyFrom::Env if keys::in_environment(provider)?.is_some() => {
             writeln!(out, "Key · {variable} from the environment")?;
@@ -425,26 +532,47 @@ fn saved(
 /// Without a terminal, `instead` is the option that reads standard input.
 fn ask(provider: Provider, instead: &str) -> Result<Zeroizing<String>> {
     let prompt = format!("Key for {} (not shown): ", names::provider(provider));
-    let key = rpassword::prompt_password(prompt).map_err(|e| match e.kind() {
-        io::ErrorKind::Interrupted => "stopped before a key was typed".to_owned(),
-        _ => format!(
+    match rpassword::prompt_password(prompt) {
+        Ok(key) => Ok(Zeroizing::new(key)),
+        Err(e) if e.kind() == io::ErrorKind::Interrupted => {
+            Err(Stopped("stopped before a key was typed".into()).into())
+        }
+        Err(_) => Err(format!(
             "there is no terminal to type the key in. Give it on standard input with {instead}"
-        ),
-    })?;
-    Ok(Zeroizing::new(key))
+        )
+        .into()),
+    }
 }
 
-/// One line, and no more than a key needs.
-fn line(input: &mut impl BufRead) -> Result<Zeroizing<String>> {
+/// Standard input without the buffer that std keeps until the program ends,
+/// where a second copy of a key would stay.
+fn input() -> io::Result<File> {
+    #[cfg(unix)]
+    let own = std::os::fd::AsFd::as_fd(&io::stdin()).try_clone_to_owned()?;
+    #[cfg(windows)]
+    let own = std::os::windows::io::AsHandle::as_handle(&io::stdin()).try_clone_to_owned()?;
+    Ok(own.into())
+}
+
+/// One line, and no more than a key needs. It is read byte by byte, straight
+/// into the text that is wiped.
+#[expect(clippy::unbuffered_bytes, reason = "a buffer keeps a second copy")]
+fn line(input: &mut impl Read) -> Result<Zeroizing<String>> {
     const LONGEST: usize = 4096;
     // Room for all of it, so that no copy stays behind where it grew.
-    let mut text = Zeroizing::new(String::with_capacity(LONGEST + 1));
-    input
-        .take(LONGEST as u64 + 1)
-        .read_line(&mut text)
-        .map_err(|_| "the key on standard input is not text")?;
-    if text.len() > LONGEST {
-        return Err("the line on standard input is too long to be a key".into());
+    let mut text = Zeroizing::new(String::with_capacity(LONGEST));
+    for byte in input.bytes() {
+        let byte = byte.map_err(|_| "standard input cannot be read")?;
+        if byte == b'\n' {
+            break;
+        }
+        if !byte.is_ascii() {
+            return Err("the key on standard input has a character that no key has".into());
+        }
+        if text.len() == LONGEST {
+            return Err("the line on standard input is too long to be a key".into());
+        }
+        text.push(byte.into());
     }
     Ok(text)
 }
@@ -464,7 +592,6 @@ fn typed(provider: Provider, key: &str) -> Result<SessionKey> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use modelshot_engine::vault::Trouble as Refusal;
     use std::collections::HashMap;
     use std::sync::Mutex;
 
@@ -630,6 +757,43 @@ mod tests {
         assert!(home.kept_keys().is_empty() && store.holds(PROVIDER).is_none());
     }
 
+    /// The store has one key for each provider, whichever data folder saved it.
+    #[test]
+    fn a_key_that_another_folder_saved_is_deleted_and_not_denied() {
+        let (here, there) = (Folder::new("here"), Folder::new("there"));
+        let store = Fake::default();
+        keys::keep(&there.0, &store, PROVIDER, KEY).unwrap();
+        let run = || said(|out| forget(out, &here.0, Some(&store), PROVIDER));
+        *store.locked.lock().unwrap() = true;
+        let (text, error) = run();
+        assert!(text.contains("asks for its password"), "{text}");
+        assert!(text.contains("Deleted the saved key"), "{text}");
+        assert!(text.contains("saved from another data folder"), "{text}");
+        assert!(error.is_none() && store.holds(PROVIDER).is_none());
+        assert!(run().0.contains("No key for OpenRouter is saved."));
+    }
+
+    #[test]
+    fn a_key_is_checked_before_the_store_gets_it() {
+        let folder = Folder::new("keep");
+        let (home, mut store) = (&folder.0, Fake::default());
+        let run = |store: &Fake, key| said(|out| keep(out, home, store, PROVIDER, key));
+        for (key, why) in [
+            ("\n", "no key was given"),
+            ("synthetic one", "not a whole key"),
+            ("sk-ant-synthetic-012", "for Anthropic"),
+        ] {
+            let error = run(&store, key).1.unwrap();
+            assert!(error.contains(why), "{error}");
+            assert!(store.holds(PROVIDER).is_none() && home.kept_keys().is_empty());
+        }
+        assert!(answers(Some(&store), PROVIDER).is_ok());
+        assert!(run(&store, KEY).0.contains("Saved your key for OpenRouter"));
+        store.refuses = Some(Refusal::Missing);
+        let error = answers(Some(&store), PROVIDER).err().unwrap().to_string();
+        assert!(error.contains("Set OPENROUTER_API_KEY, or type"), "{error}");
+    }
+
     #[test]
     fn the_answer_of_a_provider_says_whether_it_takes_the_key() {
         let check = |answer| said(|out| accepted(out, PROVIDER, answer));
@@ -657,7 +821,7 @@ mod tests {
     #[test]
     fn one_line_of_standard_input_is_a_key_and_a_longer_one_is_not() {
         let read = |text: &str| line(&mut text.as_bytes());
-        assert_eq!(*read("abc\r\ndef\n").unwrap(), "abc\r\n");
+        assert_eq!(*read("abc\r\ndef\n").unwrap(), "abc\r");
         assert!(read(&"x".repeat(4097)).is_err());
         assert!(line(&mut [0xff, b'\n'].as_slice()).is_err());
         assert!(typed(PROVIDER, " \n").is_err());

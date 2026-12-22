@@ -2,10 +2,10 @@
 use crate::{
     common::{Result, plain},
     key::{self, KeyFrom},
-    options::provider,
+    options::{USUAL, model_id, provider},
 };
 use clap::Args;
-use modelshot_core::study::Provider;
+use modelshot_core::study::{Model, Provider};
 use modelshot_engine::{
     Error,
     display::counted,
@@ -49,7 +49,10 @@ pub struct Models {
 }
 
 impl Models {
-    pub fn run(self, out: &mut impl Write) -> Result<()> {
+    pub fn run(mut self, out: &mut impl Write) -> Result<()> {
+        if let Some(id) = &mut self.model {
+            *id = model_id("--model", id)?.to_owned();
+        }
         let home = Home::discover()?;
         let (provider, endpoint) = self.whom(&home.settings()?)?;
         if provider.remote() && !self.allow_remote {
@@ -87,19 +90,22 @@ impl Models {
                 "--endpoint is for ollama and compatible, the servers on this computer".into(),
             );
         }
-        let saved = prefs.desktop_endpoint.clone();
-        let endpoint = self
-            .endpoint
-            .clone()
-            .or(saved.filter(|_| provider == prefs.provider));
-        Ok((provider, endpoint))
+        let mut model = Model::new(provider, "list".into());
+        model.endpoint = match &self.endpoint {
+            Some(address) => Some(address.clone()).filter(|address| address != USUAL),
+            None if provider == prefs.provider => prefs.desktop_endpoint.clone(),
+            None => None,
+        };
+        // Refused before anything says that this address is asked.
+        model.validate()?;
+        Ok((provider, model.endpoint))
     }
 
     fn show(&self, out: &mut impl Write, mut catalog: Catalog) -> Result<()> {
         let all = catalog.models.len();
         let (provider, complete) = (catalog.provider, catalog.complete);
         catalog.models.retain(|model| match &self.model {
-            Some(id) => model.id == id.trim(),
+            Some(id) => model.id == *id,
             None => model.matches(self.search.as_deref().unwrap_or_default()),
         });
         if self.json {
@@ -112,7 +118,7 @@ impl Models {
             return Ok(());
         };
         let Some(model) = catalog.models.first() else {
-            return Err(unlisted(provider, id.trim(), complete).into());
+            return Err(unlisted(provider, id, complete).into());
         };
         if !self.json {
             one(out, provider, model)?;
