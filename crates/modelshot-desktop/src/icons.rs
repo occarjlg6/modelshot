@@ -46,6 +46,7 @@ pub enum Icon {
     Manual,
     Widen,
     Narrow,
+    Sidebar,
     Star,
     StarSet,
 }
@@ -334,6 +335,10 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         Icon::Narrow => {
             frame(2., 3., 14., 13., 2.);
             line(&[(9.4, 3.), (9.4, 13.)]);
+        }
+        Icon::Sidebar => {
+            frame(2., 3., 14., 13., 2.);
+            line(&[(6.4, 3.), (6.4, 13.)]);
         }
     }
 }

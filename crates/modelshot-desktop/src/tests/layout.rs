@@ -386,6 +386,14 @@ fn usual() -> Vec<Screen> {
             app.page = Page::Settings;
             app.window.problem = Some("The disk is full.".into());
         }),
+        screen(
+            "settings, sidebar collapsed",
+            "Restore defaults",
+            |_, app, _| {
+                app.page = Page::Settings;
+                app.interface.sidebar = Sidebar::Compact;
+            },
+        ),
         dialog("jump list", "", |_, app, _| {
             app.shell.jump = Some(Default::default());
         }),

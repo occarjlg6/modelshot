@@ -65,6 +65,17 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 
+## Sidebar button and keyboard layouts
+
+The owner asked for a small button and a shortcut that collapse the sidebar, and for shortcuts that work on every keyboard. [ADR 057](DECISIONS.md#adr-057--read-shortcuts-by-character-with-the-digits-by-place) explains the rules and [the manual](MANUAL.md#keyboard-shortcuts) the use.
+
+- The button beside the name, Ctrl+B and Command+B collapse the sidebar to its icons and expand it. They change the setting **Sidebar**, so the choice is kept.
+- Ctrl+4 now opens the marketplace on French and Belgian keyboards, Ctrl+1 opens the snapshots on Czech and Slovak ones, Ctrl+2 and Ctrl+3 work on Thai ones, and Ctrl+/ on Russian ones.
+
+**Local verification.** On Linux x86-64 the workspace passed 865 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. One of the tests presses every shortcut on 54 layouts. In the real window under X11, each of Ctrl+1 to Ctrl+4, Ctrl+B, Ctrl+, and Ctrl+/ was pressed with the US, Dvorak, Spanish, French, German, Czech, Russian, Greek, Hebrew and Thai layouts of the system.
+
+**Not verified.** Nobody has tried other layouts by hand on macOS, Windows or Wayland. The pictures in `docs/images/` do not show the button yet.
+
 ## Manual and help under review
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
