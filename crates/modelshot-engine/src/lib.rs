@@ -39,6 +39,7 @@ use modelshot_core::{
 };
 pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name};
 use provider::ClientSession;
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
@@ -53,6 +54,12 @@ pub enum Error {
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
+    /// No file can be made in this folder.
+    #[error("cannot save a file in the folder {path}. {1}. Check its permissions and the free space, or choose another folder", path = display::path(.0))]
+    Folder(PathBuf, std::io::Error),
+    /// A run or a judge that ended before its first request.
+    #[error("{0}. Nothing was sent")]
+    Unsent(Box<Self>),
     #[error("MODELSHOT_HOME must be an absolute path")]
     RelativeHome,
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
@@ -104,13 +111,23 @@ pub enum Error {
     #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
-        "a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename",
-        file = display::typed(.0)
+        "this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out",
+        path = display::path(.0),
+        file = display::typed_path(.0)
     )]
     Pending(PathBuf),
     /// The run was not saved as a snapshot. This checkpoint holds its answers.
     #[error("{1}")]
     Unsaved(PathBuf, Box<Self>),
+    /// What was paid for is in the history, because its own place failed.
+    #[error("the snapshot could not be saved in the file you named, so it is in your history, at {path}. {why}", path = display::path(.0), why = names::capital(&.1.to_string()))]
+    Elsewhere(PathBuf, Box<Self>),
+    #[error("the snapshot could not be saved, neither in the file you named nor in your history. {one}. {other}", one = names::capital(&.0.to_string()), other = names::capital(&.1.to_string()))]
+    Nowhere(Box<Self>, Box<Self>),
+    /// The checkpoint took no more answers, so nothing else was asked. What
+    /// had arrived is in this snapshot.
+    #[error("the run ended early, because the file for its answers took no more. {why}. The answers that had arrived are saved in {path}", path = display::path(.0), why = names::capital(&.1.to_string()))]
+    Ended(PathBuf, Box<Self>),
     #[error("could not read {path}. {why}", why = names::capital(.1), path = display::path(.0))]
     Input(PathBuf, String),
     #[error(
@@ -205,6 +222,9 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
                     limit / (1024 * 1024)
                 )
             }
+            study::Error::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                "There is no file with this name. Check the name and the folder".into()
+            }
             study::Error::Io(e) => e.to_string(),
             _ => e.to_string(),
         };
@@ -252,7 +272,18 @@ pub fn require_new(path: &Path) -> Result<(), Error> {
     match path.symlink_metadata() {
         Ok(_) => Err(Error::Exists(path.into())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(e) => Err(e.into()),
+        Err(e) => Err(Error::Folder(storage::folder_of(path), e)),
+    }
+}
+
+/// The same for the name of a snapshot. The checkpoint of an earlier run
+/// under this name holds answers that somebody can still want.
+pub fn require_free(path: &Path) -> Result<(), Error> {
+    require_new(path)?;
+    let pending = pending_name(path);
+    match require_new(&pending) {
+        Err(Error::Exists(_)) => Err(Error::Pending(pending)),
+        result => result,
     }
 }
 
@@ -260,6 +291,31 @@ fn pending_name(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".pending");
     name.into()
+}
+
+/// What a client tells a run and hears from it. A function that says whether
+/// to stop is enough.
+pub trait Control {
+    /// Whether the next request has to stay unsent.
+    fn stopped(&self) -> bool;
+    /// This file exists from now on and gets every answer. Nothing was sent
+    /// before.
+    fn started(&self, _checkpoint: &Path) {}
+}
+
+impl<F: Fn() -> bool> Control for F {
+    fn stopped(&self) -> bool {
+        self()
+    }
+}
+
+/// The answers of a run.
+struct Answered {
+    record: Record,
+    journal: Option<checkpoint::Journal>,
+    /// Why the last answer is not in the checkpoint, only here. Nothing was
+    /// asked after it.
+    broken: Option<Error>,
 }
 
 pub struct Capture {
@@ -275,8 +331,9 @@ impl Capture {
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
     ) -> Result<Record, Error> {
-        self.execute(permissions, progress, || false, None, None)
-            .map(|(r, _)| r)
+        let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(None);
+        self.execute(permissions, progress, || false, start, None)
+            .map(|done| done.record)
     }
 
     /// The CLI and desktop use this path for durable captures. The in-memory
@@ -287,9 +344,9 @@ impl Capture {
         custom: Option<&Path>,
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
-        cancelled: impl Fn() -> bool,
+        control: impl Control,
     ) -> Result<(Record, PathBuf), Error> {
-        self.save_with_key(home, custom, permissions, progress, cancelled, None)
+        self.save_with_key(home, custom, permissions, progress, control, None)
     }
 
     pub fn save_with_key(
@@ -298,19 +355,15 @@ impl Capture {
         custom: Option<&Path>,
         permissions: Permissions,
         progress: impl FnMut(usize, usize, Status),
-        cancelled: impl Fn() -> bool,
+        control: impl Control,
         key: Option<&SessionKey>,
     ) -> Result<(Record, PathBuf), Error> {
-        if let Some(path) = custom {
-            require_new(path)?;
-            let pending = pending_name(path);
-            match require_new(&pending) {
-                Err(Error::Exists(_)) => return Err(Error::Pending(pending)),
-                result => result?,
-            }
-        } else {
-            home.init()?;
+        let unsent = |e| Error::Unsent(Box::new(e));
+        match custom {
+            Some(path) => require_free(path),
+            None => home.init(),
         }
+        .map_err(unsent)?;
         let pending = if self.model.provider.local() || self.model.provider.remote() {
             Some(if let Some(p) = custom {
                 pending_name(p)
@@ -324,21 +377,55 @@ impl Capture {
         } else {
             None
         };
-        // Whoever reads the error has to learn that answers are waiting.
-        let unsaved = |e: Error| match &pending {
-            Some(file) if file.metadata().is_ok_and(|m| m.len() > 0) => {
-                Error::Unsaved(file.clone(), Box::new(e))
-            }
-            _ => e,
+        // Another run can have made a file of that name a moment ago.
+        let own = Cell::new(false);
+        let start = |model: &Model, plan: &Plan, parent: Option<&str>| {
+            let Some(file) = &pending else {
+                return Ok(None);
+            };
+            let journal = checkpoint::Journal::start(file, model, plan, parent).map_err(unsent)?;
+            own.set(true);
+            control.started(file);
+            Ok(Some(journal))
         };
-        let (record, journal) = self
-            .execute(permissions, progress, cancelled, pending.as_deref(), key)
+        let kept = || {
+            let there = |file: &&PathBuf| file.metadata().is_ok_and(|m| m.len() > 0);
+            pending.as_ref().filter(|_| own.get()).filter(there)
+        };
+        // Whoever reads the error has to learn that answers are waiting.
+        let unsaved = |e: Error| match kept() {
+            Some(file) => Error::Unsaved(file.clone(), Box::new(e)),
+            None => e,
+        };
+        let done = self
+            .execute(permissions, progress, || control.stopped(), start, key)
             .map_err(unsaved)?;
-        let path = home.save(&record, custom).map_err(unsaved)?;
-        if let Some(log) = journal {
+        // Only a checkpoint with every answer is as good as a snapshot.
+        let only_here = own.get() && (done.broken.is_some() || kept().is_none());
+        let saved = if only_here {
+            home.keep(&done.record, custom)
+        } else {
+            home.save(&done.record, custom)
+        };
+        let path = match saved {
+            Err(Error::Elsewhere(path, why)) => {
+                if let Some(log) = done.journal {
+                    let _ = log.finish();
+                }
+                return Err(match done.broken {
+                    Some(why) => Error::Ended(path, Box::new(why)),
+                    None => Error::Elsewhere(path, why),
+                });
+            }
+            result => result.map_err(unsaved)?,
+        };
+        if let Some(log) = done.journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
         }
-        Ok((record, path))
+        match done.broken {
+            Some(why) => Err(Error::Ended(path, Box::new(why))),
+            None => Ok((done.record, path)),
+        }
     }
 
     fn execute(
@@ -346,9 +433,9 @@ impl Capture {
         permissions: Permissions,
         mut progress: impl FnMut(usize, usize, Status),
         cancelled: impl Fn() -> bool,
-        checkpoint: Option<&Path>,
+        start: impl FnOnce(&Model, &Plan, Option<&str>) -> Result<Option<checkpoint::Journal>, Error>,
         key: Option<&SessionKey>,
-    ) -> Result<(Record, Option<checkpoint::Journal>), Error> {
+    ) -> Result<Answered, Error> {
         let Self {
             model,
             plan,
@@ -377,9 +464,8 @@ impl Capture {
         } else {
             None
         };
-        let mut journal = checkpoint
-            .map(|path| checkpoint::Journal::start(path, &model, &plan, parent_id.as_deref()))
-            .transpose()?;
+        let mut journal = start(&model, &plan, parent_id.as_deref())?;
+        let mut broken = None;
         let execute = permissions.execute_code && plan.settings.code;
         let sandbox = sandbox::Sandbox::detect(execute);
         let replay_slots = plan
@@ -392,7 +478,9 @@ impl Capture {
         for (index, task) in plan.tasks.iter().enumerate() {
             for attempt in 1..=plan.repeats {
                 let response = match model.provider {
-                    _ if cancelled() => Response::unavailable(Status::Cancelled),
+                    _ if broken.is_some() || cancelled() => {
+                        Response::unavailable(Status::Cancelled)
+                    }
                     Provider::Mock => {
                         // Deterministic fixtures are local simulations. No candidate API
                         // ever receives a reference, case list or seed.
@@ -436,8 +524,10 @@ impl Capture {
                 };
                 let status = response.status;
                 let observation = Observation::new(task, attempt, response, execution)?;
-                if let Some(log) = journal.as_mut() {
-                    log.append(&observation)?;
+                if let Some(log) = journal.as_mut()
+                    && broken.is_none()
+                {
+                    broken = log.append(&observation).err();
                 }
                 observations.push(observation);
                 progress(observations.len(), n, status);
@@ -445,7 +535,11 @@ impl Capture {
         }
         let record = Record::new(model, plan, parent_id, observations)?;
         ensure_private(record.run())?;
-        Ok((record, journal))
+        Ok(Answered {
+            record,
+            journal,
+            broken,
+        })
     }
 }
 
@@ -502,6 +596,22 @@ pub fn failure(record: &Record) -> Option<String> {
     Some(format!("No answer could be graded. {why}"))
 }
 
+/// Why a run left questions out, and what to check, or nothing when it asked
+/// them all. The last request that was sent says it.
+pub fn gave_up(record: &Record) -> Option<String> {
+    let run = record.run();
+    let unsent = |o: &Observation| o.response.status == Status::NotSent;
+    let first = run.observations.iter().position(unsent)?;
+    let last = &run.observations[..first].last()?.response;
+    let left = run.observations.iter().filter(|o| unsent(o)).count();
+    Some(format!(
+        "Modelshot gave up after earlier failures, so {left} of {} {} not sent. {}",
+        display::counted(run.observations.len(), "request"),
+        if left == 1 { "was" } else { "were" },
+        unanswered(run.model.provider, last)
+    ))
+}
+
 /// Why one request brought no complete answer, and what to check.
 pub fn unanswered(provider: Provider, first: &Response) -> String {
     let remote = provider.remote();
@@ -527,7 +637,10 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
             "The local server did not answer. Check that it is running and its address.".into()
         }
         Status::ProviderError if remote && matches!(http, "HTTP 401" | "HTTP 403") => {
-            format!("The provider did not accept the API key ({http}).")
+            format!(
+                "The provider did not accept the API key ({http}). Check the key, or create a new one at {} instead.",
+                keys::page(provider)
+            )
         }
         Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
@@ -539,7 +652,17 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
         }
-        Status::ProviderError => format!("The provider returned an error ({http})."),
+        Status::ProviderError if http == "HTTP 402" => {
+            format!("The provider wants to be paid first ({http}). Check the credit of the account.")
+        }
+        Status::ProviderError => format!(
+            "The provider returned an error ({http}). {}",
+            match http.strip_prefix("HTTP 5") {
+                Some(_) if remote => "Try again later.",
+                Some(_) => "Look at what the local server says about it.",
+                None => "Check the settings, because not every model takes all of them.",
+            }
+        ),
         Status::CredentialBlocked => {
             "The reply repeated a credential, so it was discarded.".into()
         }

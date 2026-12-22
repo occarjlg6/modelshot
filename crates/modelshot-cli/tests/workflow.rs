@@ -30,7 +30,7 @@ fn legacy_demo_persists_a_pair_and_repeats_safely() {
     for _ in 0..2 {
         let demo = dir.cli(&["demo", "--legacy"], true);
         assert!(demo.contains("SIMULATED"));
-        assert!(demo.contains("Reproduced all 3 challenges independently with seed 42"));
+        assert!(demo.contains("Reproduced all 3 questions independently with seed 42"));
         assert!(demo.contains("2 regressed, 0 improved, 1 unchanged"));
         assert!(demo.contains("Unchanged  reasoning/order-3  1/1 -> 1/1"));
         assert!(demo.contains("Regressed  reasoning/order-4  1/1 -> 0/1"));
@@ -772,8 +772,10 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
             &["demo", "--seed", "18446744073709551615", "--out", folder],
             true,
         );
-        assert!(demo.contains("SIMULATED") && demo.contains("Reproduced all 12"));
-        assert!(demo.contains("2 regressed tasks"));
+        assert!(
+            demo.contains("SIMULATED") && demo.contains("Reproduced all 12 baseline questions")
+        );
+        assert!(demo.contains("2 regressed questions"));
         assert!(
             demo.contains("Expected:") && demo.contains("Actual:") && demo.contains("Latest lost")
         );
@@ -1007,7 +1009,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
                 "--model",
                 "perfect",
             ],
-            "mock profiles",
+            "a simulation cannot judge an answer. Choose a real model",
         ),
         (
             vec!["import", "absent.json", "--model", "fixture"],
@@ -1135,7 +1137,7 @@ fn nothing_is_sent_when_nobody_can_read_what_a_run_involves() {
             "a.modelshot",
         ],
     );
-    assert_eq!(run.status.code(), Some(1), "{run:?}");
+    assert_eq!(run.status.code(), Some(130), "{run:?}");
     assert!(String::from_utf8_lossy(&run.stderr).contains("Stopped before the next request"));
     assert!(socket.accept().is_err() && !dir.0.join("a.modelshot").exists());
 }
@@ -1224,6 +1226,27 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
     let one = ["power", "--pairs", "1", "--discordance", "0.5"];
     let one = dir.cli(&[&one[..], &["--effect", "0.5"]].concat(), true);
     assert!(one.contains("for 1 independent binary pair ·"), "{one}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_path_keeps_its_backslashes() {
+    let dir = Workspace::new();
+    let run = ["snapshot", "--provider", "ollama", "--model", "x"];
+    let prompt = ["--system-file", r"a\b", "--dry-run"];
+    let told = dir.cli(&[&run[..], &prompt].concat(), false);
+    assert!(told.contains(r#"--system-file "a\b". Supply"#), "{told}");
+    let told = dir.cli(&["demo", "--legacy", "--out", r"c\d"], true);
+    assert!(told.contains(r#"Saved "c\d/baseline"#), "{told}");
+    let home = dir.0.join(r"e\f");
+    fs::create_dir_all(home.join("preferences.json")).unwrap();
+    let mut reset = dir.command(&["config", "--reset"]);
+    let output = reset.env("MODELSHOT_HOME", home).output().unwrap();
+    let told = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        told.contains(r#"e\f/preferences.json" is not a file"#),
+        "{told}"
+    );
 }
 
 #[test]
@@ -1377,14 +1400,11 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(ready.contains("both become public when"));
     assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
     // The pack names its author, which stays unless it is the same person.
-    // It brings its own period.
-    let author = "earlier author, Copyright 2025 Google LLC.";
+    let author = "it: the file already names the author “Copyright 2025 Google LLC.";
     assert!(ready.contains(author), "{ready}");
-    assert!(
-        ready.contains("arXiv:2310.14540. If that is you"),
-        "{ready}"
-    );
-    assert!(!ready.contains("earlier terms"), "{ready}");
+    let own = "beside you. If that is you, prepare it again with --own-work.\n";
+    assert!(ready.contains(own), "{ready}");
+    assert!(!ready.contains("already has the terms"), "{ready}");
     fs::remove_file(dir.0.join("to-send.json")).unwrap();
     let own = [
         "--title",
@@ -1393,7 +1413,8 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
         "--name",
         "logic-30",
     ];
-    assert!(!prepare(&own, true).contains("earlier author"));
+    let ready = prepare(&own, true);
+    assert!(!ready.contains("already names the author"), "{ready}");
     let sent = fs::read_to_string(dir.0.join("to-send.json")).unwrap();
     assert!(sent.contains(r#""name":"logic-30""#));
 
@@ -1475,8 +1496,9 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
     let ready = prepare(&["--terms", "CC0-1.0"], true);
     for line in [
         "Check before you share it: Question 1 contains an email address.\n",
-        "The file also names its earlier author, Ana. If that is you, prepare it again with --own-work.\n",
-        "The file also names its earlier terms, CC BY-SA 3.0, ask me. They stay in it and in the list.\n",
+        "Terms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n",
+        "Check before you share it: the file already names the author “Ana”, who stays in the credits beside you. If that is you, prepare it again with --own-work.\n",
+        "Check before you share it: the file already has the terms “CC BY-SA 3.0, ask me.”. They still apply, so share it only if they allow that.\n",
     ] {
         assert!(ready.contains(line), "{ready}");
     }
@@ -1486,7 +1508,7 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
     let index = market(&["index", "--catalog", "shelf"]);
     assert_eq!(index, "1 listing. The list was up to date.\n");
     let show = market(&["show", "one-sum", "--from", "shelf"]);
-    let credits = "\nAuthor       Bob\n             Earlier author: Ana\nTerms        CC0-1.0. Anyone may use and change it without conditions.\n             Earlier terms: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
+    let credits = "\nAuthor       Bob · earlier author: Ana\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
     assert!(show.contains(credits), "{show}");
     let get = market(&["get", "one-sum", "--from", "shelf"]);
     assert!(get.contains("(1 question, CC0-1.0)"), "{get}");

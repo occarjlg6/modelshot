@@ -673,6 +673,14 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
         terms("MIT · earlier terms: CC-BY-4.0", "CC-BY-4.0"),
         "CC-BY-4.0 · earlier terms: MIT · earlier terms: CC-BY-4.0"
     );
+    let mut twice = listing("small-sums", "1", "Small sums");
+    assert_eq!(twice.earlier(), [None, None]);
+    twice.pack.manifest.as_mut().unwrap().license = "MIT · earlier terms: CC-BY-4.0".into();
+    twice.credit("Somebody Else").unwrap();
+    assert_eq!(
+        twice.earlier(),
+        [Some("Example Author".into()), Some("MIT, CC-BY-4.0".into())]
+    );
     let mut contradicts = listing("small-sums", "1", "Small sums");
     contradicts.license = "CC0-1.0".into();
     assert!(message(contradicts.validate()).contains("different reuse terms"));
@@ -979,11 +987,11 @@ fn a_file_of_another_kind_is_told_what_it_should_be() {
     assert!(message(catalog::unprepared(&file)).contains("line 1, column"));
     write(&prepared.replacen(',', " ", 1));
     assert!(message(catalog::open(&file)).contains("line 1, column"));
-    // A mark before the text does not make it another kind of file.
+    // Some editors put a mark before the text. Nobody publishes it.
     write(&format!("\u{feff}{pack}"));
     assert_eq!(catalog::unprepared(&file).unwrap(), good.pack);
     write(&format!("\u{feff}{prepared}"));
-    assert!(message(catalog::open(&file)).contains("line 1, column 1"));
+    assert_eq!(catalog::open(&file).unwrap().1, prepared.as_bytes());
     write(r#"{"schema":2,"pages":[]}"#);
     assert!(message(catalog::open(&file)).contains("newer version"));
 }

@@ -829,12 +829,23 @@ impl App {
                     line("Published by", format!("{} on GitHub", community.publisher));
                     line("Downloads", grouped(community.downloads));
                 }
+                // Who wrote it before can have asked for more, so then nothing
+                // is promised.
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
-                let terms = terms.map_or("", |(_, text)| text);
-                line("Reuse terms", format!("{}. {terms}.", entry.license));
-                if let Some(before) = &entry.earlier_terms {
-                    line(t!("Earlier terms"), before.clone());
-                }
+                let license = &entry.license;
+                let terms = match (&entry.earlier_terms, &entry.earlier_author) {
+                    (Some(terms), _) => t!(
+                        "{license}. The earlier terms still apply: {terms}",
+                        license,
+                        terms
+                    ),
+                    (None, Some(_)) => t!("{license}. Credit the earlier author too.", license),
+                    _ => {
+                        let terms = terms.map_or(String::new(), |(_, text)| format!("{text}."));
+                        format!("{license}. {terms}")
+                    }
+                };
+                line("Reuse terms", terms);
                 line(
                     "Version",
                     format!(

@@ -1,9 +1,10 @@
 //! Adding a grade or repeating one. The snapshot that is read never changes.
 use crate::{
     capture::{nothing_sent, terms},
-    common::{Result, load, plain, preflight_output, save, saved_as, study},
+    common::{Result, load, plain, preflight_kind, save, saved_as, study},
     legacy,
     options::Target,
+    reading::answers::chosen,
     render, stop,
 };
 use clap::{ArgGroup, Args};
@@ -16,7 +17,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     asking, billing_note,
-    display::{counted, outcome, path as shown, typed},
+    display::{counted, outcome, path as shown, typed, typed_path},
     storage::{Document, Home},
     unanswered,
     view::{Row, View},
@@ -80,7 +81,7 @@ pub struct Regrade {
 
 impl Regrade {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         match load(&self.file)? {
             Document::Demo(r) => {
                 if self.out.is_some() {
@@ -122,13 +123,14 @@ pub struct ReviewAnswer {
     /// Snapshot: a file, the start of an ID, latest or baseline
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
-    /// The ID of the question to read or to grade. Without it you see which answers wait for a person
+    /// The question to read or to grade, by the ID that inspect shows, or by its ID or number in the
+    /// benchmark. Without it you see which answers wait for a person
     #[arg(long, visible_alias = "question", value_name = "ID")]
     task: Option<String>,
     /// Which answer, when the question was asked more than once
     #[arg(long, default_value_t = 1, requires = "task", value_name = "NUMBER")]
     attempt: u8,
-    /// Who gives the grade. It is saved with it
+    /// Who gives the grade, which is saved with it. Needed with --mark and --verdict
     #[arg(long, value_name = "NAME")]
     reviewer: Option<String>,
     /// Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order.
@@ -163,13 +165,14 @@ fn mark(text: &str) -> std::result::Result<Mark, String> {
 
 impl ReviewAnswer {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         let record = study(&self.file)?;
-        let name = typed(&self.file);
+        let name = typed_path(&self.file);
         let Some(id) = &self.task else {
             return waiting(out, &record, &name);
         };
         let (task, answer) = find(&record, id, self.attempt, &name)?;
+        let id = &task.id;
         let verdict = match &self.verdict {
             Some(file) => read_verdict(file)?,
             None if self.mark.is_empty() => return question(out, task, answer, &name),
@@ -205,23 +208,18 @@ fn attempt(number: u8) -> String {
 /// A complete answer, or why there is none to grade.
 fn find<'a>(
     record: &'a Record,
-    id: &str,
+    typed: &str,
     attempt: u8,
     name: &str,
 ) -> Result<(&'a Task, &'a Observation)> {
     let run = record.run();
+    let id = &chosen(record, typed, &format!("modelshot inspect {name} --list"))?.id;
     let (task, answer) = run.find(id, attempt).map_err(|_| {
-        if run.plan.tasks.iter().any(|task| task.id == id) {
-            let asked = match run.plan.repeats {
-                1 => "once".into(),
-                n => format!("{n} times"),
-            };
-            format!("{id} was asked {asked}, so there is no attempt {attempt}")
-        } else {
-            format!(
-                "no question {id:?} in this snapshot. To see them all, run modelshot inspect {name}"
-            )
-        }
+        let asked = match run.plan.repeats {
+            1 => "once".into(),
+            n => format!("{n} times"),
+        };
+        format!("{id} was asked {asked}, so there is no attempt {attempt}")
     })?;
     if answer.response.status != Status::Complete {
         return Err(format!(
@@ -363,7 +361,7 @@ pub struct Judge {
     /// Snapshot: a file, the start of an ID, latest or baseline
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
-    /// The ID of the question, as inspect shows it
+    /// The question, by the ID that inspect shows, or by its ID or number in the benchmark
     #[arg(long, visible_alias = "question", value_name = "ID")]
     task: String,
     /// Which answer, when the question was asked more than once
@@ -382,19 +380,20 @@ pub struct Judge {
 impl Judge {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Self { task, target, .. } = self;
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         if !target.chosen() {
             return Err("select an explicit --provider and --model for judging".into());
         }
         if target.provider == Some(Provider::Mock) {
-            return Err("mock profiles simulate candidate answers only. For judge choose a local or hosted model, or use review for offline grading.".into());
+            return Err("a simulation cannot judge an answer. Choose a real model with --provider and --model, or with --saved-model NAME. To grade it yourself, use modelshot review".into());
         }
         let home = Home::discover()?;
         let choice = target.resolve(&home.settings()?)?;
         let model = choice.model;
         let item = study(&self.file)?;
-        let name = typed(&self.file);
+        let name = typed_path(&self.file);
         let (t, o) = find(&item, &task, self.attempt, &name)?;
+        let task = &t.id;
         if !matches!(t.rubric, Rubric::Written { .. }) {
             let attempt = attempt(self.attempt);
             return Err(format!(
@@ -418,6 +417,8 @@ impl Judge {
         if self.dry_run {
             return nothing_sent(out, &home, &target, &model);
         }
+        // Nobody should pay for a verdict that has no place.
+        home.writable(self.out.as_deref())?;
         // Last, because it can ask a person.
         let key = target.key(out, &model)?;
         out.flush()?;
@@ -428,17 +429,17 @@ impl Judge {
         }
         let revised = modelshot_engine::judge(
             &item,
-            &task,
+            task,
             self.attempt,
             model,
             target.allow_remote,
             key.as_ref(),
             &stop::before_request,
         )?;
-        let path = home.save(&revised, self.out.as_deref())?;
+        let path = home.keep(&revised, self.out.as_deref())?;
         writeln!(out, "Saved {}", shown(&path))?;
         render::summary(out, &revised, &saved_as(&revised, self.out.as_deref()))?;
-        let (_, judged) = revised.run().find(&task, self.attempt)?;
+        let (_, judged) = revised.run().find(task, self.attempt)?;
         let failed = revised.run().kind == study::Kind::FailedJudgment;
         if let Some(failed) = judged.failed_judgments.last().filter(|_| failed) {
             let judge = &failed.judge;

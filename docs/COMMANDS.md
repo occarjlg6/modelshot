@@ -215,8 +215,8 @@ modelshot saved model add [OPTIONS] [PROVIDER] [ID]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic or gemini. |
-| `ID` |  | The exact ID of the model at that provider. |
+| `PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic or gemini. Needed unless you give --from. |
+| `ID` |  | The exact ID of the model at that provider. Needed unless you give --from. |
 | `--name ALIAS` |  | A short name of your own. |
 | `--endpoint URL` |  | Where your local server listens, when that is not its usual address. |
 | `--from SNAPSHOT` |  | Save the model of this snapshot: a file, the start of an ID, latest or baseline. |
@@ -234,7 +234,7 @@ modelshot saved model edit [OPTIONS] <NAME>
 | `NAME` | Required | Its name, its ID, or PROVIDER:NAME. |
 | `--name ALIAS` |  | The new short name. |
 | `--id ID` |  | The new exact ID. |
-| `--endpoint URL` |  | Where your local server listens now. |
+| `--endpoint URL` |  | Where your local server listens now, or usual for its usual address. |
 | `--unset SETTING` |  | Take something away from the saved model. Repeat this for both.<br>`name`: The short name.<br>`endpoint`: The address, so that the usual one counts again. |
 
 ### modelshot saved model delete
@@ -400,7 +400,7 @@ modelshot benchmark check <FILE>
 
 Start a benchmark, empty or from the rows of a spreadsheet.
 
-With --out it writes a sheet, a text file that you fill in with any editor. Then run benchmark check and benchmark save on that file. Without --out it saves the questions to your library at once, which needs --from or --example.
+With --out it writes a sheet, a .json file that any text editor opens. Fill it in, then run benchmark check and benchmark save on that file. Without --out it saves the questions to your library at once, which needs --from or --example.
 
 Rows have two columns, the question and its correct answer, and maybe a third that says why. With --rule written, the second column says what a good answer must do.
 
@@ -418,7 +418,7 @@ modelshot benchmark new [OPTIONS]
 | `--rule RULE` | `short` | How replies are checked: short, exact, json or written<br>short looks for the answer at the end of the reply. exact wants the whole reply letter by letter. json wants an object with the same fields and values. written is for a person, who scores each reply afterwards. In a sheet every question has a rule of its own. |
 | `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. It needs --out, because you write the other versions in the sheet. |
 | `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X". |
-| `--out SHEET` |  | Write a sheet to this new file instead of saving to your library. |
+| `--out SHEET` |  | Write a sheet to this new .json file instead of saving to your library. |
 | `--dry-run` | Off | Show what would be made and what is missing, and write nothing. |
 | `--next-version` | Off | Take the next free version when your library already has this one. |
 
@@ -426,7 +426,7 @@ modelshot benchmark new [OPTIONS]
 
 Make a new version of a benchmark, whole or in part. The earlier one stays.
 
-With --out it writes a sheet to change with any text editor. Without --out it saves the new version to your library at once.
+With --out it writes a sheet, a .json file to change with any text editor. Without --out it saves the new version to your library at once.
 
 ```sh
 modelshot benchmark edit [OPTIONS] <BENCHMARK>
@@ -435,7 +435,7 @@ modelshot benchmark edit [OPTIONS] <BENCHMARK>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `BENCHMARK` | Required | NAME or NAME@VERSION of your library, example or a file. |
-| `--out SHEET` |  | Write a sheet to this new file instead of saving to your library. |
+| `--out SHEET` |  | Write a sheet to this new .json file instead of saving to your library. |
 | `--only QUESTIONS` |  | Keep only these questions, by number or ID, such as 1-10,15. |
 | `--from ROWS` |  | Add the rows of a CSV or TSV file, or of standard input with -, as further questions. They are checked like the last one. |
 | `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X" to those rows. |
@@ -455,8 +455,8 @@ modelshot benchmark try [OPTIONS] --question <NUMBER> <BENCHMARK>
 | --- | --- | --- |
 | `BENCHMARK` | Required | A sheet, a .modelshot-pack file, a NAME of your library, or example. |
 | `--question NUMBER` | Required | The question, by its number or its ID. |
-| `--answer TEXT` |  | The reply to try. |
-| `--answer-file FILE` |  | Read the reply from a file, or from standard input with -. One line break at its end is dropped. |
+| `--answer TEXT` |  | The reply to try. Needed unless you give --answer-file. |
+| `--answer-file FILE` |  | Read the reply from a file, or from standard input with -. Needed unless you give --answer. One line break at its end is dropped. |
 | `--version-of-question NUMBER` | `1` | Which version of a question that has several, counted from 1. |
 
 ### modelshot benchmark save
@@ -575,7 +575,7 @@ modelshot marketplace prepare [OPTIONS] --title <TITLE> --summary <SUMMARY> --to
 | `--name NAME` |  | Publish it under this name instead of its own. |
 | `--version VERSION` |  | Publish it as this version, for example for a correction. |
 | `--own-work` | Off | It is your own work, so leave out the earlier author that the benchmark names. |
-| `--out FILE` |  | The new file to write. |
+| `--out FILE` |  | The new .json file to write. Needed unless you give --dry-run. |
 | `--dry-run` | Off | Check everything and write nothing. |
 
 ### modelshot marketplace login
@@ -1018,7 +1018,7 @@ modelshot import [OPTIONS] <SHEET>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SHEET` | Required | The sheet that prepare wrote, with your answers. |
-| `--model MODEL` |  | The name of the model that answered. |
+| `--model MODEL` |  | The name of the model that answered. Needed unless you give --saved-model. |
 | `--saved-model NAME` |  | The same, by the name of a model you saved. |
 | `--subject SUBJECT` | `unknown` | Where the answers come from: consumer (a chat application), local (a model on your computer), agent (a program that works in several steps), api (a direct connection) or unknown. |
 | `--execute-code` | Off | Run the Rust programs of the answers in a closed Docker container. |
@@ -1034,7 +1034,7 @@ modelshot recover [OPTIONS] [FILE]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `FILE` |  | The .pending file of the run that was interrupted. Leave it out to list them. |
+| `FILE` |  | The .pending file of the run that was interrupted, by its path or by its name among your snapshots. Leave it out to list them. |
 | `--keep` | Off | Leave the .pending file in the history folder instead of moving it away. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 
@@ -1098,7 +1098,7 @@ modelshot inspect [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--task ID` |  | Show one question only, by the ID that --list shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
 | `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
@@ -1121,7 +1121,7 @@ modelshot compare [OPTIONS] <BASELINE> <LATEST>
 | --- | --- | --- |
 | `BASELINE` | Required | The earlier snapshot: a file, the start of an ID, latest or baseline. |
 | `LATEST` | Required | The later snapshot, named the same way. |
-| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--task ID` |  | Show one question only, by the ID that --list shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
 | `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
@@ -1193,9 +1193,9 @@ modelshot review [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | The ID of the question to read or to grade. Without it you see which answers wait for a person.<br>`--question` is the same. |
+| `--task ID` |  | The question to read or to grade, by the ID that inspect shows, or by its ID or number in the benchmark. Without it you see which answers wait for a person.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
-| `--reviewer NAME` |  | Who gives the grade. It is saved with it. |
+| `--reviewer NAME` |  | Who gives the grade, which is saved with it. Needed with --mark and --verdict. |
 | `--mark MARK` |  | Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order. An automatic grade can be corrected too, with one mark. |
 | `--verdict FILE` |  | The marks in a JSON file instead, or - for standard input. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
@@ -1219,7 +1219,7 @@ modelshot judge [OPTIONS] --task <ID> <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` | Required | The ID of the question, as inspect shows it.<br>`--question` is the same. |
+| `--task ID` | Required | The question, by the ID that inspect shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 | `--dry-run` | Off | Show what would be sent and what is still missing, without contacting the judge. |

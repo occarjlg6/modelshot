@@ -111,7 +111,14 @@ fn a_benchmark_is_written_in_a_sheet_checked_saved_and_asked() {
         ],
     );
     assert_eq!(library(&dir).len(), 1);
-    dir.cli(&["benchmark", "save", "quiz.json", "--next-version"], true);
+    let next = ["benchmark", "save", "quiz.json", "--next-version"];
+    holds(&dir.cli(&next, true), &["Historia-de-Espana v2"]);
+    // The same command again makes no third version of the same questions.
+    holds(
+        &dir.cli(&next, true),
+        &["Already in your library · Historia-de-Espana v2"],
+    );
+    assert_eq!(library(&dir).len(), 2);
     let list = dir.cli(
         &["benchmark", "list", "--search", "espana 1 question"],
         true,
@@ -269,8 +276,10 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     let unnamed = dir.typed(&["benchmark", "new", "--from", "-"], "One?,1", false);
     holds(&unnamed, &["Name the benchmark with --name"]);
     // A run says what they are, too.
-    let (_, error) = refused(&dir, &["snapshot", "--pack", "Capitals.csv", "--dry-run"]);
-    holds(&error, &["modelshot benchmark new --from FILE"]);
+    for file in ["Capitals.csv", "book.xlsx"] {
+        let (_, error) = refused(&dir, &["snapshot", "--pack", file, "--dry-run"]);
+        holds(&error, &["modelshot benchmark new --from FILE"]);
+    }
 }
 
 #[test]
@@ -498,11 +507,40 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
     }
     for (question, why) in [
         ("4", "Its criteria are in the field criteria of the sheet"),
-        ("5", "modelshot benchmark check \"mix.json\""),
+        ("5", "modelshot benchmark check mix.json\n"),
         ("6", "no reply can match the answer"),
         ("7", "from 1 to 6"),
     ] {
         holds(&refused(&dir, &args(question, "x")).1, &[why]);
+    }
+    // The name of a file from somebody else can hold a command of its own.
+    #[cfg(unix)]
+    {
+        let essay = json!({"name": "Essay", "questions": [sheet["questions"][3]]});
+        fs::write(dir.0.join("essay.json"), essay.to_string()).unwrap();
+        dir.cli(&["benchmark", "save", "essay.json"], true);
+        let [open, done] = ["x$(id).json", "x$(id).modelshot-pack"];
+        fs::copy(dir.0.join("mix.json"), dir.0.join(open)).unwrap();
+        dir.cli(&["benchmark", "export", "Essay", "--out", done], true);
+        for (file, question, command) in [
+            (open, "5", "benchmark check 'x$(id).json'\n"),
+            (
+                done,
+                "1",
+                "benchmark show 'x$(id).modelshot-pack' --question 1\n",
+            ),
+        ] {
+            let mut args = args(question, "x");
+            args[2] = file;
+            holds(&refused(&dir, &args).1, &[command]);
+        }
+        let essay = essay.to_string().replace("Essay", "-e");
+        fs::write(dir.0.join("essay.json"), essay).unwrap();
+        dir.cli(&["benchmark", "save", "essay.json"], true);
+        let args = [&args("1", "x")[..2], &args("1", "x")[3..], &["--", "-e"]];
+        let (_, error) = refused(&dir, &args.concat());
+        assert!(!error.contains(" show -e"), "{error}");
+        holds(&error, &["benchmark show ", " --question 1\n"]);
     }
     let missing = [
         "benchmark",
@@ -630,10 +668,18 @@ fn a_file_of_somebody_else_is_read_and_checked_before_it_is_added() {
             "--keep-both",
         ],
     );
-    dir.cli(
+    let both = dir.cli(
         &["benchmark", "add", "other.modelshot-pack", "--keep-both"],
         true,
     );
+    // Somebody who used the name before asks other questions from now on.
+    holds(
+        &both,
+        &["\nEveryday-questions means this benchmark from now on. The earlier one is "],
+    );
+    let earlier = both.trim_end().rsplit(' ').next().unwrap();
+    let first = ["benchmark", "show", earlier, "--question", "1"];
+    holds(&dir.cli(&first, true), &["The answer is: X"]);
     let all: Value = serde_json::from_str(&dir.cli(
         &["benchmark", "list", "--json", "--search", "everyday"],
         true,
@@ -700,7 +746,10 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
         &refused(&dir, &add[..3]).1,
         &["another benchmark called Quiz v1"],
     );
-    dir.cli(&add, true);
+    holds(
+        &dir.cli(&add, true),
+        &["QUIZ means this benchmark from now on. The earlier one is Quiz\n"],
+    );
     assert_eq!([answer("Quiz@1"), answer("QUIZ")], ["85", "1"]);
     new("Example", true);
     assert_eq!([answer("example"), answer("Example")], ["10828", "1"]);
@@ -773,6 +822,17 @@ fn a_copy_in_a_folder_has_the_name_and_the_version_of_the_benchmark() {
         .1,
         &["\"absent\" does not exist"],
     );
+    // A sheet has no name yet, so it needs one.
+    for args in [
+        ["new", "--example", "--out", "shared.files"],
+        ["edit", "example", "--out", "shared.files/"],
+    ] {
+        holds(
+            &refused(&dir, &[&["benchmark"], &args[..]].concat()).1,
+            &["is a folder", "such as \"shared.files/quiz.json\""],
+        );
+    }
+    assert!(!dir.0.join("shared.json").exists() && !dir.0.join("shared.files.json").exists());
 }
 
 #[test]
@@ -911,6 +971,13 @@ fn built_in_questions_can_be_read_by_seed() {
         true,
     );
     holds(&dir.cli(&["inspect", "run.modelshot"], true), &[&question]);
+    // No benchmark of the library hides them.
+    let new = ["benchmark", "new", "--example", "--name", "quick"];
+    holds(
+        &dir.cli(&new, true),
+        &["benchmark show quick@1\n", "--pack quick@1\n"],
+    );
+    assert_eq!(dir.cli(&["benchmark", "show", "quick"], true), shown);
     let (_, error) = refused(&dir, &["benchmark", "show", "example", "--seed", "7"]);
     holds(&error, &["--seed is for quick, standard and thorough"]);
 }

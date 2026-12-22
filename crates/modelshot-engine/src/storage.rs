@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private, names, search};
+use crate::{Error, display, ensure_private, names, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -128,15 +128,32 @@ pub fn new_private_directory(path: &Path) -> Result<(), Error> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         private_dir(parent)?;
     }
-    match private_directory(false).create(path) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(Error::Exists(path.into())),
-        Err(e) => Err(e.into()),
+    private_directory(false)
+        .create(path)
+        .map_err(|e| unwritable(path, e.into()))
+}
+
+pub(crate) fn private_dir(path: &Path) -> Result<(), Error> {
+    let made = private_directory(true).create(path);
+    made.map_err(|e| Error::Folder(path.into(), e))
+}
+
+/// The folder of a file, also when only the name of the file was typed.
+pub(crate) fn folder_of(file: &Path) -> PathBuf {
+    match file.parent().filter(|p| !p.as_os_str().is_empty()) {
+        Some(folder) => folder.to_owned(),
+        None => std::env::current_dir().unwrap_or_else(|_| ".".into()),
     }
 }
 
-pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
-    private_directory(true).create(path)
+/// Why a new file could not be saved.
+pub(crate) fn unwritable(file: &Path, error: modelshot_core::study::Error) -> Error {
+    use modelshot_core::study::Error::Io;
+    match error {
+        Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Error::Exists(file.into()),
+        Io(e) => Error::Folder(folder_of(file), e),
+        e => e.into(),
+    }
 }
 
 /// Wait until no other program holds this file. A disk without locks, as some
@@ -160,7 +177,7 @@ pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
     let name = format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?);
     let temporary = path.with_file_name(name);
-    write_new(&temporary, bytes)?;
+    write_new(&temporary, bytes).map_err(|e| unwritable(&temporary, e))?;
     if let Err(e) = fs::rename(&temporary, path) {
         let _ = fs::remove_file(temporary);
         return Err(e.into());
@@ -259,8 +276,7 @@ impl Home {
             }
             // Another client can win the race to initialize this directory.
             match self.create_defaults() {
-                Err(Error::Core(modelshot_core::study::Error::Io(io)))
-                    if io.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(Error::Exists(_)) => {}
                 result => result?,
             }
         }
@@ -271,11 +287,8 @@ impl Home {
     fn create_defaults(&self) -> Result<(), Error> {
         let prefs = Preferences::default();
         prefs.validate()?;
-        write_new(
-            &self.preferences_path(),
-            &serde_json::to_vec_pretty(&prefs)?,
-        )?;
-        Ok(())
+        let path = self.preferences_path();
+        write_new(&path, &serde_json::to_vec_pretty(&prefs)?).map_err(|e| unwritable(&path, e))
     }
 
     /// Explicit recovery. Move the original into a fresh private directory
@@ -304,7 +317,10 @@ impl Home {
     /// releases it with the file, also when a program ends early.
     pub fn lock(&self) -> Result<fs::File, Error> {
         private_dir(&self.0)?;
-        lock(&self.0.join(".lock"))
+        lock(&self.0.join(".lock")).map_err(|e| match e {
+            Error::Io(e) => Error::Folder(self.0.clone(), e),
+            e => e,
+        })
     }
 
     /// Write a file of this folder in one step, so a reader finds either the
@@ -347,7 +363,10 @@ impl Home {
                 fs::rename(path, &kept)?;
                 Ok(Some(kept))
             }
-            Ok(_) => Err(std::io::Error::other(format!("{path:?} is not a file")).into()),
+            Ok(_) => {
+                let what = format!("{} is not a file", display::path(path));
+                Err(std::io::Error::other(what).into())
+            }
             Err(e) => Err(e.into()),
         }
     }
@@ -372,15 +391,43 @@ impl Home {
         {
             return Ok(target);
         }
-        if let Err(e) = record.save(&target) {
-            if let modelshot_core::study::Error::Io(ref io) = e
-                && io.kind() == std::io::ErrorKind::AlreadyExists
-            {
-                return Err(Error::Exists(target));
-            }
-            return Err(e.into());
+        match record.save(&target) {
+            Ok(()) => Ok(target),
+            Err(e) => Err(unwritable(&target, e)),
         }
-        Ok(target)
+    }
+
+    /// Save what was paid for. It goes to the history when it cannot be saved
+    /// where somebody wanted it, and the error says where it is.
+    pub fn keep(&self, record: &Record, custom: Option<&Path>) -> Result<PathBuf, Error> {
+        let why = match self.save(record, custom) {
+            Err(why) if custom.is_some() => Box::new(why),
+            result => return result,
+        };
+        Err(match self.save(record, None) {
+            Ok(path) => Error::Elsewhere(path, why),
+            Err(also) => Error::Nowhere(why, Box::new(also)),
+        })
+    }
+
+    /// Make sure that a snapshot can be saved, before anything is sent for it.
+    pub fn writable(&self, custom: Option<&Path>) -> Result<(), Error> {
+        let unsent = |e| Error::Unsent(Box::new(e));
+        let folder = match custom {
+            Some(path) => folder_of(path),
+            None => {
+                self.init().map_err(unsent)?;
+                self.snapshots()
+            }
+        };
+        let empty = folder.join(format!(
+            "modelshot-{}-{}.tmp",
+            std::process::id(),
+            now_ms()?
+        ));
+        write_new(&empty, b"").map_err(|e| unsent(unwritable(&empty, e)))?;
+        let _ = fs::remove_file(empty);
+        Ok(())
     }
 
     /// Called only from the personal history list. Keep the checkpoint in

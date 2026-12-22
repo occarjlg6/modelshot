@@ -583,7 +583,6 @@ control, add its command and a line here.
 | --- | --- |
 | `NAME` `Copy first question` | `modelshot marketplace show NAME` |
 | `Read all questions` | `modelshot marketplace show NAME --questions` |
-| Report a problem… | `modelshot marketplace show NAME` prints the address of the form |
 | `Back` | Window only: it returns to the list. |
 
 ## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)

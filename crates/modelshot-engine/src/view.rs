@@ -10,9 +10,34 @@ use crate::{
 use modelshot_core::{
     analysis::{Comparison, Delta, Pair},
     bench::{Rubric, Task, Track},
-    study::{Method, Record, Status},
+    study::{Method, Observation, Record, Run, Status},
 };
 use std::cmp::Ordering;
+
+/// The questions that somebody means: the one with this ID or, when a
+/// snapshot has none, those with this ID or this number in its benchmark. A
+/// benchmark that changes its questions asks two versions of each.
+pub fn questions<'a>(run: &'a Run, typed: &str) -> Vec<&'a Task> {
+    let tasks = &run.plan.tasks;
+    if let Some(task) = tasks.iter().find(|task| task.id == typed) {
+        return vec![task];
+    }
+    let pack = run.plan.settings.pack.as_ref();
+    let count = pack.map_or(tasks.len(), |pack| pack.families.len());
+    let ids = pack.and_then(|pack| pack.manifest.as_ref()).map(|m| &m.ids);
+    let number = || typed.parse::<usize>().ok()?.checked_sub(1);
+    let place = ids.and_then(|ids| ids.iter().position(|id| id == typed));
+    match place.or_else(number).filter(|place| *place < count) {
+        Some(place) => tasks.iter().skip(place).step_by(count).collect(),
+        None => Vec::new(),
+    }
+}
+
+/// Whether this answer has no score yet, by a rule, a judge or a person.
+pub fn ungraded(task: &Task, answer: &Observation) -> bool {
+    let newest = answer.effective(task, None);
+    newest.is_none_or(|grade| grade.points().is_none())
+}
 
 /// How a score moved. Averages of the same grades can differ in their last
 /// digit, and that is no change.
@@ -203,7 +228,8 @@ impl View {
             }
             let after = grade.as_ref().and_then(|g| g.fraction());
             let below = grade.as_ref().and_then(|g| g.passed()) == Some(false);
-            let waiting = after.is_none()
+            // One kind of grade can be missing where another one stands.
+            let waiting = ungraded(task, new)
                 && new.response.status == Status::Complete
                 && matches!(task.rubric, Rubric::Written { .. });
             let format = new.format_only(task, method);
@@ -370,5 +396,91 @@ impl Certainty {
                 clear: d.adjusted_p.unwrap_or(p) <= 0.05,
             },
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::example;
+    use modelshot_core::{
+        bench::{Example, Family, Manifest, Pack, Plan, Settings},
+        study::{Model, Provider, Response},
+    };
+
+    /// A run of two questions that a person wrote, with their own IDs.
+    fn asked(fixed: bool) -> Record {
+        let family = |name: &str| Family {
+            category: "own".into(),
+            skill: "words".into(),
+            difficulty: 1,
+            rubric: Rubric::Exact,
+            variants: (1..=if fixed { 1 } else { 3 })
+                .map(|n| Example {
+                    prompt: format!("{name} {n}?"),
+                    reference: "yes".into(),
+                    rationale: "Made up.".into(),
+                })
+                .collect(),
+        };
+        let mut pack = Pack {
+            name: "Own".into(),
+            version: "1".into(),
+            families: ["One", "Two"].map(family).into(),
+            manifest: Some(Manifest {
+                schema: 1,
+                fixed,
+                author: "Ana".into(),
+                source: "Own work".into(),
+                license: "CC0-1.0".into(),
+                selection: "All".into(),
+                ids: vec!["2".into(), "question-9".into()],
+                ..Manifest::default()
+            }),
+        };
+        pack.seal().unwrap();
+        let settings = Settings {
+            pack: Some(pack),
+            ..Settings::default()
+        };
+        let plan = Plan::new(settings, 1, 1).unwrap();
+        let answers = plan.tasks.iter();
+        let answers = answers.map(|t| Observation::new(t, 1, Response::answer("yes".into()), None));
+        let answers = answers.collect::<Result<_, _>>().unwrap();
+        let model = Model::new(Provider::Manual, "m".into());
+        Record::new(model, plan, None, answers).unwrap()
+    }
+
+    #[test]
+    fn a_question_answers_to_the_names_of_its_benchmark_too() {
+        let ids = |run: &Run, typed: &str| -> Vec<String> {
+            questions(run, typed).iter().map(|t| t.id.clone()).collect()
+        };
+        let fixed = asked(true);
+        for (typed, id) in [
+            ("replay-001", Some("replay-001")),
+            ("question-9", Some("replay-002")),
+            ("1", Some("replay-001")),
+            // An ID goes before a number.
+            ("2", Some("replay-001")),
+            ("0", None),
+            ("3", None),
+            ("question-1", None),
+        ] {
+            assert_eq!(ids(fixed.run(), typed), Vec::from_iter(id), "{typed}");
+        }
+        // One version that is repeated and one that changes.
+        let rotating = asked(false);
+        for (typed, all) in [
+            ("question-9", &["replay-002", "fresh-002"][..]),
+            ("fresh-002", &["fresh-002"]),
+            ("3", &[]),
+        ] {
+            assert_eq!(ids(rotating.run(), typed), all, "{typed}");
+        }
+        // Numbered as modelshot benchmark show quick lists them.
+        let built_in = example(42).unwrap().1;
+        assert_eq!(ids(built_in.run(), "7"), ["fresh-001"]);
+        assert!(ids(built_in.run(), "13").is_empty());
     }
 }
