@@ -30,12 +30,14 @@ Needs Node 22. The search only works after a build, with `npm run preview`.
 Rules that a change has to keep:
 
 - **English first.** Write the English text, then the other five with the same keys, headings, links and commands. `npm test` compares them. Addresses and anchors are the English ones in every language, so a link from the application works in all of them. A page without a translation shows the English text and says so.
+- **Write like the documentation of a developer tool.** Conventional terms, short headings that people search for, no friendly filler. A translation says the same as the English text in its own words, not word for word.
+- **An address that changes needs a redirect** in `public/_redirects`.
 - **No inline styles and no code of others.** The content security policy refuses both.
 - **Data of the marketplace is text by strangers.** Print it as text, never as HTML. Do not request `/v1/listings/…` to show a page, because that counts as a download.
 
 ## The installers
 
-`modelshot.dev/install.sh` and `modelshot.dev/install.ps1` come from `installers/`. They find the newest release on GitHub, compare the checksum of the package before they unpack it, install for the current user without administrator rights and never run the program. If only previews are published, they take the newest one.
+`modelshot.dev/install.sh` and `modelshot.dev/install.ps1` come from `installers/`. They find the newest release on GitHub, compare the checksum of the package before they unpack it, install for the current user without administrator rights and run `modelshot --version` once before they change anything. If only previews are published, they take the newest one.
 
 `python3 test/installers.py` runs them against a stand-in for GitHub. On Linux it uses a home folder of its own. On macOS and Windows it changes the applications of the user, so there it only runs on GitHub.
 
