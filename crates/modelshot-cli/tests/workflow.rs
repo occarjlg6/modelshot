@@ -2195,7 +2195,7 @@ fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
         "Published by someone on GitHub\nRating       4.5 of 5, 2 ratings\nDownloads    40\n"
     ));
     assert!(!show.contains(ANSWER));
-    let report = "modelshot marketplace report read-sql --from ";
+    let report = "modelshot marketplace report read-sql@1 --from ";
     assert!(show.contains(report), "{show}");
     let show = market.run(&["show", "read-sql", "--questions"], true);
     assert!(show.contains("\nQuestion 1 · ") && show.contains(" · late-loans-count\n"));
