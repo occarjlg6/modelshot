@@ -1,0 +1,86 @@
+//! The second click of a double click belongs to the control that got the
+//! first one. If the page changed in between, another control is below the
+//! pointer now, and nobody has seen it yet, so it must not act.
+use eframe::egui::{self, Context, Event, Id, LayerId, PointerButton, Pos2, RawInput, Ui, Vec2};
+
+struct Click {
+    control: Id,
+    /// Two pages can give the same number to different controls. Their size
+    /// tells them apart, and a control that only moved keeps it.
+    size: Vec2,
+    time: f64,
+    pos: Pos2,
+}
+
+#[derive(Default)]
+struct Clicks {
+    last: Option<Click>,
+    /// The press never arrived, so its end would confuse.
+    dropped: bool,
+}
+
+pub fn install(ctx: &Context) {
+    ctx.add_plugin(Clicks::default());
+}
+
+impl Click {
+    /// Whether the last frame drew the control on top at the same place.
+    fn still_there(&self, ctx: &Context) -> bool {
+        let layer = ctx.layer_id_at(self.pos).unwrap_or(LayerId::background());
+        ctx.viewport(|v| {
+            v.this_pass.widgets.get(self.control).is_some_and(|now| {
+                now.layer_id == layer
+                    && now.interact_rect.contains(self.pos)
+                    && (now.rect.size() - self.size).length() < 1.
+            })
+        })
+    }
+}
+
+impl egui::Plugin for Clicks {
+    fn debug_name(&self) -> &'static str {
+        "clicks"
+    }
+
+    fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
+        let (delay, slack) = ctx.options(|o| {
+            let options = &o.input_options;
+            (options.max_double_click_delay, options.max_click_dist)
+        });
+        let now = input.time.unwrap_or_else(|| ctx.input(|i| i.time));
+        input.events.retain(|event| {
+            let Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                ..
+            } = *event
+            else {
+                return true;
+            };
+            if !pressed {
+                return !std::mem::take(&mut self.dropped);
+            }
+            self.dropped = self.last.as_ref().is_some_and(|last| {
+                now - last.time < delay && last.pos.distance(pos) < slack && !last.still_there(ctx)
+            });
+            !self.dropped
+        });
+    }
+
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        let (time, pos) = ui.input(|i| (i.time, i.pointer.interact_pos()));
+        let clicked = ui.ctx().viewport(|v| {
+            let control = v.interact_widgets.clicked?;
+            Some((control, v.prev_pass.widgets.get(control)?.rect.size()))
+        });
+        if let (Some((control, size)), Some(pos)) = (clicked, pos) {
+            self.last = Some(Click {
+                control,
+                size,
+                time,
+                pos,
+            });
+        }
+    }
+}

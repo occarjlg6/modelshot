@@ -5,6 +5,7 @@ mod book;
 mod brands;
 mod capture;
 mod charts;
+mod clicks;
 mod connect;
 mod editor;
 mod find;
@@ -870,7 +871,7 @@ impl App {
                             library::PACK,
                         )
                     }
-                    Picker::Manual => "modelshot-manual.pdf".into(),
+                    Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -890,6 +891,7 @@ impl App {
             Picker::ExportPack => ending(path, library::PACK),
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
+            Picker::Manual => ending(path, "pdf"),
             _ => path,
         };
         match picker {

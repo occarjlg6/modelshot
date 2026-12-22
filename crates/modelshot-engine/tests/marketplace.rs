@@ -705,6 +705,16 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         concat!("Use sk", "-abcdefghij0123456789abcd as the key"),
         concat!("token=ghp", "_abcdefghij0123456789abcdefghij0123"),
         concat!("-----BEGIN RSA PRIVATE ", "KEY----- MII"),
+        // A key seldom stands alone. It touches whatever is around it.
+        concat!(
+            "curl -H \"x-api-key:sk",
+            "-ant-api03-abcdefghij0123456789\""
+        ),
+        concat!("?key=AI", "zaSyA0123456789abcdefghijklmnopqrstu&alt=sse"),
+        concat!("**sk", "-abcdefghij0123456789abcd**"),
+        concat!("“sk", "-abcdefghij0123456789abcd”"),
+        concat!("https://ana:sk", "-abcdefghij0123456789abcd@host.example"),
+        concat!("|AK", "IA0123456789ABCDEF|"),
     ] {
         let listing = with(text);
         let remarks = listing.remarks();
@@ -713,7 +723,12 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         assert!(message(catalog::save(&listing, &file)).contains("Question item-1"));
         assert!(!file.exists());
     }
-    for text in ["Write to ana@company.com", "Open /home/ana/notes.txt"] {
+    for text in [
+        "Write to ana@company.com",
+        "Write to **ana@company.com**.",
+        "Open /home/ana/notes.txt",
+        "path:/home/ana/notes.txt",
+    ] {
         let listing = with(text);
         assert_eq!(listing.remarks().len(), 1, "{text}");
         assert!(!listing.remarks()[0].secret);
@@ -732,6 +747,8 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         "Write to ana@shop.example",
         "What does the sk-learn library do?",
         "Is AKIA a word?",
+        "Name the folder task-list-of-the-year-2026 and desk-abcdefghij0123456789abcd",
+        "The page is https://news.example/home/today",
         "The path is /homework/a and the ratio is 3@4",
     ] {
         assert!(with(text).remarks().is_empty(), "{text}");

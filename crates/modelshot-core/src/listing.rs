@@ -608,57 +608,65 @@ impl std::fmt::Display for Remark {
     }
 }
 
+/// How the keys of common services begin, and the least that follows.
+const KEYS: [(&str, usize); 6] = [
+    ("sk-", 20),
+    ("AIza", 30),
+    ("ghp_", 30),
+    ("github_pat_", 30),
+    ("AKIA", 16),
+    ("xoxb-", 20),
+];
+
+/// Every place where a word or a part of one starts like this. A key can touch
+/// a colon, a slash or a quotation mark, but "task-" has no key inside.
+fn starts<'a>(text: &'a str, with: &'a str) -> impl Iterator<Item = &'a str> {
+    text.match_indices(with)
+        .filter(|(at, _)| !text[..*at].ends_with(|c: char| c.is_ascii_alphanumeric()))
+        .map(|(at, _)| &text[at + with.len()..])
+}
+
 fn private_text(text: &str) -> Vec<(bool, &'static str)> {
     let mut found = Vec::new();
-    let mut add = |item| {
-        if !found.contains(&item) {
-            found.push(item);
-        }
-    };
     if text.contains("-----BEGIN ") && text.contains("PRIVATE KEY-----") {
-        add((true, "a private key"));
+        found.push((true, "a private key"));
     }
-    for word in text.split(|c: char| c.is_whitespace() || "\"'`<>()[]{},;=".contains(c)) {
-        let word = word.trim_matches(|c: char| ".:!?".contains(c));
-        let tail = |prefix: &str, least: usize| {
-            word.strip_prefix(prefix).is_some_and(|rest| {
-                rest.len() >= least
-                    && rest
-                        .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || b"-_".contains(&c))
-                    && rest.bytes().any(|c| c.is_ascii_digit())
-            })
-        };
-        if [
-            ("sk-", 20),
-            ("AIza", 30),
-            ("ghp_", 30),
-            ("github_pat_", 30),
-            ("AKIA", 16),
-            ("xoxb-", 20),
-        ]
+    let key = |rest: &str, least: usize| {
+        let part = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+        let rest = &rest[..rest.find(|c| !part(c)).unwrap_or(rest.len())];
+        rest.len() >= least && rest.bytes().any(|c| c.is_ascii_digit())
+    };
+    if KEYS
         .into_iter()
-        .any(|(prefix, least)| tail(prefix, least))
-        {
-            add((true, "what looks like an API key"));
-        }
-        if let Some((user, host)) = word.split_once('@')
-            && !user.is_empty()
-            && let Some((site, top)) = host.rsplit_once('.')
-            && !site.is_empty()
-            && top.len() >= 2
-            && top.bytes().all(|c| c.is_ascii_alphabetic())
-            && !matches!(top, "example" | "test" | "invalid")
-            && !site.ends_with("example")
-        {
-            add((false, "an email address"));
-        }
-        if ["/home/", "/Users/", "C:\\Users\\", "file://"]
-            .iter()
-            .any(|p| word.starts_with(p))
-        {
-            add((false, "a path from a personal computer"));
-        }
+        .any(|(prefix, least)| starts(text, prefix).any(|rest| key(rest, least)))
+    {
+        found.push((true, "what looks like an API key"));
+    }
+    let email = |word: &str| {
+        let Some((user, host)) = word.split_once('@') else {
+            return false;
+        };
+        let host = host.trim_end_matches(|c: char| ".:!?".contains(c));
+        !user.is_empty()
+            && host.rsplit_once('.').is_some_and(|(site, top)| {
+                !site.is_empty()
+                    && top.len() >= 2
+                    && top.bytes().all(|c| c.is_ascii_alphabetic())
+                    && !matches!(top, "example" | "test" | "invalid")
+                    && !site.ends_with("example")
+            })
+    };
+    if text
+        .split(|c: char| c.is_whitespace() || "\"'`<>()[]{},;=*|/“”‘’«»".contains(c))
+        .any(email)
+    {
+        found.push((false, "an email address"));
+    }
+    if ["/home/", "/Users/", "C:\\Users\\", "file://"]
+        .into_iter()
+        .any(|p| starts(text, p).next().is_some())
+    {
+        found.push((false, "a path from a personal computer"));
     }
     found
 }

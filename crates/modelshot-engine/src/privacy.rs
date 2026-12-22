@@ -1,4 +1,4 @@
-use crate::Error;
+use crate::{Error, keys};
 use modelshot_core::study::Provider;
 use serde::Serialize;
 use zeroize::Zeroizing;
@@ -20,16 +20,18 @@ pub(crate) fn plausible(value: &str) -> bool {
     value.trim().len() >= 8
 }
 
-/// The key of a provider in the environment, as a request would send it. White
-/// space around it is no part of it, and HTTP would drop it on the way.
+/// What the variable of a provider holds. White space around it is no part of
+/// it, and HTTP would drop it on the way.
 pub(crate) fn environment(provider: Provider) -> Option<Zeroizing<String>> {
     let value = Zeroizing::new(std::env::var(key_name(provider)?).ok()?);
     plausible(&value).then(|| Zeroizing::new(value.trim().to_owned()))
 }
 
-/// Whether the environment holds a key that a request would use.
+/// Whether the environment holds a key that a request would use. A value with
+/// white space inside is some other text, and a key of another provider would
+/// go to the wrong one.
 pub fn key_in_environment(provider: Provider) -> bool {
-    environment(provider).is_some()
+    keys::in_environment(provider).is_ok_and(|key| key.is_some())
 }
 
 /// Whether serialized data repeats a key word for word.
@@ -110,12 +112,16 @@ fn white_space_around_a_key_of_the_environment_hides_no_echo() {
             Err(Error::Credential("OPENAI_API_KEY"))
         ));
         assert!(check(&"the answer repeats nothing").is_ok());
+        // It is not sent, and still kept out of every file.
+        assert!(environment(Provider::Gemini).is_some());
+        assert!(!key_in_environment(Provider::Gemini));
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["white_space_around_a_key", "--test-threads=1"])
         .env("MODELSHOT_CHILD", "1")
         .env("OPENAI_API_KEY", format!("  {KEY}\r\n"))
+        .env("GEMINI_API_KEY", "not a key at all")
         .stdout(std::process::Stdio::null())
         .status()
         .unwrap();

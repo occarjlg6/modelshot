@@ -67,29 +67,45 @@ fn frame_at(app: &mut App, ctx: &Context, size: Vec2, events: Vec<Input>) -> egu
 }
 
 fn click(app: &mut App, ctx: &Context, title: &str) {
+    let pos = place(app, ctx, title);
+    press_at(app, ctx, WINDOW, pos);
+}
+
+/// Where a button with this text is.
+fn place(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     frame(app, ctx, vec![]);
     let output = frame(app, ctx, vec![]);
-    let pos = output
+    output
         .shapes
         .iter()
         .find_map(|s| match &s.shape {
             Shape::Text(t) if t.galley.text() == title => Some(t.visual_bounding_rect().center()),
             _ => None,
         })
-        .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page));
-    press_at(app, ctx, WINDOW, pos);
+        .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page))
 }
 
+/// A click some time after the last one.
 fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
+    ctx.input_mut(|i| i.time += 0.5);
+    press_again(app, ctx, size, pos);
+}
+
+/// A click right after the last one, as in a double click.
+fn press_again(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
     for pressed in [true, false] {
-        let button = Input::PointerButton {
-            pos,
-            button: PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        frame_at(app, ctx, size, vec![Input::PointerMoved(pos), button]);
+        button_at(app, ctx, size, pos, pressed);
     }
+}
+
+fn button_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2, pressed: bool) {
+    let button = Input::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame_at(app, ctx, size, vec![Input::PointerMoved(pos), button]);
 }
 
 /// Turn the wheel over the page and wait until it has come to rest. A

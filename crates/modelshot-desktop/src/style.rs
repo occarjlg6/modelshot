@@ -328,6 +328,7 @@ fn visuals(dark: bool) -> egui::Visuals {
 
 pub fn install(ctx: &egui::Context) {
     crate::help::install(ctx);
+    crate::clicks::install(ctx);
     ctx.set_fonts(fonts());
     // Follow the system. Desktops that do not report a theme get the light one.
     ctx.options_mut(|options| {

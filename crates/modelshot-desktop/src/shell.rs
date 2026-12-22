@@ -855,7 +855,15 @@ impl App {
         self.shell.started = None;
         self.shell.arrive(self.page);
         help::page(ui, ui.max_rect(), self.subject());
-        match self.page {
+        // Controls of two pages never share an identifier. Otherwise a press
+        // that began on one page could end on a button of the next.
+        let part = match self.page {
+            Page::Library | Page::Marketplace => (self.page, Some(self.subject())),
+            // One page with a switch, which keeps the keyboard.
+            Page::Compare => (Page::Inspect, None),
+            page => (page, None),
+        };
+        ui.push_id(part, |ui| match self.page {
             Page::Snapshots => self.snapshots(ui),
             Page::New => self.editor_page(ui, false),
             Page::Schedule => self.editor_page(ui, true),
@@ -864,7 +872,7 @@ impl App {
             Page::Settings => self.settings_page(ui),
             Page::Marketplace => self.market_page(ui),
             Page::Inspect | Page::Compare => self.results(ui),
-        }
+        });
     }
 
     /// The section about the page as a whole.
