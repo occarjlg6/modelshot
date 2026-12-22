@@ -1154,10 +1154,15 @@ fn shares_of(
         let spare = (room - total) / head.len().max(1) as f32;
         return wants.iter().map(|w| w + spare).collect();
     }
-    // Too many long words. No column takes most of the room for its own.
+    // Too many long words. The widest columns share what the others leave, so
+    // that a short word in a narrow column stays whole.
     if least.iter().sum::<f32>() > room {
-        for width in &mut least {
-            *width = width.min(room * 0.4 + pad);
+        let mut order: Vec<_> = (0..least.len()).collect();
+        order.sort_by(|a, b| least[*a].total_cmp(&least[*b]));
+        let mut left = room;
+        for (done, i) in order.iter().enumerate() {
+            least[*i] = least[*i].min(left / (least.len() - done) as f32);
+            left -= least[*i];
         }
     }
     let spare = (room - least.iter().sum::<f32>()).max(0.);

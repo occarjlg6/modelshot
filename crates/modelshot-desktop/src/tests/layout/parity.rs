@@ -167,7 +167,7 @@ fn every_control_has_a_command_or_a_reason_not_to_need_one() {
 }
 
 /// What makes a button, a box to tick or an entry of a menu.
-const MAKERS: [&str; 13] = [
+const MAKERS: [&str; 15] = [
     "primary",
     "secondary",
     "quiet",
@@ -181,14 +181,91 @@ const MAKERS: [&str; 13] = [
     "button",
     "link",
     "press",
+    "quit",
+    "tick",
 ];
 
-/// The texts between the brackets of a call, whose first bracket is left out.
-fn texts(call: &str) -> Vec<String> {
+/// The buttons whose name is not written where they are made, each with every
+/// name it can have. A helper that makes buttons for others has none: its
+/// callers are makers too, and so is what a saved model or a file is called.
+/// While a button works it says so instead of its name, and cannot be used.
+const ELSEWHERE: [(&str, &str, &[&str]); 18] = [
+    ("connect.rs", "action(ui, text)", &[]),
+    (
+        "connect.rs",
+        "checkbox(&mut ticked, KEEP)",
+        &["Save this key securely in NAME"],
+    ),
+    (
+        "editor.rs",
+        "menu_item(ui, &saved.name, &library::detail(saved))",
+        &[],
+    ),
+    ("marketplace.rs", "companion(ui, text)", &["Refresh"]),
+    (
+        "marketplace.rs",
+        "companion(ui, text)",
+        &["Read all questions"],
+    ),
+    ("marketplace.rs", "primary(ui, text)", &["Download"]),
+    ("overlay.rs", "companion(ui, text)", &[]),
+    (
+        "overview.rs",
+        "link(words(text, Weight::Medium, size::BODY, accent))",
+        &[],
+    ),
+    (
+        "overview.rs",
+        "primary(ui, next)",
+        &[
+            "Judge 1 answer",
+            "Judge 2 answers",
+            "Read 2 answers",
+            "Read 2 changed answers",
+            "Read the answer",
+            "Read the answers",
+            "Read the changed answer",
+            "See 1 ungraded answer",
+            "See 2 ungraded answers",
+            "Show answers",
+        ],
+    ),
+    (
+        "reader.rs",
+        "link(words(label, Weight::Medium, size::SMALL, c.accent))",
+        &["Show all 40 lines", "Show less", "Show the whole text"],
+    ),
+    ("results.rs", "selectable_label(selected, label(e))", &[]),
+    ("shell.rs", "companion(ui, text)", &["Stop after request"]),
+    ("widgets.rs", "action(ui, text)", &[]),
+    ("widgets.rs", "checkbox(on, text)", &[]),
+    ("widgets.rs", "secondary(ui, text)", &[]),
+    (
+        "writer.rs",
+        "primary(ui, &name)",
+        &["Add 1 question", "Add 2 questions", "Add questions"],
+    ),
+    (
+        "writer.rs",
+        "primary(ui, save)",
+        &["Save benchmark", "Save new version"],
+    ),
+    (
+        "writer.rs",
+        "quiet(ui, name)",
+        &["Clear selection", "Select all"],
+    ),
+];
+
+/// What stands between the brackets of a call, whose first bracket is left
+/// out, and the texts in it.
+fn texts(call: &str) -> (String, Vec<String>) {
     let mut found = Vec::new();
     let mut depth = 1;
     let mut chars = call.chars();
+    let mut end = 0;
     while depth > 0 {
+        end = call.len() - chars.as_str().len();
         match chars.next() {
             Some('(') => depth += 1,
             Some(')') => depth -= 1,
@@ -207,7 +284,8 @@ fn texts(call: &str) -> Vec<String> {
             None => break,
         }
     }
-    found
+    let within: Vec<_> = call[..end].split_whitespace().collect();
+    (within.join(" "), found)
 }
 
 /// A name with `N` for each part that changes, as in the file: `Show {} more`
@@ -263,16 +341,24 @@ fn every_button_in_the_code_has_a_line_too() {
         &mut files,
     );
     let (mut seen, mut missing) = (0, String::new());
+    let mut elsewhere = Vec::new();
     for path in files {
         let code = fs::read_to_string(&path).unwrap();
         for maker in MAKERS {
             for (at, call) in code.match_indices(&format!("{maker}(")) {
                 let before = &code[..at];
                 let part_of_a_name = |c: char| c.is_alphanumeric() || c == '_';
-                if before.ends_with(part_of_a_name) || before.ends_with("fn ") {
+                // The window itself has a function called tick as well.
+                let other = before.ends_with("fn ") || before.ends_with("self.");
+                let line = before.rsplit('\n').next().unwrap().trim_start();
+                if before.ends_with(part_of_a_name) || other || line.starts_with("//") {
                     continue;
                 }
-                let names = texts(&code[at + call.len()..]);
+                let (within, names) = texts(&code[at + call.len()..]);
+                if names.is_empty() {
+                    let file = path.file_name().unwrap().to_str().unwrap().to_owned();
+                    elsewhere.push((file, format!("{maker}({within})")));
+                }
                 for name in names.iter().filter(|name| !name.is_empty()) {
                     seen += 1;
                     if !named.contains(&general(name)) {
@@ -283,6 +369,19 @@ fn every_button_in_the_code_has_a_line_too() {
             }
         }
     }
+    for name in ELSEWHERE.iter().flat_map(|(.., names)| *names) {
+        if !named.contains(&general(name)) {
+            missing += &format!("  {name:?} in the list of this test\n");
+        }
+    }
+    elsewhere.sort();
+    let mut known = ELSEWHERE.map(|(file, call, _)| (file.to_owned(), call.to_owned()));
+    known.sort();
+    assert_eq!(
+        elsewhere, known,
+        "These buttons take their name from somewhere else. Write each in the \
+         list ELSEWHERE of this test, with every name it can have."
+    );
     assert!(seen > 80, "only {seen} buttons were found in the code");
     assert!(
         missing.is_empty(),
