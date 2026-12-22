@@ -1,0 +1,6 @@
+---
+import Legal from '../../../components/Legal.astro';
+import { prefixes } from '../../../lib/i18n';
+export const getStaticPaths = () => prefixes;
+---
+<Legal code={Astro.props.code} name="terms" />

@@ -1,0 +1,216 @@
+---
+import Axon from '../../components/Axon.astro';
+import Icon from '../../components/Icon.astro';
+import ListingCard from '../../components/ListingCard.astro';
+import Command from '../../components/Command.astro';
+import Shot from '../../components/Shot.astro';
+import Base from '../../layouts/Base.astro';
+import release from '../../data/release.json';
+import { site } from '../../../site.config.mjs';
+import { path, prefixes, use } from '../../lib/i18n';
+import { arrange, copy } from '../../lib/market';
+export const getStaticPaths = () => prefixes;
+
+const { code } = Astro.props;
+const t = use(code).home;
+const page = (address: string) => path(code, address);
+const features = [
+  { key: 'answers', shot: 'answers', to: '/docs/results/answers/' },
+  { key: 'sure', shot: 'analysis', to: '/docs/results/certainty/' },
+  { key: 'review', shot: 'review', to: '/docs/run/review/' },
+  { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/' },
+] as const;
+const { listings } = arrange(copy, false);
+// Benchmarks in the language of the reader first, then the ones in English.
+const near = (language: string) => (language === code ? 0 : language === 'en' ? 1 : 2);
+const chosen = [...listings].sort((a, b) => near(a.language) - near(b.language)).slice(0, 3);
+const cloud = [
+  ['Anthropic', t.models.anthropic], ['OpenAI', t.models.openai], ['Google Gemini', t.models.gemini], ['OpenRouter', t.models.openrouter],
+];
+const local = [
+  ['Ollama', t.models.ollama], [t.models.server, t.models.serverText],
+  [t.models.manual, t.models.manualText], [t.models.simulation, t.models.simulationText],
+];
+const terminal = [
+  { ask: 'modelshot recheck monday.modelshot --allow-remote --out friday.modelshot' },
+  { ask: 'modelshot compare monday.modelshot friday.modelshot --fail-on-regression' },
+  { say: '  replay all categories   100.0% (25/25 graded) →  64.0% (25/25 graded)' },
+  { say: '  replay math             100.0% (4/4 graded) → 100.0% (4/4 graded)' },
+  { say: '  replay programming      100.0% (5/5 graded) →   0.0% (5/5 graded)' },
+  { say: '  replay reasoning        100.0% (8/8 graded) →  50.0% (8/8 graded)' },
+  { bad: 'modelshot: observed a lower replay task score.' },
+];
+---
+<Base code={code} page="/" title={t.title} description={use(code).site.description}>
+  <section class="hero paper">
+    <div class="wrap">
+      <div class="words">
+        <h1>{t.heading}</h1>
+        <p class="lead">{t.lead}</p>
+        <div class="actions">
+          <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
+          <a class="button" href={page('/docs/start/first-five-minutes/')}>{t.docs}</a>
+        </div>
+        <p class="small under">{release ? t.systems : t.soon}</p>
+      </div>
+      <Axon code={code} />
+    </div>
+  </section>
+
+  <section class="window">
+    <figure class="wrap">
+      <div class="frame"><Shot name="compare" alt={t.window} eager /></div>
+      <figcaption class="small muted">{t.windowNote}</figcaption>
+    </figure>
+  </section>
+
+  {features.map((f) => (
+    <section class="feature">
+      <div class="wrap">
+        <div class="words">
+          <h2>{t[f.key].heading}</h2>
+          <p>{t[f.key].text}</p>
+          <a class="more" href={page(f.to)}>{t[f.key].link}</a>
+        </div>
+        <div class={`frame part ${f.key}`}><Shot name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
+      </div>
+    </section>
+  ))}
+
+  <section class="models">
+    <div class="wrap">
+      <div class="head"><h2>{t.models.heading}</h2><a class="more" href={page('/docs/capture/model/')}>{t.models.link}</a></div>
+      {[{ title: t.models.cloud, list: cloud }, { title: t.models.local, list: local }].map((g) => (
+        <div class="group">
+          <h3>{g.title}</h3>
+          <dl>{g.list.map(([name, text]) => <div><dt>{name}</dt><dd>{text}</dd></div>)}</dl>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="market">
+    <div class="wrap">
+      <div class="head">
+        <div><h2>{t.market.heading}</h2><p>{t.market.text}</p></div>
+        <a class="more" href={page('/marketplace/')}>{t.market.link}</a>
+      </div>
+      <div class="cards">{chosen.map((item) => <ListingCard code={code} item={item} />)}</div>
+    </div>
+  </section>
+
+  <section class="terminal">
+    <div class="wrap">
+      <div class="words">
+        <h2>{t.terminal.heading}</h2>
+        <p>{t.terminal.text}</p>
+        <a class="more" href={page('/docs/command-line/basics/')}>{t.terminal.link}</a>
+      </div>
+      <pre tabindex="0"><span class="note"># {t.terminal.comment}</span>{terminal.map((l) => (
+        <>{'\n'}{l.ask ? <><span class="mark">$ </span><b>{l.ask}</b></> : l.bad ? <span class="bad">{l.bad}</span> : l.say}</>
+      ))}</pre>
+    </div>
+  </section>
+
+  <section class="private">
+    <div class="wrap">
+      <div class="head"><h2>{t.private.heading}</h2><a class="more" href={page('/docs/files/privacy/')}>{t.private.link}</a></div>
+      <ul role="list">
+        <li><Icon name="folder" size={24} /><h3>{t.private.files}</h3><p>{t.private.filesText}</p></li>
+        <li><Icon name="person" size={24} /><h3>{t.private.account}</h3><p>{t.private.accountText}</p></li>
+        <li><Icon name="code" size={24} /><h3>{t.private.code}</h3><p>{t.private.codeText}</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="end paper">
+    <div class="wrap">
+      <h2>{t.end.heading}</h2>
+      <p class="lead">{t.end.text}</p>
+      {release && <Command code={code} text={`curl -fsSL ${site}/install.sh | sh`} />}
+      {release
+        ? <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
+        : <a class="button primary" href={page('/docs/setup/from-source/')}><Icon name="code" />{use(code).download.none.build}</a>}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { border-bottom: 1px solid var(--line); padding-block: clamp(36px, 5vw, 64px) clamp(120px, 15vw, 190px); overflow: clip; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+  .hero h1 { margin-bottom: 22px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .under { margin-top: 16px; color: var(--soft); max-width: 34em; }
+
+  .window { margin-top: calc(-1 * clamp(80px, 11vw, 140px)); }
+  .frame { border: 1px solid var(--line-strong); border-radius: var(--radius-large); overflow: hidden; background: light-dark(#f1f4f2, #0c1110); box-shadow: 0 28px 60px -28px rgb(0 30 22 / 0.38); }
+  .window figcaption { margin-top: 14px; }
+
+  .feature { padding-block: clamp(56px, 7vw, 104px); }
+  /* The part of the window that matters, without its sidebar of 270 of 1440 points. */
+  .part { aspect-ratio: 1170 / 920; }
+  .part.review { aspect-ratio: 1170 / 560; }
+  .part.own { aspect-ratio: 1170 / 600; }
+  .part :global(img) { width: 123%; max-width: none; margin: 0 0 0 -23%; }
+  .feature + .feature { border-top: 1px solid var(--line); }
+  .feature:nth-of-type(even) { background: var(--sunken); }
+  .feature .wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+  .words { display: grid; gap: 16px; justify-items: start; }
+  .hero .words { display: block; }
+  .words p:not(.lead) { color: var(--soft); }
+  .hero .words .small { color: var(--soft); }
+  .feature h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); }
+  @media (min-width: 861px) { .feature .words { position: sticky; top: calc(var(--header) + 48px); } }
+
+  .models, .market, .private { padding-block: clamp(56px, 7vw, 96px); border-top: 1px solid var(--line); }
+  .models, .private { background: var(--sheet); }
+  .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; margin-bottom: 36px; }
+  .head p { max-width: 40em; margin-top: 14px; color: var(--soft); }
+  .group { display: grid; grid-template-columns: 300px minmax(0, 1fr); border-top: 1px solid var(--line-strong); }
+  .group:last-child { border-bottom: 1px solid var(--line-strong); }
+  .group h3 { padding: 20px 24px 20px 0; font-size: 1rem; line-height: 1.35; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; }
+  dl div { padding: 18px 20px; border-left: 1px solid var(--line); }
+  dl div:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  dt { font-weight: 600; } dd { margin: 0; font-size: 0.9375rem; color: var(--soft); }
+
+  .market { background: var(--sunken); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px; }
+
+  .terminal { padding-block: clamp(56px, 7vw, 96px); border-top: 1px solid var(--line); }
+  .terminal .wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+  .terminal h2 { font-size: clamp(1.5rem, 1.3rem + 0.8vw, 1.875rem); }
+  pre { padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: #0c1110; color: #b9c6c1; font-size: 0.8125rem; line-height: 1.75; overflow-x: auto; }
+  pre b { color: #edf3f0; font-weight: 500; } pre .note, pre .mark { color: #95a49e; } pre .bad { color: #ff9580; }
+
+  .private ul { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line-strong); }
+  .private li { padding: 28px 28px 30px; border-left: 1px solid var(--line); }
+  .private li:first-child { border-left: 0; padding-left: 0; }
+  .private li :global(svg) { color: var(--accent); margin-bottom: 16px; }
+  .private li p { margin-top: 8px; color: var(--soft); font-size: 0.9375rem; }
+
+  .end { border-top: 1px solid var(--line); padding-block: clamp(64px, 8vw, 112px); }
+  .end .wrap { display: grid; justify-items: start; gap: 20px; }
+
+  @media (max-width: 860px) {
+    .hero .wrap, .feature .wrap, .terminal .wrap { grid-template-columns: minmax(0, 1fr); }
+    .group { grid-template-columns: minmax(0, 1fr); }
+    .group h3 { padding: 18px 0 10px; }
+    .group dl { border-top: 1px solid var(--line); }
+    dl div:nth-child(odd) { border-left: 0; padding-left: 0; }
+    .private ul { grid-template-columns: 1fr; }
+    .private li, .private li:first-child { border-left: 0; padding: 24px 0; }
+    .private li + li { border-top: 1px solid var(--line); }
+    /* A whole window is unreadable on a phone, so it shows its main part. */
+    .part, .part.review, .part.own { aspect-ratio: 1 / 1; }
+    .part :global(img) { width: 210%; margin-left: -39%; }
+    .part.own :global(img) { margin-left: -62%; }
+    .window .frame :global(img) { width: 150%; max-width: none; margin-left: -28%; }
+  }
+  @media (max-width: 520px) {
+    .hero .button { width: 100%; }
+    dl { grid-template-columns: 1fr; }
+    dl div, dl div:nth-child(odd) { border-left: 0; padding: 14px 0; }
+    dl div + div { border-top: 1px solid var(--line); }
+  }
+</style>

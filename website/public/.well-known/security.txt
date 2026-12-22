@@ -1,0 +1,5 @@
+Contact: mailto:hello@modelshot.dev
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, es
+Canonical: https://modelshot.dev/.well-known/security.txt
+Policy: https://github.com/occarjlg6/modelshot/blob/main/SECURITY.md
