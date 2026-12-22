@@ -1,7 +1,7 @@
 //! Saved models and settings profiles, which the app reads from the same file.
 mod common;
 
-use common::{Workspace, server::Server};
+use common::{QUOTE, Workspace, server::Server};
 use serde_json::{Value, json};
 use std::fs;
 
@@ -13,7 +13,7 @@ fn json(dir: &Workspace, what: &str) -> Value {
 fn paste(dir: &Workspace, told: &str) {
     let line = told.lines().nth(2).or(told.lines().nth(1)).unwrap().trim();
     let parts: Vec<&str> = line
-        .split('\'')
+        .split(QUOTE)
         .enumerate()
         .flat_map(|(i, part)| match i % 2 {
             0 => part.split_whitespace().collect(),
@@ -33,10 +33,13 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
         &["add", "openai", " example-1 ", "--name", " Every day "],
         true,
     );
-    assert!(told.contains("--saved-model 'Every day'"), "{told}");
+    let named = format!("--saved-model {QUOTE}Every day{QUOTE}");
+    assert!(told.contains(&named), "{told}");
     assert!(run(&["add", "openai", "example-1"], true).starts_with("Already saved"));
     let usual = "http://127.0.0.1:8080";
     run(&["add", "compatible", "local", "--endpoint", usual], true);
+    let again = run(&["add", "compatible", "local", "--endpoint", "usual"], true);
+    assert!(again.starts_with("Already saved"), "{again}");
     let kept = json!([
         {"provider": "openai", "id": "example-1", "alias": "Every day"},
         {"provider": "compatible", "id": "local"},
@@ -319,15 +322,44 @@ fn a_saved_model_becomes_the_default() {
         let told = dir.cli(&[&["config"], args].concat(), false);
         assert!(told.contains(why), "{told}");
     }
-    // A short name behind --model is taken as an ID, with a word about it.
-    let told = config(&["--provider", "compatible", "--model", "tiny"]);
+    // A short name behind --model is no ID, and nothing is saved then.
+    let short = ["config", "--provider", "compatible", "--model", "tiny"];
+    let told = dir.cli(&short, false);
     assert!(
-        told.contains("run modelshot config --saved-model tiny"),
+        told.contains("Use --saved-model tiny instead of --provider and --model"),
         "{told}"
     );
-    assert_eq!(kept()["model"], "tiny");
+    assert_eq!(kept()["model"], "gpt-x");
+    config(&["--provider", "compatible", "--model", "other"]);
     // The ID of a saved model is what it says, also when another has that name.
     assert_eq!(config(&["--model", "my-model"]), "");
     dir.cli(&[&add[..], &["compatible", "tiny"]].concat(), true);
     assert_eq!(config(&["--model", "tiny"]), "");
+}
+
+#[test]
+fn a_name_that_starts_with_a_hyphen_is_printed_as_it_has_to_be_typed() {
+    let dir = Workspace::new();
+    let model = ["saved", "model", "add", "ollama", "m2", "--name=-m"];
+    let profile = ["saved", "profile", "add", "--retries", "2", "--", "-x"];
+    for (args, hint) in [
+        (&model[..], "modelshot snapshot --saved-model=-m"),
+        (&profile, "modelshot snapshot --saved-profile=-x "),
+    ] {
+        let told = dir.cli(args, true);
+        assert!(told.contains(hint), "{told}");
+    }
+    let run = ["snapshot", "--saved-model=-m", "--saved-profile=-x"];
+    dir.cli(&[&run[..], &["--dry-run"]].concat(), true);
+    // What brings a deleted one back works as it is printed.
+    for kind in ["model", "profile"] {
+        let name = if kind == "model" { "-m" } else { "-x" };
+        let told = dir.cli(&["saved", kind, "delete", "--", name], true);
+        let again = told
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("modelshot "));
+        let again: Vec<_> = again.expect(&told).split(' ').collect();
+        dir.cli(&again, true);
+        assert!(dir.cli(&["saved", kind, "list"], true).contains(name));
+    }
 }

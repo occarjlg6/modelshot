@@ -9,7 +9,9 @@ use modelshot_core::{
     study::{Method, Model, Provider, Record, Subject, Usd, now_ms, read_bounded},
 };
 use modelshot_engine::{
-    Error, SessionKey, asking, key_name, keys, names,
+    Error, SessionKey, asking,
+    display::{path as shown, typed_option},
+    key_name, keys, names,
     saved::{Profile, raised},
     storage::{Home, Preferences},
     vault,
@@ -288,6 +290,13 @@ pub fn contradiction(one: &str, other: &str) -> String {
     format!("{one} and {other} contradict each other. Leave one of them out")
 }
 
+/// Why an option is refused for a simulation, and how to ask a real model.
+fn simulated(option: &str) -> String {
+    format!(
+        "a simulation sends no requests, so settings such as {option} change nothing. Choose a real model with --provider and --model, or with --saved-model NAME"
+    )
+}
+
 /// How a setting is taken away that `option` gives.
 pub fn unset(option: &str) -> String {
     let name = option.trim_start_matches('-').trim_end_matches("-file");
@@ -404,6 +413,23 @@ impl Target {
         typed.then_some(option)
     }
 
+    /// The first setting of a request that was typed. A blank system prompt
+    /// and no retries ask for nothing.
+    fn any_setting(&self) -> Option<&'static str> {
+        let blank = self.system.as_deref().is_some_and(|s| s.trim().is_empty());
+        let others = [
+            (self.retries.is_some_and(|n| n > 0), "--retries"),
+            (self.timeout_seconds.is_some(), "--timeout-seconds"),
+        ];
+        let others = others.into_iter().filter(|(typed, _)| *typed);
+        Setting::value_variants()
+            .iter()
+            .filter(|setting| !blank || **setting != Setting::System)
+            .filter_map(|setting| self.typed(*setting))
+            .chain(others.map(|(_, option)| option))
+            .next()
+    }
+
     /// Nobody can both take a setting away and give or keep it.
     fn agrees(&self, inherited: &Inherited) -> Result<()> {
         if inherited.keep_system_prompt && inherited.unset.contains(&Setting::System) {
@@ -493,6 +519,10 @@ impl Target {
         let mut id = name;
         if let Some(typed) = &self.model {
             id = model_id("--model", typed)?;
+            // The snapshot that is repeated can have such a name as its ID.
+            if id != name {
+                exact_id(&Home::discover()?, provider, id)?;
+            }
             if self.provider.is_none_or(|p| p == Provider::Mock) {
                 if let Some(name) = mock_profile(id) {
                     provider = Provider::Mock;
@@ -530,7 +560,7 @@ impl Target {
         let mut model = before.clone();
         if let Some(name) = &self.saved_profile {
             if provider == Provider::Mock {
-                return Err("mock profiles do not support request or sampling parameters, so --saved-profile has no effect on them".into());
+                return Err(simulated("--saved-profile").into());
             }
             let saved = Home::discover()?.saved()?;
             let profile = saved.find_profile(name)?;
@@ -571,23 +601,17 @@ impl Target {
                 ));
             }
         }
+        if provider == Provider::Mock
+            && let Some(option) = self.any_setting()
+        {
+            return Err(simulated(option).into());
+        }
         if model.stop_at_usd.is_some() && provider != Provider::Openrouter {
             return Err(
                 "--stop-at needs request-level billing. Only OpenRouter is supported.".into(),
             );
         }
         model.validate()?;
-        if provider == Provider::Mock
-            && (model.max_requests.is_some()
-                || model.system_prompt.is_some()
-                || model.temperature.is_some()
-                || model.max_output_tokens.is_some()
-                || model.top_p.is_some()
-                || model.retries != 0
-                || self.timeout_seconds.is_some())
-        {
-            return Err("mock profiles do not support request or sampling parameters".into());
-        }
         modelshot_engine::ensure_private(&model)?;
         Ok(Choice { model, notes })
     }
@@ -617,7 +641,10 @@ impl Target {
             return Ok(self.system.clone());
         };
         let bytes = read_bounded(file, 16384).map_err(|_| {
-            format!("cannot read --system-file {file:?}. Supply a regular file up to 16 KiB")
+            format!(
+                "cannot read --system-file {}. Supply a regular file up to 16 KiB",
+                shown(file)
+            )
         })?;
         let text = String::from_utf8(bytes).map_err(|_| "system prompt is not UTF-8")?;
         no_key("the text of --system-file", &text)?;
@@ -678,7 +705,7 @@ impl Target {
 pub fn model_id<'a>(option: &str, typed: &'a str) -> Result<&'a str> {
     if keys::is_key(typed) {
         return Err(format!(
-            "{option} looks like an API key, so nothing was sent or saved. Type the ID of a model there. A key belongs in modelshot key save or in the environment"
+            "{option} looks like an API key, so nothing was sent or saved. Type the ID of a model there. Your terminal keeps a list of what you typed, so replace this key at its provider. The new one belongs in modelshot key save or in the environment"
         )
         .into());
     }
@@ -689,6 +716,28 @@ pub fn model_id<'a>(option: &str, typed: &'a str) -> Result<&'a str> {
         );
     }
     Ok(id)
+}
+
+/// Refuse the short name of a saved model where an exact ID belongs. The
+/// provider would be asked for a model of that name, and the answers would be
+/// saved under it.
+pub fn exact_id(home: &Home, provider: Provider, id: &str) -> Result<()> {
+    let simulated = mock_profile(id).is_some()
+        || provider == Provider::Mock && matches!(id, "perfect" | "regressed" | "flaky");
+    let Ok(saved) = home.saved() else {
+        return Ok(());
+    };
+    let known = simulated || saved.models().iter().any(|m| m.id == id);
+    let same = |alias: &str| alias.to_lowercase() == id.to_lowercase();
+    let mut models = saved.models().iter();
+    match models.find(|m| m.alias.as_deref().is_some_and(same)) {
+        Some(model) if !known => Err(format!(
+            "{id:?} is the short name of a model you saved, and --model takes the exact ID. Use {} instead of --provider and --model",
+            typed_option("--saved-model", &saved.name_of(model))
+        )
+        .into()),
+        _ => Ok(()),
+    }
 }
 
 fn saved_model(name: &str) -> Result<Whom> {

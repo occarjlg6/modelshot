@@ -6,8 +6,7 @@ use crate::common::{Result, plain, preflight_output};
 use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
-    Error,
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed_path},
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -25,7 +24,7 @@ pub enum Benchmark {
     Check(write::Check),
     /// Start a benchmark, empty or from the rows of a spreadsheet
     ///
-    /// With --out it writes a sheet, a text file that you fill in with any editor. Then run
+    /// With --out it writes a sheet, a .json file that any text editor opens. Fill it in, then run
     /// benchmark check and benchmark save on that file. Without --out it saves the questions to
     /// your library at once, which needs --from or --example.
     ///
@@ -37,8 +36,8 @@ pub enum Benchmark {
     New(write::New),
     /// Make a new version of a benchmark, whole or in part. The earlier one stays
     ///
-    /// With --out it writes a sheet to change with any text editor. Without --out it saves the new
-    /// version to your library at once.
+    /// With --out it writes a sheet, a .json file to change with any text editor. Without --out it
+    /// saves the new version to your library at once.
     Edit(write::Edit),
     /// Try a reply on a question and see whether it would count as right, and why not
     Try(write::Try),
@@ -65,10 +64,14 @@ pub enum Benchmark {
     },
 }
 
+/// What to do with the file of a spreadsheet program. The words of the engine
+/// are for a window with a button.
+pub const SPREADSHEET: &str = "the file of a spreadsheet program cannot be read as it is. Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv, or copy its two columns and paste them with --from - and --name NAME";
+
 impl Benchmark {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
-        let done = match self {
+        match self {
             Self::List(args) => args.run(out, &home),
             Self::Show(args) => args.run(out, &home),
             Self::Check(args) => args.run(out, &home),
@@ -81,12 +84,7 @@ impl Benchmark {
                 benchmark,
                 out: path,
             } => export(out, &home, &benchmark, path),
-        };
-        done.map_err(|e| match e.downcast_ref() {
-            // The words of the engine are for a window with a button.
-            Some(Error::Spreadsheet) => "the file of a spreadsheet program cannot be read as it is. Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv, or copy its two columns and paste them with --from - and --name NAME".into(),
-            _ => e,
-        })
+        }
     }
 }
 
@@ -127,6 +125,29 @@ pub fn unique(saved: &[Saved], own: [&str; 3], instead: &str) -> Result<()> {
     }
 }
 
+/// Say when a name that led to another benchmark leads to this new one, and
+/// how to call the other one from now on.
+pub fn replaced(out: &mut impl Write, before: &[Saved], now: &[Saved], pack: &Pack) -> Result<()> {
+    let versioned = format!("{}@{}", pack.name, pack.version);
+    for name in [&pack.name, &versioned] {
+        // This one never means a benchmark of the library.
+        if name == library::PUBLIC {
+            continue;
+        }
+        if let (Some(old), Some(new)) = (library::named(before, name), library::named(now, name))
+            && old.path != new.path
+        {
+            let old = library::typed(now, old);
+            writeln!(
+                out,
+                "{name} means this benchmark from now on. The earlier one is {old}"
+            )?;
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
 /// What to type for a benchmark that is in the library.
 fn called(saved: &[Saved], pack: &Pack) -> Option<String> {
     library::same(saved, pack).map(|kept| library::typed(saved, kept))
@@ -152,17 +173,22 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
     if !keep_both {
         let instead = format!(
             "Make a new version of this one with modelshot benchmark edit {} --out SHEET",
-            typed(file)
+            typed_path(file)
         );
         let own = [&pack.name, &pack.version, &pack.fingerprint()?];
         unique(&saved, own.map(String::as_str), &instead)?;
     }
-    keep(out, home, &pack)
+    keep(out, home, &pack)?;
+    replaced(out, &saved, &home.benchmarks()?, &pack)
+}
+
+/// Whether somebody names a folder where a new file belongs.
+fn folder(path: &Path) -> bool {
+    path.is_dir() || path.to_string_lossy().ends_with(std::path::is_separator)
 }
 
 fn export(out: &mut impl Write, home: &Home, benchmark: &Path, mut path: PathBuf) -> Result<()> {
-    let typed = path.to_string_lossy();
-    if path.is_dir() || typed.ends_with(std::path::is_separator) {
+    if folder(&path) {
         let pack = home.benchmark(benchmark)?;
         path.push(format!("{}-{}.{}", pack.name, pack.version, library::PACK));
     } else if path.extension().is_none_or(|e| e != library::KINDS[0]) {

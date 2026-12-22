@@ -270,5 +270,6 @@ mod tests {
         assert!(settings(&model).contains("retries 3"));
         model.stop_at_usd = Some("1".parse().unwrap());
         assert!(settings(&model).contains("retries 0"));
+        assert!(crate::display::settings(&model)[1].contains("retries 0"));
     }
 }

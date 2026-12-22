@@ -267,10 +267,9 @@ pub fn topics(text: &str) -> Vec<String> {
 const AUTHOR: &str = " · earlier author: ";
 const TERMS: &str = " · earlier terms: ";
 
-/// Those earlier credits, from the text that keeps them. The file has them in
-/// full, and the list only needs one line.
-fn earlier(text: &str, mark: &str) -> Option<String> {
-    let kept = text.split_once(mark)?.1.replace(mark, ", ");
+/// The start of an earlier credit, as one line. The file has it in full, and
+/// the list repeats it for each benchmark.
+fn brief(kept: &str) -> Option<String> {
     let kept: String = kept.chars().filter(|c| !unseen(*c)).collect();
     let mut line: String = kept.trim().chars().take(EARLIER).collect();
     if line.len() < kept.trim().len() {
@@ -361,6 +360,16 @@ impl Listing {
         }
         self.pack.seal().map_err(|e| rejected(e.to_string()))?;
         Ok(())
+    }
+
+    /// The earlier author and the earlier terms that the pack still names.
+    /// What they ask for applies beside the terms of this listing.
+    pub fn earlier(&self) -> [Option<String>; 2] {
+        let after = |text: &str, mark| Some(text.split_once(mark)?.1.replace(mark, ", "));
+        match &self.pack.manifest {
+            Some(m) => [after(&m.source, AUTHOR), after(&m.license, TERMS)],
+            None => [None, None],
+        }
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, Rejected> {
@@ -459,11 +468,6 @@ impl Listing {
         self.pack.validate().map_err(|e| rejected(e.to_string()))
     }
 
-    /// What the file said about its terms before the chosen ones, on one line.
-    pub fn earlier_terms(&self) -> Option<String> {
-        earlier(&self.pack.manifest.as_ref()?.license, TERMS)
-    }
-
     /// SHA-256 of the questions alone. It finds a copy whatever its name, its
     /// author and its terms say.
     pub fn content(&self) -> Result<String, Rejected> {
@@ -559,6 +563,7 @@ impl Listing {
         if end < prompt.len() {
             sample.push('…');
         }
+        let [earlier_author, earlier_terms] = self.earlier().map(|text| brief(&text?));
         Ok(Entry {
             name: self.pack.name.clone(),
             version: self.pack.version.clone(),
@@ -568,8 +573,8 @@ impl Listing {
             tags: self.tags.clone(),
             license: self.license.clone(),
             author: manifest.author.clone(),
-            earlier_terms: self.earlier_terms(),
-            earlier_author: earlier(&manifest.source, AUTHOR),
+            earlier_author,
+            earlier_terms,
             fixed: manifest.fixed,
             questions: self.pack.families.len() as u32,
             levels,
@@ -721,12 +726,13 @@ pub struct Entry {
     pub tags: Vec<String>,
     pub license: String,
     pub author: String,
-    /// What the file said before its publisher described it. Those terms can
-    /// ask for more than `license`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub earlier_terms: Option<String>,
+    /// Who wrote it before, and the terms it had then, which still apply and
+    /// can ask for more than `license`. Lists from before these two fields
+    /// say nothing about it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub earlier_author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_terms: Option<String>,
     pub fixed: bool,
     pub questions: u32,
     /// How many questions the author placed at levels 1, 2 and 3.
@@ -822,7 +828,7 @@ impl Entry {
             && tags(&self.tags)
             && licensed(&self.license)
             && line(&self.author, 2..=200)
-            && [&self.earlier_terms, &self.earlier_author]
+            && [&self.earlier_author, &self.earlier_terms]
                 .into_iter()
                 .flatten()
                 .all(|text| line(text, 1..=EARLIER + 1))

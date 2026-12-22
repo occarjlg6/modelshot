@@ -18,15 +18,47 @@ pub struct Rows {
     pub wide: usize,
 }
 
-/// What people write above the two columns, one language per line.
-const HEADINGS: [&str; 6] = [
-    "question, questions, q, prompt, prompts, input, answer, answers, a, correct, correct answer, correct answers, right answer, expected, expected answer, expected answers, expected output, output, reference, reference answer, solution, solutions, criterion, criteria",
-    "pregunta, preguntas, enunciado, enunciados, respuesta, respuestas, correcta, respuesta correcta, respuestas correctas, respuesta esperada, solución, solucion, soluciones, criterio, criterios",
-    "réponse, réponses, reponse, reponses, bonne réponse, réponse correcte, réponse attendue, critère, critères",
-    "frage, fragen, antwort, antworten, richtige antwort, korrekte antwort, erwartete antwort, lösung, lösungen, kriterium, kriterien",
-    "pergunta, perguntas, questão, questões, resposta, respostas, resposta correta, resposta certa, resposta esperada, solução, critério, critérios",
-    "domanda, domande, risposta, risposte, risposta corretta, risposta esatta, risposta attesa, soluzione, soluzioni, criteri",
+/// What people write above the column of the questions, one language per line.
+const ASKED: [&str; 6] = [
+    "question, questions, q, prompt, prompts, problem, problems",
+    "pregunta, preguntas, enunciado, enunciados, problema, problemas",
+    "problème, problèmes",
+    "frage, fragen, aufgabe, aufgaben",
+    "pergunta, perguntas, questão, questões",
+    "domanda, domande, problemi",
 ];
+
+/// The same for the answers. An input is here too, because the instruction in
+/// front of it belongs to the question.
+const ANSWERED: [&str; 6] = [
+    "input, answer, answers, a, correct, correct answer, correct answers, right answer, expected, expected answer, expected answers, expected output, output, reference, reference answer, solution, solutions, criterion, criteria",
+    "respuesta, respuestas, correcta, respuesta correcta, respuestas correctas, respuesta esperada, solución, solucion, soluciones, criterio, criterios",
+    "réponse, réponses, reponse, reponses, bonne réponse, réponse correcte, réponse attendue, critère, critères",
+    "antwort, antworten, richtige antwort, korrekte antwort, erwartete antwort, lösung, lösungen, kriterium, kriterien",
+    "resposta, respostas, resposta correta, resposta certa, resposta esperada, solução, critério, critérios",
+    "risposta, risposte, risposta corretta, risposta esatta, risposta attesa, soluzione, soluzioni, criteri",
+];
+
+fn among(words: &[&str], cell: &str) -> bool {
+    let cell = cell.trim().to_lowercase().replace('_', " ");
+    let mut known = words.iter().flat_map(|line| line.split(", "));
+    known.any(|word| word == cell)
+}
+
+fn heading(cell: &str) -> bool {
+    among(&ASKED, cell) || among(&ANSWERED, cell)
+}
+
+/// Whether a line only says what is in the first two columns.
+fn headed(line: &[String]) -> bool {
+    matches!(line, [first, second, ..] if heading(first) && heading(second))
+}
+
+/// Whether a line says that the question is in the second column.
+fn shifted(line: &[String]) -> bool {
+    matches!(line, [first, second, third, ..]
+        if !heading(first) && among(&ASKED, second) && among(&ANSWERED, third))
+}
 
 /// Read two columns, the question and its answer, and perhaps a third with
 /// the reason. Tabs, commas and semicolons separate them, and a cell in
@@ -36,16 +68,16 @@ const HEADINGS: [&str; 6] = [
 /// give a question the wrong answer.
 pub fn read(text: &str) -> Rows {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = cells(text, separator(text));
-    let heading = |cell: Option<&String>| {
-        let cell = cell.map(|c| c.trim().to_lowercase()).unwrap_or_default();
-        let mut known = HEADINGS.iter().flat_map(|words| words.split(", "));
-        known.any(|word| word == cell)
-    };
-    if lines
-        .first()
-        .is_some_and(|line| heading(line.first()) && heading(line.get(1)))
-    {
+    let mut lines = table(text, separator(text));
+    if lines.first().is_some_and(|line| shifted(line)) {
+        // What stands before the question may be a part of it.
+        return Rows {
+            incomplete: lines.len(),
+            first: lines[0][0].trim().to_owned(),
+            ..Rows::default()
+        };
+    }
+    if lines.first().is_some_and(|line| headed(line)) {
         lines.remove(0);
     }
     let mut rows = Rows::default();
@@ -87,6 +119,21 @@ struct Separator {
     tight: bool,
 }
 
+/// How a text looks when it is split at one sign.
+#[derive(Clone, Copy)]
+struct Reading {
+    separator: Separator,
+    lines: usize,
+    /// The lines with two or three columns.
+    split: usize,
+    /// All of them are such lines, apart from empty ones.
+    whole: bool,
+    /// Some cell in quotes is cut.
+    torn: bool,
+    /// The first line names both columns.
+    headed: bool,
+}
+
 /// A spreadsheet copies tabs, and a file uses the sign that splits the largest
 /// part of its lines in two or three, because a question often has commas or
 /// code of its own. Between equals it is the tab, then the semicolon: programs
@@ -94,33 +141,44 @@ struct Separator {
 fn separator(text: &str) -> Separator {
     let read = |sign, tight| {
         let separator = Separator { sign, tight };
-        let lines = cells(text, separator);
+        let lines = table(text, separator);
         // Nobody writes a tab in a sentence, so more columns than there is a
         // meaning for are still columns.
         let most = if sign == '\t' { usize::MAX } else { 3 };
-        let split = |line: &&Vec<String>| (2..=most).contains(&line.len()) && !torn(line);
-        let after = lines.iter().skip(1).filter(split).count();
-        (lines.iter().filter(split).count(), after, lines.len())
+        let split = |line: &Vec<String>| (2..=most).contains(&line.len()) && !torn(line);
+        let empty = |line: &[String]| line.iter().all(|cell| cell.trim().is_empty());
+        let after = lines.iter().skip(1).filter(|line| split(line)).count();
+        let reading = Reading {
+            separator,
+            lines: lines.len(),
+            split: lines.iter().filter(|line| split(line)).count(),
+            whole: lines.iter().all(|line| split(line) || empty(line)),
+            torn: lines.iter().any(|line| torn(line)),
+            headed: lines.first().is_some_and(|line| headed(line)),
+        };
+        (reading, after)
     };
     let best = |sign| {
-        let ((tight, after, lines), loose) = (read(sign, true), read(sign, false));
+        let ((tight, after), (loose, _)) = (read(sign, true), read(sign, false));
         // A header has no spaces, so it alone says nothing about the rest.
-        if after > 0 || tight >= loose.0 {
-            (tight, lines, Separator { sign, tight: true })
+        if after > 0 || tight.split >= loose.split {
+            tight
         } else {
-            (loose.0, loose.2, Separator { sign, tight: false })
+            loose
         }
     };
-    type Reading = (usize, usize, Separator);
     let better = |usual: Reading, other: Reading| {
         // Parts of a whole, compared without a division.
-        let (a, b) = (other.0 * usual.1, usual.0 * other.1);
-        let firm = usual.2.tight || usual.2.sign == '\t';
-        let more = a > b || a == b && other.2.tight && !firm;
+        let (a, b) = (other.split * usual.lines, usual.split * other.lines);
+        let firm = usual.separator.tight || usual.separator.sign == '\t';
+        let more = a > b || a == b && other.separator.tight && !firm;
         // Where tabs, or semicolons without a space, split at least half of
-        // the lines, a sign with one belongs to the sentences.
-        let settled = firm && 2 * usual.0 >= usual.1;
-        if more && !(settled && !other.2.tight) {
+        // the lines, a sign with one belongs to the sentences. It does not
+        // when the first line names the columns with it, or when only this
+        // sign leaves every line and every cell in quotes whole.
+        let own = other.headed || other.whole && usual.torn;
+        let settled = firm && 2 * usual.split >= usual.lines && !own;
+        if more && !(settled && !other.separator.tight) {
             other
         } else {
             usual
@@ -128,14 +186,24 @@ fn separator(text: &str) -> Separator {
     };
     let mut found = better(best(';'), best(','));
     if text.contains('\t') {
-        let (split, _, lines) = read('\t', false);
-        let tab = Separator {
-            sign: '\t',
-            tight: false,
-        };
-        found = better((split, lines, tab), found);
+        found = better(read('\t', false).0, found);
     }
-    found.2
+    found.separator
+}
+
+/// The cells of each line. A column in front of the question is left out when
+/// the first line says so and it only holds numbers or IDs.
+fn table(text: &str, separator: Separator) -> Vec<Vec<String>> {
+    let mut lines = cells(text, separator);
+    let mut before = lines.iter().skip(1).map(|line| line[0].trim());
+    if lines.first().is_some_and(|line| shifted(line))
+        && before.all(|cell| !cell.contains(char::is_whitespace))
+    {
+        for line in &mut lines {
+            line.remove(0);
+        }
+    }
+    lines
 }
 
 /// Whether a line is only a part of a cell in quotes, which begins or ends on
@@ -258,6 +326,23 @@ mod tests {
                 pair("Cols a\tb?", "ab")
             ]
         );
+        // Neither does a space after those signs.
+        for list in [
+            "question, answer\nWhat is a\tb?, ab\nWhat is c\td?, cd\nCapital of Spain?, Madrid",
+            "question; answer\nWhat is a\tb?; ab\nWhat is c\td?; cd\nCapital of Spain?; Madrid",
+        ] {
+            let wanted = [
+                pair("What is a\tb?", "ab"),
+                pair("What is c\td?", "cd"),
+                pair("Capital of Spain?", "Madrid"),
+            ];
+            assert_eq!(pairs(list), wanted, "{list:?}");
+        }
+        let (one, two) = ("What is this?\n\tprint(1)", "And this?\n\tprint(2)");
+        assert_eq!(
+            pairs(&format!("\"{one}\", 1\n\n\"{two}\", 2\n")),
+            [pair(one, "1"), pair(two, "2")]
+        );
         // Copied cells with sentences keep their tabs, whatever is missing.
         assert_eq!(
             pairs("If Ana has 2, how many?\t2\nIf Ben has 3, how many?"),
@@ -276,6 +361,8 @@ mod tests {
             "Frage\tAntwort",
             "Pergunta;Resposta",
             "Domanda;Risposta",
+            "question,correct_answer,explanation",
+            "Problem,Answer",
         ] {
             let sign = line.chars().find(|c| ",;\t".contains(*c)).unwrap();
             let text = format!("{line}\nOne?{sign}1");
@@ -283,6 +370,28 @@ mod tests {
         }
         // Words that are only close to a heading stay.
         assert_eq!(pairs("Answer to life?,42").len(), 1);
+    }
+
+    #[test]
+    fn a_column_with_numbers_before_the_question_is_left_out() {
+        for text in [
+            "No,Question,Answer\n1,Capital of France?,Paris\n2,Capital of Spain?,Madrid",
+            "id;pregunta;respuesta correcta;motivo\nq-1;Capital of France?;Paris;Yes\n;Capital of Spain?;Madrid;",
+            "Frage Nr.\tFrage\tAntwort\n1\tCapital of France?\tParis\n2\tCapital of Spain?\tMadrid",
+        ] {
+            let wanted = [
+                pair("Capital of France?", "Paris"),
+                pair("Capital of Spain?", "Madrid"),
+            ];
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+        // A text there can belong to the question, so nobody drops it.
+        let rows = read("Context,Question,Answer\nAna is two.,How old is Ana?,2");
+        assert_eq!((rows.found.len(), rows.incomplete), (0, 2));
+        assert_eq!(rows.first, "Context");
+        // Only the name of the first column is unknown here.
+        let rows = read("Question text,Answer,Solution\nCapital of France?,Paris,It is.");
+        assert_eq!(rows.found[1].answer, "Paris");
     }
 
     #[test]

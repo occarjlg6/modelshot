@@ -25,7 +25,7 @@ Copy two columns, the question and its correct answer, and paste them, or save t
 
 ### Write one in a terminal
 
-The editor of the window has its counterpart in a sheet, a text file with one entry per question that you fill in with your own editor. The same rules check both, and the terminal names the line of everything that is missing.
+The editor of the window has its counterpart in a sheet, a `.json` file with one entry per question that you fill in with your own editor. The same rules check both, and the terminal names the line of everything that is missing.
 
 ```sh
 modelshot benchmark new --rule short --out quiz.json

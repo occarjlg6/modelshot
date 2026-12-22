@@ -7,7 +7,7 @@ use crate::{
 use clap::ValueEnum;
 use modelshot_core::{
     analysis::Comparison,
-    bench::{Task, Track},
+    bench::{Rubric, Task, Track},
     study::{Diagnostics, Execution, Method, Observation, Record, Status},
 };
 use modelshot_engine::{
@@ -15,7 +15,7 @@ use modelshot_engine::{
     display::{counted, metadata, number, outcome, value},
     names::readable,
     told,
-    view::{Moves, Note, Row, Sign, View, tally},
+    view::{Moves, Note, Row, Sign, View, questions, tally, ungraded},
 };
 use std::io::{self, IsTerminal, Write};
 
@@ -53,8 +53,28 @@ pub struct Reading<'a> {
     pub method: Option<Method>,
     /// The command that reads them, to name the next one.
     pub command: Option<String>,
+    latest: &'a Record,
     before: Option<Vec<&'a Observation>>,
     after: Vec<(&'a Task, &'a Observation)>,
+}
+
+/// The one question that somebody means by an ID or a number. `list` is the
+/// command that shows all of them.
+pub fn chosen<'a>(r: &'a Record, typed: &str, list: &str) -> Result<&'a Task> {
+    let found = questions(r.run(), typed);
+    if let [task] = found[..] {
+        return Ok(task);
+    }
+    let ids: Vec<_> = found.iter().map(|task| task.id.as_str()).collect();
+    Err(match &ids[..] {
+        [] => format!("no question has the ID or number {typed:?}. List them with {list}"),
+        ids => format!(
+            "the snapshot has {} versions of question {typed:?}. Name one of them, {}",
+            ids.len(),
+            ids.join(" or ")
+        ),
+    }
+    .into())
 }
 
 impl<'a> Reading<'a> {
@@ -68,9 +88,15 @@ impl<'a> Reading<'a> {
             view: View::graded(baseline, latest, method),
             method,
             command,
+            latest,
             before: baseline.map(|r| r.run().rows().map(|(_, o)| o).collect()),
             after: latest.run().rows().collect(),
         }
+    }
+
+    /// Every question of the snapshot, whoever graded its answers.
+    pub fn every(&self) -> View {
+        View::new(None, self.latest)
     }
 
     pub fn moves(&self, cmp: &Comparison) -> Moves {
@@ -95,20 +121,17 @@ impl<'a> Reading<'a> {
         (task, before.map(|all| all[row.index]), after)
     }
 
-    /// An ID that leads nowhere is an error, with the way to the right one.
-    pub fn known(&self, id: &str, attempt: Option<u8>) -> Result<()> {
-        if !self.after.iter().any(|(task, _)| task.id == id) {
-            let command = self.command.as_deref().unwrap_or("modelshot inspect");
-            return Err(
-                format!("no question has the ID {id:?}. List them with {command} --list").into(),
-            );
-        }
+    /// The ID of the question that somebody means. One that leads nowhere is an
+    /// error, with the way to the right one.
+    pub fn known(&self, typed: &str, attempt: Option<u8>) -> Result<String> {
+        let command = self.command.as_deref().unwrap_or("modelshot inspect");
+        let id = &chosen(self.latest, typed, &format!("{command} --list"))?.id;
         let repeats = self.view.repeats;
         if attempt.is_some_and(|n| !(1..=repeats).contains(&n)) {
             let count = counted(repeats.into(), "attempt");
             return Err(format!("{id} has {count}, counted from 1").into());
         }
-        Ok(())
+        Ok(id.clone())
     }
 
     /// Why nothing is left when only one kind of grade counts.
@@ -250,7 +273,7 @@ impl<'a> Reading<'a> {
         };
         if let Some(why) = o.unscored(&g) {
             if o.response.status == Status::Complete {
-                writeln!(out, "No score · {}", line(why))?;
+                writeln!(out, "No score · {}", line(reason_in_words(task, o, why)))?;
             }
             return Ok(());
         }
@@ -429,7 +452,7 @@ impl<'a> Reading<'a> {
         }
         if let Some(g) = o.effective(t, self.method) {
             if let Some(reason) = o.unscored(&g) {
-                writeln!(out, "  Unscored: {}", reason_in_words(o, reason))?;
+                writeln!(out, "  Unscored: {}", reason_in_words(t, o, reason))?;
             }
             for c in &g.criteria {
                 let (name, why) = told::criterion(c);
@@ -444,9 +467,13 @@ impl<'a> Reading<'a> {
             execution(out, exec)?;
         }
         for failed in &o.failed_judgments {
+            let what = match failed.judge.response.status {
+                Status::Complete => "Unusable judge response",
+                _ => "Judge request without a complete answer",
+            };
             writeln!(
                 out,
-                "  Unusable judge response (grade unchanged) {}",
+                "  {what} (grade unchanged) {}",
                 escaped(&serde_json::to_string(failed)?)
             )?;
         }
@@ -501,8 +528,8 @@ impl<'a> Reading<'a> {
         let moves = self.moves(cmp);
         writeln!(
             out,
-            "\nExact replay pairs · {} · {} · fresh tasks are summarized by matched group only",
-            counted(moves.lower, "regressed task"),
+            "\nExact replay pairs · {} · {} · Fresh questions are summarized by matched group only",
+            counted(moves.lower, "regressed question"),
             counted(moves.lost, "newly ungraded attempt")
         )?;
         Ok(())
@@ -555,7 +582,7 @@ impl<'a> Reading<'a> {
             return Ok(());
         };
         if let Some(why) = o.unscored(&g) {
-            writeln!(out, "  {label} · {}", reason_in_words(o, why))?;
+            writeln!(out, "  {label} · {}", reason_in_words(task, o, why))?;
         }
         for c in g.criteria.iter().filter(|c| c.awarded < c.maximum) {
             let (name, why) = told::criterion(c);
@@ -609,9 +636,13 @@ fn lost(row: &Row) -> bool {
 }
 
 /// Why there is no score. An answer that never came is told in words, because
-/// the recorded reason only repeats its status.
-fn reason_in_words<'a>(o: &Observation, reason: &'a str) -> &'a str {
+/// the recorded reason only repeats its status. The one of a written answer
+/// asks for a grade that it can have by now.
+fn reason_in_words<'a>(task: &Task, o: &Observation, reason: &'a str) -> &'a str {
     match o.response.status {
+        Status::Complete if matches!(task.rubric, Rubric::Written { .. }) && !ungraded(task, o) => {
+            "No rule can grade a written answer, so a person or a judge did."
+        }
         Status::Complete => reason,
         status => outcome(status).1,
     }

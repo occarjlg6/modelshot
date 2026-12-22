@@ -138,7 +138,7 @@ The files are plaintext. Use OS access controls and encrypted storage as needed.
 
 An unreadable `preferences.json` never needs to be removed to inspect a snapshot. The desktop warns you and starts with offline mock defaults. Use **Keep old file and reset defaults** to repair it. The CLI keeps `inspect`, `verify`, `compare` and `history` available. Commands that rely on the saved settings report an error until the problem is fixed.
 
-Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the mock profile. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
+Run `modelshot config --reset` to move the previous file or symbolic link into a fresh private directory and restore the offline defaults, which use a simulation. The command prints the backup path. It moves a symbolic link itself without reading or changing the target. Check that the file is in your own data directory and protect it as sensitive material. A reset never modifies snapshots, checkpoints or history.
 
 An unreadable `saved.json` is treated the same way. The forms work without the saved entries, and nothing is written over the file. **Details** in the notice shows the reason and offers **Keep old file and start over**, which moves it into its own private folder. In a terminal, `modelshot saved reset` does the same.
 
@@ -218,7 +218,7 @@ modelshot recover trial.modelshot.pending --out recovered.modelshot
 modelshot verify recovered.modelshot
 ```
 
-Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` it stays where it was. `modelshot recover` alone lists what is waiting. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
+Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
 
 ## Automatic snapshots
 

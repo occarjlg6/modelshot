@@ -1,7 +1,7 @@
 //! The marketplace read from the folder in this repository, or from an
 //! address on this computer where nobody listens. Nothing is sent out.
 use super::*;
-use modelshot_core::listing::{Community, Entry as Item};
+use modelshot_core::listing::{self, Community, Entry as Item};
 use modelshot_engine::catalog::Source;
 
 /// The catalog of this repository, which is also what the project publishes.
@@ -378,7 +378,7 @@ fn a_page_shows_the_credits_that_a_file_had_before() {
     let page = visible(&mut app, &ctx);
     for lines in [
         "\nAuthor\nModelshot\nEarlier author\nGrace, before Ada\n",
-        "they credit the author.\nEarlier terms\nCC-BY-SA-3.0\n",
+        "\nReuse terms\nCC-BY-4.0. The earlier terms still apply: CC-BY-SA-3.0\n",
     ] {
         assert!(page.contains(lines), "{lines}: {page}");
     }
@@ -573,12 +573,39 @@ fn a_long_list_opens_a_part_at_a_time() {
 /// `modelshot marketplace show` explains the rules in the words of the page.
 #[test]
 fn the_terminal_names_the_rules_like_the_page() {
-    use modelshot_core::listing;
     for key in ["exact", "json-fields", "final-answer", "written", "rust"] {
         assert_eq!(marketplace::grading_name(key), listing::grading_name(key));
         assert_eq!(
             marketplace::grading_detail(key),
             listing::grading_detail(key)
         );
+    }
+}
+
+#[test]
+fn earlier_terms_of_a_benchmark_are_shown_and_nothing_is_promised() {
+    let w = Workspace::new("market-terms");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    let mut entry = app.market.first();
+    let known = listing::LICENSES.iter().find(|l| l.0 == entry.license);
+    let promise = known.unwrap().1;
+    for (author, terms, expected) in [
+        (None, None, promise),
+        (Some("Ada"), None, "Credit the earlier author too."),
+        (
+            Some("Ada"),
+            Some("Ask me"),
+            "earlier terms still apply: Ask me",
+        ),
+    ] {
+        entry.earlier_author = author.map(Into::into);
+        entry.earlier_terms = terms.map(Into::into);
+        app.market.open = Some(entry.clone());
+        let page = visible(&mut app, &ctx);
+        assert!(page.contains(expected), "{page}");
+        assert_eq!(page.contains(promise), author.is_none(), "{page}");
+        assert_eq!(page.contains("Earlier author"), author.is_some(), "{page}");
     }
 }

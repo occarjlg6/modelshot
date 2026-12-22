@@ -1,11 +1,12 @@
 use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
+use modelshot_engine::display::path as shown;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::common::Result;
 
 fn load(path: &Path) -> Result<Snapshot> {
-    let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}"))?;
+    let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {}: {e}", shown(path)))?;
     modelshot_engine::ensure_private(snapshot.run())?;
     Ok(snapshot)
 }
@@ -25,11 +26,11 @@ pub fn demo_pair(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) ->
         out,
         "SIMULATED demo • mock provider • offline • no API charges"
     )?;
-    writeln!(out, "Saved {baseline:?}\nSaved {latest:?}")?;
+    writeln!(out, "Saved {}\nSaved {}", shown(&baseline), shown(&latest))?;
     let (a, b) = (load(&baseline)?, load(&latest)?);
     writeln!(
         out,
-        "Reproduced all 3 challenges independently with seed {seed}."
+        "Reproduced all 3 questions independently with seed {seed}."
     )?;
     comparison(out, &a, &b, false)
 }
@@ -102,7 +103,7 @@ pub fn comparison(out: &mut impl Write, a: &Snapshot, b: &Snapshot, failures: bo
     )?;
     writeln!(
         out,
-        "{} paired challenges: {} regressed, {} improved, {} unchanged.",
+        "{} paired questions: {} regressed, {} improved, {} unchanged.",
         pairs.len(),
         pairs
             .iter()

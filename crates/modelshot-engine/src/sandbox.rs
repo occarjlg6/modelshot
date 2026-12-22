@@ -91,7 +91,7 @@ impl Sandbox {
             stdout: String::new(),
             diagnostics: match self.unready() {
                 Some(why @ Unready::NotAllowed) => why.to_string(),
-                Some(why) => format!("{why} No code ran."),
+                Some(why) => format!("No code ran. {why}"),
                 None => String::new(),
             },
             elapsed_ms: None,

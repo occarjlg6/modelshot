@@ -9,7 +9,8 @@ use modelshot_core::study::{self, Method, now_ms};
 use modelshot_engine::{
     display::{counted, path as shown},
     library::kind,
-    lookup, report,
+    lookup,
+    report::{self, Held},
     storage::{Document, Entry, Home, report_name, utc},
     told,
 };
@@ -101,7 +102,7 @@ impl Export {
             )
         };
         writeln!(out, "{contents}")?;
-        if self.method.is_some() && report::held(&current, self.method).0 == 0 {
+        if self.method.is_some() && Held::of(&current, self.method).held == 0 {
             writeln!(out, "{}", told::no_grade(self.method))?;
         }
         study::write_new(&destination, &bytes)?;
@@ -146,17 +147,30 @@ impl Export {
     /// Which questions and answers a full report holds. One kind of grade
     /// leaves out the answers without it.
     fn evidence(&self, current: &Document, previous: Option<&Document>) -> String {
+        const WHOLE: &str = "The report holds every question and answer, the settings and the reviews. Keep it private, or use --redact to leave them out.";
         let Some(method) = self.method else {
-            return "The report holds every question and answer, the settings and the reviews. Keep it private, or use --redact to leave them out.".into();
+            return WHOLE.into();
         };
-        let held = |document| {
-            let (held, all) = report::held(document, Some(method));
-            format!("{held} of {}", counted(all, "answer"))
+        let after = Held::of(current, Some(method));
+        let before = previous.map(|earlier| Held::of(earlier, Some(method)));
+        let whole = [before, Some(after)]
+            .into_iter()
+            .flatten()
+            .all(|h| h.held == h.all);
+        // Every answer can be there without a score.
+        let answers = |held: Held| {
+            let some = if whole { held.graded } else { held.held };
+            format!("{some} of {}", counted(held.all, "answer"))
         };
-        let answers = match previous {
-            Some(earlier) => format!("{} before and {} after", held(earlier), held(current)),
-            None => held(current),
+        let answers = match before {
+            Some(before) => format!("{} before and {} after", answers(before), answers(after)),
+            None => answers(after),
         };
+        if whole {
+            let one = before.is_none() && (after.graded == 1 || after.all == 1);
+            let have = if one { "has" } else { "have" };
+            return format!("{WHOLE} {answers} {have} {}.", told::grade_by(method));
+        }
         format!(
             "The report holds every question, the settings, the reviews and {answers}, those with {}. Keep it private, or use --redact to leave them out.",
             told::grade_by(method)

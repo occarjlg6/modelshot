@@ -3,6 +3,7 @@
 use crate::{
     Error, billing_note, ensure_private,
     storage::{Document, Entry, utc},
+    told,
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use modelshot_core::{
@@ -55,13 +56,17 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
         run.rows()
             .filter_map(|(t, o)| {
                 let effective = o.effective(t, options.method)?;
-                Some(
-                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"unscored":o.unscored(&effective),"grade":effective,
-                "format_only":o.format_only(t,options.method), "diagnostic":o.diagnostic(t,options.method),
-                "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
-                "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
-                "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())}),
-                )
+                let mut answer = json!({"task":t.id,"attempt":o.attempt,"response":o.response,"unscored":o.unscored(&effective),"grade":effective,
+                    "format_only":o.format_only(t,options.method), "diagnostic":o.diagnostic(t,options.method),
+                    "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
+                    "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,
+                    "counterexample":o.execution.as_ref().and_then(|e|e.smallest_failure())});
+                if !options.json {
+                    // A page shows the words for people. The recorded ones stay beside them.
+                    let told: Vec<_> = effective.criteria.iter().map(told::criterion).collect();
+                    answer["told"] = json!(told);
+                }
+                Some(answer)
             })
             .collect(),
     );
@@ -105,16 +110,36 @@ fn demo(s: &Snapshot, redact: bool) -> Value {
     data
 }
 
-/// How many answers of a snapshot a report by one kind of grade holds, and how
-/// many there are.
-pub fn held(current: &Document, method: Option<Method>) -> (usize, usize) {
-    match current {
-        Document::Study(r) => {
-            let rows = || r.run().rows();
-            let graded = rows().filter(|(t, o)| o.effective(t, method).is_some());
-            (graded.count(), rows().count())
+/// The answers of a snapshot in a report by one kind of grade.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Held {
+    pub all: usize,
+    /// Those that the report holds. An automatic grade can be recorded
+    /// without points, so that its answer is there and has no score.
+    pub held: usize,
+    pub graded: usize,
+}
+
+impl Held {
+    pub fn of(current: &Document, method: Option<Method>) -> Self {
+        match current {
+            Document::Study(r) => {
+                let grades = || r.run().rows().filter_map(|(t, o)| o.effective(t, method));
+                Self {
+                    all: r.run().rows().count(),
+                    held: grades().count(),
+                    graded: grades().filter(|g| g.points().is_some()).count(),
+                }
+            }
+            Document::Demo(s) => {
+                let all = s.run().evaluations.len();
+                Self {
+                    all,
+                    held: all,
+                    graded: all,
+                }
+            }
         }
-        Document::Demo(s) => (s.run().evaluations.len(), s.run().evaluations.len()),
     }
 }
 

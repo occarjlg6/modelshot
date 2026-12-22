@@ -183,7 +183,7 @@ Cancelled
 Interrupted
 Invalid response
 Unknown finish reason (completion unconfirmed)
-Not sent after endpoint or credential failure
+Not sent after earlier failures
 Credential echo blocked (response discarded)
 
 # crates/modelshot-core/src/study/diagnostic.rs, Observation::diagnostic: how content and format were told apart
@@ -308,6 +308,9 @@ invalid or damaged capture checkpoint
 checkpoint is busy or this filesystem cannot lock it
 incompatible snapshots for a paired report
 local storage error: {detail}
+cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
+{detail}. Nothing was sent
+the run ended early, because the file for its answers took no more. {detail}. The answers that had arrived are saved in "{path}"
 MODELSHOT_HOME must be an absolute path
 could not find a user data folder. Set MODELSHOT_HOME
 cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults
@@ -324,7 +327,6 @@ could not initialize a verified HTTPS client
 refusing to use or save data containing a provider credential from {variable}
 refusing to use or save data containing a provider credential from this session
 output "{path}" already exists. Choose a new filename to preserve the original
-a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename
 could not read "{path}". {detail}
 the sheet "{path}" and the private file beside it do not belong together. Use the two files that were saved together
 the sheet "{path}" has {found} entries instead of {expected}. Put back the entries that were removed, or take out those that were added
@@ -350,6 +352,7 @@ this benchmark cannot be used: it differs from the one in the list. Refresh the 
 
 # crates/modelshot-engine/src/lib.rs, read_file (detail of Error::Input)
 it is larger than the limit of {limit} MiB
+There is no file with this name. Check the name and the folder
 
 # crates/modelshot-engine/src/lib.rs, read_input (detail of Error::Input)
 unknown field "{field}" at line {line}, column {column}
@@ -368,10 +371,13 @@ The provider turned the request away because of its rate limit. Wait, or check t
 The model did not answer in time. Check the server, or allow a longer timeout.
 The provider could not be reached. Check the connection.
 The local server did not answer. Check that it is running and its address.
-The provider did not accept the API key ({code}).
+The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
+The provider wants to be paid first ({code}). Check the credit of the account.
 The model or the address was not found ({code}). Check the model identifier.
-The provider returned an error ({code}).
-The provider returned an error (no HTTP status).
+The provider returned an error ({code}). Try again later.
+The provider returned an error ({code}). Look at what the local server says about it.
+The provider returned an error ({code}). Check the settings, because not every model takes all of them.
+The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
 The reply repeated a credential, so it was discarded.
 The provider did not confirm that its answer was complete.
 The reply could not be read as an answer. Check the provider and the address.
@@ -434,7 +440,7 @@ Not sent, because the run reached its request or spending limit, or an earlier c
 The run was stopped before this question.
 The run stopped before this answer was saved. The request may have been billed.
 Not sent
-Not sent, because an earlier request failed at the endpoint or credentials.
+Not sent, because Modelshot gave up after earlier failures.
 Discarded
 Unconfirmed
 The provider did not confirm that the answer is complete.
@@ -561,9 +567,8 @@ Docker was not found. Install it and start it.
 Docker is set to use another computer. Programs run only with the Docker of this one.
 Docker does not answer. Start it and try again.
 Docker works, but it cannot limit a program here. Missing: {list}.
-Docker works, but it cannot limit a program here. Missing: {list}. No code ran.
 Docker works, but the Rust image is missing. Get it with docker pull {image}
-{detail} No code ran.
+No code ran. {detail}
 
 # crates/modelshot-engine/src/sandbox.rs, missing_controls: what stands in {list}
 Linux containers
@@ -614,3 +619,14 @@ attempts per task must be between 1 and 10
 
 # crates/modelshot-engine/src/storage.rs, Home::set_aside, inside "local storage error: {detail}"
 "{path}" is not a file
+
+# What the operating system says about a file, inside "local storage error: {detail}" and "cannot save a file". The number belongs to the system, and people search for it. The first five come from Linux and macOS, the rest from Windows
+No such file or directory (os error {code})
+Permission denied (os error {code})
+Not a directory (os error {code})
+No space left on device (os error {code})
+Read-only file system (os error {code})
+The system cannot find the file specified. (os error {code})
+The system cannot find the path specified. (os error {code})
+Access is denied. (os error {code})
+There is not enough space on the disk. (os error {code})

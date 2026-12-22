@@ -889,15 +889,23 @@ impl App {
                     );
                     line(t!("Downloads" as count), whole(community.downloads));
                 }
+                // Who wrote it before can have asked for more, so then nothing
+                // is promised.
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
-                let terms = terms.map_or("", |(_, text)| text);
-                line(
-                    t!("Reuse terms"),
-                    format!("{}. {}", entry.license, sentence(terms)),
-                );
-                if let Some(before) = &entry.earlier_terms {
-                    line(t!("Earlier terms"), before.clone());
-                }
+                let license = &entry.license;
+                let terms = match (&entry.earlier_terms, &entry.earlier_author) {
+                    (Some(terms), _) => t!(
+                        "{license}. The earlier terms still apply: {terms}",
+                        license,
+                        terms
+                    ),
+                    (None, Some(_)) => t!("{license}. Credit the earlier author too.", license),
+                    _ => {
+                        let terms = terms.map_or("", |(_, text)| text);
+                        format!("{license}. {}", sentence(terms))
+                    }
+                };
+                line(t!("Reuse terms"), terms);
                 line(
                     t!("Version"),
                     t!(
