@@ -1,0 +1,3 @@
+# Messages of the crates that speak only English, with parts that change.
+# Name a part {detail} when it is itself a message. Keep the quotes around a
+# path, because they show where it ends. See src/messages.rs.
