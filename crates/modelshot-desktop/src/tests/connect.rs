@@ -2,7 +2,7 @@
 //! own, and what a person sees when a provider refuses. Hosted answers are
 //! made up here. Only a server of the test is ever contacted.
 use super::*;
-use crate::connect::HOSTED;
+use crate::connect::{HOSTED, KEEP};
 use modelshot_engine::{
     Error,
     model_list::{Catalog, Listed, Trouble},
@@ -806,7 +806,7 @@ fn a_benchmark_that_holds_an_entered_key_is_refused() {
     assert!(app.guard_pack(&pack).is_err());
 }
 
-const BOX: &str = "Remember this key on this computer";
+const BOX: &str = KEEP;
 
 /// The application as it opens, with a password store the test can look into.
 fn opened(w: &Workspace, store: &Arc<Fake>) -> App {
@@ -845,7 +845,7 @@ fn a_key_is_kept_only_after_its_box_is_ticked() {
     hosted(&mut app);
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Kept in memory until you close Modelshot."));
-    assert!(form.contains("Your choice. If you tick it,"), "{form}");
+    assert!(form.contains("Optional. Without it,"), "{form}");
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     visible(&mut app, &ctx);
@@ -896,7 +896,7 @@ fn a_kept_key_leaves_with_its_box_and_with_the_key() {
     click(&mut app, &ctx, BOX);
     until(&mut app, &ctx, "Untick it to delete it.");
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Your choice. If you tick it,");
+    until(&mut app, &ctx, "Optional. Without it,");
     // This session goes on with the key.
     assert!(app.connections.ready(Provider::Anthropic));
     assert!(store.keys.lock().unwrap().is_empty() && app.home.kept_keys().is_empty());
@@ -963,7 +963,7 @@ fn the_box_can_change_while_the_store_works() {
     let mut app = saving(&w, &store, &ctx);
     click(&mut app, &ctx, BOX);
     store.waits.store(false, Ordering::Release);
-    until(&mut app, &ctx, "Your choice. If you tick it,");
+    until(&mut app, &ctx, "Optional. Without it,");
     assert_eq!(store.calls(), ["keep anthropic", "forget anthropic"]);
     // The key is still there for this session.
     assert!(app.connections.ready(Provider::Anthropic));
@@ -1006,7 +1006,7 @@ fn ticking_the_box_with_the_keyboard_keeps_the_place() {
     assert_eq!(place(&mut app, &ctx, "Load models"), before);
     assert_eq!(ctx.memory(|m| m.focused()), Some(focus));
     key(&mut app, &ctx, egui::Key::Space);
-    until(&mut app, &ctx, "Your choice. If you tick it,");
+    until(&mut app, &ctx, "Optional. Without it,");
 }
 
 #[test]
@@ -1088,7 +1088,7 @@ fn another_key_does_not_replace_the_kept_one_by_itself() {
     assert_eq!(kept, "another-synthetic-key");
     app.connections.enter(Provider::Anthropic, FAKE);
     click(&mut app, &ctx, "Delete it");
-    until(&mut app, &ctx, "Your choice. If you tick it,");
+    until(&mut app, &ctx, "Optional. Without it,");
     assert!(store.keys.lock().unwrap().is_empty());
     assert!(app.connections.ready(Provider::Anthropic));
 }

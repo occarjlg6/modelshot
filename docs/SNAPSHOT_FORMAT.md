@@ -19,7 +19,7 @@ The CLI's `demo` and `snapshot` commands and the desktop capture workflow write 
 | `grader` | Version of the original deterministic grading rules |
 | `observations` | One row per task and attempt, in task-major order. Attempt indices start at one |
 
-Ordinary plans use the `modelshot/2` generator. Snapshots from before 0.3.0 name `modelshot/1`. The optional multi-file extension has ID `modelshot/1+repository/1`. Its `repository` setting is omitted when false to preserve earlier version 2 content IDs.
+Ordinary plans use the `modelshot/2` generator. Snapshots from before 0.3.0 name `modelshot/1`. The optional multi-file extension has ID `modelshot/2+repository/1`. Its `repository` setting is omitted when false to preserve earlier version 2 content IDs.
 
 Each task has a slot ID, track, category, skill, difficulty, exact prompt, reference, rationale and tagged rubric. The same fresh slot ID in two runs does **not** identify an identical challenge. Match replay content before pairing. Seeds are unsigned 64-bit integers. Use an integer-preserving parser. The HTML renderer writes integers beyond JavaScript’s safe range as decimal strings, so even large execution seeds survive a browser round trip. The original snapshots and JSON execution records retain their integer values.
 

@@ -33,7 +33,9 @@ GUIDES = (
     "crates/modelshot-engine/examples/check_sandbox.rs",
     ".github/workflows/check.yml", ".github/workflows/package.yml", "scripts/package.py", "scripts/ci.py",
     "scripts/notices/README.md", "scripts/notices/sources.json",
-    "docs/images/comparison.png", "docs/images/desktop.png",
+    "docs/images/comparison.png", "docs/images/desktop.png", "docs/images/editor.png",
+    "docs/images/manual.png", "docs/images/new-benchmark.png", "docs/images/settings.png",
+    "docs/images/tour.png",
 )
 
 
@@ -191,6 +193,10 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
         run("manual", "--out", "printed.pdf")
         if (folder / "printed.pdf").read_bytes() != (app / "MANUAL.pdf").read_bytes():
             raise SystemExit("The packaged manual is not the one in the program")
+        for guide in app.rglob("*.md"):
+            for picture in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", guide.read_text("utf-8")):
+                if not (guide.parent / picture).is_file():
+                    raise SystemExit(f"{guide.name} shows {picture}, which is not in the package")
         run("init")
         run("demo", "--out", "demo", expected="2 regressed")
         run("verify", "demo/latest.modelshot")

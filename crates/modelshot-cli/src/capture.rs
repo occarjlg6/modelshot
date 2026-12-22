@@ -19,7 +19,7 @@ use modelshot_engine::{
 };
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 const REPLAY_AND_FRESH: &str = "\
 Replay questions stay the same in every recheck, so their answers can be compared one by one. \
@@ -197,11 +197,17 @@ impl Watch {
                 left.unwrap_or_default()
             )?;
             out.flush()?;
-            if stop::sleep(wait) || stop::before_request() {
-                return Err(self.stopped(complete, &name, None).into());
-            }
-            if !timer.start(Instant::now()) {
-                continue;
+            // Short steps, because the computer may sleep in between.
+            loop {
+                timer.follow(Instant::now(), SystemTime::now());
+                if stop::before_request() {
+                    return Err(self.stopped(complete, &name, None).into());
+                }
+                if timer.start(Instant::now()) {
+                    break;
+                }
+                let left = timer.wait(Instant::now()).unwrap_or_default();
+                stop::sleep(left.min(Duration::from_secs(1)));
             }
             let plan = last.run().plan.recheck(now_ms()?)?;
             writeln!(

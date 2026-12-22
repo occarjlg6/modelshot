@@ -8,7 +8,8 @@ It follows the order of [the manual](MANUAL.md). The
 `field`, `number` and `list` are controls whose name stands beside them, and
 `NAME` is something you or somebody else named. In a command, words in capitals
 are yours to fill in. `SNAPSHOT` is a file, the start of an ID, `latest` or
-`baseline`.
+`baseline`. A name without this kind of type stands for something the window
+shows without a control, or for a button that only appears at some moments.
 
 <!--
 Two tests keep this page true. One walks through every screen of the
@@ -17,18 +18,11 @@ command or an option named here does not exist. When you add a control, add its
 command and a line here.
 -->
 
-## [The window](MANUAL.md#the-window)
+## [Your first five minutes](MANUAL.md#your-first-five-minutes)
 
 | In the window | In the terminal |
 | --- | --- |
-| `NAME` | `modelshot history --last 3` |
-| `Dismiss` | Window only: a message in a terminal needs no button. |
-
-## [Find anything](MANUAL.md#find-anything)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Search…` `field` | `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for snapshots, `modelshot benchmark list --search WORDS`, `modelshot manual WORDS` |
+| `Run offline example` | `modelshot demo` |
 
 ## [The tour](MANUAL.md#the-tour)
 
@@ -45,30 +39,39 @@ command and a line here.
 | `Take the tour` | `modelshot demo` |
 | `Write your own questions` | `modelshot benchmark new` |
 
-## [Closing Modelshot](MANUAL.md#closing-modelshot)
+## [The window](MANUAL.md#the-window)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Close` `Keep it open` | Ctrl+C stops after the request in progress and saves, a second one quits at once. |
+| `NAME` | `modelshot history --last 3` |
+| `Dismiss` | Window only: a message in a terminal needs no button. |
+
+## [Find anything](MANUAL.md#find-anything)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Search…` `field` | `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for snapshots, `modelshot benchmark list --search WORDS`, `modelshot manual WORDS`. `modelshot saved model list` and `modelshot saved profile list` show the saved entries |
 
 ## [Help beside every option](MANUAL.md#help-beside-every-option)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Manual` | `modelshot manual`, and `--help` after any command |
+| Save as PDF | `modelshot manual --out FILE.pdf` |
+
+## [Closing Modelshot](MANUAL.md#closing-modelshot)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Close` `Keep it open` | Ctrl+C stops after the request in progress and saves, a second one quits at once. |
 
 ## [Snapshots page](MANUAL.md#snapshots-page)
 
 | In the window | In the terminal |
 | --- | --- |
+| Show snapshots | `modelshot history` |
 | `Snapshots` `field` `Clear search` | `modelshot history`, `modelshot history --search WORDS` |
 | `Open NAME` | `modelshot inspect SNAPSHOT` |
-
-## [Your first five minutes](MANUAL.md#your-first-five-minutes)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Run offline example` | `modelshot demo` |
 
 ## [Open a snapshot file](MANUAL.md#open-a-snapshot-file)
 
@@ -76,11 +79,17 @@ command and a line here.
 | --- | --- |
 | `Open a snapshot file…` `Open snapshot…` | `modelshot inspect FILE` |
 
+## [Score history](MANUAL.md#score-history)
+
+| In the window | In the terminal |
+| --- | --- |
+| The chart of the scores | `modelshot trend`, or `modelshot trend SNAPSHOT` |
+
 ## [Baseline](MANUAL.md#baseline)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Pin as baseline. Later snapshots are compared with it.` `Pin this snapshot as the baseline` | `modelshot baseline SNAPSHOT` |
+| `Pin as baseline. Later snapshots are compared with it.` `Pin this snapshot as the baseline` | `modelshot baseline SNAPSHOT`, then `modelshot compare baseline latest` |
 | `Unpin. New snapshots stop being compared with this one.` | `modelshot baseline --clear` |
 | `This snapshot is the baseline. New comparisons start from it.` | `modelshot baseline` |
 | `Repeat NAME` `Choose a file…` | `modelshot watch SNAPSHOT --every 6h` |
@@ -105,7 +114,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Anthropic` `Google Gemini` `Local server` `Ollama` `OpenAI` `OpenRouter` `Simulation` | `modelshot snapshot --provider PROVIDER` |
+| `Anthropic` `Google Gemini` `Local server` `Ollama` `OpenAI` `OpenRouter` `Simulation` | `modelshot snapshot --provider PROVIDER`, with the word `anthropic`, `gemini`, `compatible`, `ollama`, `openai`, `openrouter` or `mock` |
 | `Manual import` | `modelshot prepare`, then `modelshot import` |
 | `Change model` | `modelshot recheck SNAPSHOT --provider PROVIDER --model MODEL` |
 
@@ -122,7 +131,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Remember this key on this computer` | `modelshot key save PROVIDER` |
+| `Save this key securely in NAME` | `modelshot key save PROVIDER` |
 | `Use it` | `modelshot snapshot --key-from saved` |
 | `Unlock` | `modelshot key unlock` |
 | `Delete it` | `modelshot key forget PROVIDER` |
@@ -149,18 +158,7 @@ command and a line here.
 | `Edit` `field` `Save changes` `Cancel` | `modelshot saved model edit NAME` |
 | `Delete` | `modelshot saved model delete NAME` |
 | `Keep old file and start over` | `modelshot saved reset` |
-
-## [Settings profiles](MANUAL.md#settings-profiles)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Manage…` `Close` | `modelshot saved profile list` |
-| `NAME` | `modelshot saved profile show NAME` |
-| `list` `Use this profile` | `modelshot snapshot --settings-profile NAME` |
-| `New profile` `Save as profile…` `field` `Save profile` `Cancel` | `modelshot saved profile add NAME` |
-| `Edit` | `modelshot saved profile edit NAME` |
-| `Duplicate` | `modelshot saved profile copy NAME` |
-| `Delete` | `modelshot saved profile delete NAME` |
+| Undo | `modelshot saved model delete` prints the command that brings the entry back |
 
 ## [Simulated responses](MANUAL.md#simulated-responses)
 
@@ -174,6 +172,12 @@ command and a line here.
 | --- | --- |
 | `Quick` `Standard` `Thorough` | `modelshot snapshot --preset quick`, `standard` or `thorough` |
 | `Your own` `NAME` | `modelshot snapshot --pack BENCHMARK` |
+
+## [Advanced settings](MANUAL.md#advanced-settings)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Advanced settings` | Window only: it folds and unfolds settings that all have an option of their own. |
 
 ## [Extra tasks](MANUAL.md#extra-tasks)
 
@@ -200,6 +204,18 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot snapshot --seed 42` |
+
+## [Settings profiles](MANUAL.md#settings-profiles)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Manage…` `Close` | `modelshot saved profile list` |
+| `NAME` | `modelshot saved profile show NAME` |
+| `list` `Use this profile` | `modelshot snapshot --settings-profile NAME` |
+| `New profile` `Save as profile…` `field` `Save profile` `Cancel` | `modelshot saved profile add NAME` |
+| `Edit` | `modelshot saved profile edit NAME` |
+| `Duplicate` | `modelshot saved profile copy NAME` |
+| `Delete` | `modelshot saved profile delete NAME` |
 
 ## [Server address](MANUAL.md#server-address)
 
@@ -247,27 +263,28 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `field` `Include a system prompt` | `modelshot snapshot --system TEXT` or `modelshot snapshot --system-file FILE` |
+| `field` | `modelshot snapshot --system TEXT` or `modelshot snapshot --system-file FILE` |
+| `Include a system prompt` | `modelshot saved profile add NAME --system TEXT`, or `modelshot saved profile add NAME --from SNAPSHOT --with-system-prompt` |
 | `Send it here too` | `modelshot recheck SNAPSHOT --keep-system-prompt` |
 | `System prompt included` | `modelshot snapshot --dry-run` |
-
-## [Advanced settings](MANUAL.md#advanced-settings)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Advanced settings` | Window only: it folds and unfolds settings that all have an option of their own. |
 
 ## [Save defaults](MANUAL.md#save-defaults)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Save defaults` | `modelshot config --provider PROVIDER --model MODEL` |
+| `Save defaults` | `modelshot config --provider PROVIDER --model MODEL`, with `--endpoint`, `--preset`, `--repeats`, `--max-output-tokens`, `--code`, `--writing` and `--repository` for the other settings |
 
 ## [Questions in a run](MANUAL.md#questions-in-a-run)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Review questions` `Benchmark details` `Show all N lines` | `modelshot snapshot --dry-run --show-questions` |
+
+## [Where prompts go](MANUAL.md#where-prompts-go)
+
+| In the window | In the terminal |
+| --- | --- |
+| The panel beside the form | `modelshot snapshot --dry-run` |
 
 ## [Code execution](MANUAL.md#code-execution)
 
@@ -328,7 +345,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Recheck` `Capture snapshot` | `modelshot recheck SNAPSHOT` |
+| `Recheck` `Capture snapshot` | `modelshot recheck SNAPSHOT`. The window also pins the repeated snapshot as the baseline. In the terminal `modelshot baseline SNAPSHOT` does that |
 
 ## [Schedule](MANUAL.md#schedule)
 
@@ -374,6 +391,12 @@ command and a line here.
 | `Compare with the baseline` | `modelshot compare baseline SNAPSHOT` |
 | `This snapshot` | `modelshot inspect SNAPSHOT` |
 
+## [How sure a comparison is](MANUAL.md#how-sure-a-comparison-is)
+
+| In the window | In the terminal |
+| --- | --- |
+| The verdict and p | `modelshot compare BASELINE LATEST` |
+
 ## [Answer map](MANUAL.md#answer-map)
 
 | In the window | In the terminal |
@@ -408,6 +431,12 @@ command and a line here.
 | `Copy model response` | `modelshot inspect SNAPSHOT --task ID --field answer` |
 | `Copy smallest observed failure, scored` `Response metadata` | `modelshot inspect SNAPSHOT --task ID` |
 
+## [Response statuses](MANUAL.md#response-statuses)
+
+| In the window | In the terminal |
+| --- | --- |
+| Why an answer has no grade | `modelshot inspect SNAPSHOT --only ungraded` |
+
 ## [How answers are graded](MANUAL.md#how-answers-are-graded)
 
 | In the window | In the terminal |
@@ -420,9 +449,15 @@ command and a line here.
 | --- | --- |
 | `Judge this answer` `Review answer` | `modelshot review SNAPSHOT --task ID` |
 | `Passed` `Did not pass` `field` `Save review` | `modelshot review SNAPSHOT --task ID --reviewer NAME --mark pass:REASON` |
-| `Copy question` `Copy expected answer` `Copy model response` | `modelshot inspect SNAPSHOT --task ID --text` |
+| `Copy question` `Copy expected answer` `Copy model response` | `modelshot inspect SNAPSHOT --task ID --field question`, `--field expected` or `--field answer` |
 | `Original and review history` | `modelshot inspect SNAPSHOT --task ID` |
 | `Cancel` | Window only: a command that only shows an answer saves nothing. |
+
+## [Record](MANUAL.md#record)
+
+| In the window | In the terminal |
+| --- | --- |
+| The facts of a snapshot | `modelshot inspect SNAPSHOT`, and `modelshot verify SNAPSHOT` for its integrity |
 
 ## [Regrade offline](MANUAL.md#regrade-offline)
 
@@ -436,6 +471,36 @@ command and a line here.
 | --- | --- |
 | `Unusable judge responses (grade unchanged)` | `modelshot inspect SNAPSHOT --task ID` |
 
+## [Scores by skill](MANUAL.md#scores-by-skill)
+
+| In the window | In the terminal |
+| --- | --- |
+| The table | `modelshot inspect SNAPSHOT --skills` |
+
+## [Model and configuration](MANUAL.md#model-and-configuration)
+
+| In the window | In the terminal |
+| --- | --- |
+| What was requested and reported | `modelshot inspect SNAPSHOT` |
+
+## [Changes by task group](MANUAL.md#changes-by-task-group)
+
+| In the window | In the terminal |
+| --- | --- |
+| The table | `modelshot compare BASELINE LATEST --skills` |
+
+## [Limits of a comparison](MANUAL.md#limits-of-a-comparison)
+
+| In the window | In the terminal |
+| --- | --- |
+| The list | `modelshot compare BASELINE LATEST --details` |
+
+## [Fresh operations](MANUAL.md#fresh-operations)
+
+| In the window | In the terminal |
+| --- | --- |
+| The counts | `modelshot compare BASELINE LATEST --details` |
+
 ## [Export a report](MANUAL.md#export-a-report)
 
 | In the window | In the terminal |
@@ -444,7 +509,7 @@ command and a line here.
 | `Aggregate only` | `modelshot export SNAPSHOT --redact` |
 | `Export comparison HTML…` | `modelshot export SNAPSHOT --baseline BASELINE` |
 | `Include history` | `modelshot export SNAPSHOT --with-history` |
-| `Selected snapshots` | `modelshot compare BASELINE LATEST` |
+| `Selected snapshots` | `modelshot export SNAPSHOT --baseline BASELINE` names them when it has saved the report |
 
 ## [Benchmarks page](MANUAL.md#benchmarks-page)
 
@@ -482,7 +547,7 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Question N` | `modelshot benchmark show BENCHMARK --question 3` |
-| `Copy question` `Copy correct answer` | `modelshot benchmark show BENCHMARK --question 3` |
+| `Copy question` `Copy correct answer` | `modelshot benchmark show BENCHMARK --question 3 --field question` or `--field answer` |
 | `Source and verification` | `modelshot benchmark show BENCHMARK` |
 | `Use in new snapshot` | `modelshot snapshot --pack BENCHMARK` |
 | `Back` | Window only: it returns to the list. |
@@ -512,7 +577,7 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `NAME` `Copy first question` | `modelshot marketplace show NAME` |
-| `Read all questions` | `modelshot marketplace get NAME`, then `modelshot benchmark show NAME --questions` |
+| `Read all questions` | `modelshot marketplace show NAME --questions` |
 | `Back` | Window only: it returns to the list. |
 
 ## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)
@@ -521,6 +586,12 @@ command and a line here.
 | --- | --- |
 | `Download` | `modelshot marketplace get NAME` |
 | `Name and verification` | `modelshot marketplace show NAME` |
+
+## [Share your own benchmark](MANUAL.md#share-your-own-benchmark)
+
+| In the window | In the terminal |
+| --- | --- |
+| A file for a list | `modelshot marketplace prepare BENCHMARK`, `modelshot marketplace accept FILE --catalog FOLDER` |
 
 ## [New benchmark](MANUAL.md#new-benchmark)
 
@@ -542,15 +613,6 @@ command and a line here.
 | `Question N` `Add question` `Move up` `Remove` `field` `number` | `modelshot benchmark edit BENCHMARK --out SHEET`, then change the sheet in your own editor |
 | `Back` | Window only: the sheet is a file that stays where it is. |
 
-## [Questions from a spreadsheet](MANUAL.md#questions-from-a-spreadsheet)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` `Add N question` | `modelshot benchmark new --from FILE` |
-| `field` | `modelshot benchmark new --from -` reads what you paste |
-| `Back` | Window only: it returns to the questions. |
-| `Show` `Discard` | Window only: rows that you pasted and did not add wait there. The terminal reads them once and keeps nothing. |
-
 ## [Question and answer](MANUAL.md#question-and-answer)
 
 | In the window | In the terminal |
@@ -571,24 +633,34 @@ command and a line here.
 | --- | --- |
 | `field` | `modelshot benchmark try SHEET --question 3 --answer TEXT` |
 
-## [Several versions of a question](MANUAL.md#several-versions-of-a-question)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Write several versions of each question` | `modelshot benchmark new --rotating --out SHEET` |
-| `Add version` | `modelshot benchmark edit`, then field `versions` of the sheet |
-
 ## [Topic, level and ID](MANUAL.md#topic-level-and-id)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Topic, level and ID` | `modelshot benchmark edit`, then fields `topic`, `skill`, `level` and `id` of the sheet |
 
+## [Questions from a spreadsheet](MANUAL.md#questions-from-a-spreadsheet)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` `Add N question` | `modelshot benchmark new --from FILE` |
+| `field` | `modelshot benchmark new --from -` reads what you paste |
+| `Back` | Window only: it returns to the questions. |
+| `Show` `Discard` | Window only: rows that you pasted and did not add wait there. The terminal reads them once and keeps nothing. |
+
+## [Several versions of a question](MANUAL.md#several-versions-of-a-question)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Write several versions of each question` | `modelshot benchmark new --rotating --out SHEET` |
+| `Add version` | `modelshot benchmark edit`, then field `versions` of the sheet |
+| Remove version, Undo | take the version out of the sheet, or put it back, in your own editor |
+
 ## [Version and credits](MANUAL.md#version-and-credits)
 
 | In the window | In the terminal |
 | --- | --- |
-| `More options` `field` | `modelshot benchmark edit`, then fields `version`, `author`, `source` and `licence` of the sheet |
+| `More options` `field` | `modelshot benchmark edit`, then fields `version`, `author`, `source`, `license` and `selection` of the sheet |
 
 ## [Save a benchmark](MANUAL.md#save-a-benchmark)
 
@@ -602,7 +674,7 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Settings` | `modelshot config` |
+| `Settings` | Window only: the page is about how the window looks. `modelshot config` holds the defaults of a run and `modelshot paths` shows the data folder. |
 
 ## [Text size](MANUAL.md#text-size)
 
@@ -640,12 +712,6 @@ command and a line here.
 | --- | --- |
 | `Remember the window` | Window only: your terminal keeps its own window. |
 
-## [Data folder](MANUAL.md#data-folder)
-
-| In the window | In the terminal |
-| --- | --- |
-| `Copy path` | `modelshot paths` |
-
 ## [Restore defaults](MANUAL.md#restore-defaults)
 
 | In the window | In the terminal |
@@ -664,13 +730,19 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Keyboard shortcuts` `Close` | `modelshot --help` |
+| `Keyboard shortcuts` `Close` | Window only: the keys work in the window. `modelshot --help` lists the commands. |
 
 ## [Rebuild index](MANUAL.md#rebuild-index)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Rebuild index` | `modelshot history --rebuild` |
+
+## [Data folder](MANUAL.md#data-folder)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Copy path` | `modelshot paths` |
 
 ## [Damaged preferences](MANUAL.md#damaged-preferences)
 

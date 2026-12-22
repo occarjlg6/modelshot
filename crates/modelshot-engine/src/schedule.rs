@@ -6,10 +6,15 @@ use modelshot_core::{
     analysis::Operations,
     study::{Model, Provider, Status, Usd},
 };
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Why a schedule ended when nothing went wrong.
 pub const COMPLETE: &str = "Run limit reached.";
+
+/// A shorter gap between the two clocks is a correction of the time.
+const ASLEEP: Duration = Duration::from_secs(5);
+/// The network needs a moment after the computer woke up.
+const WAKING: Duration = Duration::from_secs(30);
 
 pub fn interval(text: &str) -> Result<Duration, Error> {
     let text = text.trim();
@@ -52,6 +57,9 @@ pub struct Schedule {
     remaining: Option<Usd>,
     running: bool,
     stop_reason: Option<&'static str>,
+    seen: Option<(Instant, SystemTime)>,
+    /// Nothing starts before this moment.
+    waking: Option<Instant>,
 }
 
 impl Schedule {
@@ -85,11 +93,36 @@ impl Schedule {
             remaining: model.stop_at_usd,
             running: false,
             stop_reason: None,
+            seen: None,
+            waking: None,
         })
     }
 
+    /// Call it at least every few seconds. An `Instant` stands still while
+    /// Linux and macOS sleep, but the calendar does not, and an interval of a
+    /// day means a day. The time asleep brings the next run forward. One that
+    /// was due in the meantime starts soon, and `finish()` skips the others.
+    /// Later runs keep their hour.
+    pub fn follow(&mut self, now: Instant, calendar: SystemTime) {
+        let Some((then, date)) = self.seen.replace((now, calendar)) else {
+            return;
+        };
+        let awake = now.saturating_duration_since(then);
+        let passed = calendar.duration_since(date).unwrap_or_default();
+        let asleep = passed.saturating_sub(awake);
+        if asleep < ASLEEP {
+            return;
+        }
+        self.waking = now.checked_add(WAKING);
+        self.next_due = self
+            .next_due
+            .map(|due| due.checked_sub(asleep).unwrap_or(due.min(now)));
+    }
+
     pub fn wait(&self, now: Instant) -> Option<Duration> {
-        self.next_due.map(|t| t.saturating_duration_since(now))
+        self.next_due
+            .map(|due| self.waking.map_or(due, |t| t.max(due)))
+            .map(|t| t.saturating_duration_since(now))
     }
     pub fn count(&self) -> u32 {
         self.count
@@ -97,13 +130,17 @@ impl Schedule {
     pub fn remaining(&self) -> Option<Usd> {
         self.remaining
     }
+    /// Whether a run that this schedule began is still under way.
+    pub fn running(&self) -> bool {
+        self.running
+    }
     pub fn stop_reason(&self) -> Option<&'static str> {
         self.stop_reason
     }
 
     /// A due run owns the schedule until finish() is called.
     pub fn start(&mut self, now: Instant) -> bool {
-        if self.running || self.stop_reason.is_some() || !self.next_due.is_some_and(|t| now >= t) {
+        if self.running || self.stop_reason.is_some() || self.wait(now) != Some(Duration::ZERO) {
             return false;
         }
         self.count = self.count.saturating_add(1);
@@ -195,6 +232,41 @@ mod tests {
         assert_eq!(starts(hour, None, true), (Duration::ZERO, None));
     }
 
+    #[test]
+    fn the_time_asleep_counts_toward_the_interval() {
+        let (start, date) = (Instant::now(), SystemTime::now());
+        let model = Model::new(Provider::Mock, "perfect".into());
+        let hour = Duration::from_secs(3600);
+        let day = 24 * hour;
+        let mut s = Schedule::new(start, day, Some(9), &model, false).unwrap();
+        // The computer is awake for `t` and asleep for `z` of the time.
+        let at = |t: Duration, z: Duration| (start + t, date + t + z);
+        let follow = |s: &mut Schedule, (now, date)| s.follow(now, date);
+        follow(&mut s, at(Duration::ZERO, Duration::ZERO));
+        // A small correction of the time is no sleep, and neither is a
+        // calendar that is set back.
+        let mut back = s.clone();
+        follow(&mut back, (start + hour, date - day));
+        assert_eq!(back.wait(start + hour), Some(23 * hour));
+        follow(&mut s, at(hour, Duration::from_secs(4)));
+        assert_eq!(s.wait(start + hour), Some(23 * hour));
+        // A night of ten hours. The run stays at the same time of the day.
+        follow(&mut s, at(hour, Duration::ZERO));
+        follow(&mut s, at(hour, 10 * hour));
+        assert_eq!(s.wait(start + hour), Some(13 * hour));
+        // Asleep when it was due, and for two more days. It starts once, a
+        // moment after waking up.
+        follow(&mut s, at(hour, 10 * hour + 13 * hour + 2 * day + hour));
+        assert_eq!(s.wait(start + hour), Some(WAKING));
+        assert!(!s.start(start + hour));
+        assert!(s.start(start + hour + WAKING));
+        // Asleep during a run.
+        follow(&mut s, at(hour + WAKING, 24 * hour + 2 * day + 5 * hour));
+        let now = start + hour + WAKING;
+        s.finish(now, &Operations::default());
+        // 78 hours after the start the next whole day is 18 hours away.
+        assert_eq!((s.count(), s.wait(now)), (1, Some(18 * hour - WAKING)));
+    }
     #[test]
     fn simulated_clock_stays_on_cadence_and_stops_on_failed_captures() {
         let now = Instant::now();

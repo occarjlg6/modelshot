@@ -51,6 +51,10 @@ fn arm(app: &mut App) {
 fn busy(app: &mut App, scheduled: bool) -> (Sender<Event>, Arc<AtomicBool>) {
     let (sender, events) = mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
+    if scheduled && let Some(timer) = &mut app.timer {
+        let due = timer.clock.wait(Instant::now()).unwrap();
+        assert!(timer.clock.start(Instant::now() + due));
+    }
     app.job = Some(Job {
         events,
         cancel: Arc::clone(&cancel),
@@ -312,20 +316,52 @@ fn a_schedule_ends_only_with_an_answer() {
 }
 
 #[test]
-fn a_run_by_hand_is_stopped_and_leaves_the_schedule_alone() {
+fn a_run_by_hand_is_not_stopped_without_a_question() {
     let w = Workspace::new("close-manual");
     let mut app = w.app();
     let ctx = test_context();
-    arm(&mut app);
-    app.page = Page::Snapshots;
     let (worker, cancel) = busy(&mut app, false);
+    let stopped = || cancel.load(Ordering::Acquire);
     assert!(stays(&mut app, &ctx));
-    assert!(cancel.load(Ordering::Acquire));
-    assert!(app.timer.is_some() && app.shell.closing.is_none());
-    drop(worker);
+    let page = visible(&mut app, &ctx);
+    let fact = "This stops the run. The answers that have arrived are saved.";
+    assert!(page.contains(fact), "{page}");
+    click(&mut app, &ctx, "Keep it open");
+    assert!(!stopped() && app.shell.closing.is_none());
+
+    // The yes also covers a schedule. Nobody has to close it again.
+    arm(&mut app);
+    assert!(stays(&mut app, &ctx));
+    let page = visible(&mut app, &ctx);
+    let end = "This ends the schedule. 7 runs are left.";
+    assert!(page.contains(fact) && page.contains(end), "{page}");
+    click(&mut app, &ctx, "Close");
+    assert!(stays(&mut app, &ctx) && stopped() && app.timer.is_none());
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Then the window closes by itself."), "{page}");
+    let (record, _) = modelshot_engine::example(5).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    worker.send(Event::Done(Ok(path))).unwrap();
     let commands = step(&mut app, &ctx);
-    assert!(app.job.is_none());
-    assert!(!commands.contains(&ViewportCommand::Close), "{commands:?}");
+    assert!(commands.contains(&ViewportCommand::Close), "{commands:?}");
+    assert!(!stays(&mut app, &ctx));
+}
+
+#[test]
+fn a_request_that_hangs_does_not_hold_the_window() {
+    let w = Workspace::new("close-hang");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_worker, cancel) = busy(&mut app, false);
+    // Stopped already, so there is nothing left to ask.
+    app.perform(Action::Stop).unwrap();
+    assert!(stays(&mut app, &ctx) && cancel.load(Ordering::Acquire));
+    frame(&mut app, &ctx, vec![]);
+    // The cross alone is no way out of it, because it may be a double click.
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    click(&mut app, &ctx, "Close now");
+    assert!(!stays(&mut app, &ctx) && app.job.is_some());
 }
 
 #[test]

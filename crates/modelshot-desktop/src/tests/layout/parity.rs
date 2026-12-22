@@ -55,6 +55,10 @@ fn called(node: &Node) -> String {
     }
     let label = label.split("  ").next().unwrap_or_default();
     let label = label.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+    // Each system has its own place for a key.
+    if label == crate::connect::KEEP {
+        return "Save this key securely in NAME".into();
+    }
     if matches!(node.role(), Role::Button | Role::RadioButton) {
         if stands_for_a_name(label) {
             return "NAME".into();

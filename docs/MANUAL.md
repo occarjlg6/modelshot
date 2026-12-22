@@ -214,7 +214,7 @@ In the terminal, `--help` after a command explains its options, and `modelshot m
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once, unless a run is still in progress.
+When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once.
 
 The dialog **Close Modelshot?** lists everything that would end or be lost.
 
@@ -223,13 +223,16 @@ The dialog **Close Modelshot?** lists everything that would end or be lost.
 
 **An active schedule.** A schedule runs only while Modelshot is open. The dialog says how much would end, for example **This ends the schedule. 7 runs are left.** The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
 
-If the schedule is making a run at that moment, **Close** first stops that run. The dialog then says **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. **Keep it open** leaves the window open, but the schedule has ended.
+**A run in progress.** The dialog says **This stops the run. The answers that have arrived are saved.** For a run of a schedule it says **This ends the schedule and the run it is making.** After **Close**, the dialog changes to **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. In the meantime:
+
+- **Keep it open** leaves the window open, but the run and the schedule have ended.
+- **Close now** does not wait for that answer. Use it if a server does not reply. You can recover the answers before it at the next start. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+
+If the answers cannot be saved, the window stays open and tells you why.
 
 **A review you have not saved.** The dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
 
 **A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
-
-**A run that you started.** Modelshot does not ask. It stops the run and stays open to save the answers it has. Close the window again when the result is shown. An active schedule goes on, and closing the window then asks about it.
 
 > If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
 
@@ -652,7 +655,7 @@ In the terminal, a run takes the key from the environment variable of the provid
 
 Keeps an API key after you close Modelshot, so that you need not paste it again. It goes into the password store of your system, never into a file of Modelshot, and only if you ask for it.
 
-Paste a key first. Then tick **Remember this key on this computer** below the field. The box is empty until you tick it, and each provider has its own. The review page shows the key without this box. At the next start Modelshot reads the key and puts it into the field, where it wins over an environment variable. While no box is ticked, Modelshot does not open the password store.
+Paste a key first. Then tick **Save this key securely in GNOME Keyring** below the field. On Windows the box says **Save this key securely in Windows Credential Manager**. It is empty until you tick it, and each provider has its own. The review page shows the key without this box. At the next start Modelshot reads the key and puts it into the field, where it wins over an environment variable. While no box is ticked, Modelshot does not open the password store.
 
 | System | Where the key is kept |
 | --- | --- |
@@ -677,6 +680,8 @@ To delete a saved key:
 
 What you may see below the box:
 
+- **Optional. Without it, Modelshot forgets the key when it closes.** The box is empty, and nothing is saved.
+- **Saved and encrypted. Untick it to delete it.** The store has the key that is in the field.
 - **An earlier key is still saved. Tick the box to replace it.** You typed another key. **Use it** brings the saved one back, and **Delete it** deletes it.
 - **Your key is saved. The password store is locked.** Choose **Unlock**. Your system may ask for your password. Modelshot never opens a locked store on its own.
 - **No password store answers on this computer, so the key was not saved.** Other sentences that end like this give another reason. The key works until you close Modelshot, and nothing was saved.
@@ -1454,7 +1459,7 @@ The page shows the provider, the model, one cell for each answer, **Answer 5 of 
 
 **Stop after request** ends the run. A request that is under way may still finish, and its answer is saved. With a cloud provider it can cost money. If Modelshot is waiting before another try, the wait ends at once and nothing more is sent. The questions that were not asked get the status **Cancelled**, and you read **Stopped. The answers that arrived are saved in this snapshot.** If none arrived, it says **Stopped before an answer arrived. The snapshot lists every question as unanswered.**
 
-Closing the window works like this button. Modelshot does not ask first. The window stays open to show the answers that arrived. An active schedule goes on. To close Modelshot, close the window again.
+If you close the window, Modelshot asks first. **Close** then stops the run like this button, ends an active schedule as well, and closes the window once the answers are saved. See [Closing Modelshot](#closing-modelshot).
 
 A run also ends early by itself:
 
@@ -1558,7 +1563,9 @@ For example, `30m` is every 30 minutes and `2d` is every other day. `1.5h` does 
 
 A day is a good start for a paid model. A run every hour sends 24 times as many requests.
 
-If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap. While the computer sleeps, no run starts, and the times of the later runs can shift. The page [Schedule](#active-schedule) shows when the next one starts.
+If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap.
+
+While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. The page [Schedule](#active-schedule) shows when the next one starts.
 
 A wrong entry shows **Enter an interval between 1 second and 365 days, such as 30m.** The button stays gray, and the line below it says **Correct the interval to continue.**
 
@@ -1611,7 +1618,7 @@ Shows when the next scheduled run starts and how many have started. You can work
 
 While a schedule is set, the page **Schedule** has the tag **Running** and shows:
 
-- **Next run**, for example **in 5 h 59 min**, or **Running now** with the count of answers while a run is under way
+- **Next run**, for example **in 5 h 59 min**, or **Running now** and **Answer 4 of 12** while a run is under way
 - a row of dots for the first 12 runs, filled for those that have started
 - the count, for example **2 of 7 runs started, one every 6 hours**
 - **Model**, which is the provider and the model
@@ -1623,11 +1630,11 @@ In the sidebar, the word beside **Schedule** tells you the state from every page
 
 Results go to **Snapshots** and do not change the page you are on. To see what changed, open one and choose **Compare**. It is then compared with your baseline.
 
-**Stop schedule** ends it at any time. A run under way ends after the current request, and its answers are saved. To change anything in a schedule, stop it and start a new one. There can be only one at a time.
+**Stop schedule** ends it at any time. A run under way ends after the current request, and its answers are saved in **Snapshots**. To change anything in a schedule, stop it and start a new one. There can be only one at a time.
 
 You can take other snapshots between two runs. If one is still going when a scheduled run is due, the scheduled run waits. If you start one during a scheduled run, you only read **A run is already in progress.** Your own run can fail or be stopped without ending the schedule.
 
-If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved. Then close it again. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
+If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved, and then closes by itself. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
 
 The schedule also ends by itself. The message stands on the page **Schedule**. If you are on another page, it appears there as well.
 
@@ -2204,9 +2211,9 @@ It is the main part of the **Analysis** tab in a comparison. **Replay, all** and
 
 A point is red for lower, green for higher and gray for no change. A hollow point has no interval. The usual reasons are too few questions, answers that hardly differ, or Fresh questions that were in both runs. Rest the pointer on a row to read the reason.
 
-The exact test and the interval are explained in [How sure a comparison is](#how-sure-a-comparison-is). A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
+The exact test and the interval are explained in [How sure a comparison is](#how-sure-a-comparison-is). In statistics the test is called McNemar's exact test. It counts answers that went from full credit to less, or back. A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
 
-With several categories, one of them can pass the 5% line by luck. **Holm** is p after a correction for that. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
+With several categories, one of them can pass the 5% line by luck. **Holm** is p after a correction for that, which has the name of its author. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
 
 An example from a simulated run with **Standard**: **Replay, all** fell by 36.0 pp with p = 0.0039. Programming lost all five of its questions, which gives p = 0.0625 and Holm 0.3125. So the overall drop would be rare by chance, but five questions are too few to be sure about programming alone.
 
@@ -3373,7 +3380,7 @@ If you want less than everything, choose from this list:
 
 You never need `history.sqlite3` or `marketplace`, because Modelshot can make both again.
 
-API keys are not in the folder. If you chose [Remember this key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
+API keys are not in the folder. If you [saved a key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
 
 To move to another computer or to restore a backup:
 
@@ -3424,7 +3431,7 @@ The files are not encrypted. Anyone who can open them can read them, also in a b
 
 A report with **Aggregate only** leaves out questions, answers, names and settings. Small totals can still reveal something, so read it before you share it. See [Export a report](#export-a-report).
 
-An [API key](#api-key) is never written to a file of Modelshot. It stays in memory until you close the application. If you tick **Remember this key on this computer**, the password store of your system keeps it. That protects the key if someone copies your disk, but not from another program that runs with your account. See [Remember a key](#remember-a-key).
+An [API key](#api-key) is never written to a file of Modelshot. It stays in memory until you close the application. If you tick the box to [remember the key](#remember-a-key), the password store of your system keeps it. That protects the key if someone copies your disk, but not from another program that runs with your account. See [Remember a key](#remember-a-key).
 
 Modelshot also looks for the keys it knows in your texts and files:
 
@@ -3436,7 +3443,7 @@ Modelshot also looks for the keys it knows in your texts and files:
 
 This finds only a complete key of at least 8 characters, not a part of it or a changed form. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
 
-Before you remove Modelshot from a computer, clear **Remember this key on this computer** for each provider. The password store would keep the keys otherwise.
+Before you remove Modelshot from a computer, untick **Save this key securely in …** for each provider. The password store would keep the [saved keys](#remember-a-key) otherwise.
 
 A checksum in a snapshot shows that the file was not altered by accident. It does not prove who wrote it.
 

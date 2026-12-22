@@ -570,12 +570,21 @@ impl App {
                 (name, true) => format!("Your changes to “{}” are not saved yet.", short(name, 40)),
             });
         }
+        let by_hand = |job: &&Job| !job.scheduled && !job.stopping();
+        if self.job.as_ref().is_some_and(|job| by_hand(&job)) {
+            facts.push("This stops the run. The answers that have arrived are saved.".to_owned());
+        }
         if let Some(timer) = &self.timer {
             let left = self.count.saturating_sub(timer.clock.count());
+            let ends = if timer.clock.running() {
+                "This ends the schedule and the run it is making."
+            } else {
+                "This ends the schedule."
+            };
             facts.push(match left {
-                0 => "This ends the schedule and the run it is making.".to_owned(),
-                1 => "This ends the schedule. 1 run is left.".to_owned(),
-                n => format!("This ends the schedule. {n} runs are left."),
+                0 => ends.to_owned(),
+                1 => format!("{ends} 1 run is left."),
+                n => format!("{ends} {n} runs are left."),
             });
         }
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
@@ -591,14 +600,16 @@ impl App {
             return;
         };
         let sure = match closing {
-            Closing::Sure => true,
+            Closing::Sure | Closing::Now => true,
             Closing::Asked(seen) => {
                 seen.get_or_insert_with(Instant::now);
                 false
             }
         };
         let facts = if sure {
-            vec!["The request in progress ends first, so its answer is saved.".to_owned()]
+            vec![
+                "The request in progress ends first, so its answer is saved. Then the window closes by itself.".to_owned(),
+            ]
         } else {
             self.ends_with_window()
         };
@@ -631,21 +642,26 @@ impl App {
                     ));
                 }
                 ui.add_space(space::XS);
-                egui::Sides::new().height(CONTROL + 2.).show(
+                let quit = |ui: &mut Ui, text: &str| {
+                    companion(ui, text).about(ui, Topic::Closing).clicked()
+                };
+                let (now, yes) = egui::Sides::new().height(CONTROL + 2.).show(
                     ui,
-                    |_| {},
+                    // Away from "Close", where a double click would hit it.
+                    |ui| sure && quit(ui, "Close now"),
                     |ui| {
                         stay = primary(ui, "Keep it open")
                             .about(ui, Topic::Closing)
                             .clicked();
-                        close = !sure && companion(ui, "Close").about(ui, Topic::Closing).clicked();
+                        !sure && quit(ui, "Close")
                     },
                 );
+                close = now || yes;
                 help::page(ui, ui.min_rect(), Topic::Closing);
             });
         if close {
-            // A scheduled run in progress is stopped first.
-            self.shell.closing = Some(Closing::Sure);
+            // A run in progress is stopped first.
+            self.shell.closing = Some(if sure { Closing::Now } else { Closing::Sure });
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if stay || modal.should_close() {
             self.shell.closing = None;

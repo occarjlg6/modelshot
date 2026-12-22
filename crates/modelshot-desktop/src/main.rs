@@ -627,10 +627,12 @@ impl App {
             if let Some(result) = finished
                 && let Some(job) = self.job.take()
             {
-                let scheduled = job.scheduled;
+                // A run started by hand fails alone, and so does the last run
+                // of a schedule that was stopped. The one that is set goes on.
+                let ends = job.scheduled
+                    && (self.timer.as_ref()).is_none_or(|timer| timer.clock.running());
                 if let Err(e) = self.finish(job, result) {
-                    // A run started by hand fails alone. The schedule goes on.
-                    if scheduled {
+                    if ends {
                         let why = format!("The schedule stopped. {}", sentence(&e.to_string()));
                         self.end_schedule(why, true);
                         return Ok(());
@@ -679,8 +681,10 @@ impl App {
         let failed = opened.study().is_some_and(no_completions);
         if scheduled {
             // Advance the watch's private parent only. A scheduled
-            // capture must not steal focus or change an open review.
-            if let Some(timer) = self.timer.as_mut()
+            // capture must not steal focus or change an open review. The last
+            // run of a schedule that was stopped says nothing to the next one.
+            let timer = self.timer.as_mut();
+            if let Some(timer) = timer.filter(|timer| timer.clock.running())
                 && let Some(summary) = &opened.summary
             {
                 timer.clock.finish(Instant::now(), &summary.operations);
@@ -722,10 +726,17 @@ impl App {
             pinned?;
         }
         if stopped {
-            let text = if failed {
-                "Stopped before an answer arrived. The snapshot lists every question as unanswered."
-            } else {
-                "Stopped. The answers that arrived are saved in this snapshot."
+            let text = match (scheduled, failed) {
+                (false, true) => {
+                    "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+                }
+                (false, false) => "Stopped. The answers that arrived are saved in this snapshot.",
+                (true, true) => {
+                    "Schedule stopped. Its last run is saved in Snapshots, but no answer had arrived."
+                }
+                (true, false) => {
+                    "Schedule stopped. The answers of its last run are saved in Snapshots."
+                }
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
@@ -761,12 +772,16 @@ impl App {
 
     /// Begin the next run of the schedule when its time has come.
     fn start_due(&mut self, ctx: &egui::Context) -> Result<()> {
+        if let Some(timer) = &mut self.timer {
+            timer
+                .clock
+                .follow(Instant::now(), std::time::SystemTime::now());
+        }
         if self.job.is_none()
             && let Some(timer) = &mut self.timer
         {
-            let now = Instant::now();
             ctx.request_repaint_after(Duration::from_secs(1));
-            if timer.clock.start(now) {
+            if timer.clock.start(Instant::now()) {
                 let last = timer.previous.study().ok_or("Select a v2 baseline.")?;
                 let mut model = timer.model.clone();
                 model.stop_at_usd = timer.clock.remaining();
@@ -1350,7 +1365,7 @@ impl App {
     /// what ends with it. Closing it once more, later, is an answer too.
     fn close_waits(&mut self, ctx: &egui::Context) -> bool {
         match &mut self.shell.closing {
-            Some(Closing::Sure) => false,
+            Some(Closing::Sure | Closing::Now) => false,
             Some(Closing::Asked(seen)) => {
                 let read = seen.is_some_and(|seen| seen.elapsed() >= READ);
                 // Keys that are held down repeat. Only a pause makes the next
@@ -1387,8 +1402,7 @@ impl App {
         // A close request wins a race against a newly due paid run.
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested {
-            let manual = self.job.as_ref().is_some_and(|job| !job.scheduled);
-            if !manual && self.close_waits(ctx) {
+            if self.close_waits(ctx) {
                 // The window stays, and with it a schedule. No run starts in
                 // the moment of the question, which has to be seen.
                 for command in [
@@ -1400,12 +1414,14 @@ impl App {
                 }
                 return;
             }
-            if self.job.is_some() {
-                // The answers that arrived are saved first. The window waits
-                // for that, and stays open after a run started by hand.
+            // One yes is for everything that the question named.
+            if self.job.is_some() && self.shell.closing != Some(Closing::Now) {
+                // The answers that arrived are saved first, and the window
+                // waits for that.
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
-                self.shell.closing = (!manual).then_some(Closing::Sure);
+                self.timer = None;
+                self.shell.closing = Some(Closing::Sure);
             } else {
                 self.timer = None;
                 self.connections.finish();
