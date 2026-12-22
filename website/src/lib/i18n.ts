@@ -70,6 +70,13 @@ export function day(code: string, value: string | number): string {
   return code === 'pt' ? text.replaceAll(' de ', ' ') : text;
 }
 
+/** The size of a file. French counts in octets, so it writes Ko and Mo. */
+export function size(code: string, bytes: number): string {
+  const large = bytes >= 1e6;
+  const number = new Intl.NumberFormat(tag(code), { maximumFractionDigits: 1 }).format(large ? bytes / 1e6 : Math.ceil(bytes / 1e3));
+  return `${number}\u00a0${large ? 'M' : 'K'}${code === 'fr' ? 'o' : 'B'}`;
+}
+
 export const prefixes = languages.map(({ code }) => ({
   params: { lang: code === 'en' ? undefined : code },
   props: { code },
