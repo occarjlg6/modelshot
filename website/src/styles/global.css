@@ -1,0 +1,156 @@
+/* The colors, sizes and shapes come from the desktop application, see
+   crates/modelshot-desktop/src/style.rs. Change them in both places. */
+:root {
+  color-scheme: light dark;
+
+  --ink: light-dark(#0f1a17, #edf3f0);
+  --soft: light-dark(#41504b, #b9c6c1);
+  --muted: light-dark(#5c6b66, #95a49e);
+  --line: light-dark(#dfe6e2, #26302d);
+  --line-strong: light-dark(#c3cec9, #3b4844);
+  --sheet: light-dark(#ffffff, #121816);
+  --sunken: light-dark(#f4f7f5, #0c1110);
+  --raised: light-dark(#ffffff, #1a211f);
+  --accent: light-dark(#0d7663, #5cd0b3);
+  --accent-soft: light-dark(#e0f3ec, #15332c);
+  --primary: light-dark(#12302b, #c4efde);
+  --primary-hover: light-dark(#1f4a42, #d9f7ea);
+  --on-primary: light-dark(#ffffff, #0e2822);
+  --good: light-dark(#0b6e5b, #6fd9bd);
+  --good-soft: light-dark(#ddf3ea, #16352d);
+  --bad: light-dark(#b4301a, #ff9580);
+  --bad-soft: light-dark(#fdeae5, #3b1c16);
+  --bad-mark: light-dark(#c6301c, #e8503a);
+  --warn: light-dark(#7f5200, #f0c36a);
+  --warn-soft: light-dark(#fcf1d9, #332711);
+  /* The paper of the drawings, a print at day and a blueprint at night. */
+  --paper: light-dark(#e6f3ec, #0d2520);
+  --paper-line: light-dark(#d3e7dd, #14332b);
+  --code: light-dark(#f4f7f5, #0c1110);
+
+  --sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Consolas, monospace;
+
+  --width: 1184px;
+  --gap: clamp(20px, 4vw, 48px);
+  --header: 64px;
+  --radius: 8px;
+  --radius-large: 12px;
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+*, ::before, ::after { box-sizing: border-box; }
+* { margin: 0; }
+html {
+  font: 400 16px/1.6 var(--sans);
+  font-optical-sizing: auto;
+  color: var(--ink);
+  background: var(--sheet);
+  scroll-padding-top: calc(var(--header) + 24px);
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+body { min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: break-word; }
+main { flex: 1; min-width: 0; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
+ul[role='list'], ol[role='list'] { list-style: none; padding: 0; }
+table { border-collapse: collapse; }
+[hidden] { display: none !important; }
+
+h1, h2, h3 { font-weight: 640; line-height: 1.15; letter-spacing: -0.022em; text-wrap: balance; }
+h1 { font-size: clamp(2.125rem, 1.4rem + 2.9vw, 3.5rem); line-height: 1.06; letter-spacing: -0.034em; }
+h2 { font-size: clamp(1.625rem, 1.3rem + 1.3vw, 2.25rem); letter-spacing: -0.028em; }
+h3 { font-size: 1.125rem; letter-spacing: -0.012em; }
+p { text-wrap: pretty; }
+strong, b { font-weight: 640; }
+
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+a.plain { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+code, pre, kbd { font-family: var(--mono); font-size: 0.875em; font-variant-ligatures: none; }
+pre code { font-size: inherit; }
+:not(pre) > code {
+  padding: 0.12em 0.36em;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--code);
+  overflow-wrap: anywhere;
+}
+kbd { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 5px; font-size: 0.75rem; color: var(--muted); }
+
+.wrap { width: min(100% - 2 * var(--gap), var(--width)); margin-inline: auto; }
+.lead { font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.5; color: var(--soft); max-width: 38em; }
+.muted { color: var(--muted); }
+.small { font-size: 0.875rem; line-height: 1.5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 50; padding: 10px 16px; background: var(--primary); color: var(--on-primary); border-radius: var(--radius); }
+.skip:focus { top: 12px; }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 0 20px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--raised); color: var(--ink);
+  font-weight: 580; font-size: 0.9375rem; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.button:hover { border-color: var(--muted); }
+.button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.button.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.button svg { width: 18px; height: 18px; flex: none; }
+
+.more { display: inline-flex; align-items: baseline; gap: 6px; font-weight: 580; text-decoration: none; }
+.more::after { content: '→'; transition: translate 0.15s; }
+.more:hover { text-decoration: underline; }
+.more:hover::after { translate: 3px 0; }
+
+.field {
+  min-height: 44px; padding: 0 14px; width: 100%;
+  border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--raised);
+}
+select.field { padding-right: 36px; appearance: none; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+  background-size: 5px 5px; background-position: right 19px center, right 14px center; background-repeat: no-repeat; }
+.field:hover { border-color: var(--muted); }
+.field::placeholder { color: var(--muted); opacity: 1; }
+
+.notice { display: grid; gap: 6px; padding: 18px 20px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--sunken); }
+.notice.warn { border-left-color: var(--warn); }
+
+/* The sheet of paper with its fine grid. */
+.paper {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center top;
+}
+
+/* A picture for each theme. The hidden one is never downloaded. */
+.dark-only { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .dark-only { display: block; }
+  :root:not([data-theme]) .light-only { display: none; }
+}
+:root[data-theme='dark'] .dark-only { display: block; }
+:root[data-theme='dark'] .light-only { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+  .button { border-color: ButtonText; }
+}
+@media print {
+  .no-print { display: none !important; }
+}

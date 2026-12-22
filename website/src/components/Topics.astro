@@ -1,0 +1,52 @@
+---
+import { path, use } from '../lib/i18n';
+import type { Topic } from '../lib/docs';
+import Icon from './Icon.astro';
+interface Props { code: string; list: Topic[]; now?: string }
+const { code, list, now } = Astro.props;
+const t = use(code);
+---
+<!-- One list for all sizes. On a phone it is folded above the text. -->
+<nav class="topics no-print" aria-label={t.docs.nav} data-topics>
+  <details class="fold" open>
+    <summary><Icon name="menu" size={18} />{t.docs.nav}</summary>
+    <a class="plain all" href={path(code, '/docs/')} aria-current={now === path(code, '/docs/') ? 'page' : undefined}>{t.docs.title}</a>
+    {list.map((c) => (
+      <details open={c.pages.some((p) => p.href === now)} name="topics">
+        <summary>{c.title}<Icon name="down" size={16} /></summary>
+        <ul role="list">
+          {c.pages.map((p) => <li><a class="plain" href={p.href} aria-current={p.href === now ? 'page' : undefined}>{p.title}</a></li>)}
+        </ul>
+      </details>
+    ))}
+  </details>
+</nav>
+<script>
+  // Folded on a phone, where the list would push the text away.
+  if (matchMedia('(max-width: 860px)').matches) document.querySelector<HTMLDetailsElement>('.fold')!.open = false;
+</script>
+
+<style>
+  .topics { position: sticky; top: var(--header); max-height: calc(100dvh - var(--header)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-block: 36px 40px; font-size: 0.9375rem; }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .fold > summary { display: none; }
+  .all, details details > summary { padding: 8px 10px; font-weight: 600; line-height: 1.35; border-radius: 6px; }
+  .all { display: block; }
+  .all:hover, details details > summary:hover { background: var(--sunken); }
+  summary :global(svg) { color: var(--muted); flex: none; transition: rotate 0.12s; }
+  details details[open] > summary :global(svg) { rotate: 180deg; }
+  ul { margin: 2px 0 10px 10px; border-left: 1px solid var(--line-strong); }
+  li a { display: block; margin-left: -1px; padding: 6px 10px 6px 14px; border-left: 1px solid transparent; line-height: 1.4; color: var(--soft); }
+  li a:hover { color: var(--ink); border-left-color: var(--muted); }
+  li a[aria-current] { color: var(--ink); font-weight: 560; border-left-color: var(--accent); box-shadow: inset 1px 0 var(--accent); background: var(--sunken); border-radius: 0 6px 6px 0; }
+  @media (max-width: 860px) {
+    .topics { position: static; max-height: none; padding: 16px 0 0; }
+    .fold { border: 1px solid var(--line-strong); border-radius: var(--radius); }
+    .fold > summary { display: flex; justify-content: start; padding: 11px 14px; font-weight: 580; }
+    .fold[open] { padding-bottom: 8px; }
+    .fold > :not(summary) { margin-inline: 6px; }
+    .fold[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+    li a { padding-block: 9px; }
+  }
+</style>

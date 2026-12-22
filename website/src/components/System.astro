@@ -1,0 +1,26 @@
+---
+// A computer in the same projection as the drawing of the first page. The
+// systems are told apart by the window, not by the logos of other companies.
+const { name } = Astro.props as { name: 'linux' | 'macos' | 'windows' };
+---
+<svg class="system" viewBox="0 0 104 76" width="104" height="76" aria-hidden="true">
+  <path class="side" d="M10 50 52 74 94 50v-4L52 70 10 46Z" />
+  <path class="base" d="M52 22 94 46 52 70 10 46Z" />
+  <path class="keys" d="m52 40 24 13.800M45 44l24 13.800M38 48l24 13.800" />
+  <path class="screen" d="M10 8v38l42-24V-16Z" transform="translate(0 16)" />
+  {name === 'linux' && <path class="mark" d="m20 38 6 1-6 9M30 42l10-5.800" />}
+  {name === 'macos' && <><path class="bar" d="M10 31.500 52 7.500" /><circle class="point" cx="16" cy="24.500" r="1.500" /><circle class="point" cx="21" cy="21.600" r="1.500" /><circle class="point" cx="26" cy="18.700" r="1.500" /></>}
+  {name === 'windows' && <><path class="bar" d="M10 31.500 52 7.500" /><path class="mark thin" d="m43 5.500 5 1.500m-5 4.200 5-8" /></>}
+</svg>
+
+<style>
+  .system { margin-bottom: 6px; overflow: visible; }
+  path, circle { stroke: light-dark(#4f9a82, #69bfa5); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+  .base { fill: light-dark(#e6f3ec, #15332c); }
+  .side { fill: light-dark(#b9d8ca, #12302a); }
+  .screen { fill: light-dark(#ffffff, #0e2822); }
+  .keys { opacity: 0.55; }
+  .mark { stroke: var(--accent); stroke-width: 2; }
+  .thin { stroke-width: 1.2; }
+  .point { fill: light-dark(#bfe6d5, #2b6656); }
+</style>

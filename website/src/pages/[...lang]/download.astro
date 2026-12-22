@@ -1,0 +1,160 @@
+---
+import Command from '../../components/Command.astro';
+import Icon from '../../components/Icon.astro';
+import System from '../../components/System.astro';
+import Base from '../../layouts/Base.astro';
+import published from '../../data/release.json';
+import { repo, site } from '../../../site.config.mjs';
+import { fill, path, prefixes, tag, use } from '../../lib/i18n';
+export const getStaticPaths = () => prefixes;
+
+interface Release { version: string; date: string; preview: boolean; files: { target: string; url: string; size: number; sha256: string }[] }
+const release = published as Release | null;
+const { code } = Astro.props;
+const t = use(code).download;
+const page = (address: string) => path(code, address);
+const systems = [
+  { id: 'linux', name: 'Linux', targets: ['x86_64-unknown-linux-gnu'] },
+  { id: 'macos', name: 'macOS', targets: ['aarch64-apple-darwin', 'x86_64-apple-darwin'] },
+  { id: 'windows', name: 'Windows', targets: ['x86_64-pc-windows-msvc'] },
+] as const;
+const file = (target: string) => release?.files.find((f) => f.target === target);
+const label = (target: string) => t.files[target as keyof typeof t.files];
+const size = (bytes: number) => `${new Intl.NumberFormat(tag(code), { maximumFractionDigits: 1 }).format(bytes / 1e6)} MB`;
+const date = release && new Intl.DateTimeFormat(tag(code), { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(release.date));
+const commands = [
+  { id: 'unix', systems: 'linux macos', name: 'Linux · macOS', text: t.commandUnix, command: `curl -fsSL ${site}/install.sh | sh`, script: '/install.sh' },
+  { id: 'windows', systems: 'windows', name: 'Windows', text: t.commandWindows, command: `irm ${site}/install.ps1 | iex`, script: '/install.ps1' },
+];
+const [before, after] = t.check.split('{read}') as [string, string];
+const help = [
+  { title: t.help.start, text: t.help.startText, to: '/docs/start/first-five-minutes/' },
+  { title: t.help.problems, text: t.help.problemsText, to: '/docs/setup/problems/' },
+  { title: t.help.remove, text: t.help.removeText, to: '/docs/setup/update/' },
+];
+---
+<Base code={code} page="/download/" title={t.title} description={t.description}>
+  <section class="top paper">
+    <div class="wrap">
+      <h1>{t.heading}</h1>
+      <p class="lead">{t.lead}</p>
+      {!release && (
+        <div class="notice none">
+          <h2>{t.none.heading}</h2>
+          <p>{t.none.text}</p>
+          <p class="links"><a class="more" href={page('/docs/setup/from-source/')}>{t.none.build}</a><a class="more" href={`${repo}/releases`}>{t.none.watch}</a></p>
+        </div>
+      )}
+      <div class="command" data-systems>
+        <div class="tabs">
+          <h2 id="command">{t.command}</h2>
+          <div role="tablist" aria-labelledby="command">
+            {commands.map((c, i) => (
+              <button type="button" role="tab" id={`tab-${c.id}`} aria-controls={`panel-${c.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1} data-system={c.systems}>{c.name}</button>
+            ))}
+          </div>
+        </div>
+        {commands.map((c) => (
+          <div role="tabpanel" id={`panel-${c.id}`} aria-labelledby={`tab-${c.id}`}>
+            <p class="small">{c.text}</p>
+            <Command code={code} text={c.command} label={c.name} />
+            <p class="small muted">{before}<a href={c.script}>{t.read}</a>{after}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="packages">
+    <div class="wrap">
+      {release && (
+        <div class="head"><h2>{t.package}</h2><p class="muted">{fill(release.preview ? t.preview : t.version, { version: release.version, date: date! })}</p></div>
+      )}
+      <div class="cards">
+        {systems.map((s) => (
+          <article data-card={s.id}>
+            <System name={s.id} />
+            <h3>{s.name}</h3>
+            <p class="small needs">{t.systems[s.id]}</p>
+            {release && s.targets.map((target) => file(target) && (
+              <a class="button" href={file(target)!.url}><Icon name="download" /><span>{label(target)}<small>ZIP, {size(file(target)!.size)}</small></span></a>
+            ))}
+            <a class="more small" href={page(`/docs/setup/${s.id}/`)}>{t.guide}</a>
+          </article>
+        ))}
+      </div>
+      {release && (
+        <details class="sums">
+          <summary>{t.sums}</summary>
+          <div class="scroll" tabindex="0"><table>
+            <thead><tr><th>{t.file}</th><th>SHA-256</th></tr></thead>
+            <tbody>{release.files.map((f) => <tr><td>{f.url.split('/').at(-1)}</td><td><code>{f.sha256}</code></td></tr>)}</tbody>
+          </table></div>
+        </details>
+      )}
+    </div>
+  </section>
+
+  <section class="help">
+    <div class="wrap">
+      <h2>{t.help.heading}</h2>
+      <div class="row">
+        {help.map((h) => <a class="plain" href={page(h.to)}><b>{h.title}</b><span>{h.text}</span></a>)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .top { padding-block: clamp(44px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+  h1 { margin-bottom: 18px; }
+  .command { margin-top: 32px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--sheet); overflow: hidden; box-shadow: 0 20px 44px -26px rgb(0 30 22 / 0.35); }
+  .tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .tabs h2 { font-size: 1.0625rem; letter-spacing: -0.012em; padding-block: 16px; }
+  [role='tab'] { position: relative; height: 54px; padding: 0 14px; border: 0; background: none; color: var(--soft); font-weight: 520; font-size: 0.9375rem; cursor: pointer; }
+  [role='tab']:hover { color: var(--ink); }
+  [role='tab'][aria-selected='true'] { color: var(--ink); }
+  [role='tab'][aria-selected='true']::after { content: ''; position: absolute; inset: auto 14px -1px; height: 2px; background: var(--accent); }
+  [role='tab']:focus-visible { outline-offset: -4px; }
+  [role='tabpanel'] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px 24px 24px; }
+  /* Both stay visible without scripts. */
+  [role='tabpanel'] + [role='tabpanel'] { border-top: 1px solid var(--line); }
+
+  .packages { padding-block: clamp(48px, 6vw, 80px); }
+  .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: 26px; }
+  .head h2, .help h2 { font-size: 1.5rem; }
+  .none { margin-top: 32px; padding: 22px 24px; gap: 8px; border-color: var(--line-strong); border-left-color: var(--warn); background: var(--sheet); }
+  .none h2 { font-size: 1.25rem; letter-spacing: -0.018em; }
+  .none p { max-width: 48em; color: var(--soft); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; }
+  article { display: flex; flex-direction: column; align-items: start; gap: 10px; padding: 26px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--raised); }
+  article[data-own] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  h3 { font-size: 1.375rem; letter-spacing: -0.022em; }
+  .needs { color: var(--soft); min-height: 3em; }
+  article .button { width: 100%; justify-content: start; min-height: 56px; text-align: left; }
+  article[data-own] .button:first-of-type { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  article .button small { display: block; font-weight: 400; font-size: 0.8125rem; opacity: 0.8; margin-top: 3px; }
+  article .more { margin-top: auto; padding-top: 6px; }
+  .sums { margin-top: 24px; border: 1px solid var(--line-strong); border-radius: var(--radius); }
+  .sums summary { padding: 14px 20px; font-weight: 580; cursor: pointer; }
+  .scroll { overflow-x: auto; border-top: 1px solid var(--line); }
+  table { width: 100%; font-size: 0.875rem; }
+  th, td { padding: 10px 20px; text-align: left; white-space: nowrap; }
+  tr + tr td { border-top: 1px solid var(--line); }
+  td code { border: 0; background: none; padding: 0; overflow-wrap: normal; }
+
+  .help { padding-block: clamp(48px, 6vw, 80px); border-top: 1px solid var(--line); background: var(--sunken); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 24px; border: 1px solid var(--line-strong); background: var(--sheet); }
+  .row a { display: grid; align-content: start; gap: 4px; padding: 22px 24px 26px; }
+  .row a + a { border-left: 1px solid var(--line-strong); }
+  .row a:hover b { color: var(--accent); }
+  .row span { font-size: 0.9375rem; color: var(--soft); }
+  @media (max-width: 760px) {
+    .row { grid-template-columns: 1fr; }
+    .row a + a { border-left: 0; border-top: 1px solid var(--line-strong); }
+    .needs { min-height: 0; }
+    .tabs, [role='tabpanel'] { padding-inline: 18px; }
+    .tabs [role='tab']:first-child { padding-left: 0; } .tabs [role='tab']:first-child::after { left: 0; }
+  }
+</style>

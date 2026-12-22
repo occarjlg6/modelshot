@@ -1,0 +1,167 @@
+---
+import Command from '../../../components/Command.astro';
+import Icon from '../../../components/Icon.astro';
+import Plan from '../../../components/Plan.astro';
+import Stars from '../../../components/Stars.astro';
+import Base from '../../../layouts/Base.astro';
+import { fill, language, path, tag, use } from '../../../lib/i18n';
+import { average, market, ratings } from '../../../lib/market';
+export const prerender = false;
+
+const code = language(Astro.params.lang);
+const asked = Astro.params.name ?? '';
+if (!code) return new Response(null, { status: 404 });
+const { listings, versions, live } = await market();
+const item = listings.find((l) => l.name.toLowerCase() === asked.toLowerCase());
+if (!item) return new Response(null, { status: 404 });
+const place = `/marketplace/${encodeURIComponent(item.name)}/`;
+// Names ignore capitals, and the address keeps the spelling of the publisher.
+if (asked !== item.name) return Astro.redirect(path(code, place), 301);
+
+const t = use(code).market;
+const i = t.item;
+const opinions = live ? await ratings(item.name) : [];
+const number = new Intl.NumberFormat(tag(code));
+const day = (value: string | number) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(tag(code), { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
+};
+const names = new Intl.DisplayNames([tag(code)], { type: 'language' });
+const spoken = (() => { try { return names.of(item.language) ?? item.language; } catch { return item.language; } })();
+const stars = average(item);
+const community = item.community;
+const downloads = community && (community.downloads === 1 ? t.download1 : fill(t.downloads, { count: number.format(community.downloads) }));
+const rated = stars !== undefined && (community!.ratings === 1 ? fill(t.rating1, { stars: number.format(stars) }) : fill(t.rating, { stars: number.format(stars), count: number.format(community!.ratings) }));
+const [easy, medium, hard] = item.levels;
+const readable = (key: string) => key.replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase());
+const grading = (key: string) => t.gradings[key as keyof typeof t.gradings] ?? t.gradings.other;
+const [before, after] = i.install.split('{link}') as [string, string];
+const history = versions.get(item.name.toLowerCase()) ?? [];
+Astro.response.headers.set('cache-control', 'public, max-age=120');
+---
+<Base code={code} page={place} title={item.title} description={item.summary}>
+  <section class="top paper">
+    <div class="wrap">
+      <a class="back small plain" href={path(code, '/marketplace/')}><Icon name="left" size={16} />{i.back}</a>
+      <div class="cols">
+        <div>
+          <h1 lang={item.language}>{item.title}</h1>
+          <p class="lead" lang={item.language}>{item.summary}</p>
+          <p class="facts">
+            <span>{fill(t.questions, { count: number.format(item.questions) })}</span>
+            <span>{spoken}</span>
+            <span>{i.version} {item.version}</span>
+            {community && <span>{fill(t.by, { name: community.publisher })}</span>}
+            {downloads && <span>{downloads}</span>}
+            {stars !== undefined ? <span class="rated"><Stars count={stars} label={rated as string} /><span aria-hidden="true">{rated}</span></span> : live && <span>{t.unrated}</span>}
+          </p>
+        </div>
+        <div class="get">
+          <h2>{i.get}</h2>
+          <p class="small">{fill(i.getText, { name: item.title })}</p>
+          <Command code={code} text={`modelshot marketplace get ${item.name}`} label={i.command} />
+          <p class="small muted">{before}<a href={path(code, '/download/')}>{i.installLink}</a>{after}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap body">
+    <div class="main">
+      <section>
+        <h2>{i.plan}</h2>
+        <figure class="levels">
+          <Plan levels={item.levels} questions={item.questions} label={fill(i.planLabel, { easy, medium, hard })} />
+          <figcaption>
+            <ul role="list">
+              {([['easy', i.easy, easy], ['medium', i.medium, medium], ['hard', i.hard, hard]] as const).map(([key, text, n]) => <li><span class={`key ${key}`} />{text} <b>{number.format(n)}</b></li>)}
+            </ul>
+            <span class="small muted">{i.levelNote}</span>
+          </figcaption>
+        </figure>
+      </section>
+      <section>
+        <h2>{i.sample}</h2>
+        <blockquote class="sample" lang={item.language} tabindex="0">{item.sample}</blockquote>
+      </section>
+      <section>
+        <h2>{i.grading}</h2>
+        <ul>{item.grading.map((g) => <li>{grading(g)}</li>)}</ul>
+      </section>
+      {item.skills?.length > 0 && (
+        <section>
+          <h2>{i.skills}</h2>
+          <ul class="chips" role="list" lang={item.language}>{item.skills.map((s) => <li>{readable(s)}</li>)}</ul>
+        </section>
+      )}
+      {live && (
+        <section>
+          <h2>{i.ratings}</h2>
+          {opinions.length > 0 && (
+            <ul class="opinions" role="list">
+              {opinions.map((o) => (
+                <li>
+                  <p class="who"><b>{o.login ?? i.deleted}</b><Stars count={o.stars} label={fill(i.stars, { count: o.stars })} />{o.written_ms && <time class="small muted" datetime={new Date(o.written_ms).toISOString()}>{day(o.written_ms)}</time>}</p>
+                  {o.text && <p>{o.text}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p class="muted">{opinions.length ? i.rate : `${t.unrated}. ${i.rate}`}</p>
+        </section>
+      )}
+    </div>
+    <aside>
+      <h2>{i.details}</h2>
+      <dl>
+        {community && <><dt>{i.publisher}</dt><dd><a href={`https://github.com/${encodeURIComponent(community.publisher)}`} rel="nofollow ugc">{community.publisher}</a></dd></>}
+        <dt>{i.author}</dt><dd>{item.author}</dd>
+        <dt>{i.license}</dt><dd>{item.license}</dd>
+        <dt>{i.kind}</dt><dd>{item.fixed ? i.fixed : i.rotating}</dd>
+        <dt>{i.topics}</dt><dd class="topics">{item.tags.map((name) => <a href={`${path(code, '/marketplace/')}?topic=${encodeURIComponent(name)}`}>{name}</a>)}</dd>
+        <dt>{i.size}</dt><dd>{number.format(Math.ceil(item.bytes / 1000))} KB</dd>
+        <dt>{history.length > 1 ? i.versions : i.added}</dt>
+        <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(v.added)}</span></li>)}</ul> : day(item.added)}</dd>
+      </dl>
+      <p class="small muted">{i.report}</p>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .top { padding-block: 28px clamp(36px, 4vw, 56px); border-bottom: 1px solid var(--line); }
+  .back { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 30px; color: var(--soft); font-weight: 520; }
+  .back:hover { color: var(--ink); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: clamp(28px, 5vw, 72px); align-items: start; }
+  h1 { font-size: clamp(1.875rem, 1.4rem + 2vw, 2.75rem); margin-bottom: 14px; }
+  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 20px; font-size: 0.9375rem; color: var(--soft); }
+  .rated { display: inline-flex; align-items: center; gap: 8px; }
+  .get { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--sheet); box-shadow: 0 20px 44px -26px rgb(0 30 22 / 0.35); }
+  .get h2 { font-size: 1.125rem; letter-spacing: -0.012em; }
+
+  .body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(28px, 5vw, 72px); padding-block: 48px 88px; align-items: start; }
+  .main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .main h2 { font-size: 1.375rem; margin-bottom: 14px; }
+  .main ul:not([role]) { padding-left: 1.2em; }
+  .levels { border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+  .levels figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 12px 20px; }
+  .levels ul { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 0.9375rem; }
+  .levels li { display: flex; align-items: center; gap: 7px; }
+  .key { width: 13px; height: 13px; border: 1px solid light-dark(#4f9a82, #69bfa5); border-radius: 3px; }
+  .key.easy { background: light-dark(#f7fcf9, #102b25); } .key.medium { background: light-dark(#a5dac5, #2b6656); } .key.hard { background: light-dark(#0d7663, #7fe0c6); }
+  .sample { max-height: 420px; overflow: auto; padding: 18px 20px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); background: var(--sunken); white-space: pre-wrap; font: 0.875rem/1.65 var(--mono); font-variant-ligatures: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips li { padding: 5px 11px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 0.875rem; }
+  .opinions { margin-bottom: 14px; border-top: 1px solid var(--line); }
+  .opinions li { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .opinions p { white-space: pre-line; overflow-wrap: anywhere; }
+  .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+
+  aside { border: 1px solid var(--line-strong); padding: 20px 22px; }
+  aside h2 { font-size: 1rem; letter-spacing: -0.01em; }
+  dl { margin: 12px 0 18px; font-size: 0.9375rem; }
+  dt { padding-top: 11px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--muted); }
+  dd { margin: 0; padding-bottom: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+  .topics { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  @media (max-width: 960px) { .cols, .body { grid-template-columns: minmax(0, 1fr); } }
+</style>

@@ -1,0 +1,87 @@
+---
+import { languages, repo } from '../../site.config.mjs';
+import { path, use } from '../lib/i18n';
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+interface Props { code: string; page: string }
+const { code, page } = Astro.props;
+const t = use(code);
+const links = [
+  { href: '/docs/', text: t.site.docs },
+  { href: '/marketplace/', text: t.site.marketplace },
+];
+const here = (href: string) => (page.startsWith(href) ? 'page' : undefined);
+const query = Astro.url.search && page.startsWith('/marketplace/') ? Astro.url.search : '';
+const now = languages.find((l) => l.code === code)!;
+---
+<header class="top no-print">
+  <div class="bar">
+    <a class="brand plain" href={path(code)}><Logo /><span>Modelshot</span></a>
+    <nav class="links" aria-label={t.site.menu}>
+      {links.map((l) => <a class="plain" href={path(code, l.href)} aria-current={here(l.href)}>{l.text}</a>)}
+      <a class="plain" href={repo}>{t.site.source}</a>
+    </nav>
+    <div class="tools">
+      <button class="find" type="button" data-search aria-keyshortcuts="Control+K Meta+K">
+        <Icon name="search" size={18} /><span>{t.search.open}</span><kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button class="icon" type="button" popovertarget="languages" title={t.site.language} aria-label={`${t.site.language}: ${now.name}`}>
+        <Icon name="globe" size={18} /><span class="code" aria-hidden="true">{code.toUpperCase()}</span>
+      </button>
+      <button class="icon" type="button" data-theme-switch title={t.site.theme} aria-label={t.site.theme}><Icon name="theme" size={18} /></button>
+      <a class="button primary get" href={path(code, '/download/')} aria-current={here('/download/')}><Icon name="download" />{t.site.download}</a>
+      <button class="icon burger" type="button" popovertarget="menu" aria-label={t.site.menu}><Icon name="menu" /></button>
+    </div>
+  </div>
+</header>
+<div id="languages" popover class="pop">
+  <ul role="list">
+    {languages.map((l) => (
+      <li><a class="plain" href={path(l.code, page) + query} lang={l.tag} hreflang={l.tag} aria-current={l.code === code ? 'true' : undefined} data-language={l.code}>
+        {l.name}{l.code === code && <Icon name="check" size={16} />}
+      </a></li>
+    ))}
+  </ul>
+</div>
+<div id="menu" popover class="pop wide">
+  <ul role="list">
+    {links.map((l) => <li><a class="plain" href={path(code, l.href)} aria-current={here(l.href)}>{l.text}</a></li>)}
+    <li><a class="plain" href={path(code, '/download/')} aria-current={here('/download/')}>{t.site.download}</a></li>
+    <li><a class="plain" href={repo}>{t.site.source}</a></li>
+  </ul>
+</div>
+
+<style>
+  .top { position: sticky; top: 0; z-index: 20; background: var(--sheet); border-bottom: 1px solid var(--line); }
+  .bar { width: min(100% - 2 * var(--gap), var(--width)); margin-inline: auto; height: var(--header); display: flex; align-items: center; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 1.1875rem; font-weight: 660; letter-spacing: -0.025em; }
+  .links { display: flex; gap: 4px; }
+  .links a { padding: 8px 12px; border-radius: var(--radius); font-size: 0.9375rem; font-weight: 520; color: var(--soft); }
+  .links a:hover { background: var(--sunken); color: var(--ink); }
+  .links a[aria-current] { color: var(--ink); position: relative; }
+  .links a[aria-current]::after { content: ''; position: absolute; inset: auto 12px -13px; height: 2px; background: var(--accent); }
+  .tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  .icon, .find { display: inline-flex; align-items: center; gap: 6px; height: 40px; min-width: 40px; justify-content: center; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius); background: none; cursor: pointer; color: var(--soft); }
+  .icon:hover { background: var(--sunken); color: var(--ink); }
+  .code { font-size: 0.8125rem; font-weight: 560; }
+  .find { padding: 0 8px 0 12px; border-color: var(--line-strong); color: var(--muted); font-size: 0.875rem; margin-right: 6px; }
+  .find:hover { border-color: var(--muted); color: var(--ink); }
+  .find kbd { margin-left: 18px; }
+  .get { min-height: 40px; padding: 0 16px 0 13px; margin-left: 8px; font-size: 0.9375rem; }
+  .burger { display: none; }
+
+  .pop { position: fixed; inset: calc(var(--header) + 6px) max(var(--gap), (100vw - var(--width)) / 2) auto auto; min-width: 190px; padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--raised); color: var(--ink); box-shadow: 0 12px 32px -8px rgb(0 20 14 / 0.28); }
+  .pop a { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 42px; padding: 0 12px; border-radius: 6px; }
+  .pop a:hover { background: var(--sunken); }
+  .pop a[aria-current] { font-weight: 600; }
+
+  @media (max-width: 1000px) {
+    .find span, .find kbd { display: none; }
+    .find { border-color: transparent; padding: 0 10px; margin: 0; color: var(--soft); }
+  }
+  @media (max-width: 760px) {
+    .links, .get { display: none; }
+    .burger { display: inline-flex; margin-right: -10px; }
+    .pop.wide { inset-inline: var(--gap); width: auto; }
+  }
+</style>

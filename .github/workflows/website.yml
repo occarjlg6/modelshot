@@ -1,0 +1,67 @@
+name: Website checks
+on:
+  workflow_dispatch:
+  workflow_call:
+  pull_request:
+    paths:
+      - website/**
+      - catalog/**
+      - docs/MANUAL.md
+      - docs/manual/**
+      - crates/modelshot-desktop/assets/modelshot.svg
+      - .github/workflows/website*.yml
+
+permissions:
+  contents: read
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
+      - run: npm run test:site
+      - run: npx wrangler deploy --dry-run
+      - name: Show the release that the download page would offer
+        run: node scripts/release.mjs --print
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+  installer:
+    # It installs a stand-in program for the disposable user of the runner.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y fish
+      - run: python website/test/installers.py
