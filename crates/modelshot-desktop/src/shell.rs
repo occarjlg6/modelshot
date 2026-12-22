@@ -53,6 +53,8 @@ pub(super) enum Closing {
     Asked(Option<Instant>),
     /// The answer was yes. A request in progress may still have to end.
     Sure,
+    /// Not even for that. The answers before it are in the checkpoint.
+    Now,
 }
 
 /// Presentation state of the window. Nothing here is saved.
@@ -556,7 +558,7 @@ impl App {
                     ("Stopping".to_owned(), "Stopping…".to_owned())
                 } else {
                     let (done, total) = (job.progress, job.total);
-                    let sentence = format!("Scheduled recheck, answer {done} of {total}");
+                    let sentence = format!("Scheduled recheck, {done} of {total} answers");
                     (format!("{done}/{total}"), sentence)
                 }
             });

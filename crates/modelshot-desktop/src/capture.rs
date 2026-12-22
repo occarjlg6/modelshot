@@ -590,7 +590,7 @@ impl App {
         if schedule::interval(&self.every).is_ok() {
             hint(
                 ui,
-                "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped.",
+                "Runs only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed run starts after it wakes up, and the others are skipped.",
             );
         } else {
             problem(
@@ -821,7 +821,8 @@ impl App {
             ui.set_max_width(FORM_WIDTH);
             ui.spacing_mut().item_spacing.y = space::S;
             ui.add_space(space::S);
-            let running = self.job.as_ref().is_some_and(|job| job.scheduled);
+            // Not the last request of a schedule that was stopped.
+            let running = timer.clock.running();
             let next = timer.clock.wait(Instant::now());
             small(ui, if running { "This run" } else { "Next run" });
             ui.label(words(
@@ -836,8 +837,10 @@ impl App {
             ));
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
-            if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
-                small(ui, format!("Answer {} of {}", job.progress, job.total));
+            if let Some(job) = self.job.as_ref().filter(|_| running) {
+                // The answer under way counts, as in a run started by hand.
+                let answer = (job.progress + 1).min(job.total.max(1));
+                small(ui, format!("Answer {answer} of {}", job.total));
             }
             hint(
                 ui,
@@ -861,8 +864,7 @@ impl App {
             fact(
                 ui,
                 "Compared with",
-                // While the first one is made, there is no run before it.
-                if done == 0 || done == 1 && self.job.as_ref().is_some_and(|job| job.scheduled) {
+                if done == u32::from(running) {
                     format!(
                         "{}, {}",
                         model_name(&timer.previous.entry),
@@ -1592,6 +1594,26 @@ fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
                 &task.prompt,
                 None,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_interval_reads_well_after_one_every() {
+        for (typed, words) in [
+            ("1d", "day"),
+            ("24h", "day"),
+            ("1m", "minute"),
+            ("90m", "1 h 30 min"),
+            ("26h", "1 d 2 h"),
+            ("90s", "1:30 min"),
+            ("6h", "6 hours"),
+        ] {
+            assert_eq!(spelled(typed), words);
         }
     }
 }

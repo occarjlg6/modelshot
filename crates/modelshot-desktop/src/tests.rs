@@ -399,41 +399,6 @@ fn local_form_defaults_preserve_endpoint_and_extras_without_permissions() {
     assert!(!restored.editor.execute && !restored.editor.consent && restored.timer.is_none());
 }
 #[test]
-fn close_during_capture_requests_stop_and_waits_for_the_worker() {
-    let workspace = Workspace::new("close-during-capture");
-    let mut app = workspace.app();
-    let (_sender, events) = mpsc::channel();
-    let cancel = Arc::new(AtomicBool::new(false));
-    app.job = Some(Job {
-        events,
-        cancel: Arc::clone(&cancel),
-        provider: Provider::Mock,
-        scheduled: false,
-        progress: 1,
-        total: 4,
-        base: None,
-    });
-    let mut input = RawInput::default();
-    input
-        .viewports
-        .get_mut(&egui::ViewportId::ROOT)
-        .unwrap()
-        .events
-        .push(egui::ViewportEvent::Close);
-    let ctx = Context::default();
-    let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
-    output.textures_delta.clear();
-    assert!(cancel.load(Ordering::Acquire));
-    assert!(app.job.is_some());
-    assert!(
-        output.viewport_output[&egui::ViewportId::ROOT]
-            .commands
-            .iter()
-            .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
-    );
-}
-
-#[test]
 fn a_panic_during_capture_waits_for_the_request_in_flight() {
     let workspace = Workspace::new("panic-during-capture");
     let mut app = workspace.app();

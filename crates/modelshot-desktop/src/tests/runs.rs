@@ -29,6 +29,10 @@ fn wait(app: &mut App) {
 /// A run without a worker, and the end of it that the test sends.
 fn pretend(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
     let (sender, events) = mpsc::channel();
+    if scheduled && let Some(timer) = &mut app.timer {
+        let due = timer.clock.wait(Instant::now()).unwrap();
+        assert!(timer.clock.start(Instant::now() + due));
+    }
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
@@ -513,4 +517,25 @@ fn a_double_click_on_the_way_to_the_review_starts_nothing() {
     visible(&mut app, &ctx);
     assert!(app.job.is_some() || app.current.is_some());
     wait(&mut app);
+}
+
+#[test]
+fn a_built_in_size_brings_its_extra_tasks_and_seed_back() {
+    let w = Workspace::new("built-in-again");
+    let mut app = w.app();
+    let editor = &mut app.editor;
+    editor.settings.writing = true;
+    editor.settings.difficulty = Some(3);
+    editor.seed = "42".into();
+    let before = editor.settings.clone();
+    let pack = serde_json::from_str::<modelshot_core::bench::Pack>(include_str!(
+        "../../../../examples/bbeh-30.modelshot-pack"
+    ))
+    .unwrap();
+    // Another benchmark in between changes nothing about that.
+    editor.use_pack(pack.clone());
+    editor.use_pack(pack);
+    assert!(!editor.settings.writing && editor.seed.is_empty());
+    editor.use_preset(before.preset);
+    assert_eq!((&editor.settings, editor.seed.as_str()), (&before, "42"));
 }
