@@ -147,7 +147,7 @@ pub(crate) fn folder_of(file: &Path) -> PathBuf {
 }
 
 /// Why a new file could not be saved.
-pub(crate) fn unwritable(file: &Path, error: modelshot_core::study::Error) -> Error {
+pub fn unwritable(file: &Path, error: modelshot_core::study::Error) -> Error {
     use modelshot_core::study::Error::Io;
     match error {
         Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Error::Exists(file.into()),
@@ -944,6 +944,5 @@ pub fn save_pack(path: &Path, pack: &modelshot_core::bench::Pack) -> Result<(), 
             "pack exceeds 4 MiB",
         )));
     }
-    write_new(path, &bytes)?;
-    Ok(())
+    write_new(path, &bytes).map_err(|e| unwritable(path, e))
 }

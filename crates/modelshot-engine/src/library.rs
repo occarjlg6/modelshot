@@ -125,7 +125,8 @@ impl Home {
     /// What the library folder holds, the last change first and each with its
     /// other versions right after it. Of one name, in any capitals, the
     /// highest version is the newest. The time of a file changes when the
-    /// folder is copied, so it only decides between equal ones.
+    /// folder is copied, so it only orders a list and never decides what a
+    /// name means.
     pub fn benchmarks(&self) -> Result<Vec<Saved>, Error> {
         let files = self
             .library()
@@ -179,26 +180,35 @@ pub(crate) fn parts(typed: &str) -> (&str, Option<&str>) {
     }
 }
 
-/// The one that `NAME` or `NAME@VERSION` means, in the order of `benchmarks`.
+/// What `NAME` or `NAME@VERSION` means: the highest version of that name.
+/// Different benchmarks can share both, and then the name means none of them.
 /// Other capitals count only when nobody has the name as it is typed, so that
 /// a benchmark never answers to the name of another.
-pub fn named<'a>(saved: &'a [Saved], typed: &str) -> Option<&'a Saved> {
+pub fn named<'a>(saved: &'a [Saved], typed: &str) -> Vec<&'a Saved> {
     let (name, version) = parts(typed);
     let fits = |s: &&Saved| s.questions.is_some() && version.is_none_or(|v| s.version == v);
-    let mut all = saved.iter().filter(fits);
-    all.clone()
-        .find(|s| s.name == name)
-        .or_else(|| all.find(|s| s.name.eq_ignore_ascii_case(name)))
+    let all = saved.iter().filter(fits);
+    let mut found: Vec<_> = all.clone().filter(|s| s.name == name).collect();
+    if found.is_empty() {
+        found = all.filter(|s| s.name.eq_ignore_ascii_case(name)).collect();
+    }
+    let rank = |s: &&Saved| (numbered(&s.version), s.version.clone());
+    let highest = found.iter().map(rank).max();
+    found.retain(|s| Some(rank(s)) == highest);
+    // A second copy of the same file is no other benchmark.
+    found.sort_by(|a, b| (&a.fingerprint, &a.path).cmp(&(&b.fingerprint, &b.path)));
+    found.dedup_by(|a, b| a.fingerprint == b.fingerprint);
+    found
 }
 
-/// What to type for one of the library, in the order of `benchmarks`: its
-/// name, its name and version when a newer one or one that comes with
-/// Modelshot has that name, or its path when even both lead to another file
-/// or to an option of the command.
+/// What to type for one of the library: its name, its name and version when a
+/// newer one or one that comes with Modelshot has that name, or its path when
+/// even both lead to another file, to several ones or to an option of the
+/// command.
 pub fn typed(saved: &[Saved], wanted: &Saved) -> String {
     let full = format!("{}@{}", wanted.name, wanted.version);
     let leads = |typed: &String| {
-        named(saved, typed) == Some(wanted)
+        matches!(named(saved, typed)[..], [one] if one.fingerprint == wanted.fingerprint)
             && typed != PUBLIC
             && !SIZES.contains(&typed.as_str())
             && !typed.starts_with('-')
@@ -218,7 +228,10 @@ pub fn questions(path: &Path) -> Result<(String, Rows), Error> {
         return Err(Error::ManyRows);
     }
     let text = text_of(&read_file(path, MOST)?)?;
-    let found = rows::read(&text);
+    let found = match kind(path).as_str() {
+        "csv" => rows::read_csv(&text),
+        _ => rows::read(&text),
+    };
     Ok((text, found))
 }
 
@@ -324,10 +337,23 @@ mod tests {
             saved("quick", "1", "/f"),
         ];
         let names: Vec<_> = all.iter().map(|s| typed(&all, s)).collect();
-        assert_eq!(names, ["Quiz", "quiz", "Quiz@1", "/d", "/e", "quick@1"]);
+        assert_eq!(names, ["Quiz", "quiz", "/c", "/d", "/e", "quick@1"]);
         // Other capitals are enough while nobody has that very name.
-        assert_eq!(named(&all, "QUIZ@1"), Some(&all[1]));
-        assert_eq!(named(&all, "quiz@2"), Some(&all[0]));
+        assert_eq!(named(&all, "QUIZ"), [&all[0]]);
+        assert_eq!(named(&all, "quiz@2"), [&all[0]]);
+        // The order of the files says nothing, and neither does a second copy.
+        let mut turned = [&all[..], &[saved("Quiz", "2", "/b")]].concat();
+        turned.reverse();
+        for all in [&all[..], &turned] {
+            let paths = |typed: &str| -> Vec<_> {
+                let found = named(all, typed).into_iter();
+                found.map(|s| s.path.to_str().unwrap()).collect()
+            };
+            assert_eq!(paths("Quiz"), ["/b"]);
+            assert_eq!(paths("Quiz@1"), ["/c", "/d"]);
+            assert_eq!(paths("QUIZ@1"), ["/a", "/c", "/d"]);
+            assert_eq!(paths("Quiz@3"), Vec::<&str>::new());
+        }
         assert_eq!(rival(&all, "QUIZ", "2", "/z"), Some(&all[0]));
         assert_eq!(rival(&all, "QUIZ", "2", "/b"), None);
     }

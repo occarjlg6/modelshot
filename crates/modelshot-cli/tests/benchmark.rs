@@ -257,6 +257,10 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
 
     fs::write(dir.0.join("book.xlsx"), "PK").unwrap();
     fs::write(dir.0.join("empty.csv"), "only text\n").unwrap();
+    let words = "Word,Question,Answer\nbank,Is it a noun?,yes\n";
+    fs::write(dir.0.join("words.csv"), words).unwrap();
+    let wide = "Question,Answer,Why,Level\nOne?,1,Yes,2\nTwo?,2,Yes,2\n";
+    fs::write(dir.0.join("wide.csv"), wide).unwrap();
     fs::write(dir.0.join("program.csv"), b"\x7fELF\0\0,1\n").unwrap();
     for (file, why) in [
         (
@@ -264,6 +268,12 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
             "Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv",
         ),
         ("empty.csv", "Every line needs a question and its answer"),
+        // Nobody can tell whether a text belongs to the question.
+        ("words.csv", "Every line needs a question and its answer"),
+        (
+            "wide.csv",
+            "no question is left. Keep only three columns: the question,",
+        ),
         ("absent.csv", "modelshot: there is no file \"absent.csv\"\n"),
         (
             "program.csv",
@@ -272,6 +282,26 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     ] {
         let (_, error) = refused(&dir, &["benchmark", "new", "--from", file]);
         holds(&error, &[why]);
+    }
+    let (told, _) = refused(&dir, &["benchmark", "check", "wide.csv"]);
+    holds(&told, &["\n2 lines with more than three columns left out."]);
+    // A number for each question is left out, and the terminal says so. The
+    // headings can put the answer first, and a tab can stand in a sentence.
+    for (rows, told) in [
+        (
+            "No,Question,Answer\n1,One?,1\n",
+            "\nThe first column, “No”, is left out. If the questions need it, write it into them.\n",
+        ),
+        ("Respuesta;Pregunta\nUno;One?\n", "\n   1 · One? · Uno\n"),
+        (
+            "What is a\tb?, ab\nWhat is c\td?, cd\nOne?, 1\n",
+            "3 questions found\n",
+        ),
+    ] {
+        fs::write(dir.0.join("some.csv"), rows).unwrap();
+        let shown = dir.cli(&["benchmark", "check", "some.csv"], true);
+        holds(&shown, &[told]);
+        assert_eq!(shown.contains("left out"), rows.starts_with("No"));
     }
     let unnamed = dir.typed(&["benchmark", "new", "--from", "-"], "One?,1", false);
     holds(&unnamed, &["Name the benchmark with --name"]);
@@ -445,7 +475,7 @@ fn an_edit_makes_a_new_version_and_leaves_the_first_one() {
         ),
         (
             &["benchmark", "edit", "example", "--out", "a.csv"],
-            "Use a name such as quiz.json",
+            "Use a name such as \"a.json\"",
         ),
     ] {
         holds(&refused(&dir, args).1, &[why]);
@@ -672,22 +702,36 @@ fn a_file_of_somebody_else_is_read_and_checked_before_it_is_added() {
         &["benchmark", "add", "other.modelshot-pack", "--keep-both"],
         true,
     );
-    // Somebody who used the name before asks other questions from now on.
+    // Only the file says which of the two somebody means, whatever its time.
     holds(
         &both,
-        &["\nEveryday-questions means this benchmark from now on. The earlier one is "],
+        &[
+            "\n2 different benchmarks of your library are called Everyday-questions v1 now. Only the file says which one you mean:\n  ",
+        ],
     );
-    let earlier = both.trim_end().rsplit(' ').next().unwrap();
-    let first = ["benchmark", "show", earlier, "--question", "1"];
-    holds(&dir.cli(&first, true), &["The answer is: X"]);
     let all: Value = serde_json::from_str(&dir.cli(
         &["benchmark", "list", "--json", "--search", "everyday"],
         true,
     ))
     .unwrap();
-    assert_eq!(all[0]["pack"], "Everyday-questions");
-    // Its name leads to the other one, so it needs its path.
-    assert_eq!(all[1]["pack"], all[1]["path"]);
+    let paths = [0, 1].map(|i| all[i]["path"].as_str().unwrap());
+    for (i, path) in paths.into_iter().enumerate() {
+        assert_eq!(all[i]["pack"], path);
+        holds(&both, &[path]);
+        dir.cli(&["benchmark", "show", path], true);
+    }
+    for name in ["Everyday-questions", "everyday-questions@1"] {
+        for command in [
+            &["benchmark", "show"][..],
+            &["benchmark", "check"],
+            &["benchmark", "edit", "--only", "1"],
+            &["snapshot", "--pack"],
+        ] {
+            let (_, error) = refused(&dir, &[command, &[name]].concat());
+            let told = format!("{name:?} means 2 different benchmarks of your library. Give the");
+            holds(&error, &[&told, paths[0], paths[1]]);
+        }
+    }
 
     // What is wrong with a file has a place, and nothing is added.
     let mut broken = json_of(&dir, file);
@@ -751,6 +795,10 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
         &["QUIZ means this benchmark from now on. The earlier one is Quiz\n"],
     );
     assert_eq!([answer("Quiz@1"), answer("QUIZ")], ["85", "1"]);
+    holds(
+        &refused(&dir, &["benchmark", "show", "quiz"]).1,
+        &["\"quiz\" means 2 different benchmarks"],
+    );
     new("Example", true);
     assert_eq!([answer("example"), answer("Example")], ["10828", "1"]);
 
@@ -778,6 +826,49 @@ fn no_benchmark_takes_the_name_of_the_public_example() {
     let show = |name: &str| dir.cli(&["benchmark", "show", name], true);
     holds(&show("example"), &["BBEH-Modelshot-30"]);
     holds(&show("example@1"), &["example v1 · 3 questions"]);
+    // In some commands the name of a size is no benchmark of the library.
+    let new = ["benchmark", "new", "--example", "--name", "quick"];
+    dir.cli(&new, true);
+    dir.cli(&["benchmark", "edit", "quick", "--only", "1"], true);
+    let export = ["benchmark", "export", "quick@2", "--out", "second"];
+    dir.cli(&export, true);
+    fs::remove_dir_all(dir.0.join("personal")).unwrap();
+    dir.cli(&new, true);
+    let added = dir.cli(&["benchmark", "add", "second.modelshot-pack"], true);
+    holds(
+        &added,
+        &["\nType quick@2 for this benchmark and quick@1 for the earlier one\n"],
+    );
+    assert!(!added.contains("from now on"), "{added}");
+}
+
+#[test]
+fn a_number_that_is_an_id_means_the_same_question_in_every_command() {
+    let dir = Workspace::new();
+    let question = |ask: &str, id: &str| json!({"question": ask, "answer": ask, "id": id});
+    let sheet = json!({"name": "Zero", "questions": [
+        question("Zeroth", "0"),
+        question("First", "1"),
+        {"question": "Second", "rule": "written", "criteria": ["Says it"], "id": "4"},
+        {"question": "Third", "rule": "written", "criteria": ["Says it"], "id": "3"},
+    ]});
+    fs::write(dir.0.join("zero.json"), sheet.to_string()).unwrap();
+    dir.cli(&["benchmark", "save", "zero.json"], true);
+    let shown = dir.cli(&["benchmark", "show", "Zero", "--question", "1"], true);
+    holds(&shown, &["Question 2 · ", "    First\n"]);
+    let answer = ["--question", "1", "--answer", "First"];
+    let tried = [&["benchmark", "try", "Zero"][..], &answer].concat();
+    holds(&dir.cli(&tried, true), &["Question 2 · First", "Right."]);
+    dir.cli(&["snapshot", "--pack", "Zero"], true);
+    let read = ["inspect", "latest", "--question", "1", "--field"];
+    holds(
+        &dir.cli(&[&read[..], &["expected"]].concat(), true),
+        &["First"],
+    );
+    // Its number would name another one, so the command has the ID.
+    let judged = ["--question", "4", "--answer", "x"];
+    let (_, error) = refused(&dir, &[&["benchmark", "try", "Zero"][..], &judged].concat());
+    holds(&error, &["benchmark show Zero --question 4\n"]);
 }
 
 #[test]
@@ -833,6 +924,77 @@ fn a_copy_in_a_folder_has_the_name_and_the_version_of_the_benchmark() {
         );
     }
     assert!(!dir.0.join("shared.json").exists() && !dir.0.join("shared.files.json").exists());
+    // So does every other result.
+    for (command, name) in [
+        ("prepare", "quiz.json"),
+        ("snapshot", "quiz.modelshot"),
+        ("marketplace get read-sql", "quiz.modelshot-pack"),
+    ] {
+        let mut args: Vec<_> = command.split(' ').collect();
+        args.extend(["--out", "shared.files/"]);
+        let told = format!("such as \"shared.files/{name}\"");
+        holds(&refused(&dir, &args).1, &["is a folder", &told]);
+    }
+}
+
+#[test]
+fn a_name_says_nothing_else_than_what_the_file_holds() {
+    let dir = Workspace::new();
+    let describe = "marketplace prepare example --title Puzzles --summary A --topics logic";
+    for (command, wrong, good) in [
+        ("prepare", "a.modelshot a.pending a.zip", "a.json"),
+        (describe, "a.modelshot a.modelshot-pack", "a.json"),
+        (
+            "benchmark new --example",
+            "a.modelshot a.pdf a.numbers",
+            "a.json",
+        ),
+        ("benchmark edit example", "a.zip a.csv", "a.json"),
+        ("snapshot", "a.pending a.modelshot-pack", "a.modelshot"),
+        (
+            "benchmark export example",
+            "a.csv a.modelshot",
+            "a.modelshot-pack",
+        ),
+        (
+            "marketplace get read-sql",
+            "a.zip a.modelshot",
+            "a.modelshot-pack",
+        ),
+    ] {
+        for name in wrong.split(' ') {
+            let mut args: Vec<_> = command.split(' ').collect();
+            args.extend(["--out", name]);
+            let good = format!("another kind of file. Use a name such as \"{good}\"");
+            holds(&refused(&dir, &args).1, &[&good]);
+        }
+    }
+    // Any other name stays as it was typed, because scripts rely on it.
+    dir.cli(&["prepare", "--out", "a"], true);
+    assert!(dir.0.join("a").is_file());
+}
+
+/// Nobody can make a file there, not even the owner of the system.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_folder_that_takes_no_file_is_named() {
+    let dir = Workspace::new();
+    dir.cli(&["snapshot", "--out", "a.modelshot"], true);
+    let describe = "marketplace prepare example --title Puzzles --topics logic --summary";
+    let summary = "Thirty_puzzles_with_one_final_answer.";
+    for command in [
+        "benchmark new --example --out /proc/a.json",
+        "benchmark export example --out /proc/a",
+        "export a.modelshot --out /proc/a",
+        &format!("{describe} {summary} --out /proc/a.json"),
+    ] {
+        let args: Vec<_> = command.split(' ').collect();
+        let (_, error) = refused(&dir, &args);
+        holds(
+            &error,
+            &["modelshot: cannot save a file in the folder \"/proc\". "],
+        );
+    }
 }
 
 #[test]
