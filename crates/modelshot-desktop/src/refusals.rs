@@ -76,7 +76,8 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "unfit" => t!(
             "This benchmark cannot be published: {reason}.",
-            reason = say(part("reason"))
+            // A sentence of its own, inside of another one.
+            reason = say(part("reason")).trim_end_matches('.')
         ),
         "unseen" => t!("The text contains characters that cannot be shown.").into(),
         "version-used" => t!(

@@ -24,8 +24,8 @@ pub const CRITERIA: usize = 12;
 /// The last line of a question whose answer is read from the reply. The
 /// grader looks for these words.
 pub const FINISH: &str = "End your reply with one line in this form: The answer is: X";
-const NO_REASON: &str = "The author gave no explanation.";
-const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
+pub const NO_REASON: &str = "The author gave no explanation.";
+pub const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
 
 /// Who decides whether a reply is right, and how.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

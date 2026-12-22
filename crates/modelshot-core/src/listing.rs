@@ -23,12 +23,12 @@ const SAMPLE: usize = 1500;
 pub const LICENSES: [(&str, &str); 5] = [
     (
         "CC-BY-4.0",
-        "Anyone may use and change it if they credit you",
+        "Anyone may use and change it if they credit the author",
     ),
     ("CC0-1.0", "Anyone may use and change it without conditions"),
     (
         "CC-BY-SA-4.0",
-        "Credit you, and share changes under the same terms",
+        "Credit the author, and share changes under the same terms",
     ),
     ("MIT", "Software terms, keep the copyright notice"),
     ("Apache-2.0", "Software terms with a patent grant"),

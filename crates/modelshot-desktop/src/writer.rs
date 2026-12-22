@@ -797,7 +797,7 @@ impl Writing {
                 },
             );
             let area = text_area(&mut paste.text, 8).id(id).hint_text(t!(
-                "Capital of France?\tParis\nHow many days has a week?\t7"
+                "Capital of France?\tParis\nHow many days are in a week?\t7"
             ));
             let area = ui.add(area).about(ui, Topic::Paste);
             if area.changed() {
@@ -1078,7 +1078,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             problem(
                 ui,
                 t!(
-                    "There is a space or an empty line at an end of this text. The reply must have it too."
+                    "This text begins or ends with a space or an empty line. The reply must have it too."
                 ),
             );
         }

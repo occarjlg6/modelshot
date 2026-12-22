@@ -10,7 +10,10 @@ use eframe::egui::{
 };
 use modelshot_engine::names;
 use modelshot_lang::{decimal, name, percent, plural, same, t};
-use std::sync::{Arc, LazyLock};
+use std::{
+    borrow::Cow,
+    sync::{Arc, LazyLock},
+};
 
 /// The colors of one theme. Names say what a color is for, never its hue.
 ///
@@ -634,6 +637,26 @@ pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
 /// translated. The recorded key stays in tooltips and exports.
 pub fn readable(key: &str) -> String {
     name(&names::readable(key)).into_owned()
+}
+
+/// A credit of a benchmark. People write them, and the program writes a few
+/// of its own into the file.
+pub fn credit(text: &str) -> Cow<'_, str> {
+    const EDITED: &str = same!("Manual selection or edit from SHA-256 ");
+    match text.strip_prefix(EDITED) {
+        Some(hash) => t!("Manual selection or edit from SHA-256 {hash}", hash).into(),
+        None => name(text),
+    }
+}
+
+/// An answer or an explanation of a benchmark. The file has a sentence of the
+/// program where its author left one out.
+pub fn authored(text: &str) -> Cow<'_, str> {
+    use modelshot_engine::draft::{NO_ANSWER, NO_REASON};
+    match text {
+        NO_ANSWER | NO_REASON => name(text),
+        _ => text.into(),
+    }
 }
 
 /// How far a column of this width moves in to stand in the middle of the room.

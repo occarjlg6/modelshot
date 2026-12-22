@@ -171,8 +171,8 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
                             let id = row.with(("prompt", j));
                             passage(ui, id, t!("Question"), &e.prompt, None);
                             let id = row.with(("reference", j));
-                            passage(ui, id, t!("Correct answer"), &e.reference, None);
-                            selectable(ui, |ui| hint(ui, &e.rationale));
+                            passage(ui, id, t!("Correct answer"), &authored(&e.reference), None);
+                            selectable(ui, |ui| hint(ui, authored(&e.rationale)));
                         }
                     });
                 },
@@ -427,7 +427,9 @@ impl App {
                 c.secondary,
             ));
             if let Some(m) = &pack.manifest {
-                selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
+                selectable(ui, |ui| {
+                    hint(ui, format!("{} · {}", m.author, credit(&m.license)))
+                });
             }
             hint(
                 ui,
@@ -444,12 +446,12 @@ impl App {
                 let source = (t!("Source and verification"), Topic::Preview);
                 disclosure(ui, "pack-source", source, |ui| {
                     selectable(ui, |ui| {
-                        hint(ui, &m.source);
+                        hint(ui, credit(&m.source));
                         let seed = match m.seed {
                             Some(seed) => t!("Sampling seed {seed}", seed),
                             None => t!("Sampling seed unspecified").into(),
                         };
-                        hint(ui, format!("{} · {seed}", m.selection));
+                        hint(ui, format!("{} · {seed}", credit(&m.selection)));
                         let checksum = format!("{} · {}", t!("Verified SHA-256"), m.sha256);
                         ui.label(mono(checksum, c.ink));
                     });

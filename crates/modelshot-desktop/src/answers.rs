@@ -13,7 +13,10 @@ use eframe::egui::{
 };
 use modelshot_core::{
     bench::{Rubric, Task},
-    study::{ChargeSource, Criterion, Diagnostic, Grade, Method, Observation, Response, Status},
+    study::{
+        ChargeSource, Criterion, Diagnostic, ExecutionStatus, Grade, Method, Observation, Response,
+        Status,
+    },
 };
 use modelshot_engine::{
     diff::{self, Line},
@@ -686,11 +689,11 @@ fn question(ui: &mut Ui, id: Id, task: &Task) {
             ui,
             id.with("reference"),
             t!("Expected answer"),
-            &task.reference,
+            &authored(&task.reference),
             None,
         );
         if !task.rationale.is_empty() {
-            selectable(ui, |ui| hint(ui, &task.rationale));
+            selectable(ui, |ui| hint(ui, authored(&task.rationale)));
         }
     });
 }
@@ -870,10 +873,11 @@ impl<'a> Side<'a> {
                 if !full {
                     // As wide as the response above it, so short values fit
                     // on one line.
+                    let shown = |value| format!("{:?}", checked(g.method, rule, value));
                     let text = t!(
                         "Expected {expected}\nActual   {actual}",
-                        expected = format!("{:?}", rule.expected),
-                        actual = format!("{:?}", rule.actual)
+                        expected = shown(&rule.expected),
+                        actual = shown(&rule.actual)
                     );
                     code(ui, id.with(("criterion", index)), &text, None);
                 }
@@ -947,6 +951,13 @@ impl<'a> Side<'a> {
                 }
                 let name = (t!("Tests and diagnostics"), Topic::CodeExecution);
                 disclosure(ui, ("execution", id), name, |ui| {
+                    // For a program that ran these are its own words.
+                    if matches!(
+                        exec.status,
+                        ExecutionStatus::Disabled | ExecutionStatus::Unavailable
+                    ) {
+                        hint(ui, say(&exec.diagnostics));
+                    }
                     let text = serde_json::to_string_pretty(exec).unwrap_or_default();
                     code(ui, id.with("execution"), &text, None);
                 });
@@ -1095,6 +1106,21 @@ fn metadata(r: &Response) -> Vec<String> {
         ));
     }
     rows
+}
+
+/// What a criterion wanted or got. The values of an answer stay as they are,
+/// and the grader has words of its own for the rest.
+fn checked<'a>(method: Method, rule: &Criterion, value: &'a str) -> Cow<'a, str> {
+    let shape = [same!("JSON shape"), same!("Execution and output shape")];
+    let none = [same!("<missing>"), same!("<no successful execution>")];
+    if method != Method::Deterministic
+        || shape.contains(&rule.name.as_str())
+        || none.contains(&value)
+    {
+        say(value)
+    } else {
+        value.into()
+    }
 }
 
 /// The name and the reason of a grade for people. Records keep the wording of

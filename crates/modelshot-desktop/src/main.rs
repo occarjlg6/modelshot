@@ -640,7 +640,7 @@ impl App {
                     }
                     Ok(Event::Done(result)) => break Some(result),
                     Err(mpsc::TryRecvError::Disconnected) => {
-                        break Some(Err(t!("Worker disconnected.").into()));
+                        break Some(Err(t!("The run ended unexpectedly.").into()));
                     }
                     Err(mpsc::TryRecvError::Empty) => break None,
                 }
@@ -1267,9 +1267,10 @@ impl App {
                 if model.provider == Provider::Mock && !base.run().simulated
                     || model.provider != Provider::Mock && base.run().simulated
                 {
-                    return Err(
-                        t!("Choose a baseline and provider of the same simulation type.").into(),
-                    );
+                    return Err(t!(
+                        "The baseline and the provider must both be simulated or both be real."
+                    )
+                    .into());
                 }
                 modelshot_engine::estimate(&model, &base.run().plan)?;
                 let clock = Schedule::new(
@@ -1399,13 +1400,13 @@ fn benchmark(path: &std::path::Path) -> bool {
 fn dialog_labels() -> FileDialogLabels {
     FileDialogLabels {
         reload: format!("⟲  {}", t!("Reload")),
-        working_directory: format!("↗  {}", t!("Go to working directory")),
+        working_directory: format!("↗  {}", t!("Go to working folder")),
         show_hidden: format!(" {}", t!("Show hidden")),
         show_system_files: format!(" {}", t!("Show system files")),
         heading_pinned: t!("Pinned" as folder).into(),
         heading_places: t!("Places").into(),
         heading_devices: t!("Devices").into(),
-        heading_removable_devices: t!("Removable Devices").into(),
+        heading_removable_devices: t!("Removable devices").into(),
         home_dir: format!("🏠  {}", t!("Home" as folder)),
         desktop_dir: format!("🖵  {}", t!("Desktop" as folder)),
         documents_dir: format!("🗐  {}", t!("Documents" as folder)),
@@ -1418,13 +1419,13 @@ fn dialog_labels() -> FileDialogLabels {
         rename_pinned_folder: format!("✏ {}", t!("Rename")),
         selected_file: t!("Selected file:").into(),
         file_name: t!("File name:").into(),
-        file_filter_all_files: t!("All Files").into(),
+        file_filter_all_files: t!("All files").into(),
         open_button: format!("🗀  {}", t!("Open" as action)),
         save_button: format!("📥  {}", t!("Save")),
         cancel_button: format!("🚫 {}", t!("Cancel")),
         err_empty_file_name: t!("The file name cannot be empty").into(),
-        err_directory_exists: t!("A directory with the name already exists").into(),
-        err_file_exists: t!("A file with the name already exists").into(),
+        err_directory_exists: t!("A folder with this name already exists").into(),
+        err_file_exists: t!("A file with this name already exists").into(),
         ..Default::default()
     }
 }

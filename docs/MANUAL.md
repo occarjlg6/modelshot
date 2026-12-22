@@ -2270,7 +2270,7 @@ What opens depends on the ending of the file:
 | `.csv`, `.tsv` or `.txt` | The page [Questions from a spreadsheet](#questions-from-a-spreadsheet) opens with the questions it found. If you are writing a benchmark, they are for that one. |
 | `.xlsx`, `.xls`, `.ods` or `.numbers` | These cannot be opened. The message asks you to save the spreadsheet as CSV, or to copy its two columns and paste them. CSV is a plain text form that every spreadsheet program can write. |
 
-The window lists only folders and files of the first two kinds. To see every file, open the list at its lower right and choose **All Files**.
+The window lists only folders and files of the first two kinds. To see every file, open the list at its lower right and choose **All files**.
 
 Modelshot reads a file as text and never runs anything from it. A benchmark file can have up to 4 MiB, about four million letters, and a text file up to 1 MiB. A file is refused if it breaks a rule, was changed after it was saved, or contains an API key that Modelshot knows in this session. [A benchmark is not accepted](#a-benchmark-is-not-accepted) explains the messages.
 
@@ -2337,7 +2337,7 @@ Writes a benchmark into one file, so that another person or another computer can
 
 You decide how to deliver the file. The other person opens it with [Import benchmark…](#import-a-benchmark). To offer it to everybody instead, see [Share your own benchmark](#share-your-own-benchmark).
 
-An existing file is never replaced. If the name is taken, **Save** stays gray, and **A file with the name already exists** appears when the pointer rests on it. Type another name then. The suggested name is always free in the folder `exports`. If you export the same version again, it gets a number, as in `Capitals-1-2.modelshot-pack`.
+An existing file is never replaced. If the name is taken, **Save** stays gray, and **A file with this name already exists** appears when the pointer rests on it. Type another name then. The suggested name is always free in the folder `exports`. If you export the same version again, it gets a number, as in `Capitals-1-2.modelshot-pack`.
 
 If you type a taken name without its ending, that window closes and a message above the page says **already exists. Choose a new filename to preserve the original.** Choose **Export benchmark…** again and type another name.
 
@@ -2493,7 +2493,7 @@ The terms of reuse tell others what they may do with your text. Choose one of th
 
 | Terms | What they allow |
 | --- | --- |
-| `CC-BY-4.0` | Anyone may use and change it if they credit you. This is the default. |
+| `CC-BY-4.0` | Anyone may use and change it if they credit the author. This is the default. |
 | `CC0-1.0` | Anyone may use and change it without conditions. |
 | `CC-BY-SA-4.0` | As the first, and shared changes need the same terms. |
 | `MIT` | Terms made for software. The copyright notice has to stay. |

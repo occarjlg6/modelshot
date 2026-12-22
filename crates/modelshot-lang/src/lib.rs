@@ -141,7 +141,7 @@ macro_rules! t {
 
 /// A text with a count, in the form that the count asks for. Give both
 /// English forms: `plural!(count, "1 run is left.", "{n} runs are left.")`.
-/// The count is `{n}`. Further values follow as in [`t!`].
+/// The count is `{n}`, written as [`whole`] writes it. Further values follow as in [`t!`].
 ///
 /// The translations are found at the second form.
 #[macro_export]
@@ -154,10 +154,10 @@ macro_rules! plural {
                 "the parts in braces and the values differ"
             )
         };
-        let count = $count;
+        let count = $crate::Count::amount(&$count);
         $crate::fill(
-            $crate::counted($crate::Count::amount(&count), $one, $other),
-            &[("n", &count) $(, (stringify!($name), &$crate::value!($name $(, $value)?)))*],
+            $crate::counted(count, $one, $other),
+            &[("n", &$crate::whole(count)) $(, (stringify!($name), &$crate::value!($name $(, $value)?)))*],
         )
     }};
 }
@@ -194,7 +194,7 @@ macro_rules! value {
 }
 
 /// Whole numbers that things are counted in.
-pub trait Count: Display {
+pub trait Count {
     fn amount(&self) -> u64;
 }
 

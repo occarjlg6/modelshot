@@ -1690,7 +1690,7 @@ impl Form {
                             ui,
                             t!(
                                 "Everyone can also read this in the file: {credit}",
-                                credit = text
+                                credit = credit(text)
                             ),
                         );
                     }

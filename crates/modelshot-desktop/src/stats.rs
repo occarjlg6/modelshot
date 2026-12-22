@@ -386,9 +386,9 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
         rows.push((t!("Benchmark"), benchmark(plan)));
         if let Some(m) = &pack.manifest {
             rows.push((t!("Author"), m.author.clone()));
-            rows.push((t!("License"), m.license.clone()));
-            rows.push((t!("Source"), m.source.clone()));
-            rows.push((t!("Selection"), m.selection.clone()));
+            rows.push((t!("License"), credit(&m.license).into_owned()));
+            rows.push((t!("Source"), credit(&m.source).into_owned()));
+            rows.push((t!("Selection"), credit(&m.selection).into_owned()));
             rows.push((same!("SHA-256"), m.sha256.clone()));
         }
     }
@@ -675,6 +675,12 @@ fn changed(change: &str, simulated: bool) -> Option<String> {
         .map(|(at, word)| (&values[..at], &values[at + word.len()..]))
         .find(|(before, after)| whole(before) && whole(after))?;
     let shown = |value: &str| match value {
+        _ if name == "provider" => serde_json::from_str(value).map_or_else(
+            |_| value.to_owned(),
+            |provider| editor::provider_label(provider).to_owned(),
+        ),
+        _ if name == "subject" => serde_json::from_str(value)
+            .map_or_else(|_| value.to_owned(), |kind| subject(kind).to_owned()),
         "unset" => t!("unset" as value).to_owned(),
         "true" => t!("true" as value).to_owned(),
         "false" => t!("false" as value).to_owned(),
