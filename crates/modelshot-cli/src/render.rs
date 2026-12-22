@@ -315,7 +315,7 @@ fn origin(out: &mut impl Write, r: &Record) -> Result<()> {
     if run.simulated {
         writeln!(
             out,
-            "The answers are scripted. They say nothing about a real model."
+            "The answers are scripted. They do not measure a real model."
         )?;
     }
     if run.kind == Kind::Recovery {
@@ -425,7 +425,7 @@ pub fn verdict(out: &mut impl Write, reading: &Reading, cmp: &Comparison) -> Res
     let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
     if let Some(replay) = cmp.groups.iter().find(whole) {
         let told = told::certainty(Certainty::of(replay, reading.view.repeats));
-        writeln!(out, "How sure is this? {}. {}", told.title, told.detail)?;
+        writeln!(out, "Exact test: {}. {}", told.title, told.detail)?;
     }
     tallies(out, reading)
 }

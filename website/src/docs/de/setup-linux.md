@@ -72,6 +72,6 @@ Eine frühe Vorabversion wurde unter WSLg beim Ändern der Fenstergröße beende
 
 ## Nächste Schritte
 
-- [Schnellstart](#your-first-five-minutes)
+- [Schnellstart](#quickstart)
 - [Aktualisieren](page:setup-update) oder [deinstallieren](page:setup-uninstall)
 - [Fehlerbehebung bei der Installation](page:setup-problems)

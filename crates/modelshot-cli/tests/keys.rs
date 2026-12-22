@@ -264,7 +264,7 @@ fn the_models_of_a_local_server_are_listed_searched_and_looked_up() {
     ];
     let told = dir.cli(&away, false);
     assert!(
-        told.contains("Nothing answers at http://127.0.0.1:9"),
+        told.contains("No server responded at http://127.0.0.1:9"),
         "{told}"
     );
     let hosted = [

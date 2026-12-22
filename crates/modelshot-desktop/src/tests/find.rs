@@ -258,7 +258,7 @@ fn a_note_about_a_draft_goes_with_the_draft() {
     let ctx = test_context();
     let mut app = w.app();
     app.write_benchmark();
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     app.go_to_entry(&ctx, None, "BIG-Bench Extra Hard");
     let note = library::OPEN_DRAFT;
     assert!(visible(&mut app, &ctx).contains(note));
@@ -818,7 +818,7 @@ fn new_benchmark_and_enter_lead_to_its_page() {
     shortcut(&mut app, &ctx, egui::Key::K);
     frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
     key(&mut app, &ctx, egui::Key::Enter);
-    assert!(visible(&mut app, &ctx).contains("How can you tell that an answer is right?"));
+    assert!(visible(&mut app, &ctx).contains("Grading method"));
     // Its other words still find the setting.
     app.library.leave();
     app.page = Page::Settings;
@@ -829,7 +829,7 @@ fn new_benchmark_and_enter_lead_to_its_page() {
 
     // An open draft comes first, and the list says so.
     app.write_benchmark();
-    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Edit an example");
     app.page = Page::Settings;
     shortcut(&mut app, &ctx, egui::Key::K);
     frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);

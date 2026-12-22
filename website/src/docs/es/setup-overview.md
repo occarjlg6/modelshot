@@ -19,7 +19,7 @@ En Windows, ejecuta en PowerShell:
 irm {site}/install.ps1 | iex
 ```
 
-Para comprobar la instalación, abre **Modelshot** y selecciona **Tools → Run offline example** (por ahora, la interfaz está en inglés). Se abre una comparación simulada que no necesita clave de API ni acceso a la red. Para crear tus propias instantáneas, sigue el [Inicio rápido](#your-first-five-minutes).
+Para comprobar la instalación, abre **Modelshot** y selecciona **Tools → Run offline example** (por ahora, la interfaz está en inglés). Se abre una comparación simulada que no necesita clave de API ni acceso a la red. Para crear tus propias instantáneas, sigue el [Inicio rápido](#quickstart).
 
 Los archivos instalados, las opciones y la instalación manual se describen en las páginas de [Linux](page:setup-linux), [macOS](page:setup-macos) y [Windows](page:setup-windows).
 

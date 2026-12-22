@@ -44,7 +44,7 @@ fn the_tour_ends_at_an_empty_form_and_leaves_nothing_behind() {
             frame(&mut app, &ctx, vec![]);
         }
         // Also from the form, behind which the example still lies.
-        if step.title == "Your own snapshot starts here" {
+        if step.title == "New snapshot" {
             for _ in 0..i {
                 key(&mut app, &ctx, Key::ArrowLeft);
                 frame(&mut app, &ctx, vec![]);
@@ -158,7 +158,7 @@ fn first_steps_lead_on_and_can_be_put_away() {
     click(&mut app, &ctx, "Snapshots");
     assert!(visible(&mut app, &ctx).contains("2 of 4 done"));
     app.write_benchmark();
-    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Edit an example");
     click(&mut app, &ctx, "Save benchmark");
     click(&mut app, &ctx, "Snapshots");
     assert!(visible(&mut app, &ctx).contains("3 of 4 done"));
@@ -190,7 +190,7 @@ fn a_schedule_without_a_baseline_offers_what_there_is() {
     assert!(visible(&mut app, &ctx).contains("Take a snapshot first"));
     let (a, _) = saved(&mut app, 8);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Which snapshot should it repeat?"), "{page}");
+    assert!(page.contains("Snapshot to repeat"), "{page}");
     assert!(page.contains("All correct") && page.contains("Some incorrect"));
     assert!(!page.contains("perfect") && !page.contains("regressed"));
     app.perform(Action::Pin(a.clone())).unwrap();
@@ -327,7 +327,7 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
     click(&mut app, &ctx, "Schedule");
     click(&mut app, &ctx, "Choose another");
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("Which snapshot should it repeat?"), "{page}");
+    assert!(page.contains("Snapshot to repeat"), "{page}");
     assert!(page.contains("Quick  ·  Simulation"), "{page}");
     click(&mut app, &ctx, "Keep the current one");
     assert!(visible(&mut app, &ctx).contains("Review schedule"));

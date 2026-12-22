@@ -87,7 +87,7 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "withdrawn" => t!("This version was withdrawn.").into(),
         // These never come from the server.
-        "changed" => t!("Its publisher has changed the file. Look at the list again.").into(),
+        "changed" => t!("Its publisher has changed the file. Refresh the list.").into(),
         "stopped" => t!("It stopped. Try again.").into(),
         "unanswered" => t!(
             "The answer did not arrive, so this may have been done. Look at your account before you try again."

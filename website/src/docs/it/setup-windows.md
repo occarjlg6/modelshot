@@ -53,6 +53,6 @@ Non esiste un pacchetto per Arm. Lo script installa il pacchetto per Intel, che 
 
 ## Passaggi successivi
 
-- [Guida rapida](#your-first-five-minutes)
+- [Guida rapida](#quickstart)
 - [Aggiorna](page:setup-update) o [disinstalla](page:setup-uninstall)
 - [Problemi di installazione](page:setup-problems)

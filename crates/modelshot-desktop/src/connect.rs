@@ -801,16 +801,16 @@ impl Connection {
             Kept::Nothing => {
                 small(
                     ui,
-                    t!("Optional. Without it, Modelshot forgets the key when it closes."),
+                    t!("Optional. An unsaved key is lost when Modelshot closes."),
                 );
             }
             Kept::This { readable: false } => {
-                small(ui, t!("Saved and encrypted. Untick it to delete it."));
+                small(ui, t!("Saved and encrypted. Clear the box to delete it."));
             }
             Kept::This { readable: true } => problem(
                 ui,
                 t!(
-                    "Your password store has no password any more, so its file shows this key. Untick it to delete it."
+                    "Your password store no longer has a password, so this key is readable in its file. Clear the box to delete it."
                 ),
             ),
             Kept::Earlier | Kept::Locked => {
@@ -1435,7 +1435,7 @@ fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
         Trouble::Unreachable if provider.local() => {
             let usual = editor::usual_address(provider);
             t!(
-                "Nothing answers at {address}. Start the server, or change its address in {advanced_settings}.",
+                "No server responded at {address}. Start it, or change the address in {advanced_settings}.",
                 address = if endpoint.is_empty() { usual } else { endpoint },
                 advanced_settings = t!("Advanced settings")
             )

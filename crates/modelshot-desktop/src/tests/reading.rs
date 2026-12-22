@@ -298,11 +298,11 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
-    jump(&mut app, "how sure a comparison");
+    jump(&mut app, "interpreting score");
     assert_eq!(app.page, Page::Schedule);
     let place = app.shell.book.place;
     let read = modelshot_guide::manual().section(place).unwrap();
-    assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");
+    assert!(app.shell.book.is_open() && read.title == "Interpreting score changes");
     app.shell.book.close();
     let shown = {
         shortcut(&mut app, &ctx, Key::K);
@@ -385,7 +385,7 @@ fn missing_answers_are_explained_and_never_called_wrong() {
     ] {
         assert!(overview.contains(text), "missing {text:?} in {overview}");
     }
-    click(&mut app, &ctx, "See 4 ungraded answers");
+    click(&mut app, &ctx, "View 4 ungraded answers");
     let answer = visible(&mut app, &ctx);
     assert!(
         answer.contains("Left out of the score. A missing answer does not count as wrong."),
@@ -580,7 +580,7 @@ fn first_version_snapshots_stay_readable() {
 /// Answers by hand to a benchmark with this content.
 fn answered(app: &mut App, ctx: &Context, content: draft::Content, answers: &[&str]) {
     app.write_benchmark();
-    click(app, ctx, "I will judge the answers myself");
+    click(app, ctx, "Written answers");
     app.library.draft.as_mut().unwrap().content = content;
     click(app, ctx, "Save benchmark");
     click(app, ctx, "Use in new snapshot");
@@ -637,7 +637,7 @@ fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
     let mut app = w.app();
     let ctx = test_context();
     app.write_benchmark();
-    click(&mut app, &ctx, "I will judge the answers myself");
+    click(&mut app, &ctx, "Written answers");
     let content = &mut app.library.draft.as_mut().unwrap().content;
     content.name = "Essays".into();
     content.questions[0].versions[0].prompt = "Explain the tides.".into();

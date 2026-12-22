@@ -1056,8 +1056,8 @@ fn requested_settings_stand_apart_from_what_came_back() {
         page.find(text)
             .unwrap_or_else(|| panic!("{text} in {page}"))
     };
-    let split = at("What came back");
-    assert!(at("What was requested") < at("Temperature") && at("Temperature") < split);
+    let split = at("Returned");
+    assert!(at("Requested") < at("Temperature") && at("Temperature") < split);
     assert!(at("Not set\ntop p, reasoning effort") < split);
     assert!(split < at("example/model-2026-12-01") && split < at("Not reported"));
     assert!(!page[split..].contains("Temperature"));

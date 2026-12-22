@@ -977,7 +977,7 @@ fn a_run_that_gives_up_says_why_and_how_to_go_on() {
     says(
         last,
         &[
-            "Modelshot gave up after earlier failures, so 5 of 12 requests were not sent. The provider turned the request away because of its rate limit.",
+            "The run stopped after earlier failures, so 5 of 12 requests were not sent. The provider’s rate limit rejected the request.",
             "To ask every question, run the same command with --seed ",
             " and another name for --out.",
         ],
@@ -1000,7 +1000,7 @@ fn a_run_that_gives_up_says_why_and_how_to_go_on() {
     says(
         &dir.cli(&watch, false),
         &[
-            "the schedule ended after 1 run. Modelshot gave up after earlier failures",
+            "the schedule ended after 1 run. The run stopped after earlier failures",
             &go_on,
         ],
     );

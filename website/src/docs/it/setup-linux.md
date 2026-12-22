@@ -72,6 +72,6 @@ In una versione di anteprima, l’app si chiudeva quando si ridimensionava la fi
 
 ## Passaggi successivi
 
-- [Guida rapida](#your-first-five-minutes)
+- [Guida rapida](#quickstart)
 - [Aggiorna](page:setup-update) o [disinstalla](page:setup-uninstall)
 - [Problemi di installazione](page:setup-problems)

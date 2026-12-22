@@ -340,7 +340,7 @@ impl App {
                 ),
             );
         }
-        heading(ui, t!("Which snapshot should it repeat?"));
+        heading(ui, t!("Snapshot to repeat"));
         small(
             ui,
             t!("Its questions are asked again, and the answers are compared with it."),
@@ -828,9 +828,9 @@ impl App {
                 };
             }
             if simulated {
-                t!("Next: check the plan. Simulated runs send nothing.")
+                t!("Next: review the plan. Simulated runs send nothing.")
             } else {
-                t!("Next: check requests and limits. No question is sent yet.")
+                t!("Next: review requests and limits. No question is sent yet.")
             }
         };
         if let Some(refusal) = refusal {
@@ -1378,7 +1378,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
         p if p.local() => (
             t!("Goes to a server on this computer").to_owned(),
             t!(
-                "Modelshot contacts nothing else. The server could pass prompts on, so use one you trust."
+                "Modelshot contacts no other address. The server can forward prompts, so use one you trust."
             ),
         ),
         p => (

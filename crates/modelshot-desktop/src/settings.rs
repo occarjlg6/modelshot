@@ -177,7 +177,7 @@ impl App {
             setting(
                 ui,
                 (t!("Reduce motion"), Topic::Motion),
-                t!("Controls change at once, without fading or sliding."),
+                t!("Turns off transitions."),
                 |ui| {
                     switch(ui, t!("Reduce motion"), &mut interface.reduce_motion);
                 },
@@ -191,8 +191,8 @@ impl App {
         card(ui, |ui| {
             setting(
                 ui,
-                (t!("First page"), Topic::FirstPage),
-                t!("Where you usually start."),
+                (t!("Startup page"), Topic::FirstPage),
+                t!("The page shown at startup."),
                 |ui| {
                     segmented(
                         ui,
@@ -208,11 +208,11 @@ impl App {
             setting_divider(ui);
             setting(
                 ui,
-                (t!("Remember the window"), Topic::KeepWindow),
+                (t!("Restore window size"), Topic::KeepWindow),
                 t!("Open with the size the window had when you closed it."),
                 |ui| {
                     let mut remember = !interface.forget_window;
-                    switch(ui, t!("Remember the window"), &mut remember);
+                    switch(ui, t!("Restore window size"), &mut remember);
                     interface.forget_window = !remember;
                 },
             );
@@ -227,7 +227,7 @@ impl App {
             setting(
                 ui,
                 (t!("Tour"), Topic::Tour),
-                t!("One minute, on a simulated example."),
+                t!("Uses a simulated example."),
                 |ui| tour = secondary(ui, t!("Take the tour")).clicked(),
             );
             setting_divider(ui);
@@ -235,7 +235,7 @@ impl App {
                 ui,
                 (t!("First steps"), Topic::FirstSteps),
                 &t!(
-                    "A short list on {snapshots}, until every step is done.",
+                    "Shown on {snapshots} until every step is done.",
                     snapshots = t!("Snapshots")
                 ),
                 |ui| {
@@ -304,7 +304,7 @@ fn text_size(ui: &mut Ui, chosen: &mut Option<u16>, size: u16) {
     let mut automatic = chosen.is_none();
     if ui
         .checkbox(&mut automatic, t!("Automatic" as setting))
-        .on_hover_text(t!("Choose the size that suits your display."))
+        .on_hover_text(t!("Scales the whole interface."))
         .changed()
     {
         *chosen = (!automatic).then_some(size);

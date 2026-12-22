@@ -698,7 +698,7 @@ pub fn gave_up(record: &Record) -> Option<String> {
     let unknown = linked || charge.is_none();
     let cause = unanswered(run.model.provider, last, !no_completions(record));
     let (why, help) = if !limited(&run.observations[first]) {
-        ("Modelshot gave up after earlier failures", cause)
+        ("The run stopped after earlier failures", cause)
     } else if money && unknown && failed {
         (
             "The last request failed and its cost is not known, which ends a run with a spending stop",
@@ -743,7 +743,7 @@ pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> Strin
         }
         Status::Refused => "The provider reported a refusal instead of an answer.".into(),
         Status::RateLimited => {
-            "The provider turned the request away because of its rate limit. Wait, or check the quota of the account."
+            "The provider’s rate limit rejected the request. Wait, or check the quota of the account."
                 .into()
         }
         Status::Timeout => {
@@ -773,13 +773,13 @@ pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> Strin
             format!("The model or the address was not found ({http}). Check the model identifier.")
         }
         Status::ProviderError if http == "HTTP 402" => {
-            format!("The provider wants to be paid first ({http}). Check the credit of the account.")
+            format!("The provider requires payment ({http}). Check the credit of the account.")
         }
         Status::ProviderError => format!(
             "The provider returned an error ({http}). {}",
             match http.strip_prefix("HTTP 5") {
                 Some(_) if remote => "Try again later.",
-                Some(_) => "Look at what the local server says about it.",
+                Some(_) => "Check the output of the local server.",
                 // OpenRouter answers a wrong model with this one.
                 None if http == "HTTP 400" => {
                     "Check the model identifier, and leave out the settings that this model does not take."

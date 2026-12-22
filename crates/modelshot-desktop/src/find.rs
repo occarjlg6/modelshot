@@ -395,8 +395,8 @@ pub static PLACES: &[Place] = &[
         mark!("Reduce motion"),
         mark!("animations fade"),
     ),
-    place(At::Interface, mark!("First page"), mark!("start open")),
-    place(At::Interface, mark!("Remember the window"), mark!("size")),
+    place(At::Interface, mark!("Startup page"), mark!("start open")),
+    place(At::Interface, mark!("Restore window size"), mark!("size")),
     place(
         At::Interface,
         mark!("Tour"),
@@ -653,7 +653,7 @@ impl App {
             let label = if self.history.entries.is_empty() {
                 mark!("Choose a file…")
             } else {
-                mark!("Which snapshot should it repeat?")
+                mark!("Snapshot to repeat")
             };
             gap(t!("Choose a baseline first."), label)
         } else {

@@ -119,7 +119,7 @@ fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
     app.filter = "zzz".into();
     assert!(visible(&mut app, &ctx).contains("No matching answers"));
     app.reading.tab = Tab::Overview;
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
 
     app.filter = "zzz".into();

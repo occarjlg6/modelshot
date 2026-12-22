@@ -184,7 +184,7 @@ pub enum Problem {
     LongReason,
     #[error("Write 3 to 128 versions of this question.")]
     Versions,
-    #[error("Say what a good answer must do.")]
+    #[error("Add a criterion.")]
     NoCriterion,
     #[error("Shorten this to 1 KiB.")]
     LongCriterion,

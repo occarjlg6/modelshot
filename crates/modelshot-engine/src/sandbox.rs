@@ -40,7 +40,7 @@ pub enum Unready {
         "Docker is set to use another computer. Programs run only with the Docker of this one."
     )]
     Elsewhere,
-    #[error("Docker does not answer. Start it and try again.")]
+    #[error("Docker is not responding. Start it and try again.")]
     Silent,
     #[error("Docker works, but it cannot limit a program here. Missing: {0}.")]
     Limits(String),

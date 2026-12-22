@@ -401,7 +401,7 @@ fn tell_if_locked(out: &mut impl Write, store: &dyn Store, provider: Provider) -
 
 fn exposed(readable: bool) -> &'static str {
     if readable {
-        ". Your password store has no password any more, so its file shows this key. Delete it with modelshot key forget"
+        ". Your password store no longer has a password, so this key is readable in its file. Delete it with modelshot key forget"
     } else {
         ""
     }
@@ -726,7 +726,7 @@ mod tests {
             said(|out| saved(out, &folder.0, Some(&store), PROVIDER, false).map(drop)),
             said(|out| unlock(out, &folder.0, Some(&store))),
         ] {
-            assert!(text.contains("its file shows this key"), "{text}");
+            assert!(text.contains("readable in its file"), "{text}");
             assert_eq!(error, None);
         }
     }
@@ -787,7 +787,7 @@ mod tests {
         let run = |store: &Fake, key| said(|out| keep(out, home, store, PROVIDER, key));
         for (key, why) in [
             ("\n", "no key was given"),
-            ("synthetic one", "not a whole key"),
+            ("synthetic one", "key is incomplete"),
             ("sk-ant-synthetic-012", "for Anthropic"),
         ] {
             let error = run(&store, key).1.unwrap();

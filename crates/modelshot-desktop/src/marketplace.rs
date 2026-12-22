@@ -64,7 +64,7 @@ struct Filter {
 const ORDERS: [(Order, &str); 3] = [
     (Order::Newest, mark!("Newest first")),
     (Order::Downloads, mark!("Most downloaded")),
-    (Order::Rating, mark!("Best rated")),
+    (Order::Rating, mark!("Highest rated")),
 ];
 
 impl Filter {
@@ -401,17 +401,17 @@ pub(super) fn rating(community: &Community) -> Option<String> {
 /// text that stands alone.
 fn read_on(ms: u64, now: u64) -> String {
     match now.checked_sub(ms).map(|age| age / 60_000) {
-        Some(0) => t!("This list was read just now.").into(),
-        Some(minutes @ 1..=59) => t!("This list was read {minutes} min ago.", minutes),
+        Some(0) => t!("Updated just now.").into(),
+        Some(minutes @ 1..=59) => t!("Updated {minutes} min ago.", minutes),
         Some(minutes @ 60..=1439) => {
-            t!("This list was read {hours} h ago.", hours = minutes / 60)
+            t!("Updated {hours} h ago.", hours = minutes / 60)
         }
         Some(minutes @ 1440..=43_199) => plural!(
             minutes / 1440,
-            "This list was read 1 day ago.",
-            "This list was read {n} days ago."
+            "Updated 1 day ago.",
+            "Updated {n} days ago."
         ),
-        _ => t!("This list was read on {date}.", date = ago(ms, now)),
+        _ => t!("Updated on {date}.", date = ago(ms, now)),
     }
 }
 
@@ -624,7 +624,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Benchmarks that people share. Choose one to see what it tests and its first question before you download it."
+                    "Benchmarks shared by the community. Select one to see its description and a sample question."
                 ),
             );
             let filter = &mut self.market.filter;
@@ -818,11 +818,13 @@ impl App {
                     }
                     let text = match busy {
                         Some(false) => t!("Opening…"),
-                        _ => t!("Read all questions"),
+                        _ => t!("View all questions"),
                     };
                     read_it = companion(ui, text)
                         .about(ui, Topic::MarketEntry)
-                        .on_hover_text(t!("See every question and answer before you decide."))
+                        .on_hover_text(t!(
+                            "Review every question and expected answer before adding it."
+                        ))
                         .clicked();
                 });
             },
@@ -905,7 +907,7 @@ impl App {
                         format!("{license}. {}", sentence(terms))
                     }
                 };
-                line(t!("Reuse terms"), terms);
+                line(t!("License"), terms);
                 line(
                     t!("Version"),
                     t!(
@@ -920,7 +922,7 @@ impl App {
             ui.add_space(space::S);
             let id = egui::Id::unique(("market-sample", &entry.sha256));
             help::about(ui, Topic::MarketEntry, |ui| {
-                passage(ui, id, t!("First question"), &entry.sample, None);
+                passage(ui, id, t!("Sample question"), &entry.sample, None);
             });
             hint(
                 ui,

@@ -284,9 +284,9 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
         assert!(
             text.contains("2 of 6 Replay questions scored lower. The other 4 kept their score.")
         );
-        assert!(text.contains(
-            "How sure is this? Inconclusive. 2 answers lost full credit, none gained it."
-        ));
+        assert!(
+            text.contains("Exact test: Inconclusive. 2 answers lost full credit, none gained it.")
+        );
     }
     let changed = follow(&dir, &shown, "Read the 2 answers that changed with ");
     assert!(changed.contains("\nAnswer after\n") && changed.contains("2 of 6 answers shown."));
@@ -305,7 +305,7 @@ fn every_result_starts_with_what_was_found_and_a_command_that_works() {
     }
     dir.cli(&["recheck", a, "--out", "again.modelshot"], true);
     let again = dir.cli(&["compare", a, "again.modelshot"], true);
-    assert!(again.contains("How sure is this? Nothing to test."));
+    assert!(again.contains("Exact test: Nothing to test."));
     assert!(again.contains("\nNo answer changed its score or the way it is graded.\n"));
     assert!(!again.contains("replay-00"), "{again}");
 

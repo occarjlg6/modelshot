@@ -380,7 +380,7 @@ modelshot benchmark show [OPTIONS] <BENCHMARK>
 | `--questions` | Off | Print every question in full, with its answer. |
 | `--question NUMBER` |  | Print one question in full, by its number or its ID. |
 | `--hide-answers` | Off | Leave out answers, explanations and what a good answer must do. |
-| `--field PART` |  | Print this text of the question and nothing else, for a file or another program.<br>`question`: What the model reads.<br>`answer`: The correct answer.<br>`explanation`: Why it is right. |
+| `--field PART` |  | Print this text of the question and nothing else, for a file or another program.<br>`question`: The prompt.<br>`answer`: The correct answer.<br>`explanation`: Why it is right. |
 | `--version-of-question NUMBER` |  | Only this version of a question that has several, counted from 1. |
 | `--seed NUMBER` |  | Which questions a built-in size shows. A snapshot with the same seed asks them. |
 
@@ -567,7 +567,7 @@ modelshot marketplace prepare [OPTIONS] --title <TITLE> --summary <SUMMARY> --to
 | --- | --- | --- |
 | `BENCHMARK` | Required | Your benchmark: a file, a NAME or NAME@VERSION of your library, or example. |
 | `--title TITLE` | Required | The title in the list, in 3 to 80 characters. |
-| `--summary SUMMARY` | Required | What it tests, in one or two sentences. |
+| `--summary SUMMARY` | Required | A description in one or two sentences. |
 | `--author AUTHOR` |  | The name shown as author, public. Without it, the author that the benchmark names. |
 | `--topics TOPICS` | Required | Up to five topics, such as "math, logic". |
 | `--language LANGUAGE` | `en` | The language of the questions, by its code or its English name, such as es or Spanish. |
@@ -642,7 +642,7 @@ modelshot marketplace withdraw [OPTIONS] <NAME> <VERSION>
 | --- | --- | --- |
 | `NAME` | Required | The name in the list. |
 | `VERSION` | Required | Its version. |
-| `--yes` | Off | Withdraw it now. A version that was public cannot be used again. |
+| `--yes` | Off | Withdraw it now. The version number of a public benchmark cannot be reused. |
 | `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace ratings

@@ -459,7 +459,7 @@ impl App {
         let tip = if rail {
             format!("{}  (F1)", t!("Manual"))
         } else {
-            t!("Every option explained. F1 opens the page about where you are.").into()
+            t!("Reference for every option. F1 opens the section for the current page.").into()
         };
         let manual = manual.show(ui, &tip).about(ui, Topic::Asking);
         if manual.clicked() {

@@ -157,7 +157,7 @@ fn f1_explains_the_control_in_use_or_the_page() {
     let mut app = w.app();
     let ctx = test_context();
     for (page, expected) in [
-        (Page::Snapshots, "Your first five minutes"),
+        (Page::Snapshots, "Quickstart"),
         (Page::New, "New snapshot"),
         (Page::Schedule, "Schedule"),
         (Page::Library, "Benchmarks page"),
@@ -172,11 +172,11 @@ fn f1_explains_the_control_in_use_or_the_page() {
     // Writing a benchmark is more than choosing how to begin one.
     app.page = Page::Library;
     app.write_benchmark();
-    find(&mut app, &ctx, WINDOW, "Change a finished example");
+    find(&mut app, &ctx, WINDOW, "Edit an example");
     key(&mut app, &ctx, Key::F1);
     assert_eq!(section(&app), "New benchmark");
     app.shell.book.close();
-    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Edit an example");
     // A click on nothing takes the keyboard away from the name.
     let title = find(&mut app, &ctx, WINDOW, "New benchmark");
     press_at(
@@ -334,11 +334,11 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     click(&mut app, &ctx, "Manual");
     assert!(app.shell.book.is_page());
     let shown = visible(&mut app, &ctx);
-    assert!(shown.contains("Start here") && !shown.contains("Capture snapshot"));
+    assert!(shown.contains("Get started") && !shown.contains("Capture snapshot"));
     assert_eq!(app.page, Page::Confirm { schedule: false });
     key(&mut app, &ctx, Key::Escape);
     let shown = visible(&mut app, &ctx);
-    assert!(shown.contains("Capture snapshot") && !shown.contains("Start here"));
+    assert!(shown.contains("Capture snapshot") && !shown.contains("Get started"));
     // Reading is no reason to forget what was typed and allowed.
     assert!(app.editor.consent && app.connections.entered().count() == 1);
     // Going to a page closes the book, like turning to something else.

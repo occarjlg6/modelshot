@@ -35,7 +35,7 @@ pub enum Flaw {
         owner: &'static str,
         provider: &'static str,
     },
-    #[error("This is not a whole key. Copy it again, without spaces.")]
+    #[error("The key is incomplete or contains spaces. Copy it again.")]
     Incomplete,
 }
 
@@ -129,7 +129,7 @@ pub fn unusable(provider: Provider) -> bool {
 /// What the password store could not do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 pub enum Notice {
-    #[error("No password store answers on this computer, so the key was not saved.")]
+    #[error("No password store is available on this computer, so the key was not saved.")]
     NoStore,
     #[error("The password store stayed locked, so the key was not saved.")]
     NotUnlocked,
@@ -145,7 +145,7 @@ pub enum Notice {
     Refused,
     #[error("The data folder cannot be written, so the key was not saved.")]
     NotNoted,
-    #[error("Your key is saved, but no password store answers.")]
+    #[error("Your key is saved, but the password store is not available.")]
     StoreGone,
     #[error("The password store stayed locked.")]
     StayedLocked,

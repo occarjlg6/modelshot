@@ -86,12 +86,12 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
 
     click(&mut app, &ctx, "Reading SQL queries");
     let entry = visible(&mut app, &ctx);
-    for text in ["First question", "CC-BY-4.0", "Short answer", "Download"] {
+    for text in ["Sample question", "CC-BY-4.0", "Short answer", "Download"] {
         assert!(entry.contains(text), "{text}: {entry}");
     }
 
     // Reading the questions keeps nothing, and Back returns here.
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     wait(&mut app, &ctx);
     assert_eq!(app.page, Page::Library, "{:?}", app.status);
     assert!(visible(&mut app, &ctx).contains("read-sql"));
@@ -139,7 +139,7 @@ fn a_double_click_presses_nothing_on_the_page_that_it_opens() {
             wait(&mut app, &ctx);
         }
         let kept = app.home.library().unwrap().len();
-        let pos = place(&mut app, &ctx, "Read all questions") + vec2(across, 0.);
+        let pos = place(&mut app, &ctx, "View all questions") + vec2(across, 0.);
         press_at(&mut app, &ctx, WINDOW, pos);
         let clicked = ctx.input(|i| i.time);
         if held {
@@ -200,7 +200,7 @@ fn a_list_without_a_connection_says_so_and_keeps_the_last_one() {
     wait(&mut app, &ctx);
     frame(&mut app, &ctx, vec![Input::Text("hon".into())]);
     let page = visible(&mut app, &ctx);
-    assert!(page.contains("This list was read just now."), "{page}");
+    assert!(page.contains("Updated just now."), "{page}");
     assert!(page.contains("python"), "{page}");
     assert!(page.contains("Reading Python code"), "{page}");
 }
@@ -263,7 +263,7 @@ fn one_download_never_blocks_or_names_another() {
     click(&mut app, &ctx, "Reading SQL queries");
     app.navigate(Page::Marketplace);
     click(&mut app, &ctx, "Comprensión lectora con textos breves");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     app.navigate(Page::Snapshots);
     drop(server);
     wait(&mut app, &ctx);
@@ -348,13 +348,10 @@ fn the_age_of_a_list_is_a_whole_sentence() {
     let now = now_ms().unwrap();
     let ahead = now + DAY;
     for (read, text) in [
-        (now - DAY, "This list was read 1 day ago.".into()),
-        (
-            1_604_300_000_000,
-            "This list was read on 2 Nov 2020.".into(),
-        ),
+        (now - DAY, "Updated 1 day ago.".into()),
+        (1_604_300_000_000, "Updated on 2 Nov 2020.".into()),
         // The clock of this computer has been put back.
-        (ahead, format!("This list was read on {}.", when(ahead))),
+        (ahead, format!("Updated on {}.", when(ahead))),
     ] {
         catalog.fetched_ms = read;
         app.market.show(&catalog, &home);
@@ -382,7 +379,7 @@ fn a_page_shows_the_credits_that_a_file_had_before() {
     let page = visible(&mut app, &ctx);
     for lines in [
         "\nAuthor\nModelshot\nEarlier author\nGrace, before Ada\n",
-        "\nReuse terms\nCC-BY-4.0. The earlier terms still apply: CC-BY-SA-3.0\n",
+        "\nLicense\nCC-BY-4.0. The earlier terms still apply: CC-BY-SA-3.0\n",
     ] {
         assert!(page.contains(lines), "{lines}: {page}");
     }
@@ -474,12 +471,12 @@ fn a_missing_or_damaged_copy_is_downloaded_again() {
         |path: &std::path::Path| std::fs::write(path, "{").unwrap(),
     ] {
         damage(&path);
-        click(&mut app, &ctx, "Read all questions");
+        click(&mut app, &ctx, "View all questions");
         wait(&mut app, &ctx);
         assert_eq!(app.home.library().unwrap(), std::slice::from_ref(&path));
         assert!(modelshot_engine::load_pack(&path).is_ok());
     }
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     assert_eq!(app.page, Page::Library);
 }
 
@@ -490,11 +487,11 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     let ctx = test_context();
     app.navigate(Page::Library);
     click(&mut app, &ctx, "New benchmark");
-    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Edit an example");
     app.library.draft.as_mut().unwrap().content.name.push('!');
     visit(&mut app, &ctx);
     click(&mut app, &ctx, "Reading SQL queries");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     wait(&mut app, &ctx);
     click(&mut app, &ctx, "Edit");
     // Back at the draft, which asks before it goes.
@@ -504,7 +501,7 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
 
     click(&mut app, &ctx, "Marketplace");
     click(&mut app, &ctx, "Reading SQL queries");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     wait(&mut app, &ctx);
     click(&mut app, &ctx, "Back");
     assert_eq!(app.page, Page::Marketplace);
@@ -516,7 +513,7 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     click(&mut app, &ctx, "Discard draft");
     app.navigate(Page::Marketplace);
     click(&mut app, &ctx, "Reading SQL queries");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     wait(&mut app, &ctx);
     // Leaving through the sidebar ends the visit. Back stays here later on.
     app.navigate(Page::Library);

@@ -374,16 +374,16 @@ It was stopped before the request was sent.
 The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
 The answers were cut off at the output token cap. Raise it to give the model room.
 The provider reported a refusal instead of an answer.
-The provider turned the request away because of its rate limit. Wait, or check the quota of the account.
+The provider’s rate limit rejected the request. Wait, or check the quota of the account.
 The model did not answer in time. Check the server, or allow a longer timeout.
 The provider could not be reached. Check the connection.
 The local server did not answer. Check that it is running and its address.
 The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
-The provider wants to be paid first ({code}). Check the credit of the account.
+The provider requires payment ({code}). Check the credit of the account.
 The model or the address was not found ({code}). Check the model identifier.
 The provider refused this question ({code}). It may be too long for the model.
 The provider returned an error ({code}). Try again later.
-The provider returned an error ({code}). Look at what the local server says about it.
+The provider returned an error ({code}). Check the output of the local server.
 The provider returned an error ({code}). Check the model identifier, and leave out the settings that this model does not take.
 The provider returned an error ({code}). Check the settings, because not every model takes all of them.
 The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
@@ -394,7 +394,7 @@ The reply could not be read as an answer. Check the provider and the address.
 # crates/modelshot-engine/src/lib.rs, gave_up: why, how many requests were not sent, and what to check
 {detail}, so 1 of {count} requests was not sent. {other_detail}
 {detail}, so {left} of {count} requests were not sent. {other_detail}
-Modelshot gave up after earlier failures
+The run stopped after earlier failures
 The last request failed and its cost is not known, which ends a run with a spending stop
 This model is billed to your own account at its provider. Its cost is not known here, which ends a run with a spending stop
 The provider did not report the whole cost of the last request, which ends a run with a spending stop
@@ -414,7 +414,7 @@ Something else
 It took too long to answer. Try again.
 Check your internet connection and try again.
 Its answer is damaged. Try later.
-It answered with an error. Try later.
+The marketplace returned an error. Try again later.
 
 # crates/modelshot-engine/src/budget.rs, sendable
 Anthropic accepts a temperature between 0 and 1
@@ -435,7 +435,7 @@ Its list needs a newer version of Modelshot.
 Its list is damaged. Try again later.
 
 # crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Marketplace)
-Nothing is published at its address yet, or this benchmark was removed.
+This benchmark is not published or was removed.
 It received too many requests. Try again in a few minutes.
 
 # crates/modelshot-engine/src/catalog.rs, Source::download (detail of Error::Listing)
@@ -451,7 +451,7 @@ the file is larger than expected
 The answer arrived in full.
 No answer was recorded.
 The model did not answer in time.
-The provider turned the request away because of its rate limit.
+The provider’s rate limit rejected the request.
 The request failed before an answer arrived.
 The provider returned an error.
 The provider reported a refusal.
@@ -461,7 +461,7 @@ Not sent, because the run reached its request or spending limit, or an earlier c
 The run was stopped before this question.
 The run stopped before this answer was saved. The request may have been billed.
 Not sent
-Not sent, because Modelshot gave up after earlier failures.
+Not sent, because the run stopped after earlier failures.
 Discarded
 Unconfirmed
 The provider did not confirm that the answer is complete.
@@ -495,7 +495,7 @@ This cannot be checked as a short answer. Choose Exact text for it.
 The same field stands there twice. Keep one.
 Shorten the explanation to 4 KiB.
 Write 3 to 128 versions of this question.
-Say what a good answer must do.
+Add a criterion.
 Shorten this to 1 KiB.
 Question {number} has the same ID.
 Give it a version, such as 1.
@@ -529,16 +529,16 @@ The reply has to be only the answer, or end with “The answer is: …”.
 
 # crates/modelshot-engine/src/keys.rs, enum Flaw
 This looks like a key for {owner}, not for {provider}.
-This is not a whole key. Copy it again, without spaces.
+The key is incomplete or contains spaces. Copy it again.
 
 # crates/modelshot-engine/src/keys.rs, enum Notice
-No password store answers on this computer, so the key was not saved.
+No password store is available on this computer, so the key was not saved.
 The password store stayed locked, so the key was not saved.
 Your password store has no password, so it would keep the key as readable text. The key was not saved.
 Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring.
 The password store did not accept the key. It was not saved.
 The data folder cannot be written, so the key was not saved.
-Your key is saved, but no password store answers.
+Your key is saved, but the password store is not available.
 The password store stayed locked.
 Your saved key could not be read.
 The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it.
@@ -590,7 +590,7 @@ the request for the model list was cancelled
 Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.
 Docker was not found. Install it and start it.
 Docker is set to use another computer. Programs run only with the Docker of this one.
-Docker does not answer. Start it and try again.
+Docker is not responding. Start it and try again.
 Docker works, but it cannot limit a program here. Missing: {list}.
 Docker works, but the Rust image is missing. Get it with docker pull {image}
 No code ran. {detail}
@@ -629,7 +629,7 @@ another model of this provider has the same alias
 another profile has the same name
 
 # crates/modelshot-engine/src/saved.rs, change, Error::Saved
-this entry was changed elsewhere in the meantime. Look at the list again
+this entry was changed in another program. Refresh the list
 
 # crates/modelshot-engine/src/saved.rs, Home::change_saved, Error::Saved
 delete an entry first. The list is full

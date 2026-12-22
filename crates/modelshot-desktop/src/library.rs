@@ -170,7 +170,7 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
                         facts.extend(id.cloned());
                         small(ui, facts.join(" · "));
                         if let Rubric::Written { criteria } = &f.rubric {
-                            caption(ui, t!("What a good answer must do"));
+                            caption(ui, t!("Criteria"));
                             for c in criteria {
                                 hint(ui, format!("• {c}"));
                             }
@@ -470,7 +470,7 @@ impl App {
                     t!("Each snapshot asks the same questions.")
                 } else {
                     t!(
-                        "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
+                        "Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult."
                     )
                 },
             );

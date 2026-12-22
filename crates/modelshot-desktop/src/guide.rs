@@ -30,35 +30,35 @@ pub(super) struct Step {
 pub(super) const STEPS: [Step; 8] = [
     Step {
         at: Anchor::Headline,
-        title: mark!("The result in one sentence"),
+        title: mark!("Comparison result"),
     },
     Step {
         at: Anchor::Scores,
-        title: mark!("Two scores, side by side"),
+        title: mark!("Replay and Fresh scores"),
     },
     Step {
         at: Anchor::Certainty,
-        title: mark!("Could it be luck?"),
+        title: mark!("Interpreting score changes"),
     },
     Step {
         at: Anchor::Answers,
-        title: mark!("One sign for every answer"),
+        title: mark!("Answer map"),
     },
     Step {
         at: Anchor::Evidence,
-        title: mark!("Read what the model said"),
+        title: mark!("Evidence for one answer"),
     },
     Step {
         at: Anchor::Recheck,
-        title: mark!("Ask again whenever you want"),
+        title: mark!("Rechecks"),
     },
     Step {
         at: Anchor::Form,
-        title: mark!("Your own snapshot starts here"),
+        title: mark!("New snapshot"),
     },
     Step {
         at: Anchor::Summary,
-        title: mark!("Nothing is sent without you"),
+        title: mark!("Review before sending"),
     },
 ];
 
@@ -66,37 +66,37 @@ impl Step {
     fn text(&self) -> String {
         match self.at {
             Anchor::Headline => t!(
-                "This compares two snapshots of a simulated model. A snapshot is every question, with the answer and its score."
+                "A comparison of two simulated snapshots. A snapshot stores each question with the model’s answer and its score."
             )
             .into(),
             Anchor::Scores => t!(
-                "{replay} asks exactly the same questions again. {fresh} asks new ones of the same kind, which a model cannot know by heart.",
+                "{replay} repeats the same questions. {fresh} generates new questions of the same kind, so a memorized answer does not help.",
                 replay = t!("Replay"),
                 fresh = t!("Fresh")
             ),
             Anchor::Certainty => t!(
-                "A few answers can get worse by chance. {inconclusive} means: ask more questions, or ask again, before you believe it.",
+                "Models can answer differently under identical settings. {inconclusive} means that random variation cannot be ruled out.",
                 inconclusive = t!("Inconclusive" as result)
             ),
             Anchor::Answers => t!(
-                "A solid arrow is a score that changed. Select any sign to read that answer."
+                "Solid arrows mark changed scores. Select a sign to open the answer."
             )
             .into(),
             Anchor::Evidence => t!(
-                "The question and the expected answer, then the reply before and after, with the reason for every lost point."
+                "The question, the expected answer, both responses and the reason for each lost point."
             )
             .into(),
             Anchor::Recheck => t!(
-                "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} does it for you while Modelshot is open.",
+                "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} runs rechecks at an interval while Modelshot is open.",
                 recheck = t!("Recheck" as action),
                 schedule = t!("Schedule")
             ),
             Anchor::Form => t!(
-                "Choose who answers and which questions. Cloud models need an API key and may cost money. The others run on this computer."
+                "Select a provider, a model and a benchmark. Cloud providers require an API key and may charge your account."
             )
             .into(),
             Anchor::Summary => t!(
-                "This side always says how many questions there are and where they go. A cloud run asks for your permission first."
+                "The summary shows the number of questions and their destination. Cloud runs require your authorization."
             )
             .into(),
         }
@@ -359,7 +359,7 @@ impl App {
                 self.end_tour(ctx, true);
                 self.status = Some((
                     t!(
-                        "That was the tour. {tools} has it whenever you want it again.",
+                        "Tour finished. You can start it again from {tools}.",
                         tools = t!("Tools")
                     ),
                     false,
@@ -423,18 +423,18 @@ impl App {
             (
                 self.interface.tour_taken,
                 t!("Take the tour"),
-                t!("One minute, on a simulated example."),
+                t!("Uses a simulated example."),
             ),
             (true, t!("Take a snapshot"), ""),
             (
                 repeated,
                 t!("Recheck it"),
-                t!("Ask the same questions again and see which answers change."),
+                t!("Repeat the questions and compare the answers."),
             ),
             (
                 written,
                 t!("Write your own questions"),
-                t!("A benchmark about what matters to you."),
+                t!("Create a benchmark with your own questions."),
             ),
         ];
         let done = steps.iter().filter(|(done, ..)| *done).count();

@@ -253,12 +253,18 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     assert!(!app.connections.ready(Provider::Gemini));
     assert!(app.connections.key(Provider::Gemini).is_err());
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("This is not a whole key."), "{form}");
+    assert!(
+        form.contains("The key is incomplete or contains spaces."),
+        "{form}"
+    );
     // Nor does an entry that only looks empty.
     app.connections.enter(Provider::Gemini, "   ");
     assert!(!app.connections.ready(Provider::Gemini));
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("This is not a whole key."), "{form}");
+    assert!(
+        form.contains("The key is incomplete or contains spaces."),
+        "{form}"
+    );
     click(&mut app, &ctx, "Remove key");
     assert!(app.connections.ready(Provider::Gemini));
 }
@@ -362,7 +368,7 @@ fn a_list_from_a_local_server_opens_and_fills_the_identifier() {
     app.editor.endpoint = "http://127.0.0.1:9".into();
     assert!(visible(&mut app, &ctx).contains("Load models"));
     click(&mut app, &ctx, "Load models");
-    until(&mut app, &ctx, "Nothing answers at http://127.0.0.1:9.");
+    until(&mut app, &ctx, "No server responded at http://127.0.0.1:9.");
     assert_eq!(app.editor.name, "second-model");
 }
 
@@ -977,7 +983,7 @@ fn a_key_is_kept_only_after_its_box_is_ticked() {
     hosted(&mut app);
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Kept in memory until you close Modelshot."));
-    assert!(form.contains("Optional. Without it,"), "{form}");
+    assert!(form.contains("Optional. An unsaved key is lost"), "{form}");
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     visible(&mut app, &ctx);
@@ -996,7 +1002,7 @@ fn a_key_is_kept_only_after_its_box_is_ticked() {
 
     hosted(&mut app);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     assert_eq!(store.calls(), ["keep anthropic"]);
     assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
     let files = String::from_utf8_lossy(&written(&w.0)).into_owned();
@@ -1026,15 +1032,15 @@ fn a_kept_key_leaves_with_its_box_and_with_the_key() {
     let mut app = opened(&w, &store);
     hosted(&mut app);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Optional. Without it,");
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
     // This session goes on with the key.
     assert!(app.connections.ready(Provider::Anthropic));
     assert!(store.keys.lock().unwrap().is_empty() && app.home.kept_keys().is_empty());
 
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     click(&mut app, &ctx, "Remove and delete");
     until(&mut app, &ctx, "Enter your key first.");
     assert!(!app.connections.ready(Provider::Anthropic));
@@ -1095,7 +1101,7 @@ fn the_box_can_change_while_the_store_works() {
     let mut app = saving(&w, &store, &ctx);
     click(&mut app, &ctx, BOX);
     store.waits.store(false, Ordering::Release);
-    until(&mut app, &ctx, "Optional. Without it,");
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
     assert_eq!(store.calls(), ["keep anthropic", "forget anthropic"]);
     // The key is still there for this session.
     assert!(app.connections.ready(Provider::Anthropic));
@@ -1104,7 +1110,7 @@ fn the_box_can_change_while_the_store_works() {
     click(&mut app, &ctx, BOX);
     click(&mut app, &ctx, BOX);
     store.waits.store(false, Ordering::Release);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     assert_eq!(store.calls(), ["keep anthropic"]);
     // What is typed meanwhile is another key, and that one is not kept.
     app.home.save_kept_keys(&[]).unwrap();
@@ -1134,11 +1140,11 @@ fn ticking_the_box_with_the_keyboard_keeps_the_place() {
     assert!(visible(&mut app, &ctx).contains("Saving the key."));
     assert_eq!(place(&mut app, &ctx, "Load models"), before);
     store.waits.store(false, Ordering::Release);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     assert_eq!(place(&mut app, &ctx, "Load models"), before);
     assert_eq!(ctx.memory(|m| m.focused()), Some(focus));
     key(&mut app, &ctx, egui::Key::Space);
-    until(&mut app, &ctx, "Optional. Without it,");
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
 }
 
 #[test]
@@ -1149,12 +1155,12 @@ fn a_saved_key_survives_a_slip_and_a_key_for_one_session() {
     let mut app = opened(&w, &store);
     hosted(&mut app);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     // One wrong character, and the saved key is a click away.
     click(&mut app, &ctx, "••••••••••••••••••••••••••••••••");
     type_text(&mut app, &ctx, "x");
     click(&mut app, &ctx, "Use it");
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     let back = app.connections.key(Provider::Anthropic).unwrap().unwrap();
     assert!(back.check(&FAKE).is_err());
     // Removing the key of this session is not removing the saved one.
@@ -1166,7 +1172,7 @@ fn a_saved_key_survives_a_slip_and_a_key_for_one_session() {
     assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
     store.calls();
     click(&mut app, &ctx, "Use it");
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     assert_eq!(store.calls(), ["unlock anthropic"]);
     app.connections.enter(Provider::Anthropic, "");
     click(&mut app, &ctx, "Delete it");
@@ -1182,7 +1188,7 @@ fn a_deletion_that_fails_is_said_on_the_review_too() {
     let mut app = opened(&w, &store);
     hosted(&mut app);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     app.editor.name = "example-one".into();
     app.page = Page::Confirm { schedule: false };
     *store.trouble.lock().unwrap() = Some(vault::Trouble::Locked);
@@ -1208,19 +1214,19 @@ fn another_key_does_not_replace_the_kept_one_by_itself() {
     let mut app = opened(&w, &store);
     hosted(&mut app);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     app.connections
         .enter(Provider::Anthropic, "another-synthetic-key");
     let form = visible(&mut app, &ctx);
     assert!(form.contains("An earlier key is still saved. Tick the box to replace it."));
     assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     let kept = store.keys.lock().unwrap()[&Provider::Anthropic].clone();
     assert_eq!(kept, "another-synthetic-key");
     app.connections.enter(Provider::Anthropic, FAKE);
     click(&mut app, &ctx, "Delete it");
-    until(&mut app, &ctx, "Optional. Without it,");
+    until(&mut app, &ctx, "Optional. An unsaved key is lost");
     assert!(store.keys.lock().unwrap().is_empty());
     assert!(app.connections.ready(Provider::Anthropic));
 }
@@ -1300,7 +1306,7 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     for (trouble, expected) in [
         (
             vault::Trouble::Missing,
-            "No password store answers on this computer",
+            "No password store is available on this computer",
         ),
         (
             vault::Trouble::Locked,
@@ -1328,7 +1334,7 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     // A key that cannot be deleted stays on record, so it can be tried again.
     *store.trouble.lock().unwrap() = None;
     click(&mut app, &ctx, BOX);
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     *store.trouble.lock().unwrap() = Some(vault::Trouble::Refused);
     click(&mut app, &ctx, BOX);
     until(&mut app, &ctx, "The saved copy could not be deleted.");
@@ -1340,7 +1346,7 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     until(&mut app, &ctx, "Your saved key could not be read.");
     *store.trouble.lock().unwrap() = None;
     click(&mut app, &ctx, "Try again");
-    until(&mut app, &ctx, "Untick it to delete it.");
+    until(&mut app, &ctx, "Clear the box to delete it.");
     // A store that lost its password shows the key to whoever opens its file.
     store
         .keys
@@ -1353,7 +1359,7 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     until(
         &mut app,
         &ctx,
-        "Your password store has no password any more",
+        "Your password store no longer has a password",
     );
     // A key that was deleted elsewhere is not kept any more.
     store.keys.lock().unwrap().clear();

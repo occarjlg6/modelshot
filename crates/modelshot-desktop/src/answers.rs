@@ -308,7 +308,7 @@ impl App {
                             ui.add_space(6.);
                             let judge = if row.waiting {
                                 primary(ui, t!("Judge this answer")).on_hover_text(t!(
-                                    "Say whether it meets each criterion, and why."
+                                    "Mark each criterion as passed or failed and give a reason."
                                 ))
                             } else {
                                 secondary(ui, t!("Review answer")).on_hover_text(t!(

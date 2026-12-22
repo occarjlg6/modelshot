@@ -521,7 +521,7 @@ fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
         (
             |app, ctx| {
                 app.write_benchmark();
-                click(app, ctx, "Each question has one short answer");
+                click(app, ctx, "Short answers");
             },
             |app| app.library.draft.as_ref().unwrap().content.name.clone(),
         ),
@@ -622,7 +622,7 @@ fn a_page_opened_in_a_small_window_starts_at_its_top() {
                 turn_wheel(app, ctx, SMALL, -4000.);
                 press_text(app, ctx, "Paste questions from a spreadsheet");
             },
-            "Questions from a spreadsheet",
+            "Import from a spreadsheet",
         ),
     ];
     for (from, open, first) in ways {
