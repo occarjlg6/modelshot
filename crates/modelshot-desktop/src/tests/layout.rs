@@ -11,6 +11,7 @@ use std::{collections::HashMap, path::Path};
 mod book;
 mod parity;
 mod states;
+pub use states::press;
 
 pub(super) const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
 
@@ -581,6 +582,58 @@ fn a_list_of_long_names_stays_in_the_window_with_every_date() {
         press_at(&mut app, &ctx, size, picker);
         let open = settle(&mut app, &ctx, size);
         assert_eq!(count(&open), before + app.history.entries.len(), "{size}");
+        ctx.memory_mut(|memory| {
+            let options = std::mem::take(&mut memory.options);
+            *memory = Default::default();
+            memory.options = options;
+        });
+    }
+}
+
+#[test]
+fn the_list_of_own_benchmarks_has_room_for_what_tells_them_apart() {
+    let ctx = test_context();
+    let w = Workspace::new("twins");
+    let screen = menu("own benchmarks", "Write a new benchmark", |_, _, _| {});
+    let mut pack = states::pack();
+    pack.name = "house-rules-for-every-department-of-the-company".into();
+    let long = "Somebody with a long name and many credits";
+    let mut marks = Vec::new();
+    for (author, terms, reason) in [
+        ("Someone", "Private", "One."),
+        ("Somebody else with a long name", "Private", "One."),
+        (long, "CC0-1.0", "One."),
+        (long, "CC-BY-4.0", "One."),
+        (long, "CC-BY-4.0", "Another explanation."),
+    ] {
+        let manifest = pack.manifest.as_mut().unwrap();
+        (manifest.author, manifest.license) = (author.into(), terms.into());
+        pack.families[0].variants[0].rationale = reason.into();
+        pack.seal().unwrap();
+        w.app().home.add_pack(&pack).unwrap();
+        marks.push(format!("file {}", &pack.fingerprint().unwrap()[..6]));
+    }
+    let apart = [
+        "Someone",
+        "Somebody else with a long na…",
+        "CC0-1.0",
+        &marks[3],
+        &marks[4],
+    ];
+    for size in [vec2(window::LEAST.x, WINDOW.y), WINDOW] {
+        let mut app = w.app();
+        app.page = Page::New;
+        states::press_in(&mut app, &ctx, size, "Your own");
+        let output = settle(&mut app, &ctx, size);
+        check_layout(&screen, size, &output);
+        for apart in apart {
+            let detail = format!("{apart} · v2 · 4 questions");
+            let shown = output.shapes.iter().any(|s| match &s.shape {
+                Shape::Text(t) => t.galley.text() == detail && !t.galley.elided,
+                _ => false,
+            });
+            assert!(shown, "{detail} at {size}");
+        }
         ctx.memory_mut(|memory| {
             let options = std::mem::take(&mut memory.options);
             *memory = Default::default();

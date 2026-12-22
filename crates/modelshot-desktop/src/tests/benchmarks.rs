@@ -583,21 +583,17 @@ fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
     assert_eq!(app.home.library().unwrap().len(), 1);
 
     // A file from outside is kept as it is, and both rows say which one.
-    other.families.pop();
-    other.manifest.as_mut().unwrap().ids.pop();
+    other.families[0].variants[0].rationale = "Another explanation.".into();
     other.seal().unwrap();
     app.home.add_pack(&other).unwrap();
     app.library.reread();
-    let all = app.saved_benchmarks();
-    let rows: Vec<_> = all.iter().map(|s| library::detail(s, all)).collect();
+    let rows: Vec<_> = app.saved_benchmarks().iter().map(library::detail).collect();
     assert_eq!(rows.len(), 2);
-    let start = &other.fingerprint().unwrap()[..8];
-    assert!(rows.iter().all(|row| row.contains("SHA-256")), "{rows:?}");
+    assert!(rows.iter().all(|row| row.contains("file ")), "{rows:?}");
+    // The preview shows the whole of what the row starts.
+    let sum = other.fingerprint().unwrap();
+    let start = &sum[..6];
     assert!(rows.iter().any(|row| row.contains(start)), "{rows:?}");
-    // The menu of the form has less room, and the name needs it.
-    let menu: Vec<_> = all.iter().map(|s| library::brief(s, all)).collect();
-    assert!(menu.iter().all(|row| row.len() < 20), "{menu:?}");
-    assert!(menu.iter().any(|row| row.contains(start)), "{menu:?}");
 }
 
 #[test]

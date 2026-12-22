@@ -1,0 +1,59 @@
+//! The translations, read once from the files that are part of the program.
+use crate::Language;
+use serde::Deserialize;
+use std::{collections::HashMap, sync::LazyLock};
+
+/// One language: the English text, and what it is in that language.
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub struct Texts(HashMap<String, Text>);
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum Text {
+    Plain(String),
+    Counted(Forms),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Forms {
+    pub one: String,
+    pub other: String,
+}
+
+impl Texts {
+    pub fn plain(&self, key: &str) -> Option<&str> {
+        match self.0.get(key)? {
+            Text::Plain(text) => Some(text),
+            Text::Counted(_) => None,
+        }
+    }
+
+    pub fn forms(&self, key: &str) -> Option<&Forms> {
+        match self.0.get(key)? {
+            Text::Counted(forms) => Some(forms),
+            Text::Plain(_) => None,
+        }
+    }
+}
+
+/// The file of a language. English needs none.
+pub fn file(language: Language) -> Option<&'static str> {
+    Some(match language {
+        Language::English => return None,
+        Language::Spanish => include_str!("../texts/es.json"),
+        Language::French => include_str!("../texts/fr.json"),
+        Language::German => include_str!("../texts/de.json"),
+        Language::Portuguese => include_str!("../texts/pt.json"),
+        Language::Italian => include_str!("../texts/it.json"),
+    })
+}
+
+/// The translations of a language. A damaged file cannot get this far,
+/// because a test reads all of them. The interface would be in English.
+pub fn of(language: Language) -> Option<&'static Texts> {
+    static READ: LazyLock<[Option<Texts>; 6]> =
+        LazyLock::new(|| Language::ALL.map(|language| serde_json::from_str(file(language)?).ok()));
+    READ[language as usize].as_ref()
+}

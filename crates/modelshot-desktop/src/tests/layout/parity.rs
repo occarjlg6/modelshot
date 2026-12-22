@@ -55,6 +55,10 @@ fn called(node: &Node) -> String {
     }
     let label = label.split("  ").next().unwrap_or_default();
     let label = label.trim_start_matches(|c: char| c.is_ascii_digit() || c == ' ');
+    // The marketplace of the test is an address of this computer.
+    if label.starts_with("I accept the terms of ") {
+        return "I accept the terms of HOST of DATE.".into();
+    }
     // Each system has its own place for a key.
     if label == crate::connect::KEEP {
         return "Save this key securely in NAME".into();
@@ -189,7 +193,44 @@ const MAKERS: [&str; 15] = [
 /// name it can have. A helper that makes buttons for others has none: its
 /// callers are makers too, and so is what a saved model or a file is called.
 /// While a button works it says so instead of its name, and cannot be used.
-const ELSEWHERE: [(&str, &str, &[&str]); 18] = [
+const ELSEWHERE: [(&str, &str, &[&str]); 29] = [
+    (
+        "community.rs",
+        "checkbox(&mut accepted, text)",
+        &["I accept the terms of HOST of DATE."],
+    ),
+    (
+        "community.rs",
+        "primary(ui, text)",
+        &["Continue with GitHub"],
+    ),
+    ("community.rs", "primary(ui, text)", &["Publish"]),
+    (
+        "community.rs",
+        "quiet(ui, act)",
+        &["Withdraw…", "Delete…", "Delete its text…"],
+    ),
+    (
+        "community.rs",
+        "quiet(ui, keep)",
+        &["Keep it", "Keep my account", "Cancel"],
+    ),
+    (
+        "community.rs",
+        "secondary(ui, act)",
+        &[
+            "Withdraw it",
+            "Delete it",
+            "Delete everything",
+            "Close the account",
+        ],
+    ),
+    (
+        "community.rs",
+        "secondary(ui, text)",
+        &["Change my rating", "Publish my rating"],
+    ),
+    ("community.rs", "selectable_label(false, &label)", &[]),
     ("connect.rs", "action(ui, text)", &[]),
     (
         "connect.rs",
@@ -198,8 +239,13 @@ const ELSEWHERE: [(&str, &str, &[&str]); 18] = [
     ),
     (
         "editor.rs",
-        "menu_item(ui, &one.name, &library::brief(one, saved))",
+        "menu_item(ui, &one.name, &library::detail(one))",
         &[],
+    ),
+    (
+        "marketplace.rs",
+        "companion(ui, text)",
+        &["Your account", "Sign in"],
     ),
     ("marketplace.rs", "companion(ui, text)", &["Refresh"]),
     (
@@ -208,6 +254,13 @@ const ELSEWHERE: [(&str, &str, &[&str]); 18] = [
         &["Read all questions"],
     ),
     ("marketplace.rs", "primary(ui, text)", &["Download"]),
+    (
+        "moderation.rs",
+        "quiet(ui, text)",
+        &["Close the report", "Close the reports"],
+    ),
+    // Its callers name the button, and `press` is a maker too.
+    ("moderation.rs", "secondary(ui, text)", &[]),
     ("overlay.rs", "companion(ui, text)", &[]),
     (
         "overview.rs",

@@ -11,9 +11,10 @@ use modelshot_core::bench::{Pack, Preset, Rubric};
 pub(super) use modelshot_engine::library::{EXAMPLE, KINDS, PACK, kind};
 use modelshot_engine::{
     draft::{Draft, Grading},
-    library::{Saved, example as public_example, questions, taken},
+    library::{Apart, Saved, example as public_example, questions, taken},
     names::first_line,
 };
+use modelshot_lang::t;
 
 /// Width of the library and of one benchmark.
 const WIDTH: f32 = 920.;
@@ -75,27 +76,21 @@ impl Library {
     }
 }
 
-/// The version and the size of a saved benchmark, beside its name. Another one
-/// with the same name and version is told apart by its SHA-256.
-pub(super) fn detail(saved: &Saved, all: &[Saved]) -> String {
+/// The version and the size of a saved benchmark, beside its name. What tells
+/// it from another one stands first, where a narrow row never cuts it off.
+pub(super) fn detail(saved: &Saved) -> String {
     let Some(n) = saved.questions else {
         return "This file cannot be read".into();
     };
-    let version = editor::version_name(&saved.version);
-    let detail = format!("{version} · {}", counted(n, "question"));
-    match saved.fingerprint.get(..8) {
-        Some(start) if saved.twin(all) => format!("{detail} · SHA-256 {start}…"),
-        _ => detail,
-    }
-}
-
-/// The same for a menu, which has room for little beside the name.
-pub(super) fn brief(saved: &Saved, all: &[Saved]) -> String {
-    match saved.fingerprint.get(..8) {
-        Some(start) if saved.twin(all) => {
-            format!("{} · {start}…", editor::version_name(&saved.version))
-        }
-        _ => detail(saved, all),
+    let detail = format!(
+        "{} · {}",
+        editor::version_name(&saved.version),
+        counted(n, "question")
+    );
+    match &saved.apart {
+        None => detail,
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::File(mark)) => format!("{} · {detail}", t!("file {mark}", mark)),
     }
 }
 
@@ -415,6 +410,9 @@ impl App {
         let mut save = false;
         let mut use_pack = false;
         let mut share = false;
+        let mut publish = false;
+        self.market.restore(&self.home);
+        let accounts = self.market.desk.service.is_some();
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
@@ -500,9 +498,15 @@ impl App {
                         Tone::Warn,
                         "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
                         |ui| {
-                            share = secondary(ui, "Export benchmark…")
-                                .about(ui, Topic::ExportPack)
-                                .clicked();
+                            ui.horizontal(|ui| {
+                                share = secondary(ui, "Export benchmark…")
+                                    .about(ui, Topic::ExportPack)
+                                    .clicked();
+                                publish = accounts
+                                    && secondary(ui, "Publish to the marketplace…")
+                                        .about(ui, Topic::Publish)
+                                        .clicked();
+                            });
                         },
                     );
                 });
@@ -512,6 +516,11 @@ impl App {
         );
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
+        }
+        if publish {
+            self.publish(pack.clone());
+            self.library.review = Some(pack);
+            return Ok(());
         }
         if edit {
             self.status = None;
@@ -652,7 +661,7 @@ impl App {
                             0 => String::new(),
                             ms => ago(ms, now),
                         };
-                        if pack_row(ui, id, &one.name, &detail(one, saved), &age) {
+                        if pack_row(ui, id, &one.name, &detail(one), &age) {
                             open = Some(one.path.clone());
                         }
                     }

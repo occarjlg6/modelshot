@@ -112,6 +112,18 @@ export const chapters: Chapter[] = [
     ],
   },
   {
+    slug: 'share',
+    group: 'Publish and rate benchmarks',
+    pages: [
+      { slug: 'sign-in', from: 'Sign in to a marketplace' },
+      { slug: 'account', from: 'Marketplace account' },
+      { slug: 'publish', from: 'Publish a benchmark' },
+      { slug: 'rate', from: 'Rate a shared benchmark' },
+      { slug: 'report', from: 'Report a shared benchmark' },
+      { slug: 'moderation', from: 'Moderation page' },
+    ],
+  },
+  {
     slug: 'write',
     group: 'Write your own benchmark',
     pages: [
@@ -154,6 +166,7 @@ export const chapters: Chapter[] = [
       { slug: 'export', from: 'Export and history commands' },
       { slug: 'benchmarks', from: 'Benchmark commands' },
       { slug: 'marketplace', from: 'Marketplace commands' },
+      { slug: 'accounts', from: 'Marketplace account commands' },
       { slug: 'keys-and-models', from: 'Key and model commands' },
       { slug: 'studies', from: 'Study design commands' },
       { slug: 'app-and-terminal', doc: 'PARITY.md', title: 'clients' },

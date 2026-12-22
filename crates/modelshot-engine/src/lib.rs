@@ -1,6 +1,7 @@
 //! Local workflows for Modelshot clients. All provider access is opt-in.
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
+pub mod account;
 pub mod asking;
 mod budget;
 pub mod catalog;
@@ -196,7 +197,7 @@ pub enum Error {
     )]
     Unfinished(PathBuf),
     #[error(
-        "{path} is a file for a marketplace. Add it to one with modelshot marketplace accept FILE --catalog FOLDER",
+        "{path} is a file for a marketplace. Publish it with modelshot marketplace publish FILE, or add it to a folder with modelshot marketplace accept FILE --catalog FOLDER",
         path = display::path(.0)
     )]
     Listed(PathBuf),
@@ -210,6 +211,11 @@ pub enum Error {
         "a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000"
     )]
     MarketplaceSource,
+    /// What a marketplace with accounts has refused.
+    #[error("{0}")]
+    Service(account::Refusal),
+    #[error("sign in to the marketplace again")]
+    SignedOut,
     #[error(
         "MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #"
     )]

@@ -135,6 +135,12 @@ topics! {
     MarketFilters "find-a-shared-benchmark",
     MarketEntry "look-at-a-shared-benchmark",
     MarketDownload "download-a-shared-benchmark",
+    SignIn "sign-in-to-a-marketplace",
+    Account "marketplace-account",
+    Publish "publish-a-benchmark",
+    Ratings "rate-a-shared-benchmark",
+    Report "report-a-shared-benchmark",
+    Moderation "moderation-page",
 
     NewBenchmark "new-benchmark",
     Editor "benchmark-editor",

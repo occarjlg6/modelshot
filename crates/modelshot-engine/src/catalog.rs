@@ -1,29 +1,32 @@
 //! The marketplace: a public list of benchmarks that people share.
 //!
 //! It is plain data behind a fixed address. `index.json` describes every
-//! listing and `listings/NAME@VERSION.json` holds one. There is no account,
-//! no upload from here and no code. Every file is bounded, compared with the
-//! digest of the list and validated like any other imported pack. Reading the
-//! list or a listing never starts a capture or contacts a model.
+//! listing and `listings/NAME@VERSION.json` holds one. Reading needs no
+//! account, and nothing here is code. `account` has what does need one. Every
+//! file is bounded, compared with the digest of the list and validated like any
+//! other imported pack. Reading the list or a listing never starts a capture or
+//! contacts a model.
 use crate::{
-    Error, ensure_private, read_file, require_new,
+    Error, ensure_private, load_pack, read_file, require_new,
     storage::{Home, lock, private_dir, replace, unwritable},
 };
 use modelshot_core::{
+    bench::Pack,
     listing::{self, Entry, Listing, MAX_LISTING, SCHEMA, file_name, fold},
     study::{now_ms, read_bounded, write_new},
 };
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::IgnoredAny};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// The public list. `MODELSHOT_MARKETPLACE` names another address or folder.
-pub const OFFICIAL: &str = "https://raw.githubusercontent.com/occarjlg6/modelshot/main/catalog/";
-const PROJECT: &str = "https://github.com/occarjlg6/modelshot/issues/new";
+/// The marketplace of this project, which has accounts. Installed copies
+/// remember it, so it does not change. `MODELSHOT_MARKETPLACE` names another
+/// address or folder.
+pub const OFFICIAL: &str = "https://api.modelshot.dev/v1/";
 
 const INDEX: &str = "index.json";
 const LISTINGS: &str = "listings";
@@ -40,6 +43,20 @@ fn rejected(detail: impl Into<String>) -> Error {
     listing::Rejected(detail.into()).into()
 }
 
+/// Whether a file is of another kind than the one with this field. That is a
+/// better reason than the first place where it differs. A damaged file, which
+/// starts like the right one, keeps that place. Only the first value counts,
+/// because question sets are often one object per line.
+fn unlike(bytes: &[u8], field: &str) -> bool {
+    // Some editors of Windows put this mark before the text.
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    let mut first = serde_json::Deserializer::from_slice(bytes);
+    match BTreeMap::<String, IgnoredAny>::deserialize(&mut first) {
+        Ok(fields) => !fields.contains_key(field),
+        Err(_) => !bytes.trim_ascii_start().starts_with(b"{"),
+    }
+}
+
 /// The bytes of a listing without the mark that some editors put in front of
 /// the text. It is no part of what an author published.
 fn unmarked(mut bytes: Vec<u8>) -> Vec<u8> {
@@ -52,7 +69,24 @@ fn unmarked(mut bytes: Vec<u8>) -> Vec<u8> {
 /// The listing in a file together with the exact bytes that were checked.
 pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
     let bytes = unmarked(read_file(path, MAX_LISTING)?);
+    if unlike(&bytes, "pack") && listing::readable(&bytes).is_ok() {
+        let detail = "Expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
+        return Err(Error::Input(path.into(), detail.into()));
+    }
     Ok((Listing::decode(&bytes)?, bytes))
+}
+
+/// The benchmark that an author wants to prepare.
+pub fn unprepared(path: &Path) -> Result<Pack, Error> {
+    load_pack(path).map_err(|e| match e {
+        Error::Input(..)
+            if read_file(path, MAX_LISTING).is_ok_and(|bytes| unlike(&bytes, "families")) =>
+        {
+            let detail = "Expected a benchmark file. Export one from the application, or download one with modelshot marketplace get NAME --out FILE";
+            Error::Input(path.into(), detail.into())
+        }
+        e => e,
+    })
 }
 
 /// The bytes that an author hands in, unless they give away a credential.
@@ -75,20 +109,6 @@ pub fn save(listing: &Listing, path: &Path) -> Result<(), Error> {
     let bytes = encode(listing)?;
     require_new(path)?;
     write_new(path, &bytes).map_err(|e| unwritable(path, e))
-}
-
-/// Where a reader can report a benchmark of the public list. The address
-/// carries its title, name and version to GitHub.
-pub fn report_url(entry: &Entry) -> String {
-    let title = format!("Report: {}", entry.title);
-    let benchmark = format!("{} {}", entry.name, entry.version);
-    let fields = [
-        ("template", "benchmark_report.yml"),
-        ("title", &title),
-        // Fills the field of the form with this identifier.
-        ("benchmark", &benchmark),
-    ];
-    Url::parse_with_params(PROJECT, fields).map_or_else(|_| PROJECT.into(), Into::into)
 }
 
 /// Where the library keeps this exact benchmark once it is there.
@@ -321,15 +341,9 @@ impl Source {
         }
     }
 
-    /// The list of this project, whose problems are reported on its page.
-    pub fn official(&self) -> bool {
-        matches!(self, Self::Web(url) if url.as_str() == OFFICIAL)
-    }
-
     /// What a reader should know about where the list is.
     pub fn place(&self) -> String {
         match self {
-            _ if self.official() => "GitHub".into(),
             Self::Web(url) => url.host_str().unwrap_or("this address").into(),
             Self::Folder(_) => "a folder on this computer".into(),
         }
@@ -348,18 +362,7 @@ impl Source {
             Self::Web(url) => url,
         };
         let url = base.join(path).map_err(|_| Error::MarketplaceSource)?;
-        let local = url.scheme() == "http";
-        let mut builder = Client::builder()
-            .redirect(Policy::none())
-            .retry(reqwest::retry::never())
-            .https_only(!local)
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(60));
-        if local {
-            builder = builder.no_proxy();
-        }
-        let client = builder.build().map_err(|_| Error::Transport)?;
-        let reply = client.get(url).send().map_err(|e| {
+        let reply = client(&url)?.get(url).send().map_err(|e| {
             Error::Marketplace(if e.is_timeout() {
                 "It took too long to answer. Try again."
             } else {
@@ -380,7 +383,7 @@ impl Source {
             }
             _ => return Err(Error::Marketplace("It answered with an error. Try later.")),
         }
-        body(reply, limit, Instant::now() + PATIENCE)
+        limited(reply, limit)
     }
 
     /// Read the list and keep a copy for the next time, also without network.
@@ -450,6 +453,26 @@ impl Source {
     }
 }
 
+/// A connection that says nothing about the person or the program. Redirects
+/// are refused, because they could lead anywhere.
+pub(crate) fn client(url: &Url) -> Result<Client, Error> {
+    let local = url.scheme() == "http";
+    let mut builder = Client::builder()
+        .redirect(Policy::none())
+        .retry(reqwest::retry::never())
+        .https_only(!local)
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(60));
+    if local {
+        builder = builder.no_proxy();
+    }
+    builder.build().map_err(|_| Error::Transport)
+}
+
+pub(crate) fn limited(reply: impl Read, limit: u64) -> Result<Vec<u8>, Error> {
+    body(reply, limit, Instant::now() + PATIENCE)
+}
+
 /// The body of an answer, unless it is too long or takes too much time. The
 /// timeout of the client starts again with every piece.
 fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Error> {
@@ -512,8 +535,9 @@ fn conflict<'a>(
 pub struct Shelf<'a>(pub &'a Path);
 
 impl Shelf<'_> {
-    /// Refuse a folder that does not exist, and the folder listings of a
-    /// marketplace, which looks like a marketplace that is still empty.
+    /// Refuse a folder that does not exist, which is named and never made, and
+    /// the folder listings of a marketplace, which looks like a marketplace
+    /// that is still empty.
     fn outside(&self) -> Result<(), Error> {
         if !self.0.is_dir() {
             let detail = "Create this folder first, or choose another one";
