@@ -41,6 +41,11 @@ impl Provider {
     pub fn local(self) -> bool {
         matches!(self, Self::Ollama | Self::Compatible)
     }
+
+    /// Whether a request to this provider can carry a reasoning effort.
+    pub fn reasoning_effort(self) -> bool {
+        matches!(self, Self::Openai | Self::Compatible | Self::Openrouter)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,10 +173,7 @@ impl Model {
             return Err(Error::Settings("tools must be disabled for live models"));
         }
         if let Some(effort) = self.reasoning_effort.as_deref() {
-            if !matches!(
-                p,
-                Provider::Openai | Provider::Compatible | Provider::Openrouter | Provider::Manual
-            ) {
+            if !p.reasoning_effort() && p != Provider::Manual {
                 return Err(Error::Settings(
                     "reasoning-effort is unsupported by this provider",
                 ));

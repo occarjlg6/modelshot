@@ -4,6 +4,7 @@
 //! Each of them is a form beside a panel. The form holds the choices. The
 //! panel sums up what will happen and keeps the next step in view.
 use super::*;
+use crate::brands::Mark;
 use crate::icons::{self, Icon};
 use crate::reader::code;
 use crate::shell::{Edges, page_bar, page_bar_back};
@@ -345,11 +346,11 @@ impl App {
                 },
             );
             disclosure(ui, ("change-model", form), "Change model", |ui| {
-                self.editor.provider_ui(ui);
+                self.model_ui(ui);
             });
         } else {
             heading(ui, "Model");
-            self.editor.provider_ui(ui);
+            self.model_ui(ui);
         }
         if provider != self.editor.provider {
             self.status = None;
@@ -374,6 +375,8 @@ impl App {
         if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
             disclosure(ui, ("advanced-settings", form), "Advanced settings", |ui| {
                 self.editor.advanced(ui, scheduling, fixed);
+                self.profile_ui(ui, scheduling, base);
+                self.editor.request_ui(ui);
                 if !scheduling
                     && !paired
                     && !self.preferences_issue
@@ -406,6 +409,13 @@ impl App {
         {
             prompts(ui, plan, scheduling);
         }
+    }
+
+    /// Whom to ask: a saved model, or a provider and an identifier.
+    fn model_ui(&mut self, ui: &mut Ui) {
+        self.saved_models(ui);
+        self.editor.provider_ui(ui);
+        self.keep_model(ui);
     }
 
     fn timing(&mut self, ui: &mut Ui) {
@@ -804,7 +814,7 @@ impl App {
         ));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.;
-            icons::icon(ui, provider_icon(self.editor.provider), 15., c.secondary);
+            Mark::from(self.editor.provider).show(ui, c.secondary);
             ui.label(words(
                 editor::provider_label(self.editor.provider),
                 Weight::Medium,
@@ -1043,7 +1053,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
         ui.spacing_mut().item_spacing.x = 9.;
         ui.vertical(|ui| {
             ui.add_space(1.);
-            icons::icon(ui, provider_icon(provider), 16., c.secondary);
+            Mark::from(provider).show(ui, c.secondary);
         });
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 3.;
@@ -1051,15 +1061,6 @@ fn destination(ui: &mut Ui, provider: Provider) {
             small(ui, detail);
         });
     });
-}
-
-fn provider_icon(provider: Provider) -> Icon {
-    match provider {
-        p if p.remote() => Icon::Cloud,
-        p if p.local() => Icon::Computer,
-        Provider::Mock => Icon::Simulation,
-        _ => Icon::Sheet,
-    }
 }
 
 /// A duration in its largest exact unit, or as a running clock.
@@ -1229,11 +1230,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         hint(ui, "The USD threshold applies to the whole schedule.");
     }
     if model.provider.local() {
-        let default = if model.provider == Provider::Ollama {
-            "http://127.0.0.1:11434"
-        } else {
-            "http://127.0.0.1:8080"
-        };
+        let default = editor::usual_address(model.provider);
         ui.add_space(space::XS);
         let ink = colors(ui).ink;
         fact(

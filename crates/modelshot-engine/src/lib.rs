@@ -9,6 +9,7 @@ mod privacy;
 mod provider;
 pub mod report;
 pub mod sandbox;
+pub mod saved;
 pub mod schedule;
 pub mod storage;
 
@@ -43,6 +44,12 @@ pub enum Error {
         "cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults"
     )]
     Preferences,
+    #[error(
+        "cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it"
+    )]
+    SavedFile,
+    #[error("{0}")]
+    Saved(&'static str),
     #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
     Reset(PathBuf),
     #[error("invalid interval or run limits. Remote schedules need a finite run count.")]

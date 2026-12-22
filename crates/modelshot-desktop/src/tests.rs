@@ -7,6 +7,7 @@ use std::fs;
 mod forms;
 mod layout;
 mod reading;
+mod saved;
 
 struct Workspace(PathBuf);
 impl Workspace {

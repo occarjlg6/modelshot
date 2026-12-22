@@ -1,6 +1,7 @@
 //! Panels that float above a page: the quick jump list, the shortcut sheet,
 //! the about box and the human review form.
 use super::*;
+use crate::brands::Mark;
 use crate::icons::{self, Icon};
 use crate::shell::{
     GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
@@ -14,6 +15,26 @@ use eframe::egui::{
 pub(super) enum Dialog {
     Keys,
     About,
+    Models,
+    Profiles,
+}
+
+impl Dialog {
+    fn title(self) -> &'static str {
+        match self {
+            Self::Keys => "Keyboard shortcuts",
+            Self::About => "About Modelshot",
+            Self::Models => "Saved models",
+            Self::Profiles => "Settings profiles",
+        }
+    }
+
+    fn width(self) -> f32 {
+        match self {
+            Self::Keys | Self::About => 420.,
+            Self::Models | Self::Profiles => 640.,
+        }
+    }
 }
 
 /// The quick jump list. It only navigates, opens saved snapshots and starts
@@ -33,17 +54,17 @@ enum Target {
 
 struct Choice {
     group: &'static str,
-    icon: Icon,
+    mark: Mark,
     name: String,
     detail: String,
     target: Target,
 }
 
 impl Choice {
-    fn new(group: &'static str, icon: Icon, name: &str, target: Target) -> Self {
+    fn new(group: &'static str, mark: impl Into<Mark>, name: &str, target: Target) -> Self {
         Self {
             group,
-            icon,
+            mark: mark.into(),
             name: name.into(),
             detail: String::new(),
             target,
@@ -104,18 +125,12 @@ impl App {
             .frame(surface(ctx, 22))
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
-                ui.set_width(420.);
+                ui.set_width(dialog.width().min(ctx.content_rect().width() - 80.));
                 let mut close = false;
                 egui::Sides::new().height(CONTROL).show(
                     ui,
                     |ui| {
-                        title(
-                            ui,
-                            match dialog {
-                                Dialog::Keys => "Keyboard shortcuts",
-                                Dialog::About => "About Modelshot",
-                            },
-                        );
+                        title(ui, self.shelf.form_title().unwrap_or(dialog.title()));
                     },
                     |ui| close = icon_button(ui, Icon::Close, "Close").clicked(),
                 );
@@ -123,10 +138,13 @@ impl App {
                 match dialog {
                     Dialog::Keys => keys(ui),
                     Dialog::About => about(ui),
+                    Dialog::Models => self.models_dialog(ui),
+                    Dialog::Profiles => self.profiles_dialog(ui),
                 }
                 close
             });
-        if modal.inner || modal.should_close() {
+        // Escape leaves an entry that is being edited before the dialog.
+        if modal.inner || modal.should_close() && !self.shelf.leave_form() {
             self.shell.dialog = None;
         }
     }
@@ -152,7 +170,7 @@ impl App {
             ),
             ..Choice::new(
                 "Saved snapshots",
-                Icon::Sheet,
+                Mark::recorded(&entry.provider),
                 &entry.model,
                 Target::Act(Action::Open(entry.path.clone())),
             )
@@ -173,10 +191,14 @@ impl App {
         );
         found.extend(
             [
-                ("Keyboard shortcuts", Dialog::Keys),
-                ("About Modelshot", Dialog::About),
+                (Icon::Computer, Dialog::Models),
+                (Icon::Format, Dialog::Profiles),
+                (Icon::Info, Dialog::Keys),
+                (Icon::Info, Dialog::About),
             ]
-            .map(|(name, dialog)| Choice::new(ACTIONS, Icon::Info, name, Target::Dialog(dialog))),
+            .map(|(icon, dialog)| {
+                Choice::new(ACTIONS, icon, dialog.title(), Target::Dialog(dialog))
+            }),
         );
         found.extend(
             [
@@ -326,7 +348,7 @@ impl App {
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
             Target::Act(action) => self.action = Some(action),
-            Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
+            Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => ctx.set_theme(theme),
         }
     }
@@ -450,11 +472,9 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         painter.rect_filled(rect, 8, c.accent_soft);
     }
     let middle = rect.center().y;
-    icons::paint_at(
+    choice.mark.paint_at(
         painter,
         pos2(rect.left() + 19., middle),
-        16.,
-        choice.icon,
         if on { c.accent } else { c.secondary },
     );
     let detail = painter.layout_no_wrap(choice.detail.clone(), regular(size::SMALL), c.muted);

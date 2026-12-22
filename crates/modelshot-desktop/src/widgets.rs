@@ -4,6 +4,7 @@
 //! sizes, radii, states and feedback consistent across the application.
 //! Every custom control reports its role, name and state, reacts to Tab,
 //! Space and Enter like a native one, and shows the same focus ring.
+use crate::brands::Mark;
 use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
@@ -1070,7 +1071,8 @@ pub fn section(ui: &mut Ui, text: &str) {
 pub struct Tile<'a> {
     pub width: f32,
     pub selected: bool,
-    pub icon: Option<Icon>,
+    /// Whose choice this is. It leaves the check mark to the corner.
+    pub mark: Option<Mark>,
     pub name: &'a str,
     pub detail: &'a str,
 }
@@ -1105,12 +1107,16 @@ impl Tile<'_> {
             }
             let upper = rect.top() + middle;
             let mut left = rect.left() + 12.;
-            if let Some(icon) = self.icon {
+            let mut right = rect.right() - 10.;
+            if let Some(mark) = self.mark {
                 let tint = if self.selected { c.accent } else { c.secondary };
-                icons::paint_at(painter, pos2(left + 8., upper), 16., icon, tint);
-                left += 23.;
+                mark.paint_at(painter, pos2(rect.left() + 18., upper), tint);
+                left = rect.left() + 34.;
+                right = rect.right() - 6.;
+            } else if self.selected {
+                right -= 17.;
             }
-            let room = rect.right() - 10. - left - if self.selected { 17. } else { 0. };
+            let room = right - left;
             let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
@@ -1119,7 +1125,12 @@ impl Tile<'_> {
                 let at = pos2(rect.left() + 12., rect.top() + 40. - detail.size().y / 2.);
                 painter.galley(at, detail, c.muted);
             }
-            if self.selected {
+            if self.selected && self.mark.is_some() {
+                let at = pos2(rect.right() - 4., rect.top() + 4.);
+                painter.circle_filled(at, 8.5, c.sheet);
+                painter.circle_filled(at, 7., c.accent);
+                icons::paint_at(painter, at, 9., Icon::Check, c.sheet);
+            } else if self.selected {
                 let at = pos2(rect.right() - 15., upper);
                 icons::paint_at(painter, at, 13., Icon::Check, c.accent);
             }
