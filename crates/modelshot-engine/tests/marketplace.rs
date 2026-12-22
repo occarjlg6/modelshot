@@ -640,6 +640,35 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
 }
 
 #[test]
+fn the_list_says_what_a_file_said_before() {
+    let entry = |license: &str, author: &str| {
+        let mut listing = listing("small-sums", "1", "Small sums");
+        listing.pack.manifest.as_mut().unwrap().license = license.into();
+        listing.license = "CC0-1.0".into();
+        listing.credit(author).unwrap();
+        let entry = listing.entry(b"x", DAY).unwrap();
+        assert!(entry.sane(), "{entry:?}");
+        entry
+    };
+    let own = entry("Private", "Example Author");
+    assert_eq!((own.earlier_terms, own.earlier_author), (None, None));
+    // The new terms promise more than the author of the questions gave.
+    let copied = entry("CC-BY-4.0", "Bob");
+    assert_eq!(copied.license, "CC0-1.0");
+    assert_eq!(copied.earlier_terms.as_deref(), Some("CC-BY-4.0"));
+    assert_eq!(copied.earlier_author.as_deref(), Some("Example Author"));
+    let twice = entry("MIT · earlier terms: CC-BY-4.0", "Bob");
+    assert_eq!(twice.earlier_terms.as_deref(), Some("MIT, CC-BY-4.0"));
+    // It fits one line of the list, whatever the file has.
+    let long = entry(&format!("Ask\u{202e} me {}", "ñ".repeat(900)), "Bob");
+    let long = long.earlier_terms.unwrap();
+    assert!(long.starts_with("Ask me") && long.ends_with("ñ…"), "{long}");
+    let mut lies = copied.clone();
+    lies.earlier_terms = Some("CC0\u{202e}".into());
+    assert!(!lies.sane());
+}
+
+#[test]
 fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
     let folder = Folder::new();
     let file = folder.0.join("out.json");

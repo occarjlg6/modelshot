@@ -17,6 +17,8 @@ pub const SCHEMA: u8 = 1;
 /// A pack of the largest accepted size and its description.
 pub const MAX_LISTING: u64 = 4 * 1024 * 1024 + 16 * 1024;
 const SAMPLE: usize = 1500;
+/// How much of earlier credits the list repeats.
+const EARLIER: usize = 200;
 
 /// Terms that let others use, change and share a benchmark, with a plain
 /// description of each.
@@ -209,6 +211,23 @@ pub fn topics(text: &str) -> Vec<String> {
     found
 }
 
+/// What `credit` writes before the credits that a file had already.
+const AUTHOR: &str = " · earlier author: ";
+const TERMS: &str = " · earlier terms: ";
+
+/// Those earlier credits, from the text that keeps them. The file has them in
+/// full, and the list only needs one line.
+fn earlier(text: &str, mark: &str) -> Option<String> {
+    let kept = text.split_once(mark)?.1.replace(mark, ", ");
+    let kept: String = kept.chars().filter(|c| !unseen(*c)).collect();
+    let mut line: String = kept.trim().chars().take(EARLIER).collect();
+    if line.len() < kept.trim().len() {
+        line.truncate(line.trim_end().len());
+        line.push('…');
+    }
+    (!line.is_empty()).then_some(line)
+}
+
 /// A part of the description that an author fills in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Part {
@@ -260,14 +279,14 @@ impl Listing {
             ..Default::default()
         });
         if let Some(before) = earlier_author(manifest, author) {
-            manifest.source = format!("{} · earlier author: {before}", manifest.source);
+            manifest.source = format!("{}{AUTHOR}{before}", manifest.source);
         }
         manifest.author = author.trim().into();
         let before = manifest.license.trim();
         if matches!(before, "" | "Private" | "Check original terms") {
             manifest.license.clone_from(&self.license);
         } else if !grants(before, &self.license) {
-            manifest.license = format!("{} · earlier terms: {before}", self.license);
+            manifest.license = format!("{}{TERMS}{before}", self.license);
         }
         // Say what is missing in the words of the form, not of the format.
         if let Some(problem) = self.problem() {
@@ -465,6 +484,8 @@ impl Listing {
             tags: self.tags.clone(),
             license: self.license.clone(),
             author: manifest.author.clone(),
+            earlier_terms: earlier(&manifest.license, TERMS),
+            earlier_author: earlier(&manifest.source, AUTHOR),
             fixed: manifest.fixed,
             questions: self.pack.families.len() as u32,
             levels,
@@ -583,6 +604,12 @@ pub struct Entry {
     pub tags: Vec<String>,
     pub license: String,
     pub author: String,
+    /// What the file said before its publisher described it. Those terms can
+    /// ask for more than `license`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_terms: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_author: Option<String>,
     pub fixed: bool,
     pub questions: u32,
     /// How many questions the author placed at levels 1, 2 and 3.
@@ -680,6 +707,10 @@ impl Entry {
             && tags(&self.tags)
             && licensed(&self.license)
             && line(&self.author, 2..=200)
+            && [&self.earlier_terms, &self.earlier_author]
+                .into_iter()
+                .flatten()
+                .all(|text| line(text, 1..=EARLIER + 1))
             && (1..=50).contains(&self.questions)
             && self.levels.iter().try_fold(0_u32, |n, x| n.checked_add(*x)) == Some(self.questions)
             && !self.grading.is_empty()
