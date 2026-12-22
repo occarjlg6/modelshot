@@ -505,6 +505,12 @@ impl Draft {
         self
     }
 
+    /// What the library holds by now. The version stays as it was typed, and
+    /// is a gap when somebody else took it in the meantime.
+    pub fn look_again(&mut self, saved: Vec<(String, String)>) {
+        self.saved = saved;
+    }
+
     /// An empty benchmark with one question to fill in.
     pub fn new(grading: Grading) -> Self {
         let content = Content {

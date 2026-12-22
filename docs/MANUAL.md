@@ -108,7 +108,7 @@ The list is there while you have one to five saved snapshots. It goes away by it
 
 To put it away earlier, choose **Hide**. To see it again, open [Settings](#settings-page) and turn on **First steps** under **Getting started**. [Restore defaults](#restore-defaults) also brings it back. Hiding the list changes nothing else.
 
-In the terminal, the same steps are `modelshot snapshot`, `modelshot recheck latest` and `modelshot benchmark new`.
+In the terminal, the same steps are `modelshot snapshot`, `modelshot recheck latest` and `modelshot benchmark new --out quiz.json`.
 
 ### The window
 
@@ -2139,7 +2139,7 @@ The verdict is the opinion of another model. It can be wrong, and words in the a
 
 If the reply of the judge cannot be used, the old grade stays and the command ends with an error. The reply is still saved with the answer, under **Unusable judge responses (grade unchanged)**.
 
-In the terminal, `modelshot judge SNAPSHOT --task ID` asks a model. Only the terminal can start it.
+In the terminal, `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` asks a model. Only the terminal can start it.
 
 ### Scores by skill
 
@@ -2981,7 +2981,7 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 
 Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
 
-In the terminal, `modelshot benchmark new --from FILE` reads a CSV file, and `--from -` the lines you paste.
+In the terminal, `modelshot benchmark new --from FILE` reads a CSV file, and `modelshot benchmark new --from - --name NAME` the lines you paste. Both save the questions to your library. With `--out SHEET` they write a sheet that you can still change.
 
 ### Several versions of a question
 
@@ -3641,7 +3641,7 @@ Every command that reads a snapshot takes the same names for it. You can name a 
 | `latest` | The newest one in your `snapshots` folder |
 | `baseline` | The one you [pinned](#baseline) |
 
-`modelshot history` shows the ID of each snapshot. A file that is called `latest` or `baseline` needs its folder in front, such as `./latest`. In this chapter and in the help, `SNAPSHOT` stands for any of these names.
+`modelshot history` shows the ID of each snapshot. A file with one of these names in the folder where your terminal is wins over a saved snapshot. In this chapter and in the help, `SNAPSHOT` stands for any of these names.
 
 ```sh
 modelshot baseline latest
@@ -3735,7 +3735,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 | `--saved-model NAME` | None | A model that you [saved](#saved-models), instead of the two options above |
 | `--endpoint URL` | Yours | [Server address](#server-address) for `ollama` and `compatible`. A recheck asks you to repeat an address that is neither the usual one nor your default. |
 | `--saved-profile NAME` | None | Takes the settings of a [profile](#settings-profiles). An option that you type wins over it. |
-| `--default-settings` | Off | Takes the usual settings instead of those of the snapshot or your defaults |
+| `--default-settings` | Off | Takes the usual settings instead of those of the snapshot or your defaults. The system prompt and the amount of `--stop-at` stay. |
 | `--system TEXT` | None | [System prompt](#system-prompt). An empty text sends none. |
 | `--system-file FILE` | None | The same from a text file, up to 16 KiB |
 | `--temperature N` | Not sent | [Temperature](#temperature), 0 to 2, or 0 to 1 for `anthropic` |
@@ -3750,7 +3750,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 | `--allow-remote` | Off | Permits a cloud provider |
 | `--key-from WHERE` | `auto` | [Which key to use](#key-and-model-commands): `auto`, `env`, `saved`, `ask` or `stdin`. Only for a cloud provider. |
 
-A simulation accepts none of the options from `--endpoint` to `--stop-at`.
+A simulation accepts none of the options from `--endpoint` to `--stop-at`, except `--default-settings`.
 
 **Only for recheck and watch**
 
@@ -3768,7 +3768,7 @@ A simulation accepts none of the options from `--endpoint` to `--stop-at`.
 | Option | Default | What it does |
 | --- | --- | --- |
 | `--dry-run` | Off | Shows the plan and stops |
-| `--show-questions` | Off | With `--dry-run`, prints the system prompt and every question as the model would get them |
+| `--show-questions` | Off | With `--dry-run`, prints the system prompt and every question as the model would get them. For `watch` these are the repeated questions, because the Fresh ones are chosen when each run starts. |
 | `--execute-code` | Off | [Runs submitted Rust programs](#code-execution) in a closed container |
 | `--out FILE` | `snapshots` folder | Where to save. Not for `watch`, which always uses that folder. |
 
@@ -3861,7 +3861,7 @@ modelshot verify latest
 
 `--fail-on-regression` is for scripts. It reacts to one lost answer, which chance alone can cause. It is not proof that the model changed. See [How sure a comparison is](#how-sure-a-comparison-is). A bad result without this option still ends with 0.
 
-`find` shows the answers that hold all the words, in upper or lower case. With `--baseline SNAPSHOT` it looks in the answers of an earlier snapshot too, and `--limit N` changes how many it shows, which is 50.
+`find` shows the answers that hold all the words, in upper or lower case and with or without accents. It also looks in the question and its name, and a part of a longer word is enough. With `--baseline SNAPSHOT` it looks in the answers of an earlier snapshot too, and `--limit N` changes how many it shows, which is 50.
 
 `verify` takes one or more snapshots. It prints a line with **Verified** for each, or it says what is wrong. It cannot tell who wrote the file.
 
@@ -3991,7 +3991,7 @@ modelshot snapshot --model mock:perfect --pack Everyday-questions
 | `try FILE` | Tries an answer on one question |
 | `save SHEET` | Saves a sheet to your library |
 | `add FILE` | [Adds a finished benchmark](#import-a-benchmark) that somebody sent you |
-| `export NAME` | [Writes a copy to share](#export-a-benchmark). `--out FILE` names it. |
+| `export NAME --out FILE` | [Writes a copy to share](#export-a-benchmark) |
 
 `NAME` is the name in your library, a name with its version such as `Quiz@2`, the word `example`, or a file.
 
@@ -4097,7 +4097,7 @@ modelshot marketplace list --from my-marketplace
 | `--topics LIST` | Required | One to five topics with commas between them, each of 2 to 24 letters, digits or hyphens. Capital letters and accents are changed to plain letters, and spaces to hyphens. |
 | `--language CODE` | `en` | The language of the questions, a code of two or three small letters. `mul` means several languages. |
 | `--terms NAME` | `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0` |
-| `--out FILE` | Beside the benchmark | Name of the new file |
+| `--out FILE` | Required without `--dry-run` | Name of the new file |
 | `--dry-run` | Off | Checks everything and writes nothing |
 
 `prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer. The file is saved all the same, so correct the benchmark and prepare it again under a new name.
@@ -4342,10 +4342,11 @@ If not one answer arrived in full, the message starts with **No answer could be 
 
 | Reason | What to do |
 | --- | --- |
-| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 means the same. Enter another [API key](#api-key). If a server on this computer answers so, turn off its key, because Modelshot sends none there. |
+| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 means the same. Enter another [API key](#api-key). |
+| **The local server asks for a password or a key (HTTP 401).** | Turn that off in the server. Modelshot sends no key to a server on this computer. |
 | **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
-| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. |
+| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. Google also answers a wrong API key with 400. |
 | **The provider could not be reached.** | Check your internet connection. |
 | **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
@@ -4466,7 +4467,7 @@ On a form, before a run, you can read:
 These messages appear only in a terminal:
 
 - **incompatible runs: simulation and real results cannot be combined** means that one of the two is a simulation.
-- **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** and **incompatible snapshots for a paired report** have the same cause and remedy as the table above.
+- **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** has the same cause and remedy as the table above.
 - **cannot compare different snapshot schemas** means that one of the two comes from the first version.
 - **no comparable replay answers. Regression check is inconclusive.** The questions match, but no pair has two grades.
 - **observed a lower replay task score.** This is the result you asked for with `--fail-on-regression`, not a defect.
