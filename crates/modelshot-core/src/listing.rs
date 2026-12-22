@@ -77,6 +77,13 @@ fn line(value: &str, range: std::ops::RangeInclusive<usize>) -> bool {
     range.contains(&value.chars().count()) && value.trim() == value && !value.chars().any(unseen)
 }
 
+/// Whether a line is only wrong in what its author cannot see: a space at its
+/// ends or an invisible character. Its length would be a puzzling reason then.
+fn hides(value: &str, range: std::ops::RangeInclusive<usize>) -> bool {
+    let seen: String = value.chars().filter(|c| !unseen(*c)).collect();
+    range.contains(&seen.trim().chars().count()) && !value.trim().contains(['\n', '\r'])
+}
+
 fn word(value: &str) -> bool {
     (1..=64).contains(&value.len())
         && value
@@ -316,22 +323,31 @@ impl Listing {
     /// Everything that keeps the description from being published, in the
     /// order of the form.
     pub fn problems(&self) -> Vec<(Part, &'static str)> {
-        let author = self.pack.manifest.as_ref().map(|m| m.author.as_str());
+        let manifest = self.pack.manifest.as_ref();
+        let author = manifest.map_or("", |m| m.author.as_str());
         [
             (
                 Part::Title,
                 line(&self.title, 3..=80),
-                "Give it a title of 3 to 80 characters on one line.",
+                if hides(&self.title, 3..=80) {
+                    "Give it a title without spaces at its ends or invisible characters. Type it again if you see none."
+                } else {
+                    "Give it a title of 3 to 80 characters on one line."
+                },
             ),
             (
                 Part::Summary,
                 line(&self.summary, 20..=280),
-                "Describe what it tests in 20 to 280 characters on one line.",
+                if hides(&self.summary, 20..=280) {
+                    "Describe what it tests without spaces at the ends of the text or invisible characters. Type it again if you see none."
+                } else {
+                    "Describe what it tests in 20 to 280 characters on one line."
+                },
             ),
             (
                 Part::Language,
                 language(&self.language),
-                "Use a language code of two or three letters, such as en or es.",
+                "Use a language code of two or three small letters, such as en or es.",
             ),
             (
                 Part::Topics,
@@ -340,13 +356,17 @@ impl Listing {
             ),
             (
                 Part::Author,
-                author.is_some_and(|a| line(a, 2..=200)),
-                "Name an author in 2 to 200 characters on one line.",
+                line(author, 2..=200),
+                if hides(author, 2..=200) {
+                    "Name an author without spaces at the ends or invisible characters. Type the name again if you see none."
+                } else {
+                    "Name an author in 2 to 200 characters on one line."
+                },
             ),
             (
                 Part::Terms,
                 licensed(&self.license),
-                "Choose one of the listed reuse terms.",
+                "Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.",
             ),
             (
                 Part::Name,
@@ -377,6 +397,11 @@ impl Listing {
             ));
         }
         self.pack.validate().map_err(|e| rejected(e.to_string()))
+    }
+
+    /// What the file said about its terms before the chosen ones, on one line.
+    pub fn earlier_terms(&self) -> Option<String> {
+        earlier(&self.pack.manifest.as_ref()?.license, TERMS)
     }
 
     /// SHA-256 of the questions alone. It finds a copy whatever its name, its
@@ -418,15 +443,9 @@ impl Listing {
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {
-            let place = self
-                .pack
-                .manifest
-                .as_ref()
-                .and_then(|m| m.ids.get(i))
-                .map_or_else(
-                    || format!("Question {}", i + 1),
-                    |id| format!("Question {id}"),
-                );
+            // The number that the application and `show` give it. Many
+            // identifiers begin with the word question themselves.
+            let place = format!("Question {}", i + 1);
             if let Rubric::Written { criteria } = &family.rubric {
                 look(&place, &criteria.join("\n"));
             }
@@ -484,7 +503,7 @@ impl Listing {
             tags: self.tags.clone(),
             license: self.license.clone(),
             author: manifest.author.clone(),
-            earlier_terms: earlier(&manifest.license, TERMS),
+            earlier_terms: self.earlier_terms(),
             earlier_author: earlier(&manifest.source, AUTHOR),
             fixed: manifest.fixed,
             questions: self.pack.families.len() as u32,

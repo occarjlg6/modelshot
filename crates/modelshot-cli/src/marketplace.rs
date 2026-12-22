@@ -3,6 +3,7 @@
 //! `account` holds what needs an account.
 use crate::Result;
 use crate::account::{self, Account};
+use crate::render::counted;
 use clap::Subcommand;
 use modelshot_core::{
     bench::{Pack, Rubric},
@@ -11,7 +12,6 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     catalog::{self, Catalog, Shelf, Source},
-    load_pack,
     storage::{Home, save_pack, utc},
 };
 use std::io::Write;
@@ -152,10 +152,12 @@ fn order(name: &str) -> std::result::Result<Order, String> {
 /// accounts knows it.
 fn opinion(entry: &Entry) -> Option<String> {
     let community = entry.community.as_ref()?;
-    Some(match (community.average(), community.ratings) {
-        (Some(average), 1) => format!("{average:.1} of 5, 1 rating"),
-        (Some(average), count) => format!("{average:.1} of 5, {count} ratings"),
-        (None, _) => "not rated yet".into(),
+    Some(match community.average() {
+        Some(average) => {
+            let ratings = counted(community.ratings, "rating");
+            format!("{average:.1} of 5, {ratings}")
+        }
+        None => "not rated yet".into(),
     })
 }
 
@@ -220,6 +222,16 @@ pub fn plain(text: &str) -> String {
         .collect()
 }
 
+/// Someone's words at the end of a sentence. Many bring their own period.
+fn ended(text: &str) -> String {
+    let period = if text.ends_with(['.', '!', '?', '…']) {
+        ""
+    } else {
+        "."
+    };
+    plain(text) + period
+}
+
 pub fn choose<'a>(
     catalog: &'a Catalog,
     name: &str,
@@ -258,29 +270,27 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             for e in &found {
                 let facts = e.community.iter().map(|c| {
                     let opinion = opinion(e).unwrap_or_default();
-                    format!(" · {opinion} · {} downloads", c.downloads)
+                    format!(" · {opinion} · {}", counted(c.downloads, "download"))
                 });
                 writeln!(
                     out,
-                    "{} {}  {}\n    {}\n    {} questions · {} · {} · {}{}",
+                    "{} {}  {}\n    {}\n    {} · {} · {} · {}{}",
                     e.name,
                     e.version,
                     e.title,
                     e.summary,
-                    e.questions,
+                    counted(e.questions, "question"),
                     e.language,
                     e.license,
                     e.author,
                     facts.collect::<String>()
                 )?;
             }
-            writeln!(out, "{} benchmarks", found.len())?;
-            if catalog.skipped > 0 {
-                writeln!(
-                    out,
-                    "{} more need a newer version of Modelshot",
-                    catalog.skipped
-                )?;
+            writeln!(out, "{}", counted(found.len(), "benchmark"))?;
+            match catalog.skipped {
+                0 => {}
+                1 => writeln!(out, "1 more needs a newer version of Modelshot")?,
+                n => writeln!(out, "{n} more need a newer version of Modelshot")?,
             }
         }
         Marketplace::Show {
@@ -293,11 +303,22 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             let catalog = source.list(&Home::discover()?)?;
             let e = choose(&catalog, &name, version.as_deref(), from.as_deref())?;
             writeln!(out, "{}\n{}\n", e.title, e.summary)?;
+            // The file said something else before its publisher described it.
+            let below = |what: &str, text: &Option<String>| match text {
+                Some(text) => format!("\n{:<10} Earlier {what}: {text}", ""),
+                None => String::new(),
+            };
             for (key, value) in [
                 ("Name", format!("{} {}", e.name, e.version)),
                 ("Versions", catalog.versions(&e.name).join(", ")),
-                ("Author", e.author.clone()),
-                ("Terms", e.license.clone()),
+                (
+                    "Author",
+                    e.author.clone() + &below("author", &e.earlier_author),
+                ),
+                (
+                    "Terms",
+                    e.license.clone() + &below("terms", &e.earlier_terms),
+                ),
                 ("Language", e.language.clone()),
                 ("Topics", e.tags.join(", ")),
                 (
@@ -353,9 +374,9 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             };
             writeln!(
                 out,
-                "Saved {} ({} questions, {}) to {path:?}",
+                "Saved {} ({}, {}) to {path:?}",
                 listing.title,
-                listing.pack.families.len(),
+                counted(listing.pack.families.len(), "question"),
                 listing.license
             )?;
             writeln!(
@@ -376,7 +397,7 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             own_work,
             out: path,
         } => {
-            let mut pack = load_pack(&pack)?;
+            let mut pack = catalog::unprepared(&pack)?;
             pack.name = name.unwrap_or(pack.name);
             pack.version = version.unwrap_or(pack.version);
             if let Some(manifest) = pack.manifest.as_mut().filter(|_| own_work) {
@@ -384,11 +405,12 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             }
             let before = pack.manifest.clone();
             let mut listing = Listing::new(pack);
-            listing.title = title;
-            listing.summary = summary;
-            listing.language = language;
+            // Pasted text often brings a space along.
+            listing.title = title.trim().into();
+            listing.summary = summary.trim().into();
+            listing.language = language.trim().into();
             listing.tags = topics(&tags);
-            listing.license = terms;
+            listing.license = terms.trim().into();
             listing.credit(&author)?;
             catalog::save(&listing, &path)?;
             writeln!(
@@ -402,8 +424,15 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             if let Some(name) = earlier {
                 writeln!(
                     out,
-                    "The file also names its earlier author, {}. If that is you, prepare it again with --own-work.",
-                    plain(name)
+                    "The file also names its earlier author, {} If that is you, prepare it again with --own-work.",
+                    ended(name)
+                )?;
+            }
+            if let Some(terms) = listing.earlier_terms() {
+                writeln!(
+                    out,
+                    "The file also names its earlier terms, {} They stay in it and in the list.",
+                    ended(&terms)
                 )?;
             }
         }
@@ -419,13 +448,14 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
         Marketplace::Index { catalog, check } => {
             let shelf = Shelf(&catalog);
             if check {
-                writeln!(out, "Verified {} listings", shelf.check()?.len())?;
+                let entries = shelf.check()?;
+                writeln!(out, "Verified {}", counted(entries.len(), "listing"))?;
             } else {
                 let (entries, changed) = shelf.rebuild(&today()?)?;
                 writeln!(
                     out,
-                    "{} listings. The list {}.",
-                    entries.len(),
+                    "{}. The list {}.",
+                    counted(entries.len(), "listing"),
                     if changed { "changed" } else { "was up to date" }
                 )?;
             }
