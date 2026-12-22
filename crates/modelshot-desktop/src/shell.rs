@@ -42,6 +42,8 @@ pub(super) struct Shell {
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
+    /// Closing without saving was confirmed.
+    pub leaving: bool,
 }
 
 impl Shell {
@@ -89,6 +91,7 @@ pub(super) fn scroll_between(
         .id_salt(("page", salt))
         .auto_shrink([false, false])
         .show(ui, |ui| {
+            page_keys(ui);
             ui.add_space(18.);
             let mut bounds = ui.available_rect_before_wrap();
             bounds.min.x += edges.left;
@@ -99,6 +102,29 @@ pub(super) fn scroll_between(
             });
             ui.add_space(space::XXL);
         });
+}
+
+/// Scroll the area around `ui` with the keyboard. A text field keeps these
+/// keys for its cursor, and so does whatever floats above.
+pub(super) fn page_keys(ui: &Ui) {
+    let ctx = ui.ctx();
+    if ctx.text_edit_focused() || !ctx.memory(|m| m.allows_interaction(ui.layer_id())) {
+        return;
+    }
+    let page = (ui.clip_rect().height() - 40.).max(40.);
+    let distance = ctx.input(|i| {
+        [
+            (Key::PageUp, page),
+            (Key::PageDown, -page),
+            (Key::Home, f32::MAX),
+            (Key::End, f32::MIN),
+        ]
+        .into_iter()
+        .find_map(|(key, distance)| i.key_pressed(key).then_some(distance))
+    });
+    if let Some(y) = distance {
+        ui.scroll_with_delta(vec2(0., y.clamp(-1e6, 1e6)));
+    }
 }
 
 /// Where the contents of a page bar start and end, measured from the edges of
@@ -193,7 +219,17 @@ struct Item<'a> {
 }
 
 impl Item<'_> {
+    /// In the rail the name is not on screen, so the pointer tells it.
     fn show(self, ui: &mut Ui) -> Response {
+        let name = self.rail.then_some(self.text);
+        let response = self.place(ui);
+        match name {
+            Some(name) => response.on_hover_text(name),
+            None => response,
+        }
+    }
+
+    fn place(self, ui: &mut Ui) -> Response {
         let c = colors(ui);
         let width = ui.available_width();
         let (rect, response) = ui.allocate_exact_size(vec2(width, 31.), Sense::click());
@@ -256,11 +292,7 @@ impl Item<'_> {
                 );
             }
         }
-        if self.rail {
-            response.on_hover_text(self.text)
-        } else {
-            response
-        }
+        response
     }
 }
 
@@ -461,7 +493,7 @@ impl App {
             };
             let role = if pinned { "\nBaseline" } else { "" };
             if item
-                .show(ui)
+                .place(ui)
                 .on_hover_text(format!(
                     "{}\n{} · {}{role}",
                     entry.model,
@@ -474,11 +506,14 @@ impl App {
             }
         }
         match opened {
-            Some((true, _)) => self.navigate(if self.comparison.is_some() {
-                Page::Compare
-            } else {
-                Page::Inspect
-            }),
+            Some((true, path)) => {
+                // Leaving a recheck form brings the earlier baseline back.
+                self.navigate(Page::Inspect);
+                let itself = self.baseline.as_ref().is_some_and(|b| b.entry.path == path);
+                if self.comparison.is_some() && !itself {
+                    self.page = Page::Compare;
+                }
+            }
             Some((false, path)) => self.action = Some(Action::Open(path)),
             None => {}
         }
@@ -675,7 +710,9 @@ impl App {
                                     job.progress, job.total
                                 ));
                                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    if secondary(ui, "Stop after request").clicked() {
+                                    if job.stopping() {
+                                        small(ui, "Stopping…");
+                                    } else if secondary(ui, "Stop after request").clicked() {
                                         self.action = Some(Action::Stop);
                                     }
                                 });
@@ -775,14 +812,28 @@ impl App {
                 format!("{}:{:02} elapsed", seconds / 60, seconds % 60),
             );
             ui.add_space(space::M);
-            if companion(ui, "Stop after request").clicked() {
-                self.action = Some(Action::Stop);
-            }
+            let stopping = job.stopping();
+            ui.add_enabled_ui(!stopping, |ui| {
+                let text = if stopping {
+                    "Stopping…"
+                } else {
+                    "Stop after request"
+                };
+                if companion(ui, text).clicked() {
+                    self.action = Some(Action::Stop);
+                }
+            });
             ui.scope(|ui| {
                 ui.set_max_width(400.);
                 hint(
                     ui,
-                    "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge.",
+                    if job.provider.remote() {
+                        "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge."
+                    } else if job.provider.local() {
+                        "Stopping cancels the remaining requests. A request already in flight may still finish."
+                    } else {
+                        "Stopping cancels the remaining answers. Nothing is sent and nothing is billed."
+                    },
                 );
             });
         });

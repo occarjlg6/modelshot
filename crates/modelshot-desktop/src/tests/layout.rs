@@ -190,6 +190,7 @@ fn job(app: &mut App, scheduled: bool) {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled,
         progress: 4,
         total: 12,

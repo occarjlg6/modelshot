@@ -230,7 +230,7 @@ pub fn inspect(
                 "  Format-only miss · strict answer format was required."
             )?;
         }
-        if let Some(reason) = &g.unscored {
+        if let Some(reason) = o.unscored(&g) {
             // The status line above already names a request that never completed.
             if o.response.status == Status::Complete {
                 writeln!(out, "  Unscored: {reason}")?;
@@ -546,9 +546,9 @@ fn replay_evidence(
                 "  Format-only miss · the strict score includes response format."
             )?;
         }
-        for (label, g) in [("Previous", &old), ("Latest", &new)] {
+        for (label, o, g) in [("Previous", x, &old), ("Latest", y, &new)] {
             if let Some(g) = g {
-                if let Some(why) = &g.unscored {
+                if let Some(why) = o.unscored(g) {
                     writeln!(out, "  {label} · {why}")?;
                 }
                 for c in g.criteria.iter().filter(|c| c.awarded < c.maximum) {

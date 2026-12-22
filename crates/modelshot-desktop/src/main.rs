@@ -71,6 +71,27 @@ fn launch() -> Result<()> {
         }
     }
     let first = std::env::args_os().nth(1);
+    match first.as_deref().and_then(std::ffi::OsStr::to_str) {
+        Some("--help" | "-h") => {
+            println!(
+                "Modelshot, desktop application
+
+Usage: modelshot-desktop [SNAPSHOT]
+
+Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names the data folder.
+
+  -h, --help          Print this help
+  -V, --version       Print the version
+      --check-window  Paint the window once, check it and close"
+            );
+            return Ok(());
+        }
+        Some("--version" | "-V") => {
+            println!("modelshot-desktop {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
+        }
+        _ => {}
+    }
     let check_window = first.as_deref() == Some(std::ffi::OsStr::new("--check-window"));
     let startup = first.filter(|_| !check_window).map(PathBuf::from);
     let (sender, outcome) = mpsc::channel();
@@ -227,6 +248,14 @@ struct ReviewForm {
     error: Option<String>,
 }
 
+impl ReviewForm {
+    /// Whether closing it would lose something the reviewer entered.
+    fn written(&self) -> bool {
+        let marked = |mark: &Mark| mark.pass || !mark.evidence.is_empty();
+        !self.name.is_empty() || self.marks.iter().any(marked)
+    }
+}
+
 struct Timer {
     clock: Schedule,
     key: Option<modelshot_engine::SessionKey>,
@@ -238,10 +267,18 @@ struct Timer {
 struct Job {
     events: mpsc::Receiver<Event>,
     cancel: Arc<AtomicBool>,
+    provider: Provider,
     scheduled: bool,
     progress: usize,
     total: usize,
     base: Option<Arc<Opened>>,
+}
+impl Job {
+    /// Whether the reader asked to stop. The request being answered may still
+    /// finish, so the run ends a moment later.
+    fn stopping(&self) -> bool {
+        self.cancel.load(Ordering::Acquire)
+    }
 }
 enum Event {
     Progress(usize, usize),
@@ -255,6 +292,9 @@ struct App {
     editor: Editor,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
+    /// The baseline before a recheck was opened, which may be none. It comes
+    /// back when the form is left without a run.
+    replaced: Option<Option<Arc<Opened>>>,
     library: library::Library,
     preferences_issue: bool,
     page: Page,
@@ -292,6 +332,7 @@ impl App {
             history,
             editor,
             draft: None,
+            replaced: None,
             library: Default::default(),
             preferences_issue,
             page: Page::Snapshots,
@@ -331,12 +372,20 @@ impl App {
                 ));
             }
         }
-        if let Some(path) = startup
-            && let Err(error) = app.perform(Action::Open(path))
-        {
-            app.status = Some((error.to_string(), true));
+        if let Some(path) = startup {
+            let pin = app.status.take();
+            match app.perform(Action::Open(path)) {
+                Err(error) => app.fail(&*error),
+                // The file is open, and the missing pin still has to be read.
+                Ok(()) => app.status = app.status.take().or(pin),
+            }
         }
         Ok(app)
+    }
+
+    /// Say what went wrong, as a sentence above the page.
+    fn fail(&mut self, error: &dyn std::error::Error) {
+        self.status = Some((sentence(&error.to_string()), true));
     }
 
     fn edit_recheck(&mut self, base: &Record) {
@@ -351,10 +400,19 @@ impl App {
         self.editor.load_baseline(base);
     }
 
+    /// Leave a recheck or schedule form as if it had not been opened.
     fn restore_draft(&mut self) {
         if let Some(editor) = self.draft.take() {
             self.editor = editor;
         }
+        if let Some(baseline) = self.replaced.take() {
+            self.baseline = baseline;
+            self.update_comparison();
+        }
+    }
+
+    fn in_history(&self, id: &str) -> bool {
+        self.history.entries.iter().any(|e| e.id == id)
     }
 
     fn set_current(&mut self, opened: Arc<Opened>) {
@@ -406,6 +464,7 @@ impl App {
         self.job = Some(Job {
             events,
             cancel,
+            provider: capture.model.provider,
             scheduled,
             progress: 0,
             total,
@@ -450,41 +509,92 @@ impl App {
                     Err(mpsc::TryRecvError::Empty) => break None,
                 }
             };
-            if let Some(result) = finished {
-                let Some(job) = self.job.take() else {
-                    return Ok(());
-                };
-                let opened = Arc::new(Opened::load(result?)?);
-                self.history = self.home.history(false)?;
-                let failed = opened.study().is_some_and(no_completions);
-                if job.scheduled {
-                    // Advance the watch's private parent only. A scheduled
-                    // capture must not steal focus or change an open review.
-                    if let Some(timer) = self.timer.as_mut()
-                        && let Some(summary) = &opened.summary
-                    {
-                        timer.clock.finish(Instant::now(), &summary.operations);
-                        timer.previous = opened.clone();
-                        if let Some(message) = timer.clock.stop_reason() {
-                            self.status = Some((message.into(), failed || opened.entry.partial()));
-                            self.timer = None;
-                        }
+            if let Some(result) = finished
+                && let Some(job) = self.job.take()
+            {
+                let scheduled = job.scheduled;
+                if let Err(e) = self.finish(job, result) {
+                    // A run started by hand fails alone. The schedule goes on.
+                    if scheduled {
+                        self.timer = None;
+                        return Err(
+                            format!("The schedule stopped. {}", sentence(&e.to_string())).into(),
+                        );
                     }
-                } else {
-                    let recheck = job.base.is_some();
-                    if let Some(base) = job.base {
-                        self.baseline = Some(base);
-                    }
-                    self.set_current(opened.clone());
-                    if recheck && self.comparison.is_some() && !failed {
-                        self.page = Page::Compare;
-                    }
-                }
-                if failed {
-                    self.status = Some(("No completed requests. Evidence saved in Snapshots. Check endpoint, credentials and response statuses.".into(),true));
+                    return Err(e);
                 }
             }
         }
+        if let Err(e) = self.start_due(ctx) {
+            self.timer = None;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Take in the snapshot of a run that ended, stopped or not.
+    fn finish(&mut self, job: Job, result: std::result::Result<PathBuf, String>) -> Result<()> {
+        let stopped = job.stopping();
+        if stopped {
+            self.status = None;
+        }
+        let opened = Arc::new(Opened::load(result?)?);
+        self.history = self.home.history(false)?;
+        let failed = opened.study().is_some_and(no_completions);
+        if job.scheduled {
+            // Advance the watch's private parent only. A scheduled
+            // capture must not steal focus or change an open review.
+            if let Some(timer) = self.timer.as_mut()
+                && let Some(summary) = &opened.summary
+            {
+                timer.clock.finish(Instant::now(), &summary.operations);
+                timer.previous = opened.clone();
+                if let Some(message) = timer.clock.stop_reason() {
+                    self.status = Some((message.into(), failed || opened.entry.partial()));
+                    self.timer = None;
+                }
+            }
+        } else {
+            let recheck = job.base.is_some();
+            let mut pinned = Ok(());
+            if let Some(base) = job.base {
+                // It served as the baseline, so it is remembered like one. The
+                // example and outside files leave the saved pin alone.
+                if self.in_history(&base.entry.id) {
+                    pinned = self.home.pin(Some(&base.entry.id));
+                }
+                self.baseline = Some(base);
+                self.replaced = None;
+            }
+            self.set_current(opened.clone());
+            if recheck && self.comparison.is_some() && !failed {
+                self.page = Page::Compare;
+            }
+            pinned?;
+        }
+        if stopped {
+            let text = if failed {
+                "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+            } else {
+                "Stopped. The answers that arrived are saved in this snapshot."
+            };
+            self.status = Some((text.into(), false));
+        } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
+            let end = if job.scheduled && self.timer.is_none() {
+                "The schedule stopped. "
+            } else {
+                ""
+            };
+            self.status = Some((
+                format!("{end}{why} The evidence is saved in Snapshots."),
+                true,
+            ));
+        }
+        Ok(())
+    }
+
+    /// Begin the next run of the schedule when its time has come.
+    fn start_due(&mut self, ctx: &egui::Context) -> Result<()> {
         if self.job.is_none()
             && let Some(timer) = &mut self.timer
         {
@@ -508,13 +618,10 @@ impl App {
     }
 
     fn show_dialog(&mut self, picker: Picker) -> Result<()> {
-        let destination = if matches!(
-            picker,
-            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Import
-        ) {
-            self.home.exports()?
-        } else {
+        let destination = if matches!(picker, Picker::Open | Picker::Pin) {
             self.home.snapshots()
+        } else {
+            self.home.exports()?
         };
         self.picker = Some(picker);
         let title = match picker {
@@ -621,6 +728,7 @@ impl App {
                     .plan(self.baseline.as_deref().and_then(Opened::study))?;
                 let note = self.editor.seed_note(&plan);
                 manual::prepare(&path, plan, parent)?;
+                self.editor.renew();
                 self.status = Some((
                     format!(
                         "Answer sheet saved. Keep the .private.json companion local and share only individual prompts. {note}"
@@ -640,6 +748,25 @@ impl App {
         Ok(())
     }
 
+    /// Open a file that was dropped on the window. What is being written or
+    /// answered on screen stays, so the file waits for its end.
+    fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        if self.job.as_ref().is_some_and(|job| !job.scheduled) {
+            return Err("Wait for the end of this run, then drop the file again.".into());
+        }
+        if let Some(form) = &mut self.review {
+            form.error = Some("Save or cancel this review, then drop the file again.".into());
+            return Ok(());
+        }
+        if self.picker.is_some() {
+            return Ok(());
+        }
+        if path.extension().is_some_and(|e| e == "modelshot-pack") {
+            return self.picked(Picker::ImportPack, path);
+        }
+        self.perform(Action::Open(path))
+    }
+
     fn permissions(&self) -> Permissions {
         Permissions {
             allow_remote: self.editor.consent,
@@ -657,11 +784,7 @@ impl App {
             }
             Action::Pin(path) => {
                 let old = Arc::new(Opened::load(path)?);
-                let in_history = self
-                    .history
-                    .entries
-                    .iter()
-                    .any(|row| row.id == old.entry.id);
+                let in_history = self.in_history(&old.entry.id);
                 self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.partial();
                 // Selecting a file for comparison must not silently adopt its
@@ -674,25 +797,37 @@ impl App {
                     self.edit_recheck(r);
                 }
                 self.baseline = Some(old);
+                self.replaced = None;
                 self.update_comparison();
-                let message = if partial {
-                    "PARTIAL baseline pinned. Missing answers may bias comparisons."
-                } else if in_history {
+                let kept = if in_history {
                     "Baseline pinned. Open another run to compare or start a recheck."
                 } else {
                     "Pinned for this session. Only personal snapshot pins are restored on restart."
                 };
-                self.status = Some((message.into(), partial));
+                let message = match (partial, in_history) {
+                    (false, _) => kept.to_owned(),
+                    (true, true) => {
+                        "PARTIAL baseline pinned. Missing answers may bias comparisons.".into()
+                    }
+                    (true, false) => {
+                        format!("PARTIAL baseline. Missing answers may bias comparisons. {kept}")
+                    }
+                };
+                self.status = Some((message, partial));
             }
             Action::Unpin => {
                 self.home.pin(None)?;
                 self.baseline = None;
+                self.replaced = None;
                 self.editor.paired = false;
                 self.editor.clear_permissions();
                 self.update_comparison();
             }
             Action::Dialog(p) => self.show_dialog(p)?,
             Action::SaveDefaults => {
+                if self.editor.name.trim().is_empty() {
+                    return Err("Enter a model name before saving these defaults.".into());
+                }
                 if let Some(key) = self.editor.key()? {
                     key.check(&self.editor.prefs())?;
                 }
@@ -701,8 +836,8 @@ impl App {
             }
             Action::ResetDefaults => {
                 let backup = self.home.reset_settings()?;
+                self.restore_draft();
                 self.editor = Editor::from(self.home.settings()?);
-                self.draft = None;
                 if matches!(self.page, Page::Confirm { .. }) {
                     self.page = Page::New;
                 }
@@ -718,7 +853,12 @@ impl App {
             }
             Action::Refresh => {
                 self.history = self.home.history(true)?;
-                self.status = Some(("Re-read snapshot files and rebuilt history.".into(), false));
+                let done = if self.history.cache_available {
+                    "Re-read snapshot files and rebuilt history."
+                } else {
+                    "Re-read snapshot files. The index could not be written, so they are read every time."
+                };
+                self.status = Some((done.into(), false));
             }
             Action::Recover(file) => {
                 let (saved, archive) = self.home.recover_and_archive(&file)?;
@@ -744,8 +884,13 @@ impl App {
                     .home
                     .save(&first, Some(&dir.join("baseline.modelshot")))?;
                 let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
-                self.baseline = Some(Arc::new(Opened::load(a)?));
+                let example = Arc::new(Opened::load(a)?);
                 self.set_current(Arc::new(Opened::load(b)?));
+                // A pin of your own comes back when the example is left.
+                if let Some(own) = self.baseline.replace(example) {
+                    self.replaced = Some(Some(own));
+                }
+                self.update_comparison();
                 self.editor.paired = false;
                 self.editor.clear_permissions();
                 self.page = Page::Compare;
@@ -753,13 +898,11 @@ impl App {
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
                 let record = base.study().ok_or("Use a v2 record to recheck.")?;
-                // The snapshot becomes the baseline, so it is remembered like
-                // one. The example and outside files leave the saved pin alone.
-                if self.history.entries.iter().any(|e| e.id == base.entry.id) {
-                    self.home.pin(Some(&base.entry.id))?;
-                }
                 self.edit_recheck(record);
-                self.baseline = Some(base);
+                // It is the baseline of this form. Only the run makes it the
+                // baseline of the application.
+                let before = self.baseline.replace(base);
+                self.replaced.get_or_insert(before);
                 self.page = Page::New;
                 self.update_comparison();
             }
@@ -784,6 +927,7 @@ impl App {
                     None
                 };
                 self.start(job, self.permissions(), base, false)?;
+                self.editor.renew();
                 if !note.is_empty() {
                     self.status = Some((note, false));
                 }
@@ -822,14 +966,14 @@ impl App {
                 self.page = Page::Schedule;
             }
             Action::Stop => {
+                // Stopping a run made by hand leaves an active schedule alone.
+                if self.job.as_ref().is_none_or(|job| job.scheduled) {
+                    self.timer = None;
+                    self.status = Some(("Schedule stopped.".into(), false));
+                }
                 if let Some(job) = &self.job {
                     job.cancel.store(true, Ordering::Release);
                 }
-                self.timer = None;
-                self.status = Some((
-                    "Stopped. An in-flight request may still complete.".into(),
-                    false,
-                ));
             }
             Action::Regrade => {
                 let source = self
@@ -933,8 +1077,13 @@ impl eframe::App for App {
 
 impl App {
     fn tick(&mut self, ctx: &egui::Context) {
-        // A close request wins a race against a newly due paid run.
-        if ctx.input(|i| i.viewport().close_requested()) {
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if closing && self.job.is_none() && !self.shell.leaving && !self.unsaved().is_empty() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.shell.jump = None;
+            self.shell.dialog = Some(overlay::Dialog::Leave);
+        } else if closing {
+            // A close request wins a race against a newly due paid run.
             self.timer = None;
             if self.job.is_some() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -942,13 +1091,30 @@ impl App {
             }
         }
         if let Err(e) = self.poll(ctx) {
-            self.timer = None;
-            self.status = Some((e.to_string(), true));
+            self.fail(&*e);
         }
+    }
+
+    /// Work on screen that no file holds yet, in words.
+    fn unsaved(&self) -> Vec<&'static str> {
+        let mut work = Vec::new();
+        if self.library.unsaved() {
+            work.push("Your benchmark draft was not added to the library.");
+        }
+        if self.review.as_ref().is_some_and(ReviewForm::written) {
+            work.push("The review you are writing was not saved.");
+        }
+        work
     }
 
     fn frame(&mut self, ui: &mut egui::Ui) {
         let previous_page = self.page;
+        if self.picker.is_some() {
+            // The file dialog owns the keyboard, not the page behind it.
+            let window = self.file_dialog.get_window_id();
+            let layer = egui::LayerId::new(egui::Order::Middle, window);
+            ui.ctx().memory_mut(|m| m.set_modal_layer(layer));
+        }
         self.display(ui);
         let ctx = ui.ctx();
         if let Some(action) = self.action.take() {
@@ -958,7 +1124,7 @@ impl App {
                 if reviewing && let Some(form) = &mut self.review {
                     form.error = Some(e.to_string());
                 } else {
-                    self.status = Some((e.to_string(), true));
+                    self.fail(&*e);
                 }
             }
         }
@@ -967,7 +1133,7 @@ impl App {
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());
             self.file_dialog.update(ctx);
-            overlay::recolor_canvas(ctx, self.file_dialog.get_window_id());
+            overlay::recolor_dialog(ctx, self.file_dialog.get_window_id());
             if matches!(
                 self.file_dialog.state(),
                 egui_file_dialog::DialogState::Cancelled
@@ -979,18 +1145,17 @@ impl App {
             && let Some(picker) = self.picker.take()
             && let Err(e) = self.picked(picker, path)
         {
-            self.status = Some((e.to_string(), true));
+            self.fail(&*e);
         }
-        if self.job.is_none()
-            && let Some(path) =
-                ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
-            && let Err(e) = self.perform(Action::Open(path))
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
+            && let Err(e) = self.dropped(path)
         {
-            self.status = Some((e.to_string(), true));
+            self.fail(&*e);
         }
         // Neither network nor sandbox permission carries over to another operation.
         if self.page != previous_page {
-            if !matches!(self.page, Page::New | Page::Schedule | Page::Confirm { .. }) {
+            // The example is read with its own baseline until it is left.
+            if matches!(self.page, Page::Snapshots | Page::Library) {
                 self.restore_draft();
             }
             self.editor.clear_permissions();

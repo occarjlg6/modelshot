@@ -310,7 +310,7 @@
     const score=fraction(a);
     node(parent,"h3",label+"  ·  "+percent(score)+"  ·  "+a.grade.method);
     node(parent,"pre",a.response.raw??"No response recorded",score!=null&&score<1?"answer fail":"answer");
-    if(a.grade.unscored)node(parent,"p",a.response.status==="complete"?a.grade.unscored:"No complete answer, so no score.");
+    if(a.grade.unscored)node(parent,"p",a.response.status==="complete"?a.unscored:"No complete answer, so no score.");
     if(a.diagnostic){
       const match=v=>v==null?"unverified":v?"match":"mismatch";
       const d=a.diagnostic;

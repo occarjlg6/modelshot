@@ -204,7 +204,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         Status::Truncated => ("Truncated", "The answer was cut off at the output limit."),
         Status::BudgetSkipped => (
             "Over the limit",
-            "Not sent, because the run reached its request or spending limit.",
+            "Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.",
         ),
         Status::Cancelled => ("Cancelled", "The run was stopped before this question."),
         Status::Interrupted => (

@@ -8,6 +8,7 @@ mod forms;
 mod layout;
 mod partial;
 mod reading;
+mod runs;
 
 struct Workspace(PathBuf);
 impl Workspace {
@@ -346,6 +347,7 @@ fn pins_survive_restart_and_scheduled_results_do_not_steal_focus() {
     app.job = Some(Job {
         events,
         cancel: Arc::new(false.into()),
+        provider: Provider::Mock,
         scheduled: true,
         progress: 1,
         total: 1,
@@ -392,6 +394,7 @@ fn close_during_capture_requests_stop_and_waits_for_the_worker() {
     app.job = Some(Job {
         events,
         cancel: Arc::clone(&cancel),
+        provider: Provider::Mock,
         scheduled: false,
         progress: 1,
         total: 4,

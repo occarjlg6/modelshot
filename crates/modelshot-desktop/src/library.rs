@@ -17,6 +17,13 @@ pub(super) struct Library {
     pub review: Option<Pack>,
 }
 
+impl Library {
+    /// A draft that is in no file yet.
+    pub fn unsaved(&self) -> bool {
+        self.draft.is_some()
+    }
+}
+
 struct Draft {
     pack: Pack,
     checked: Vec<bool>,

@@ -322,6 +322,9 @@ impl App {
                 let m = &r.run().model;
                 m.provider == self.editor.provider && m.requested == self.editor.name.trim()
             });
+            // Choosing another provider drops the prompt, which is private.
+            let bare = self.editor.system.is_empty()
+                && base.is_some_and(|r| r.run().model.system_prompt.is_some());
             heading(ui, "Model to ask");
             ui.label(words(
                 format!(
@@ -338,8 +341,14 @@ impl App {
             ));
             hint(
                 ui,
-                if same {
+                if same && bare {
+                    "The same model as the baseline, without its system prompt."
+                } else if same {
                     "The same model as the baseline."
+                } else if self.mixed(base) {
+                    "Not the model of the baseline."
+                } else if bare {
+                    "Not the model of the baseline, and without its system prompt. The result will compare two models."
                 } else {
                     "Not the model of the baseline. The result will compare two models."
                 },
@@ -389,7 +398,7 @@ impl App {
                             ui.add_space(6.);
                             hint(
                                 ui,
-                                "Remembers this form. Permissions and keys are never saved.",
+                                "Keeps the model, benchmark, extra tasks, attempts and token cap.",
                             );
                         });
                     });
@@ -495,9 +504,16 @@ impl App {
             let tone = if scheduling { Tone::Bad } else { Tone::Warn };
             callout(ui, tone, "A simulation cannot be compared with a real run.");
         }
-        if !scheduling && plan.settings.code && !provider.remote() && !provider.local() {
+        // An answer sheet has questions of its own, whatever this form says.
+        let sheet = provider == Provider::Manual;
+        if !scheduling && (sheet || plan.settings.code && provider == Provider::Mock) {
+            let what = if sheet && !plan.settings.code {
+                "An answer sheet can include Rust submissions."
+            } else {
+                RUST_INCLUDED
+            };
             ui.add_space(space::S);
-            sandbox(ui, &mut self.editor.execute);
+            sandbox(ui, what, &mut self.editor.execute);
         }
     }
 
@@ -615,13 +631,14 @@ impl App {
             ui.set_max_width(FORM_WIDTH);
             ui.spacing_mut().item_spacing.y = space::S;
             ui.add_space(space::S);
+            let running = self.job.as_ref().is_some_and(|job| job.scheduled);
             let next = timer.clock.wait(Instant::now());
-            small(ui, "Next run");
+            small(ui, if running { "This run" } else { "Next run" });
             ui.label(words(
                 match next {
+                    _ if running => "Running now".to_owned(),
                     Some(delay) if delay.as_secs() > 0 => format!("in {}", span(delay)),
-                    Some(_) => "Starting".to_owned(),
-                    None => "Running now".to_owned(),
+                    _ => "Starting".to_owned(),
                 },
                 Weight::Display,
                 size::DISPLAY,
@@ -753,7 +770,7 @@ impl App {
                     }
                 }
                 if code {
-                    sandbox(ui, &mut app.editor.execute);
+                    sandbox(ui, RUST_INCLUDED, &mut app.editor.execute);
                     ui.add_space(space::XS);
                     divider(ui);
                     ui.add_space(space::XS);
@@ -1140,12 +1157,16 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
     }
 }
 
+const RUST_INCLUDED: &str = "This benchmark includes Rust submissions written by the model.";
+
 /// Code execution is a separate, explicit permission. It is never preselected.
-fn sandbox(ui: &mut Ui, allowed: &mut bool) {
+fn sandbox(ui: &mut Ui, what: &str, allowed: &mut bool) {
     heading(ui, "Code execution");
     small(
         ui,
-        "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them.",
+        format!(
+            "{what} They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+        ),
     );
     ui.checkbox(
         allowed,

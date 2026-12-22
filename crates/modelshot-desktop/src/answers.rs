@@ -733,7 +733,7 @@ impl<'a> Side<'a> {
                 ui.label(words(d.label(), Weight::Medium, size::BODY, c.ink));
             }
             let response = &self.observation.response;
-            match &g.unscored {
+            match self.observation.unscored(g) {
                 None => {}
                 Some(reason) if response.status == Status::Complete => {
                     callout(ui, Tone::Warn, reason);

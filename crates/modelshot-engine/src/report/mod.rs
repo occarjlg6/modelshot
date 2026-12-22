@@ -56,7 +56,7 @@ fn payload(r: &Record, options: Options) -> Result<Value, Error> {
             .filter_map(|(t, o)| {
                 let effective = o.effective(t, options.method)?;
                 Some(
-                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"grade":effective,
+                    json!({"task":t.id,"attempt":o.attempt,"response":o.response,"unscored":o.unscored(&effective),"grade":effective,
                 "format_only":o.format_only(t,options.method), "diagnostic":o.diagnostic(t,options.method),
                 "original":if o.reviews.is_empty(){None}else{Some(&o.original)},
                 "reviews":o.reviews,"failed_judgments":o.failed_judgments,"execution":o.execution,

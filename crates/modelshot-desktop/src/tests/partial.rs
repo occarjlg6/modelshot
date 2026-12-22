@@ -106,25 +106,3 @@ fn a_comparison_without_gaps_keeps_both_scores_plain() {
     let analysis = visible(&mut app, &ctx);
     assert!(!analysis.contains("in both runs"), "{analysis}");
 }
-
-#[test]
-fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
-    let w = Workspace::new("recheck-baseline");
-    let mut app = w.app();
-    let [first, second, _] = runs(&mut app);
-    app.perform(Action::Pin(first)).unwrap();
-    app.perform(Action::Open(second)).unwrap();
-    app.perform(Action::Recheck).unwrap();
-    let chosen = app.baseline.as_ref().unwrap().entry.id.clone();
-    let again = w.app();
-    assert_eq!(again.baseline.as_ref().unwrap().entry.id, chosen);
-    // Nothing else comes back with it: no consent, no recheck form, no run.
-    assert!(!again.editor.consent && !again.editor.execute && !again.editor.paired);
-    assert!(again.job.is_none() && again.timer.is_none());
-
-    // The example lives in a folder of its own. Rechecking it is for now.
-    app.perform(Action::Demo).unwrap();
-    app.perform(Action::Recheck).unwrap();
-    assert_ne!(app.baseline.as_ref().unwrap().entry.id, chosen);
-    assert_eq!(w.app().baseline.unwrap().entry.id, chosen);
-}

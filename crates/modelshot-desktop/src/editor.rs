@@ -26,6 +26,8 @@ pub struct Editor {
     effort: String,
     max_requests: String,
     stop_at: String,
+    /// The spending stop as the baseline recorded it.
+    inherited: String,
     retries: u8,
     timeout: u32,
 }
@@ -57,6 +59,7 @@ impl Editor {
             effort: String::new(),
             max_requests: String::new(),
             stop_at: String::new(),
+            inherited: String::new(),
             retries: 0,
             timeout: 90,
         }
@@ -114,6 +117,7 @@ impl Editor {
         self.timeout = m.timeout_seconds;
         self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
         self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
+        self.inherited.clone_from(&self.stop_at);
     }
 
     pub fn model(&self) -> Result<Model> {
@@ -169,7 +173,7 @@ impl Editor {
                 );
             }
         }
-        m.validate()?;
+        modelshot_engine::sendable(&m)?;
         ensure_private(&m)?;
         Ok(m)
     }
@@ -232,10 +236,17 @@ impl Editor {
         Ok(&self.preview.as_ref().ok_or("Missing plan")?.2)
     }
 
+    /// The questions on screen, and the snapshot they repeat. They stay until
+    /// `renew`, so a start that was refused can be tried again as reviewed.
     pub fn plan(&mut self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         self.planned(old)?;
-        let (_, parent, plan) = self.preview.take().ok_or("Missing plan")?;
+        let (_, parent, plan) = self.preview.clone().ok_or("Missing plan")?;
         Ok((plan, parent))
+    }
+
+    /// The questions were used. The next plan draws new ones.
+    pub fn renew(&mut self) {
+        self.preview = None;
     }
 
     pub fn seed_note(&self, plan: &Plan) -> String {
@@ -258,7 +269,7 @@ impl Editor {
         } else {
             self.seed
                 .parse()
-                .map_err(|_| "Seed must be a whole number of at most 19 digits")?
+                .map_err(|_| "Seed must be a whole number from 0 to 18446744073709551615")?
         };
         if self.paired {
             let previous = old.ok_or("Choose a baseline first.")?;
@@ -617,8 +628,14 @@ impl Editor {
         if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
             hint(
                 ui,
-                "Checked after each call. The last call may exceed this amount. Missing charges stop the run.",
+                "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried.",
             );
+            if self.paired && self.stop_at == self.inherited {
+                hint(
+                    ui,
+                    "This amount comes from the baseline. In a schedule that is the balance left for its last run.",
+                );
+            }
         }
     }
 

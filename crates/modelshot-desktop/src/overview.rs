@@ -249,7 +249,10 @@ impl App {
                 coverage.graded
             )
         } else if coverage.partial() {
-            format!("All {} graded answers earned full credit", coverage.graded)
+            match coverage.graded {
+                1 => "The only graded answer earned full credit".into(),
+                n => format!("All {n} graded answers earned full credit"),
+            }
         } else {
             format!("All {} answers earned full credit", coverage.total)
         };

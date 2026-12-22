@@ -14,13 +14,26 @@ pub struct Estimate {
     pub max_output_tokens: u64,
 }
 
-pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
+/// Whether requests can be made with these settings. A saved model may hold
+/// more than a provider takes, so this is not part of its own validation.
+pub fn sendable(m: &Model) -> Result<(), Error> {
     m.validate()?;
     if m.provider.remote() || m.provider.local() {
         super::provider::endpoint(m)?;
     }
+    Ok(())
+}
+
+pub fn estimate(m: &Model, plan: &Plan) -> Result<Estimate, Error> {
+    sendable(m)?;
     let mut result = Estimate::default();
-    let times = u64::from(plan.repeats) * (1 + u64::from(m.retries));
+    // With a spending stop nothing is retried, so its charge is known first.
+    let retries = if m.stop_at_usd.is_some() {
+        0
+    } else {
+        m.retries
+    };
+    let times = u64::from(plan.repeats) * (1 + u64::from(retries));
     for task in &plan.tasks {
         let bytes = task.prompt.len() + m.system_prompt.as_deref().map_or(0, str::len);
         result.max_requests += times;

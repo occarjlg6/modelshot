@@ -14,6 +14,8 @@ use eframe::egui::{
 pub(super) enum Dialog {
     Keys,
     About,
+    /// The window was asked to close with work that is not saved.
+    Leave,
 }
 
 /// The quick jump list. It only navigates, opens saved snapshots and starts
@@ -69,24 +71,36 @@ fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     }
 }
 
-/// The file dialog paints its path and search fields on a fixed black
-/// canvas. Give them the field color of the current theme instead.
-pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
+/// The file dialog paints its path and search fields on a fixed black canvas,
+/// and the name of the chosen file in the pale color of a selected row. Give
+/// them the field and text colors of the current theme instead.
+pub(super) fn recolor_dialog(ctx: &egui::Context, window: Id) {
     let style = ctx.global_style();
     let canvas = egui::Frame::dark_canvas(&style).fill;
     let field = style.visuals.text_edit_bg_color();
+    let (pale, ink) = (
+        style.visuals.selection.bg_fill,
+        style.visuals.strong_text_color(),
+    );
     ctx.graphics_mut(|graphics| {
         let layer = egui::LayerId::new(egui::Order::Middle, window);
         let Some(list) = graphics.get_mut(layer) else {
             return;
         };
         for i in 0..list.next_idx().0 {
-            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| {
-                if let egui::Shape::Rect(rect) = &mut shape.shape
-                    && rect.fill == canvas
+            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| match &mut shape.shape {
+                egui::Shape::Rect(rect) if rect.fill == canvas => rect.fill = field,
+                egui::Shape::Text(text)
+                    if text
+                        .galley
+                        .job
+                        .sections
+                        .iter()
+                        .any(|s| s.format.color == pale) =>
                 {
-                    rect.fill = field;
+                    text.override_text_color = Some(ink);
                 }
+                _ => {}
             });
         }
     });
@@ -114,6 +128,7 @@ impl App {
                             match dialog {
                                 Dialog::Keys => "Keyboard shortcuts",
                                 Dialog::About => "About Modelshot",
+                                Dialog::Leave => "Close without saving?",
                             },
                         );
                     },
@@ -123,12 +138,32 @@ impl App {
                 match dialog {
                     Dialog::Keys => keys(ui),
                     Dialog::About => about(ui),
+                    Dialog::Leave => {
+                        close |= self.leave(ui);
+                    }
                 }
                 close
             });
         if modal.inner || modal.should_close() {
             self.shell.dialog = None;
         }
+    }
+
+    /// What closing the window would lose. True to stay.
+    fn leave(&mut self, ui: &mut Ui) -> bool {
+        for text in self.unsaved() {
+            ui.label(text);
+        }
+        ui.add_space(space::S);
+        let mut stay = false;
+        ui.horizontal(|ui| {
+            stay = primary(ui, "Keep editing").clicked();
+            if companion(ui, "Close without saving").clicked() {
+                self.shell.leaving = true;
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        });
+        stay
     }
 
     fn choices(&self) -> Vec<Choice> {
@@ -403,8 +438,18 @@ impl App {
         if submit {
             self.action = Some(Action::SubmitReview);
         }
-        if close || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        if close {
             self.review = None;
+        } else if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // A key pressed in passing never discards what was written.
+            if let Some(form) = self.review.take_if(|form| form.written()) {
+                self.review = Some(ReviewForm {
+                    error: Some("Save this review, or choose Cancel to discard it.".into()),
+                    ..form
+                });
+            } else {
+                self.review = None;
+            }
         }
     }
 }
@@ -510,6 +555,7 @@ fn keys(ui: &mut Ui) {
             "Interface",
             vec![
                 ("Move between controls", words("Tab then Space")),
+                ("Scroll a page", words("PgUp PgDn Home End")),
                 ("Zoom in, out or reset", words(&format!("{command} + − 0"))),
                 ("Close a panel", words("Esc")),
                 ("Show this list", combined(&SHOW_KEYS)),
@@ -521,6 +567,9 @@ fn keys(ui: &mut Ui) {
         .max_height(room)
         .min_scrolled_height(room);
     list.show(ui, |ui| {
+        shell::page_keys(ui);
+        // Beside the scroll bar, which floats over the content.
+        ui.set_max_width(ui.available_width() - 14.);
         ui.spacing_mut().item_spacing.y = 0.;
         for (i, (name, rows)) in groups.iter().enumerate() {
             if i > 0 {
@@ -599,6 +648,9 @@ fn about(ui: &mut Ui) {
         egui::ScrollArea::vertical()
             .max_height(room)
             .min_scrolled_height(room)
-            .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+            .show(ui, |ui| {
+                shell::page_keys(ui);
+                selectable(ui, |ui| small(ui, INTER_LICENSE));
+            });
     });
 }
