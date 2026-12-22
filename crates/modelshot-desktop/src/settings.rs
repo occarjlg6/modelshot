@@ -7,7 +7,8 @@ use super::*;
 use crate::icons::Icon;
 use crate::shell::{Edges, page_bar, scroll_page};
 use eframe::egui::{self, Ui};
-use modelshot_engine::interface::{Sidebar, Theme};
+use modelshot_engine::interface::{Interface, Sidebar, Theme};
+use modelshot_lang::Language;
 
 const WIDTH: f32 = 720.;
 
@@ -22,6 +23,43 @@ pub(super) fn theme(ui: &mut Ui, value: &mut Theme) {
             (Theme::Dark, t!("Dark" as theme).into()),
         ],
     );
+}
+
+/// The language that was chosen. English until somebody chooses.
+pub(super) fn language(interface: &Interface) -> Language {
+    let chosen = interface.language.as_deref();
+    chosen.and_then(Language::from_code).unwrap_or_default()
+}
+
+fn choose_language(interface: &mut Interface, language: Language) {
+    interface.language = (language != Language::English).then(|| language.code().into());
+}
+
+/// Every language by the name that its speakers give it, for somebody who may
+/// not read the one on the screen.
+pub(super) fn languages(ui: &mut Ui, interface: &mut Interface) {
+    let chosen = language(interface);
+    let row = ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(space::L, space::XS);
+        let c = colors(ui);
+        for language in Language::ALL {
+            let on = language == chosen;
+            let (weight, ink) = if on {
+                (Weight::Medium, c.ink)
+            } else {
+                (Weight::Regular, c.secondary)
+            };
+            let name = ui.link(words(language.name(), weight, size::BODY, ink));
+            name.widget_info(|| {
+                let enabled = ui.is_enabled();
+                egui::WidgetInfo::selected(egui::Role::RadioButton, enabled, on, language.name())
+            });
+            if name.clicked() {
+                choose_language(interface, language);
+            }
+        }
+    });
+    row.response.about(ui, Topic::Language);
 }
 
 impl App {
@@ -68,6 +106,26 @@ impl App {
         let size = self.text_size();
         let interface = &mut self.interface;
         card(ui, |ui| {
+            setting(
+                ui,
+                (t!("Language"), Topic::Language),
+                t!("Menus, help and results. What a model receives stays the same."),
+                |ui| {
+                    let chosen = language(interface);
+                    let list = combo("language").selected_text(chosen.name());
+                    list.show_ui(ui, |ui| {
+                        for language in Language::ALL {
+                            if ui
+                                .selectable_label(language == chosen, language.name())
+                                .clicked()
+                            {
+                                choose_language(interface, language);
+                            }
+                        }
+                    });
+                },
+            );
+            setting_divider(ui);
             setting(
                 ui,
                 (t!("Text size"), Topic::TextSize),

@@ -155,6 +155,7 @@ topics! {
     SavePack "save-a-benchmark",
 
     Settings "settings-page",
+    Language "language",
     TextSize "text-size",
     Theme "theme",
     Sidebar "sidebar",

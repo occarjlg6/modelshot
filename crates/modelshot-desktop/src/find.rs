@@ -364,6 +364,14 @@ pub static PLACES: &[Place] = &[
     ),
     place(
         At::Interface,
+        mark!("Language"),
+        // Somebody who cannot read the present one still finds it.
+        same!(
+            "language idioma lengua langue sprache lingua translation english español français deutsch português italiano"
+        ),
+    ),
+    place(
+        At::Interface,
         mark!("Text size"),
         mark!("font zoom larger smaller letters"),
     ),

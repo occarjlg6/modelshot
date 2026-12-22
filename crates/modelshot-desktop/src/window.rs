@@ -10,6 +10,7 @@ use eframe::egui::{
     gui_zoom::kb_shortcuts, vec2,
 };
 use modelshot_engine::interface::{Interface, Theme, Window};
+use modelshot_lang::{Language, current, speak, speak_here};
 
 /// The window before anything is known about the display. In points of the
 /// display, like every size that is kept.
@@ -24,6 +25,15 @@ const STEP: u16 = 10;
 const REST: Duration = Duration::from_millis(700);
 /// How long the new size stays on screen after a change.
 const BADGE: Duration = Duration::from_millis(1400);
+
+/// Tests run side by side, so each of them has a language of its own.
+pub(super) fn speak_from_now(language: Language) {
+    if cfg!(test) {
+        speak_here(language);
+    } else {
+        speak(language);
+    }
+}
 
 /// The size of text a display asks for, from its height in points.
 ///
@@ -162,6 +172,7 @@ impl App {
 
     /// Apply the choices to the window and keep them. Called once a frame.
     pub(super) fn adapt(&mut self, ctx: &egui::Context) {
+        self.change_language();
         if self.checking {
             return;
         }
@@ -182,6 +193,20 @@ impl App {
             self.maximize_again(ctx);
         }
         self.keep(ctx);
+    }
+
+    /// Speak the language that was chosen from now on. What was said in the
+    /// one before goes.
+    fn change_language(&mut self) {
+        let chosen = settings::language(&self.interface);
+        if chosen == current() {
+            return;
+        }
+        speak_from_now(chosen);
+        self.status = None;
+        self.shell.caution = None;
+        self.schedule_end = None;
+        self.shell.jump = None;
     }
 
     fn resize_text(&mut self, ctx: &egui::Context) {

@@ -3003,6 +3003,7 @@ Every change works at once and is saved for the next start. There is no button t
 
 | Setting | What it changes |
 | --- | --- |
+| **Language** | The language of the menus, the explanations and the results. See [Language](#language). |
 | **Text size** | How large text and controls are. See [Text size](#text-size). |
 | **Theme** | Light or dark colors. See [Theme](#theme). |
 | **Sidebar** | Names or only icons at the left edge. See [Sidebar](#sidebar). |
@@ -3020,6 +3021,21 @@ The provider, the model and the options of a run are not on this page. You choos
 While a run you started is in progress, **Settings** and **Tools** wait until it ends. You can still change the size of the text with the keys. A scheduled run does not block the page.
 
 If a red box says **These settings last until you close Modelshot. They could not be saved**, the rest of the line gives the reason, such as a full disk or a missing permission. Correct it and change any setting again.
+
+### Language
+
+The language that the application speaks: English, Spanish, French, German, Portuguese or Italian. Modelshot starts in English on every computer, whatever language your system uses.
+
+To choose another one, open **Settings** and take it from the list beside **Language**, under **Appearance**. Before you have a snapshot, the six languages also stand at the bottom of the **Snapshots** page. Each one has the name that its speakers give it, so you find your own even if you cannot read the rest of the page. The change works at once.
+
+It changes the menus, the buttons, the explanations, the messages, and the way dates and numbers are written. These stay as they are:
+
+- What a model receives. A question in other words is another question, and you could no longer compare its answers with the earlier ones.
+- Questions, answers, reviews and names, which stay in the language in which somebody wrote them.
+- Snapshots and exported files, which hold their notes in English. So a file means the same on every computer.
+- Commands in a terminal and what they print, which are always in English.
+
+To ask a model in your own language, [write a benchmark](#new-benchmark) in it.
 
 ### Text size
 
@@ -3133,6 +3149,7 @@ The button stands at the top right of **Settings**. It works at once, without a 
 
 | Returns to its first state | Value |
 | --- | --- |
+| [Language](#language) | English |
 | [Text size](#text-size) | **Automatic** |
 | [Theme](#theme) | **System** |
 | [Sidebar](#sidebar) | **Automatic** |

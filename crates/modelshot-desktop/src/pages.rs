@@ -114,6 +114,8 @@ impl App {
                 self.write_benchmark();
             }
         });
+        ui.add_space(space::L);
+        settings::languages(ui, &mut self.interface);
     }
 
     fn invitation(&mut self, ui: &mut Ui) {

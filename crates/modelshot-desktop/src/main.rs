@@ -438,11 +438,13 @@ struct App {
 impl App {
     fn from_home(home: Home, startup: Option<PathBuf>) -> Result<Self> {
         home.init()?;
+        let interface = home.interface();
+        // Before anything is said.
+        window::speak_from_now(settings::language(&interface));
         let prefs = home.settings();
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
-        let interface = home.interface();
         let connections = connect::Connections::new(&home);
         let shelf = saved::Shelf::load(&home);
         let mut app = Self {

@@ -50,7 +50,8 @@ pub fn errors() -> Vec<(String, String)> {
         let place = path.strip_prefix(root()).unwrap().display().to_string();
         let code = fs::read_to_string(&path).unwrap();
         attributes(code.parse().unwrap(), &mut |text| {
-            found.push((place.clone(), text))
+            // A brace that is only a character is written twice.
+            found.push((place.clone(), text.replace("{{", "{").replace("}}", "}")))
         });
     }
     found
