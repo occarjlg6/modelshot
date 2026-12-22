@@ -364,8 +364,7 @@ fn a_picture_says_only_what_is_on_the_list() {
         let card = card.unwrap();
         let setup = "OpenRouter (Example Host) · temperature 0.25 · top-p 0.5 · reasoning high · up to 12 345 tokens · own system prompt";
         let said = text(&card)
-            .replace('\u{202f}', " ")
-            .replace('\u{a0}', " ")
+            .replace(['\u{202f}', '\u{a0}'], " ")
             .replace("12,345", "12 345");
         assert!(said.contains(setup), "{said}");
         let whole = format!("{card:?} {said}").to_lowercase();

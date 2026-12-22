@@ -93,6 +93,20 @@ fn what_is_copied_is_the_picture_in_the_dialog() {
 }
 
 #[test]
+fn the_picture_starts_like_the_window() {
+    let w = Workspace::new("share-dark");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.interface.theme = modelshot_engine::interface::Theme::Dark;
+    app.adapt(&ctx);
+    both(&mut app);
+    click(&mut app, &ctx, "Share");
+    click(&mut app, &ctx, "Copy image");
+    let picture = copied().pop().expect("a picture");
+    assert_eq!(picture.pixels[..3], [0x14, 0x1A, 0x18]);
+}
+
+#[test]
 fn a_copy_that_fails_says_so_and_offers_to_save() {
     let w = Workspace::new("share-fail");
     let mut app = w.app();

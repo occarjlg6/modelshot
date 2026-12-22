@@ -32,6 +32,7 @@ fn main() {
         legend: vec![(Lower, "8 lower".into()), (Higher, "1 higher".into()), (Full, "16 the same, full credit".into())],
         facts: vec!["25 new questions as well: 84% → 76%, not tested".into(), "Standard benchmark · 1 attempt per question · graded automatically".into(), "Ollama · temperature 0 · 512 tokens at most".into()],
         date: "2 Dec 2026 → 22 Dec 2026".into(),
+        version: "0.3.0".into(),
     };
     let one = Card {
         names: vec!["anthropic/claude-sonnet-5-6".into()],
@@ -71,6 +72,7 @@ fn main() {
             "Quick benchmark · 12 questions · 1 attempt each · graded automatically".into(),
         ],
         date: "22 Dec 2026".into(),
+        version: "0.3.0".into(),
     };
     let unclear = Card {
         names: vec!["meta-llama/llama-4-maverick-17b-128e-instruct".into(), "qwen/qwen3.5-235b-a22b-thinking-2607".into()],
@@ -83,6 +85,7 @@ fn main() {
         legend: vec![(Lower, "12 lower".into()), (Higher, "17 higher".into()), (Full, "59 the same, full credit".into()), (Below, "10 the same, below full credit".into()), (Open, "2 without a grade".into())],
         facts: vec!["BBEH-Modelshot-30 v1.0 · 1 attempt per question · graded automatically".into(), "OpenRouter · temperature 0 · 2 settings differ: requested model, max output tokens".into()],
         date: "22 Dec 2026".into(),
+        version: "0.3.0".into(),
     };
     for (name, card) in [("clear", clear), ("one", one), ("unclear", unclear)] {
         for (look, palette) in [("light", &LIGHT), ("dark", &DARK)] {

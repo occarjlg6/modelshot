@@ -86,7 +86,12 @@ fn the_text_stands_alone_on_standard_output() {
     assert!(text.starts_with("Simulation: "), "{text}");
     assert!(text.contains("SIMULATED, no real model"));
     assert!(text.contains(" on the same 6 questions."), "{text}");
-    assert!(text.ends_with("Measured with Modelshot, https://modelshot.dev\n"));
+    let made = concat!(
+        "Modelshot ",
+        env!("CARGO_PKG_VERSION"),
+        ", https://modelshot.dev\n"
+    );
+    assert!(text.ends_with(made), "{text}");
     let files = || fs::read_dir(&dir.0).unwrap().count();
     let before = files();
     assert_eq!(dir.cli(&change, true), text);

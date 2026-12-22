@@ -221,12 +221,15 @@ impl App {
         };
         egui::Frame::new().inner_margin(frame).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.;
+            // What the names and dates leave for the buttons.
+            let tagged = if current.entry.gaps() { 80. } else { 0. };
+            let room = ui.available_width() - tagged;
             let mut report = (self.redact, self.include_history);
             let mut choosing = self.reading.choosing && comparing;
             let (chosen, wanted) = egui::Sides::new().height(42.).shrink_left().show(
                 ui,
                 |ui| self.identity(ui, current, &mut choosing),
-                |ui| self.result_actions(ui, current, &mut report),
+                |ui| self.result_actions(ui, current, &mut report, room),
             );
             (self.redact, self.include_history) = report;
             self.reading.choosing = choosing;
@@ -378,12 +381,11 @@ impl App {
         ui: &mut Ui,
         current: &Arc<Opened>,
         report: &mut (bool, bool),
+        room: f32,
     ) -> Option<Action> {
         let mut action = None;
-        // The names and dates beside the buttons go first.
-        let roomy = ui.max_rect().width() > 800.;
         let push = |text, icon| match Push::new(Look::Secondary, text) {
-            button if roomy => button.icon(icon),
+            button if room > 800. => button.icon(icon),
             button => button,
         };
         ui.spacing_mut().item_spacing.x = 7.;
@@ -400,7 +402,7 @@ impl App {
             }
         }
         if self.sharable() {
-            let share = if roomy {
+            let share = if room > 640. {
                 push("Share", Icon::Share).show(ui)
             } else {
                 bordered_icon(ui, Icon::Share, "Share")

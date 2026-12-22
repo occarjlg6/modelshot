@@ -2333,10 +2333,10 @@ In the terminal, `modelshot export SNAPSHOT` writes it, and `--redact` leaves on
 
 ### Share an image
 
-Makes an image of a result that you can paste into a post. It shows the scores and how they were measured, and never a question or an answer.
+Makes an image of a result that you can paste into a post. It shows the scores and how they were measured, and never a question or an answer. Modelshot makes it on your computer and uploads nothing.
 
 1. Open a snapshot or a comparison and choose **Share**. You see the image exactly as others will.
-2. Choose **Light** or **Dark**.
+2. Choose **Light** or **Dark**. The image starts like your window.
 3. Choose **Copy image** and paste it into your post, or choose **Save image…** to get a PNG file.
 
 **Share** is missing while two snapshots cannot be compared, and for files of the first version. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
@@ -2350,10 +2350,10 @@ If a website does not accept a pasted image, save it and upload the file. If the
 | Part of the image | What it tells |
 | --- | --- |
 | Sentence at the top | How many answers earned full credit. For a comparison, whether the score changed clearly. It says **No clear difference** unless the [exact test](#how-sure-a-comparison-is) finds one. |
-| Score | The average, with the number of graded answers. If some have no grade, it is a range, such as `64–100%`, because those could be right or wrong. |
+| Score | The average, with the number of graded answers. If some have no grade, it is a range, such as 64 to 100%, because those could be right or wrong. |
 | Scale | The change and its 95% interval, for a comparison. |
 | Squares | One for each answer, with the signs of the [answer map](#answer-map). |
-| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model and the date in UTC. |
+| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. |
 
 Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**.
 
@@ -3572,7 +3572,7 @@ modelshot history
 | `prepare`, `import` | [Manual answer commands](#manual-answer-commands) |
 | `inspect`, `compare`, `find`, `verify` | [Reading commands](#reading-commands) |
 | `regrade`, `review`, `judge` | [Grading and review commands](#grading-and-review-commands) |
-| `export`, `history`, `baseline`, `trend`, `recover` | [Export and history commands](#export-and-history-commands) |
+| `export`, `share`, `history`, `baseline`, `trend`, `recover` | [Export and history commands](#export-and-history-commands) |
 | `benchmark` | [Benchmark commands](#benchmark-commands) |
 | `marketplace` | [Marketplace commands](#marketplace-commands) |
 | `key`, `models`, `saved` | [Key and model commands](#key-and-model-commands) |
@@ -3922,12 +3922,13 @@ If the reply of the judge is not a usable grade, the new snapshot keeps the repl
 
 ### Export and history commands
 
-Write a report that others can read without Modelshot, list the snapshots you have saved, and save the answers of a run that was interrupted.
+Write a report that others can read without Modelshot, make an image for a post, list the snapshots you have saved, and save the answers of a run that was interrupted.
 
 ```sh
 modelshot history --last 5
 modelshot trend
 modelshot export latest --baseline baseline --out report.html
+modelshot share latest --baseline baseline --copy
 ```
 
 | Option of `export` | Default | What it does |
@@ -3944,6 +3945,19 @@ Without `--out`, the report of a snapshot that you named by its file goes beside
 > A full report holds all questions and answers. Read [Private information](#private-information) before you share one.
 
 `--with-history` needs at least two complete runs of the same model and questions in your `snapshots` folder, this one included. Otherwise the report is saved without the history chart, and a message says so.
+
+`share` makes [an image of a result](#share-an-image) for a post. It holds no question and no answer.
+
+| Option of `share` | Default | What it does |
+| --- | --- | --- |
+| `--baseline SNAPSHOT` | None | Shows the change from this earlier snapshot |
+| `--copy` | Off | Copies the image, ready to paste |
+| `--text` | Off | Prints the same result in words |
+| `--dark` | Off | Draws the image on a dark page |
+| `--benchmark-name WHEN` | `show` if its terms let others share it | `show` puts the name of a benchmark that somebody wrote into the image, `hide` leaves it out |
+| `--out FILE` | See below | The new PNG file, or a folder for it |
+
+Without `--out`, `--copy` and `--text`, the image is saved in the same place as a report. On Linux, a copied image stays ready until you copy something else, also after the command has ended. Without a desktop there is no clipboard, and a message says so. Save the image to a file there.
 
 | Option of `history` | Default | What it does |
 | --- | --- | --- |

@@ -349,9 +349,13 @@ impl Fit {
         // A square may take more lines when there are few rows to show.
         let lines = if rows > 1 { 2 } else { 7 };
         let mut side = 46.;
+        // A little smaller is better than a few squares on a second line.
+        let one = (38..46).rev().map(f64::from);
+        if let Some(smaller) = one.clone().find(|side| Self::per_line(lane, *side) >= most) {
+            side = smaller;
+        }
         loop {
-            let gap = (side * 0.2_f64).max(3.);
-            let per_line = (((lane + gap) / (side + gap)).floor() as usize).max(1);
+            let (gap, per_line) = (Self::gap(side), Self::per_line(lane, side));
             if most.div_ceil(per_line) <= lines || side <= 9. {
                 return Self {
                     side,
@@ -361,6 +365,15 @@ impl Fit {
             }
             side -= 1.;
         }
+    }
+
+    fn gap(side: f64) -> f64 {
+        (side * 0.2).max(3.)
+    }
+
+    fn per_line(lane: f64, side: f64) -> usize {
+        let gap = Self::gap(side);
+        (((lane + gap) / (side + gap)).floor() as usize).max(1)
     }
 
     pub fn height(&self, count: usize) -> f64 {
@@ -504,7 +517,9 @@ fn foot(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
     let line = y + (SIDE + SMALL * CAPITAL) / 2.;
     let brand = style(Weight::Semibold, SMALL, c.ink);
     let x = MARGIN + SIDE + 16.;
-    let x = x + page.text((x, line), "Modelshot", brand) + 16.;
+    let x = x + page.text((x, line), "Modelshot", brand) + 10.;
+    let version = font::fitted(&card.version, text.weight, text.size, 260.);
+    let x = x + page.text((x, line), &version, text) + 28.;
     page.text((x, line), "modelshot.dev", text);
     page.text_left_of((WIDTH - MARGIN, line), &card.date, text);
     y + SIDE

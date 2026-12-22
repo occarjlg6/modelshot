@@ -17,7 +17,7 @@ use modelshot_core::{
     analysis::{Aggregate, Coverage, Delta, compare, summarize},
     bench::{Plan, Track},
     listing::{shareable, unseen},
-    study::{Method, Model, Provider, Record},
+    study::{Method, Model, Provider, Record, Run},
 };
 use std::{cmp::Ordering, collections::BTreeSet};
 
@@ -112,6 +112,7 @@ fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
             .flatten()
             .collect(),
         date: day(run.created_ms),
+        version: version(run),
     })
 }
 
@@ -234,6 +235,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         legend: legend(&rows, true),
         facts,
         date: once(days).join(" → "),
+        version: once([version(before.run()), version(run)]).join(" → "),
     })
 }
 
@@ -567,6 +569,12 @@ fn signed(change: f64) -> String {
     }
 }
 
+/// The version that asked and graded. Another one may have other questions
+/// behind the same name.
+fn version(run: &Run) -> String {
+    clean(&run.app_version)
+}
+
 /// The day in UTC, as in `22 Dec 2026`.
 fn day(ms: u64) -> String {
     time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000).map_or_else(
@@ -619,8 +627,8 @@ pub fn text(card: &Card) -> String {
         line(fact);
     }
     line(&format!(
-        "{} · Measured with Modelshot, https://modelshot.dev",
-        card.date
+        "{} · Measured with Modelshot {}, https://modelshot.dev",
+        card.date, card.version
     ));
     text
 }

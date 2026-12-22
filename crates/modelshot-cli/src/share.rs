@@ -235,7 +235,9 @@ impl Share {
             done.push("Copied the image. Paste it into your post.".into());
         }
         if !done.is_empty() {
-            done.push("It shows scores, counts and settings, and no question or answer.".into());
+            done.push(
+                "It shows scores and settings, no question or answer. Nothing is uploaded.".into(),
+            );
             if !named && self.benchmark_name.is_none() {
                 done.push(
                     "The name of your benchmark is left out. --benchmark-name show puts it in."

@@ -64,6 +64,7 @@ fn single(names: &[&str], each: usize) -> Card {
             "OpenRouter (3 hosts) · temperature 0.7 · top-p 0.95 · reasoning high · up to 32 768 tokens · own system prompt".into(),
         ],
         date: "22 Dec 2026".into(),
+        version: "0.3.0".into(),
     }
 }
 
@@ -107,6 +108,7 @@ fn pair(names: &[&str], way: Way, own: bool, each: usize) -> Card {
             "After: LM Studio · temperature 0".into(),
         ],
         date: "2 Dec 2026 → 22 Dec 2026".into(),
+        version: "0.3.0".into(),
     }
 }
 
@@ -201,7 +203,11 @@ fn what_makes_a_result_honest_is_always_drawn() {
             wanted.push(change.text.clone());
             wanted.extend(change.range.iter().flat_map(|(_, text)| words(text)));
         }
-        wanted.extend([card.date.clone(), "modelshot.dev".into()]);
+        wanted.extend([
+            card.date.clone(),
+            card.version.clone(),
+            "modelshot.dev".into(),
+        ]);
         for word in wanted {
             assert!(drawn.contains(&word), "{what} does not say {word:?}");
         }
@@ -328,7 +334,14 @@ fn a_small_picture_has_the_shape_of_the_shared_one() {
         let expected = picture.width as f64 * ratio;
         assert!((picture.height as f64 - expected).abs() <= 1.);
         assert_eq!(picture.pixels.len(), picture.width * picture.height * 4);
-        assert!(picture.pixels.chunks_exact(4).all(|p| p[3] == 255));
+        assert!(
+            picture
+                .pixels
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|p| p[3] == 255)
+        );
         // The page reaches every corner.
         assert_eq!(picture.pixels[..3], [255, 255, 255]);
     }
@@ -361,7 +374,9 @@ fn a_file_holds_the_pixels_and_nothing_else() {
     );
     let drawn: Vec<u8> = picture
         .pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|p| [p[0], p[1], p[2]])
         .collect();
     assert!(pixels == drawn, "the file shows something else");

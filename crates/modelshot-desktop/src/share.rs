@@ -21,7 +21,8 @@ pub(super) struct Sharing {
     before: Option<Arc<Opened>>,
     latest: Arc<Opened>,
     card: Card,
-    dark: bool,
+    /// It starts as the window is, light or dark.
+    dark: Option<bool>,
     /// Whether the picture names a benchmark that somebody wrote.
     named: bool,
     preview: Option<Preview>,
@@ -49,11 +50,15 @@ impl Sharing {
     }
 
     fn palette(&self) -> &'static card::Palette {
-        if self.dark { &card::DARK } else { &card::LIGHT }
+        match self.dark {
+            Some(true) => &card::DARK,
+            _ => &card::LIGHT,
+        }
     }
 
     /// As large as the window allows, in the pixels of this screen.
     fn show(&mut self, ui: &mut Ui) {
+        let dark = *self.dark.get_or_insert(ui.visuals().dark_mode);
         let (wide, tall) = self.card.size();
         let room = vec2(
             ui.available_width(),
@@ -63,7 +68,7 @@ impl Sharing {
         let dots = ui.ctx().pixels_per_point();
         let width = (wide * scale * dots).round().clamp(1., f32::from(WIDTH)) as u16;
         let known = self.preview.as_ref();
-        if known.is_none_or(|p| (p.width, p.dark) != (width, self.dark)) {
+        if known.is_none_or(|p| (p.width, p.dark) != (width, dark)) {
             let small = self.card.draw(self.palette(), width);
             let image = egui::ColorImage::from_rgba_unmultiplied(
                 [small.width, small.height],
@@ -72,7 +77,7 @@ impl Sharing {
             let options = egui::TextureOptions::LINEAR;
             self.preview = Some(Preview {
                 width,
-                dark: self.dark,
+                dark,
                 texture: ui.ctx().load_texture("shared-picture", image, options),
             });
         }
@@ -106,7 +111,7 @@ impl App {
             before,
             latest,
             card,
-            dark: false,
+            dark: None,
             named: name,
             preview: None,
             said: None,
@@ -149,12 +154,9 @@ impl App {
         egui::Sides::new().height(CONTROL).show(
             ui,
             |ui| {
+                let dark = sharing.dark.get_or_insert_default();
                 help::about(ui, Topic::Share, |ui| {
-                    segmented(
-                        ui,
-                        &mut sharing.dark,
-                        &[(false, "Light".into()), (true, "Dark".into())],
-                    );
+                    segmented(ui, dark, &[(false, "Light".into()), (true, "Dark".into())]);
                 });
             },
             |ui| {
@@ -234,7 +236,7 @@ impl App {
                 line(ui, 20., |ui| {
                     hint(
                         ui,
-                        "It shows scores, counts and settings, and no question or answer.",
+                        "It shows scores and settings, no question or answer. Nothing is uploaded.",
                     );
                 });
             }

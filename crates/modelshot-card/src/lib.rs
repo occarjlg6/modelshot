@@ -90,6 +90,9 @@ pub struct Card {
     /// How it was measured, one line each.
     pub facts: Vec<String>,
     pub date: String,
+    /// The version of the application that measured it. The questions of the
+    /// built-in benchmarks can change with it.
+    pub version: String,
 }
 
 /// Red, green, blue and alpha, row by row from the top.
@@ -132,7 +135,9 @@ impl Picture {
         // No pixel is transparent, so three channels say it all.
         let opaque: Vec<u8> = self
             .pixels
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2]])
             .collect();
         let mut file = Vec::new();
