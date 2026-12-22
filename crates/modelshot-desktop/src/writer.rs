@@ -459,7 +459,7 @@ impl Writing {
         // The last one may be left without its mark, and needs a way back.
         let choose = self.draft.existing && (count > 1 || chosen < count);
         if choose {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(words(
                     plural!(
                         chosen,
@@ -768,7 +768,7 @@ impl Writing {
                     Tone::Warn,
                     &plural!(
                         room,
-                        "A benchmark holds up to 50 questions. The first {n} are added.",
+                        "A benchmark holds up to 50 questions. The first one is added.",
                         "A benchmark holds up to 50 questions. The first {n} are added."
                     ),
                 );

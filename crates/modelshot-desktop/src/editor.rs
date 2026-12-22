@@ -20,15 +20,15 @@ use modelshot_engine::{
     saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
-use modelshot_lang::{mark, plural, same, say, sentence, t};
+use modelshot_lang::{mark, name, plural, same, say, sentence, t};
 use std::{borrow::Cow, collections::BTreeMap};
 
 /// A name of the engine in the language of the moment. It has no parts that
 /// change, so the text is always one that exists already.
-fn said(name: &str) -> &str {
-    match say(name) {
+fn said(english: &str) -> &str {
+    match name(english) {
         Cow::Borrowed(said) => said,
-        Cow::Owned(_) => name,
+        Cow::Owned(_) => english,
     }
 }
 
@@ -671,8 +671,19 @@ impl Editor {
         .filter(|v| *v)
         .count()
             * 2;
+        let presets = [Preset::Quick, Preset::Standard, Preset::Thorough];
+        let nothing = (t!("Your own" as benchmark), t!("Choose one…" as benchmark));
         let width = ui.available_width();
-        let columns = if width >= 480. { 4 } else { 2 };
+        // Side by side if every name and what stands below it has room there.
+        let each = (width - 3. * GAP) / 4.;
+        let fits = |(name, detail): (&str, String)| {
+            text_width(ui, name, medium(size::BODY)) + 39. <= each
+                && text_width(ui, &detail, regular(size::SMALL)) + 22. <= each
+        };
+        let four = width >= 480.
+            && fits((nothing.0, nothing.1.into()))
+            && presets.iter().all(|p| fits(preset_label(*p, extras)));
+        let columns = if four { 4 } else { 2 };
         let widths = shares(width, columns, GAP);
         let own = self.settings.pack.as_ref().map(|pack| {
             let detail = plural!(pack.families.len(), "1 question", "{n} questions");
@@ -680,12 +691,8 @@ impl Editor {
         });
         let mut pick = None;
         let mut preset = None;
-        let choices = [
-            Some(Preset::Quick),
-            Some(Preset::Standard),
-            Some(Preset::Thorough),
-            None,
-        ];
+        let [quick, standard, thorough] = presets.map(Some);
+        let choices = [quick, standard, thorough, None];
         ui.vertical(|ui| {
             for choices in choices.chunks(columns) {
                 ui.horizontal(|ui| {
@@ -698,11 +705,7 @@ impl Editor {
                                 (selected, name.to_owned(), detail)
                             }
                             (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                            (None, None) => (
-                                false,
-                                t!("Your own" as benchmark).into(),
-                                t!("Choose one…" as benchmark).into(),
-                            ),
+                            (None, None) => (false, nothing.0.into(), nothing.1.into()),
                         };
                         let tile = Tile {
                             width,

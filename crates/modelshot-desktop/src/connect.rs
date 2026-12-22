@@ -9,8 +9,7 @@
 use super::*;
 use crate::icons::{self, Icon};
 use eframe::egui::{
-    self, Align2, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2,
-    vec2,
+    self, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2, vec2,
 };
 pub(super) use modelshot_engine::keys::HOSTED;
 use modelshot_engine::{
@@ -24,8 +23,6 @@ use std::collections::BTreeMap;
 use zeroize::Zeroizing;
 
 const ROW: f32 = 32.;
-/// As wide as its longest text, so nothing moves when it changes.
-const ASK: f32 = 112.;
 
 type Answer = std::result::Result<Catalog, Error>;
 
@@ -116,7 +113,7 @@ enum List {
     Failed {
         /// The key is what has to change.
         key: bool,
-        text: String,
+        error: Error,
     },
 }
 
@@ -146,7 +143,7 @@ impl Connection {
                     && matches!(e, Error::ModelList(Trouble::Key) | Error::MissingKey(_));
                 List::Failed {
                     key: self.refused,
-                    text: trouble(provider, &self.endpoint, &e),
+                    error: e,
                 }
             }
         };
@@ -490,8 +487,8 @@ impl Connections {
                     let typing = field.response.has_focus() && connection.key.len() < 8;
                     if let Some(flaw) = flaw.filter(|_| !typing) {
                         problem(ui, &say(&flaw.to_string()));
-                    } else if let List::Failed { key: true, text } = &connection.list {
-                        problem(ui, text);
+                    } else if let List::Failed { key: true, error } = &connection.list {
+                        problem(ui, &trouble(provider, &connection.endpoint, error));
                     } else if matches!(connection.list, List::Known(_)) {
                         let c = colors(ui);
                         icons::icon(ui, Icon::Check, 14., c.good);
@@ -588,7 +585,8 @@ impl Connections {
             let label = (t!("Model identifier"), Topic::Model).into();
             help::named(ui, label, 16., |ui, text| caption(ui, text));
             ui.horizontal(|ui| {
-                let width = ui.available_width() - ASK - ui.spacing().item_spacing.x;
+                let button = ask_width(ui);
+                let width = ui.available_width() - button - ui.spacing().item_spacing.x;
                 connection.field(ui, provider, name, width, focus);
                 let asking = matches!(connection.list, List::Asking { .. });
                 let text = match &connection.list {
@@ -597,7 +595,7 @@ impl Connections {
                     _ => t!("Load models"),
                 };
                 ui.add_enabled_ui(ready || asking, |ui| {
-                    let button = Push::new(Look::Secondary, text).width(ASK).show(ui);
+                    let button = Push::new(Look::Secondary, text).width(button).show(ui);
                     help::explains(ui, button.rect, Topic::ModelList);
                     connection.button = Some(button.id);
                     if button.clicked() {
@@ -719,24 +717,21 @@ impl Connection {
         }
         if let Some(work) = &self.work {
             // As high as the text it stands in for.
-            line(ui, 15., |ui| {
-                ui.spacing_mut().item_spacing.x = 7.;
-                ui.add(egui::Spinner::new().size(13.).color(colors(ui).accent));
-                small(
-                    ui,
-                    match work.order {
-                        Order::Keep => {
-                            t!("Saving the key. Your system may ask for your password.")
-                        }
-                        Order::Open { .. } => {
-                            t!("Reading your saved key. Your system may ask for your password.")
-                        }
-                        Order::Forget => {
-                            t!("Deleting the saved key. Your system may ask for your password.")
-                        }
-                    },
-                );
-            });
+            under_way(
+                ui,
+                15.,
+                match work.order {
+                    Order::Keep => {
+                        t!("Saving the key. Your system may ask for your password.")
+                    }
+                    Order::Open { .. } => {
+                        t!("Reading your saved key. Your system may ask for your password.")
+                    }
+                    Order::Forget => {
+                        t!("Deleting the saved key. Your system may ask for your password.")
+                    }
+                },
+            );
             return (keep, false);
         }
         if let Some(trouble) = self.trouble.as_ref().filter(|_| !closed) {
@@ -806,9 +801,9 @@ impl Connection {
                     },
                     |ui| {
                         if !closed {
-                            press(ui, t!("Delete it"), Order::Forget);
+                            press(ui, t!("Delete it" as key), Order::Forget);
                             ui.add_space(space::S);
-                            press(ui, t!("Use it"), open);
+                            press(ui, t!("Use it" as key), open);
                         } else if self.trouble.is_some() {
                             press(ui, t!("Try again"), open);
                         } else {
@@ -1076,19 +1071,12 @@ impl Connection {
                 };
                 small(ui, text);
             }
+            List::Asking { .. } if own => {
+                under_way(ui, 18., t!("Asking your local server for its models…"));
+            }
             List::Asking { .. } => {
-                line(ui, 18., |ui| {
-                    ui.spacing_mut().item_spacing.x = 7.;
-                    ui.add(egui::Spinner::new().size(13.).color(colors(ui).accent));
-                    small(
-                        ui,
-                        if own {
-                            t!("Asking your local server for its models…").into()
-                        } else {
-                            t!("Asking {provider} for its models…", provider = who)
-                        },
-                    );
-                });
+                let text = t!("Asking {provider} for its models…", provider = who);
+                under_way(ui, 18., &text);
             }
             List::Failed { key: true, .. } => {
                 small(
@@ -1099,7 +1087,9 @@ impl Connection {
                     ),
                 );
             }
-            List::Failed { text, .. } => problem(ui, text),
+            List::Failed { error, .. } => {
+                problem(ui, &trouble(provider, &self.endpoint, error));
+            }
             List::Known(catalog) if catalog.models.is_empty() => {
                 small(
                     ui,
@@ -1127,7 +1117,7 @@ impl Connection {
                             ),
                             (true, false) => plural!(
                                 count,
-                                "The first 1 model. Type the exact ID of any other.",
+                                "The first model. Type the exact ID of any other.",
                                 "The first {n} models. Type the exact ID of any other."
                             ),
                             (false, _) if own => t!(
@@ -1157,7 +1147,8 @@ impl Connection {
                     line(ui, 18., |ui| {
                         ui.spacing_mut().item_spacing.x = 6.;
                         icons::icon(ui, Icon::Warning, 14., c.warn);
-                        ui.label(words(end, Weight::Medium, size::SMALL, c.warn));
+                        let end = words(end, Weight::Medium, size::SMALL, c.warn);
+                        ui.add(egui::Label::new(end).wrap());
                     });
                 }
                 let tokens = model.context.map(whole);
@@ -1238,13 +1229,10 @@ fn models(
                 rect.bottom() >= area.top() + view.min.y && rect.top() <= area.top() + view.max.y
             };
             if let Some(first) = first_other.map(place).filter(|rect| seen(*rect)) {
-                ui.painter().text(
-                    first.left_center() + vec2(10., 4.),
-                    Align2::LEFT_CENTER,
-                    t!("Other uses, such as images, sound or embeddings"),
-                    medium(size::TINY),
-                    c.muted,
-                );
+                let text = t!("Other uses, such as images, sound or embeddings");
+                let text = truncated(ui, text, medium(size::TINY), c.muted, first.width() - 20.);
+                let at = first.left_center() + vec2(10., 4. - text.size().y / 2.);
+                ui.painter().galley(at, text, c.muted);
             }
             for (i, model) in matching.iter().enumerate() {
                 let rect = place(i + extra(i));
@@ -1415,6 +1403,26 @@ fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
         ),
         Trouble::Cancelled => t!("Cancelled." as request).into(),
     }
+}
+
+/// As wide as the longest text of the button that asks for the list, so
+/// nothing moves when it changes.
+fn ask_width(ui: &Ui) -> f32 {
+    [t!("Load models"), t!("Refresh" as action), t!("Cancel")]
+        .map(|text| text_width(ui, text, medium(size::BODY)) + 26.)
+        .into_iter()
+        .fold(112., f32::max)
+}
+
+/// What is being waited for.
+fn under_way(ui: &mut Ui, height: f32, text: &str) {
+    let c = colors(ui);
+    line(ui, height, |ui| {
+        ui.spacing_mut().item_spacing.x = 7.;
+        ui.add(egui::Spinner::new().size(13.).color(c.accent));
+        let text = words(text, Weight::Regular, size::SMALL, c.muted);
+        ui.add(egui::Label::new(text).wrap());
+    });
 }
 
 fn hint_line(ui: &mut Ui, text: &str) {

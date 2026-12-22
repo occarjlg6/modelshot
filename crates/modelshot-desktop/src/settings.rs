@@ -71,7 +71,10 @@ impl App {
             setting(
                 ui,
                 (t!("Text size"), Topic::TextSize),
-                t!("Or hold Ctrl and turn the mouse wheel, on any page."),
+                &t!(
+                    "Or hold {ctrl} and turn the mouse wheel, on any page.",
+                    ctrl = t!("Ctrl" as key)
+                ),
                 |ui| text_size(ui, &mut interface.text_size, size),
             );
             setting_divider(ui);

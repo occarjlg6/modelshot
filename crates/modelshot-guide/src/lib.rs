@@ -11,7 +11,7 @@ mod pdf;
 mod search;
 mod text;
 
-pub use language::{ENGLISH, Language};
+pub use language::{ENGLISH, FRENCH, GERMAN, ITALIAN, Language, PORTUGUESE, SPANISH};
 pub use pdf::pdf;
 pub use search::Hit;
 pub use text::{Block, Span, address, plain};

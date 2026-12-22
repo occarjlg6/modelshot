@@ -12,26 +12,12 @@ fn in_each(check: impl Fn(Language) -> String) -> [String; 6] {
 }
 
 #[test]
-fn tags_of_systems_lead_to_a_language() {
-    for (tag, language) in [
-        ("en-US", Some(Language::English)),
-        ("es", Some(Language::Spanish)),
-        ("es_MX.UTF-8", Some(Language::Spanish)),
-        ("fr-CA", Some(Language::French)),
-        ("de_AT@euro", Some(Language::German)),
-        ("PT-br", Some(Language::Portuguese)),
-        ("it", Some(Language::Italian)),
-        ("ita", None),
-        ("ja-JP", None),
-        ("C", None),
-        ("", None),
-    ] {
-        assert_eq!(Language::from_tag(tag), language, "{tag}");
+fn every_language_is_found_by_its_code() {
+    for language in Language::ALL {
+        assert_eq!(Language::from_code(language.code()), Some(language));
     }
-    let first = |tags: &[&str]| Language::first_of(tags.iter().map(|t| t.to_string()));
-    assert_eq!(first(&["ca-ES", "es-ES", "en"]), Language::Spanish);
-    assert_eq!(first(&["ja-JP", "zh-CN"]), Language::English);
-    assert_eq!(first(&[]), Language::English);
+    assert_eq!(Language::from_code("ja"), None);
+    assert_eq!(current(), Language::English);
 }
 
 #[test]

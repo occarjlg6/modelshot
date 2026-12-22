@@ -9,7 +9,7 @@ use eframe::egui::{
     epaint::text::VariationCoords, vec2,
 };
 use modelshot_engine::names;
-use modelshot_lang::{decimal, percent, plural, same, say, t};
+use modelshot_lang::{decimal, name, percent, plural, same, t};
 use std::sync::{Arc, LazyLock};
 
 /// The colors of one theme. Names say what a color is for, never its hue.
@@ -492,7 +492,10 @@ pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
 pub fn format_only(misses: usize) -> String {
     match misses {
         0 => String::new(),
-        n => plural!(n, ", 1 format-only miss", ", {n} format-only misses"),
+        n => {
+            let misses = plural!(n, "1 format-only miss", "{n} format-only misses");
+            format!(", {misses}")
+        }
     }
 }
 
@@ -570,17 +573,22 @@ pub fn when_short(ms: u64) -> String {
 /// Two times on one line. A shared date is written once.
 pub fn between(first: u64, second: u64) -> String {
     let (first, second) = (Moment::at(first), Moment::at(second));
-    let (date, other) = (first.date(), second.date());
-    let (start, end) = (first.time, second.time);
-    if date == other {
-        t!("{date}, {start}  →  {end} UTC", date, start, end)
+    let (start_date, end_date) = (first.date(), second.date());
+    let (start_time, end_time) = (first.time, second.time);
+    if start_date == end_date {
+        t!(
+            "{date}, {start_time}  →  {end_time} UTC",
+            date = start_date,
+            start_time,
+            end_time
+        )
     } else {
         t!(
-            "{date}, {start}  →  {other}, {end} UTC",
-            date,
-            start,
-            other,
-            end
+            "{start_date}, {start_time}  →  {end_date}, {end_time} UTC",
+            start_date,
+            start_time,
+            end_date,
+            end_time
         )
     }
 }
@@ -625,7 +633,7 @@ pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
 /// A category or skill key as words. Those of the built-in benchmarks are
 /// translated. The recorded key stays in tooltips and exports.
 pub fn readable(key: &str) -> String {
-    say(&names::readable(key)).into_owned()
+    name(&names::readable(key)).into_owned()
 }
 
 /// How far a column of this width moves in to stand in the middle of the room.

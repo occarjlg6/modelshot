@@ -354,9 +354,9 @@ impl App {
                 let age = ago(entry.time_ms, now);
                 let id = egui::Id::unique(("repeat", &entry.id));
                 let name = t!(
-                    "Repeat {model}, {benchmark}, {age}",
+                    "Repeat {model}, {benchmark_and_provider}, {age}",
                     model = model_name(entry),
-                    benchmark = editor::asked(entry),
+                    benchmark_and_provider = editor::asked(entry),
                     age
                 );
                 let chosen = row(ui, id, &name, |ui| {
@@ -492,7 +492,7 @@ impl App {
             match help::about(ui, Topic::BenchmarkSize, choose) {
                 Some(Own::Saved(path)) => {
                     if let Err(e) = self.editor.select_pack(path) {
-                        self.status = Some((say(&e.to_string()).into_owned(), true));
+                        self.fail(&*e);
                     }
                 }
                 Some(Own::Write) => self.write_benchmark(),
@@ -565,7 +565,7 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(space::M, space::S);
             field(ui, (t!("Every"), Topic::Interval), |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     const COMMON: [&str; 4] = ["1h", "6h", "24h", "7d"];
                     let mut index = COMMON.iter().position(|name| self.every.trim() == *name);
                     let before = index;
@@ -585,17 +585,22 @@ impl App {
                         self.every = COMMON[i].into();
                     }
                     let valid = schedule::interval(&self.every).is_ok();
-                    checked(ui, valid, |ui| {
-                        ui.add(input(&mut self.every).desired_width(64.))
-                            .on_hover_text(t!("Any interval, such as 30m, 6h or 7d."));
+                    ui.allocate_ui(vec2(82., CONTROL), |ui| {
+                        checked(ui, valid, |ui| {
+                            ui.add(input(&mut self.every).desired_width(64.))
+                                .on_hover_text(t!("Any interval, such as 30m, 6h or 7d."));
+                        });
                     });
                 });
             });
             cell(ui, 104., (t!("Runs"), Topic::Runs), |ui| {
                 number(ui, &mut self.count, 1..=100_000, 1.);
             });
-            cell(ui, 110., (t!("First run"), Topic::FirstRun), |ui| {
-                ui.checkbox(&mut self.start_now, t!("Start now"));
+            let now = t!("Start now");
+            // With the box in front of it.
+            let width = 110_f32.max(text_width(ui, now, medium(size::BODY)) + 26.);
+            cell(ui, width, (t!("First run"), Topic::FirstRun), |ui| {
+                ui.checkbox(&mut self.start_now, now);
             });
         });
         if schedule::interval(&self.every).is_ok() {
@@ -866,10 +871,11 @@ impl App {
             }
             hint(
                 ui,
-                t!(
-                    "{done} of {planned} runs started, {one_every_6_hours}",
-                    done,
+                plural!(
                     planned,
+                    "{done} of 1 run started, {one_every_6_hours}",
+                    "{done} of {n} runs started, {one_every_6_hours}",
+                    done,
                     one_every_6_hours = typed_frequency(&self.every)
                 ),
             );
@@ -942,11 +948,12 @@ impl App {
     ) -> Result<(Model, &'a Plan)> {
         let model = self.editor.model()?;
         let plan = if schedule {
-            let previous = base.ok_or(t!("Choose a baseline first."))?;
+            let previous = base.ok_or(mark!("Choose a baseline first."))?;
             if previous.run().simulated != (model.provider == Provider::Mock) {
-                return Err(
-                    t!("Choose a provider matching the simulation type of the baseline.").into(),
-                );
+                return Err(mark!(
+                    "Choose a provider matching the simulation type of the baseline."
+                )
+                .into());
             }
             &previous.run().plan
         } else {
@@ -1146,6 +1153,31 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
+            let another = t!("Choose another" as snapshot);
+            let mut tags = Vec::new();
+            if b.entry.gaps() {
+                tags.push((t!("Partial" as snapshot), Tone::Warn));
+            }
+            if b.entry.simulated {
+                tags.push((t!("Simulated" as snapshot), Tone::Neutral));
+            }
+            let mut taken = 24.;
+            if choose {
+                taken += text_width(ui, another, medium(size::BODY)) + 26. + space::S;
+            }
+            for (text, _) in &tags {
+                taken += tag_width(ui, text) + space::S;
+            }
+            // On a line of their own when they leave the name no room.
+            let below = ui.available_width() - taken < 110.;
+            let mut marks = |ui: &mut Ui| {
+                if choose {
+                    change = secondary(ui, another).clicked();
+                }
+                for (text, tone) in &tags {
+                    tag(ui, text, *tone);
+                }
+            };
             egui::Sides::new().height(36.).shrink_left().show(
                 ui,
                 |ui| {
@@ -1165,17 +1197,14 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                     });
                 },
                 |ui| {
-                    if choose {
-                        change = secondary(ui, t!("Choose another" as snapshot)).clicked();
-                    }
-                    if b.entry.gaps() {
-                        tag(ui, t!("Partial" as snapshot), Tone::Warn);
-                    }
-                    if b.entry.simulated {
-                        tag(ui, t!("Simulated" as snapshot), Tone::Neutral);
+                    if !below {
+                        marks(ui);
                     }
                 },
             );
+            if below {
+                ui.horizontal_wrapped(marks);
+            }
         });
     change
 }
@@ -1220,7 +1249,7 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             true,
             plural!(
                 replay,
-                "1 repeat on every recheck",
+                "1 repeats on every recheck",
                 "{n} repeat on every recheck"
             ),
         ),
@@ -1237,10 +1266,15 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             ui.spacing_mut().item_spacing.x = 7.;
             let (rect, _) = ui.allocate_exact_size(vec2(11., 11.), Sense::hover());
             cell_mark(ui.painter(), rect, solid, c);
-            ui.label(words(text, Weight::Regular, size::BODY, c.secondary));
-            if solid {
-                help::sign(ui, Topic::Questions);
-            }
+            let name = if solid {
+                (text.as_str(), Topic::Questions).into()
+            } else {
+                text.as_str().into()
+            };
+            help::named(ui, name, 16., |ui, text| {
+                let text = words(text, Weight::Regular, size::BODY, c.secondary);
+                ui.add(egui::Label::new(text).wrap());
+            });
         });
     }
     if plan.repeats > 1 {
@@ -1249,7 +1283,7 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             t!(
                 "{attempts} attempts per question, {total} in total.",
                 attempts = plan.repeats,
-                total = plan.requests()
+                total = whole(plan.requests() as u64)
             ),
         );
     }
@@ -1384,7 +1418,7 @@ fn within(delay: Duration) -> String {
         Span::Hours(n) => plural!(n, "in 1 hour", "in {n} hours"),
         Span::Minutes(n) => plural!(n, "in 1 minute", "in {n} minutes"),
         Span::Seconds(n) => plural!(n, "in 1 second", "in {n} seconds"),
-        Span::Clock(time) => t!("in {time}", time),
+        Span::Clock(duration) => t!("in {duration}", duration),
     }
 }
 
@@ -1395,23 +1429,15 @@ fn frequency(every: Duration) -> String {
         Span::Hours(n) => plural!(n, "one every hour", "one every {n} hours"),
         Span::Minutes(n) => plural!(n, "one every minute", "one every {n} minutes"),
         Span::Seconds(n) => plural!(n, "one every second", "one every {n} seconds"),
-        // "1 h 30 min" loses its 1 here as well, which is a mistake to correct.
-        Span::Clock(time) => t!("one every {time}", time = time.trim_start_matches("1 ")),
+        Span::Clock(duration) => t!("one every {duration}", duration),
     }
 }
 
-/// The same for a typed interval, such as "6h". It says the 1 as well.
+/// The same for a typed interval, such as "6h".
 fn typed_frequency(every: &str) -> String {
-    let Ok(interval) = schedule::interval(every) else {
-        return t!("one every {time}", time = every.trim());
-    };
-    match Span::of(interval) {
-        Span::Days(1) => t!("one every 1 day").into(),
-        Span::Hours(1) => t!("one every 1 hour").into(),
-        Span::Minutes(1) => t!("one every 1 minute").into(),
-        Span::Seconds(1) => t!("one every 1 second").into(),
-        Span::Clock(time) => t!("one every {time}", time),
-        _ => frequency(interval),
+    match schedule::interval(every) {
+        Ok(interval) => frequency(interval),
+        Err(_) => t!("one every {duration}", duration = every.trim()),
     }
 }
 
@@ -1475,7 +1501,7 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
         painter.text(
             pos2(x(shown - 1) + 13., y),
             Align2::LEFT_CENTER,
-            format!("+{}", runs - shown),
+            format!("+{}", whole(runs - shown)),
             medium(size::SMALL),
             c.muted,
         );
@@ -1556,7 +1582,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
                         plan.tasks.len(),
                         "{requests} per run, 1 question each",
                         "{requests} per run, {n} questions each",
-                        requests = e.max_requests
+                        requests = whole(e.max_requests)
                     ),
                 ),
                 (
@@ -1667,7 +1693,7 @@ fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
     let name = if schedule {
         t!("Benchmark details")
     } else {
-        t!("Review questions")
+        t!("Review questions" as action)
     };
     let name = (name, Topic::Questions);
     disclosure(ui, ("plan-prompts", schedule), name, |ui| {

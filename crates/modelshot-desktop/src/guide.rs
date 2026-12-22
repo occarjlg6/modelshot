@@ -293,7 +293,9 @@ impl App {
                             }
                         },
                     );
-                    line(ui, 26., |ui| titled(ui, &say(step.title), Topic::Tour));
+                    let name = say(step.title);
+                    let name = (&*name, Topic::Tour).into();
+                    help::named(ui, name, 26., |ui, text| title(ui, text));
                     ui.label(words(
                         step.text(),
                         Weight::Regular,
@@ -456,7 +458,7 @@ impl App {
             _ => Ok(()),
         };
         if let Err(e) = result {
-            self.status = Some((say(&e.to_string()).into_owned(), true));
+            self.fail(&*e);
         }
     }
 
@@ -466,7 +468,7 @@ impl App {
             .history
             .entries
             .last()
-            .ok_or(t!("Take a snapshot first."))?;
+            .ok_or(mark!("Take a snapshot first."))?;
         let opened = Arc::new(Opened::load(newest.path.clone())?);
         self.set_current(opened);
         self.perform(Action::Recheck)

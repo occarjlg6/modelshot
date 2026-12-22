@@ -332,7 +332,6 @@ impl App {
             return;
         };
         ctx.request_repaint_after(left);
-        let reset = ctx.format_shortcut(&kb_shortcuts::ZOOM_RESET);
         let percent = percent(f64::from(self.text_size()) / 100., 0);
         let text = match self.interface.text_size {
             Some(_) => t!("Text size {percent}", percent),
@@ -354,7 +353,8 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
                             if self.interface.text_size.is_some() {
-                                small(ui, t!("{shortcut} for automatic", shortcut = reset));
+                                let shortcut = shell::keys_label(ui, &kb_shortcuts::ZOOM_RESET);
+                                small(ui, t!("{shortcut} for automatic", shortcut));
                             }
                         });
                     });

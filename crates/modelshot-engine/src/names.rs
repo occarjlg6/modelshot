@@ -30,8 +30,9 @@ pub fn usual_address(provider: Provider) -> &'static str {
 /// to a person.
 pub fn simulation(name: &str) -> &str {
     match name {
-        "perfect" => "All correct",
-        "regressed" => "Some incorrect",
+        // The first two were called otherwise in the first format.
+        "perfect" | "Baseline" => "All correct",
+        "regressed" | "Regressed" => "Some incorrect",
         "flaky" => "Some unavailable",
         _ => name,
     }

@@ -286,15 +286,17 @@ impl Saved {
         change(&mut self.profiles, old, new)
     }
 
-    /// A name for a copy of a profile that no other profile has.
-    pub fn copy_name(&self, name: &str) -> String {
+    /// A name for a copy of a profile that no other profile has. It ends in
+    /// the word for a copy, "Quick copy", or in the word and a number.
+    pub fn copy_name(&self, name: &str, copy: &str) -> String {
         // Room for the ending, also under a name of the full length.
-        let short: String = name.chars().take(MAX_NAME - 10).collect();
+        let room = MAX_NAME.saturating_sub(copy.chars().count() + 5);
+        let short: String = name.chars().take(room).collect();
         let short = short.trim_end();
         let free = |name: &String| !self.profiles.iter().any(|p| alike(&p.name, name));
         let mut copies = (1..).map(|n| match n {
-            1 => format!("{short} copy"),
-            n => format!("{short} copy {n}"),
+            1 => format!("{short} {copy}"),
+            n => format!("{short} {copy} {n}"),
         });
         copies.find(free).unwrap_or_default()
     }
@@ -703,12 +705,12 @@ mod tests {
     fn copies_get_a_name_of_their_own() {
         let mut saved = Saved::default();
         saved.add_profile(profile("Quick"));
-        assert_eq!(saved.copy_name("Quick"), "Quick copy");
+        assert_eq!(saved.copy_name("Quick", "copy"), "Quick copy");
         saved.add_profile(profile("quick COPY"));
-        assert_eq!(saved.copy_name("Quick"), "Quick copy 2");
+        assert_eq!(saved.copy_name("Quick", "copy"), "Quick copy 2");
         let long = "x".repeat(MAX_NAME);
         saved.add_profile(profile(&long));
-        saved.add_profile(profile(&saved.copy_name(&long)));
+        saved.add_profile(profile(&saved.copy_name(&long, "copy")));
         saved.validate().unwrap();
         saved.add_profile(profile("Quick"));
         assert!(saved.validate().is_err());

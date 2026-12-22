@@ -27,7 +27,7 @@ mod messages;
 mod texts;
 
 pub use figures::{decimal, figure, percent, whole};
-pub use messages::say;
+pub use messages::{name, say};
 
 use std::{
     cell::Cell,
@@ -81,25 +81,9 @@ impl Language {
         }
     }
 
-    /// The language of a code or of a longer tag, such as `es`, `pt-BR` or
-    /// `de_AT.UTF-8`.
-    pub fn from_tag(tag: &str) -> Option<Self> {
-        let first = tag.split(['-', '_', '.', '@']).next()?;
-        Self::ALL
-            .into_iter()
-            .find(|language| first.eq_ignore_ascii_case(language.code()))
-    }
-
-    /// The first language of the operating system that is one of the six.
-    /// English if there is none.
-    pub fn of_system() -> Self {
-        Self::first_of(sys_locale::get_locales())
-    }
-
-    fn first_of(tags: impl IntoIterator<Item = String>) -> Self {
-        tags.into_iter()
-            .find_map(|tag| Self::from_tag(&tag))
-            .unwrap_or_default()
+    /// The language that a setting names.
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|l| l.code() == code)
     }
 }
 

@@ -743,11 +743,11 @@ fn forms_stay_with_their_benchmark_and_their_author() {
     other.seal().unwrap();
     let desk = &mut app.market.desk;
     // Without an account, the name that everyone sees is still open.
-    desk.choose(pack.clone(), "my-sql 1".into());
+    desk.choose(pack.clone(), None);
     desk.form.as_mut().unwrap().entitle("My questions");
-    desk.choose(other, "other-sql 1".into());
+    desk.choose(other, None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("", ""));
-    desk.choose(pack.clone(), "my-sql 1".into());
+    desk.choose(pack.clone(), None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", ""));
     desk.adopt(session("ada"));
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", "ada"));
@@ -756,7 +756,7 @@ fn forms_stay_with_their_benchmark_and_their_author() {
     assert!(desk.form.is_some());
     desk.adopt(session("bob"));
     assert!(desk.form.is_none());
-    desk.choose(pack, "my-sql 1".into());
+    desk.choose(pack, None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("", "bob"));
 }
 

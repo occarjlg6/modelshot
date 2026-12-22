@@ -232,7 +232,7 @@ impl Axis {
             } else {
                 let sign = if value < 0. { "−" } else { "+" };
                 let amount = decimal(value.abs() * 100., 0);
-                t!("{points} pp", points = format!("{sign}{amount}"))
+                t!("{points} pp" as axis, points = format!("{sign}{amount}"))
             };
             let x = match align {
                 Align2::LEFT_CENTER => rect.left(),
@@ -302,8 +302,25 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
     let c = colors(ui);
     let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(), 148.), Sense::CLICK);
     let p = ui.painter();
-    let (left, right) = (r.left() + 40., r.right() - 92.);
+    let score = |entry: &Entry, replay: bool| if replay { entry.replay } else { entry.fresh };
     let last = values.len() - 1;
+    // Both lines are named at their latest value. A name whose run has no
+    // score is dropped.
+    let names: Vec<_> = [
+        (true, t!("Replay" as short), c.ink),
+        (false, t!("Fresh" as short), c.secondary),
+    ]
+    .into_iter()
+    .filter_map(|(replay, name, ink)| {
+        let value = score(values[last], replay)?;
+        let text = format!("{name} {}", pct(Some(value)));
+        Some((value, p.layout_no_wrap(text, medium(size::TINY), ink)))
+    })
+    .collect();
+    let widest = names.iter().map(|(_, name)| name.size().x + 13.);
+    let highest = p.layout_no_wrap(percent(1., 0), regular(size::TINY), c.muted);
+    let left = r.left() + (highest.size().x + 11.).max(40.);
+    let right = r.right() - widest.fold(92., f32::max);
     let x = |i: usize| left + (right - left) * i as f32 / last as f32;
     let y = |score: f64| r.bottom() - 25. - score as f32 * (r.height() - 38.);
     for tick in [0., 0.5, 1.] {
@@ -333,7 +350,6 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
     if let Some(index) = pointed {
         p.vline(x(index), y(1.)..=y(0.), Stroke::new(1.0_f32, c.line_strong));
     }
-    let score = |entry: &Entry, replay: bool| if replay { entry.replay } else { entry.fresh };
     for replay in [false, true] {
         let color = if replay { c.accent } else { c.secondary };
         let mut previous = None;
@@ -380,18 +396,10 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
             p.circle_filled(point, 4. + grown, c.accent);
         }
     }
-    // Name both lines at their latest value. Keep the names apart when the
-    // values are close, and drop a name whose run has no score.
-    let mut labels: Vec<(f32, String, Color32)> = [(true, t!("Replay")), (false, t!("Fresh"))]
+    // Keep the names apart when the values are close.
+    let mut labels: Vec<_> = names
         .into_iter()
-        .filter_map(|(replay, name)| {
-            let value = score(values[last], replay)?;
-            Some((
-                y(value),
-                format!("{name} {}", pct(Some(value))),
-                if replay { c.ink } else { c.secondary },
-            ))
-        })
+        .map(|(value, name)| (y(value), name))
         .collect();
     if let [first, second] = labels.as_mut_slice()
         && (first.0 - second.0).abs() < 15.
@@ -400,14 +408,9 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
         let above = if first.0 <= second.0 { -7.5 } else { 7.5 };
         (first.0, second.0) = (middle + above, middle - above);
     }
-    for (level, text, ink) in labels {
-        p.text(
-            pos2(right + 13., level),
-            Align2::LEFT_CENTER,
-            text,
-            medium(size::TINY),
-            ink,
-        );
+    for (level, name) in labels {
+        let at = pos2(right + 13., level - name.size().y / 2.);
+        p.galley(at, name, c.ink);
     }
     let entry = pointed.map(|index| values[index]);
     let response = match entry {

@@ -303,7 +303,9 @@ pub fn stars(ui: &mut Ui, value: f32) -> Response {
     let c = colors(ui);
     let full = value.round() as usize;
     let (rect, response) = ui.allocate_exact_size(vec2(5. * 15., 16.), Sense::hover());
-    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, t!("{full} of 5 stars", full)));
+    response.widget_info(|| {
+        WidgetInfo::labeled(Role::Label, true, t!("{stars} of 5 stars", stars = full))
+    });
     for i in 0..5 {
         let (icon, ink) = if i < full {
             (Icon::StarSet, c.accent)
@@ -346,13 +348,17 @@ pub fn choose_stars(ui: &mut Ui, value: &mut u8) {
     });
 }
 
-/// The width of a tag, for a name that shares its line.
-pub fn tag_width(ui: &Ui, text: &str) -> f32 {
-    let ink = Color32::PLACEHOLDER;
-    truncated(ui, text, medium(size::TINY), ink, f32::INFINITY)
+/// The width of a text on one line, for whatever shares the line or has to
+/// hold it.
+pub fn text_width(ui: &Ui, text: &str, font: egui::FontId) -> f32 {
+    truncated(ui, text, font, Color32::PLACEHOLDER, f32::INFINITY)
         .size()
         .x
-        + 12.
+}
+
+/// The width of a tag, for a name that shares its line.
+pub fn tag_width(ui: &Ui, text: &str) -> f32 {
+    text_width(ui, text, medium(size::TINY)) + 12.
 }
 
 /// A short state label. The word carries the meaning, the tint supports it.
@@ -420,11 +426,11 @@ pub fn tone_icon(tone: Tone) -> Icon {
 }
 
 /// Mutually exclusive views of the same content. The highlight slides to
-/// the chosen option, which shows that both belong to one control.
+/// the chosen option, which shows that both belong to one control. Options
+/// that do not fit beside the others go on another line.
 pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, String)]) {
     let c = colors(ui);
     const PAD: f32 = 11.;
-    let height = CONTROL;
     let galleys = options
         .iter()
         .map(|(_, label)| {
@@ -432,20 +438,24 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T,
                 .layout_no_wrap(label.clone(), medium(size::BODY), c.secondary)
         })
         .collect::<Vec<_>>();
-    let total: f32 = galleys.iter().map(|g| g.size().x + 2. * PAD).sum::<f32>() + 4.;
-    let (id, bounds) = ui.allocate_space(vec2(total, height));
-    let painter = ui.painter().clone();
-    painter.rect_filled(bounds, RADIUS + 1, c.hover);
-    let mut x = bounds.left() + 2.;
+    let room = ui.available_width() + 0.5;
+    let (mut at, mut end) = (vec2(2., 2.), 0_f32);
     let mut slots = Vec::new();
     for galley in &galleys {
-        let width = galley.size().x + 2. * PAD;
-        slots.push(Rect::from_min_size(
-            pos2(x, bounds.top() + 2.),
-            vec2(width, height - 4.),
-        ));
-        x += width;
+        let size = vec2(galley.size().x + 2. * PAD, CONTROL - 4.);
+        if at.x > 2. && at.x + size.x + 2. > room {
+            at = vec2(2., at.y + size.y);
+        }
+        slots.push(Rect::from_min_size(at.to_pos2(), size));
+        at.x += size.x;
+        end = end.max(at.x);
     }
+    let (id, bounds) = ui.allocate_space(vec2(end + 2., at.y + CONTROL - 2.));
+    for slot in &mut slots {
+        *slot = slot.translate(bounds.min.to_vec2());
+    }
+    let painter = ui.painter().clone();
+    painter.rect_filled(bounds, RADIUS + 1, c.hover);
     if let Some(slot) = options
         .iter()
         .position(|(option, _)| option == value)
@@ -456,11 +466,15 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T,
             ui.ctx()
                 .animate_value_with_time(id.with("left"), slot.left() - bounds.left(), time)
                 + bounds.left();
+        let top = ui
+            .ctx()
+            .animate_value_with_time(id.with("top"), slot.top() - bounds.top(), time)
+            + bounds.top();
         let width = ui
             .ctx()
             .animate_value_with_time(id.with("width"), slot.width(), time);
         painter.rect(
-            Rect::from_min_size(pos2(left, slot.top()), vec2(width, slot.height())),
+            Rect::from_min_size(pos2(left, top), vec2(width, slot.height())),
             RADIUS - 1,
             c.raised,
             Stroke::new(1.0_f32, c.line_strong),
@@ -1150,6 +1164,8 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
+/// A label that needs more room gets it, because on a second line it would
+/// push its control below the others.
 pub fn cell<'a, R>(
     ui: &mut Ui,
     width: f32,
@@ -1157,6 +1173,9 @@ pub fn cell<'a, R>(
     contents: impl FnOnce(&mut Ui) -> R,
 ) -> R {
     let label = label.into();
+    let sign = label.topic.map_or(0., |_| help::SIDE + help::GAP);
+    let needed = text_width(ui, label.text, medium(size::SMALL)).ceil() + sign;
+    let width = width.max(needed.min(ui.available_width()));
     let spot = find::spot(ui, label.text);
     let drawn = ui.allocate_ui_with_layout(
         vec2(width, 52.),
@@ -1245,7 +1264,16 @@ impl Tile<'_> {
                 right -= 17.;
             }
             let room = right - left;
-            let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
+            let mut name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
+            let font = medium(size::SMALL);
+            let fits = |word| text_width(ui, word, font.clone()) <= room;
+            if name.elided && self.detail.is_empty() && self.name.split(' ').all(fits) {
+                // Two lines of small text have room for more of it.
+                let mut job =
+                    egui::text::LayoutJob::simple(self.name.to_owned(), font, c.ink, room);
+                job.wrap.max_rows = 2;
+                name = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            }
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
                 let below = rect.width() - 22.;
@@ -1355,12 +1383,17 @@ pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
 /// A key and its value on one line, for review sheets and recorded facts.
 pub fn fact(ui: &mut Ui, key: &str, value: impl Into<egui::WidgetText>) {
     let muted = colors(ui).muted;
+    // A key wraps between its words, so the longest of them has to fit.
+    let width = key
+        .split_whitespace()
+        .map(|word| text_width(ui, word, regular(size::BODY)).ceil())
+        .fold(104., f32::max);
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
-            vec2(104., 18.),
+            vec2(width, 18.),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                ui.set_width(104.);
+                ui.set_width(width);
                 ui.label(words(key, Weight::Regular, size::BODY, muted));
             },
         );

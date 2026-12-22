@@ -19,7 +19,7 @@ pub struct Rows {
 }
 
 /// What people write above the two columns.
-const HEADINGS: [&str; 12] = [
+const HEADINGS: [&str; 31] = [
     "question",
     "questions",
     "prompt",
@@ -32,6 +32,25 @@ const HEADINGS: [&str; 12] = [
     "preguntas",
     "respuesta",
     "respuestas",
+    "respuesta correcta",
+    "réponse",
+    "réponses",
+    "réponse correcte",
+    "frage",
+    "fragen",
+    "antwort",
+    "antworten",
+    "richtige antwort",
+    "pergunta",
+    "perguntas",
+    "resposta",
+    "respostas",
+    "resposta correta",
+    "domanda",
+    "domande",
+    "risposta",
+    "risposte",
+    "risposta corretta",
 ];
 
 /// Read two columns, the question and its answer, and perhaps a third with

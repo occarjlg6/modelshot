@@ -53,6 +53,8 @@ pub(super) struct Shell {
     pub closing: Option<bool>,
     /// The page of a schedule offers its choice of snapshots again.
     pub choosing: bool,
+    /// The last message above the page that is a caution, not a failure.
+    pub caution: Option<&'static str>,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
     /// The page of the last frame.
@@ -618,7 +620,7 @@ impl App {
         if !rail {
             ui.horizontal(|ui| {
                 ui.add_space(10.);
-                let recent = t!("Recent" as snapshot);
+                let recent = t!("Recent" as snapshots);
                 ui.label(words(recent, Weight::Medium, size::TINY, c.muted));
             });
         }
@@ -672,31 +674,45 @@ impl App {
     fn tools(&mut self, button: &Response) {
         egui::Popup::menu(button).show(|ui| {
             let c = colors(ui);
-            ui.set_width(236.);
+            let names = [
+                t!("Open snapshot…"),
+                t!("Take the tour"),
+                t!("Run offline example"),
+                t!("Rebuild index"),
+                t!("Keyboard shortcuts"),
+                t!("About Modelshot"),
+            ];
+            let widest = names
+                .map(|name| {
+                    truncated(ui, name, medium(size::BODY), c.ink, f32::INFINITY)
+                        .size()
+                        .x
+                })
+                .into_iter()
+                .fold(0., f32::max);
+            // With room for a shortcut beside the longest one.
+            ui.set_width((widest + 84.).max(236.));
+            let [open, tour, example, rebuild, keys, about] = names;
             ui.spacing_mut().item_spacing.y = 1.;
-            let open = keys_label(ui, &OPEN_FILE);
-            if menu_item(ui, t!("Open snapshot…"), &open)
+            if menu_item(ui, open, &keys_label(ui, &OPEN_FILE))
                 .about(ui, Topic::OpenFile)
                 .clicked()
             {
                 ui.close();
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            if menu_item(ui, t!("Take the tour"), "")
-                .about(ui, Topic::Tour)
-                .clicked()
-            {
+            if menu_item(ui, tour, "").about(ui, Topic::Tour).clicked() {
                 ui.close();
                 self.action = Some(Action::Tour);
             }
-            if menu_item(ui, t!("Run offline example"), "")
+            if menu_item(ui, example, "")
                 .about(ui, Topic::Welcome)
                 .clicked()
             {
                 ui.close();
                 self.action = Some(Action::Demo);
             }
-            if menu_item(ui, t!("Rebuild index"), "")
+            if menu_item(ui, rebuild, "")
                 .about(ui, Topic::RebuildIndex)
                 .on_hover_text(t!(
                     "Read every snapshot file again and rebuild the history list."
@@ -725,18 +741,14 @@ impl App {
             themes.response.about(ui, Topic::Theme);
             ui.add_space(3.);
             separate(ui);
-            let keys = keys_label(ui, &SHOW_KEYS);
-            if menu_item(ui, t!("Keyboard shortcuts"), &keys)
+            if menu_item(ui, keys, &keys_label(ui, &SHOW_KEYS))
                 .about(ui, Topic::Keys)
                 .clicked()
             {
                 ui.close();
                 self.shell.dialog = Some(Dialog::Keys);
             }
-            if menu_item(ui, t!("About Modelshot"), "")
-                .about(ui, Topic::Tools)
-                .clicked()
-            {
+            if menu_item(ui, about, "").about(ui, Topic::Tools).clicked() {
                 ui.close();
                 self.shell.dialog = Some(Dialog::About);
             }
@@ -926,14 +938,7 @@ impl App {
                     });
                 }
                 if error && let Some((text, _)) = &self.status {
-                    // A partial baseline is a caution, not a failure.
-                    let cautions = [
-                        t!("PARTIAL baseline pinned. Missing answers may bias comparisons."),
-                        t!(
-                            "PARTIAL baseline. Missing answers may bias comparisons. Pinned for this session. Only personal snapshot pins are restored on restart."
-                        ),
-                    ];
-                    let tone = if cautions.contains(&text.as_str()) {
+                    let tone = if self.shell.caution == Some(text.as_str()) {
                         Tone::Warn
                     } else {
                         Tone::Bad
@@ -1132,12 +1137,7 @@ fn progress_grid(ui: &mut Ui, done: usize, total: usize) {
         WidgetInfo::labeled(
             Role::ProgressIndicator,
             true,
-            plural!(
-                total,
-                "{done} of {n} answers",
-                "{done} of {n} answers",
-                done
-            ),
+            plural!(total, "{done} of {n} answer", "{done} of {n} answers", done),
         )
     });
     let pulse = if ui.style().animation_time > 0. {

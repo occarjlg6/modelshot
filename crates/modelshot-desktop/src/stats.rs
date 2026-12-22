@@ -8,7 +8,8 @@ use modelshot_core::{
     bench::{Plan, Track},
     study::Subject,
 };
-use modelshot_engine::{billing_note, storage::utc};
+use modelshot_engine::{billing_note, names, storage::utc};
+use modelshot_lang::{Language, current};
 
 impl App {
     /// The last tab: the analysis of a pair, or the facts of one snapshot.
@@ -125,6 +126,15 @@ fn statuses(op: &Operations) -> String {
     counts.collect::<Vec<_>>().join(" · ")
 }
 
+/// The name of a benchmark. One that a person wrote has no translation.
+pub(super) fn benchmark(plan: &Plan) -> String {
+    let name = names::benchmark(plan);
+    match plan.settings.pack {
+        Some(_) => name,
+        None => say(&name).into_owned(),
+    }
+}
+
 /// What was asked, as `modelshot_engine::display::design` says it in English.
 pub(super) fn design(plan: &Plan) -> String {
     let counts = |track| {
@@ -235,24 +245,51 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
             };
             let (graded, total) = (coverage.graded, coverage.total);
             let note = format_only(coverage.format_only);
-            (g, plain(format!("{graded}/{total}{note}"), tint))
+            let track = match g.track {
+                Track::Replay => t!("Replay" as short),
+                Track::Fresh => t!("Fresh" as short),
+            };
+            (
+                g,
+                plain(track.into(), c.secondary),
+                plain(format!("{graded}/{total}{note}"), tint),
+            )
         })
         .collect();
-    // Even steps across the table, closer together when a note is long.
-    let widest = groups.iter().map(|(_, graded)| graded.size().x);
-    let widest = widest.fold(44., f32::max);
+    let heads = [
+        t!("Skill"),
+        t!("Track"),
+        t!("Score"),
+        t!("Graded" as answers),
+        t!("Range within task"),
+    ]
+    .map(|name| {
+        ui.painter()
+            .layout_no_wrap(name.to_owned(), medium(size::SMALL), c.muted)
+    });
+    let head = |i: usize| heads[i].size().x;
+    // Even steps across the table, closer together when a note or a word is
+    // long.
+    let widest = groups.iter().map(|(.., graded)| graded.size().x);
+    let widest = widest.fold(head(3).max(44.), f32::max);
+    let tracks = groups.iter().map(|(_, track, _)| track.size().x);
+    let tracks = tracks.fold(head(1), f32::max);
     let graded = if repeated {
-        (width * 0.78).min(width - 126.)
+        (width * 0.78).min(width - (head(4) + 24.).max(126.))
     } else {
         width
     };
     let score = (width * if repeated { 0.6 } else { 0.76 }).min(graded - widest - 24.);
+    let full = plain(pct(Some(1.)), c.ink).size().x.max(head(2));
     let columns = [
-        (t!("Skill"), 0., false),
-        (t!("Track"), (width * 0.42).min(score - 116.), false),
-        (t!("Score"), score, true),
-        (t!("Graded" as answer), graded, true),
-        (t!("Range within task"), width, true),
+        (0., false),
+        (
+            (width * 0.42).min(score - (tracks + full + 16.).max(116.)),
+            false,
+        ),
+        (score, true),
+        (graded, true),
+        (width, true),
     ];
     let columns = &columns[..if repeated { 5 } else { 4 }];
     let line = |ui: &mut Ui, height: f32| {
@@ -270,14 +307,11 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.;
         let head = line(ui, 26.);
-        for &(name, x, right) in columns {
-            let galley = ui
-                .painter()
-                .layout_no_wrap(name.to_owned(), medium(size::SMALL), c.muted);
-            put(ui, head, x, right, galley);
+        for (name, &(x, right)) in heads.into_iter().zip(columns) {
+            put(ui, head, x, right, name);
         }
         let number = medium(size::BODY);
-        for (g, graded) in groups {
+        for (g, track, graded) in groups {
             let rect = line(ui, 32.);
             ui.painter()
                 .hline(rect.x_range(), rect.top(), Stroke::new(1.0_f32, c.line));
@@ -286,17 +320,12 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
                 readable(g.category.as_deref().unwrap_or_default()),
                 readable(g.skill.as_deref().unwrap_or_default())
             );
-            let name = truncated(ui, &name, regular(size::BODY), c.ink, columns[1].1 - 12.);
-            let track = ui.painter().layout_no_wrap(
-                track_name(g.track).to_owned(),
-                regular(size::BODY),
-                c.secondary,
-            );
+            let name = truncated(ui, &name, regular(size::BODY), c.ink, columns[1].0 - 12.);
             let score = figures(ui, &pct(g.mean), &number, c.ink);
-            for (galley, &(_, x, right)) in [name, track, score, graded].into_iter().zip(columns) {
+            for (galley, &(x, right)) in [name, track, score, graded].into_iter().zip(columns) {
                 put(ui, rect, x, right, galley);
             }
-            if let Some(&(_, x, right)) = columns.get(4) {
+            if let Some(&(x, right)) = columns.get(4) {
                 let range = figures(ui, &pct(g.repeat_variation), &number, c.secondary);
                 put(ui, rect, x, right, range);
             }
@@ -354,7 +383,7 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
         ),
     ));
     if let Some(pack) = &plan.settings.pack {
-        rows.push((t!("Benchmark"), modelshot_engine::names::benchmark(plan)));
+        rows.push((t!("Benchmark"), benchmark(plan)));
         if let Some(m) = &pack.manifest {
             rows.push((t!("Author"), m.author.clone()));
             rows.push((t!("License"), m.license.clone()));
@@ -596,8 +625,8 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             .any(|w| w.starts_with(same!("SIMULATED")));
         selectable(ui, |ui| {
             for change in &cmp.configuration_changes {
-                let text = plainly(change, simulated);
-                ui.label(reader::recorded(say(&text), c.ink));
+                let text = changed(change, simulated).unwrap_or_else(|| say(change).into());
+                ui.label(reader::recorded(text, c.ink));
             }
         });
     }
@@ -609,30 +638,92 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         hint(ui, t!("Baseline to latest."));
         for (name, (before, after)) in &cmp.fresh_mix {
             let counts = t!("{before} to {after}", before, after);
-            ui.label(reader::recorded(
-                format!("{}  ·  {counts}", say(name)),
-                c.ink,
-            ));
+            let name = operation(name).unwrap_or_else(|| name.clone());
+            ui.label(reader::recorded(format!("{name}  ·  {counts}"), c.ink));
         }
     }
 }
 
-/// A recorded setting with the names that the forms use for it.
-fn plainly(change: &str, simulated: bool) -> String {
-    let Some(names) = change.strip_prefix("requested ") else {
-        return change.to_owned();
+/// A setting that differs, such as `temperature from unset to 0.7`, with the
+/// names that the forms use. The other notes of the engine are sentences.
+fn changed(change: &str, simulated: bool) -> Option<String> {
+    let (name, values) = change.split_once(" from ")?;
+    let setting = match name {
+        "provider" => t!("provider"),
+        "requested" => t!("model"),
+        "subject" => t!("subject"),
+        "endpoint" => t!("endpoint"),
+        "temperature" => t!("temperature"),
+        "top p" => t!("top p"),
+        same!("max output tokens") => t!("max output tokens"),
+        same!("tools enabled") => t!("tools enabled"),
+        same!("reasoning effort") => t!("reasoning effort"),
+        same!("timeout seconds") => t!("timeout seconds"),
+        "retries" => t!("retries"),
+        same!("max requests") => t!("max requests"),
+        _ => return None,
     };
-    let mut text = format!("model {names}");
-    let scripted: &[&str] = if simulated {
-        &["perfect", "regressed", "flaky"]
-    } else {
-        &[]
+    // A model can have the word in its name, but only between quotes.
+    let whole = |value: &str| {
+        !value.starts_with('"')
+            || value.len() > 1 && value.ends_with('"') && !value.ends_with("\\\"")
     };
-    for name in scripted {
-        let label = editor::chosen_name(Provider::Mock, name);
-        text = text.replace(&format!("{name:?}"), &format!("{label:?}"));
-    }
-    text
+    let (before, after) = values
+        .match_indices(" to ")
+        .map(|(at, word)| (&values[..at], &values[at + word.len()..]))
+        .find(|(before, after)| whole(before) && whole(after))?;
+    let shown = |value: &str| match value {
+        "unset" => t!("unset" as value).to_owned(),
+        "true" => t!("true" as value).to_owned(),
+        "false" => t!("false" as value).to_owned(),
+        _ if simulated && name == "requested" => {
+            let label = editor::chosen_name(Provider::Mock, value.trim_matches('"'));
+            format!("\"{label}\"")
+        }
+        _ if value.starts_with('"') => value.to_owned(),
+        _ => figure(value),
+    };
+    let (before, after) = (shown(before), shown(after));
+    Some(t!(
+        "{setting} from {before} to {after}",
+        setting,
+        before,
+        after
+    ))
+}
+
+/// What a new question asks for, such as `integer-reasoning L2 / equation`.
+fn operation(name: &str) -> Option<String> {
+    let (skill, operation) = name.split_once(" / ")?;
+    let (skill, level) = skill.rsplit_once(" L")?;
+    let operation = match operation {
+        "equation" => t!("equation" as operation),
+        "median" => t!("median" as operation),
+        same!("pair count") => t!("pair count" as operation),
+        "expiry" => t!("expiry" as operation),
+        "replenishment" => t!("replenishment" as operation),
+        "standard" => t!("standard" as operation),
+        "wrapping" => t!("wrapping" as operation),
+        "saturating" => t!("saturating" as operation),
+        same!("take first") => t!("take first" as operation),
+        same!("filter first") => t!("filter first" as operation),
+        same!("even ascending") => t!("even ascending" as operation),
+        same!("even descending") => t!("even descending" as operation),
+        same!("odd ascending") => t!("odd ascending" as operation),
+        same!("odd descending") => t!("odd descending" as operation),
+        _ => return None,
+    };
+    let skill = match current() {
+        // The recorded key, which is English.
+        Language::English => skill.to_owned(),
+        _ => readable(skill),
+    };
+    Some(t!(
+        "{skill} L{level} / {operation}",
+        skill,
+        level,
+        operation
+    ))
 }
 
 /// Before, after and change of every group, with the change drawn on one
@@ -650,14 +741,23 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
         .into_iter()
         .flatten()
     }));
+    // A column is as wide as its name and its longest number need.
+    let room = |least: f32, name: &str, number: String| {
+        let name = ui
+            .painter()
+            .layout_no_wrap(name.to_owned(), medium(size::SMALL), c.muted);
+        let number = figures(ui, &number, &semibold(size::BODY), c.ink);
+        least.max(name.size().x.max(number.size().x) + 12.)
+    };
     // Right edges of the number columns, then the chart, then the test.
     let name_room = (width * 0.2).clamp(120., 200.);
-    let before = name_room + 66.;
-    let after = before + 76.;
-    let change = after + 88.;
+    let before = name_room + room(66., t!("Before"), pct(Some(1.)));
+    let after = before + room(76., t!("After"), pct(Some(1.)));
+    let change = after + room(88., t!("Change" as score), points(-1.));
+    let last = room(116., t!("Exact test"), String::new());
     // A large zoom leaves no room for the chart. The numbers say the same.
-    let drawn = width - 116. - change >= 130.;
-    let test = if drawn { width - 116. } else { change + 24. };
+    let drawn = width - last - change >= 130.;
+    let test = if drawn { width - last } else { change + 24. };
     let chart = change + 22.0..=test - 20.;
     let header = |ui: &Ui, rect: Rect, x: f32, align: Align2, text: &str| {
         ui.painter().text(

@@ -8,6 +8,7 @@ use crate::icons::{self, Icon};
 use crate::overlay::Dialog;
 use eframe::egui::{self, Align, Id, Layout, Ui};
 use modelshot_core::bench::Plan;
+use modelshot_engine::names;
 use modelshot_engine::saved::{Applied, Profile, Raised, Saved, SavedModel, raised};
 
 /// The order of the provider tiles.
@@ -105,7 +106,7 @@ impl ProfileForm {
             max_output_tokens: value(&self.output, t!("Output token cap"))?,
             max_requests: value(&self.requests, t!("Max requests"))?,
             retries: value(&self.retries, t!("Retries"))?,
-            timeout_seconds: value(&self.timeout, t!("Timeout"))?,
+            timeout_seconds: value(&self.timeout, t!("Timeout" as setting))?,
             temperature: value(&self.temperature, t!("Temperature"))?,
             top_p: value(&self.top_p, t!("Top p"))?,
             reasoning_effort: (!self.effort.is_empty()).then(|| self.effort.clone()),
@@ -227,7 +228,10 @@ impl App {
         let mut chosen = None;
         let mut manage = false;
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 134.).clamp(160., 420.);
+            // The sign and the button stand beside the choice.
+            let button = text_width(ui, t!("Manage…"), medium(size::BODY)) + 18.;
+            let beside = help::SIDE + button + 2. * ui.spacing().item_spacing.x;
+            let room = (ui.available_width() - beside.max(134.)).clamp(160., 420.);
             combo("saved-model")
                 .width(room)
                 .truncate()
@@ -524,7 +528,7 @@ impl App {
                             ui.add(egui::Label::new(name).truncate());
                             let muted = colors(ui).muted;
                             let line = words(
-                                sentence(&summary(profile)),
+                                names::sentence(&summary(profile)),
                                 Weight::Regular,
                                 size::SMALL,
                                 muted,
@@ -540,7 +544,8 @@ impl App {
                                     // A copy opens for editing and is not kept
                                     // before it is saved.
                                     Ask::EditProfile(None, copy, system) => {
-                                        let name = data.copy_name(&copy.name);
+                                        let word = t!("copy" as profile);
+                                        let name = data.copy_name(&copy.name, word);
                                         Ask::EditProfile(None, Profile { name, ..copy }, system)
                                     }
                                     asked => asked,
@@ -873,7 +878,7 @@ fn profile_detail(
             rows.push((t!("Provider default"), unset.join(", ")));
         }
         stats::facts(ui, &rows);
-        let mut notes = left_out(applied, provider);
+        let mut notes = Vec::from_iter(left_out(applied, provider));
         notes.extend(lifted(&raised(request, &applied.model)));
         notes.extend(plan.and_then(|plan| uncovered(&applied.model, plan)));
         if !notes.is_empty() {
@@ -1038,7 +1043,10 @@ fn summary(profile: &Profile) -> String {
         parts.push(plural!(n, "at most 1 request", "at most {n} requests"));
     }
     if let Some(n) = profile.max_output_tokens {
-        parts.push(t!("{tokens} output tokens", tokens = whole(n)));
+        parts.push(match n {
+            1 => t!("1 output token").into(),
+            n => t!("{tokens} output tokens", tokens = whole(n)),
+        });
     }
     if let Some(value) = profile.temperature {
         let value = figure(&value.to_string());
@@ -1066,14 +1074,14 @@ fn summary(profile: &Profile) -> String {
     parts.join(", ")
 }
 
-fn left_out(applied: &Applied, provider: Provider) -> Vec<String> {
-    let names: Vec<_> = applied.unsupported.iter().map(|name| say(name)).collect();
-    let taken = t!(
-        "{provider} takes no {setting}, so it is left out.",
-        provider = provider_label(provider),
-        setting = names.join(", ")
-    );
-    (!names.is_empty()).then_some(taken).into_iter().collect()
+fn left_out(applied: &Applied, provider: Provider) -> Option<String> {
+    // Only this setting is refused by a provider that requests are sent to.
+    (!applied.unsupported.is_empty()).then(|| {
+        t!(
+            "{provider} takes no reasoning effort, so it is left out.",
+            provider = provider_label(provider)
+        )
+    })
 }
 
 /// The limits a choice raised, in words. A higher one can cost more.

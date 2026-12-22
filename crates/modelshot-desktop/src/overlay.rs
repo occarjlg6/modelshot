@@ -550,7 +550,7 @@ impl App {
             Target::Benchmark(path) => {
                 self.navigate(Page::Library);
                 if let Err(e) = self.import_benchmark(&path) {
-                    self.status = Some((say(&e.to_string()).into_owned(), true));
+                    self.fail(&*e);
                 }
             }
             Target::Setting(place) => self.go_to(ctx, place),
@@ -794,7 +794,14 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         job.wrap = egui::text::TextWrapping::truncate_at_width(taken);
         (painter.layout_job(job), taken)
     } else {
-        let detail = truncated(ui, &choice.detail, small, c.muted, room * 0.7);
+        let most = if let Target::Setting(_) = choice.target {
+            // Where a setting is matters less than which one it is.
+            let name = text_width(ui, &choice.name, medium(size::BODY));
+            (room - name).clamp(room * 0.3, room * 0.7)
+        } else {
+            room * 0.7
+        };
+        let detail = truncated(ui, &choice.detail, small, c.muted, most);
         let taken = detail.size().x;
         (detail, taken)
     };
@@ -915,31 +922,43 @@ fn key_name(key: &str) -> &str {
 }
 
 fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
+    const GAP: f32 = 4.;
     let c = colors(ui);
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 29.), Sense::hover());
-    let painter = ui.painter();
-    let middle = rect.center().y;
-    painter.text(
-        rect.left_center(),
-        Align2::LEFT_CENTER,
-        action,
+    let caps: Vec<_> = keys
+        .iter()
+        .map(|key| {
+            let plain = matches!(key.as_str(), "or" | "then" | "click");
+            let (font, ink) = if plain {
+                (regular(size::SMALL), c.muted)
+            } else {
+                (medium(size::SMALL), c.secondary)
+            };
+            let text = truncated(ui, key_name(key), font, ink, f32::INFINITY);
+            let width = if plain {
+                text.size().x + 4.
+            } else {
+                (text.size().x + 12.).max(22.)
+            };
+            (plain, ink, text, width)
+        })
+        .collect();
+    let taken: f32 = caps.iter().map(|(.., width)| width + GAP).sum();
+    let room = ui.available_width();
+    // A long action goes on beside the keys, never under them.
+    let action = ui.painter().layout(
+        action.to_owned(),
         regular(size::BODY),
         c.ink,
+        room - taken - space::S,
     );
+    let height = 29_f32.max(action.size().y + 10.);
+    let (rect, _) = ui.allocate_exact_size(vec2(room, height), Sense::hover());
+    let painter = ui.painter();
+    let middle = rect.center().y;
+    let at = pos2(rect.left(), middle - action.size().y / 2.);
+    painter.galley(at, action, c.ink);
     let mut right = rect.right();
-    for key in keys.iter().rev() {
-        let plain = matches!(key.as_str(), "or" | "then" | "click");
-        let (font, ink) = if plain {
-            (regular(size::SMALL), c.muted)
-        } else {
-            (medium(size::SMALL), c.secondary)
-        };
-        let text = painter.layout_no_wrap(key_name(key).to_owned(), font, ink);
-        let width = if plain {
-            text.size().x + 4.
-        } else {
-            (text.size().x + 12.).max(22.)
-        };
+    for (plain, ink, text, width) in caps.into_iter().rev() {
         let cap = egui::Rect::from_min_size(pos2(right - width, middle - 10.), vec2(width, 20.));
         if !plain {
             painter.rect(
@@ -951,7 +970,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
             );
         }
         painter.galley(cap.center() - text.size() / 2., text, ink);
-        right = cap.left() - 4.;
+        right = cap.left() - GAP;
     }
 }
 

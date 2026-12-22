@@ -2,7 +2,7 @@
 //! a code that never changes, the parts of its sentence and the sentence in
 //! English, which is what people see for a code that this version does not know.
 use modelshot_engine::{Error, account::Refusal};
-use modelshot_lang::{sentence, t};
+use modelshot_lang::{say, sentence, t};
 
 pub fn told(error: &Error) -> String {
     match error {
@@ -76,12 +76,12 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "unfit" => t!(
             "This benchmark cannot be published: {reason}.",
-            reason = part("reason")
+            reason = say(part("reason"))
         ),
         "unseen" => t!("The text contains characters that cannot be shown.").into(),
         "version-used" => t!(
-            "You have already sent {name} {version}. Give it a new version.",
-            name = part("name"),
+            "You have already sent {benchmark} {version}. Give it a new version.",
+            benchmark = part("name"),
             version = part("version")
         ),
         "withdrawn" => t!("This version was withdrawn.").into(),

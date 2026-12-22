@@ -478,6 +478,9 @@ pub fn sign_saying(ui: &mut Ui, topic: Topic, text: &str) {
 /// The side of a sign.
 pub const SIDE: f32 = 16.;
 
+/// Between a name and its sign.
+pub const GAP: f32 = 5.;
+
 /// The same at a place of its own, beside text that is painted.
 pub fn sign_in(ui: &mut Ui, rect: Rect, topic: Topic) {
     draw(ui, rect, topic, None);
@@ -540,7 +543,6 @@ pub fn named(ui: &mut Ui, label: Label<'_>, height: f32, name: impl FnOnce(&mut 
         Some(topic) => {
             let drawn = ui.scope(|ui| {
                 line(ui, height, |ui| {
-                    const GAP: f32 = 5.;
                     ui.spacing_mut().item_spacing.x = GAP;
                     // A long name wraps early enough to leave the sign its room.
                     let room = ui.available_width() - SIDE - GAP;

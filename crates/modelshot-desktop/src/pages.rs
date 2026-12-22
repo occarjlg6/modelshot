@@ -16,7 +16,7 @@ fn ages() -> [(&'static str, u64); 4] {
         (t!("Last 24 hours"), 24 * HOUR),
         (t!("Last 7 days"), 7 * 24 * HOUR),
         (t!("Last 30 days"), 30 * 24 * HOUR),
-        (t!("Older" as snapshot), u64::MAX),
+        (t!("Older" as snapshots), u64::MAX),
     ]
 }
 
@@ -33,9 +33,25 @@ impl Columns {
     const ROW: f32 = 58.;
     const LEFT: f32 = 58.;
 
-    fn new(width: f32) -> Self {
+    fn new(ui: &Ui, width: f32) -> Self {
+        let c = colors(ui);
         let meters = width >= 660.;
-        let each = if meters { 146. } else { 92. };
+        // A name has its sign beside it.
+        let name = |text: &str| {
+            let name = truncated(ui, text, medium(size::SMALL), c.muted, f32::INFINITY);
+            name.size().x + 4. + help::SIDE
+        };
+        let count = t!("{graded}/{total} graded", graded = 99, total = 99);
+        let those = t!("{score} of those", score = pct(Some(1.)));
+        let those = truncated(ui, &those, regular(size::TINY), c.muted, f32::INFINITY);
+        let widest = [
+            name(t!("Replay" as short)),
+            name(t!("Fresh" as short)),
+            figures(ui, &count, &medium(size::SMALL), c.warn).size().x,
+            those.size().x,
+        ];
+        let widest = widest.into_iter().fold(0., f32::max) + 6.;
+        let each = widest.max(if meters { 146. } else { 92. });
         let fresh = 92.;
         let replay = fresh + each;
         Self {
@@ -83,7 +99,7 @@ impl App {
         ui.add_space(44.);
         steps(ui);
         ui.add_space(space::L);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if overview::link(ui, t!("Open a snapshot file…"))
                 .about(ui, Topic::OpenFile)
                 .clicked()
@@ -232,9 +248,12 @@ impl App {
                 open = icon_button(ui, Icon::Folder, t!("Open a snapshot file…"))
                     .about(ui, Topic::OpenFile)
                     .clicked();
-                let width = if rail { 190. } else { 230. };
-                search(ui, &mut self.search, t!("Search snapshots"), width)
-                    .about(ui, Topic::Snapshots);
+                let prompt = t!("Search snapshots");
+                let ink = colors(ui).muted;
+                let words = truncated(ui, prompt, regular(size::BODY), ink, f32::INFINITY);
+                // Beside the words stand a sign and the margins of the field.
+                let width = (words.size().x + 40.).max(if rail { 190. } else { 230. });
+                search(ui, &mut self.search, prompt, width).about(ui, Topic::Snapshots);
             },
         );
         if create {
@@ -344,23 +363,23 @@ impl App {
             }
             let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.), Sense::hover());
             let c = colors(ui);
-            ui.painter().text(
-                head.left_center() + vec2(4., 0.),
-                Align2::LEFT_CENTER,
-                *name,
-                medium(size::SMALL),
-                c.secondary,
-            );
+            // The rows stand inside the frame of the list.
+            const INSET: f32 = 6.;
+            // The columns have their names beside the first group.
+            let columns = (i == 0).then(|| Columns::new(ui, head.width() - 2. * INSET));
+            let room = columns
+                .as_ref()
+                .map_or(head.width(), |c| Columns::LEFT + c.name);
+            let title = truncated(ui, name, medium(size::SMALL), c.secondary, room - 4.);
+            let at = head.left_center() + vec2(4., -title.size().y / 2.);
+            ui.painter().galley(at, title, c.secondary);
             if baseline.is_some() && i == 0 {
                 help::explains(ui, head.with_max_x(head.left() + 200.), Topic::Baseline);
             }
-            if i == 0 {
-                // The rows stand inside the frame of the list.
-                const INSET: f32 = 6.;
-                let columns = Columns::new(head.width() - 2. * INSET);
+            if let Some(columns) = columns {
                 for (track, right, topic) in [
-                    (t!("Replay"), columns.replay, Topic::ReplayScore),
-                    (t!("Fresh"), columns.fresh, Topic::FreshScore),
+                    (t!("Replay" as short), columns.replay, Topic::ReplayScore),
+                    (t!("Fresh" as short), columns.fresh, Topic::FreshScore),
                 ] {
                     let name = ui.painter().text(
                         pos2(head.right() - INSET - right, head.center().y),
@@ -436,7 +455,7 @@ fn steps(ui: &mut Ui) {
                 |ui| {
                     ui.set_width(each);
                     ui.spacing_mut().item_spacing = vec2(8., 6.);
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         icons::icon(ui, icon, 16., c.accent);
                         heading(ui, format!("{}. {name}", i + 1));
                     });
@@ -463,13 +482,13 @@ fn history_row(
 ) -> Option<Action> {
     let c = colors(ui);
     let width = ui.available_width();
-    let columns = Columns::new(width);
     // An identity of its own, and the rows just outside the view, let the
     // keyboard walk through a list that is longer than the window.
     let (_, rect) = ui.allocate_space(vec2(width, Columns::ROW));
     if !ui.clip_rect().expand(Columns::ROW * 1.5).intersects(rect) {
         return None;
     }
+    let columns = Columns::new(ui, width);
     let response = ui.interact(rect, Id::unique(("history-row", &entry.id)), Sense::click());
     help::explains(ui, rect, Topic::Snapshots);
     let mut action = response.clicked().then(|| Action::Open(entry.path.clone()));
@@ -517,7 +536,10 @@ fn history_row(
     } else if entry.partial() {
         tags.push((t!("Recovered" as snapshot), Tone::Neutral));
     }
-    let taken = tags.len() as f32 * 76.;
+    let taken = tags
+        .iter()
+        .map(|(text, _)| (tag_width(ui, text) + 4.).max(76.));
+    let taken: f32 = taken.sum();
     let name = truncated(
         ui,
         model_name(entry),

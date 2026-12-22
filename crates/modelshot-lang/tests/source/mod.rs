@@ -37,6 +37,25 @@ pub fn texts() -> BTreeMap<String, Found> {
     found
 }
 
+/// The texts of `#[error("…")]` in the crates that speak only English.
+#[allow(dead_code, reason = "only the test asks")]
+pub fn errors() -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    for path in sources(|name| {
+        !matches!(
+            name,
+            "modelshot-lang" | "modelshot-desktop" | "modelshot-cli"
+        )
+    }) {
+        let place = path.strip_prefix(root()).unwrap().display().to_string();
+        let code = fs::read_to_string(&path).unwrap();
+        attributes(code.parse().unwrap(), &mut |text| {
+            found.push((place.clone(), text))
+        });
+    }
+    found
+}
+
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
@@ -268,6 +287,22 @@ fn reads(text: &str) -> bool {
         .filter(|word| word.chars().filter(|c| c.is_alphabetic()).count() > 1)
         .collect();
     words.len() > 1 || words.iter().any(|word| word.contains(char::is_uppercase))
+}
+
+fn attributes(tokens: TokenStream, found: &mut impl FnMut(String)) {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    for (i, token) in tokens.iter().enumerate() {
+        if let TokenTree::Group(group) = token {
+            let after = i.checked_sub(1).map(|before| &tokens[before]);
+            if let Some(TokenTree::Ident(name)) = after
+                && name == "error"
+                && let Some(text) = literal(group.stream().into_iter().next().as_ref())
+            {
+                found(text);
+            }
+            attributes(group.stream(), found);
+        }
+    }
 }
 
 fn literal(token: Option<&TokenTree>) -> Option<String> {

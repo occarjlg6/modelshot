@@ -270,3 +270,41 @@ fn only_the_desktop_knows_the_language() {
         "{knowing:?} should not depend on the language"
     );
 }
+
+/// The English of the other crates is recognized by its words, so each error
+/// has to be in the list exactly as it is written there.
+#[test]
+fn every_error_of_the_other_crates_is_in_the_list() {
+    let words = |text: &str| -> Vec<String> {
+        let mut rest = text;
+        let mut words = vec![String::new()];
+        while let Some(at) = rest.find('{') {
+            let Some(length) = rest[at..].find('}') else {
+                break;
+            };
+            let quoted = rest[..at].ends_with('"');
+            let before = rest[..at].strip_suffix('"').unwrap_or(&rest[..at]);
+            words.last_mut().unwrap().push_str(before);
+            words.push(String::new());
+            rest = &rest[at + length + 1..];
+            if quoted {
+                rest = rest.strip_prefix('"').unwrap_or(rest);
+            }
+        }
+        words.last_mut().unwrap().push_str(rest);
+        words
+    };
+    let texts = source::texts();
+    let known: Vec<_> = texts.values().map(|found| words(&found.english)).collect();
+    let missing: Vec<_> = source::errors()
+        .into_iter()
+        // Passes on another message as it is.
+        .filter(|(_, text)| !text.starts_with('{') && !known.contains(&words(text)))
+        .map(|(place, text)| format!("{place}: {text}"))
+        .collect();
+    assert!(
+        missing.is_empty(),
+        "add these to texts/messages.txt, with a name for each part that changes:\n{}",
+        missing.join("\n")
+    );
+}

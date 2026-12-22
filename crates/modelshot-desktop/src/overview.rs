@@ -10,10 +10,7 @@ use modelshot_core::{
     analysis::{Coverage, Delta, Operations},
     bench::Track,
 };
-use modelshot_engine::{
-    names::benchmark,
-    view::{Certainty, Filter, Moves, Row, View},
-};
+use modelshot_engine::view::{Certainty, Filter, Moves, Row, View};
 
 const SIMULATED: &str =
     mark!("Simulated data illustrates the method only. It says nothing about a real model.");
@@ -286,7 +283,7 @@ impl App {
         } else {
             plural!(
                 coverage.total,
-                "All {n} answers earned full credit",
+                "The only answer earned full credit",
                 "All {n} answers earned full credit"
             )
         };
@@ -296,7 +293,7 @@ impl App {
         } else if waiting > 0 {
             plural!(
                 waiting,
-                "1 answer waits for your judgment. Scores leave them out until then.",
+                "1 answer waits for your judgment. Scores leave it out until then.",
                 "{n} answers wait for your judgment. Scores leave them out until then."
             )
         } else if ungraded > 0 {
@@ -421,7 +418,7 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
     } else {
         t!("new questions")
     };
-    line(ui, 20., |ui| {
+    flowing(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
         let name = track_name(score.track);
         ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
@@ -468,7 +465,7 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
                     size::DISPLAY,
                     c.ink,
                 ));
-                let graded = t!("graded" as answer);
+                let graded = t!("graded" as answers);
                 ui.label(words(graded, Weight::Medium, size::BODY, c.secondary));
             });
             meter(ui, ui.available_width(), value, None, known(coverage));
@@ -746,8 +743,8 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
         help::sign(ui, Topic::Record);
     });
     let plan = &record.run().plan;
-    let mut rows = vec![
-        (t!("Benchmark"), say(&benchmark(plan)).into_owned()),
+    let rows = [
+        (t!("Benchmark"), stats::benchmark(plan)),
         (
             t!("Questions"),
             if plan.repeats > 1 {
@@ -760,25 +757,28 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
                 plan.tasks.len().to_string()
             },
         ),
+        (
+            t!("Spending"),
+            if simulated {
+                t!("None, simulated").into()
+            } else {
+                spending(&summary.operations)
+            },
+        ),
     ];
-    rows.push((
-        t!("Spending"),
-        if simulated {
-            t!("None, simulated").into()
-        } else {
-            spending(&summary.operations)
-        },
-    ));
+    let rows = rows.map(|(name, value)| {
+        let name = ui
+            .painter()
+            .layout_no_wrap(name.into(), regular(size::SMALL), c.muted);
+        (name, value)
+    });
+    let widest = rows.iter().map(|(name, _)| name.size().x);
+    let widest = widest.fold(74., f32::max);
     for (name, value) in rows {
         ui.horizontal_top(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(74., 15.), egui::Sense::hover());
-            ui.painter().text(
-                rect.left_center(),
-                egui::Align2::LEFT_CENTER,
-                name,
-                regular(size::SMALL),
-                c.muted,
-            );
+            let (rect, _) = ui.allocate_exact_size(vec2(widest, 15.), egui::Sense::hover());
+            let at = rect.left_center() - vec2(0., name.size().y / 2.);
+            ui.painter().galley(at, name, c.muted);
             ui.add(egui::Label::new(words(value, Weight::Regular, size::SMALL, c.ink)).wrap());
         });
     }
@@ -820,7 +820,7 @@ pub(super) fn spending(op: &Operations) -> String {
 fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
     let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
-        line(ui, 22., |ui| {
+        flowing(ui, 22., |ui| {
             heading(ui, t!("Every answer"));
             help::sign(ui, Topic::AnswerMap);
             small(
@@ -880,9 +880,16 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
                 "{n} settings differ between the two runs."
             ),
         };
-        line(ui, 18., |ui| {
-            bullet(ui, &text);
-            follow = link(ui, t!("See which")).clicked();
+        bulleted(ui, |ui| {
+            flowing(ui, 18., |ui| {
+                ui.label(words(
+                    text,
+                    Weight::Regular,
+                    size::BODY,
+                    colors(ui).secondary,
+                ));
+                follow = link(ui, t!("See which")).clicked();
+            });
         });
     });
     shown.response.about(ui, Topic::Conclude);
@@ -891,13 +898,29 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
 
 /// One caveat in a short list.
 pub(super) fn bullet(ui: &mut Ui, text: &str) {
-    let c = colors(ui);
+    let ink = colors(ui).secondary;
+    bulleted(ui, |ui| {
+        ui.add(egui::Label::new(words(text, Weight::Regular, size::BODY, ink)).wrap());
+    });
+}
+
+fn bulleted(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
+    let muted = colors(ui).muted;
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 9.;
         let (rect, _) = ui.allocate_exact_size(vec2(6., 18.), egui::Sense::hover());
-        ui.painter().circle_filled(rect.center(), 2., c.muted);
-        ui.add(egui::Label::new(words(text, Weight::Regular, size::BODY, c.secondary)).wrap());
+        ui.painter().circle_filled(rect.center(), 2., muted);
+        contents(ui);
     });
+}
+
+/// A `line` that goes on below when its words are too long for the room.
+pub(super) fn flowing<R>(ui: &mut Ui, height: f32, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = height;
+        ui.horizontal_wrapped(contents).inner
+    })
+    .inner
 }
 
 /// A text link in the accent color.

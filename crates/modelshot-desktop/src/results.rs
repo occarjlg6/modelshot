@@ -12,8 +12,8 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_core::bench::Plan;
+use modelshot_engine::storage::utc;
 use modelshot_engine::view::{Filter, Row, View};
-use modelshot_engine::{names, storage::utc};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Tab {
@@ -314,7 +314,7 @@ impl App {
         let gap = ui.spacing().item_spacing.x;
         let taken = tags.iter().map(|(name, ..)| tag_width(ui, name) + gap);
         let room = ui.available_width() - taken.sum::<f32>();
-        let (name, detail) = match &pair {
+        let (name, details) = match &pair {
             Some(base) => {
                 let (a, b) = (&base.entry, &current.entry);
                 let name = if a.model == b.model {
@@ -322,23 +322,36 @@ impl App {
                 } else {
                     format!("{} → {}", model_name(a), model_name(b))
                 };
-                (name, between(a.time_ms, b.time_ms))
+                let latest = |time| format!("→  {time}");
+                let times = [
+                    between(a.time_ms, b.time_ms),
+                    latest(when(b.time_ms)),
+                    latest(when_short(b.time_ms)),
+                ];
+                (name, times)
             }
-            None => (
-                model_name(&current.entry).to_owned(),
-                format!(
-                    "{}  ·  {}",
-                    provider_name(&current.entry.provider),
-                    when(current.entry.time_ms)
-                ),
-            ),
+            None => {
+                let ms = current.entry.time_ms;
+                let provider = provider_name(&current.entry.provider);
+                let name = model_name(&current.entry).to_owned();
+                let full = format!("{provider}  ·  {}", when(ms));
+                (name, [full, when(ms), when_short(ms)])
+            }
         };
+        // Half a time would read as another one, so what stands before it
+        // goes first. The tooltip has all of it.
+        let fits = |detail: &&String| {
+            let font = regular(size::SMALL);
+            let whole = truncated(ui, detail, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
+            whole.size().x <= room
+        };
+        let detail = details.iter().find(fits).unwrap_or(&details[2]);
         let topic = if pair.is_some() {
             Topic::Compare
         } else {
             Topic::Results
         };
-        let response = nameplate(ui, &name, &detail, pair.is_some(), room).about(ui, topic);
+        let response = nameplate(ui, &name, detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
             if response.clicked() {
                 *choosing = !*choosing;
@@ -783,14 +796,13 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     let (p, q) = (&left.plan, &right.plan);
     let origin = |simulated: bool| {
         if simulated {
-            t!("Simulated" as answer).to_owned()
+            t!("Simulated" as answers).to_owned()
         } else {
-            t!("Real" as answer).to_owned()
+            t!("Real" as answers).to_owned()
         }
     };
     let questions = |plan: &Plan| {
-        let name = names::benchmark(plan);
-        let benchmark = say(&name);
+        let benchmark = stats::benchmark(plan);
         let questions = plan.tasks.len();
         match plan.settings.difficulty {
             None => plural!(
@@ -840,14 +852,18 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
             left.grader == right.grader,
         ),
     ];
-    const NAME: f32 = 92.;
-    const RESULT: f32 = 66.;
     let width = ui.available_width();
-    let each = ((width - NAME - RESULT) / 2.).max(80.);
+    let names = rows.iter().map(|(name, ..)| {
+        let font = regular(size::BODY);
+        truncated(ui, name, font, c.ink, f32::INFINITY).size().x + 14.
+    });
+    let names = names.fold(92., f32::max).min(width * 0.34);
+    let verdicts = (tag_width(ui, t!("Differs")) + 10.).max(66.);
+    let each = ((width - names - verdicts) / 2.).max(80.);
     let row = |ui: &mut Ui, height: f32, cells: [(&str, Weight, egui::Color32); 3]| {
         let (row, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         let mut left = row.left();
-        for ((text, weight, color), room) in cells.into_iter().zip([NAME, each, each]) {
+        for ((text, weight, color), room) in cells.into_iter().zip([names, each, each]) {
             let place = egui::Rect::from_min_size(pos2(left, row.top()), vec2(room - 10., height));
             let builder = egui::UiBuilder::new()
                 .max_rect(place)

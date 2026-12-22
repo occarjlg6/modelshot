@@ -1143,8 +1143,8 @@ fn lists_and_menus() -> Vec<Screen> {
         screen("account, not available", "Try again", |_, app, _| {
             community::crowded(app, View::Account);
             app.market.desk.profile = None;
-            app.market.desk.problem =
-                Some("Check your internet connection and try again. ".repeat(3));
+            let why = "Check your internet connection and try again. ".repeat(3);
+            app.market.desk.problem = Some(modelshot_engine::account::refused("", &why));
         }),
         screen(
             "publish, nothing to choose",
@@ -1158,7 +1158,7 @@ fn lists_and_menus() -> Vec<Screen> {
         ),
         screen("publish, every problem", "Publish", |_, app, ctx| {
             community::crowded(app, View::Publish);
-            app.market.desk.form = Some(crate::community::Form::new(pack(), String::new(), ""));
+            app.market.desk.form = Some(crate::community::Form::new(pack(), None, ""));
             press(app, ctx, "Publish");
         }),
         screen("moderation", "Refresh", |_, app, ctx| {

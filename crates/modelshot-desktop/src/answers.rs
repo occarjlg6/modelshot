@@ -185,10 +185,10 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(5., 5.);
             for (option, name) in [
-                (Filter::Changed, t!("Changed" as answer)),
+                (Filter::Changed, t!("Changed" as answers)),
                 (Filter::Below, t!("Below full credit")),
-                (Filter::Ungraded, t!("Ungraded" as answer)),
-                (Filter::All, t!("All" as answer)),
+                (Filter::Ungraded, t!("Ungraded" as answers)),
+                (Filter::All, t!("All" as answers)),
             ] {
                 let count = view.count(option);
                 let offered = match option {
@@ -278,7 +278,7 @@ impl App {
                         ui.add_space(space::XS);
                         small(
                             ui,
-                            t!("{answer} of {answers}", answer = active + 1, answers = count),
+                            t!("{position} of {total}", position = active + 1, total = count),
                         );
                         if !view.pair() && self.reviewable(row) {
                             ui.add_space(6.);
@@ -653,10 +653,19 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         }
         None => ("".into(), c.muted),
     };
-    let note = truncated(ui, &note, regular(size::TINY), tint, rect.width() * 0.46);
+    let left = rect.left() + 40.;
+    let detail = if view.repeats > 1 {
+        let attempt = t!("attempt {attempt}", attempt = row.attempt);
+        format!("{} · {attempt}", row.id)
+    } else {
+        row.id.clone()
+    };
+    let small = |text: &str, tint, room| truncated(ui, text, regular(size::TINY), tint, room);
+    // The note takes what the detail does not need.
+    let spare = right - left - 10. - small(&detail, c.muted, f32::INFINITY).size().x;
+    let note = small(&note, tint, spare.max(rect.width() * 0.46));
     let width = note.size().x;
     painter.galley(pos2(right - width, lower - note.size().y / 2.), note, tint);
-    let left = rect.left() + 40.;
     let name = truncated(
         ui,
         &question_name(row),
@@ -665,19 +674,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         right - taken - 10. - left,
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
-    let detail = if view.repeats > 1 {
-        let attempt = t!("attempt {attempt}", attempt = row.attempt);
-        format!("{} · {attempt}", row.id)
-    } else {
-        row.id.clone()
-    };
-    let detail = truncated(
-        ui,
-        &detail,
-        regular(size::TINY),
-        c.muted,
-        right - width - 10. - left,
-    );
+    let detail = small(&detail, c.muted, right - width - 10. - left);
     painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
 }
 
@@ -799,7 +796,7 @@ impl<'a> Side<'a> {
                     // As tall as the row of a passage, so both sides line up.
                     ui.spacing_mut().item_spacing.y = 5.;
                     let status = self.observation.response.status;
-                    line(ui, 22., |ui| {
+                    overview::flowing(ui, 22., |ui| {
                         caption(ui, t!("No response"));
                         small(ui, say(status.label()));
                         help::sign(ui, Topic::Statuses);
@@ -823,7 +820,7 @@ impl<'a> Side<'a> {
                 let name = (t!("No score"), Topic::Grading);
                 help::named(ui, name.into(), 18., |ui, name| caption(ui, name));
             } else {
-                line(ui, 18., |ui| {
+                overview::flowing(ui, 18., |ui| {
                     let (name, meaning) = grader(g.method);
                     caption(ui, t!("Why this score"));
                     small(ui, name).on_hover_text(meaning);
@@ -909,7 +906,7 @@ impl<'a> Side<'a> {
                     ("kept", id),
                     &plural!(
                         kept.len(),
-                        "1 criteria earned full points",
+                        "1 criterion earned full points",
                         "{n} criteria earned full points"
                     ),
                     |ui| {
@@ -1004,38 +1001,76 @@ fn diagnosis(d: &Diagnostic) -> String {
 /// What came back with an answer, as `modelshot_engine::display::metadata`
 /// says it in English.
 fn metadata(r: &Response) -> Vec<String> {
-    let unknown = || t!("unknown" as value).to_owned();
-    let quoted = |text: &Option<String>| text.as_ref().map_or_else(unknown, |v| format!("{v:?}"));
-    let number = |n: Option<u64>| n.map_or_else(unknown, |n| n.to_string());
+    /// A fact with its value, or the text for a value that nobody gave.
+    fn fact<T>(value: Option<T>, known: impl Fn(T) -> String, unknown: &str) -> String {
+        value.map_or_else(|| unknown.to_owned(), known)
+    }
+    let quoted = |text: &Option<String>| text.as_ref().map(|text| format!("{text:?}"));
     let line = |facts: [String; 4]| facts.join(" · ");
     let mut rows = vec![
         line([
             say(r.status.label()).into_owned(),
-            t!("returned {model}", model = quoted(&r.returned_model)),
-            t!("version {version}", version = quoted(&r.model_version)),
-            t!("request ID {id}", id = quoted(&r.request_id)),
+            fact(
+                quoted(&r.returned_model),
+                |model| t!("returned {model}", model),
+                t!("returned unknown"),
+            ),
+            fact(
+                quoted(&r.model_version),
+                |version| t!("version {version}", version),
+                t!("version unknown"),
+            ),
+            fact(
+                quoted(&r.request_id),
+                |id| t!("request ID {id}", id),
+                t!("request ID unknown"),
+            ),
         ]),
         line([
-            t!(
-                "Fingerprint {fingerprint}",
-                fingerprint = quoted(&r.system_fingerprint)
+            fact(
+                quoted(&r.system_fingerprint),
+                |fingerprint| t!("Fingerprint {fingerprint}", fingerprint),
+                t!("Fingerprint unknown"),
             ),
-            t!("local digest {digest}", digest = quoted(&r.local_digest)),
-            t!("host {host}", host = quoted(&r.serving_provider)),
-            t!("finish {reason}", reason = quoted(&r.finish_reason)),
+            fact(
+                quoted(&r.local_digest),
+                |digest| t!("local digest {digest}", digest),
+                t!("local digest unknown"),
+            ),
+            fact(
+                quoted(&r.serving_provider),
+                |host| t!("host {host}", host),
+                t!("host unknown"),
+            ),
+            fact(
+                quoted(&r.finish_reason),
+                |reason| t!("finish {reason}", reason),
+                t!("finish unknown"),
+            ),
+        ]),
+        line([
+            fact(
+                r.latency_ms,
+                |ms| t!("Latency {ms} ms", ms),
+                t!("Latency unknown"),
+            ),
+            fact(
+                r.usage.input,
+                |tokens| t!("tokens in {tokens}", tokens),
+                t!("tokens in unknown"),
+            ),
+            fact(
+                r.usage.output,
+                |tokens| t!("out {tokens}" as tokens, tokens),
+                t!("out unknown" as tokens),
+            ),
+            fact(
+                r.usage.reasoning,
+                |tokens| t!("reasoning {tokens}" as tokens, tokens),
+                t!("reasoning unknown" as tokens),
+            ),
         ]),
     ];
-    let latency = match r.latency_ms {
-        Some(ms) => t!("Latency {ms} ms", ms),
-        None => t!("Latency unknown").into(),
-    };
-    let tokens = t!(
-        "tokens in {input} · out {output} · reasoning {reasoning}",
-        input = number(r.usage.input),
-        output = number(r.usage.output),
-        reasoning = number(r.usage.reasoning)
-    );
-    rows.push(format!("{latency} · {tokens}"));
     if !r.prior_failures.is_empty() {
         let failures = r.prior_failures.iter().map(|status| say(status.label()));
         let failures = failures.collect::<Vec<_>>().join(", ");

@@ -976,15 +976,15 @@ impl App {
                 let note = self.editor.seed_note(&plan);
                 manual::prepare(&path, plan, parent)?;
                 self.editor.renew();
-                self.status = Some((
-                    format!(
-                        "{} {note}",
-                        t!(
-                            "Answer sheet saved. Keep the .private.json companion local and share only individual prompts."
-                        )
-                    ),
-                    false,
-                ));
+                let saved = t!(
+                    "Answer sheet saved. Keep the .private.json companion local and share only individual prompts."
+                );
+                let message = if note.is_empty() {
+                    saved.into()
+                } else {
+                    format!("{saved} {note}")
+                };
+                self.status = Some((message, false));
             }
             Picker::Manual => {
                 require_new(&path)?;
@@ -1089,6 +1089,8 @@ impl App {
                         "PARTIAL baseline. Missing answers may bias comparisons. Pinned for this session. Only personal snapshot pins are restored on restart."
                     ),
                 };
+                // A partial baseline is a caution, not a failure.
+                self.shell.caution = partial.then_some(message);
                 self.status = Some((message.into(), partial));
             }
             Action::Unpin => {

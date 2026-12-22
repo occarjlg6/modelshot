@@ -24,11 +24,15 @@ const LEADING: f32 = 18.;
 pub fn passage(ui: &mut Ui, id: Id, name: &str, text: &str, marks: Option<&[Line]>) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
-        egui::Sides::new().height(22.).show(
-            ui,
-            |ui| caption(ui, name),
-            |ui| copy_button(ui, id, name, text),
-        );
+        egui::Sides::new()
+            .height(22.)
+            .shrink_left()
+            .truncate()
+            .show(
+                ui,
+                |ui| caption(ui, name),
+                |ui| copy_button(ui, id, name, text),
+            );
         code(ui, id, text, marks);
     });
 }
@@ -39,7 +43,11 @@ fn copy_button(ui: &mut Ui, id: Id, name: &str, text: &str) {
     let passage = match current() {
         // Its nouns keep their capital inside a sentence.
         Language::German => name.to_owned(),
-        _ => name.to_lowercase(),
+        _ => {
+            let mut letters = name.chars();
+            let first = letters.next().into_iter().flat_map(char::to_lowercase);
+            first.chain(letters).collect()
+        }
     };
     let label = t!("Copy {passage}", passage);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));

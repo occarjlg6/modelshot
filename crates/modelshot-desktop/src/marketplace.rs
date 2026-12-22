@@ -311,7 +311,7 @@ fn kilobytes(bytes: u64) -> String {
 }
 
 /// The language of a benchmark, by its name in the language of the reader.
-fn language(code: &str) -> String {
+pub(super) fn language(code: &str) -> String {
     say(&language_name(code)).into_owned()
 }
 
@@ -372,10 +372,7 @@ fn read_before(ms: u64, now: u64) -> String {
             "This list was read 1 day ago.",
             "This list was read {n} days ago."
         ),
-        _ => t!(
-            "This list was read {date}.",
-            date = ago(ms, now).to_lowercase()
-        ),
+        _ => t!("This list was read on {date}.", date = ago(ms, now)),
     }
 }
 
@@ -447,7 +444,7 @@ impl App {
                     market.show(&catalog, &self.home);
                     market.problem = None;
                 }
-                Err(e) => market.problem = Some(told(&e)),
+                Err(e) => market.problem = Some(e.to_string()),
             }
             if std::mem::take(&mut market.stale) {
                 market.read(&self.home);
@@ -639,7 +636,7 @@ impl App {
             let newer = (offer.skipped > 0).then(|| {
                 plural!(
                     offer.skipped,
-                    "1 benchmark need a newer version of Modelshot.",
+                    "1 benchmark needs a newer version of Modelshot.",
                     "{n} benchmarks need a newer version of Modelshot."
                 )
             });
@@ -872,8 +869,8 @@ impl App {
                     hint(
                         ui,
                         t!(
-                            "{name}, version {version}",
-                            name = entry.name,
+                            "{benchmark}, version {version}",
+                            benchmark = entry.name,
                             version = entry.version
                         ),
                     );

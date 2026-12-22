@@ -395,7 +395,7 @@ impl Listing {
         );
         if let Some(m) = &self.pack.manifest {
             for text in [&m.author, &m.source, &m.license, &m.selection] {
-                look("The credits", text);
+                look("The list of credits", text);
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {

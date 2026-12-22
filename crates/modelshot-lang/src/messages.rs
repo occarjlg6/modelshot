@@ -36,6 +36,16 @@ pub fn say(message: &str) -> Cow<'_, str> {
         .map_or(Cow::Borrowed(message), Cow::Owned)
 }
 
+/// The same for a name that the program gives and a person can give as well,
+/// such as a skill or a tag. Only a whole text counts. A skill that somebody
+/// called "Question answering" is no "Question {number}".
+pub fn name(english: &str) -> Cow<'_, str> {
+    match texts::of(current()).and_then(|texts| texts.plain(english)) {
+        Some(text) if current() != Language::English => text.into(),
+        _ => english.into(),
+    }
+}
+
 /// A message with parts that change.
 pub(crate) struct Template {
     english: &'static str,
