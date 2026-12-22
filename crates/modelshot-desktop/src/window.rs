@@ -248,6 +248,8 @@ impl App {
             let size = match self.interface.window {
                 _ if !first => None,
                 None => Some(opening(display, scale)),
+                // It has the whole display already. A size would undo that.
+                Some(_) if ctx.input(|i| i.viewport().maximized == Some(true)) => None,
                 // It was left on a larger display.
                 Some(w) if f32::from(w.width) > display.x || f32::from(w.height) > display.y => {
                     let left = vec2(w.width.into(), w.height.into());

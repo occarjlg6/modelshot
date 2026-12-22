@@ -51,6 +51,7 @@ use modelshot_engine::{
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, report_name},
 };
+use shell::{Closing, READ};
 use std::path::PathBuf;
 use std::sync::{
     Arc,
@@ -657,6 +658,10 @@ impl App {
     /// because the message above the page goes with the next step.
     fn end_schedule(&mut self, why: String, failed: bool) {
         self.timer = None;
+        if failed {
+            // Nobody would see it in a window that closes.
+            self.shell.closing = None;
+        }
         // Its own page already says it. Said twice it reads as two problems.
         if self.page != Page::Schedule {
             self.status = Some((why.clone(), failed));
@@ -725,10 +730,12 @@ impl App {
             pinned?;
         }
         if stopped {
-            let text = if failed {
-                "Stopped before an answer arrived. The snapshot lists every question as unanswered."
-            } else {
-                "Stopped. The answers that arrived are saved in this snapshot."
+            let text = match (failed, scheduled) {
+                (true, _) => {
+                    "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+                }
+                (_, true) => "Stopped. The answers that arrived are saved in Snapshots.",
+                _ => "Stopped. The answers that arrived are saved in this snapshot.",
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
@@ -1340,16 +1347,27 @@ impl eframe::App for App {
 }
 
 impl App {
-    /// Whether closing the window has to wait for an answer about something
-    /// that ends with it. Closing it once more is an answer too.
-    fn work_holds(&mut self, ctx: &egui::Context) -> bool {
-        let ends = self.timer.is_some() || self.review.as_ref().is_some_and(ReviewForm::begun);
-        let held = ends && self.shell.closing != Some(true);
-        if held {
-            self.uncover(ctx);
-            self.shell.closing = Some(false);
+    /// Whether a request to close the window has to wait for an answer about
+    /// what ends with it. Closing it once more, later, is an answer too.
+    fn close_waits(&mut self, ctx: &egui::Context) -> bool {
+        match &mut self.shell.closing {
+            Some(Closing::Sure) => false,
+            Some(Closing::Asked(seen)) => {
+                let read = seen.is_some_and(|seen| seen.elapsed() >= READ);
+                // Keys that are held down repeat. Only a pause makes the next
+                // request a new one.
+                *seen = seen.map(|_| Instant::now());
+                !read
+            }
+            None => {
+                let ends = !self.ends_with_window().is_empty();
+                if ends {
+                    self.uncover(ctx);
+                    self.shell.closing = Some(Closing::Asked(None));
+                }
+                ends
+            }
         }
-        held
     }
 
     /// Put away what floats above the page, so a question can be answered.
@@ -1368,9 +1386,10 @@ impl App {
         }
         self.market_poll(ctx);
         // A close request wins a race against a newly due paid run.
-        if ctx.input(|i| i.viewport().close_requested()) {
-            let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-            if !blocked && (self.draft_holds(ctx) || self.work_holds(ctx)) {
+        let requested = ctx.input(|i| i.viewport().close_requested());
+        if requested {
+            let manual = self.job.as_ref().is_some_and(|job| !job.scheduled);
+            if !manual && self.close_waits(ctx) {
                 // The window stays, and with it a schedule. No run starts in
                 // the moment of the question, which has to be seen.
                 for command in [
@@ -1382,16 +1401,24 @@ impl App {
                 }
                 return;
             }
-            self.shell.closing = None;
             if self.job.is_some() {
+                // The answers that arrived are saved first. The window waits
+                // for that, and stays open after a run started by hand.
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
+                self.shell.closing = (!manual).then_some(Closing::Sure);
+            } else {
+                self.timer = None;
+                self.connections.finish();
             }
-            self.timer = None;
-            self.connections.finish();
         }
         if let Err(e) = self.poll(ctx) {
             self.fail(&*e);
+            // Nobody would see it in a window that closes.
+            self.shell.closing = None;
+        }
+        if !requested && self.job.is_none() && self.shell.closing == Some(Closing::Sure) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
 
@@ -1438,7 +1465,10 @@ impl App {
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
         {
             self.end_tour(ctx, false);
-            if let Err(e) = self.dropped(path) {
+            if let Some(form) = self.review.as_mut().filter(|form| form.begun()) {
+                let text = "Save or cancel this review before you open another file.";
+                form.error = Some(text.into());
+            } else if let Err(e) = self.dropped(path) {
                 self.fail(&*e);
             }
         }

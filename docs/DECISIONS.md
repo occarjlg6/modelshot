@@ -165,7 +165,7 @@ The first people to try the desktop on Linux had to enlarge the text at every st
 
 **A tour over the real screens.** The eight steps point at a real simulated comparison and at the real form. Pictures or a separate help screen would age apart from the interface. A page calls `guide::mark` where it draws something the tour explains. Without that call the step has nothing to point at, and a test fails. The tour runs the offline example and gives back whatever was open. It grants no permission and never starts a run.
 
-**One question before something ends.** A draft, a judgment and a schedule live in memory. Asking the window to close names what would end with it, and brings a minimized window back to show the question. A second request counts as the answer only after the question was painted, so a double click on the close button loses nothing. A run that is still going keeps its own rule: closing first asks it to stop.
+**One question before something ends.** A draft, a judgment and a schedule live in memory. Asking the window to close names everything that would end with it in one question. It floats above the page in the window itself, because a line inside a page can be scrolled out of sight. A minimized window comes back to show it. A second request counts as the answer only after the question stood for a second without another request, so a double click on the close button or a key held down loses nothing. After a yes during a scheduled run, the window waits for the request in progress and saves its answer first. A run started by hand keeps its own rule: closing asks it to stop, and the window and an active schedule stay.
 
 ## ADR 038 — Keep saved models and profiles in a file of the desktop
 
