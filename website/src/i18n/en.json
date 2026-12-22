@@ -52,13 +52,13 @@
       "heading": "See what you send before you send it",
       "text": "A review shows where your questions go and how many requests a run can use at most. A cloud provider gets nothing until you approve it.",
       "link": "Learn about the review",
-      "picture": "The review of a snapshot, with the number of requests, the tokens and the destination."
+      "picture": "The review of a snapshot, with the number of requests, the tokens and the permission that is still missing."
     },
     "own": {
       "heading": "Ask the questions that matter to you",
       "text": "Start with the questions that come with Modelshot, pick a benchmark that somebody shared, or write your own.",
       "link": "Learn to write a benchmark",
-      "picture": "The form for a new snapshot, with the choice of a model and a benchmark."
+      "picture": "The start of a new benchmark, with the ways to check an answer."
     },
     "models": {
       "heading": "Works with the models you use",
@@ -172,6 +172,7 @@
       "setup": "Install and update"
     },
     "pages": {
+      "tour": "The tour and the first steps",
       "window": "The window",
       "saved": "Find and open snapshots",
       "model": "Choose a model",
@@ -179,7 +180,6 @@
       "requests": "Settings of the requests",
       "sent": "What is sent",
       "review": "Review and limits",
-      "authorize": "API key and permission",
       "schedule": "Schedule rechecks",
       "read": "Read the results",
       "certainty": "How sure you can be",
@@ -188,9 +188,10 @@
       "analysis": "Details and analysis",
       "library": "Find a benchmark",
       "import": "Import and export",
-      "editor": "The editor",
-      "problems": "Write the problems",
-      "tools": "Tools and appearance",
+      "market": "Find and download",
+      "write": "Write the questions",
+      "finish": "Version, credits and saving",
+      "settings": "Settings",
       "data": "Where your data is",
       "runs": "Runs and requests",
       "files": "Files and comparisons"

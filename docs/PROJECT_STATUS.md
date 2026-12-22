@@ -2,6 +2,17 @@
 
 **Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
+## Website under review
+
+`website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. Nothing is online.
+
+- `curl -fsSL https://modelshot.dev/install.sh | sh` and `irm https://modelshot.dev/install.ps1 | iex` install, update and remove Modelshot for the current user. They need a published release and the site online before anybody can use them.
+- The download page offers what `website/scripts/release.mjs` finds on GitHub. Without a published release it says so and leads to the source code.
+
+**Local verification.** @VERIFY@
+
+**Next steps for the owner.** Publish a release, follow the steps under [Put it online](../website/README.md#put-it-online), and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual is still in English on every page until its translations are ready.
+
 ## First use of the desktop
 
 The branch `claude/project-thread-fyjevl` answers the first reports from people who tried the desktop on Linux: small text, no explanation of the screens, and a benchmark editor with too many choices. [ADR 037](DECISIONS.md#adr-037--keep-interface-settings-apart-and-help-before-asking) explains the decisions. File formats, scoring and the CLI did not change.

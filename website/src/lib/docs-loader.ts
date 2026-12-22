@@ -167,6 +167,8 @@ export function finish(html: string): string {
   return html
     .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
     .replaceAll('</table>', '</table></div>')
+    // An address on the reader's own computer is an example, not a link.
+    .replace(/<a href="http:\/\/(?:127\.0\.0\.1|localhost)[^"]*">([\s\S]*?)<\/a>/g, '$1')
     .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, '<$1 id="$2"><a class="anchor" href="#$2">$3</a></$1>');
 }
 
@@ -234,7 +236,7 @@ export function legal(): Loader {
         for (const { code } of languages) {
           const own = read(new URL(`../legal/${code}/${page}.md`, import.meta.url));
           const text = (own ?? read(new URL(`../legal/en/${page}.md`, import.meta.url))!)
-            // Visible in the page, and refused by scripts/check.mjs before a deployment.
+            // Visible in the page, and refused by scripts/deploy.mjs.
             .replaceAll('{operator}', operator || '[OPERATOR]')
             .replaceAll('{contact}', contact);
           const match = /^---\ntitle: (.+)\nversion: "(.+)"\n---\n([\s\S]*)$/.exec(text);

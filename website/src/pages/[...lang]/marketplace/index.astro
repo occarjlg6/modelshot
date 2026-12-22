@@ -65,14 +65,14 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
     <div>
       {!live && <p class="notice small">{t.offline}</p>}
       <div class="count">
-        <h2 role="status">{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{query.tag}</span>}</h2>
+        <h2>{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{query.tag}</span>}</h2>
         {filtered && <a href={here}>{t.clear}</a>}
       </div>
       {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} />)}</div> : <p class="none">{t.none}</p>}
       <section class="share">
         <h2>{t.publish.heading}</h2>
         <p>{t.publish.text}</p>
-        <a class="more" href={path(code, '/docs/write/editor/')}>{t.publish.link}</a>
+        <a class="more" href={path(code, '/docs/write/new-benchmark/')}>{t.publish.link}</a>
       </section>
     </div>
   </div>
