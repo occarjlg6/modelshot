@@ -129,7 +129,7 @@ Part of the [glossary of Modelshot](README.md).
 | category, topic | categoría / tema (f / m) |  | categorías / temas | «Cualquier tema». Two labels of the same idea, keep each where the English has it. | tópico (false friend, a cliché), materia |
 | overview, analysis, details | Resumen / Análisis / Detalles (m) |  |  | Names of the three tabs, with capital. | Vista general, Descripción general, Visión general |
 | latency | latencia (f) |  |  | «Latencia: mediana 840 ms, p95 1204 ms». In plain text: «lo que tarda una respuesta». | retraso, demora |
-| report, export | informe / exportar (m) |  | informes | «Exportar informe». Report a problem is «Informar de un problema…». | reporte (Latin America), reportar, memoria |
+| report, export | informe / exportar (m) |  | informes | «Exportar informe». Report a problem in the marketplace is another idea: «Avisar de un problema…». | reporte (Latin America), reportar, memoria |
 | aggregate only, aggregate results | solo datos agregados / resultados agregados (m) | Solo agregados | always plural | Option of the export: no prompts, answers or names. The opposite is «Datos completos». | solo totales (scores by skill are not totals), agregado solo, datos añadidos |
 | record | archivo guardado (m) |  | archivos guardados | Section title over kind, integrity and path. Use a v2 record becomes «Usa una instantánea de la versión 2». | registro (reads as a log or a sign-up), récord, grabación, ficha |
 | integrity, SHA-256 verified, checksum | integridad / SHA-256 verificado / suma de verificación (f) |  |  | Row label «Integridad». «Este archivo no tiene suma de verificación propia». Same root as «verificado», and it leaves «comprobación» to the recheck. | suma de comprobación (Microsoft's word, but «comprobación» is the recheck here), integridad comprobada, checksum, hash |
@@ -188,3 +188,8 @@ Part of the [glossary of Modelshot](README.md).
 | Best rated | Mejor valorados |  |  |  |  |
 | build from source | compilar desde el código fuente |  |  |  |  |
 | Passwords and Keys | Contraseñas y claves |  |  |  |  |
+| checkpoint | archivo de recuperación (m) |  |  | The file that lets a stopped run go on. |  |
+| moderators | la moderación (f) |  |  | A noun without a gender: «La moderación ya no podrá leerlo». |  |
+| subject | tipo de sistema (m) |  |  | What was tested: API, local model, simulation and so on. |  |
+| sandbox | entorno aislado (m) |  |  | Where the program of an answer runs. |  |
+| running | en marcha |  |  | Of a schedule. |  |

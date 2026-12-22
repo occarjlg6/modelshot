@@ -11,7 +11,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 - One idea has one word, on every screen and in every text.
 - Sentences about money and permission say exactly the same as the English, neither softer nor stronger. Translate them clause by clause.
 - Statistics stay as careful as the English. “Unlikely if nothing changed” never becomes “significant” or “the model changed”.
-- Never translated: Modelshot, names of models and providers, BBEH, SHA-256, Docker, Rust, GitHub, JSON, HTML, CSV, units, file names, commands, and `The answer is:`, the exact words that are sent to models.
+- Never translated: Modelshot, names of models and providers, BBEH, SHA-256, Docker, Rust, GitHub, JSON, HTML, CSV, units (MB, not Mo), file names, commands, and `The answer is:`, the exact words that are sent to models.
 - Everything that is sent, saved or exported stays in English. Replay and Fresh keep their English names in the files and on the command line.
 
 ## Terms
@@ -79,7 +79,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | limits | límites / limitaciones (de una comparación) | limites | Limits | limites | limiti |
 | output token cap | límite de tokens de salida | limite de tokens de sortie | Max. Ausgabe-Token | limite de tokens de saída | limite di token di output |
 | token | token | token | Token | token | token |
-| retries | reintentos | nouvelles tentatives | Wiederholungsversuche | reenvios | nuovi tentativi |
+| retries | reintentos | nouvelles tentatives | Neuversuche | reenvios | nuovi tentativi |
 | timeout | tiempo de espera | délai d’attente | Zeitlimit | tempo limite | timeout |
 | temperature | temperatura | température | Temperatur | temperatura | temperatura |
 | top p | top p | top p | Top-p | top p | top p |
@@ -107,7 +107,7 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | chance, by chance alone | azar / solo por azar | hasard / par le seul fait du hasard | Zufall / allein durch Zufall | acaso / por puro acaso | caso / per solo effetto del caso |
 | exact test (McNemar) | prueba exacta (de McNemar) | test exact / test exact de McNemar | exakter Test (McNemar) | teste exato (McNemar) | test esatto / test esatto di McNemar |
 | 5% threshold | umbral del 5 % | seuil de 5 % | 5-%-Schwelle | limiar de 5% | soglia del 5% |
-| pp (percentage points) | pp (puntos porcentuales) | pp (points de pourcentage) | Prozentpunkte | p.p. (pontos percentuais) | p.p. / punti percentuali |
+| pp (percentage points) | pp (puntos porcentuales) | pp (points de pourcentage) | Prozentpunkte | pp (pontos percentuais) | pp / punti percentuali |
 | answer map, every answer | mapa de respuestas / todas las respuestas | carte des réponses / toutes les réponses | Antwortraster / Alle Antworten | mapa de respostas / todas as respostas | mappa delle risposte / tutte le risposte |
 | skill | habilidad | compétence | Fähigkeit | habilidade | abilità |
 | category, topic | categoría / tema | catégorie / sujet | Kategorie / Thema | categoria / assunto | categoria / argomento |

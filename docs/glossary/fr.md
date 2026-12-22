@@ -88,7 +88,7 @@ Part of the [glossary of Modelshot](README.md).
 | API key | clé API (f) |  | clés API | 'Collez votre clé OpenAI', 'Retirer la clé'. | clef API, clé d’API, jeton |
 | password store | trousseau de mots de passe (m) | trousseau | trousseaux | 'Le trousseau est verrouillé', 'Déverrouiller'. On Windows give the name of the system: 'Gestionnaire d’identification Windows'. 'GNOME Keyring' keeps its name: the translation test requires it. | magasin de mots de passe, stockage de mots de passe, coffre-fort |
 | request | requête (f) |  |  | One word for 'request' and for 'call' to the provider. | demande, appel, interrogation |
-| Max requests, request cap | nombre maximal de requêtes / limite de requêtes (m) | requêtes max. |  | Field label: the short form. In sentences: 'limite de requêtes'. The limit of the provider is 'limite de débit'. | maximum requêtes, plafond de requêtes, quota |
+| Max requests, request cap | limite de requêtes (f) |  |  | The same words as the field label and in sentences. The limit of the provider is 'limite de débit'. | maximum requêtes, plafond de requêtes, quota |
 | spending stop, stop after reported USD | seuil de dépenses / arrêt après ce coût communiqué (USD) (m) | arrêt après (USD) |  | 'Seuil', not 'limite' or 'plafond', because the last request may exceed it. 'reported' is 'communiqué par le fournisseur' for costs and tokens: 'Coût communiqué : 0,02 USD (partiel)', 'Non communiqué'. For a refusal it is 'signalé'. | plafond de dépenses, limite de dépenses garantie, budget maximal, coût rapporté, coût déclaré, non déclaré |
 | charge, bill, billing | facturer, frais / facturer / facturation (m) |  | frais | 'Le fournisseur peut facturer des frais sur votre compte' (one bills a person or a service, not an account), 'entraîner des frais', 'rien n’est facturé'. 'Missing charges' are 'un coût qui n’est pas communiqué'. | charger, charges, débiter, prélever, facturer votre compte |
 | limits | limites (f) |  | limites | Both senses, as in English: 'Limites' and 'Limites de cette comparaison'. | bornes, plafonds |
@@ -187,3 +187,8 @@ Part of the [glossary of Modelshot](README.md).
 | Best rated | Les mieux notés |  |  |  |  |
 | build from source | compiler à partir du code source |  |  |  |  |
 | Passwords and Keys | Mots de passe et clés |  |  |  |  |
+| checkpoint | fichier de reprise (m) |  |  | The file that lets a stopped run go on. |  |
+| sandbox | bac à sable (m) |  |  | Where the program of an answer runs. |  |
+| subject | élément testé (m) |  |  | What was tested: API, local model, simulation and so on. |  |
+| group (statistics) | ensemble de questions (m) |  |  | 'Groupe' alone is Répétées or Nouvelles. |  |
+| running | en cours |  |  | Of a schedule. |  |

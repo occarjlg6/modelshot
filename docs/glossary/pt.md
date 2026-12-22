@@ -16,7 +16,7 @@ Part of the [glossary of Modelshot](README.md).
 - Avoid the verb form para (stops) before a noun or at the end of a sentence, it is read as the preposition. Write é encerrada, or use the infinitive parar.
 - Permission and cost sentences keep the force of the English: pode stays pode, nada é enviado stays nada é enviado. Never write that the model changed or that a result is significant.
 - Brazilian, not European: arquivo, tela, baixar, salvar, usuário, configurações, and estar plus gerund (está enviando). Values typed in a field or shown in code keep the decimal point.
-- A no-break space (U+00A0) between a number and its unit: 840 ms, 3 h, −36,0 p.p., 5 USD. None before the percent sign.
+- A no-break space (U+00A0) between a number and its unit: 840 ms, 3 h, −36,0 pp, 5 USD. None before the percent sign.
 
 ## Signs, numbers and dates
 
@@ -28,7 +28,7 @@ Part of the [glossary of Modelshot](README.md).
 - Months: jan., fev., mar., abr., mai., jun., jul., ago., set., out., nov., dez.
 - Time ago: há 3 h, há 2 dias, há 1 dia, há 5 min, Agora mesmo. Lower case inside a sentence. Never add "atrás" after "há".
 - Keys: Ctrl, Shift, Esc, Enter, Tab, Espaço (Brazilian ABNT2 keyboard). Slash is Barra, comma is Vírgula, wheel is roda do mouse.
-- Plural: Singular for 1 and also for 0 when the number is written (0 resposta), as grammar and Unicode CLDR have it and as the code in modelshot-lang does. Because 0 resposta looks odd to many people, prefer a text of its own without the number: Nenhuma resposta. Below 2 also singular: 1,5 ponto. Adjectives and participles agree: 1 resposta salva, 2 respostas salvas. p.p., ms, h and min never change.
+- Plural: Singular for 1 and also for 0 when the number is written (0 resposta), as grammar and Unicode CLDR have it and as the code in modelshot-lang does. Because 0 resposta looks odd to many people, prefer a text of its own without the number: Nenhuma resposta. Below 2 also singular: 1,5 ponto. Adjectives and participles agree: 1 resposta salva, 2 respostas salvas. pp, ms, h and min never change.
 
 ## Terms
 
@@ -76,7 +76,7 @@ Part of the [glossary of Modelshot](README.md).
 | grader | regras da nota (f) |  |  | Row label for the version of the automatic rules. "The grading method changed" becomes "As regras da nota mudaram". It is not a person. | avaliador, corretor, classificador, graduador |
 | AI judge, to judge | modelo juiz / avaliar (m) | Juiz | modelos juízes | The noun only for the other model: "Modelo juiz", row label "Juiz". What a person does is "avaliar": "Avaliar esta resposta", "3 respostas aguardam sua avaliação", status "A avaliar". | juiz de IA (reads as someone who judges AI, like juiz de futebol), julgar, julgamento (sounds like a court), jurado, árbitro |
 | review an answer, human review, reviewer | avaliar resposta / avaliação humana / quem avalia (f) |  | avaliações | A person gives the points and writes why. For the field use "Nome de quem avalia", which has no gender. "Revisar" is only for looking over a plan before sending, and the marketplace uses "classificação". | revisar resposta, revisão humana, revisor, resenha |
-| evidence | justificativa (f) |  | justificativas | The reasons a person writes for a grade: "Justificativa, obrigatória". In the export dialog, Full evidence is "Dados completos", the opposite of "Só dados agregados". Evidence saved in Snapshots is "Dados salvos em Snapshots". | evidências (on a button it sounds like a police case, and every Brazilian thinks of the song), prova, provas |
+| evidence | justificativa (f) |  | justificativas | The reasons a person writes for a grade: "Justificativa". The field asks "Por quê? Obrigatório". In the export dialog, Full evidence is "Dados completos", the opposite of "Só dados agregados". Evidence saved in Snapshots is "Dados salvos em Snapshots". | evidências (on a button it sounds like a police case, and every Brazilian thinks of the song), prova, provas |
 | deterministic | determinístico |  | determinísticos | Agrees with its noun. After "Verificação automática" it is "Determinística". Always followed by the plain explanation, as in English. | determinado, definitivo |
 | review (a snapshot or schedule before sending) | revisar |  |  | Look over plan, limits and cost: "Revisar snapshot", "Revisar agendamento", "Revisar perguntas". For "check requests and limits" use "confira". | avaliar, rever, analisar |
 | authorize | autorizar |  |  | "Autorizo o envio destes prompts e o pagamento desta execução." Keep both parts, sending and paying, in the first person and without softening. Button: "Autorizar". | concordo com, permitir, aceitar, aprovar |
@@ -123,7 +123,7 @@ Part of the [glossary of Modelshot](README.md).
 | chance, by chance alone | acaso / por puro acaso (m) |  |  | "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes." | chance (means probability or opportunity), sorte, só por acaso (means by any chance) |
 | exact test (McNemar) | teste exato (McNemar) (m) |  | testes exatos | "Teste exato", in full "teste exato de McNemar". | teste preciso, prova exata |
 | 5% threshold | limiar de 5% (m) |  | limiares | Label of a line in a chart. In the manual it may be explained as "nível de significância". | limite de 5%, significativo, corte |
-| pp (percentage points) | p.p. (pontos percentuais) (m) |  |  | Written with dots and a no-break space before: −36,0 p.p. It has no singular and no plural form. | pp, %, pontos |
+| pp (percentage points) | pp (pontos percentuais) (m) |  |  | Written with a no-break space before the sign: −36,0 pp. In sentences: pontos percentuais. | %, pontos |
 | answer map, every answer | mapa de respostas / todas as respostas (m) |  |  | Name first, title of the section second, in the order: answer map, every answer. | mapa da resposta, cada resposta (as a title) |
 | skill | habilidade (f) |  | habilidades | "Pontuação por habilidade". | competência, skill, capacidade |
 | category, topic | categoria / assunto (f) |  | categorias | Topic is "assunto", because "tema" is the light or dark appearance. "Qualquer assunto". | tema (for topic), tópico |
@@ -188,3 +188,7 @@ Part of the [glossary of Modelshot](README.md).
 | Best rated | Classificação |  |  |  |  |
 | build from source | compilar a partir do código-fonte |  |  |  |  |
 | Passwords and Keys | Senhas e chaves |  |  |  |  |
+| checkpoint | arquivo de recuperação (m) |  |  | The file that lets a stopped run go on. |  |
+| sandbox | sandbox (f) |  |  | Where the program of an answer runs. |  |
+| subject | alvo (m) |  |  | What was tested: API, local model, simulation and so on. |  |
+| running | em execução |  |  | Of a schedule. A single run is "em andamento", because "esta execução em execução" repeats itself. |  |

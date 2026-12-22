@@ -9,7 +9,7 @@ Part of the [glossary of Modelshot](README.md).
 - Sentence case everywhere. Months, days and languages in lower case. Names of pages, tabs and menus keep a capital inside a sentence: in Snapshot, apri Strumenti.
 - Loan words are masculine, invariable and without s: lo snapshot, gli snapshot, il benchmark, i benchmark, il prompt, il seed. Watch lo, uno, gli, dello, nello before snapshot.
 - Statuses and tags agree with their noun: feminine for an answer (Completa, Troncata, 5/6 valutate), masculine for a snapshot (Incompleto, Simulato).
-- No-break space (U+00A0) between a number and its unit: 840 ms, 3 h, 36,0 p.p. Never elide or join an article to a placeholder. Put a noun before it when the gender or the first letter is unknown: il provider {name}, i modelli di {who}, a {who}.
+- No-break space (U+00A0) between a number and its unit: 840 ms, 3 h, 36,0 pp. Never elide or join an article to a placeholder. Put a noun before it when the gender or the first letter is unknown: il provider {name}, i modelli di {who}, a {who}.
 - All {n} is tutte e {n} le risposte, tutti e {n} i criteri. Write a separate text for 1.
 - Accents: perché, poiché, né, sé stesso with acute; è, cioè, più, può with grave; capital È, never E'. Always un’esecuzione, un’altra, but un altro.
 - No space before : ; ! ? and no comma before e in a list. No full stop after labels and buttons, a full stop after sentences. Do not use dashes to join sentences.
@@ -122,7 +122,7 @@ Part of the [glossary of Modelshot](README.md).
 | chance, by chance alone | caso / per solo effetto del caso (m) |  |  | By chance alone: per solo effetto del caso. By chance: per caso. Per puro caso is what one says of a lucky meeting. | chance, possibilità, fortuna (except in the tour question Could it be luck), probabilità, per puro caso |
 | exact test (McNemar) | test esatto / test esatto di McNemar (m) |  | test esatti | Column heading: Test esatto. Values as p = 0,50 with a comma. | esame esatto, prova esatta, prova di McNemar |
 | 5% threshold | soglia del 5% (f) |  | soglie | Name of a line in a chart. Do not add di significatività on the screen. The money one is soglia di spesa, so always say which soglia. | limite del 5%, livello del 5% |
-| pp (percentage points) | p.p. / punti percentuali (m) |  |  | After a number with a space: −36,0 p.p. In sentences write punti percentuali in full. Never use the percent sign for a difference. | pp, %, punti (alone: these are points of a grade), pti |
+| pp (percentage points) | pp / punti percentuali (m) |  |  | After a number with a space: −36,0 pp. In sentences write punti percentuali in full. Never use the percent sign for a difference. | %, punti (alone: these are points of a grade), pti |
 | answer map, every answer | mappa delle risposte / tutte le risposte (f) |  |  | Section title: Tutte le risposte. Name of the grid: mappa delle risposte. | cartina, ogni risposta (as a title) |
 | skill | abilità (f) |  | abilità (invariable) | Label for grouping: Punteggi per abilità. Same form in singular and plural. | skill, competenza (a qualification), talento |
 | category, topic | categoria / argomento (f / m) |  | categorie / argomenti | Categoria for the built-in label and for task group, argomento where the English says topic: Qualsiasi argomento. | topic, tema (this is the light or dark theme), soggetto |
@@ -187,3 +187,8 @@ Part of the [glossary of Modelshot](README.md).
 | Best rated | Più votati |  |  |  |  |
 | build from source | compilare dal codice sorgente |  |  |  |  |
 | Passwords and Keys | Password e chiavi |  |  |  |  |
+| checkpoint | punto di salvataggio (m) |  |  | The file that lets a stopped run go on. |  |
+| sandbox | sandbox (f) |  |  | Where the program of an answer runs. |  |
+| subject | oggetto del test (m) |  |  | What was tested: API, local model, simulation and so on. |  |
+| running | in corso |  |  | Of a schedule. |  |
+| date in a sentence | in data {date} |  |  | Never «il {date}» or «del {date}», because it is l’8 and l’11. A noun with a colon also works. |  |
