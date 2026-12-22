@@ -73,7 +73,7 @@ fn stopped_after(answered: usize, charge: Option<Charge>) -> Option<String> {
     });
     let answers = answers.collect();
     let record = Record::new(run.model.clone(), run.plan.clone(), None, answers).unwrap();
-    modelshot_engine::ended_early(&record)
+    modelshot_engine::gave_up(&record)
 }
 
 #[test]
@@ -84,17 +84,26 @@ fn a_limit_in_money_that_could_not_be_watched_says_so() {
         upstream_byok: Some(linked),
     };
     let linked = stopped(Some(charge(true))).unwrap();
-    assert!(linked.contains("11 of 12 were not sent"), "{linked}");
+    assert!(
+        linked.contains("11 of 12 requests were not sent"),
+        "{linked}"
+    );
     assert!(linked.contains("your own account"), "{linked}");
     let missing = stopped(None).unwrap();
-    assert!(missing.contains("reported no cost"), "{missing}");
+    assert!(
+        missing.contains("did not report the whole cost"),
+        "{missing}"
+    );
     // A limit that was reached did what it is for.
     assert_eq!(stopped(Some(charge(false))), None);
     // A failed request has no cost either, but the failure is the reason.
     let failed = stopped_after(4, Some(charge(false))).unwrap();
-    assert!(failed.contains("7 of 12 were not sent"), "{failed}");
+    assert!(
+        failed.contains("7 of 12 requests were not sent"),
+        "{failed}"
+    );
     assert!(failed.contains("rate limit"), "{failed}");
-    assert!(!failed.contains("reported no cost"), "{failed}");
+    assert!(failed.starts_with("The last request failed"), "{failed}");
 }
 
 #[test]

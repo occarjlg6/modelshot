@@ -9,6 +9,7 @@ use modelshot_engine::interface::Sidebar;
 use std::{collections::HashMap, path::Path};
 
 mod book;
+mod parity;
 mod states;
 
 pub(super) const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
@@ -340,7 +341,8 @@ fn usual() -> Vec<Screen> {
         ),
         screen("comparison, missing answer", "", |f, app, _| {
             compare(app, &[f.pair[0].clone(), f.partial.clone()]);
-            app.reading.open(Some(view::Filter::Ungraded), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::Ungraded), None);
         }),
         // The incomplete run as the baseline, whose own page shows another
         // score than the comparison does.
@@ -359,7 +361,8 @@ fn usual() -> Vec<Screen> {
         }),
         screen("comparison, long names, answers", "", |f, app, _| {
             compare(app, &f.named);
-            app.reading.open(Some(view::Filter::All), None);
+            app.reading
+                .open(Some(modelshot_engine::view::Filter::All), None);
         }),
         screen("comparison, one snapshot", "", |f, app, _| {
             open(app, &f.named[0]);

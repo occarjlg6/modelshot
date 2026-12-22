@@ -1,14 +1,14 @@
 //! Questions and answers copied from a spreadsheet or read from a CSV file.
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct Row {
+pub struct Row {
     pub question: String,
     pub answer: String,
     pub why: String,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct Rows {
+pub struct Rows {
     pub found: Vec<Row>,
     /// Lines with something in them that lack a question or an answer.
     pub incomplete: usize,
@@ -40,6 +40,12 @@ const ANSWERED: [&str; 6] = [
     "antwort, antworten, richtige antwort, korrekte antwort, erwartete antwort, lösung, lösungen, kriterium, kriterien",
     "resposta, respostas, resposta correta, resposta certa, resposta esperada, solução, critério, critérios",
     "risposta, risposte, risposta corretta, risposta esatta, risposta attesa, soluzione, soluzioni, criteri",
+];
+
+/// Those above that also name the way to an answer. Beside another answer
+/// they are the reason.
+const SOLVED: [&str; 1] = [
+    "solution, solutions, solución, solucion, soluciones, solução, lösung, lösungen, soluzione, soluzioni",
 ];
 
 /// What people write above a column that only numbers the questions.
@@ -80,6 +86,32 @@ fn shifted(line: &[String]) -> bool {
             || turned(second, third) && !among(&ASKED, first))
 }
 
+/// Where a line of headings puts the question and its answer. It has to name
+/// one of each, and `None` says that nobody can tell which is which.
+fn places(line: &[String]) -> Option<(usize, usize)> {
+    let all = |words: &[&str]| -> Vec<usize> {
+        let found = line.iter().enumerate();
+        let found = found.filter(|(_, cell)| among(words, cell));
+        found.map(|(i, _)| i).collect()
+    };
+    let (asked, solved, mut answered) = (all(&ASKED), all(&SOLVED), all(&ANSWERED));
+    if answered.len() > 1 {
+        answered.retain(|i| !solved.contains(i));
+    }
+    match (&asked[..], &answered[..]) {
+        ([question], [answer]) => Some((*question, *answer)),
+        _ => None,
+    }
+}
+
+/// Whether a line is one of headings that leave open which column is which. A
+/// column without a known heading in front of these two, or between them, can
+/// be a part of the question.
+fn unclear(line: &[String]) -> bool {
+    let some = |words: &[&str]| line.iter().any(|cell| among(words, cell));
+    some(&ASKED) && some(&ANSWERED) && !(headed(line) && places(line).is_some())
+}
+
 /// Read two columns, the question and its answer, and perhaps a third with
 /// the reason. Tabs, commas and semicolons separate them, and a cell in
 /// double quotes can hold any of these and more than one line. The answer
@@ -87,13 +119,13 @@ fn shifted(line: &[String]) -> bool {
 ///
 /// A line that cannot be understood is counted and left out. Guessing would
 /// give a question the wrong answer.
-pub(super) fn read(text: &str) -> Rows {
+pub fn read(text: &str) -> Rows {
     understood(text, false)
 }
 
 /// The same from a file whose name ends in `.csv`, where a tab is seldom the
 /// sign between two cells.
-pub(super) fn read_csv(text: &str) -> Rows {
+pub fn read_csv(text: &str) -> Rows {
     understood(text, true)
 }
 
@@ -102,22 +134,25 @@ fn understood(text: &str, csv: bool) -> Rows {
     let (told, text) = named(filled(text));
     let separator = told.unwrap_or_else(|| separator(text, csv));
     let (mut lines, numbers) = table(text, separator);
-    if lines.first().is_some_and(|line| shifted(line)) {
-        // What stands before the question may be a part of it.
+    if lines.first().is_some_and(|line| unclear(line)) {
+        let full = |line: &&Vec<String>| line.iter().any(|cell| !cell.trim().is_empty());
         return Rows {
-            incomplete: lines.len(),
-            first: lines[0][0].trim().to_owned(),
+            wide: lines.iter().skip(1).filter(full).count(),
             ..Rows::default()
         };
     }
-    let answer_first = matches!(lines.first().map(Vec::as_slice),
-        Some([first, second, ..]) if turned(first, second) && !among(&["input"], first));
+    // The columns of the question, its answer and the reason.
+    let mut order = [0, 1, 2];
     // How many cells a line can have. A comma that the headings know nothing
     // about belongs to a sentence, and nobody can tell to which one. A tab
     // does not.
     let mut most = 3;
     if lines.first().is_some_and(|line| headed(line)) {
         let names = lines.remove(0);
+        if let Some((question, answer)) = places(&names).filter(|_| !among(&["input"], &names[0])) {
+            let other = |i: &usize| ![question, answer].contains(i);
+            order = [question, answer, (0..3).find(other).unwrap_or(2)];
+        }
         if separator.sign != '\t' {
             most = most.min(names.iter().filter(|name| !name.trim().is_empty()).count());
         }
@@ -134,16 +169,15 @@ fn understood(text: &str, csv: bool) -> Rows {
             rows.wide += 1;
             continue;
         }
-        let mut cells = line.into_iter().map(|cell| cell.trim().to_owned());
-        let mut next = || cells.next().unwrap_or_default();
-        let mut row = Row {
-            question: next(),
-            answer: next(),
-            why: next(),
+        let [question, answer, why] = order.map(|i| {
+            line.get(i)
+                .map_or_else(String::new, |cell| cell.trim().to_owned())
+        });
+        let row = Row {
+            question,
+            answer,
+            why,
         };
-        if answer_first {
-            std::mem::swap(&mut row.question, &mut row.answer);
-        }
         if row.question.is_empty() && row.answer.is_empty() {
             continue;
         }
@@ -252,7 +286,7 @@ fn separator(text: &str, csv: bool) -> Separator {
             torn: lines.iter().any(|line| torn(line)),
             headed: lines
                 .first()
-                .is_some_and(|line| headed(line) || shifted(line)),
+                .is_some_and(|line| headed(line) || shifted(line) || unclear(line)),
             even: tight && width > 3 && full.next() == Some(width) && full.all(|n| n == width),
         };
         (reading, after)
@@ -319,7 +353,8 @@ fn table(text: &str, separator: Separator) -> (Vec<Vec<String>>, Option<String>)
     let numbers = first
         .map(|line| line[0].trim().to_owned())
         .filter(|name| !among(&ANSWERED, name))
-        .filter(|name| among(&NUMBERED, name) || lines.iter().skip(1).all(|line| number(&line[0])));
+        .filter(|name| among(&NUMBERED, name) || lines.iter().skip(1).all(|line| number(&line[0])))
+        .or_else(|| counted(&lines).then(String::new));
     if numbers.is_some() {
         for line in &mut lines {
             // A line without columns is told as one that is not complete.
@@ -329,6 +364,23 @@ fn table(text: &str, separator: Separator) -> (Vec<Vec<String>>, Option<String>)
         }
     }
     (lines, numbers)
+}
+
+/// Whether the first column of a table without headings counts its lines, as
+/// 1, 2, 3 do. A question in words and its answer have to stand behind it.
+fn counted(lines: &[Vec<String>]) -> bool {
+    let empty = |line: &&Vec<String>| line.iter().all(|cell| cell.trim().is_empty());
+    let full: Vec<_> = lines.iter().filter(|line| !empty(line)).collect();
+    let number = |line: &Vec<String>| line[0].trim().parse::<u32>().ok();
+    let from = full.first().and_then(|line| number(line));
+    from.is_some_and(|from| {
+        (full.len() > 1 || from == 1)
+            && full.iter().all(|line| columns(line) > 2)
+            && full
+                .iter()
+                .all(|line| line[1].contains(char::is_alphabetic))
+            && (from..).zip(&full).all(|(n, line)| number(line) == Some(n))
+    })
 }
 
 /// Whether a line is only a part of a cell in quotes, which begins or ends on
@@ -517,6 +569,24 @@ mod tests {
             ];
             assert_eq!(pairs(text), wanted, "{text:?}");
         }
+        // Without headings only a column that counts the lines says what it is.
+        for text in [
+            "1,Capital of France?,Paris\n2,Capital of Spain?,Madrid",
+            "1\tCapital of France?\tParis\tIt is.",
+        ] {
+            let rows = read(text);
+            assert_eq!(rows.numbers.as_deref(), Some(""), "{text:?}");
+            assert_eq!(rows.found[0].question, "Capital of France?");
+            assert_eq!(rows.found[0].answer, "Paris");
+        }
+        for text in [
+            "12,144,It is the square.\n13,169,It is too.",
+            "7,seven\n8,eight",
+            "7,seven,It is so.\n9,nine,It is so.",
+        ] {
+            let rows = read(text);
+            assert_eq!((rows.found.len(), rows.numbers), (2, None), "{text}");
+        }
         let rows = read("Pregunta;Enunciado;Respuesta\n1;¿Capital de Francia?;París");
         assert_eq!(rows.numbers.as_deref(), Some("Pregunta"));
         assert_eq!(rows.found[0].question, "¿Capital de Francia?");
@@ -536,10 +606,14 @@ mod tests {
             "Problem,Question,Answer\nAna has 2 dogs.,How many dogs has Ana?,2",
             // Either of the other two can be the answer.
             "Reference,Question,Answer\n12,How many months has a year?,twelve",
+            "Question,Answer,Correct answer\nCapital of Australia?,Sydney,Canberra",
+            // The choices are a part of the question.
+            "Question,Options,Answer\nWhich one swims?,A) Cat B) Fish,B",
+            "ID,Question,Options,Answer\n1,Which one swims?,A) Cat B) Fish,B",
         ] {
             let rows = read(text);
-            assert_eq!((rows.found.len(), rows.incomplete), (0, 2), "{text}");
-            assert_eq!(rows.first, text.split(',').next().unwrap());
+            assert_eq!((rows.found.len(), rows.wide), (0, 1), "{text}");
+            assert_eq!(rows.incomplete, 0, "{text}");
         }
         // Only the name of the first column is unknown here.
         let rows = read("Question text,Answer,Solution\nCapital of France?,Paris,It is.");
@@ -562,6 +636,20 @@ mod tests {
         let rows = read("Answer,Question,Why\nParis,Capital of France?,It is.\nRome");
         assert_eq!(rows.found[0].why, "It is.");
         assert_eq!((rows.incomplete, rows.first.as_str()), (1, "Rome"));
+        // The way to an answer is the reason, wherever it stands.
+        for text in [
+            "Question,Solution,Answer\n2 + 2?,Add them,4",
+            "Solution,Question,Answer\nAdd them,2 + 2?,4",
+            "ID,Question,Answer,Solution\n1,2 + 2?,4,Add them",
+        ] {
+            let rows = read(text);
+            let row = &rows.found[0];
+            assert_eq!((&*row.question, &*row.answer), ("2 + 2?", "4"), "{text}");
+            assert_eq!(row.why, "Add them", "{text}");
+        }
+        assert_eq!(pairs("Question,Solution\nOne?,1"), [pair("One?", "1")]);
+        let twice = read("Solution,Solutions,Question,Answer\nAdd,Add them,2 + 2?,4");
+        assert_eq!((twice.found.len(), twice.wide), (0, 1));
         // Two columns with answers, and one that says nothing about an answer.
         for text in ["Input,Output\nOne?,1", "Input,Question\nOne?,1"] {
             assert_eq!(pairs(text), [pair("One?", "1")], "{text:?}");
@@ -720,7 +808,7 @@ mod tests {
         ] {
             let rows = read(text);
             let seen = (rows.found.len(), rows.wide, rows.incomplete);
-            let wanted = if text.starts_with("ID") {
+            let wanted = if text.starts_with(['I', '1']) {
                 (2, 0, 0)
             } else {
                 (0, 2, 0)
@@ -788,7 +876,7 @@ mod tests {
         let rows = read(
             "Tema;Pregunta;Respuesta;Motivo\nHistoria;En 1492, ¿quién llegó?;Colón;Sí\nArte;¿Quién pintó esto?;Picasso;Sí",
         );
-        assert_eq!((rows.found.len(), rows.incomplete), (0, 3));
+        assert_eq!((rows.found.len(), rows.wide), (0, 2));
         // Code with semicolons in every question stays in its cell.
         let code =
             "What does a=1;b=2;c=3;print(a) print?,1\nWhat does a=2;b=2;c=3;print(a) print?,2";

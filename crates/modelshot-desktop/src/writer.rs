@@ -1,18 +1,48 @@
 //! The screens where a benchmark is written: how to begin, the questions,
-//! and a paste from a spreadsheet. They show a `Draft` and ask it what is
-//! missing. Saving and leaving belong to the library.
+//! and a paste from a spreadsheet. They show a `Draft` of the engine and ask
+//! it what is missing. Saving and leaving belong to the library.
 use super::*;
-use crate::draft::*;
 use crate::help::Label;
 use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar_back, page_notice, scroll_page};
 use egui::{Id, Role, Ui, WidgetInfo};
+use modelshot_engine::{draft::*, names::first_line};
+use std::ops::{Deref, DerefMut};
 
 const WIDTH: f32 = 760.;
 const START_WIDTH: f32 = FORM_WIDTH;
 
+/// A draft on the screen.
+pub(super) struct Writing {
+    draft: Draft,
+    view: View,
+}
+
+impl From<Draft> for Writing {
+    fn from(draft: Draft) -> Self {
+        Self {
+            draft,
+            view: View::default(),
+        }
+    }
+}
+
+impl Deref for Writing {
+    type Target = Draft;
+
+    fn deref(&self) -> &Draft {
+        &self.draft
+    }
+}
+
+impl DerefMut for Writing {
+    fn deref_mut(&mut self) -> &mut Draft {
+        &mut self.draft
+    }
+}
+
 /// Presentation state of one draft. It never reaches the file.
-pub(super) struct View {
+struct View {
     /// Separates the controls of this draft from those of an earlier one.
     token: usize,
     /// The author asked to leave and has not confirmed yet.
@@ -22,11 +52,9 @@ pub(super) struct View {
     /// The control to take the author to.
     go: Option<Place>,
     paste: Option<Paste>,
-    /// The questions that were removed, and where they were.
-    pub removed: Vec<(usize, Question)>,
     /// How often something moved up into the place of a text that was
     /// removed. Undo in a text box must not bring back that other text.
-    pub turn: usize,
+    turn: usize,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -40,7 +68,6 @@ impl Default for View {
             tried: false,
             go: None,
             paste: None,
-            removed: Vec::new(),
             turn: 0,
             closed: false,
         }
@@ -231,7 +258,7 @@ impl Guide<'_> {
         let gap = self.gap(place);
         let response = checked(ui, gap.is_none(), |ui| ui.add(edit));
         if let Some(gap) = gap {
-            problem(ui, &gap.text);
+            problem(ui, &gap.problem.to_string());
         }
         if *self.go == Some(place) {
             *self.go = None;
@@ -243,14 +270,6 @@ impl Guide<'_> {
     fn heads(&self, wanted: impl Fn(Place) -> bool) -> bool {
         self.go.is_some_and(wanted)
     }
-}
-
-/// The first line of a question names it in every list.
-pub(super) fn first_line(text: &str) -> &str {
-    text.lines()
-        .map(str::trim)
-        .find(|line| !line.is_empty())
-        .unwrap_or_default()
 }
 
 pub(super) fn grading_name(grading: Grading) -> &'static str {
@@ -279,7 +298,7 @@ fn grading_hint(grading: Grading) -> &'static str {
     }
 }
 
-impl Draft {
+impl Writing {
     /// Open the paste page, with what was left on it.
     pub fn pasting(&mut self, first: bool) {
         let paste = self.view.paste.get_or_insert_with(|| Paste {
@@ -360,13 +379,6 @@ impl Draft {
         }
     }
 
-    /// Take a question out and keep it at hand.
-    pub fn remove(&mut self, i: usize) {
-        self.view
-            .removed
-            .push((i, self.content.questions.remove(i)));
-    }
-
     /// The first thing to write is the name.
     pub fn start(&mut self) {
         self.view.go = Some(Place::Name);
@@ -374,7 +386,7 @@ impl Draft {
 
     /// What the button that finishes it says.
     pub fn save_label(&self) -> &'static str {
-        if self.existing {
+        if self.draft.existing {
             "Save new version"
         } else {
             "Save benchmark"
@@ -420,7 +432,7 @@ impl Draft {
         }
         let mut outcome = Outcome::Stay;
         let edges = Edges::column(ui, WIDTH);
-        let name = if self.existing {
+        let name = if self.draft.existing {
             "Edit benchmark"
         } else {
             "New benchmark"
@@ -451,7 +463,7 @@ impl Draft {
                     "{} left before it can be saved. {}: {}",
                     counted(gaps.len(), "thing"),
                     next.whose,
-                    next.text
+                    next.problem
                 );
                 let ink = colors(ui).ink;
                 callout_frame(ui, Tone::Warn, |ui| {
@@ -469,6 +481,23 @@ impl Draft {
             });
         } else if self.pending() {
             self.waiting(ui, edges);
+        } else if self.view.tried {
+            // It stays, so that the page does not move below the pointer of
+            // somebody who chooses the next question.
+            page_notice(ui, edges, |ui| {
+                let ink = colors(ui).ink;
+                let text = format!("Nothing is missing now. Choose {save} to keep it.");
+                callout_frame(ui, Tone::Good, |ui| {
+                    egui::Sides::new().shrink_left().wrap().show(
+                        ui,
+                        |ui| ui.label(words(text, Weight::Regular, size::BODY, ink)),
+                        |ui| {
+                            let hide = secondary(ui, "Hide").about(ui, Topic::SavePack);
+                            self.view.tried &= !hide.clicked();
+                        },
+                    );
+                });
+            });
         }
         scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -481,15 +510,15 @@ impl Draft {
         let c = colors(ui);
         let mut go = self.view.go;
         let mut guide = Guide { gaps, go: &mut go };
-        let name = input(&mut self.content.name)
+        let name = input(&mut self.draft.content.name)
             .hint_text("History quiz")
             .desired_width(f32::INFINITY);
         let width = 360_f32.min(ui.available_width());
         cell(ui, width, ("Name", Topic::Editor), |ui| {
             guide.control(ui, Place::Name, name);
         });
-        let saved = label(&self.content.name);
-        if !saved.is_empty() && saved != self.content.name.trim() {
+        let saved = label(&self.draft.content.name);
+        if !saved.is_empty() && saved != self.draft.content.name.trim() {
             small(ui, format!("It will be shown as “{saved}”."));
         }
 
@@ -500,16 +529,22 @@ impl Draft {
         }
         hint(
             ui,
-            if self.content.rotating {
+            if self.draft.content.rotating {
                 "Each snapshot repeats one version of every question and asks another one that changes."
             } else {
                 "Each snapshot asks every question again, so you can compare the answers."
             },
         );
-        let count = self.content.questions.len();
-        let chosen = self.content.questions.iter().filter(|q| q.selected).count();
+        let count = self.draft.content.questions.len();
+        let chosen = self
+            .draft
+            .content
+            .questions
+            .iter()
+            .filter(|q| q.selected)
+            .count();
         // The last one may be left without its mark, and needs a way back.
-        let choose = self.existing && (count > 1 || chosen < count);
+        let choose = self.draft.existing && (count > 1 || chosen < count);
         if choose {
             ui.horizontal(|ui| {
                 ui.label(words(
@@ -520,7 +555,7 @@ impl Draft {
                 ));
                 for (name, selected) in [("Select all", true), ("Clear selection", false)] {
                     if quiet(ui, name).clicked() {
-                        for question in &mut self.content.questions {
+                        for question in &mut self.draft.content.questions {
                             question.selected = selected;
                         }
                     }
@@ -549,16 +584,16 @@ impl Draft {
         let mut remove = None;
         let mut up = None;
         if count > 0 {
-            let rotating = self.content.rotating;
+            let rotating = self.draft.content.rotating;
             let options = Listed {
                 token: self.view.token,
                 turn: self.view.turn,
                 choose,
                 rotating,
-                first_open: !self.existing && !self.view.closed,
+                first_open: !self.draft.existing && !self.view.closed,
             };
             let rows = |ui: &mut Ui| {
-                for (i, question) in self.content.questions.iter_mut().enumerate() {
+                for (i, question) in self.draft.content.questions.iter_mut().enumerate() {
                     if i > 0 {
                         list_divider(ui);
                     }
@@ -575,9 +610,9 @@ impl Draft {
         if let Some(i) = remove {
             self.remove(i);
         } else if let Some(i) = up {
-            self.content.questions.swap(i, i - 1);
+            self.draft.content.questions.swap(i, i - 1);
         }
-        if let Some((_, question)) = self.view.removed.last() {
+        if let Some((_, question)) = self.draft.removed.last() {
             let mut undo = false;
             ui.horizontal(|ui| {
                 let name = short(first_line(&question.versions[0].prompt), 40);
@@ -591,9 +626,8 @@ impl Draft {
                 );
                 undo = quiet(ui, "Undo").about(ui, Topic::Editor).clicked();
             });
-            if undo && let Some((i, question)) = self.view.removed.pop() {
-                let at = i.min(self.content.questions.len());
-                self.content.questions.insert(at, question);
+            if undo {
+                self.draft.restore();
             }
         }
         self.view.go = go;
@@ -603,7 +637,7 @@ impl Draft {
 
     fn adding(&mut self, ui: &mut Ui) {
         ui.add_space(space::XS);
-        if self.content.questions.len() >= QUESTIONS {
+        if self.draft.content.questions.len() >= QUESTIONS {
             hint(ui, "A benchmark holds up to 50 questions.");
             return;
         }
@@ -611,13 +645,14 @@ impl Draft {
             let add = Push::new(Look::Secondary, "Add question").icon(Icon::Plus);
             if add.show(ui).about(ui, Topic::Editor).clicked() {
                 // Close the others, so the list stays a list.
-                for question in &self.content.questions {
+                for question in &self.draft.content.questions {
                     fold_away(ui.ctx(), question_id(self.view.token, question.key));
                 }
-                let key = self.add(self.grading()).key;
+                let grading = self.draft.grading();
+                let key = self.draft.add(grading).key;
                 self.view.go = Some(Place::Question(key, 0, Part::Ask));
             }
-            if !self.content.rotating
+            if !self.draft.content.rotating
                 && quiet(ui, "Paste from a spreadsheet")
                     .about(ui, Topic::Paste)
                     .clicked()
@@ -636,15 +671,15 @@ impl Draft {
         if guide.heads(|place| matches!(place, Place::Version | Place::Credits)) {
             unfold(ui.ctx(), disclosure_id(salt));
         }
-        let mut vary = self.content.rotating;
+        let mut vary = self.draft.content.rotating;
         disclosure(ui, salt, ("More options", Topic::PackOptions), |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
-            let version = input(&mut self.content.version).desired_width(120.);
+            let version = input(&mut self.draft.content.version).desired_width(120.);
             help::about(ui, Topic::PackOptions, |ui| {
                 guide.text(ui, Place::Version, "Version", version);
             });
-            let saved = label(&self.content.version);
-            if !saved.is_empty() && saved != self.content.version.trim() {
+            let saved = label(&self.draft.content.version);
+            if !saved.is_empty() && saved != self.draft.content.version.trim() {
                 small(ui, format!("Written as {saved}."));
             }
             ui.add_space(space::XS);
@@ -659,7 +694,7 @@ impl Draft {
                 );
             });
             ui.add_space(space::S);
-            let credits = &mut self.content.credits;
+            let credits = &mut self.draft.content.credits;
             let first = *guide.go == Some(Place::Credits);
             for (i, (name, value)) in [
                 ("Author", &mut credits.author),
@@ -686,18 +721,23 @@ impl Draft {
                 });
             }
             if let Some(gap) = guide.gap(Place::Credits) {
-                problem(ui, &gap.text);
+                problem(ui, &gap.problem.to_string());
             }
         });
         self.view.go = go;
-        if vary != self.content.rotating {
+        if vary != self.draft.content.rotating {
             self.vary(vary);
         }
     }
 
     fn paste_page(&mut self, ui: &mut Ui) -> Outcome {
         let mut outcome = Outcome::Stay;
-        let written = self.content.questions.iter().filter(|q| !q.untouched());
+        let written = self
+            .draft
+            .content
+            .questions
+            .iter()
+            .filter(|q| !q.untouched());
         let room = QUESTIONS.saturating_sub(written.count());
         let grading = self.grading();
         let Some(paste) = &mut self.view.paste else {
@@ -846,9 +886,11 @@ impl Draft {
         if add && let Some(paste) = self.view.paste.take() {
             self.view.leaving = false;
             self.filled(paste.rows.found, paste.finish);
+            // The first number can name another question from now on.
+            self.view.turn += 1;
             self.view.closed = true;
-            if self.content.name.trim().is_empty() {
-                self.content.name = paste.name;
+            if self.draft.content.name.trim().is_empty() {
+                self.draft.content.name = paste.name;
                 self.view.go = Some(Place::Name);
             }
         } else if back {
@@ -982,7 +1024,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
     if several {
         cut |= checking(ui, q, guide);
         if let Some(gap) = guide.gap(at(0, Part::Versions)) {
-            problem(ui, &gap.text);
+            problem(ui, &gap.problem.to_string());
         }
     }
     let shown = if several {
@@ -1051,7 +1093,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         });
         match q.try_out() {
             Some(Ok(())) => verdict(ui, Icon::Check, Tone::Good, "Right. It gets full credit."),
-            Some(Err(why)) => verdict(ui, Icon::Cross, Tone::Bad, &why),
+            Some(Err(short)) => verdict(ui, Icon::Cross, Tone::Bad, &short.to_string()),
             None => {}
         }
     }

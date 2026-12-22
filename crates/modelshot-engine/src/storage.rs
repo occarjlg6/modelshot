@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private};
+use crate::{Error, display, ensure_private, names, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -24,7 +24,7 @@ impl Document {
         Self::decode(&read_bounded(path, MAX_DOCUMENT)?)
     }
 
-    fn decode(bytes: &[u8]) -> Result<Self, Error> {
+    pub(crate) fn decode(bytes: &[u8]) -> Result<Self, Error> {
         #[derive(Deserialize)]
         struct Header {
             run: Version,
@@ -83,13 +83,14 @@ impl Default for Preferences {
 impl Preferences {
     fn validate(&self) -> Result<(), Error> {
         if !(1..=10).contains(&self.repeats) {
-            return Err(
-                modelshot_core::study::Error::Settings("repeats must be between 1 and 10").into(),
-            );
+            return Err(modelshot_core::study::Error::Settings(
+                "attempts per task must be between 1 and 10",
+            )
+            .into());
         }
         if !(1..=32768).contains(&self.max_output_tokens) {
             return Err(modelshot_core::study::Error::Settings(
-                "max output tokens must be between 1 and 32768",
+                "the output token limit must be between 1 and 32768",
             )
             .into());
         }
@@ -127,15 +128,61 @@ pub fn new_private_directory(path: &Path) -> Result<(), Error> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         private_dir(parent)?;
     }
-    match private_directory(false).create(path) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(Error::Exists(path.into())),
-        Err(e) => Err(e.into()),
+    private_directory(false)
+        .create(path)
+        .map_err(|e| unwritable(path, e.into()))
+}
+
+pub(crate) fn private_dir(path: &Path) -> Result<(), Error> {
+    let made = private_directory(true).create(path);
+    made.map_err(|e| Error::Folder(path.into(), e))
+}
+
+/// The folder of a file, also when only the name of the file was typed.
+pub(crate) fn folder_of(file: &Path) -> PathBuf {
+    match file.parent().filter(|p| !p.as_os_str().is_empty()) {
+        Some(folder) => folder.to_owned(),
+        None => std::env::current_dir().unwrap_or_else(|_| ".".into()),
     }
 }
 
-pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
-    private_directory(true).create(path)
+/// Why a new file could not be saved.
+pub fn unwritable(file: &Path, error: modelshot_core::study::Error) -> Error {
+    use modelshot_core::study::Error::Io;
+    match error {
+        Io(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Error::Exists(file.into()),
+        Io(e) => Error::Folder(folder_of(file), e),
+        e => e.into(),
+    }
+}
+
+/// Wait until no other program holds this file. A disk without locks, as some
+/// shared folders are, works as before.
+pub(crate) fn lock(path: &Path) -> Result<fs::File, Error> {
+    let mut options = fs::File::options();
+    let file = options
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
+    match file.lock() {
+        Err(e) if e.kind() != std::io::ErrorKind::Unsupported => Err(e.into()),
+        _ => Ok(file),
+    }
+}
+
+/// Swap a file in one step, and leave nothing behind when that fails. Never
+/// used for evidence.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let name = format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?);
+    let temporary = path.with_file_name(name);
+    write_new(&temporary, bytes).map_err(|e| unwritable(&temporary, e))?;
+    if let Err(e) = fs::rename(&temporary, path) {
+        let _ = fs::remove_file(temporary);
+        return Err(e.into());
+    }
+    Ok(())
 }
 
 impl Home {
@@ -229,8 +276,7 @@ impl Home {
             }
             // Another client can win the race to initialize this directory.
             match self.create_defaults() {
-                Err(Error::Core(modelshot_core::study::Error::Io(io)))
-                    if io.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(Error::Exists(_)) => {}
                 result => result?,
             }
         }
@@ -241,11 +287,8 @@ impl Home {
     fn create_defaults(&self) -> Result<(), Error> {
         let prefs = Preferences::default();
         prefs.validate()?;
-        write_new(
-            &self.preferences_path(),
-            &serde_json::to_vec_pretty(&prefs)?,
-        )?;
-        Ok(())
+        let path = self.preferences_path();
+        write_new(&path, &serde_json::to_vec_pretty(&prefs)?).map_err(|e| unwritable(&path, e))
     }
 
     /// Explicit recovery. Move the original into a fresh private directory
@@ -266,7 +309,7 @@ impl Home {
         prefs.validate()?;
         // Never silently replace unreadable settings after a fallback.
         self.settings()?;
-        self.keep(
+        self.replace_own(
             &self.preferences_path(),
             "your defaults",
             &serde_json::to_vec_pretty(prefs)?,
@@ -275,11 +318,25 @@ impl Home {
 
     /// The same as `replace` for what a person asked to keep. An error names
     /// that and not a snapshot.
-    pub(crate) fn keep(&self, path: &Path, what: &'static str, bytes: &[u8]) -> Result<(), Error> {
+    pub(crate) fn replace_own(
+        &self,
+        path: &Path,
+        what: &'static str,
+        bytes: &[u8],
+    ) -> Result<(), Error> {
         self.replace(path, bytes).map_err(|e| match e {
-            Error::Io(io) | Error::Core(modelshot_core::study::Error::Io(io)) => {
-                Error::Kept(what, io)
-            }
+            Error::Io(io) | Error::Folder(_, io) => Error::Kept(what, io),
+            e => e,
+        })
+    }
+
+    /// Hold this while a file of this folder is read, changed and written, so
+    /// that two programs never undo what the other one saved. The system
+    /// releases it with the file, also when a program ends early.
+    pub fn lock(&self) -> Result<fs::File, Error> {
+        private_dir(&self.0)?;
+        lock(&self.0.join(".lock")).map_err(|e| match e {
+            Error::Io(e) => Error::Folder(self.0.clone(), e),
             e => e,
         })
     }
@@ -288,13 +345,7 @@ impl Home {
     /// old content or the new one.
     pub(crate) fn replace(&self, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         private_dir(&self.0)?;
-        let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let temp = self
-            .0
-            .join(format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?));
-        write_new(&temp, bytes)?;
-        fs::rename(temp, path)?;
-        Ok(())
+        replace(path, bytes)
     }
 
     /// The providers whose key a person asked to keep in the password store of
@@ -330,7 +381,10 @@ impl Home {
                 fs::rename(path, &kept)?;
                 Ok(Some(kept))
             }
-            Ok(_) => Err(std::io::Error::other(format!("{path:?} is not a file")).into()),
+            Ok(_) => {
+                let what = format!("{} is not a file", display::path(path));
+                Err(std::io::Error::other(what).into())
+            }
             Err(e) => Err(e.into()),
         }
     }
@@ -355,15 +409,44 @@ impl Home {
         {
             return Ok(target);
         }
-        if let Err(e) = record.save(&target) {
-            if let modelshot_core::study::Error::Io(ref io) = e
-                && io.kind() == std::io::ErrorKind::AlreadyExists
-            {
-                return Err(Error::Exists(target));
-            }
-            return Err(e.into());
+        match record.save(&target) {
+            Ok(()) => Ok(target),
+            Err(e) => Err(unwritable(&target, e)),
         }
-        Ok(target)
+    }
+
+    /// Save what was paid for. It goes to the history when it cannot be saved
+    /// where somebody wanted it, and the error says where it is.
+    pub fn keep(&self, record: &Record, custom: Option<&Path>) -> Result<PathBuf, Error> {
+        let why = match self.save(record, custom) {
+            Err(why) if custom.is_some() => Box::new(why),
+            result => return result,
+        };
+        Err(match self.save(record, None) {
+            Ok(path) => Error::Elsewhere(path, why),
+            Err(also) => Error::Nowhere(why, Box::new(also)),
+        })
+    }
+
+    /// Make sure that a snapshot of about this many bytes can be saved, before
+    /// anything is sent for it. Only a file of that size shows a full disk.
+    pub fn writable(&self, custom: Option<&Path>, bytes: usize) -> Result<(), Error> {
+        let unsent = |e| Error::Unsent(Box::new(e));
+        let folder = match custom {
+            Some(path) => folder_of(path),
+            None => {
+                self.init().map_err(unsent)?;
+                self.snapshots()
+            }
+        };
+        let trial = folder.join(format!(
+            "modelshot-{}-{}.tmp",
+            std::process::id(),
+            now_ms()?
+        ));
+        write_new(&trial, &vec![0; bytes]).map_err(|e| unsent(unwritable(&trial, e)))?;
+        let _ = fs::remove_file(trial);
+        Ok(())
     }
 
     /// Called only from the personal history list. Keep the checkpoint in
@@ -376,14 +459,21 @@ impl Home {
             return Err(Error::Checkpoint);
         }
         let recovered = crate::checkpoint::recover(file)?;
-        let saved = self.save(&recovered, None)?;
+        // First, so that nothing is changed when it cannot be made.
         let folder = self
             .0
             .join("recovered")
             .join(format!("{}-{}", now_ms()?, std::process::id()));
         new_private_directory(&folder)?;
         let archived = folder.join(file.file_name().ok_or(Error::Checkpoint)?);
-        fs::rename(file, &archived)?;
+        let moved = self.save(&recovered, None).and_then(|saved| {
+            let moved = fs::rename(file, &archived);
+            moved.map_err(|_| Error::Cleanup(saved.clone()))?;
+            Ok(saved)
+        });
+        let saved = moved.inspect_err(|_| {
+            let _ = fs::remove_dir(&folder);
+        })?;
         Ok((saved, archived))
     }
 
@@ -443,8 +533,9 @@ impl Home {
             let backup = self
                 .0
                 .join(format!("history-damaged-{}.sqlite3", now_ms()?));
-            if !backup.try_exists()? && fs::rename(self.index_path(), backup).is_ok() {
+            if !backup.try_exists()? && fs::rename(self.index_path(), &backup).is_ok() {
                 db = self.open_index().ok();
+                history.damaged = Some(backup);
             }
         }
         let tx = db.as_mut().and_then(|db| db.transaction().ok());
@@ -559,6 +650,16 @@ pub struct History {
     /// Checkpoints of interrupted runs. A run in progress is not one of them.
     pub pending: Vec<PathBuf>,
     pub cache_available: bool,
+    /// Where a rebuild put an index that could not be read.
+    pub damaged: Option<PathBuf>,
+}
+
+impl History {
+    /// The newest run whose scores can be followed. A run with gaps does not
+    /// hide the others.
+    pub fn newest_run(&self) -> Option<&Entry> {
+        self.entries.iter().rev().find(|e| e.series.is_some())
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -586,6 +687,49 @@ fn valid_id(s: &str) -> bool {
 }
 
 impl Entry {
+    /// The start of the ID, enough to name the snapshot in a command.
+    pub fn short(&self) -> &str {
+        self.id.get(..8).unwrap_or(&self.id)
+    }
+
+    /// Whether the model, the provider, the benchmark, the kind and the date
+    /// together hold every word. Both the recorded names and those that the
+    /// clients show count.
+    pub fn matches(&self, typed: &str) -> bool {
+        let known = serde_json::from_value(self.provider.clone().into());
+        let provider = known.map_or(self.provider.as_str(), |p| names::provider(p));
+        let date = utc(self.time_ms);
+        let kind = names::kind(&self.kind);
+        let mut texts = vec![
+            &*self.model,
+            &self.provider,
+            provider,
+            &self.kind,
+            kind,
+            &date,
+        ];
+        if self.simulated {
+            texts.push(names::simulation(&self.model));
+        }
+        texts.extend(self.benchmark.as_deref());
+        typed
+            .split_whitespace()
+            .all(|word| texts.iter().any(|text| search::contains(text, word)))
+    }
+
+    /// Why this snapshot belongs to no series.
+    pub fn alone(&self) -> Option<&'static str> {
+        if self.series.is_some() {
+            return None;
+        }
+        Some(match self.kind.as_str() {
+            "Demo" => "It uses the first snapshot format.",
+            "Baseline" | "Recheck" => "Some of its answers are missing or have no grade.",
+            "Recovery" => "It was put together again after an interruption.",
+            _ => "It holds the answers of an earlier run with other grades.",
+        })
+    }
+
     /// The complete snapshots of the same series up to this one.
     pub fn trend<'a>(&self, history: &'a [Self]) -> impl Iterator<Item = &'a Self> {
         history
@@ -684,6 +828,43 @@ impl Entry {
             },
         })
     }
+}
+
+/// The time that `7d` or `2026-12-01` stands for: an age before `now` of any
+/// length, or a date or time as `utc` writes it.
+pub fn since(text: &str, now: u64) -> Option<u64> {
+    let text = text.trim();
+    let units = [
+        ('m', 60_000),
+        ('h', 3_600_000),
+        ('d', 86_400_000),
+        ('w', 604_800_000),
+        ('s', 1_000),
+    ];
+    for (unit, ms) in units {
+        let number = text.strip_suffix(unit).and_then(|n| n.parse::<u64>().ok());
+        if let Some(n) = number.filter(|n| *n > 0) {
+            return Some(now.saturating_sub(n.saturating_mul(ms)));
+        }
+    }
+    let format = &time::format_description::well_known::Rfc3339;
+    let date = time::OffsetDateTime::parse(text, format)
+        .or_else(|_| time::OffsetDateTime::parse(&format!("{text}T00:00:00Z"), format))
+        .ok()?;
+    (date.unix_timestamp_nanos() / 1_000_000).try_into().ok()
+}
+
+/// How long ago that was, in the words of the application. Nothing for a time
+/// that has not come yet, as after a clock was set back.
+pub fn ago(ms: u64, now: u64) -> Option<String> {
+    let minutes = now.checked_sub(ms)? / 60_000;
+    Some(match minutes {
+        0 => "just now".into(),
+        1..=59 => format!("{minutes} min ago"),
+        60..=1439 => format!("{} h ago", minutes / 60),
+        1440..=2879 => "1 day ago".into(),
+        _ => format!("{} days ago", minutes / 1440),
+    })
 }
 
 pub fn utc(ms: u64) -> String {
@@ -789,6 +970,5 @@ pub fn save_pack(path: &Path, pack: &modelshot_core::bench::Pack) -> Result<(), 
             "pack exceeds 4 MiB",
         )));
     }
-    write_new(path, &bytes)?;
-    Ok(())
+    write_new(path, &bytes).map_err(|e| unwritable(path, e))
 }

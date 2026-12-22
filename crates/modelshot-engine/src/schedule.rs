@@ -38,6 +38,16 @@ pub fn interval(text: &str) -> Result<Duration, Error> {
     Ok(Duration::from_secs(seconds))
 }
 
+/// How long until the first and the last run of a schedule start. One that has
+/// no number of runs has no last one.
+pub fn starts(every: Duration, runs: Option<u32>, immediate: bool) -> (Duration, Option<Duration>) {
+    let first = if immediate { Duration::ZERO } else { every };
+    let last = runs
+        .and_then(|n| every.checked_mul(n.saturating_sub(1)))
+        .and_then(|rest| first.checked_add(rest));
+    (first, last)
+}
+
 #[derive(Clone, Debug)]
 pub struct Schedule {
     interval: Duration,
@@ -145,8 +155,9 @@ impl Schedule {
         self.running = false;
         if let Some(balance) = self.remaining {
             if op.unreported != 0 || op.linked_billing || op.known_usd.is_none() {
-                self.stop_reason =
-                    Some("Spending is incomplete or linked upstream. Stopped before another run.");
+                self.stop_reason = Some(
+                    "The provider did not report the whole cost of the last run, so the spending stop cannot work. Look at your account for the cost before you start again.",
+                );
             } else {
                 let left = balance.remaining_after(op.known_usd.unwrap_or_default());
                 self.remaining = Some(left);
@@ -211,6 +222,17 @@ mod tests {
             assert!(interval(s).is_err());
         }
     }
+    #[test]
+    fn a_schedule_knows_its_first_and_last_start() {
+        let hour = Duration::from_secs(3600);
+        assert_eq!(starts(hour, Some(7), false), (hour, Some(hour * 7)));
+        assert_eq!(
+            starts(hour, Some(7), true),
+            (Duration::ZERO, Some(hour * 6))
+        );
+        assert_eq!(starts(hour, None, true), (Duration::ZERO, None));
+    }
+
     #[test]
     fn the_time_asleep_counts_toward_the_interval() {
         let (start, date) = (Instant::now(), SystemTime::now());

@@ -17,18 +17,20 @@ pub const SCHEMA: u8 = 1;
 /// A pack of the largest accepted size and its description.
 pub const MAX_LISTING: u64 = 4 * 1024 * 1024 + 16 * 1024;
 const SAMPLE: usize = 1500;
+/// The letters of an earlier author or of earlier terms that a list shows.
+const CREDIT: usize = 300;
 
 /// Terms that let others use, change and share a benchmark, with a plain
 /// description of each.
 pub const LICENSES: [(&str, &str); 5] = [
     (
         "CC-BY-4.0",
-        "Anyone may use and change it if they credit you",
+        "Anyone may use and change it if they credit the author",
     ),
     ("CC0-1.0", "Anyone may use and change it without conditions"),
     (
         "CC-BY-SA-4.0",
-        "Credit you, and share changes under the same terms",
+        "Anyone may use and change it if they credit the author and share changes under these terms",
     ),
     ("MIT", "Software terms, keep the copyright notice"),
     ("Apache-2.0", "Software terms with a patent grant"),
@@ -70,6 +72,11 @@ pub fn unseen(c: char) -> bool {
         )
 }
 
+/// Whether a text has such a character. A second line is another mistake.
+fn hidden(text: &str) -> bool {
+    text.chars().any(|c| unseen(c) && !"\r\n".contains(c))
+}
+
 /// One line of ordinary text.
 fn line(value: &str, range: std::ops::RangeInclusive<usize>) -> bool {
     range.contains(&value.chars().count()) && value.trim() == value && !value.chars().any(unseen)
@@ -101,15 +108,20 @@ fn language(value: &str) -> bool {
     (2..=3).contains(&value.len()) && value.bytes().all(|c| c.is_ascii_lowercase())
 }
 
+/// Whether a text can be a topic as it stands.
+pub fn topic(value: &str) -> bool {
+    (2..=24).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
 fn tags(values: &[String]) -> bool {
     (1..=5).contains(&values.len())
-        && values.iter().enumerate().all(|(i, tag)| {
-            (2..=24).contains(&tag.len())
-                && tag
-                    .bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-                && !values[..i].contains(tag)
-        })
+        && values
+            .iter()
+            .enumerate()
+            .all(|(i, tag)| topic(tag) && !values[..i].contains(tag))
 }
 
 fn licensed(value: &str) -> bool {
@@ -147,52 +159,92 @@ pub fn sha256(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// Lowercase without the accents of Western European languages, so that
-/// "matematicas" finds "Matemáticas".
-pub fn fold(text: &str) -> String {
-    text.to_lowercase()
-        .chars()
-        // Accents that are stored apart from their letter.
-        .filter(|c| !matches!(c, '\u{300}'..='\u{36f}'))
-        .map(|c| match c {
-            'á' | 'à' | 'â' | 'ä' | 'ã' | 'å' => 'a',
-            'é' | 'è' | 'ê' | 'ë' => 'e',
-            'í' | 'ì' | 'î' | 'ï' => 'i',
-            'ó' | 'ò' | 'ô' | 'ö' | 'õ' => 'o',
-            'ú' | 'ù' | 'û' | 'ü' => 'u',
-            'ñ' => 'n',
-            'ç' => 'c',
-            c => c,
-        })
-        .collect()
+/// An accent that is stored apart from its letter, as macOS does in the names
+/// of files.
+pub fn mark(c: char) -> bool {
+    matches!(c, '\u{300}'..='\u{36f}')
 }
+
+/// One letter without its accent and in lower case. It stays one letter, so
+/// that no position in a text moves.
+pub fn plain(c: char) -> char {
+    let c = match c {
+        c if c.is_ascii() => return c.to_ascii_lowercase(),
+        c => c.to_lowercase().next().unwrap_or(c),
+    };
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => 'a',
+        'ç' | 'ć' | 'č' => 'c',
+        'ď' => 'd',
+        'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => 'e',
+        'ğ' => 'g',
+        'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' => 'i',
+        'ľ' => 'l',
+        'ñ' | 'ń' | 'ň' => 'n',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'ō' | 'ő' => 'o',
+        'ř' => 'r',
+        'ś' | 'š' | 'ş' | 'ș' => 's',
+        'ť' | 'ţ' | 'ț' => 't',
+        'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => 'u',
+        'ý' | 'ÿ' => 'y',
+        'ź' | 'ž' | 'ż' => 'z',
+        'ά' => 'α',
+        'έ' => 'ε',
+        'ή' => 'η',
+        'ί' | 'ϊ' | 'ΐ' => 'ι',
+        'ό' => 'ο',
+        'ύ' | 'ϋ' | 'ΰ' => 'υ',
+        'ώ' => 'ω',
+        // The small sigma has a second form at the end of a word.
+        'ς' => 'σ',
+        'й' => 'и',
+        'ё' => 'е',
+        'ї' => 'і',
+        c => c,
+    }
+}
+
+/// Lowercase without accents, so that "matematicas" finds "Matemáticas".
+pub fn fold(text: &str) -> String {
+    text.chars().filter(|c| !mark(*c)).map(plain).collect()
+}
+
+/// Languages with an English name. A list can hold others by their code.
+const LANGUAGES: [(&str, &str); 20] = [
+    ("ar", "Arabic"),
+    ("ca", "Catalan"),
+    ("de", "German"),
+    ("en", "English"),
+    ("es", "Spanish"),
+    ("eu", "Basque"),
+    ("fr", "French"),
+    ("gl", "Galician"),
+    ("hi", "Hindi"),
+    ("it", "Italian"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("nl", "Dutch"),
+    ("pl", "Polish"),
+    ("pt", "Portuguese"),
+    ("ru", "Russian"),
+    ("tr", "Turkish"),
+    ("uk", "Ukrainian"),
+    ("zh", "Chinese"),
+    ("mul", "Several languages"),
+];
 
 /// The English name of a language, or its code when it has none here.
 pub fn language_name(code: &str) -> String {
-    let name = match code {
-        "ar" => "Arabic",
-        "ca" => "Catalan",
-        "de" => "German",
-        "en" => "English",
-        "es" => "Spanish",
-        "eu" => "Basque",
-        "fr" => "French",
-        "gl" => "Galician",
-        "hi" => "Hindi",
-        "it" => "Italian",
-        "ja" => "Japanese",
-        "ko" => "Korean",
-        "nl" => "Dutch",
-        "pl" => "Polish",
-        "pt" => "Portuguese",
-        "ru" => "Russian",
-        "tr" => "Turkish",
-        "uk" => "Ukrainian",
-        "zh" => "Chinese",
-        "mul" => "Several languages",
-        other => return other.to_uppercase(),
-    };
-    name.into()
+    let named = LANGUAGES.iter().find(|(known, _)| *known == code);
+    named.map_or_else(|| code.to_uppercase(), |(_, name)| (*name).into())
+}
+
+/// The code of a language that somebody typed as its code or its English
+/// name, in any case.
+pub fn language_code(typed: &str) -> String {
+    let typed = fold(typed.trim());
+    let named = LANGUAGES.iter().find(|(_, name)| fold(name) == typed);
+    named.map_or(typed, |(code, _)| (*code).into())
 }
 
 /// Topics from a line of text: "Math, everyday life" gives math and
@@ -221,6 +273,9 @@ pub enum Part {
     Name,
 }
 
+/// What stands before the credits that a listing found in its pack.
+const EARLIER: [&str; 2] = [" · earlier author: ", " · earlier terms: "];
+
 /// A benchmark with the lines that describe it to a stranger. The pack inside
 /// is unchanged, so the marketplace adds nothing to snapshots or packs.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -235,17 +290,32 @@ pub struct Listing {
     pub pack: Pack,
 }
 
+/// The author of a pack, unless it only says that nobody named one.
+fn named(author: &str) -> Option<&str> {
+    let author = author.trim();
+    (!matches!(author, "" | "Local author" | "Unknown")).then_some(author)
+}
+
 impl Listing {
+    /// A pack to describe. It keeps its reuse terms when they are on the list.
     pub fn new(pack: Pack) -> Self {
+        let before = pack.manifest.as_ref().map_or("", |m| m.license.as_str());
+        let kept = LICENSES.iter().find(|(id, _)| grants(before, id));
+        let (license, _) = kept.unwrap_or(&LICENSES[0]);
         Self {
             schema: SCHEMA,
             title: String::new(),
             summary: String::new(),
             language: "en".into(),
             tags: Vec::new(),
-            license: LICENSES[0].0.into(),
+            license: (*license).into(),
             pack,
         }
+    }
+
+    /// Who made the pack, if it says so.
+    pub fn author(&self) -> Option<&str> {
+        named(&self.pack.manifest.as_ref()?.author)
     }
 
     /// Name the author and write the chosen terms into the pack, which then
@@ -260,17 +330,14 @@ impl Listing {
             ..Default::default()
         });
         let before = std::mem::replace(&mut manifest.author, author.trim().into());
-        if !matches!(before.trim(), "" | "Local author" | "Unknown")
-            && before.trim() != manifest.author
-        {
-            let credits = format!("{} · earlier author: {}", manifest.source, before.trim());
-            manifest.source = credits;
+        if let Some(before) = named(&before).filter(|b| *b != manifest.author) {
+            manifest.source += &format!("{}{before}", EARLIER[0]);
         }
         let before = manifest.license.trim();
         if matches!(before, "" | "Private" | "Check original terms") {
             manifest.license.clone_from(&self.license);
         } else if !grants(before, &self.license) {
-            manifest.license = format!("{} · earlier terms: {before}", self.license);
+            manifest.license = format!("{}{}{before}", self.license, EARLIER[1]);
         }
         // Say what is missing in the words of the form, not of the format.
         if let Some(problem) = self.problem() {
@@ -278,6 +345,16 @@ impl Listing {
         }
         self.pack.seal().map_err(|e| rejected(e.to_string()))?;
         Ok(())
+    }
+
+    /// The earlier author and the earlier terms that the pack still names.
+    /// What they ask for applies beside the terms of this listing.
+    pub fn earlier(&self) -> [Option<String>; 2] {
+        let after = |text: &str, mark| Some(text.split_once(mark)?.1.replace(mark, " · "));
+        match &self.pack.manifest {
+            Some(m) => [after(&m.source, EARLIER[0]), after(&m.license, EARLIER[1])],
+            None => [None, None],
+        }
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, Rejected> {
@@ -305,12 +382,20 @@ impl Listing {
             (
                 Part::Title,
                 line(&self.title, 3..=80),
-                "Give it a title of 3 to 80 characters on one line.",
+                if hidden(&self.title) {
+                    "The title has a character that nobody can see. Type it again."
+                } else {
+                    "Give it a title of 3 to 80 characters on one line."
+                },
             ),
             (
                 Part::Summary,
                 line(&self.summary, 20..=280),
-                "Describe what it tests in 20 to 280 characters on one line.",
+                if hidden(&self.summary) {
+                    "The summary has a character that nobody can see. Type it again."
+                } else {
+                    "Describe what it tests in 20 to 280 characters on one line."
+                },
             ),
             (
                 Part::Language,
@@ -325,7 +410,11 @@ impl Listing {
             (
                 Part::Author,
                 author.is_some_and(|a| line(a, 2..=200)),
-                "Name an author in 2 to 200 characters on one line.",
+                if author.is_some_and(hidden) {
+                    "The name of the author has a character that nobody can see. Type it again."
+                } else {
+                    "Name an author in 2 to 200 characters on one line."
+                },
             ),
             (
                 Part::Terms,
@@ -397,20 +486,26 @@ impl Listing {
             &format!("{} {}", self.title, self.summary),
         );
         if let Some(m) = &self.pack.manifest {
-            for text in [&m.author, &m.source, &m.license, &m.selection] {
-                look("The credits", text);
+            for (what, text) in [
+                ("author", &m.author),
+                ("source", &m.source),
+                ("reuse terms", &m.license),
+                ("selection", &m.selection),
+            ] {
+                look(&format!("The text about the {what}"), text);
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {
-            let place = self
-                .pack
-                .manifest
-                .as_ref()
-                .and_then(|m| m.ids.get(i))
-                .map_or_else(
-                    || format!("Question {}", i + 1),
-                    |id| format!("Question {id}"),
-                );
+            let id = self.pack.manifest.as_ref().and_then(|m| m.ids.get(i));
+            // An ID such as question-1 is only a number that the editor gave.
+            let given = id.filter(|id| {
+                let number = id.strip_prefix("question-");
+                !number.is_some_and(|n| n.bytes().all(|c| c.is_ascii_digit()))
+            });
+            let place = match given {
+                Some(id) => format!("Question {id}"),
+                None => format!("Question {}", i + 1),
+            };
             if let Rubric::Written { criteria } = &family.rubric {
                 look(&place, &criteria.join("\n"));
             }
@@ -459,6 +554,19 @@ impl Listing {
         if end < prompt.len() {
             sample.push('…');
         }
+        // The list is one file, so a long text of terms stays in its pack.
+        let brief = |text: String| {
+            let mut text: String = text
+                .chars()
+                .map(|c| if unseen(c) { ' ' } else { c })
+                .collect();
+            if let Some((end, _)) = text.char_indices().nth(CREDIT) {
+                text.truncate(end);
+                text.push('…');
+            }
+            text
+        };
+        let [earlier_author, earlier_terms] = self.earlier().map(|text| text.map(brief));
         Ok(Entry {
             name: self.pack.name.clone(),
             version: self.pack.version.clone(),
@@ -468,6 +576,8 @@ impl Listing {
             tags: self.tags.clone(),
             license: self.license.clone(),
             author: manifest.author.clone(),
+            earlier_author,
+            earlier_terms,
             fixed: manifest.fixed,
             questions: self.pack.families.len() as u32,
             levels,
@@ -503,6 +613,31 @@ pub fn grading_key(rubric: &Rubric) -> &'static str {
         Rubric::BbehV1 => "final-answer",
         Rubric::Written { .. } => "written",
         Rubric::Rust { .. } => "rust",
+    }
+}
+
+/// What people call a grading rule, in the words of the editor.
+pub fn grading_name(key: &str) -> &'static str {
+    match key {
+        "exact" => "Exact text",
+        "json-fields" => "JSON fields",
+        "final-answer" => "Short answer",
+        "written" => "Judged by a person",
+        "rust" => "Rust submission",
+        _ => "Another rule",
+    }
+}
+
+/// How the answers are graded, for someone who has not used that rule yet.
+pub fn grading_detail(key: &str) -> &'static str {
+    match key {
+        "exact" => "The whole answer has to match the reference.",
+        "json-fields" => "The answer is a JSON object, and every field counts.",
+        "final-answer" => {
+            "Only the text after “The answer is:” counts, so a model can reason first."
+        }
+        "written" => "You, or a model you choose, judge each answer by its criteria.",
+        _ => "This kind of grading has its own rules.",
     }
 }
 
@@ -641,6 +776,12 @@ pub struct Entry {
     pub tags: Vec<String>,
     pub license: String,
     pub author: String,
+    /// Who wrote it before, and the terms it had then, which still apply.
+    /// Lists from before these two fields say nothing about it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_terms: Option<String>,
     pub fixed: bool,
     pub questions: u32,
     /// How many questions the author placed at levels 1, 2 and 3.
@@ -702,6 +843,10 @@ impl Entry {
             && tags(&self.tags)
             && licensed(&self.license)
             && line(&self.author, 2..=200)
+            && [&self.earlier_author, &self.earlier_terms]
+                .into_iter()
+                .flatten()
+                .all(|text| text.chars().count() <= CREDIT + 1 && !text.chars().any(unseen))
             && (1..=50).contains(&self.questions)
             && self.levels.iter().try_fold(0_u32, |n, x| n.checked_add(*x)) == Some(self.questions)
             && !self.grading.is_empty()

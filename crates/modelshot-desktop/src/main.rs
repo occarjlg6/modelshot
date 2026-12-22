@@ -7,8 +7,6 @@ mod capture;
 mod charts;
 mod clicks;
 mod connect;
-mod diff;
-mod draft;
 mod editor;
 mod find;
 mod guide;
@@ -22,7 +20,6 @@ mod overview;
 mod pages;
 mod reader;
 mod results;
-mod rows;
 mod saved;
 mod settings;
 mod shell;
@@ -30,8 +27,6 @@ mod stats;
 mod style;
 #[cfg(test)]
 mod tests;
-mod vault;
-mod view;
 mod widgets;
 mod window;
 mod writer;
@@ -48,7 +43,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Capture, Permissions,
     interface::{Interface, Start},
-    manual, no_completions, report, require_new,
+    manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, free_name, report_name},
 };
@@ -62,9 +57,6 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use style::*;
 use widgets::*;
-
-/// The extension of a benchmark file.
-const PACK: &str = "modelshot-pack";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -766,7 +758,7 @@ impl App {
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(|run| {
-            modelshot_engine::failure(run).or_else(|| modelshot_engine::ended_early(run))
+            modelshot_engine::failure(run).or_else(|| modelshot_engine::gave_up(run))
         }) {
             let text = format!("{why} The evidence is saved in Snapshots.");
             if scheduled && self.timer.is_none() {
@@ -792,7 +784,7 @@ impl App {
             self.navigate(Page::Snapshots);
         }
         format!(
-            "{} The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.",
+            "{} The run was not saved as a snapshot. Solve the problem and choose Recover offline in Snapshots to save the answers that are kept.",
             sentence(why)
         )
         .into()
@@ -895,7 +887,7 @@ impl App {
                         free_name(
                             &destination,
                             &format!("{}-{}", pack.name, pack.version),
-                            PACK,
+                            library::PACK,
                         )
                     }
                     Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
@@ -915,7 +907,7 @@ impl App {
         }
         // A name that was typed without its ending gets it.
         let path = match picker {
-            Picker::ExportPack => ending(path, "modelshot-pack"),
+            Picker::ExportPack => ending(path, library::PACK),
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
             Picker::Manual => ending(path, "pdf"),
@@ -1111,15 +1103,19 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err("Enter a model name before saving these defaults.".into());
                 }
-                if modelshot_engine::looks_like_key(&self.editor.name) {
+                if modelshot_engine::keys::is_key(&self.editor.name) {
                     return Err("The model identifier looks like an API key. Type the name of a model before saving these defaults.".into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
+                // The terminal changes one value at a time and may be at it.
+                let _held = self.home.lock()?;
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.".into(),false));
             }
             Action::ResetDefaults => {
+                let held = self.home.lock()?;
                 let backup = self.home.reset_settings()?;
+                drop(held);
                 self.restore_draft();
                 self.editor = Editor::from(self.home.settings()?);
                 if matches!(self.page, Page::Confirm { .. }) {

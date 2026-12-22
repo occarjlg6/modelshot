@@ -1,8 +1,8 @@
 //! What the result screens say, and that each control opens what it names.
 use super::*;
 use modelshot_core::bench::{Plan, Preset, Settings, Track};
+use modelshot_engine::view::{Filter, Row, View};
 use results::Tab;
-use view::{Filter, Row, View};
 
 /// Every place a text is painted beside the rail, from the top.
 fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
@@ -469,7 +469,7 @@ fn a_cut_line_says_whether_the_difference_is_further_down() {
         // Only the other answer has something here that this one lacks.
         let lacks = [long.clone(), format!("more {long}")];
         for ([text, other], wanted) in [(last, below), (first, offer), (lacks, offer)] {
-            let difference = diff::compare(&text, &other);
+            let difference = modelshot_engine::diff::compare(&text, &other);
             let mut output = ctx.run_ui(RawInput::default(), |ui| {
                 reader::code(ui, egui::Id::unique("cut"), &text, Some(&difference.before));
             });

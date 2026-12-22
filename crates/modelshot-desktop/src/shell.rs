@@ -249,19 +249,20 @@ pub(super) fn page_bar_back(
         left: edges.left - 9.,
         ..edges
     };
-    page_bar(
-        ui,
-        edges,
-        |ui| {
-            back = Push::new(Look::Quiet, "Back")
+    let left = |ui: &mut Ui| {
+        // Each page has a control of its own there, so a double click goes
+        // back only once.
+        let push = |ui: &mut Ui| {
+            Push::new(Look::Quiet, "Back")
                 .icon(Icon::Back)
                 .show(ui)
                 .about(ui, topic)
-                .clicked();
-            titled(ui, name, topic);
-        },
-        right,
-    );
+                .clicked()
+        };
+        back = ui.push_id(name, push).inner;
+        titled(ui, name, topic);
+    };
+    page_bar(ui, edges, left, right);
     back
 }
 

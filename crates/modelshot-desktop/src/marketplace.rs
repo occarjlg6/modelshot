@@ -209,7 +209,7 @@ fn finished<T>(answer: &Answer<T>) -> Option<std::result::Result<T, String>> {
 }
 
 /// The names that a preview and the editor use as well.
-fn grading_name(key: &str) -> String {
+pub(super) fn grading_name(key: &str) -> String {
     let name = match key {
         "exact" => "Exact text",
         "json-fields" => "JSON fields",
@@ -222,7 +222,7 @@ fn grading_name(key: &str) -> String {
 }
 
 /// How the answers are graded, for someone who has not used that kind yet.
-fn grading_detail(key: &str) -> &'static str {
+pub(super) fn grading_detail(key: &str) -> &'static str {
     match key {
         "exact" => "The whole answer has to match the reference.",
         "json-fields" => "The answer is a JSON object, and every field counts.",
@@ -647,6 +647,9 @@ impl App {
                     line(if i == 0 { "Grading" } else { "" }, text);
                 }
                 line("Author", entry.author.clone());
+                if let Some(earlier) = &entry.earlier_author {
+                    line("Earlier author", earlier.clone());
+                }
                 if let Some(community) = &entry.community {
                     line("Published by", format!("{} on GitHub", community.publisher));
                     line(
@@ -655,9 +658,15 @@ impl App {
                     );
                     line("Downloads", grouped(community.downloads));
                 }
+                // Who wrote it before can have asked for more, so then nothing
+                // is promised.
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
-                let terms = terms.map_or("", |(_, text)| text);
-                line("Reuse terms", format!("{}. {terms}.", entry.license));
+                let terms = match (&entry.earlier_terms, &entry.earlier_author) {
+                    (Some(earlier), _) => format!("The earlier terms still apply: {earlier}"),
+                    (None, Some(_)) => "Credit the earlier author too.".into(),
+                    _ => terms.map_or(String::new(), |(_, text)| format!("{text}.")),
+                };
+                line("Reuse terms", format!("{}. {terms}", entry.license));
                 line(
                     "Version",
                     format!(

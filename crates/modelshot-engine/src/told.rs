@@ -1,0 +1,537 @@
+//! What a result says in the terminal, in words for people: what was found in
+//! one sentence, how sure that is, what happened to each answer, why it lost a
+//! point and why two snapshots cannot be compared. The numbers come from the
+//! analysis and the view. The window has sentences of its own, because they
+//! are translated.
+use crate::{
+    display::{counted, outcome},
+    names,
+    view::{Certainty, Filter, Moves, Note, Sign, View},
+};
+use modelshot_core::{
+    analysis::Coverage,
+    bench::Plan,
+    study::{Criterion, Method, Record},
+};
+
+/// A sentence that says it, and what it rests on or leaves out.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Finding {
+    pub title: String,
+    pub detail: String,
+}
+
+/// What happened to one answer.
+pub fn sign(sign: Sign) -> &'static str {
+    match sign {
+        Sign::Lower => "Scored lower",
+        Sign::Higher => "Scored higher",
+        Sign::Full => "Full credit",
+        Sign::Below => "Below full credit",
+        Sign::Format => "Format-only",
+        Sign::Ungraded => "Ungraded",
+        Sign::Lost => "Lost its grade",
+        Sign::Gained => "Newly graded",
+        Sign::Same => "Unchanged score",
+    }
+}
+
+/// How many answers carry a sign, such as `2 scored lower`.
+pub fn tallied((of, count): (Sign, usize)) -> String {
+    let name = match of {
+        Sign::Format => "right content, wrong format",
+        Sign::Lost if count > 1 => "lost their grade",
+        of => sign(of),
+    };
+    format!("{count} {}", name.to_lowercase())
+}
+
+/// Why there is no score, or what is unusual about it.
+pub fn note(note: Note) -> &'static str {
+    match note {
+        Note::Unanswered(status) => outcome(status).0,
+        Note::ToJudge => "To judge",
+        Note::Ungraded => "Ungraded",
+        Note::FormatOnly => "Format-only",
+        Note::NewlyUngraded => "Newly ungraded",
+        Note::NewlyGraded => "Newly graded",
+        Note::MethodChanged => "Grading method changed",
+    }
+}
+
+/// The name and the reason of a grade for people. Records keep the wording of
+/// the grader, which names its method.
+pub fn criterion(rule: &Criterion) -> (&str, &str) {
+    if rule.name != "BBEH v1 final answer" {
+        return (&rule.name, &rule.explanation);
+    }
+    let reason = if rule.awarded == rule.maximum {
+        "The final answer is the expected one."
+    } else {
+        "The final answer is not the expected one."
+    };
+    ("Final answer", reason)
+}
+
+/// Who gave a grade.
+pub fn grade_by(method: Method) -> &'static str {
+    match method {
+        Method::Deterministic => "an automatic grade",
+        Method::Ai => "a grade by an AI judge",
+        Method::Human => "a grade by a person",
+    }
+}
+
+/// Why nothing is left when only one kind of grade counts.
+pub fn no_grade(method: Option<Method>) -> String {
+    method.map_or("No answer matches.".into(), |method| {
+        format!("No answer here has {}.", grade_by(method))
+    })
+}
+
+/// What one snapshot shows. The command that opens the answers stands below.
+pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
+    let below = view.count(Filter::Below);
+    let ungraded = view.count(Filter::Ungraded);
+    let waiting = view.count(Filter::Waiting);
+    let judge = match waiting {
+        1 => "1 answer waits for your judgment".to_owned(),
+        n => format!("{n} answers wait for your judgment"),
+    };
+    let graded = coverage.graded;
+    let title = match (graded, below) {
+        (0, _) if waiting > 0 => judge.clone(),
+        (0, _) => "No answer has a score yet".into(),
+        (1, 1..) => "The only graded answer fell below full credit".into(),
+        (n, 1..) => format!("{below} of {n} answers fell below full credit"),
+        (1, 0) if coverage.partial() => "The only graded answer earned full credit".into(),
+        (1, 0) => "The only answer earned full credit".into(),
+        (n, 0) if coverage.partial() => format!("All {n} graded answers earned full credit"),
+        (n, 0) => format!("All {n} answers earned full credit"),
+    };
+    let detail = if waiting > 0 && graded == 0 {
+        let read = if waiting == 1 { "it" } else { "each one" };
+        format!("Read {read} and say whether it does what you asked for. Then it has a score.")
+    } else if waiting > 0 {
+        let them = if waiting == 1 { "it" } else { "them" };
+        format!("{judge}. Scores leave {them} out until then.")
+    } else if ungraded > 0 {
+        let have = if ungraded == 1 { "has" } else { "have" };
+        format!(
+            "{ungraded} of {} {have} no grade. Scores exclude missing and ungraded answers.",
+            coverage.total
+        )
+    } else if below > 0 {
+        "Every lost point is saved with its reason.".into()
+    } else {
+        "Recheck later to see whether that still holds.".into()
+    };
+    Finding { title, detail }
+}
+
+/// What a comparison shows.
+pub fn comparison(moves: &Moves) -> Finding {
+    let n = moves.matched;
+    let title = match (moves.lower, moves.higher) {
+        _ if n == 0 => "No comparable Replay scores".into(),
+        (0, 0) if n == 1 => "The one comparable question kept its score".into(),
+        (0, 0) => format!("All {n} comparable questions kept their score"),
+        (0, _) if n == 1 => "The one comparable question scored higher".into(),
+        _ if n == 1 => "The one comparable question scored lower".into(),
+        (0, up) => format!("{up} of {n} Replay questions scored higher"),
+        (down, _) => format!("{down} of {n} Replay questions scored lower"),
+    };
+    let out = |n: usize, one: &str, many: &str| match n {
+        0 => None,
+        1 => Some(format!("1 answer {one}.")),
+        n => Some(format!("{n} answers {many}.")),
+    };
+    let lost = out(
+        moves.lost,
+        "lost its grade and is left out",
+        "lost their grade and are left out",
+    );
+    let waiting = out(
+        moves.waiting,
+        "waits for your judgment and is left out",
+        "wait for your judgment and are left out",
+    );
+    let regraded = out(
+        moves.regraded,
+        "was graded in another way and is left out",
+        "were graded in another way and are left out",
+    );
+    let quiet = n > 0 && moves.lower + moves.higher == 0;
+    let alone = n == 1 && !quiet;
+    let left = moves.lost + moves.waiting + moves.regraded;
+    let rest = !alone && (!quiet || left == 0);
+    let rest = rest.then(|| others(moves));
+    let parts: Vec<String> = [rest, waiting, lost, regraded]
+        .into_iter()
+        .flatten()
+        .collect();
+    Finding {
+        title,
+        detail: parts.join(" "),
+    }
+}
+
+/// What happened to the questions that the title does not count.
+fn others(moves: &Moves) -> String {
+    match (moves.lower, moves.higher, moves.same) {
+        _ if moves.matched == 0 => {
+            "No repeated question was graded the same way in both snapshots.".into()
+        }
+        (0, 0, _) => "The wording of the answers may still differ.".into(),
+        (0, _, 0) | (_, 0, 0) => "No repeated question kept its score.".into(),
+        (0, _, 1) | (_, 0, 1) => "The other one kept its score.".into(),
+        (0, _, same) | (_, 0, same) => format!("The other {same} kept their score."),
+        (_, up, 0) => format!("{up} scored higher."),
+        (_, up, 1) => format!("{up} scored higher and 1 kept its score."),
+        (_, up, same) => format!("{up} scored higher and {same} kept their score."),
+    }
+}
+
+/// How sure a difference is. The title has no period.
+pub fn certainty(certainty: Certainty) -> Finding {
+    let (title, detail) = match certainty {
+        Certainty::SeveralAttempts => (
+            "No exact test",
+            "It needs a single attempt per question, and these runs have several.".to_owned(),
+        ),
+        Certainty::NoPairs => (
+            "No exact test",
+            "No question was graded the same way in both runs.".to_owned(),
+        ),
+        Certainty::NoMoves => (
+            "Nothing to test",
+            "No answer moved between full credit and less.".to_owned(),
+        ),
+        Certainty::Tested {
+            lost,
+            gained,
+            p,
+            clear,
+        } => (
+            if clear {
+                "Unlikely if nothing changed"
+            } else {
+                "Inconclusive"
+            },
+            format!(
+                "{} By chance alone, a split at least this uneven appears {} of the time ({}).",
+                crossed(lost, gained),
+                share(p),
+                p_value(p)
+            ),
+        ),
+    };
+    Finding {
+        title: title.into(),
+        detail,
+    }
+}
+
+/// How many answers crossed full credit, and which way.
+pub fn crossed(lost: usize, gained: usize) -> String {
+    match (lost, gained) {
+        (0, _) => format!(
+            "{} gained full credit, none lost it.",
+            counted(gained, "answer")
+        ),
+        (_, 0) => format!(
+            "{} lost full credit, none gained it.",
+            counted(lost, "answer")
+        ),
+        _ => format!(
+            "{} lost full credit, {gained} gained it.",
+            counted(lost, "answer")
+        ),
+    }
+}
+
+/// A probability in words a reader can picture, never rounded to certainty.
+fn share(p: f64) -> String {
+    if p >= 0.9995 {
+        "all".into()
+    } else if p < 0.0001 {
+        "less than 0.01%".into()
+    } else if p < 0.01 {
+        format!("{:.2}%", p * 100.)
+    } else if p < 0.1 {
+        format!("{:.1}%", p * 100.)
+    } else {
+        format!("{:.0}%", p * 100.)
+    }
+}
+
+fn p_value(p: f64) -> String {
+    if p < 0.0001 {
+        "p < 0.0001".into()
+    } else {
+        format!("p = {p:.4}")
+    }
+}
+
+/// One thing that two snapshots must share to be compared, with its value in
+/// both.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Requirement {
+    pub name: &'static str,
+    pub before: String,
+    pub after: String,
+    pub same: bool,
+}
+
+/// What two snapshots must share. The analysis decides whether they can be
+/// compared. This only shows the recorded facts it reads.
+pub fn requirements(a: &Record, b: &Record) -> [Requirement; 5] {
+    let (left, right) = (a.run(), b.run());
+    let (p, q) = (&left.plan, &right.plan);
+    let requirement = |name, before: String, after: String, same| Requirement {
+        name,
+        before,
+        after,
+        same,
+    };
+    let origin = |simulated: bool| if simulated { "Simulated" } else { "Real" }.to_owned();
+    let questions = |plan: &Plan| {
+        let level = plan.settings.difficulty;
+        let level = level.map_or(String::new(), |level| format!(", level {level}"));
+        let count = counted(plan.tasks.len(), "question");
+        format!("{}, {count}{level}", names::benchmark(plan))
+    };
+    [
+        requirement(
+            "Answers",
+            origin(left.simulated),
+            origin(right.simulated),
+            left.simulated == right.simulated,
+        ),
+        requirement(
+            "Benchmark",
+            questions(p),
+            questions(q),
+            p.settings == q.settings && p.generator == q.generator,
+        ),
+        requirement(
+            "Replay seed",
+            p.replay_seed.to_string(),
+            q.replay_seed.to_string(),
+            p.replay_seed == q.replay_seed,
+        ),
+        requirement(
+            "Attempts",
+            p.repeats.to_string(),
+            q.repeats.to_string(),
+            p.repeats == q.repeats,
+        ),
+        requirement(
+            "Grader",
+            left.grader.clone(),
+            right.grader.clone(),
+            left.grader == right.grader,
+        ),
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Capture, Permissions, example, view::tally};
+    use modelshot_core::{
+        analysis::{compare, summarize},
+        study::{Mark, Method, Model, Provider, Review, Verdict},
+    };
+
+    #[test]
+    fn a_comparison_says_what_moved_and_what_is_left_out() {
+        let none = Moves {
+            waiting: 0,
+            lower: 0,
+            higher: 0,
+            same: 6,
+            matched: 6,
+            lost: 0,
+            regraded: 0,
+        };
+        for (moves, title, detail) in [
+            (
+                none,
+                "All 6 comparable questions kept their score",
+                "The wording of the answers may still differ.",
+            ),
+            (
+                Moves {
+                    lower: 2,
+                    same: 4,
+                    ..none
+                },
+                "2 of 6 Replay questions scored lower",
+                "The other 4 kept their score.",
+            ),
+            (
+                Moves {
+                    higher: 5,
+                    same: 1,
+                    lost: 1,
+                    ..none
+                },
+                "5 of 6 Replay questions scored higher",
+                "The other one kept its score. 1 answer lost its grade and is left out.",
+            ),
+            (
+                Moves {
+                    lower: 1,
+                    higher: 5,
+                    same: 0,
+                    ..none
+                },
+                "1 of 6 Replay questions scored lower",
+                "5 scored higher.",
+            ),
+            (
+                Moves {
+                    lower: 1,
+                    same: 0,
+                    matched: 1,
+                    lost: 1,
+                    ..none
+                },
+                "The one comparable question scored lower",
+                "1 answer lost its grade and is left out.",
+            ),
+            (
+                Moves {
+                    same: 0,
+                    matched: 0,
+                    regraded: 2,
+                    ..none
+                },
+                "No comparable Replay scores",
+                "No repeated question was graded the same way in both snapshots. 2 answers were graded in another way and are left out.",
+            ),
+        ] {
+            let told = comparison(&moves);
+            assert_eq!(told.title, title);
+            assert!(told.detail.starts_with(detail), "{}", told.detail);
+        }
+    }
+
+    #[test]
+    fn nothing_that_moved_is_never_called_inconclusive() {
+        let told = certainty(Certainty::NoMoves);
+        assert_eq!(told.title, "Nothing to test");
+        let split = |lost, gained, p, clear| {
+            certainty(Certainty::Tested {
+                lost,
+                gained,
+                p,
+                clear,
+            })
+            .detail
+        };
+        assert_eq!(
+            split(9, 0, 0.0039, true),
+            "9 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 0.39% of the time (p = 0.0039)."
+        );
+        assert!(split(1, 1, 1., false).contains("appears all of the time"));
+    }
+
+    #[test]
+    fn a_grade_of_one_method_counts_only_the_answers_that_have_it() {
+        let (a, b) = example(42).unwrap();
+        let by = |method| {
+            let view = View::graded(Some(&a), &b, method);
+            (view.rows.len(), view.count(Filter::Changed))
+        };
+        assert_eq!(by(None), (12, 2));
+        assert_eq!(by(Some(Method::Deterministic)), (12, 2));
+        // Nobody reviewed anything, so there is nothing to call a failure.
+        assert_eq!(by(Some(Method::Human)), (0, 0));
+        // A review of one of the two is a change, whichever comes first.
+        let review = Review {
+            reviewer: "Ana".into(),
+            verdict: Verdict {
+                marks: vec![Mark {
+                    pass: true,
+                    evidence: "right".into(),
+                }],
+            },
+            recorded_ms: 1,
+            judge: None,
+        };
+        let reviewed = b.review("replay-001", 1, review).unwrap();
+        for (a, b, sign) in [(&a, &reviewed, Sign::Gained), (&reviewed, &a, Sign::Lost)] {
+            let view = View::graded(Some(a), b, Some(Method::Human));
+            let signs: Vec<_> = view.rows.iter().map(|row| row.sign).collect();
+            assert_eq!((signs, view.count(Filter::Changed)), (vec![sign], 1));
+        }
+        let view = View::new(None, &b);
+        let told = snapshot(&view, summarize(&b, None).coverage());
+        assert_eq!(told.title, "4 of 12 answers fell below full credit");
+        assert_eq!(
+            tally(&view.listed(Filter::All, ""))
+                .into_iter()
+                .map(tallied)
+                .collect::<Vec<_>>(),
+            ["8 full credit", "4 below full credit"]
+        );
+    }
+
+    #[test]
+    fn a_question_is_found_by_its_words_in_any_order_and_without_accents() {
+        let (_, b) = example(42).unwrap();
+        let mut view = View::new(None, &b);
+        view.rows[0].title = "¿Qué número sigue?".into();
+        view.rows[0].skill = "time_sum".into();
+        for typed in ["sum time", "NUMERO que", "replay-001 time_sum", ""] {
+            assert!(view.rows[0].named(typed), "{typed}");
+        }
+        assert!(!view.rows[0].named("sum zebra"));
+    }
+
+    #[test]
+    fn a_reason_does_not_name_the_method_of_the_grader() {
+        let mut rule = Criterion {
+            name: "BBEH v1 final answer".into(),
+            expected: "4".into(),
+            actual: "5".into(),
+            awarded: 0,
+            maximum: 1,
+            explanation: "differs under BBEH v1".into(),
+        };
+        let wrong = "The final answer is not the expected one.";
+        assert_eq!(criterion(&rule), ("Final answer", wrong));
+        rule.name = "Exact answer".into();
+        assert_eq!(criterion(&rule), ("Exact answer", "differs under BBEH v1"));
+    }
+
+    #[test]
+    fn what_keeps_two_snapshots_apart_is_named() {
+        let (a, _) = example(42).unwrap();
+        let take = |seed| {
+            let plan = modelshot_core::bench::Plan::new(Default::default(), seed, 2).unwrap();
+            Capture {
+                model: Model::new(Provider::Mock, "perfect".into()),
+                plan,
+                parent_id: None,
+                answers: None,
+            }
+            .run(Permissions::default(), |_, _, _| {})
+            .unwrap()
+        };
+        let b = take(7);
+        assert!(compare(&a, &b, None, 0.05).is_err());
+        let differ: Vec<_> = requirements(&a, &b)
+            .into_iter()
+            .filter(|r| !r.same)
+            .collect();
+        let named: Vec<_> = differ
+            .iter()
+            .map(|r| (r.name, r.before.as_str(), r.after.as_str()))
+            .collect();
+        assert_eq!(named, [("Replay seed", "42", "7"), ("Attempts", "1", "2")]);
+        assert!(requirements(&b, &take(7)).iter().all(|r| r.same));
+    }
+}

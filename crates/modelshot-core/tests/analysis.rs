@@ -341,6 +341,34 @@ fn format_diagnostic_is_separate_from_scoring_and_never_excuses_prose() {
 }
 
 #[test]
+fn one_answer_is_not_counted_as_several() {
+    let first = capture(Plan::new(Settings::default(), 49, 1).unwrap(), false);
+    let plan = first.run().plan.recheck(89).unwrap();
+    let answers = plan.tasks.iter().enumerate().map(|(i, t)| {
+        let answer = match i {
+            0 => Response::unavailable(Status::Timeout),
+            1 => Response::answer(format!("{}\n", t.reference)),
+            _ => Response::answer(t.reference.clone()),
+        };
+        Observation::new(t, 1, answer, None).unwrap()
+    });
+    let answers = answers.collect();
+    let model = first.run().model.clone();
+    let second = Record::new(model, plan, Some(first.id().into()), answers).unwrap();
+    let told = compare(&first, &second, None, 0.05).unwrap();
+    for part in [
+        "1/1 lower-scoring replay attempt has matching content",
+        "1 previously graded replay attempt is now ungraded.",
+        "Excluded 1 unmatched or unscored replay pair or fresh response.",
+    ] {
+        let found = told.warnings.iter().any(|w| w.contains(part));
+        assert!(found, "{part}: {:?}", told.warnings);
+    }
+    let label = told.groups[0].after_coverage.label();
+    assert_eq!(label, "PARTIAL 5/6 graded, 1 format-only miss");
+}
+
+#[test]
 fn vector_content_and_format_are_distinct_and_never_rescore() {
     let mut t = Plan::new(Settings::default(), 42, 1)
         .unwrap()

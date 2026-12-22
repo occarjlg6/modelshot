@@ -7,13 +7,13 @@
 use super::*;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
-use crate::view::{Filter, Row, View};
 use eframe::egui::{
     self, Align, Id, IntoAtoms, Layout, Margin, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2,
     vec2,
 };
 use modelshot_core::bench::Plan;
-use modelshot_engine::storage::utc;
+use modelshot_engine::view::{Filter, Row, View};
+use modelshot_engine::{names, storage::utc};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Tab {
@@ -36,7 +36,7 @@ pub(super) struct Reading {
     /// The panel with both snapshots of a comparison is open.
     pub choosing: bool,
     view: Option<Arc<View>>,
-    pub difference: Option<(String, Arc<crate::diff::Diff>)>,
+    pub difference: Option<(String, Arc<modelshot_engine::diff::Diff>)>,
 }
 
 impl Reading {
@@ -753,7 +753,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
         let level = level.map_or(String::new(), |level| format!(", level {level}"));
         format!(
             "{}, {}{level}",
-            overview::benchmark(plan),
+            names::benchmark(plan),
             counted(plan.tasks.len(), "question")
         )
     };

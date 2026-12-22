@@ -190,7 +190,8 @@ fn a_program_that_was_not_run_says_whether_it_was_allowed() {
     app.editor.settings.code = true;
     app.perform(Action::Capture).unwrap();
     wait(&mut app);
-    app.reading.open(Some(view::Filter::Ungraded), None);
+    app.reading
+        .open(Some(modelshot_engine::view::Filter::Ungraded), None);
     // High enough to paint the reason below a long program.
     frame_at(&mut app, &ctx, TALL, vec![]);
     let page = texts(frame_at(&mut app, &ctx, TALL, vec![])).join("\n");

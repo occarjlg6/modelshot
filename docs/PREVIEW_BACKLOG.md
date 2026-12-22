@@ -26,4 +26,6 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
 
 ## P4 · Product decision
 
-- [ ] **#04 · Desktop focus and possible CLI retirement.** Keep both clients available pending owner review. Inventory CLI-only capabilities, including calibration, power, AI grading and advanced filters. Evaluate migration, automation, CI and headless workflows and separate packaging before deciding. Preserve the independent Rust engine.
+- [x] **#04 · Desktop focus and possible CLI retirement.** The owner keeps the command line, in step with the application.
+
+  Every function of the window has a command, and tests fail when a new one has none. See [the list](PARITY.md) and [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal).

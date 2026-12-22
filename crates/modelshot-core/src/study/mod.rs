@@ -38,7 +38,7 @@ pub enum Error {
     #[error("inconsistent evidence, execution cases, configuration or scoring")]
     Inconsistent,
     #[error(
-        "invalid review; use a complete answer, a reviewer and one evidenced mark per rubric item"
+        "invalid review. It needs a complete answer, the name of a reviewer, and one mark with its evidence for each criterion"
     )]
     Review,
     #[error("unknown task or attempt")]

@@ -25,9 +25,27 @@ static SERIAL: AtomicU64 = AtomicU64::new(0);
 
 /// Eligibility is checked again inside each container. An accepted CLI flag
 /// alone does not demonstrate that a rootless daemon enforces cgroup quotas.
-pub struct Sandbox {
-    target: Option<Target>,
-    disabled_reason: &'static str,
+pub struct Sandbox(Result<Target, Unready>);
+
+/// Why no program runs here, and what to do about it.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Unready {
+    #[error(
+        "Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host."
+    )]
+    NotAllowed,
+    #[error("Docker was not found. Install it and start it.")]
+    NoDocker,
+    #[error(
+        "Docker is set to use another computer. Programs run only with the Docker of this one."
+    )]
+    Elsewhere,
+    #[error("Docker does not answer. Start it and try again.")]
+    Silent,
+    #[error("Docker works, but it cannot limit a program here. Missing: {0}.")]
+    Limits(String),
+    #[error("Docker works, but the Rust image is missing. Get it with docker pull {IMAGE}")]
+    NoImage,
 }
 
 struct Target {
@@ -37,24 +55,23 @@ struct Target {
 
 impl Sandbox {
     pub fn detect(requested: bool) -> Self {
-        if !requested {
-            return Self {
-                target: None,
-                disabled_reason: "Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.",
-            };
-        }
-        let target = local_host().ok().and_then(|host| {
-            let image = supported_image(&host)?;
-            Some(Target { host, image })
-        });
-        Self {
-            target,
-            disabled_reason: "Requires local Linux Docker with cgroup v2 CPU, RAM, swap and PID controls, seccomp and the pinned Rust image. No code ran.",
-        }
+        Self(if requested {
+            local_host().and_then(|host| {
+                let image = supported_image(&host)?;
+                Ok(Target { host, image })
+            })
+        } else {
+            Err(Unready::NotAllowed)
+        })
     }
 
     pub fn available(&self) -> bool {
-        self.target.is_some()
+        self.0.is_ok()
+    }
+
+    /// The first thing that is missing.
+    pub fn unready(&self) -> Option<&Unready> {
+        self.0.as_ref().err()
     }
 
     pub fn evaluate(
@@ -72,7 +89,11 @@ impl Sandbox {
             seed,
             cases: tests,
             stdout: String::new(),
-            diagnostics: self.disabled_reason.into(),
+            diagnostics: match self.unready() {
+                Some(why @ Unready::NotAllowed) => why.to_string(),
+                Some(why) => format!("{why} No code ran."),
+                None => String::new(),
+            },
             elapsed_ms: None,
             reductions: None,
             status: if requested {
@@ -81,7 +102,7 @@ impl Sandbox {
                 ExecutionStatus::Disabled
             },
         };
-        let Some(target) = &self.target else {
+        let Ok(target) = &self.0 else {
             return result;
         };
         // Keep the original answer in Response. Both scored and diagnostic
@@ -167,7 +188,7 @@ fn docker_cli() -> Command {
     cmd
 }
 
-fn local_host() -> io::Result<String> {
+fn local_host() -> Result<String, Unready> {
     let host = if let Ok(host) = std::env::var("DOCKER_HOST") {
         host
     } else {
@@ -178,13 +199,16 @@ fn local_host() -> io::Result<String> {
                 "--format",
                 "{{.Endpoints.docker.Host}}",
             ])
-            .output()?;
+            .output()
+            .map_err(|_| Unready::NoDocker)?;
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     };
     if host.starts_with("unix:///") || host.starts_with("npipe:////./pipe/") {
         Ok(host)
+    } else if host.is_empty() {
+        Err(Unready::Silent)
     } else {
-        Err(io::Error::other("a local Docker socket is required"))
+        Err(Unready::Elsewhere)
     }
 }
 
@@ -194,43 +218,54 @@ fn docker(host: &str) -> Command {
     cmd
 }
 
-fn supported_image(host: &str) -> Option<&'static str> {
+fn supported_image(host: &str) -> Result<&'static str, Unready> {
     let result = docker(host)
         .args(["info", "--format", "{{json .}}"])
         .output()
-        .ok()?;
-    let info = serde_json::from_slice::<serde_json::Value>(&result.stdout).ok()?;
-    if !result.status.success() || !has_controls(&info) {
-        return None;
+        .map_err(|_| Unready::NoDocker)?;
+    let info = serde_json::from_slice::<serde_json::Value>(&result.stdout)
+        .ok()
+        .filter(|_| result.status.success())
+        .ok_or(Unready::Silent)?;
+    let missing = missing_controls(&info);
+    if !missing.is_empty() {
+        return Err(Unready::Limits(missing.join(", ")));
     }
     for image in [IMAGE, AMD64_IMAGE] {
         let output = docker(host)
             .args(["image", "inspect", "--format", "{{.Id}}", image])
             .output()
-            .ok()?;
+            .map_err(|_| Unready::Silent)?;
         if output.status.success()
             && (image == IMAGE || output.stdout.trim_ascii() == AMD64_IMAGE.as_bytes())
         {
-            return Some(image);
+            return Ok(image);
         }
     }
-    None
+    Err(Unready::NoImage)
 }
 
-fn has_controls(info: &serde_json::Value) -> bool {
-    info["OSType"] == "linux"
-        && info["CgroupVersion"] == "2"
-        && ["CpuCfsQuota", "PidsLimit", "MemoryLimit", "SwapLimit"]
-            .iter()
-            .all(|k| info[*k] == true)
-        && info["SecurityOptions"].as_array().is_some_and(|options| {
-            options.iter().any(|entry| {
-                matches!(
-                    entry.as_str(),
-                    Some("name=seccomp,profile=builtin" | "name=seccomp,profile=default")
-                )
-            })
+/// What the container needs and Docker here does not offer.
+fn missing_controls(info: &serde_json::Value) -> Vec<&'static str> {
+    let seccomp = info["SecurityOptions"].as_array().is_some_and(|options| {
+        options.iter().any(|entry| {
+            matches!(
+                entry.as_str(),
+                Some("name=seccomp,profile=builtin" | "name=seccomp,profile=default")
+            )
         })
+    });
+    let found = [
+        ("Linux containers", info["OSType"] == "linux"),
+        ("cgroup version 2", info["CgroupVersion"] == "2"),
+        ("a processor limit", info["CpuCfsQuota"] == true),
+        ("a process limit", info["PidsLimit"] == true),
+        ("a memory limit", info["MemoryLimit"] == true),
+        ("a swap limit", info["SwapLimit"] == true),
+        ("the default seccomp profile", seccomp),
+    ];
+    let missing = found.into_iter().filter(|(_, found)| !found);
+    missing.map(|(name, _)| name).collect()
 }
 
 fn input(tests: &[Case]) -> String {
@@ -372,15 +407,20 @@ mod tests {
             "MemoryLimit": true, "SwapLimit": true, "PidsLimit": true,
             "SecurityOptions": ["name=seccomp,profile=builtin","name=cgroupns"]
         });
-        assert!(has_controls(&ready));
+        assert!(missing_controls(&ready).is_empty());
         for key in ready.as_object().unwrap().keys() {
             let mut missing = ready.clone();
             missing.as_object_mut().unwrap().remove(key);
-            assert!(!has_controls(&missing));
+            assert_eq!(missing_controls(&missing).len(), 1, "{key}");
         }
         let mut disabled = ready;
         disabled["SecurityOptions"] = serde_json::json!(["name=seccomp,profile=unconfined"]);
-        assert!(!has_controls(&disabled));
+        let missing = missing_controls(&disabled);
+        assert_eq!(missing, ["the default seccomp profile"]);
+        assert_eq!(
+            Unready::Limits(missing.join(", ")).to_string(),
+            "Docker works, but it cannot limit a program here. Missing: the default seccomp profile."
+        );
     }
 
     #[test]
