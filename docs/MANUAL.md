@@ -3608,7 +3608,7 @@ Every command that reads a snapshot takes the same names for it. You can name a 
 | `latest` | The newest one in your `snapshots` folder |
 | `baseline` | The one you [pinned](#baseline) |
 
-`modelshot history` shows the ID of each snapshot. A file with one of these names in the folder where your terminal is wins over a saved snapshot. In this chapter and in the help, `SNAPSHOT` stands for any of these names.
+`modelshot history` shows the ID of each snapshot. Write `./` in front of a file whose name starts with a hyphen. A file with one of these names in the folder where your terminal is wins over a saved snapshot. In this chapter and in the help, `SNAPSHOT` stands for any of these names.
 
 ```sh
 modelshot baseline latest
@@ -3807,7 +3807,7 @@ modelshot verify latest
 | Option of `inspect` and `compare` | What it does |
 | --- | --- |
 | `--list` | Shows one line for each answer, like the [answer map](#answer-map) |
-| `--task ID` | Shows one question, such as `replay-001`, and `--attempt N` one attempt of it. `--question` is the same option. |
+| `--task ID` | Shows one question by its ID in the list, such as `replay-001`, or by its number or ID in your own benchmark. `--attempt N` shows one attempt of it. `--question` is the same option. |
 | `--only KIND` | Shows one kind of answer: `below` full credit, `ungraded`, `waiting` for a person, `all`, or `changed` in a comparison |
 | `--failures` | Leaves out the answers with full credit. In a comparison it shows the Replay answers below full credit and those that lost their grade. |
 | `--search WORDS` | Shows the questions with these words in their ID, category, skill or title |
@@ -3816,7 +3816,9 @@ modelshot verify latest
 | `--skills` | Shows the score of every skill instead of the answers |
 | `--method NAME` | Counts only `deterministic`, `ai` or `human` grades |
 
-`deterministic` means the automatic rules, `ai` a judge and `human` a person. See [How answers are graded](#how-answers-are-graded).
+`deterministic` means the automatic rules, `ai` a judge and `human` a person. See [How answers are graded](#how-answers-are-graded). An answer that has no such grade counts as ungraded then.
+
+If the questions of a benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
 
 | Option of `compare` | Default | What it does |
 | --- | --- | --- |
@@ -3861,7 +3863,7 @@ A mark is `pass` or `fail`, a colon and the reason, which can have up to 2048 by
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--task ID` | Required for `judge` | The question to read or to grade, for `review` and `judge` |
+| `--task ID` | Required for `judge` | The question to read or to grade, for `review` and `judge`. It takes the same names as `inspect`. |
 | `--attempt N` | 1 | Which attempt, for `review` and `judge` |
 | `--reviewer NAME` | Required for a grade | Who gives the grade, for `review`. The name is saved in the snapshot. |
 | `--mark MARK` | None | One mark, for `review`. Repeat it for each criterion. |
@@ -3903,7 +3905,7 @@ modelshot export latest --baseline baseline --out report.html
 | `--format NAME` | From the name of the file, or `html` | `html` for reading in a browser, `json` for other programs |
 | `--redact` | Off | Leaves out questions, answers, names and settings |
 | `--with-history` | Off | Adds the scores of earlier comparable snapshots from your list. Not together with `--redact` or `--method`. |
-| `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades |
+| `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades. With `ai` and `human` the report leaves out the answers that have no such grade. |
 | `--out FILE` | See below | The new report, or a folder for it. A name without `.html` or `.json` gets the ending. |
 
 Without `--out`, the report of a snapshot that you named by its file goes beside it. Any other goes to the `exports` folder of your data folder.
@@ -3924,7 +3926,13 @@ Without `--out`, the report of a snapshot that you named by its file goes beside
 
 The list shows the snapshots in your `snapshots` folder, the oldest first. Each has one line with the start of its ID, the time, the scores and the model. `inspect` and `--json` show the path of a file. A snapshot that you saved elsewhere with `--out` is missing there. Files that cannot be read, copies and interrupted runs have lines of their own.
 
-`trend` follows the runs of the same model, settings and questions and shows how the score moved from one to the next. Without a name it takes the newest complete run. It has the options `--threshold` and `--json`. It does not explain why a score moved.
+`trend` follows the runs of the same model, settings and questions and shows how the score moved from one to the next. Without a name it takes the newest complete run. It has the options `--threshold` and `--json`. It does not explain why a score moved. From three runs on, three numbers in percentage points stand below the list:
+
+- **change per run** is how much the score moves from one run to the next on average, if all runs are seen as one straight line.
+- **largest step** is the biggest move between two runs in a row.
+- **largest fall from an earlier high** is the most that a score lay below the best one before it.
+
+The last words compare them with `--threshold`: **abrupt change**, **gradual change**, **fall from an earlier high** or **below threshold**.
 
 `recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file it makes a snapshot of it:
 
