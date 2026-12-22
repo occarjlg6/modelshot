@@ -2,17 +2,22 @@ use modelshot_core::Snapshot;
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 struct Workspace(PathBuf);
 
 impl Workspace {
     fn new() -> Self {
+        // Some clocks, such as the one of macOS, give two tests the same time.
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let count = MADE.fetch_add(1, Ordering::Relaxed);
         let ns = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("modelshot-{}-{ns}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("modelshot-{}-{ns}-{count}", std::process::id()));
         fs::create_dir(&dir).unwrap();
         Self(dir)
     }
