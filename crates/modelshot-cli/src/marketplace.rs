@@ -493,8 +493,8 @@ impl Show {
         if reading.catalog.accounts {
             writeln!(
                 out,
-                "Tell the moderators what is wrong with it with modelshot marketplace report {}{} --reason REASON --detail TEXT",
-                e.name, reading.again
+                "Report a problem to the moderators with modelshot marketplace report {}@{}{} --reason REASON --detail TEXT",
+                e.name, e.version, reading.again
             )?;
         }
         let path = library_path(&home, e);
