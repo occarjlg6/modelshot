@@ -1,9 +1,9 @@
 use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
+use modelshot_engine::display::path as shown;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use crate::common::Result;
-use modelshot_engine::display::path as shown;
 
 fn load(path: &Path) -> Result<Snapshot> {
     let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {}: {e}", shown(path)))?;

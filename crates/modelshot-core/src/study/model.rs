@@ -246,7 +246,7 @@ pub enum Status {
     Cancelled,
     /// Capture stopped before this slot was durably recorded. Billing is unknown.
     Interrupted,
-    /// Capture stopped after an endpoint or credential failure. Nothing sent.
+    /// Capture gave up after earlier failures. Nothing sent.
     NotSent,
     CredentialBlocked,
     UnknownFinish,
@@ -269,7 +269,7 @@ impl Status {
             Self::Interrupted => "Interrupted",
             Self::InvalidResponse => "Invalid response",
             Self::UnknownFinish => "Unknown finish reason (completion unconfirmed)",
-            Self::NotSent => "Not sent after endpoint or credential failure",
+            Self::NotSent => "Not sent after earlier failures",
             Self::CredentialBlocked => "Credential echo blocked (response discarded)",
         }
     }

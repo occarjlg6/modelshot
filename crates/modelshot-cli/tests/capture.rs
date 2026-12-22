@@ -135,15 +135,95 @@ mod stopping {
         assert!(dir.pending().is_empty());
     }
 
+    #[test]
+    fn a_second_ctrl_c_says_which_command_saves_the_answers_so_far() {
+        let dir = Workspace::new();
+        let (began, wait) = std::sync::mpsc::channel();
+        let server = Server::start(move |count, _| {
+            if count == 1 {
+                began.send(()).unwrap();
+                std::thread::sleep(Duration::from_secs(5));
+            }
+            (200, REPLY.into())
+        });
+        let run = ["snapshot", "--provider", "compatible", "--model", "m"];
+        let to = ["--endpoint", &server.address, "--out", "a.modelshot"];
+        let run = [&run[..], &to].concat();
+        let mut child = dir
+            .command(&run)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        wait.recv_timeout(Duration::from_secs(20)).unwrap();
+        let mut told = BufReader::new(child.stderr.take().unwrap()).lines();
+        let mut line = || told.next().unwrap().unwrap();
+        says(&line(), &["0/12 Waiting for the first answer."]);
+        says(&line(), &["1/12 Complete"]);
+        interrupt(&child);
+        says(&line(), &["Press Ctrl+C again to quit now."]);
+        interrupt(&child);
+        says(
+            &line(),
+            &[
+                "The answers so far are kept. To save them, run modelshot recover a.modelshot.pending",
+            ],
+        );
+        assert_eq!(child.wait().unwrap().code(), Some(130));
+
+        // The name is taken, which is said before anything else.
+        let (code, out, told) = dir.all(&run);
+        assert_eq!((code, out.as_str()), (Some(1), ""));
+        says(
+            &told,
+            &["this name is taken by", "recover a.modelshot.pending and"],
+        );
+        let file = "a.modelshot.pending";
+        let told = dir.cli(&["recover", file, "--out", "a.modelshot"], true);
+        says(
+            &told,
+            &[
+                "\"a.modelshot.pending\" is unchanged, and you can delete it now.",
+                "no run can use the name \"a.modelshot\".",
+            ],
+        );
+    }
+
+    #[test]
+    fn answers_outlive_the_folder_they_were_meant_for() {
+        let dir = Workspace::new();
+        fs::create_dir(dir.0.join("d")).unwrap();
+        let folder = dir.0.join("d");
+        let server = Server::start(move |_, _| {
+            let _ = fs::remove_dir_all(&folder);
+            (200, REPLY.into())
+        });
+        let run = ["snapshot", "--provider", "compatible", "--model", "m"];
+        let to = ["--endpoint", &server.address, "--out", "d/a.modelshot"];
+        let told = dir.cli(&[&run[..], &to].concat(), false);
+        says(
+            &told,
+            &[
+                "so it is in your history, at \"",
+                "Cannot save a file in the folder \"d\". No such file",
+            ],
+        );
+        let entries = dir.home().history(false).unwrap().entries;
+        assert_eq!(entries.len(), 1);
+        assert!(!entries[0].partial());
+    }
+
     /// `nohup` ignores one signal, and a script does so for a job in the
     /// background.
     #[cfg(target_os = "linux")]
     #[test]
     fn a_signal_that_is_switched_off_leaves_the_others_on() {
+        let usual = ["Ctrl+C stops and saves.", "Press Ctrl+C again to quit"];
+        let killed = ["Ctrl+C is switched off here.", "Use kill again to quit"];
         for (off, sent, told) in [
-            ("HUP", "-INT", "Ctrl+C stops and saves."),
-            ("HUP", "-TERM", "Ctrl+C stops and saves."),
-            ("INT", "-TERM", "Ctrl+C is switched off here."),
+            ("HUP", "-INT", usual),
+            ("HUP", "-TERM", usual),
+            ("INT", "-TERM", killed),
         ] {
             let dir = Workspace::new();
             let (began, wait) = std::sync::mpsc::channel();
@@ -165,9 +245,19 @@ mod stopping {
             let output = child.wait_with_output().unwrap();
             let text = String::from_utf8(output.stderr).unwrap();
             assert_eq!(output.status.code(), Some(130), "{off} {sent}: {text}");
-            says(&text, &[told, "stopped with 1 of 12 answers"]);
+            says(&text, &told);
+            says(&text, &["stopped with 1 of 12 answers"]);
             assert!(dir.pending().is_empty(), "{off} {sent}: {text}");
         }
+        let dir = Workspace::new();
+        dir.cli(&["snapshot"], true);
+        let watch = dir.command(&["watch", "latest", "--every", "1h", "--dry-run"]);
+        let mut watch = common::by_shell("trap '' INT; exec \"$0\" \"$@\"", &watch);
+        let told = String::from_utf8(watch.output().unwrap().stdout).unwrap();
+        says(
+            &told,
+            &["a snapshot every 1h. Ctrl+C is switched off here."],
+        );
     }
 
     #[test]
@@ -496,6 +586,13 @@ fn a_key_in_a_system_prompt_is_refused_before_anything_is_sent() {
     assert!(server.requests().is_empty());
     assert!(dir.pending().is_empty());
 
+    // A path is written once and for every system in the same way.
+    let missing = ["snapshot", "--system-file", "back\\slash", "--dry-run"];
+    says(
+        &dir.cli(&missing, false),
+        &["--system-file \"back\\slash\"."],
+    );
+
     // The provider of a snapshot has its prompt already. Another one does not.
     let mut old = Model::new(Provider::Openrouter, "vendor/one".into());
     old.system_prompt = Some(secret.into());
@@ -600,6 +697,7 @@ fn a_dry_run_shows_the_very_questions_and_what_is_still_missing() {
         &told,
         &[
             "Goes to Anthropic, a cloud service that may charge your account.",
+            " input tokens (an estimate) and 6,144 output tokens.",
             "Anthropic bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page",
             "Key · none yet. Save one with modelshot key save anthropic, or set ANTHROPIC_API_KEY",
             "nothing was sent or saved. A real run needs --allow-remote too.",
@@ -649,9 +747,176 @@ fn a_key_in_the_place_of_a_model_is_refused_and_not_repeated() {
     ] {
         let (code, out, told) = dir.all(&[&args[..], &[key]].concat());
         assert_eq!(code, Some(1));
-        says(&told, &["looks like an API key"]);
+        says(&told, &["looks like an API key", "replace this key"]);
         assert!(!format!("{out}{told}").contains("canary"), "{told}");
     }
+}
+
+#[test]
+fn the_short_name_of_a_saved_model_is_no_id() {
+    let dir = Workspace::new();
+    dir.essays();
+    let add = ["saved", "model", "add", "compatible", "my-model"];
+    dir.cli(&[&add[..], &["--name", "Tiny"]].concat(), true);
+    let server = Server::saying("x");
+    let to = ["--provider", "compatible", "--model", "tiny"];
+    let to = [&to[..], &["--endpoint", &server.address]].concat();
+    for run in [
+        &["snapshot"][..],
+        &["recheck", "latest"],
+        &["watch", "latest", "--every", "1h", "--start-now"],
+        &["judge", "latest", "--task", "replay-007"],
+    ] {
+        let told = dir.cli(&[run, &to].concat(), false);
+        let why = "\"tiny\" is the short name of a model you saved";
+        says(&told, &[why, "Use --saved-model Tiny instead of"]);
+    }
+    assert!(server.requests().is_empty());
+    // It is the ID of the model of this snapshot.
+    dir.baseline(local("tiny", &server.address));
+    dir.cli(
+        &[&["recheck", "latest", "--dry-run"], &to[..]].concat(),
+        true,
+    );
+    // The scripted answers keep their names.
+    dir.cli(&[&add[..4], &["b", "--name", "perfect"]].concat(), true);
+    dir.cli(&["snapshot", "--model", "mock:perfect"], true);
+}
+
+#[test]
+fn a_name_for_another_kind_of_file_is_refused_before_anything_else() {
+    let dir = Workspace::new();
+    for (command, good) in [
+        ("prepare --out a.csv", "a.json"),
+        ("snapshot --out a.CSV", "a.modelshot"),
+        ("recheck none --out a.html", "a.modelshot"),
+        ("import none.json --model m --out a.docx", "a.modelshot"),
+        (
+            "review none --task a --reviewer b --mark pass:c --out a.md",
+            "a.modelshot",
+        ),
+        ("judge none --task a --out a.pdf", "a.modelshot"),
+        ("regrade none --out a.txt", "a.modelshot"),
+        ("recover none --out a.xlsx", "a.modelshot"),
+    ] {
+        let args: Vec<_> = command.split(' ').collect();
+        let good = format!("Use a name such as \"{good}\"");
+        says(&dir.cli(&args, false), &["another kind of file", &good]);
+    }
+    // Any other name stays as it was typed.
+    for name in ["a", "a.json", "a v1.2"] {
+        dir.cli(&["snapshot", "--out", name], true);
+        assert!(dir.0.join(name).is_file());
+    }
+}
+
+#[test]
+fn a_simulation_says_that_it_takes_no_settings_and_what_does() {
+    let dir = Workspace::new();
+    let add = ["saved", "profile", "add", "careful", "--temperature", "0.2"];
+    let told = dir.cli(&add, true);
+    says(
+        &told,
+        &["--saved-profile careful --provider PROVIDER --model ID"],
+    );
+    for (option, value) in [
+        ("--saved-profile", "careful"),
+        ("--temperature", "0.2"),
+        ("--reasoning-effort", "low"),
+        ("--retries", "1"),
+        ("--timeout-seconds", "9"),
+    ] {
+        let told = dir.cli(&["snapshot", option, value], false);
+        let why = format!("a simulation sends no requests, so settings such as {option} change");
+        says(&told, &[&why, "Choose a real model with --provider"]);
+    }
+    dir.cli(&["snapshot", "--retries", "0", "--system", ""], true);
+}
+
+#[test]
+fn a_run_that_gives_up_says_why_and_how_to_go_on() {
+    let dir = Workspace::new();
+    let server = Server::start(|count, _| match count % 7 {
+        0..4 => (200, Server::reply("x")),
+        _ => (429, "{}".into()),
+    });
+    let run = ["snapshot", "--provider", "compatible", "--model", "m"];
+    let run = [&run[..], &["--endpoint", &server.address]].concat();
+    let (code, out, told) = dir.all(&[&run[..], &["--out", "a.modelshot"]].concat());
+    assert_eq!(code, Some(0), "{told}");
+    says(&told, &["12/12 Not sent after earlier failures"]);
+    let last = out.lines().last().unwrap();
+    says(
+        last,
+        &[
+            "Modelshot gave up after earlier failures, so 5 of 12 requests were not sent. The provider turned the request away because of its rate limit.",
+            "To ask every question, run the same command with --seed ",
+            " and another name for --out.",
+        ],
+    );
+    dir.cli(&run, true);
+    let watch = ["watch", "latest", "--every", "1h", "--start-now"];
+    let watch = [&watch[..], &["--endpoint", &server.address]].concat();
+    says(
+        &dir.cli(&watch, false),
+        &["the schedule ended after 1 run. Modelshot gave up after earlier failures"],
+    );
+}
+
+/// Nobody can make a file in this folder, not even the system administrator.
+#[cfg(target_os = "linux")]
+#[test]
+fn nothing_is_sent_when_the_result_has_no_place() {
+    let dir = Workspace::new();
+    dir.essays();
+    let server = Server::saying("x");
+    let to = ["--provider", "compatible", "--model", "m"];
+    let to = [&to[..], &["--endpoint", &server.address]].concat();
+    let to = [&to[..], &["--out", "/proc/a.modelshot"]].concat();
+    for run in [
+        &["snapshot"][..],
+        &["judge", "latest", "--task", "replay-007"],
+    ] {
+        let told = dir.cli(&[run, &to].concat(), false);
+        says(
+            &told,
+            &[
+                "cannot save a file in the folder \"/proc\". ",
+                "or choose another folder. Nothing was sent",
+            ],
+        );
+        assert!(!told.contains("Waiting"), "{told}");
+    }
+    assert!(server.requests().is_empty());
+}
+
+#[test]
+fn a_verdict_that_cannot_be_saved_in_its_file_goes_to_the_history() {
+    let dir = Workspace::new();
+    dir.essays();
+    let taken = dir.0.join("a.modelshot");
+    let server = Server::start(move |_, _| {
+        fs::write(&taken, "somebody else was faster").unwrap();
+        (200, verdict())
+    });
+    let judge = ["judge", "latest", "--task", "replay-007"];
+    let to = ["--provider", "compatible", "--model", "j"];
+    let to = [&to[..], &["--endpoint", &server.address]].concat();
+    let told = dir.cli(
+        &[&judge[..], &to, &["--out", "a.modelshot"]].concat(),
+        false,
+    );
+    says(
+        &told,
+        &[
+            "so it is in your history, at ",
+            "Output \"a.modelshot\" already exists.",
+        ],
+    );
+    says(
+        &dir.cli(&["inspect", "latest"], true),
+        &["PARTIAL 13/14 graded"],
+    );
 }
 
 #[test]
@@ -669,7 +934,10 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
         &told,
         &[
             "7 runs, one every 6h · first ",
-            "All runs · at most 84 requests · 43008 output tokens · stops after USD 2 reported by all runs together",
+            " input tokens (an estimate) and 43,008 output tokens · stops after USD 2 reported by all runs together",
+            "All runs · at most 84 requests · about ",
+            "multiply both numbers of all runs by the prices on its page",
+            "Each run · at most about ",
             "replay-006",
             "Fresh questions are generated when a run starts",
             "Key · none yet.",
@@ -692,6 +960,7 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
         &[
             "up to 1 inference request (",
             "All runs · at most 1 request ·",
+            "multiply both numbers by the prices on its page",
         ],
     );
 
@@ -884,7 +1153,19 @@ fn a_run_that_cannot_be_saved_leads_to_its_answers() {
         ],
     );
     let file = "personal/snapshots/capture-1.pending";
-    dir.cli(&["recover", file, "--keep"], true);
+    dir.cli(&["recover", "capture-1.pending", "--keep"], true);
+    for (args, words) in [
+        (
+            &["recover", "none.pending"][..],
+            "There is no file with this name. See your interrupted runs with modelshot recover",
+        ),
+        (
+            &["import", "none.json", "--model", "m"],
+            "There is no file with this name. Check the name and the folder",
+        ),
+    ] {
+        says(&dir.cli(args, false), &[words]);
+    }
     assert_eq!(dir.pending(), std::slice::from_ref(&own));
     says(&dir.cli(&["recover", file], true), &["Recovered offline"]);
     assert!(dir.pending().is_empty() && !own.exists());

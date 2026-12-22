@@ -1009,7 +1009,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
                 "--model",
                 "perfect",
             ],
-            "mock profiles",
+            "a simulation cannot judge an answer. Choose a real model",
         ),
         (
             vec!["import", "absent.json", "--model", "fixture"],
@@ -1137,7 +1137,7 @@ fn nothing_is_sent_when_nobody_can_read_what_a_run_involves() {
             "a.modelshot",
         ],
     );
-    assert_eq!(run.status.code(), Some(1), "{run:?}");
+    assert_eq!(run.status.code(), Some(130), "{run:?}");
     assert!(String::from_utf8_lossy(&run.stderr).contains("Stopped before the next request"));
     assert!(socket.accept().is_err() && !dir.0.join("a.modelshot").exists());
 }

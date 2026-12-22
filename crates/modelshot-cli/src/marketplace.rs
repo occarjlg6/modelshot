@@ -2,7 +2,7 @@
 //! files. The other commands work on local files only.
 use crate::{
     benchmark::{replaced, show, unique},
-    common::{Result, json, plain, preflight_output, with_ending},
+    common::{Result, json, plain, preflight_kind, preflight_output},
 };
 use clap::{Args, Subcommand};
 use modelshot_core::{
@@ -532,7 +532,7 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
 fn short(home: &Home, path: &Path) -> String {
     let saved = home.benchmarks().unwrap_or_default();
     let this = saved.iter().find(|s| s.path == path);
-    this.map_or_else(|| typed(path), |this| library::typed(&saved, this))
+    this.map_or_else(|| typed_path(path), |this| library::typed(&saved, this))
 }
 
 fn try_it(pack: &str) -> String {
@@ -693,11 +693,7 @@ pub struct Prepare {
 
 impl Prepare {
     fn run(self, out: &mut impl Write) -> Result<()> {
-        if let Some(path) = &self.out {
-            // Refuses the ending of another kind of file. The name stays as it is.
-            with_ending(path, &["json"])?;
-        }
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "json")?;
         let file = self.out.clone().filter(|_| !self.dry_run);
         let pack = Home::discover()?.benchmark(&self.pack)?;
         let said = pack.manifest.as_ref();

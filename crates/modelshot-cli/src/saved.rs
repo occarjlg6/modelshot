@@ -1,7 +1,7 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
     common::{Result, escaped, plain, study},
-    options::{contradiction, provider, unset},
+    options::{USUAL, contradiction, provider, unset},
 };
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
@@ -90,10 +90,10 @@ pub enum Models {
 
 #[derive(Args)]
 pub struct AddModel {
-    /// ollama, compatible, openai, openrouter, anthropic or gemini
+    /// ollama, compatible, openai, openrouter, anthropic or gemini. Needed unless you give --from
     #[arg(value_parser = provider, required_unless_present = "from")]
     provider: Option<Provider>,
-    /// The exact ID of the model at that provider
+    /// The exact ID of the model at that provider. Needed unless you give --from
     #[arg(required_unless_present = "from")]
     id: Option<String>,
     /// A short name of your own
@@ -118,7 +118,7 @@ pub struct EditModel {
     /// The new exact ID
     #[arg(long)]
     id: Option<String>,
-    /// Where your local server listens now
+    /// Where your local server listens now, or usual for its usual address
     #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// Take something away from the saved model. Repeat this for both
@@ -142,7 +142,8 @@ fn providers() -> impl Iterator<Item = Provider> {
 
 /// The usual address is the same as none, so a model is not saved twice.
 fn address(provider: Provider, endpoint: Option<String>) -> Option<String> {
-    endpoint.filter(|at| !provider.local() || at.trim() != names::usual_address(provider))
+    let usual = [USUAL, names::usual_address(provider)];
+    endpoint.filter(|at| !provider.local() || !usual.contains(&at.trim()))
 }
 
 /// A model with everything that tells it apart.
@@ -222,18 +223,26 @@ fn list_models(
 
 /// The command that saves this model as it was.
 fn add_again(model: &SavedModel) -> String {
-    let mut text = format!(
-        "modelshot saved model add {} {}",
-        model.provider.name(),
-        typed(&model.id)
-    );
+    let (first, last) = around(&model.id);
+    let provider = model.provider.name();
+    let mut text = format!("modelshot saved model add {provider}{first}");
     if let Some(alias) = &model.alias {
-        text += &format!(" --name {}", typed(alias));
+        text += &format!(" {}", typed_option("--name", alias));
     }
     if let Some(endpoint) = &model.endpoint {
         text += &format!(" --endpoint {}", typed(endpoint));
     }
-    text
+    text + &last
+}
+
+/// What stands before the options of a command and what stands behind them. A
+/// name that starts with a hyphen goes last, where it is no option.
+fn around(name: &str) -> (String, String) {
+    if name.starts_with('-') {
+        (String::new(), format!(" -- {}", typed(name)))
+    } else {
+        (format!(" {}", typed(name)), String::new())
+    }
 }
 
 impl AddModel {
@@ -555,11 +564,18 @@ fn add(out: &mut impl Write, home: &Home, profile: Profile) -> Result<()> {
         Ok(())
     })?;
     if let Some(kept) = saved.profiles().last() {
+        // A simulation takes no settings, so the command would be refused.
+        let simulated = home.settings().is_ok_and(|p| p.provider == Provider::Mock);
         writeln!(
             out,
-            "Saved {}\nUse it with modelshot snapshot {}",
+            "Saved {}\nUse it with modelshot snapshot {}{}",
             line(kept),
-            typed_option("--saved-profile", &kept.name)
+            typed_option("--saved-profile", &kept.name),
+            if simulated {
+                " --provider PROVIDER --model ID"
+            } else {
+                ""
+            }
         )?;
     }
     Ok(())
@@ -567,7 +583,8 @@ fn add(out: &mut impl Write, home: &Home, profile: Profile) -> Result<()> {
 
 /// How to save a deleted profile again. A terminal has no undo.
 fn restore(out: &mut impl Write, profile: &Profile) -> Result<()> {
-    let mut text = format!("modelshot saved profile add {}", typed(&profile.name));
+    let (first, last) = around(&profile.name);
+    let mut text = format!("modelshot saved profile add{first}");
     let mut option = |name: &str, value: Option<String>| {
         if let Some(value) = value {
             text += &format!(" --{name} {value}");
@@ -590,11 +607,13 @@ fn restore(out: &mut impl Write, profile: &Profile) -> Result<()> {
     // through a file, because every shell reads the signs in it differently.
     let prompt = profile.system_prompt.as_deref();
     let short = prompt.filter(|p| quotable(p));
-    option("system", short.map(typed));
     if prompt.is_some() && short.is_none() {
         option("system-file", Some("FILE".into()));
     }
-    writeln!(out, "Add it again with\n  {text}")?;
+    if let Some(prompt) = short {
+        text += &format!(" {}", typed_option("--system", prompt));
+    }
+    writeln!(out, "Add it again with\n  {text}{last}")?;
     if let Some(prompt) = prompt.filter(|_| short.is_none()) {
         writeln!(
             out,

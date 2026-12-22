@@ -1,7 +1,7 @@
 //! The editable sheet contains public prompts only. The private sibling
 //! contains the reproducibility data and never goes to the candidate.
 
-use crate::{Capture, Error, display::path as shown, ensure_private};
+use crate::{Capture, Error, display::path as shown, ensure_private, storage::unwritable};
 use modelshot_core::{
     bench::Plan,
     study::{MAX_DOCUMENT, MAX_RESPONSE, Model, Provider, digest, write_new},
@@ -66,8 +66,9 @@ pub fn prepare(path: &Path, plan: Plan, parent_id: Option<String>) -> Result<(),
     if both.iter().any(|b| b.len() as u64 > MAX_DOCUMENT) {
         return Err(Error::Manual);
     }
-    write_new(&companion(path), &both[0])?;
-    write_new(path, &both[1])?;
+    for (file, bytes) in [companion(path).as_path(), path].into_iter().zip(&both) {
+        write_new(file, bytes).map_err(|e| unwritable(file, e))?;
+    }
     Ok(())
 }
 

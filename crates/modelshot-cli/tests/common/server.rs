@@ -49,12 +49,18 @@ impl Server {
 
     /// A model behind the OpenAI-compatible interface that always says this.
     pub fn saying(text: &str) -> Self {
-        let body = serde_json::json!({
+        let body = Self::reply(text);
+        Self::start(move |_, _| (200, body.clone()))
+    }
+
+    /// The body of its answer.
+    pub fn reply(text: &str) -> String {
+        serde_json::json!({
             "model": "local-fixture",
             "choices": [{"message": {"content": text}, "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 10, "completion_tokens": 2},
-        });
-        Self::start(move |_, _| (200, body.to_string()))
+        })
+        .to_string()
     }
 
     pub fn requests(&self) -> Vec<Request> {

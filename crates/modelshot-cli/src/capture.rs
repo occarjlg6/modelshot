@@ -1,6 +1,6 @@
 //! Asking a model, or taking in answers that somebody collected by hand.
 use crate::{
-    common::{DEFAULT_THRESHOLD, Result, plain, preflight_output, save, saved_as, study},
+    common::{DEFAULT_THRESHOLD, Result, plain, preflight_kind, save, saved_as, study},
     options::{CaptureOptions, Inherited, Suite, Target, model_id, subject},
     render, stop,
 };
@@ -11,9 +11,9 @@ use modelshot_core::{
     study::{self, Model, Provider, Record, Status, Subject, Usd, now_ms},
 };
 use modelshot_engine::{
-    Capture, Error, Permissions, SessionKey, asking, billing_note, checkpoint,
-    display::{counted, path as shown, typed, typed_path},
-    estimate, lookup, manual, names, schedule,
+    Capture, Control, Error, Estimate, Permissions, SessionKey, asking, billing_note, checkpoint,
+    display::{counted, path as shown, typed_option, typed_path},
+    estimate, gave_up, lookup, manual, names, schedule,
     storage::{Entry, Home, utc},
     view::{Moves, View},
 };
@@ -46,6 +46,7 @@ pub struct Snapshot {
 
 impl Snapshot {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
+        preflight_kind(self.options.out.as_deref(), "modelshot")?;
         let home = Home::discover()?;
         let prefs = home.settings()?;
         let choice = self.target.resolve(&prefs)?;
@@ -56,7 +57,6 @@ impl Snapshot {
             parent_id: None,
             answers: None,
         };
-        preflight_output(self.options.out.as_deref())?;
         match ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
             Some(saved) => beside_baseline(out, &home, &saved),
             None => Ok(()),
@@ -110,11 +110,11 @@ pub struct Recheck {
 
 impl Recheck {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
+        preflight_kind(self.options.out.as_deref(), "modelshot")?;
         let old = study(&self.baseline)?;
         let home = Home::discover()?;
         let prefs = home.settings()?;
         let choice = self.target.repeat(&prefs, &old, &self.inherited)?;
-        preflight_output(self.options.out.as_deref())?;
         let plan = recheck_plan(out, &home, &old, self.fresh_seed)?;
         repeats(out, &home, &old, &choice.model)?;
         let job = Capture {
@@ -200,7 +200,9 @@ impl Watch {
         } else {
             " · new Fresh questions in every run"
         };
-        preview(out, &model, plan, &choice.notes, fresh, self.execute_code)?;
+        let several = self.runs != Some(1);
+        let execute = self.execute_code;
+        preview(out, &model, plan, &choice.notes, fresh, execute, several)?;
         self.totals(out, &model, plan, every)?;
         if self.dry_run {
             if self.show_questions {
@@ -211,7 +213,7 @@ impl Watch {
         }
         let key = self.target.key(out, &model)?;
         // A folder that cannot be written should not show after hours.
-        home.init()?;
+        home.writable(None)?;
         let options = CaptureOptions {
             out: None,
             execute_code: self.execute_code,
@@ -219,6 +221,7 @@ impl Watch {
             show_questions: false,
         };
         let mut complete = 0;
+        let mut failed = None;
         stop::listen();
         while let Some(wait) = timer.wait(Instant::now()) {
             let left = timer.remaining().map(|usd| format!(" · USD {usd} left"));
@@ -277,6 +280,7 @@ impl Watch {
             )?;
             let summary = analysis::summarize(&saved.record, None);
             timer.finish(Instant::now(), &summary.operations);
+            failed = gave_up(&saved.record);
             last = saved.record;
             name = short(&last).into();
             complete += 1;
@@ -286,7 +290,9 @@ impl Watch {
             }
         }
         match timer.stop_reason() {
-            Some(why) if why != schedule::COMPLETE => Err(self.ended(complete, why).into()),
+            Some(why) if why != schedule::COMPLETE => Err(self
+                .ended(complete, failed.as_deref().unwrap_or(why))
+                .into()),
             why => {
                 writeln!(
                     out,
@@ -341,21 +347,25 @@ impl Watch {
             && model.provider != Provider::Mock
         {
             let one = estimate(model, plan)?;
-            let all = |amount: u64| amount.saturating_mul(n.into());
+            let requests = one.max_requests.saturating_mul(n.into());
             let stop = model
                 .stop_at_usd
                 .map(|usd| format!(" · stops after USD {usd} reported by all runs together"));
             writeln!(
                 out,
-                "All runs · at most {} · {} output tokens{}",
-                counted(all(one.max_requests) as usize, "request"),
-                all(one.max_output_tokens),
+                "All runs · at most {} · {}{}",
+                counted(requests as usize, "request"),
+                tokens(&one, n),
                 stop.unwrap_or_default()
             )?;
+            if n > 1 {
+                prices(out, model.provider, " of all runs")?;
+            }
         }
         writeln!(
             out,
-            "Foreground snapshots every {name}. Stop with Ctrl+C. Missed intervals are skipped."
+            "The program stays open and takes a snapshot every {name}. {} Missed runs are skipped.",
+            stop::ending()
         )?;
         Ok(())
     }
@@ -435,7 +445,7 @@ pub struct Prepare {
 
 impl Prepare {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(Some(&self.out))?;
+        preflight_kind(Some(&self.out), "json")?;
         let seeded = self.suite.seed.is_some();
         let (plan, parent) = if let Some(path) = self.baseline {
             let r = study(&path)?;
@@ -463,7 +473,7 @@ impl Prepare {
 pub struct Import {
     /// The sheet that prepare wrote, with your answers
     sheet: PathBuf,
-    /// The name of the model that answered
+    /// The name of the model that answered. Needed unless you give --saved-model
     #[arg(long, required_unless_present = "saved_model")]
     model: Option<String>,
     /// The same, by the name of a model you saved
@@ -482,6 +492,7 @@ pub struct Import {
 
 impl Import {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         let home = Home::discover()?;
         let name = match (&self.saved_model, &self.model) {
             (Some(name), _) => {
@@ -493,10 +504,10 @@ impl Import {
         let mut model = Model::new(Provider::Manual, name);
         model.subject = self.subject;
         model.validate()?;
-        preflight_output(self.out.as_deref())?;
         let job = manual::import(&self.sheet, model)?;
         let seed = seed_text(&job.plan, job.parent_id.is_some());
-        preview(out, &job.model, &job.plan, &[], &seed, self.execute_code)?;
+        let execute = self.execute_code;
+        preview(out, &job.model, &job.plan, &[], &seed, execute, false)?;
         let answers = job.answers.iter().flatten();
         writeln!(
             out,
@@ -512,7 +523,15 @@ impl Import {
             execute_code: self.execute_code,
         };
         let saved = send(out, job, &options, false, None)?;
-        saved.settle("Import the sheet again to grade every answer.")?;
+        saved.settle(
+            out,
+            match options.out {
+                Some(_) => {
+                    "To grade every answer, import the sheet again with another name for --out."
+                }
+                None => "To grade every answer, import the sheet again.",
+            },
+        )?;
         let Some(parent) = parent else {
             return beside_baseline(out, &home, &saved);
         };
@@ -543,7 +562,7 @@ fn repeated(home: &Home, id: &str) -> Result<Option<Record>> {
 
 #[derive(Args)]
 pub struct Recover {
-    /// The .pending file of the run that was interrupted. Leave it out to list them
+    /// The .pending file of the run that was interrupted, by its path or by its name among your snapshots. Leave it out to list them
     file: Option<PathBuf>,
     /// Leave the .pending file in the history folder instead of moving it away
     #[arg(long, requires = "file")]
@@ -559,17 +578,41 @@ impl Recover {
         let Some(file) = self.file else {
             return interrupted(out, &home);
         };
-        preflight_output(self.out.as_deref())?;
+        let same = |other: &Path| other.canonicalize().ok() == file.canonicalize().ok();
+        if let Err(e) = preflight_kind(self.out.as_deref(), "modelshot") {
+            // The run that is recovered does not stand in its own way.
+            match e.downcast_ref() {
+                Some(Error::Pending(other)) if same(other) => {}
+                _ => return Err(e),
+            }
+        }
+        let file = among_snapshots(&home, file);
         let failed = |e: Error| -> Box<dyn std::error::Error> {
-            format!("cannot recover {}. {e}", shown(&file)).into()
+            let why = match e {
+                Error::Io(e) if e.kind() == io::ErrorKind::NotFound => {
+                    "There is no file with this name. See your interrupted runs with modelshot recover".into()
+                }
+                e => e.to_string(),
+            };
+            format!("cannot recover {}. {why}", shown(&file)).into()
         };
         let own = own_checkpoint(&home, &file).filter(|_| self.out.is_none() && !self.keep);
         let Some(own) = own else {
             let record = checkpoint::recover(&file).map_err(failed)?;
             save(out, &record, self.out.as_deref())?;
+            let kept = if own_checkpoint(&home, &file).is_none() && is_pending(&file) {
+                // Beside a file that was named with --out.
+                format!(
+                    "{} is unchanged, and you can delete it now. Until then no run can use the name {}.",
+                    shown(&file),
+                    shown(&file.with_extension(""))
+                )
+            } else {
+                "The original checkpoint is unchanged.".into()
+            };
             writeln!(
                 out,
-                "Recovered offline. The original checkpoint is unchanged. An interrupted request may have incurred a charge."
+                "Recovered offline. {kept} An interrupted request may have incurred a charge."
             )?;
             return Ok(());
         };
@@ -586,12 +629,26 @@ impl Recover {
     }
 }
 
+fn is_pending(file: &Path) -> bool {
+    file.extension().is_some_and(|ending| ending == "pending")
+}
+
+/// The file of a run, also when only its name in the history folder was typed.
+fn among_snapshots(home: &Home, file: PathBuf) -> PathBuf {
+    let own = home.snapshots().join(&file);
+    if file.components().count() == 1 && !file.exists() && own.is_file() {
+        own
+    } else {
+        file
+    }
+}
+
 /// The same file under the name that the history folder has for it.
 fn own_checkpoint(home: &Home, file: &Path) -> Option<PathBuf> {
     let folder = home.snapshots();
     let parent = file.parent().filter(|p| !p.as_os_str().is_empty());
     let parent = parent.unwrap_or(Path::new(".")).canonicalize().ok()?;
-    (parent == folder.canonicalize().ok()? && file.extension()? == "pending")
+    (parent == folder.canonicalize().ok()? && is_pending(file))
         .then(|| Some(folder.join(file.file_name()?)))?
 }
 
@@ -652,6 +709,7 @@ fn ask(
         notes,
         &text,
         options.execute_code,
+        false,
     )?;
     let option = if repeat { "--fresh-seed" } else { "--seed" };
     idle_seed(out, &job.plan, option, seeded)?;
@@ -672,12 +730,14 @@ fn ask(
     }
     let key = target.key(out, &job.model)?;
     let saved = send(out, job, options, target.allow_remote, key.as_ref())?;
-    saved.settle(&match again {
-        Some((option, n)) => {
-            format!("To ask every question, run the same command with {option} {n}.")
-        }
-        None => "To ask every question, run the same command again.".into(),
-    })?;
+    let again = match (again, &options.out) {
+        (Some((option, n)), None) => format!(" with {option} {n}"),
+        (Some((option, n)), Some(_)) => format!(" with {option} {n} and another name for --out"),
+        (None, None) => " again".into(),
+        (None, Some(_)) => " again with another name for --out".into(),
+    };
+    let again = format!("To ask every question, run the same command{again}.");
+    saved.settle(out, &again)?;
     Ok(Some(saved))
 }
 
@@ -718,7 +778,37 @@ fn heading(plan: &Plan, repeat: bool) -> String {
     format!("{}{}", asking::benchmark(plan), seed_text(plan, repeat))
 }
 
-/// What a run is about to do, in about ten lines.
+/// The most tokens that this many runs can use, to be multiplied with prices.
+fn tokens(one: &Estimate, runs: u32) -> String {
+    let all = |n: u64, kind| {
+        let n = n.saturating_mul(runs.into());
+        format!(
+            "{} {kind} token{}",
+            names::grouped(n),
+            if n == 1 { "" } else { "s" }
+        )
+    };
+    format!(
+        "about {} (an estimate) and {}",
+        all(one.estimated_input_tokens, "input"),
+        all(one.max_output_tokens, "output")
+    )
+}
+
+/// How to get from tokens to money. No provider lists its prices for programs.
+fn prices(out: &mut impl Write, provider: Provider, of: &str) -> Result<()> {
+    if provider.remote() {
+        writeln!(
+            out,
+            "{} bills input and output tokens. For a rough cost, multiply both numbers{of} by the prices on its page and add them.",
+            names::provider(provider)
+        )?;
+    }
+    Ok(())
+}
+
+/// What a run is about to do, in about ten lines. Of several runs in a
+/// schedule it is only one, and the numbers of all follow.
 fn preview(
     out: &mut impl Write,
     model: &Model,
@@ -726,6 +816,7 @@ fn preview(
     notes: &[String],
     seed: &str,
     execute: bool,
+    several: bool,
 ) -> Result<()> {
     let sends = model.provider.remote() || model.provider.local();
     let bounds = sends.then(|| estimate(model, plan)).transpose()?;
@@ -743,15 +834,12 @@ fn preview(
         terms(out, model, notes)?;
         writeln!(
             out,
-            "Input ≈ {} tokens at 4 UTF-8 bytes/token before wrappers (full plan). Output limit {} tokens across requests.",
-            bounds.estimated_input_tokens, bounds.max_output_tokens
+            "{} most {}.",
+            if several { "Each run · at" } else { "At" },
+            tokens(&bounds, 1)
         )?;
-        if model.provider.remote() {
-            writeln!(
-                out,
-                "{} bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page and add them.",
-                names::provider(model.provider)
-            )?;
+        if !several {
+            prices(out, model.provider, "")?;
         }
         writeln!(out, "{}", billing_note(model.provider))?;
         if let Some(v) = model.stop_at_usd {
@@ -915,9 +1003,9 @@ fn unmatched(model: &Model) -> String {
         return "this snapshot has real answers, which a simulation cannot repeat. Choose a real model with --provider and --model".into();
     }
     format!(
-        "this snapshot is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} --model {}, then watch that one",
+        "this snapshot is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} {}, then watch that one",
         model.provider.name(),
-        typed(&model.requested)
+        typed_option("--model", &model.requested)
     )
 }
 
@@ -940,8 +1028,9 @@ impl Saved {
         Some(format!("{why} Evidence saved at {}", shown(&self.path)))
     }
 
-    /// An error unless the run went to its end and brought answers.
-    fn settle(&self, again: &str) -> Result<()> {
+    /// An error unless the run went to its end and brought answers. One that
+    /// gave up in between is told why and how to go on.
+    fn settle(&self, out: &mut impl Write, again: &str) -> Result<()> {
         if self.cut() {
             return Err(stop::Stopped(format!(
                 "stopped with {}. The partial snapshot is in {}. {again}",
@@ -950,7 +1039,45 @@ impl Saved {
             ))
             .into());
         }
-        self.failure().map_or(Ok(()), |why| Err(why.into()))
+        if let Some(why) = self.failure() {
+            return Err(why.into());
+        }
+        if let Some(why) = gave_up(&self.record) {
+            writeln!(out, "{why} {again}")?;
+        }
+        Ok(())
+    }
+}
+
+/// What a run says before its first request, and when it stops.
+struct Asking {
+    sends: bool,
+    requests: usize,
+    ending: &'static str,
+}
+
+impl Control for Asking {
+    fn stopped(&self) -> bool {
+        if self.sends {
+            stop::before_request()
+        } else {
+            stop::asked()
+        }
+    }
+
+    fn started(&self, checkpoint: &Path) {
+        stop::remember(checkpoint);
+        let after = if self.ending == stop::AT_ONCE {
+            " modelshot recover then saves the answers."
+        } else {
+            ""
+        };
+        let _ = writeln!(
+            io::stderr(),
+            "  0/{} Waiting for the first answer. {}{after}",
+            self.requests,
+            self.ending
+        );
     }
 }
 
@@ -967,20 +1094,14 @@ fn send(
         allow_remote,
     };
     let sends = job.model.provider.remote() || job.model.provider.local();
-    let ending = stop::listen();
-    let after = if ending == stop::AT_ONCE {
-        " modelshot recover then saves the answers."
-    } else {
-        ""
+    let control = Asking {
+        sends,
+        requests: job.plan.requests(),
+        ending: stop::listen(),
     };
     if sends {
         // Never contact a provider when nobody can read what it involves.
         out.flush()?;
-        let _ = writeln!(
-            io::stderr(),
-            "  0/{} Waiting for the first answer. {ending}{after}",
-            job.plan.requests()
-        );
     }
     let start = Instant::now();
     let (record, path) = job
@@ -995,13 +1116,7 @@ fn send(
                     let _ = writeln!(io::stderr(), "  {i}/{n} {} · {time}", s.label());
                 }
             },
-            || {
-                if sends {
-                    stop::before_request()
-                } else {
-                    stop::asked()
-                }
-            },
+            control,
             key,
         )
         .map_err(unsaved)?;
