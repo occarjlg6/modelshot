@@ -541,14 +541,14 @@ fn faint(screen: &Screen, output: &FullOutput, area: Rect) -> Vec<String> {
     found
 }
 
-/// The controls of the last frame, where a pointer can rest.
-fn controls(ctx: &Context) -> Vec<Rect> {
+/// The controls in view in the last frame, for a pointer or the keyboard.
+fn controls(ctx: &Context) -> Vec<(egui::Id, Rect)> {
     let window = Rect::from_min_size(Pos2::ZERO, WINDOW);
     ctx.viewport(|viewport| {
         let widgets = viewport.prev_pass.widgets.layers().flat_map(|(_, all)| all);
         widgets
             .filter(|w| w.enabled && w.sense.is_focusable() && w.interact_rect.is_positive())
-            .map(|w| w.interact_rect.intersect(window))
+            .map(|w| (w.id, w.interact_rect.intersect(window)))
             .collect()
     })
 }
@@ -568,7 +568,7 @@ fn every_text_is_readable_in_both_themes() {
             assert!(found.is_empty(), "{} in {theme:?}: {found:?}", screen.name);
             // A control changes its colors under the pointer. The ones that
             // every page shares are tried once.
-            for area in controls(&ctx) {
+            for (_, area) in controls(&ctx) {
                 if tried.contains(&area) {
                     continue;
                 }
@@ -581,6 +581,73 @@ fn every_text_is_readable_in_both_themes() {
             frame(app, &ctx, vec![Input::PointerGone]);
         });
     }
+}
+
+/// What is painted on a control and right around it.
+fn painted(output: &FullOutput, control: Rect) -> String {
+    let near = control.expand(4.);
+    let shapes = output.shapes.iter();
+    shapes
+        .filter(|s| near.intersects(s.shape.visual_bounding_rect().intersect(s.clip_rect)))
+        .map(|s| format!("{:?}", s.shape))
+        .collect()
+}
+
+#[test]
+fn tab_reaches_every_control_and_shows_which_one_it_is_on() {
+    let ctx = test_context();
+    let area = |id: egui::Id| {
+        let found = controls(&ctx).into_iter().find(|(other, _)| *other == id);
+        found.map(|(_, area)| area)
+    };
+    let mut tried = Vec::new();
+    each_screen(&Fixture::new("focus"), &ctx, |screen, app| {
+        settle(app, &ctx, WINDOW);
+        let offered = controls(&ctx);
+        let mut reached = Vec::new();
+        // The first control comes round again after the last one.
+        loop {
+            key(app, &ctx, egui::Key::Tab);
+            let Some(id) = ctx.memory(|m| m.focused()) else {
+                continue;
+            };
+            if reached.contains(&id) {
+                break;
+            }
+            reached.push(id);
+            // Every page shares the sidebar, so it is tried once.
+            if tried.contains(&(id, area(id))) {
+                continue;
+            }
+            // The page may have to scroll to the control first.
+            frame(app, &ctx, vec![]);
+            let marked = frame(app, &ctx, vec![]);
+            let place = format!("{}, stop {}", screen.name, reached.len());
+            let Some(control) = area(id) else {
+                panic!("{place}: the focus is out of view");
+            };
+            tried.push((id, Some(control)));
+            ctx.memory_mut(|m| m.surrender_focus(id));
+            let plain = frame(app, &ctx, vec![]);
+            // The jump list never lets go of its field, which has a cursor.
+            let kept = ctx.memory(|m| m.has_focus(id));
+            assert!(
+                kept || painted(&marked, control) != painted(&plain, control),
+                "{place}: nothing shows the focus at {control:?}"
+            );
+            ctx.memory_mut(|m| m.request_focus(id));
+        }
+        // A dialog keeps the keyboard until it closes.
+        let missed: Vec<_> = offered
+            .iter()
+            .filter(|(id, _)| !reached.contains(id))
+            .collect();
+        assert!(
+            screen.floats || missed.is_empty(),
+            "{}: {missed:?}",
+            screen.name
+        );
+    });
 }
 
 #[test]

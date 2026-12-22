@@ -75,7 +75,7 @@ pub(super) fn scroll_between(
             bounds.max.x -= edges.right;
             ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
                 ui.set_min_width(bounds.width());
-                contents(ui);
+                follow_focus(ui, contents);
             });
             ui.add_space(space::XXL);
         });

@@ -9,8 +9,8 @@ use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
 use crate::view::{Filter, Row, View, outcome};
 use eframe::egui::{
-    self, EventFilter, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Stroke, Ui,
-    WidgetInfo, pos2, vec2,
+    self, CursorIcon, EventFilter, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense,
+    Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 use modelshot_core::{
     bench::Task,
@@ -45,10 +45,12 @@ impl App {
         let c = colors(ui);
         let room = ui.available_width();
         let mut picked = None;
-        egui::Panel::left("answer-list-panel")
-            .resizable(true)
-            .default_size((room * 0.31).clamp(236., 330.))
-            .size_range(210.0..=(room * 0.48).max(240.))
+        let first = (room * 0.31).clamp(236., 330.);
+        let width = self.reading.list_width.unwrap_or(first);
+        let width = width.clamp(210., (room * 0.48).max(240.));
+        let panel = egui::Panel::left("answer-list-panel")
+            .resizable(false)
+            .exact_size(width)
             .show_separator_line(false)
             .frame(egui::Frame::new().inner_margin(Margin {
                 left: 14,
@@ -68,6 +70,9 @@ impl App {
                 picked = answer_list(ui, view, &listed, active, list, self.reading.reveal);
                 self.reading.reveal = false;
             });
+        if let Some(changed) = divide(ui, panel.response.rect) {
+            self.reading.list_width = changed;
+        }
         if let Some(index) = picked {
             active = index;
         }
@@ -105,7 +110,7 @@ impl App {
                     })
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = space::M;
-                        self.evidence(ui, view, row);
+                        follow_focus(ui, |ui| self.evidence(ui, view, row));
                     });
             });
     }
@@ -427,6 +432,47 @@ fn arrow_button(ui: &mut Ui, next: bool) -> egui::Response {
     let ink = if enabled { c.secondary } else { c.line_strong };
     icons::chevron(painter, rect.center(), turn, ink);
     response.on_hover_text(name)
+}
+
+/// The line between the list and the evidence sets how they share the room.
+/// Drag it, or reach it with Tab and press the arrow keys. A double click goes
+/// back to the first width, which is what `None` stands for.
+fn divide(ui: &mut Ui, list: Rect) -> Option<Option<f32>> {
+    const STEP: f32 = 16.;
+    let c = colors(ui);
+    let line = Rect::from_x_y_ranges(list.right() - 1.0..=list.right() + 1.0, list.y_range());
+    let handle = ui
+        .interact(
+            line.expand2(vec2(3., 0.)),
+            Id::unique("answer-divide"),
+            Sense::click_and_drag(),
+        )
+        .on_hover_and_drag_cursor(CursorIcon::ResizeHorizontal);
+    let width = list.width();
+    handle.widget_info(|| WidgetInfo::slider(true, width.into(), "Width of the answer list"));
+    let mut wanted = None;
+    if handle.has_focus() {
+        let sideways = EventFilter {
+            horizontal_arrows: true,
+            ..Default::default()
+        };
+        ui.memory_mut(|m| m.set_focus_lock_filter(handle.id, sideways));
+        for (key, step) in [(Key::ArrowLeft, -STEP), (Key::ArrowRight, STEP)] {
+            if ui.input_mut(|i| i.consume_key(Modifiers::NONE, key)) {
+                wanted = Some(Some(width + step));
+            }
+        }
+        ui.painter().rect_filled(line, 0, c.accent);
+    } else if handle.hovered() || handle.dragged() {
+        ui.painter().rect_filled(line, 0, c.line_strong);
+    }
+    if handle.double_clicked() {
+        return Some(None);
+    }
+    if let Some(at) = handle.interact_pointer_pos().filter(|_| handle.dragged()) {
+        wanted = Some(Some(at.x - list.left()));
+    }
+    wanted
 }
 
 /// The list paints only the rows in view, which keeps a thousand answers as

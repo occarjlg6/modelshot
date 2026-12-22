@@ -66,6 +66,47 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
 }
 
 #[test]
+fn five_hundred_signs_stay_in_view_under_the_keyboard_in_the_smallest_window() {
+    let w = Workspace::new("many-signs");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settings = Settings {
+        preset: Preset::Thorough,
+        ..Default::default()
+    };
+    let record = mock(Plan::new(settings, 3, 5).unwrap(), "perfect");
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let small = vec2(880., 600.);
+    frame_at(&mut app, &ctx, small, vec![]);
+    let view = app.view().unwrap();
+    assert_eq!(view.rows.len(), 500);
+    ctx.memory_mut(|m| m.request_focus(Id::unique(("answer-map", &view.key))));
+    // The page scrolls to the map once, and then stays where it is.
+    frame_at(&mut app, &ctx, small, vec![]);
+    frame_at(&mut app, &ctx, small, vec![]);
+    for _ in 0..30 {
+        let down = Input::Key {
+            key: Key::ArrowDown,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame_at(&mut app, &ctx, small, vec![down]);
+        let output = frame_at(&mut app, &ctx, small, vec![]);
+        let ring = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Rect(r) if r.stroke.width == 2. && r.rect.width() < 40. => {
+                Some((r.rect, s.clip_rect))
+            }
+            _ => None,
+        });
+        let (ring, clip) = ring.expect("the sign with the focus is not drawn");
+        assert!(clip.contains_rect(ring), "{ring:?} in {clip:?}");
+    }
+}
+
+#[test]
 fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
     let w = Workspace::new("keys");
     let mut app = w.app();
@@ -110,6 +151,70 @@ fn the_list_and_the_tabs_follow_the_keyboard_unless_someone_is_typing() {
         key(&mut app, &ctx, pressed);
         assert_eq!(app.reading.tab, tab);
     }
+}
+
+#[test]
+fn the_list_can_be_widened_from_the_keyboard_without_moving_the_selection() {
+    let w = Workspace::new("divide");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.reading.open(Some(view::Filter::All), None);
+    let handle = Id::unique("answer-divide");
+    let edge = |app: &mut App| {
+        visible(app, &ctx);
+        ctx.viewport(|v| v.prev_pass.widgets.get(handle).unwrap().rect.center().x)
+    };
+    let first = edge(&mut app);
+    ctx.memory_mut(|m| m.request_focus(handle));
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::ArrowRight);
+    key(&mut app, &ctx, Key::ArrowRight);
+    assert_eq!(edge(&mut app), first + 32.);
+    for _ in 0..40 {
+        key(&mut app, &ctx, Key::ArrowLeft);
+    }
+    let narrow = edge(&mut app);
+    assert!(narrow < first && narrow > 210., "{narrow}");
+    assert!(ctx.memory(|m| m.has_focus(handle)));
+    assert_eq!(selected(&app), "replay-001");
+}
+
+#[test]
+fn a_page_follows_the_keyboard_and_then_leaves_the_wheel_alone() {
+    let w = Workspace::new("follow");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::Library);
+    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    let place = || {
+        let id = ctx.memory(|m| m.focused())?;
+        ctx.viewport(|v| Some((id, v.prev_pass.widgets.get(id)?.rect)))
+    };
+    // Tab goes past the last row in view, and the page goes with it.
+    let mut lowest = None;
+    for _ in 0..40 {
+        key(&mut app, &ctx, Key::Tab);
+        visible(&mut app, &ctx);
+        lowest = place();
+        assert!(lowest.is_none_or(|(_, rect)| rect.bottom() < WINDOW.y));
+    }
+    let (id, before) = lowest.unwrap();
+    let wheel = Input::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(0., 300.),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Default::default(),
+    };
+    let over = Input::PointerMoved(Pos2::new(600., 500.));
+    frame(&mut app, &ctx, vec![over, wheel]);
+    for _ in 0..30 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    let (still, after) = place().unwrap();
+    assert_eq!(id, still);
+    assert!(after.top() > before.top() + 100., "{before:?} {after:?}");
 }
 
 #[test]

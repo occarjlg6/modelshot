@@ -579,7 +579,10 @@ fn listed(app: &mut App, ctx: &Context) -> Vec<String> {
 fn test_context() -> Context {
     let ctx = Context::default();
     install(&ctx);
-    ctx.all_styles_mut(|s| s.animation_time = 0.);
+    ctx.all_styles_mut(|s| {
+        s.animation_time = 0.;
+        s.scroll_animation = egui::style::ScrollAnimation::none();
+    });
     ctx
 }
 

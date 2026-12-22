@@ -371,12 +371,12 @@ impl App {
                             ui.spacing_mut().item_spacing.y = space::S;
                             match answer.filter(|_| beside && i == 0) {
                                 Some((task, observation)) => {
-                                    answers::judged(ui, task, observation);
+                                    follow_focus(ui, |ui| answers::judged(ui, task, observation));
                                 }
                                 None => {
                                     // Level with the caption beside it.
                                     ui.add_space(if beside { 4. } else { 0. });
-                                    verdict_form(ui, form);
+                                    follow_focus(ui, |ui| verdict_form(ui, form));
                                 }
                             }
                         });

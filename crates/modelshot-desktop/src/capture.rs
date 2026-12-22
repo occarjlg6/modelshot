@@ -199,7 +199,7 @@ fn summary(
         ScrollArea::vertical()
             .id_salt(("panel-scroll", salt))
             .auto_shrink([false, false])
-            .show(ui, body);
+            .show(ui, |ui| follow_focus(ui, body));
     }
     ui.data_mut(|d| d.insert_temp(measured, heights));
     if fits(before) != fits(heights) {

@@ -53,6 +53,38 @@ pub fn focus_ring(painter: &Painter, rect: Rect, radius: u8, c: &Palette) {
     );
 }
 
+/// Draw the contents of a scroll area and keep the keyboard in sight. The
+/// toolkit moves the focus to a control that has scrolled away without
+/// showing it, so this scrolls there once, when the focus arrives.
+pub fn follow_focus<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let layer = ui.layer_id();
+    let key = ui.scope_id().with("focus inside");
+    // Controls beside the area share its layer. Only later ones belong to it.
+    let first = ui
+        .ctx()
+        .viewport(|v| v.this_pass.widgets.get_layer(layer).count());
+    let result = contents(ui);
+    let inside = ui.memory(|m| m.focused()).and_then(|id| {
+        ui.ctx().viewport(|v| {
+            let widgets = &v.this_pass.widgets;
+            let (at, order) = widgets.order(id)?;
+            let rect = widgets.get(id)?.rect;
+            (at == layer && order >= first).then_some((id, rect))
+        })
+    });
+    let now = inside.map(|(id, _)| id);
+    let before = ui.data_mut(|d| {
+        let before = d.get_temp::<Option<Id>>(key).flatten();
+        d.insert_temp(key, now);
+        before
+    });
+    if let Some((_, rect)) = inside.filter(|_| now != before) {
+        // Clear of the edge, where the content fades out.
+        ui.scroll_to_rect(rect.expand2(vec2(0., space::XXL)), None);
+    }
+    result
+}
+
 /// A short fade between resting and hovered, so lists feel calm under a
 /// moving pointer. Immediate when the style turns animation off.
 pub fn hover_fade(ui: &Ui, response: &Response) -> f32 {
