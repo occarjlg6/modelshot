@@ -827,7 +827,7 @@ modelshot inspect [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--task ID` |  | Show one question only, by the ID that --list shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
 | `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
@@ -850,7 +850,7 @@ modelshot compare [OPTIONS] <BASELINE> <LATEST>
 | --- | --- | --- |
 | `BASELINE` | Required | The earlier snapshot: a file, the start of an ID, latest or baseline. |
 | `LATEST` | Required | The later snapshot, named the same way. |
-| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--task ID` |  | Show one question only, by the ID that --list shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
 | `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
@@ -922,7 +922,7 @@ modelshot review [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | The ID of the question to read or to grade. Without it you see which answers wait for a person.<br>`--question` is the same. |
+| `--task ID` |  | The question to read or to grade, by the ID that inspect shows, or by its ID or number in the benchmark. Without it you see which answers wait for a person.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
 | `--reviewer NAME` |  | Who gives the grade. It is saved with it. |
 | `--mark MARK` |  | Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order. An automatic grade can be corrected too, with one mark. |
@@ -948,7 +948,7 @@ modelshot judge [OPTIONS] --task <ID> <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` | Required | The ID of the question, as inspect shows it.<br>`--question` is the same. |
+| `--task ID` | Required | The question, by the ID that inspect shows, or by its ID or number in the benchmark.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 | `--dry-run` | Off | Show what would be sent and what is still missing, without contacting the judge. |
