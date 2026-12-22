@@ -1597,7 +1597,7 @@ To compare snapshots you already have:
 2. Under **Baseline**, open the list and pick the earlier snapshot. This also pins it as the baseline.
 3. Under **Latest**, pick the later one.
 
-Each list starts with the newest snapshot. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
+Each list starts with the newest snapshot. A row gives the model, the benchmark and the time, because only two runs of the same questions can be compared. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
 
 To change either snapshot later, choose the title of the comparison, which has a small arrow beside the model name. Both lists open under it. They close after your choice, or when you click somewhere else.
 

@@ -493,7 +493,7 @@ fn asking_about_an_entry_of_an_open_list_does_not_choose_it() {
     let below = list.left_bottom() + vec2(60., 22.);
     press_at(&mut app, &ctx, WINDOW, below);
     let pinned = app.baseline.as_ref().unwrap().entry.id.clone();
-    let entry = find(&mut app, &ctx, WINDOW, "Some incorrect");
+    let entry = find(&mut app, &ctx, WINDOW, "Some incorrect  ·  Quick");
     ask_at(&mut app, &ctx, WINDOW, entry.center());
     assert_eq!(section(&app), "Compare two snapshots");
     assert_eq!(app.baseline.as_ref().unwrap().entry.id, pinned);
