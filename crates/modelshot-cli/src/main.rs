@@ -28,7 +28,8 @@ use std::process::ExitCode;
 #[derive(Parser)]
 #[command(
     version,
-    about = "Local, reproducible model evaluations and inspectable comparisons"
+    about = "Local, reproducible model evaluations and inspectable comparisons",
+    after_help = "Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.\nEach command explains itself with --help, and modelshot manual SOMETHING looks it up in the manual.\n\nMODELSHOT_HOME names another data folder. MODELSHOT_MARKETPLACE names another marketplace."
 )]
 struct Cli {
     #[command(subcommand)]

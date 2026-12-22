@@ -5,6 +5,25 @@ use modelshot_core::Snapshot;
 use std::fs;
 use std::process::Command;
 
+/// Windows gives the first thread of a program 1 MiB of stack. This asks for the
+/// same here, so that a command too many is noticed on any computer.
+#[cfg(unix)]
+#[test]
+fn the_program_starts_with_the_stack_that_windows_gives() {
+    let dir = Workspace::new();
+    for args in [["demo", "--legacy"], ["marketplace", "--help"]] {
+        let output = Command::new("sh")
+            .args(["-c", "ulimit -s 1024 && exec \"$0\" \"$@\""])
+            .arg(env!("CARGO_BIN_EXE_modelshot"))
+            .args(args)
+            .current_dir(&dir.0)
+            .env("MODELSHOT_HOME", dir.0.join("personal"))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+    }
+}
+
 #[test]
 fn legacy_demo_persists_a_pair_and_repeats_safely() {
     let dir = Workspace::new();
@@ -1363,6 +1382,15 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     // A link to the web is of no use without its address.
     let printed = dir.cli(&["manual", "private", "information"], true);
     assert!(printed.contains("(https://"), "{printed}");
+    // Words that are also a name can still be searched for, and a hit says in
+    // which chapter it is.
+    let named = dir.cli(&["manual", "seed", "--search"], true);
+    assert!(named.matches("\n  ").count() > 2, "{named}");
+    assert!(named.contains("(Files and privacy)") || named.contains("(Command line)"));
+    let all = dir.cli(&["manual", "--all"], true);
+    for section in modelshot_guide::manual().sections() {
+        assert!(all.contains(&section.1.printed()), "{}", section.1.title);
+    }
     let missing = dir.cli(&["manual", "xyzzy"], false);
     assert!(missing.contains("nothing in the manual matches"));
 

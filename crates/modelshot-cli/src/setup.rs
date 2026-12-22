@@ -21,6 +21,12 @@ pub fn init(out: &mut impl Write) -> Result<()> {
     home.init()?;
     Paths { only: None }.run(out)?;
     home.settings()?;
+    if home.history(false)?.entries.is_empty() {
+        writeln!(
+            out,
+            "\nWhat to do first:\n  modelshot demo      compares a simulated pair, without a network or a key\n  modelshot snapshot  asks the questions and saves the answers\n  modelshot manual    explains everything"
+        )?;
+    }
     Ok(())
 }
 
@@ -192,21 +198,27 @@ impl Demo {
 
 pub fn sandbox(out: &mut impl Write) -> Result<()> {
     writeln!(out, "Required image: {}", docker::IMAGE)?;
-    if !docker::Sandbox::detect(true).available() {
-        return Err("sandbox unavailable: need local Linux Docker with cgroup v2 memory, swap, CPU and PID controls and pinned image".into());
+    if let Some(why) = docker::Sandbox::detect(true).unready() {
+        return Err(format!("no Rust program can run here. {why}").into());
     }
     writeln!(
         out,
-        "Docker prerequisites available. Limits will be checked inside each container before compilation."
+        "Docker is ready. Its limits are checked again inside each container, before anything is compiled."
     )?;
     Ok(())
 }
 
 #[derive(Args)]
 pub struct Manual {
-    /// Name of a section, or words to look for (default: the contents)
+    /// Name of a section or a chapter, or words to look for (default: the contents)
     #[arg(conflicts_with = "out")]
     topic: Vec<String>,
+    /// List the sections with these words, even if one has them as its name
+    #[arg(long, requires = "topic")]
+    search: bool,
+    /// Print the whole manual
+    #[arg(long, conflicts_with_all = ["topic", "out"])]
+    all: bool,
     /// New PDF file with the whole manual
     #[arg(long)]
     out: Option<PathBuf>,
@@ -215,7 +227,7 @@ pub struct Manual {
 impl Manual {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Some(path) = self.out else {
-            return read_manual(out, self.topic.join(" ").trim());
+            return read_manual(out, self.topic.join(" ").trim(), self.search, self.all);
         };
         preflight_output(Some(&path))?;
         let pdf = modelshot_guide::pdf(modelshot_guide::manual(), env!("CARGO_PKG_VERSION"));
@@ -230,9 +242,21 @@ impl Manual {
     }
 }
 
-/// The manual in a terminal: its contents, one section or what matches.
-fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
+/// The manual in a terminal: its contents, one section, what matches or all.
+fn read_manual(out: &mut impl Write, topic: &str, search: bool, all: bool) -> Result<()> {
     let text = modelshot_guide::manual();
+    // A person reads lines as wide as a page, a program whole paragraphs.
+    let width = io::stdout().is_terminal().then_some(78);
+    let mut show = |text: String| match width {
+        Some(width) => writeln!(out, "{}", wrapped(&text, width)),
+        None => writeln!(out, "{text}"),
+    };
+    if all {
+        for chapter in &text.chapters {
+            show(chapter.whole())?;
+        }
+        return Ok(());
+    }
     if topic.is_empty() {
         writeln!(out, "{}", text.title)?;
         for chapter in &text.chapters {
@@ -244,17 +268,11 @@ fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
         writeln!(out, "\nRead one with modelshot manual NAME")?;
         return Ok(());
     }
-    // A person reads lines as wide as a page, a program whole paragraphs.
-    let width = io::stdout().is_terminal().then_some(78);
-    let mut show = |text: String| match width {
-        Some(width) => writeln!(out, "{}", wrapped(&text, width)),
-        None => writeln!(out, "{text}"),
-    };
     let named = text.find(&modelshot_guide::address(topic));
     let hits = text.search(topic);
     // One match needs no choice.
     let only = hits.first().filter(|_| hits.len() == 1).map(|h| h.place);
-    if let Some(place) = named.or(only) {
+    if let Some(place) = named.or(only).filter(|_| !search) {
         let chapter = &text.chapters[place.chapter];
         let section = text.section(place);
         show(section.map_or_else(|| chapter.printed(), |s| s.printed()))?;
@@ -265,7 +283,8 @@ fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
     }
     for hit in &hits {
         if let Some(section) = text.section(hit.place) {
-            show(format!("{}\n  {}", section.title, hit.excerpt))?;
+            let chapter = &text.chapters[hit.place.chapter].title;
+            show(format!("{} ({chapter})\n  {}", section.title, hit.excerpt))?;
         }
     }
     Ok(())

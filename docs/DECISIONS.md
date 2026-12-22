@@ -171,7 +171,7 @@ The first people to try the desktop on Linux had to enlarge the text at every st
 
 Saved models and settings profiles need a place that survives a restart. `preferences.json` is a contract with the CLI, which rejects a field it does not know, so an older or newer client would lose its defaults over an entry it never reads. Write them to `saved.json` in the same personal folder, with its own version number. The schema has no field for a key, a permission, a benchmark or a result, and unknown fields are an error. Texts are checked for the credentials known to the session before they are stored.
 
-Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI does not read the file. Whether it should depends on the open question in [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+Read the file again before each change and replace it in one step, so two open windows do not undo each other. Never write over a file that cannot be read, including one from a newer version. The owner can move it aside and start over, as with the preferences. Snapshots do not refer to an entry. Each one records the settings it used, so an edit or a deletion cannot change history. The CLI did not read the file at first. It does since [ADR 051](#adr-051--every-function-of-the-application-works-in-a-terminal), with the same types and the same checks.
 
 ## ADR 039 — Let a profile decide every setting it covers
 
@@ -239,7 +239,7 @@ Leave macOS out for now. The keychain ties an item to the designated requirement
 
 Say in the form what this does not protect from. A program with the same account can read the store on both systems, by design. The comparison that matters is with what people do otherwise: a key in a shell profile is readable by the same programs and also by anyone who gets the disk.
 
-The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depends on them. The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
+The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depended on them until [ADR 052](#adr-052--let-the-terminal-use-the-keys-that-the-application-keeps). The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
 
 ## ADR 046 — Keep one manual, and give every option an address in it
 
@@ -256,3 +256,33 @@ People do not search with the words of a heading. The search therefore takes a w
 Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size, so during a run and over a dialog the manual does not offer the view that takes the whole page, nor the dialog that saves the PDF.
 
 The manual is in English like the interface. A translation would need both. It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
+
+## ADR 051 — Every function of the application works in a terminal
+
+The owner decided to keep the command line, on the condition that every function of the application works in it, now and after each change, and asked how to make sure of that. A review of every screen found 613 functions and pieces of information that make sense in a terminal. It had 165 of them, another 176 in part and 272 not at all, among them the benchmark editor, keys, saved models, the search in the answers and stopping a run in order.
+
+Three things keep both sides together.
+
+1. **One place for the logic.** What was written for the window and is not drawing moved to `modelshot-engine`: the benchmark being written, questions from a spreadsheet, the password store, the search in the answers, what changed between two answers, and how a stored grade is arranged for reading. Both clients show the same result of the same function, so they cannot disagree about it.
+2. **A list that a test reads.** [`PARITY.md`](PARITY.md) names every control of the window beside the command that does the same, or the reason why only a window needs it. A test of the application paints every screen, collects every control through the accessibility tree and fails when one is not in the list, or when the list names one that is gone. A test of the command line fails when the list names a command or an option that does not exist. A new button therefore cannot be merged without a decision about the terminal.
+3. **A manual with both.** Each section of the manual that explains a control ends with a line that starts **In the terminal**. The same test checks the commands in it. The reference of all commands is written by the program itself, and a test compares the file with the program.
+
+The tests prove that a decision was made for every control, not that the command does it well. That stays the work of a review and of the tests of each command. A list of functions written by hand and compared with the commands was the first idea. It fails in the case that matters, because whoever forgets the command also forgets the list. Starting the application inside the CLI for each function was rejected, because a server without a screen would then need one.
+
+Purely visual things need no command: the theme, the text size, the tour, folding, zoom and the place of a panel. Their reasons are in the same list.
+
+This settles [#04](PREVIEW_BACKLOG.md#p4--product-decision).
+
+## ADR 052 — Let the terminal use the keys that the application keeps
+
+A person who saved a key in the application expects `modelshot snapshot` to find it. Before, only an environment variable worked, and it is the weaker place: other programs of the same account can read it, and it often ends in a file of the shell. The conditions of [ADR 045](#adr-045--keep-a-key-in-the-password-store-only-on-request-and-only-if-it-encrypts) stay as they are. The same function saves the key, with the same proof that the store encrypts, and refuses in the same cases.
+
+The environment variable comes first, then the saved key. A script that sets a variable means it, and a surprise in the other direction could charge the wrong account. Every run says where the key came from and never shows a part of it. A key is typed without an echo or read from standard input. It is never an argument, because arguments are visible to other users and stay in the history of the shell. A saved key does not give permission to send anything: `--allow-remote` is still needed for every run.
+
+The tests of the commands block the way to the password store, so that no test can touch the keys of whoever runs it.
+
+The CLI gains two dependencies. `rpassword` turns off the echo on the three systems. `ctrlc` catches Ctrl+C, so that a run stops after the request in progress and saves the answers that are already paid for. A second Ctrl+C ends the program at once. The parts that listen to the system need unsafe code, which this workspace forbids in its own crates.
+
+## ADR 053 — Name a snapshot as a person would
+
+The application shows a list and a person clicks. In a terminal the same choice took a path of eighty characters. A command that takes a snapshot now also takes the first characters of its ID, `latest` or `baseline`. A name that fits two snapshots is an error that lists both, and a file of that name in the current folder wins over a snapshot in the history, so that a script never means another file than the one it names. A benchmark of the personal list is named in the same way.

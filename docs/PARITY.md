@@ -22,19 +22,19 @@ command and a line here.
 | `NAME` | `modelshot history --last 3` |
 | `Dismiss` | Window only: a message in a terminal needs no button. |
 
-## [find-anything](MANUAL.md#find-anything)
+## [Find anything](MANUAL.md#find-anything)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Search…` `field` | `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for snapshots, `modelshot benchmark list --search WORDS`, `modelshot manual WORDS` |
 
-## [the-tour](MANUAL.md#the-tour)
+## [The tour](MANUAL.md#the-tour)
 
 | In the window | In the terminal |
 | --- | --- |
 | `End the tour` `Finish` `Next` `Previous` `Take the tour` | Window only: the tour points at parts of the window. `modelshot demo` makes the same example and says what to run next. |
 
-## [first-steps](MANUAL.md#first-steps)
+## [First steps](MANUAL.md#first-steps)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -43,7 +43,7 @@ command and a line here.
 | `Take the tour` | `modelshot demo` |
 | `Write your own questions` | `modelshot benchmark new` |
 
-## [closing-modelshot](MANUAL.md#closing-modelshot)
+## [Closing Modelshot](MANUAL.md#closing-modelshot)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -116,7 +116,7 @@ command and a line here.
 | `Remove key` | Window only: a key typed in the terminal is forgotten when the command ends. |
 | `Remove and delete` | `modelshot key forget PROVIDER` |
 
-## [remember-a-key](MANUAL.md#remember-a-key)
+## [Remember a key](MANUAL.md#remember-a-key)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -131,13 +131,13 @@ command and a line here.
 | --- | --- |
 | `field` | `modelshot snapshot --model MODEL` |
 
-## [models-of-a-provider](MANUAL.md#models-of-a-provider)
+## [Models of a provider](MANUAL.md#models-of-a-provider)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Load models` `Refresh` | `modelshot models --provider PROVIDER` |
 
-## [saved-models](MANUAL.md#saved-models)
+## [Saved models](MANUAL.md#saved-models)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -148,7 +148,7 @@ command and a line here.
 | `Delete` | `modelshot saved model delete NAME` |
 | `Keep old file and start over` | `modelshot saved reset` |
 
-## [settings-profiles](MANUAL.md#settings-profiles)
+## [Settings profiles](MANUAL.md#settings-profiles)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -491,13 +491,13 @@ command and a line here.
 | --- | --- |
 | `Share a copy` `Export benchmark…` | `modelshot benchmark export BENCHMARK --out FILE` |
 
-## [marketplace-page](MANUAL.md#marketplace-page)
+## [Marketplace page](MANUAL.md#marketplace-page)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Marketplace` `Browse the marketplace` `Refresh` `Try again` | `modelshot marketplace list` |
 
-## [find-a-shared-benchmark](MANUAL.md#find-a-shared-benchmark)
+## [Find a shared benchmark](MANUAL.md#find-a-shared-benchmark)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -505,7 +505,7 @@ command and a line here.
 | `list` | `modelshot marketplace list --topic TOPIC --language en` |
 | `Clear the filters` | `modelshot marketplace list` |
 
-## [look-at-a-shared-benchmark](MANUAL.md#look-at-a-shared-benchmark)
+## [Look at a shared benchmark](MANUAL.md#look-at-a-shared-benchmark)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -513,14 +513,14 @@ command and a line here.
 | `Read all questions` | `modelshot marketplace get NAME`, then `modelshot benchmark show NAME --questions` |
 | `Back` | Window only: it returns to the list. |
 
-## [download-a-shared-benchmark](MANUAL.md#download-a-shared-benchmark)
+## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Download` | `modelshot marketplace get NAME` |
 | `Name and verification` | `modelshot marketplace show NAME` |
 
-## [new-benchmark](MANUAL.md#new-benchmark)
+## [New benchmark](MANUAL.md#new-benchmark)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -540,7 +540,7 @@ command and a line here.
 | `Question N` `Add question` `Move up` `Remove` `field` `number` | `modelshot benchmark edit BENCHMARK --out SHEET`, then change the sheet in your own editor |
 | `Back` | Window only: the sheet is a file that stays where it is. |
 
-## [questions-from-a-spreadsheet](MANUAL.md#questions-from-a-spreadsheet)
+## [Questions from a spreadsheet](MANUAL.md#questions-from-a-spreadsheet)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -548,13 +548,13 @@ command and a line here.
 | `field` | `modelshot benchmark new --from -` reads what you paste |
 | `Back` | Window only: it returns to the questions. |
 
-## [question-and-answer](MANUAL.md#question-and-answer)
+## [Question and answer](MANUAL.md#question-and-answer)
 
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot benchmark edit`, then fields `question`, `answer` and `explanation` of the sheet |
 
-## [how-to-check-the-reply](MANUAL.md#how-to-check-the-reply)
+## [How to check the reply](MANUAL.md#how-to-check-the-reply)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -562,32 +562,32 @@ command and a line here.
 | `Ask the model to end with “The answer is: …”` | `modelshot benchmark new --no-finish` leaves it out |
 | `Add another point` `Remove this point` `field` | `modelshot benchmark edit`, then field `criteria` of the sheet |
 
-## [try-an-answer](MANUAL.md#try-an-answer)
+## [Try an answer](MANUAL.md#try-an-answer)
 
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot benchmark try SHEET --question 3 --answer TEXT` |
 
-## [several-versions-of-a-question](MANUAL.md#several-versions-of-a-question)
+## [Several versions of a question](MANUAL.md#several-versions-of-a-question)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Write several versions of each question` | `modelshot benchmark new --rotating --out SHEET` |
 | `Add version` | `modelshot benchmark edit`, then field `versions` of the sheet |
 
-## [topic-level-and-id](MANUAL.md#topic-level-and-id)
+## [Topic, level and ID](MANUAL.md#topic-level-and-id)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Topic, level and ID` | `modelshot benchmark edit`, then fields `topic`, `skill`, `level` and `id` of the sheet |
 
-## [version-and-credits](MANUAL.md#version-and-credits)
+## [Version and credits](MANUAL.md#version-and-credits)
 
 | In the window | In the terminal |
 | --- | --- |
 | `More options` `field` | `modelshot benchmark edit`, then fields `version`, `author`, `source` and `licence` of the sheet |
 
-## [save-a-benchmark](MANUAL.md#save-a-benchmark)
+## [Save a benchmark](MANUAL.md#save-a-benchmark)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -595,43 +595,43 @@ command and a line here.
 | `Take me there` | `modelshot benchmark check SHEET` names the place of everything that is missing |
 | `Discard draft` `Keep editing` | Window only: the sheet is a file of yours. Delete it or keep it. |
 
-## [settings-page](MANUAL.md#settings-page)
+## [Settings page](MANUAL.md#settings-page)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Settings` | `modelshot config` |
 
-## [text-size](MANUAL.md#text-size)
+## [Text size](MANUAL.md#text-size)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Automatic` `Larger text` `Smaller text` | Window only: your terminal has its own text size. |
 
-## [theme](MANUAL.md#theme)
+## [Theme](MANUAL.md#theme)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Dark` `Light` `System` | Window only: your terminal has its own colors. |
 
-## [sidebar](MANUAL.md#sidebar)
+## [Sidebar](MANUAL.md#sidebar)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Automatic` `Icons only` | Window only: the terminal has no sidebar. |
 
-## [reduce-motion](MANUAL.md#reduce-motion)
+## [Reduce motion](MANUAL.md#reduce-motion)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Reduce motion` | Window only: nothing moves in the terminal. |
 
-## [first-page](MANUAL.md#first-page)
+## [First page](MANUAL.md#first-page)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Snapshots` `New snapshot` `Benchmarks` | Window only: a command goes straight to its result. |
 
-## [remember-the-window](MANUAL.md#remember-the-window)
+## [Remember the window](MANUAL.md#remember-the-window)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -643,7 +643,7 @@ command and a line here.
 | --- | --- |
 | `Copy path` | `modelshot paths` |
 
-## [restore-defaults](MANUAL.md#restore-defaults)
+## [Restore defaults](MANUAL.md#restore-defaults)
 
 | In the window | In the terminal |
 | --- | --- |
