@@ -19,7 +19,7 @@ The CLI's `demo` and `snapshot` commands and the desktop capture workflow write 
 | `grader` | Version of the original deterministic grading rules |
 | `observations` | One row per task and attempt, in task-major order. Attempt indices start at one |
 
-Ordinary plans use the `modelshot/1` generator. The optional multi-file extension has ID `modelshot/1+repository/1`. Its `repository` setting is omitted when false to preserve earlier version 2 content IDs.
+Ordinary plans use the `modelshot/2` generator. Snapshots from before 0.3.0 name `modelshot/1`. The optional multi-file extension has ID `modelshot/1+repository/1`. Its `repository` setting is omitted when false to preserve earlier version 2 content IDs.
 
 Each task has a slot ID, track, category, skill, difficulty, exact prompt, reference, rationale and tagged rubric. The same fresh slot ID in two runs does **not** identify an identical challenge. Match replay content before pairing. Seeds are unsigned 64-bit integers. Use an integer-preserving parser. The HTML renderer writes integers beyond JavaScript’s safe range as decimal strings, so even large execution seeds survive a browser round trip. The original snapshots and JSON execution records retain their integer values.
 
@@ -53,7 +53,7 @@ For the two synthetic files from the [user guide](USAGE.md#first-captures), a [s
 python3 examples/check_pair.py baseline.modelshot latest.modelshot
 ```
 
-It checks both original writer content IDs, the parent link, replay identity and fresh group matching. It computes exact and typed JSON points from the recorded references, checks each awarded mark, averages task fractions within each track, and recomputes the two-sided paired full-credit test using integer arithmetic. For seeds 42 and 43 with the standard preset it checks 180 marks and finds nine scripted losses, no gains and an exact p value of 0.00390625. It accepts a direct mock recheck with one completed, unreviewed attempt per task, built-in generator `modelshot/1` and those two rubrics only. It stops on unsupported evidence. Use the Rust verifier for full schema checks, regenerated references and other run types.
+It checks both original writer content IDs, the parent link, replay identity and fresh group matching. It computes exact and typed JSON points from the recorded references, checks each awarded mark, averages task fractions within each track, and recomputes the two-sided paired full-credit test using integer arithmetic. For seeds 42 and 43 with the standard preset it checks 180 marks and finds nine scripted losses, no gains and an exact p value of 0.00390625. It accepts a direct mock recheck with one completed, unreviewed attempt per task, a built-in generator (`modelshot/1` or `modelshot/2`) and those two rubrics only. It stops on unsupported evidence. Use the Rust verifier for full schema checks, regenerated references and other run types.
 
 To check completed exact-answer rows of a schema 2 file using only Python 3, run the following against an unmodified CLI output. This example tests a subset of assertions. It does not validate item generation, the full schema or provenance.
 

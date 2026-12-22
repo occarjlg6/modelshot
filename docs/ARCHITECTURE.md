@@ -41,7 +41,8 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/saved.rs` | Named models and settings profiles, their validation and the file they live in |
 | `modelshot-engine/src/keys.rs`, `vault.rs` | Keys for one session, what a key looks like, and the password store of the system |
 | `modelshot-engine/src/draft.rs`, `rows.rs`, `sheet.rs` | A benchmark being written, what is missing in it, and questions from a spreadsheet or a text file |
-| `modelshot-engine/src/lookup.rs` | A snapshot or a benchmark by the start of its ID, by its name, `latest` or `baseline` |
+| `modelshot-engine/src/lookup.rs`, `library.rs`, `names.rs` | A snapshot or a benchmark by the start of its ID, by its name, `latest` or `baseline`, the library of benchmarks, and names as people read them |
+| `modelshot-engine/src/asking.rs`, `told.rs` | What a run will send, to whom and with which limits, and what a result says in sentences for the terminal |
 | `modelshot-engine/src/view.rs`, `diff.rs`, `search.rs` | A stored grade arranged for reading, the lines that changed between two answers, and the search in the answers |
 | `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |

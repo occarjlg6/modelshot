@@ -152,7 +152,7 @@ The [owner checklist](RELEASE.md#owner-checklist) covers first launch on persona
 - Scheduling lasts only while a client remains active. An interrupted or timed-out request may have been billed. Recovery cannot recover an incomplete answer or stand-alone judge call.
 - Difficulty is structural. Calibration is descriptive for the chosen observations. Small, related samples and repeated monitoring limit statistical conclusions. No universal capability ranking or contamination detector is claimed.
 - The Rust container shares a kernel with its Docker host. It requires separate security review. Elapsed sandbox times include compilation and startup. The multi-file task measures constrained repairs, without running arbitrary repository checkouts.
-- Desktop and CLI capabilities differ. AI judging, calibration, power and detailed method filters are CLI workflows. [The threat model](THREAT_MODEL.md) covers the trust boundaries.
+- Every function of the desktop works in the terminal, as [PARITY.md](PARITY.md) lists. The other way round, an AI judge, calibration, power and filters by grading method exist only in the terminal. [The threat model](THREAT_MODEL.md) covers the trust boundaries.
 
 ## Remaining work and decisions
 

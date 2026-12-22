@@ -56,7 +56,7 @@ Type to narrow the list, or use the arrow keys and Enter. OpenAI lists models fo
 
 ## Keys in the environment
 
-For the CLI or as a desktop fallback, configure keys in the environment of the process that runs Modelshot. Use a scoped key and a spending limit on the provider account where available. Never paste a key into a prompt, model identifier, CLI argument, private pack or configuration file. The program has no dotenv loader. Provider requests set an authorization header in memory. Modelshot never sends its provider keys to local endpoints. Never attach raw snapshots or detailed reports to public bug reports.
+Both programs can take a key from the environment of the process that runs Modelshot. In a terminal the environment comes first, then the key that you [saved](#remember-a-key-on-this-computer) in the window or with `modelshot key save PROVIDER`. `--key-from ask` asks for one that is only used once, and `--key-from stdin` reads it from another program. Every run says where its key came from. `modelshot key list` shows what is there, without a part of any key. Use a scoped key and a spending limit on the provider account where available. Never put a key into a prompt, model identifier, command, benchmark or configuration file. What you type in a command stays in the history of the shell. The program has no dotenv loader. Provider requests set an authorization header in memory. Modelshot never sends its provider keys to local endpoints. Never attach raw snapshots or detailed reports to public bug reports.
 
 ## Preview without sending
 
