@@ -405,3 +405,16 @@ fn a_long_list_opens_a_part_at_a_time() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("2 benchmarks need a newer version"), "{page}");
 }
+
+/// `modelshot marketplace show` explains the rules in the words of the page.
+#[test]
+fn the_terminal_names_the_rules_like_the_page() {
+    use modelshot_core::listing;
+    for key in ["exact", "json-fields", "final-answer", "written", "rust"] {
+        assert_eq!(marketplace::grading_name(key), listing::grading_name(key));
+        assert_eq!(
+            marketplace::grading_detail(key),
+            listing::grading_detail(key)
+        );
+    }
+}

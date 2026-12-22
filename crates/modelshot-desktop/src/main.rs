@@ -1088,11 +1088,15 @@ impl App {
                     return Err("The model identifier looks like an API key. Type the name of a model before saving these defaults.".into());
                 }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
+                // The terminal changes one value at a time and may be at it.
+                let _held = self.home.lock()?;
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.".into(),false));
             }
             Action::ResetDefaults => {
+                let held = self.home.lock()?;
                 let backup = self.home.reset_settings()?;
+                drop(held);
                 self.restore_draft();
                 self.editor = Editor::from(self.home.settings()?);
                 if matches!(self.page, Page::Confirm { .. }) {

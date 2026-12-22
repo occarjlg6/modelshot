@@ -158,7 +158,10 @@ fn table(out: &mut impl Write, models: &[Listed]) -> Result<()> {
     for model in models {
         if model.other && !rest {
             rest = true;
-            writeln!(out, "Other uses, such as images, sound, embeddings or batches:")?;
+            writeln!(
+                out,
+                "Other uses, such as images, sound, embeddings or batches:"
+            )?;
         }
         let line = format!("{:<width$}  {}", shown(&model.id), facts(model).join(" · "));
         writeln!(out, "{}", line.trim_end())?;

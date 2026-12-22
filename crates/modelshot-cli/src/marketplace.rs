@@ -586,16 +586,16 @@ impl Get {
         if let Some(problem) = &reading.problem {
             return Err(problem.to_string().into());
         }
-        let _held = match self.out {
-            None => Some(home.lock()?),
-            Some(_) => None,
-        };
-        if self.out.is_none() && !self.keep_both {
+        let alone = self.out.is_none() && !self.keep_both;
+        let free = || {
             unique(
                 &home.benchmarks()?,
                 [&entry.name, &entry.version, &entry.digest],
                 "Write this one to a file with --out FILE",
-            )?;
+            )
+        };
+        if alone {
+            free()?;
         }
         let listing = reading.download(entry)?;
         let (path, pack) = if let Some(path) = self.out {
@@ -603,6 +603,11 @@ impl Get {
             let pack = typed(&path);
             (path, pack)
         } else {
+            // Only now, because nobody else can save while this is held.
+            let _held = home.lock()?;
+            if alone {
+                free()?;
+            }
             let path = home.add_pack(&listing.pack)?;
             let pack = short(&home, &path);
             (path, pack)

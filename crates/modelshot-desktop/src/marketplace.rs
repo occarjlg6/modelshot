@@ -209,7 +209,7 @@ fn finished<T>(answer: &Answer<T>) -> Option<std::result::Result<T, String>> {
 }
 
 /// The names that a preview and the editor use as well.
-fn grading_name(key: &str) -> String {
+pub(super) fn grading_name(key: &str) -> String {
     let name = match key {
         "exact" => "Exact text",
         "json-fields" => "JSON fields",
@@ -222,7 +222,7 @@ fn grading_name(key: &str) -> String {
 }
 
 /// How the answers are graded, for someone who has not used that kind yet.
-fn grading_detail(key: &str) -> &'static str {
+pub(super) fn grading_detail(key: &str) -> &'static str {
     match key {
         "exact" => "The whole answer has to match the reference.",
         "json-fields" => "The answer is a JSON object, and every field counts.",

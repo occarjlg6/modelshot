@@ -3363,6 +3363,7 @@ On Linux the variable `XDG_DATA_HOME` can move it. On Windows and macOS the fold
 | `kept-keys.json` | The names of the providers whose key your system remembers. It never holds a key. |
 | `baseline.id` | Which snapshot is the pinned [baseline](#baseline). |
 | `history.sqlite3` | The [index](#rebuild-index), a list that can be made again. |
+| `.lock` | An empty file. With it the application and the terminal take turns when both change something. |
 
 Folders and files appear when they are first needed, so yours may have fewer.
 
