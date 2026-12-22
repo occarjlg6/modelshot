@@ -19,7 +19,7 @@ modelshot CLI         modelshot-desktop
 
 Whatever a person can do in the window, they can do in a terminal. [`PARITY.md`](PARITY.md) lists each control of the window with its command, and tests of both clients compare the list with the programs. See [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal).
 
-Beside this stack, `modelshot-card` draws the [image of a result](DECISIONS.md#adr-055--share-a-result-as-an-image-that-stands-on-its-own). It gets words, numbers and signs, and knows nothing about snapshots, files or the screen. `modelshot-guide` holds the manual that both clients show. It knows nothing about the others either. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
+Beside this stack, `modelshot-card` draws the [image of a result](DECISIONS.md#adr-056--share-a-result-as-an-image-that-stands-on-its-own). It gets words, numbers and signs, and knows nothing about snapshots, files or the screen. `modelshot-guide` holds the manual that both clients show. It knows nothing about the others either. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
 
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 

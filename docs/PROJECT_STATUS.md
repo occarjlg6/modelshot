@@ -43,7 +43,7 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 
 ## Sharing a result under review
 
-The owner expects many readers of Reddit and asked for a button that makes an image for a post. [ADR 055](DECISIONS.md#adr-055--share-a-result-as-an-image-that-stands-on-its-own) explains the decisions and [the manual](MANUAL.md#share-an-image) the use.
+The owner expects many readers of Reddit and asked for a button that makes an image for a post. [ADR 056](DECISIONS.md#adr-056--share-a-result-as-an-image-that-stands-on-its-own) explains the decisions and [the manual](MANUAL.md#share-an-image) the use.
 
 - **Share** on a snapshot or a comparison shows the image as it will be. **Copy image**, **Save image…** and **Copy text** are its three actions, and light or dark is its one setting. `modelshot share` does the same in a terminal.
 - The image holds the scores, their coverage, one sign for every answer, the certainty of a change and how it was measured. It never holds a question or an answer. The name of a benchmark that nobody else can know needs a tick.

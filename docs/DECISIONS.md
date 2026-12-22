@@ -314,7 +314,7 @@ Everything else is behind `--details`, and the last line says so: the score and 
 
 For the same reason a snapshot takes one line in `modelshot history`, with the start of its ID first. The path is in `inspect` and in `--json`. The first run of a model is called **First run** there. Files and JSON still record it as `Baseline`, but for people that word now means the snapshot they pinned.
 
-## ADR 055 — Share a result as an image that stands on its own
+## ADR 056 — Share a result as an image that stands on its own
 
 The owner expects many readers of Reddit among the users and asked for a button that makes an image for a post, with a copy to the clipboard if that is possible. An image travels without the page around it. It is cropped, saved and posted again, so whatever a reader needs to judge the number has to be inside.
 
