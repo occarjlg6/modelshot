@@ -1,78 +1,78 @@
 ---
 title: Problemas de instalación
-description: Qué significa cada mensaje del instalador y qué hacer cuando Modelshot no se abre.
+description: Mensajes del instalador, errores del PATH, avisos del sistema y fallos de la interfaz gráfica, con sus soluciones.
 ---
 
-Busca el mensaje que ves. El instalador no cambia nada hasta que ha superado todas las verificaciones, así que siempre puedes ejecutarlo otra vez.
+El instalador no hace ningún cambio hasta que se superan todas las comprobaciones, así que puedes ejecutarlo otra vez sin riesgo.
 
 ## Mensajes del instalador
 
 ### There is no public release yet
 
-Todavía no hay ninguna versión pública. Los paquetes no se han publicado. Mientras tanto, puedes [compilar Modelshot desde el código fuente](page:setup-from-source).
+Todavía no hay paquetes publicados. [Compila desde el código fuente](page:setup-from-source).
 
 ### GitHub did not answer
 
-GitHub no ha respondido. El instalador lee los paquetes de `github.com`. Comprueba tu conexión. En la red de una empresa, puede que un proxy o un filtro la bloquee. El instalador para Linux y macOS usa el proxy de la variable `https_proxy`. PowerShell usa el proxy de Windows.
+El instalador descarga los paquetes de `github.com`. Comprueba la conexión y si un proxy o un cortafuegos la bloquea. En Linux y macOS, el instalador usa el proxy de la variable `https_proxy`. PowerShell usa la configuración de proxy de Windows.
 
 ### The package differs from its SHA-256
 
-El paquete no coincide con su SHA-256. El archivo ha cambiado por el camino, así que el instalador no lo ha abierto. Ejecuta el comando otra vez. Si el mensaje vuelve a aparecer, no instales el paquete. Averigua si tu red sustituye las descargas y [avísanos]({repo}/issues/new?template=bug_report.yml).
+El archivo descargado no coincide con la suma publicada, por lo que no se ha abierto. Ejecuta otra vez el instalador. Si el mensaje se repite, no instales el paquete. Comprueba si un proxy modifica las descargas e [informa del problema]({repo}/issues/new?template=bug_report.yml).
 
 ### There is no package for this processor
 
-No hay ningún paquete para este procesador. Este apartado vale para los mensajes «There is no Linux package for the processor … yet», «There is no package for a Mac with the processor …» y «Modelshot needs a 64-bit Windows». Hay paquetes para x86-64 en Linux y Windows, y para el chip de Apple y los procesadores Intel en macOS. En otros procesadores, [compila Modelshot desde el código fuente](page:setup-from-source).
+Incluye los mensajes “There is no Linux package for the processor … yet”, “There is no package for a Mac with the processor …” y “Modelshot needs a 64-bit Windows”. Hay paquetes para x86-64 en Linux y Windows, y para Apple Silicon e Intel en macOS. Para otros procesadores, [compila desde el código fuente](page:setup-from-source).
 
 ### The package needs glibc
 
-El paquete necesita glibc. Este mensaje tiene dos formas. Si dice **2.35 or newer**, tu Linux es más antiguo que el sistema en el que se compiló el paquete. Actualiza el sistema o [compila Modelshot desde el código fuente](page:setup-from-source). Si dice que tu sistema **does not use** glibc, como ocurre en Alpine, tienes que compilarlo.
+Si el mensaje indica **2.35 or newer**, la versión instalada de glibc es demasiado antigua. Actualiza la distribución o [compila desde el código fuente](page:setup-from-source). Si indica que tu sistema **does not use** glibc, como ocurre en Alpine Linux, compila desde el código fuente.
 
 ### Install the program unzip first
 
-Primero hay que instalar un programa, y el mensaje dice cuál falta. El instalador necesita `curl` o `wget` para descargar, `sha256sum`, `shasum` u `openssl` para comparar y `unzip` o `python3` para abrir el paquete. En Debian y Ubuntu, ejecuta `sudo apt-get install curl coreutils unzip`. Después, ejecuta otra vez el instalador.
+El mensaje indica el programa que falta. El instalador requiere `curl` o `wget`; `sha256sum`, `shasum` u `openssl`; y `unzip` o `python3`. En Debian y Ubuntu, ejecuta `sudo apt-get install curl coreutils unzip` y después el instalador.
 
 ### … is not a version
 
-Eso no es una versión. Escríbela como aparece en la [página de versiones]({repo}/releases), por ejemplo `0.3.0`.
+Escribe la versión como aparece en la [página de versiones]({repo}/releases), por ejemplo `0.3.0`.
 
 ### … could not be downloaded from the release
 
-No se ha podido descargar un archivo de la versión. Si has pedido una versión concreta, comprueba su número en la [página de versiones]({repo}/releases). Cuando sale una versión nueva, el paquete para tu sistema también puede tardar unos minutos en aparecer.
+Si pediste una versión concreta, comprueba que exista en la [página de versiones]({repo}/releases). Los paquetes de una versión nueva pueden tardar unos minutos en aparecer.
 
 ### The package does not have the expected files
 
-El paquete no contiene los archivos que debería, así que el instalador no ha cambiado nada. [Dinos]({repo}/issues/new?template=bug_report.yml) qué versión era.
+El paquete está incompleto y el instalador no ha hecho ningún cambio. [Informa del problema]({repo}/issues/new?template=bug_report.yml) e indica la versión.
 
 ### The program does not start on this system
 
-El programa no se inicia en este sistema. El instalador inicia una vez el programa nuevo antes de cambiar nada. Aquí no se ha iniciado, y las líneas que hay encima del mensaje dicen por qué. Lo habitual es que falte una biblioteca del sistema o que sea demasiado antigua. Compara tu sistema con [lo que necesita Modelshot](page:setup-overview#what-your-computer-needs) y [avísanos]({repo}/issues/new?template=bug_report.yml) si debería funcionar.
+El instalador ejecuta una vez la versión nueva antes de cambiar nada. Las líneas anteriores al mensaje contienen el error, que suele ser una biblioteca del sistema ausente o antigua. Consulta los [requisitos del sistema](page:setup-overview#system-requirements). Si tu sistema los cumple, [informa del problema]({repo}/issues/new?template=bug_report.yml).
 
 ### The folder … could not be written
 
-No se ha podido escribir en una carpeta. Tu usuario no tiene permiso para escribir en la carpeta que indica el mensaje, o el disco está lleno. La copia que ya estaba instalada sigue en su sitio. Recupera el acceso a la carpeta o libera espacio, y ejecuta otra vez el instalador.
+Tu usuario no tiene permiso de escritura en la carpeta o el disco está lleno. La instalación anterior no se ha modificado. Corrige los permisos o libera espacio y ejecuta otra vez el instalador.
 
 ### modelshot exists and does not belong to this installer
 
-Existe un `modelshot` que no es de este instalador. Ya estaba en `~/.local/bin`, puesto por otro medio. El instalador no sustituye lo que no ha escrito. Mueve ese archivo a otro sitio y ejecuta otra vez el instalador.
+En `~/.local/bin` hay un archivo `modelshot` de otro origen y el instalador no lo sobrescribe. Mueve el archivo y ejecuta otra vez el instalador.
 
 ### The installed copy is in use
 
-La copia instalada está en uso. Windows no puede sustituir un programa que se está ejecutando. Cierra Modelshot y todas las terminales que estén ejecutando `modelshot`, y después ejecuta otra vez el instalador.
+Windows no puede sustituir un programa en ejecución. Cierra Modelshot y las terminales que estén ejecutando `modelshot`, y vuelve a ejecutar el instalador.
 
-## No se encuentra el comando
+## Comando no encontrado
 
-Si la terminal dice `modelshot: command not found`, `command not found: modelshot` o que no se reconoce el término:
+Si la terminal muestra `modelshot: command not found`, `command not found: modelshot` o que no se reconoce el término:
 
-1. Abre una terminal nueva. Una que ya estaba abierta conserva el `PATH` antiguo.
-2. En Linux y macOS, mira tu `PATH` con `echo $PATH`. Si `.local/bin` no aparece, añade esta línea al perfil de tu shell, como `~/.zprofile` o `~/.profile`:
+1. Abre una terminal nueva. Las que ya estaban abiertas conservan el `PATH` anterior.
+2. En Linux y macOS, ejecuta `echo $PATH`. Si no aparece `.local/bin`, añade esta línea al perfil de tu shell, como `~/.zprofile` o `~/.profile`:
 
    ```sh
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. En Linux, cierra la sesión y vuelve a iniciarla si la entrada del menú no inicia la aplicación.
+3. En Linux, si la entrada del menú no inicia la aplicación, cierra la sesión y vuelve a iniciarla.
 
-Si se ejecuta una versión que no es la que esperas, tienes dos copias. Esto muestra dónde están:
+Si se ejecuta una versión que no esperabas, hay dos copias instaladas. Este comando las muestra:
 
 ```sh
 type -a modelshot
@@ -80,26 +80,26 @@ type -a modelshot
 
 En PowerShell, usa `Get-Command modelshot -All`.
 
-## Tu sistema muestra un aviso
+## Avisos de seguridad
 
-Los paquetes todavía no llevan una firma verificada de quien los publica, así que tu sistema puede bloquear un paquete que has descargado con un navegador. Con el [instalador](page:setup-overview) no aparece ese aviso, porque la marca que inicia esa verificación la pone el navegador. En su lugar, el instalador compara el SHA-256.
+Los paquetes todavía no llevan una firma verificada, por lo que el sistema puede bloquear un paquete descargado con el navegador. El [script de instalación](page:setup-overview) no activa esa comprobación, porque solo los navegadores marcan los archivos descargados. En su lugar, verifica la suma SHA-256.
 
-No desactives nunca la protección de tu sistema. Si un aviso dice que la aplicación está dañada o contiene software malicioso, elimina el paquete.
+No desactives las protecciones del sistema. Si un aviso indica que la aplicación está dañada o contiene software malicioso, elimina el paquete.
 
-## La ventana no se abre
+## La aplicación de escritorio no se abre
 
-Inicia la aplicación desde una terminal para leer el motivo:
+Iníciala desde una terminal para ver el error:
 
 ```sh
 modelshot-desktop
 ```
 
-- **En Linux**, instala las [bibliotecas para la ventana](page:setup-linux#libraries-for-the-window). Un error con **glutin** o **winit** apunta al controlador gráfico.
-- **En Windows**, la ventana necesita Direct3D 12. Actualiza el controlador gráfico.
-- **Sin pantalla**, por ejemplo en un servidor, usa el [comando](#command-line-basics).
+- **Linux:** instala las [dependencias de la interfaz gráfica](page:setup-linux#desktop-app-dependencies). Los errores que mencionan **glutin** o **winit** apuntan al controlador gráfico.
+- **Windows:** la aplicación de escritorio requiere Direct3D 12. Actualiza el controlador gráfico.
+- **Sin escritorio gráfico:** usa la [línea de comandos](#command-line-basics).
 
-El manual explica cada mensaje: [La aplicación no se inicia](#the-app-does-not-start).
+Los mensajes concretos se explican en [La aplicación no se inicia](#the-app-does-not-start).
 
-## Si el problema continúa
+## Informar de un problema
 
-[Informa del problema]({repo}/issues/new?template=bug_report.yml) e indica tu sistema, la versión de Modelshot y el mensaje exacto. No incluyas claves de API, instantáneas ni rutas de tus carpetas, porque lo que envíes será público. Si se trata de un problema de seguridad, usa la [página de seguridad]({repo}/security).
+[Abre una incidencia]({repo}/issues/new?template=bug_report.yml) con el sistema operativo, la versión de Modelshot y el mensaje exacto. Las incidencias son públicas: no incluyas claves de API, instantáneas ni rutas personales. Para las vulnerabilidades, usa la [página de seguridad]({repo}/security).

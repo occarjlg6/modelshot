@@ -40,3 +40,4 @@ Remove credentials, personal paths and private answers. A full snapshot or repor
 - Whatever the window can do, the terminal can do. Give each new control its command and its line in [the list](docs/PARITY.md), or the reason why only a window needs it. Tests of both clients check the list. See [the extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Explain every new option in [the manual](docs/MANUAL.md) and connect it as described in the [extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Update the user guide, [decision log](docs/DECISIONS.md), status and verification evidence when behavior changes. For a distribution review follow [the release guide](docs/RELEASE.md).
+- Write every text, in English and in translations, in the style of [the writing guide](docs/WRITING.md).

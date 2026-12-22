@@ -6,7 +6,7 @@ import Topics from '../../../../components/Topics.astro';
 import Base from '../../../../layouts/Base.astro';
 import { languages, repo } from '../../../../../site.config.mjs';
 import { accounts, address, pages, titleLanguage, title, topics } from '../../../../lib/docs';
-import { path, use } from '../../../../lib/i18n';
+import { marked, path, use } from '../../../../lib/i18n';
 import release from '../../../../data/release.json';
 
 export async function getStaticPaths() {
@@ -29,7 +29,9 @@ const name = title(doc, code);
 const place = `/docs/${doc.data.chapter}/${doc.data.slug}/`;
 const { sections, untranslated, englishOnly, source } = doc.data;
 // The guides explain the installer, which has nothing to install before the first release.
-const early = !release && (doc.data.chapter === 'setup' ? doc.data.slug !== 'from-source' : doc.data.slug === 'first-five-minutes');
+const early = !release && doc.data.chapter === 'setup' && doc.data.slug !== 'from-source';
+/** A neighbour, whose title says when its text is in English. */
+const near = (other: typeof doc) => (titleLanguage(other) ? title(other, code) : marked(code, title(other, code), other.data.untranslated));
 // Until the manual has the chapter about accounts, it describes the list without them.
 const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chapter === 'command-line' && doc.data.slug === 'marketplace'));
 ---
@@ -56,8 +58,8 @@ const other = !accounts && (doc.data.chapter === 'marketplace' || (doc.data.chap
       <footer class="no-print" data-pagefind-ignore>
         {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}
         <nav aria-label={`${t.docs.previous}, ${t.docs.next}`}>
-          {before && <a class="plain" rel="prev" href={address(before, code)}><span class="small muted">{t.docs.previous}</span><b>{title(before, code)}</b></a>}
-          {after && <a class="plain next" rel="next" href={address(after, code)}><span class="small muted">{t.docs.next}</span><b>{title(after, code)}</b></a>}
+          {before && <a class="plain" rel="prev" href={address(before, code)}><span class="small muted">{t.docs.previous}</span><b lang={titleLanguage(before)}>{near(before)}</b></a>}
+          {after && <a class="plain next" rel="next" href={address(after, code)}><span class="small muted">{t.docs.next}</span><b lang={titleLanguage(after)}>{near(after)}</b></a>}
         </nav>
       </footer>
     </article>

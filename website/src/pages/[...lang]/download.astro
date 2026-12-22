@@ -5,11 +5,13 @@ import System from '../../components/System.astro';
 import Base from '../../layouts/Base.astro';
 import published from '../../data/release.json';
 import { repo, site } from '../../../site.config.mjs';
-import { fill, path, prefixes, size, tag, use } from '../../lib/i18n';
+import { fill, guide, path, prefixes, size, tag, use } from '../../lib/i18n';
 export const getStaticPaths = () => prefixes;
 
 interface Release { version: string; date: string; preview: boolean; files: { target: string; url: string; size: number; sha256: string }[] }
 const release = published as Release | null;
+// Without packages the cards have no heading above them.
+const Name = release ? 'h3' : 'h2';
 const { code } = Astro.props;
 const t = use(code).download;
 const page = (address: string) => path(code, address);
@@ -27,7 +29,7 @@ const commands = [
 ];
 const [before, after] = t.check.split('{read}') as [string, string];
 const help = [
-  { title: t.help.start, text: t.help.startText, to: '/docs/start/first-five-minutes/' },
+  { title: guide(code, t.help.start), text: t.help.startText, to: '/docs/start/quickstart/' },
   { title: t.help.problems, text: t.help.problemsText, to: '/docs/setup/problems/' },
   { title: t.help.remove, text: t.help.removeText, to: '/docs/setup/update/' },
 ];
@@ -36,15 +38,14 @@ const help = [
   <section class="top paper">
     <div class="wrap">
       <h1>{t.heading}</h1>
-      <p class="lead">{t.lead}</p>
+      <p class="lead">{release ? t.lead : t.none.text}</p>
       {!release && (
-        <div class="notice none">
-          <h2>{t.none.heading}</h2>
-          <p>{t.none.text}</p>
-          <p class="links"><a class="more" href={page('/docs/setup/from-source/')}>{t.none.build}</a><a class="more" href={`${repo}/releases`}>{t.none.watch}</a></p>
+        <div class="actions">
+          <a class="button primary" href={page('/docs/setup/from-source/')}><Icon name="code" />{t.none.build}</a>
+          <a class="button" href={`${repo}/releases`}>{t.none.watch}</a>
         </div>
       )}
-      <div class="command" data-systems>
+      {release && <div class="command" data-systems>
         <div class="tabs">
           <h2 id="command">{t.command}</h2>
           <div role="tablist" aria-labelledby="command">
@@ -60,7 +61,7 @@ const help = [
             <p class="small muted">{before}<a href={c.script}>{t.read}</a>{after}</p>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   </section>
 
@@ -73,7 +74,7 @@ const help = [
         {systems.map((s) => (
           <article data-card={s.id}>
             <System name={s.id} />
-            <h3>{s.name}</h3>
+            <Name class="name">{s.name}</Name>
             <p class="small needs">{t.systems[s.id]}</p>
             {release && s.targets.map((target) => file(target) && (
               <a class="button" href={file(target)!.url}><Icon name="download" /><span>{label(target)}<small>ZIP, {size(code, file(target)!.size)}</small></span></a>
@@ -122,14 +123,11 @@ const help = [
   .packages { padding-block: clamp(48px, 6vw, 80px); }
   .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: 26px; }
   .head h2, .help h2 { font-size: 1.5rem; }
-  .none { margin-top: 32px; padding: 22px 24px; gap: 8px; border-color: var(--line-strong); border-left-color: var(--warn); background: var(--sheet); }
-  .none h2 { font-size: 1.25rem; letter-spacing: -0.018em; }
-  .none p { max-width: 48em; color: var(--soft); }
-  .links { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 6px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 20px; }
   article { display: flex; flex-direction: column; align-items: start; gap: 10px; padding: 26px; border: 1px solid var(--line-strong); border-radius: var(--radius-large); background: var(--raised); }
   article[data-own] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  h3 { font-size: 1.375rem; letter-spacing: -0.022em; }
+  .name { font-size: 1.375rem; letter-spacing: -0.022em; }
   .needs { color: var(--soft); min-height: 3em; }
   article .button { width: 100%; justify-content: start; min-height: 56px; text-align: left; }
   article[data-own] .button:first-of-type { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

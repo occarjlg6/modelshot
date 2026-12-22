@@ -4,7 +4,7 @@ import Icon from '../../../components/Icon.astro';
 import Plan from '../../../components/Plan.astro';
 import Stars from '../../../components/Stars.astro';
 import Base from '../../../layouts/Base.astro';
-import { day, fill, language, path, size, spoken, tag, use } from '../../../lib/i18n';
+import { day, fill, language, path, size, spoken, tag, topicName, use } from '../../../lib/i18n';
 import { average, market, ratings } from '../../../lib/market';
 import release from '../../../data/release.json';
 import { contact } from '../../../../site.config.mjs';
@@ -115,7 +115,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
         <dt>{i.author}</dt><dd>{item.author}</dd>
         <dt>{i.license}</dt><dd>{item.license}</dd>
         <dt>{i.kind}</dt><dd>{item.fixed ? i.fixed : i.rotating}</dd>
-        <dt>{i.topics}</dt><dd class="topics">{item.tags.map((name) => <a href={`${path(code, '/marketplace/')}?topic=${encodeURIComponent(name)}`}>{name}</a>)}</dd>
+        <dt>{i.topics}</dt><dd class="topics">{item.tags.map((name) => <a href={`${path(code, '/marketplace/')}?topic=${encodeURIComponent(name)}`}>{topicName(code, name)}</a>)}</dd>
         <dt>{i.size}</dt><dd>{size(code, item.bytes)}</dd>
         <dt>{history.length > 1 ? i.versions : i.added}</dt>
         <dd>{history.length > 1 ? <ul role="list">{history.map((v) => <li>{v.version}<span class="muted">, {day(code, v.added)}</span></li>)}</ul> : day(code, item.added)}</dd>

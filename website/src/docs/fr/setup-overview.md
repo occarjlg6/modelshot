@@ -1,55 +1,64 @@
 ---
 title: Installer Modelshot
-description: Une seule commande installe Modelshot sur Linux, macOS et Windows, sans droits d’administrateur.
+description: Installez l’application de bureau et la ligne de commande de Modelshot sur Linux, macOS et Windows.
 ---
 
-Modelshot se compose d’une application de bureau et d’une commande, `modelshot`. Les deux se trouvent dans le même paquet et utilisent les mêmes fichiers. Vous n’avez pas besoin de créer un compte ni de disposer de droits d’administrateur.
+Le paquet contient l’application de bureau et la commande `modelshot`, qui utilisent les mêmes fichiers. L’installation ne nécessite ni compte ni droits d’administrateur.
 
-## Installer avec une seule commande
+## Script d’installation
 
-Sur Linux et macOS, collez ceci dans un terminal :
+Sur Linux et macOS, exécutez dans un terminal :
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-Sur Windows, collez ceci dans PowerShell :
+Sur Windows, exécutez dans PowerShell :
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Ouvrez ensuite **Modelshot** depuis le menu de votre système et choisissez **Run offline example** (lancer l’exemple hors ligne). Pour le moment, l’application est en anglais. L’exemple n’a besoin ni de clé ni de réseau. Consultez [Vos cinq premières minutes](#your-first-five-minutes).
+Pour vérifier l’installation, ouvrez **Modelshot** et sélectionnez **Tools → Run offline example** (l’interface est en anglais pour le moment). Une comparaison simulée s’ouvre, sans clé API ni connexion réseau. Pour prendre vos propres instantanés, suivez le [Démarrage rapide](#your-first-five-minutes).
 
-Chaque système a sa propre page, qui indique ce que le programme d’installation change et comment installer Modelshot à la main : [Linux](page:setup-linux), [macOS](page:setup-macos) et [Windows](page:setup-windows).
+Les fichiers installés, les options et l’installation manuelle sont décrits dans les pages [Linux](page:setup-linux), [macOS](page:setup-macos) et [Windows](page:setup-windows).
 
-## Ce que fait le programme d’installation
+## Étapes de l’installation
 
-1. Il cherche la dernière version sur GitHub et télécharge le paquet pour votre système.
-2. Il compare le paquet à son SHA-256. En cas de différence, il s’arrête et n’ouvre rien.
-3. Il démarre une fois le nouveau programme pour vérifier qu’il fonctionne sur votre ordinateur.
-4. Il place l’application dans un dossier de votre compte utilisateur, ou dans Applications sur un Mac, l’ajoute au menu et rend la commande `modelshot` disponible dans les nouveaux terminaux.
+1. Le script recherche la dernière version sur GitHub et télécharge le paquet pour votre système.
+2. Il compare la somme de contrôle SHA-256 du paquet à la valeur publiée. En cas de différence, l’installation s’arrête.
+3. Il exécute une fois la nouvelle version pour vérifier qu’elle démarre.
+4. Il installe l’application pour l’utilisateur actuel, ajoute une entrée au menu et rend la commande `modelshot` disponible dans les nouveaux terminaux. Sur macOS, l’application est placée dans Applications.
 
-Si une étape échoue, rien ne change, et une copie déjà installée continue de fonctionner. Exécutez à nouveau la même commande pour [mettre à jour](page:setup-update) Modelshot.
+Si une étape échoue, l’installation existante reste inchangée. Pour [mettre à jour](page:setup-update) Modelshot, relancez la même commande.
 
-Vous pouvez lire le script avant de l’exécuter : [install.sh]({site}/install.sh) et [install.ps1]({site}/install.ps1).
+Le code des deux scripts est public : [install.sh]({site}/install.sh) et [install.ps1]({site}/install.ps1).
 
-> Le SHA-256 montre que le fichier téléchargé est complet et n’a pas été altéré depuis sa publication. Il ne prouve pas qui l’a publié. Les paquets ne portent pas encore la signature d’un éditeur vérifié.
+> La somme de contrôle confirme que le téléchargement correspond au fichier publié. Elle n’identifie pas l’éditeur. Les paquets ne portent pas encore de signature vérifiée.
 
 ## Configuration requise
 
-| Système | Nécessaire |
+Modelshot occupe environ 50 Mo sur le disque. La ligne de commande fonctionne aussi sur un serveur sans environnement graphique.
+
+| Système d’exploitation | Configuration requise |
 | --- | --- |
-| Linux | Un processeur Intel ou AMD 64 bits (x86-64), glibc 2.35 ou plus récente (comme dans Ubuntu 22.04), et X11 ou Wayland avec OpenGL pour la fenêtre |
-| macOS | Une puce Apple ou un processeur Intel. Les paquets sont compilés et testés sur macOS 26 pour les puces Apple et sur macOS 15 pour les processeurs Intel |
-| Windows | Windows 64 bits avec Direct3D 12. Le paquet est testé sur Windows Server 2025 |
+| Linux | Processeur Intel ou AMD 64 bits (x86-64) et glibc 2.35 ou ultérieure. L’application de bureau nécessite aussi X11 ou Wayland avec OpenGL |
+| macOS | Processeur Apple Silicon ou Intel |
+| Windows | Windows 64 bits sur un processeur Intel ou AMD. L’application de bureau nécessite aussi Direct3D 12 |
 
-Le programme occupe environ 50 MB. La commande fonctionne sans écran, par exemple sur un serveur. Docker n’est nécessaire que pour [exécuter les programmes Rust écrits par un modèle](#code-execution).
+### Configurations testées
 
-Pour poser des questions à un vrai modèle, il vous faut aussi un compte chez un fournisseur, ou un serveur de modèles sur votre ordinateur. Consultez [Fournisseur](#provider).
+Les paquets sont compilés et testés sur Ubuntu 22.04, macOS 26 (Apple Silicon), macOS 15 (Intel) et Windows Server 2025.
 
-## Autres façons d’installer Modelshot
+### Dépendances facultatives
 
-- **À la main.** Téléchargez un paquet depuis la [page des versions]({repo}/releases), vérifiez sa somme de contrôle et extrayez-le. La page de chaque système explique comment faire.
-- **À partir du code source.** Pour les autres processeurs et les systèmes plus anciens. Consultez [Compiler à partir du code source](page:setup-from-source).
-- **Sur un ordinateur sans internet.** Téléchargez le paquet sur un autre ordinateur, puis transférez-le. Ensuite, Modelshot n’a besoin du réseau que pour interroger un fournisseur dans le cloud ou pour ouvrir la marketplace.
+- **Docker**, pour [exécuter du code Rust généré par un modèle](#code-execution).
+- **Une clé API ou un serveur de modèles local**, pour tester un modèle réel. Consultez [Fournisseur](#provider).
+
+L’exemple hors ligne ne nécessite ni l’un ni l’autre.
+
+## Autres méthodes d’installation
+
+- **Installation manuelle.** Téléchargez un paquet depuis la [page des versions]({repo}/releases), vérifiez sa somme de contrôle et extrayez-le. La page de chaque système indique les étapes.
+- **Compilation à partir du code source.** Pour les autres processeurs et les systèmes plus anciens. Consultez [Compiler à partir du code source](page:setup-from-source).
+- **Installation hors ligne.** Téléchargez le paquet sur un autre ordinateur, puis copiez-le. Une fois Modelshot installé, seuls les fournisseurs cloud et la marketplace nécessitent une connexion.

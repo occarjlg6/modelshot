@@ -1,11 +1,11 @@
 ---
-title: Rimuovi Modelshot
-description: Rimuovi il programma ed elimina i tuoi snapshot solo se vuoi farlo.
+title: Disinstalla Modelshot
+description: Disinstalla Modelshot e, se vuoi, elimina i suoi dati.
 ---
 
-La rimozione del programma non elimina mai i tuoi snapshot, i tuoi benchmark o le tue impostazioni. Eliminarli è un passaggio separato.
+La disinstallazione di Modelshot non elimina snapshot, benchmark o impostazioni.
 
-## Rimuovi il programma
+## Disinstalla i programmi
 
 Su Linux e macOS:
 
@@ -13,18 +13,18 @@ Su Linux e macOS:
 curl -fsSL {site}/install.sh | sh -s -- --uninstall
 ```
 
-Questo comando rimuove i programmi, la voce del menu e la riga che il programma di installazione aveva aggiunto al profilo della shell.
+Il comando rimuove i programmi, la voce del menu e la riga aggiunta al profilo della tua shell.
 
-Su Windows, apri **Impostazioni → App → App installate**, cerca **Modelshot** e scegli **Disinstalla**.
+Su Windows, apri **Impostazioni → App → App installate**, cerca **Modelshot** e seleziona **Disinstalla**.
 
-Se hai estratto il pacchetto manualmente, elimina la sua cartella. Se hai compilato Modelshot con Cargo, vedi [Compila dal codice sorgente](page:setup-from-source#update-and-remove).
+Dopo un’installazione manuale, elimina la cartella estratta. Per un’installazione con Cargo, vedi [Compila dal codice sorgente](page:setup-from-source#update-or-uninstall).
 
-## Elimina i tuoi dati
+## Elimina i dati
 
-Questa operazione elimina tutti gli snapshot, i benchmark e i report nella cartella dei dati, e non c’è modo di recuperarli. Nel dubbio, prima [fai un backup](#back-up-or-move-your-data).
+Questa operazione elimina definitivamente tutti gli snapshot, i benchmark e i report nella cartella dei dati. [Esegui prima un backup](#back-up-or-move-your-data) se potrebbero servirti.
 
-1. Trova la cartella. È `~/.local/share/modelshot` su Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` su macOS e `%LOCALAPPDATA%\Modelshot\data` su Windows. Se hai impostato `MODELSHOT_HOME`, è la cartella che hai scelto.
-2. Guarda se contiene qualcosa che vuoi conservare.
-3. Eliminala come elimini qualsiasi altra cartella.
+1. Individua la cartella dei dati: `~/.local/share/modelshot` su Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` su macOS o `%LOCALAPPDATA%\Modelshot\data` su Windows. Se `MODELSHOT_HOME` è impostata, i dati sono in quella cartella.
+2. Copia i file che vuoi conservare.
+3. Elimina la cartella.
 
-Se hai selezionato la casella per ricordare una [chiave API](#api-key), la chiave si trova nell’archivio delle password del sistema e non in questa cartella. Rimuovila nell’applicazione prima di disinstallare. Puoi anche eliminarla più tardi. Cerca **Modelshot** in **Gestione credenziali** su Windows o in **Password e chiavi** su Linux. Su macOS Modelshot non salva mai la chiave.
+Una [chiave API](#api-key) memorizzata si trova nell’archivio delle password del sistema e non in questa cartella. Rimuovila nell’app prima di disinstallare oppure, in seguito, elimina la voce **Modelshot** in **Gestione credenziali** su Windows o in **Password e chiavi** su Linux. Su macOS, Modelshot non salva chiavi API.

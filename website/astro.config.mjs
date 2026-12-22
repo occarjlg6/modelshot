@@ -2,7 +2,7 @@ import cloudflare from '@astrojs/cloudflare';
 import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { site } from './site.config.mjs';
 
 // Two scripts work before the page is drawn, so they stand in the page itself:
@@ -11,6 +11,11 @@ const hashes = ['theme', 'fold'].map((name) => {
   const code = readFileSync(new URL(`./src/scripts/${name}.js`, import.meta.url), 'utf8').trim();
   return `sha256-${createHash('sha256').update(code).digest('base64')}`;
 });
+
+// The languages that have the manual. The pages of the marketplace are made by
+// a program that must not carry the manual only to know this.
+const manual = new URL('../docs/manual/', import.meta.url);
+const manuals = existsSync(manual) ? readdirSync(manual).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)) : [];
 
 export default defineConfig({
   site,
@@ -22,7 +27,7 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough', prerenderEnvironment: 'node' }),
   devToolbar: { enabled: false },
   // The policy below allows fonts and scripts as files only, never inside a style sheet.
-  vite: { build: { assetsInlineLimit: 0 } },
+  vite: { build: { assetsInlineLimit: 0 }, define: { 'import.meta.env.MANUALS': JSON.stringify(manuals) } },
   markdown: {
     // Colored code needs inline styles, which the policy below does not allow.
     syntaxHighlight: false,
