@@ -442,8 +442,7 @@ impl Editor {
             }
             ui.add_space(space::XS);
         }
-        let chosen = old != self.provider;
-        chosen
+        old != self.provider
     }
 
     /// What names the model where nothing is sent to one.
