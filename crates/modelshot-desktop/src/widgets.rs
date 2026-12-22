@@ -1001,6 +1001,14 @@ pub fn ends(
     fits
 }
 
+/// One entry of a list. The toolkit closes the list after a click of the
+/// mouse only, and Enter is a choice as well.
+pub fn option<T: PartialEq>(ui: &mut Ui, chosen: &mut T, value: T, text: impl Into<String>) {
+    if ui.selectable_value(chosen, value, text.into()).clicked() {
+        ui.close();
+    }
+}
+
 /// A name in a line. It is cut where what follows it would lose its room,
 /// because that tells entries with the same name apart.
 pub fn yielding(ui: &mut Ui, name: egui::RichText, follows: f32) {

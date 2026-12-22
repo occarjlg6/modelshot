@@ -602,6 +602,8 @@ fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
     key(&mut app, Key::F1);
     assert!(app.floating(&ctx), "the manual lies over the page");
     assert!(stays(&mut app, &ctx));
+    // The toolkit knows after two pictures which dialog is on top.
+    frame(&mut app);
     frame(&mut app);
     key(&mut app, Key::Escape);
     assert!(app.shell.closing.is_none());
@@ -609,6 +611,8 @@ fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
 
     // A question about the dialog opens over it and closes first.
     assert!(stays(&mut app, &ctx));
+    // The toolkit knows after two pictures which dialog is on top.
+    frame(&mut app);
     frame(&mut app);
     key(&mut app, Key::F1);
     let over = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("manual-over"));

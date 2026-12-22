@@ -605,6 +605,7 @@ impl App {
                                     } else {
                                         Action::CompareWith(e.path.clone())
                                     });
+                                    ui.close();
                                 }
                             }
                             help::explains(ui, ui.min_rect(), Topic::Compare);

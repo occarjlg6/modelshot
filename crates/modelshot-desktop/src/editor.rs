@@ -425,6 +425,7 @@ impl Editor {
         let read = value.is_some();
         set(&mut m, value);
         read && modelshot_engine::sendable(&m).is_ok()
+            && modelshot_engine::ensure_private(&m).is_ok()
     }
 
     /// Whether the seed is a number, or left to the application.
@@ -443,8 +444,12 @@ impl Editor {
 
     pub fn use_pack(&mut self, pack: modelshot_core::bench::Pack) {
         self.paired = false;
-        if self.settings.pack.is_none() {
-            self.built_in = Some((self.settings.clone(), self.seed.clone()));
+        let before = self.settings.pack.as_ref().map(|pack| pack.fixed());
+        match (before, &mut self.built_in) {
+            // Fixed questions hid the seed, and here it is used again.
+            (Some(true), Some((_, seed))) => self.seed.clone_from(seed),
+            (Some(false), Some((_, seed))) => seed.clone_from(&self.seed),
+            _ => self.built_in = Some((self.settings.clone(), self.seed.clone())),
         }
         if pack.fixed() {
             self.seed.clear();
@@ -636,11 +641,12 @@ impl Editor {
 
     /// Choose a built-in benchmark, in place of a file if there was one.
     pub fn use_preset(&mut self, preset: Preset) {
-        if self.settings.pack.take().is_some() {
+        if let Some(pack) = self.settings.pack.take() {
             self.clear_permissions();
             if let Some((settings, seed)) = self.built_in.take() {
                 self.settings = settings;
-                if self.seed.is_empty() {
+                // Elsewhere the reader saw the seed, and may have emptied it.
+                if pack.fixed() {
                     self.seed = seed;
                 }
             }
@@ -652,14 +658,15 @@ impl Editor {
     /// where those should come from, once chosen.
     pub fn benchmark_ui(&mut self, ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         const GAP: f32 = 8.;
-        let extras = [
-            self.settings.code,
-            self.settings.writing,
-            self.settings.repository,
-        ]
-        .into_iter()
-        .filter(|v| *v)
-        .count()
+        // The extra tasks come back with a built-in size.
+        let back = match (&self.settings.pack, &self.built_in) {
+            (Some(_), Some((settings, _))) => settings,
+            _ => &self.settings,
+        };
+        let extras = [back.code, back.writing, back.repository]
+            .into_iter()
+            .filter(|v| *v)
+            .count()
             * 2;
         let width = ui.available_width();
         let columns = if width >= 480. { 4 } else { 2 };
@@ -764,9 +771,10 @@ impl Editor {
                                     .map_or("Mixed".into(), |x| x.to_string()),
                             )
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut self.settings.difficulty, None, "Mixed");
+                                option(ui, &mut self.settings.difficulty, None, "Mixed");
                                 for i in 1..=3 {
-                                    ui.selectable_value(
+                                    option(
+                                        ui,
                                         &mut self.settings.difficulty,
                                         Some(i),
                                         i.to_string(),
@@ -953,6 +961,9 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         chosen = Some(Own::File);
     }
     help::explains(ui, ui.min_rect(), Topic::BenchmarkSize);
+    if chosen.is_some() {
+        ui.close();
+    }
     chosen
 }
 
@@ -970,9 +981,9 @@ pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
         .width(ui.available_width())
         .selected_text(shown)
         .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, String::new(), "Default");
+            option(ui, chosen, String::new(), "Default");
             for effort in EFFORTS {
-                ui.selectable_value(chosen, effort.into(), effort);
+                option(ui, chosen, effort.into(), effort);
             }
             help::explains(ui, ui.min_rect(), Topic::Effort);
         });

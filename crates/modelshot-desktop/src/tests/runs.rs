@@ -588,3 +588,28 @@ fn a_built_in_size_brings_its_extra_tasks_and_seed_back() {
     editor.use_preset(before.preset);
     assert_eq!((&editor.settings, editor.seed.as_str()), (&before, "42"));
 }
+
+#[test]
+fn answers_that_a_stop_leaves_out_are_not_counted() {
+    let w = Workspace::new("stopped-count");
+    let mut app = w.app();
+    app.navigate(Page::New);
+    app.editor.settings.preset = modelshot_core::bench::Preset::Thorough;
+    app.editor.repeats = 10;
+    app.perform(Action::Capture).unwrap();
+    let job = app.job.take().unwrap();
+    job.cancel.store(true, Ordering::Release);
+    let (mut arrived, mut path) = (0, None);
+    while path.is_none() {
+        match job.events.recv().unwrap() {
+            Event::Progress(i, _) => arrived = i,
+            Event::Done(result) => path = Some(result.unwrap()),
+        }
+    }
+    let record = Opened::load(path.unwrap()).unwrap();
+    let run = record.study().unwrap().run().clone();
+    let answers = run.observations.iter().map(|o| o.response.status);
+    let cancelled = answers.filter(|s| *s == modelshot_core::study::Status::Cancelled);
+    assert_eq!(arrived + cancelled.count(), run.observations.len());
+    assert!(arrived < run.observations.len());
+}

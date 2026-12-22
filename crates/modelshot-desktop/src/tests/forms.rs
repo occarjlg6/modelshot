@@ -541,3 +541,66 @@ fn a_number_typed_with_a_separator_is_read_whole() {
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.editor.max_output, 4096);
 }
+
+#[test]
+fn a_visit_to_other_questions_keeps_the_seed_and_the_extra_tasks() {
+    let w = Workspace::new("other-questions");
+    let mut app = w.app();
+    let ctx = test_context();
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    let [fixed, several] = ["bbeh-30.modelshot-pack", "dispatch.json"]
+        .map(|name| modelshot_engine::load_pack(&examples.join(name)).unwrap());
+    assert!(fixed.fixed() && !several.fixed());
+    app.navigate(Page::New);
+    app.editor.settings.code = true;
+    app.editor.settings.writing = true;
+    app.editor.seed = "99".into();
+    app.editor.use_pack(several.clone());
+    // The sizes say what choosing one of them brings back.
+    let page = visible(&mut app, &ctx);
+    for questions in ["16 questions", "54 questions", "104 questions"] {
+        assert!(page.contains(questions), "{page}");
+    }
+    app.editor.use_pack(fixed.clone());
+    assert_eq!(app.editor.seed, "", "fixed questions use none");
+    app.editor.use_pack(several.clone());
+    assert_eq!(app.editor.seed, "99");
+    app.editor.use_pack(fixed);
+    app.editor.use_preset(modelshot_core::bench::Preset::Quick);
+    assert_eq!(app.editor.seed, "99");
+    assert!(app.editor.settings.code && app.editor.settings.writing);
+
+    // Where the seed is on the page, an empty field is a choice too.
+    app.editor.use_pack(several);
+    app.editor.seed.clear();
+    app.editor.use_preset(modelshot_core::bench::Preset::Quick);
+    assert_eq!(app.editor.seed, "");
+}
+
+#[test]
+fn a_choice_with_the_keyboard_closes_its_list() {
+    let w = Workspace::new("keyboard-lists");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.navigate(Page::New);
+    click(&mut app, &ctx, "Your own");
+    frame(&mut app, &ctx, vec![]);
+    assert!(egui::Popup::is_any_open(&ctx));
+    let reached = |ctx: &egui::Context, spot: egui::Pos2| {
+        let id = ctx.memory(|m| m.focused())?;
+        let entry = ctx.read_response(id)?.interact_rect;
+        entry.contains(spot).then_some(())
+    };
+    let entry = place(&mut app, &ctx, "Write a new benchmark");
+    for _ in 0..80 {
+        if reached(&ctx, entry).is_some() {
+            break;
+        }
+        key(&mut app, &ctx, egui::Key::Tab);
+    }
+    assert!(reached(&ctx, entry).is_some());
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert!(!egui::Popup::is_any_open(&ctx));
+    assert_ne!(app.page, Page::New);
+}

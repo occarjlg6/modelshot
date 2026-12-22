@@ -3857,7 +3857,7 @@ These messages appear only in a terminal:
 - **provider requires a valid OPENAI_API_KEY in the environment** means that this variable is empty, or that its value is shorter than 8 characters, contains a space or begins like the key of another provider.
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
 - **specify --model when switching providers** and **specify --endpoint explicitly to re-use a custom local endpoint** name the option that you have to add.
-- **mock profiles do not support request or sampling parameters** and **reasoning-effort is unsupported by this provider** mean that you have to leave that option out.
+- **mock profiles do not support request or sampling parameters** and **reasoning effort is unsupported by this provider** mean that you have to leave that option out.
 - **a pending capture exists.** An interrupted run used this name. [Recover it](#export-and-history-commands) or choose another name.
 
 ### Requests fail

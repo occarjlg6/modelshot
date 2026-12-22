@@ -89,7 +89,7 @@ impl Preferences {
         }
         if !(1..=32768).contains(&self.max_output_tokens) {
             return Err(modelshot_core::study::Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "max output tokens must be between 1 and 32768",
             )
             .into());
         }

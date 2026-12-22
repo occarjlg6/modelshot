@@ -611,8 +611,11 @@ impl App {
                     &home,
                     None,
                     permissions,
-                    |i, n, _| {
-                        let _ = sender.send(Event::Progress(i, n));
+                    |i, n, status| {
+                        // What a stop leaves out did not arrive.
+                        if status != modelshot_core::study::Status::Cancelled {
+                            let _ = sender.send(Event::Progress(i, n));
+                        }
                     },
                     || flag.load(Ordering::Acquire),
                     key.as_ref(),

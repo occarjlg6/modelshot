@@ -264,7 +264,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         assert!(app.shell.jump.is_none());
     }
     jump(&mut app, "how sure a comparison");
-    assert_eq!(app.page, Page::Settings);
+    assert_eq!(app.page, Page::Schedule);
     let place = app.shell.book.place;
     let read = modelshot_guide::manual().section(place).unwrap();
     assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");

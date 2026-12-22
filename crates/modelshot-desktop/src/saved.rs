@@ -245,6 +245,9 @@ impl App {
                         }
                     }
                     help::explains(ui, ui.min_rect(), Topic::SavedModels);
+                    if chosen.is_some() {
+                        ui.close();
+                    }
                 });
             help::sign(ui, Topic::SavedModels);
             manage = quiet(ui, "Manage…").clicked();
@@ -379,6 +382,9 @@ impl App {
                         }
                     }
                     help::explains(ui, ui.min_rect(), Topic::Profiles);
+                    if chosen.is_some() {
+                        ui.close();
+                    }
                 });
             keep = secondary(ui, "Save as profile…").clicked();
             manage = quiet(ui, "Manage…").clicked();
