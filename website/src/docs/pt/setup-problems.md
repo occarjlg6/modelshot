@@ -75,6 +75,20 @@ Se `rustc -vV` ainda mostrar um `host` que termina em `windows-gnu`, outra cópi
 
 Faltam as ferramentas de C++ do Visual Studio. Instale o [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) com a carga de trabalho **Desenvolvimento para desktop com C++**, que inclui o vinculador e o SDK do Windows, e compile de novo.
 
+## Erros ao atualizar ou desinstalar no Windows
+
+### `Access is denied. (os error 5)`
+
+O Windows não permite substituir nem excluir um programa em execução. Com o Modelshot aberto, `cargo install` falha com `failed to move` e `cargo uninstall`, com `failed to remove file`. Feche o Modelshot e os terminais que estiverem executando `modelshot` e execute o comando de novo.
+
+Se o `modelshot` foi desinstalado, mas o `modelshot-desktop` não, desinstale só o aplicativo para desktop:
+
+```powershell
+cargo uninstall modelshot-desktop
+```
+
+Se o erro persistir, finalize `modelshot-desktop.exe` e `modelshot.exe` na guia **Detalhes** do Gerenciador de Tarefas. O texto antes de `(os error 5)` depende do idioma do Windows.
+
 ## Comando não encontrado
 
 Se o terminal mostrar `modelshot: command not found`, `command not found: modelshot` ou que o termo não é reconhecido:
