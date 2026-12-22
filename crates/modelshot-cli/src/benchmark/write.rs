@@ -10,7 +10,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed_path},
     draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
     ensure_private,
     library::{self, taken},
@@ -409,7 +409,7 @@ fn write(
     let next = next_free(home, draft)?;
     sheet::write(draft, seed, path)?;
     writeln!(out, "Wrote {} · {}", shown(path), drafted(draft))?;
-    let file = typed(path);
+    let file = typed_path(path);
     let gaps = draft.gaps().len();
     if gaps > 0 {
         writeln!(
@@ -628,7 +628,7 @@ impl Check {
         let Some(path) = home.benchmark_file(&self.file)? else {
             return usable(out, library::example()?);
         };
-        let file = typed(&self.file);
+        let file = typed_path(&self.file);
         match sheet::open(&path) {
             Ok(Opened::Benchmark(pack)) => usable(out, pack),
             Ok(Opened::Sheet(draft)) => {
@@ -719,7 +719,7 @@ impl Save {
             }
             Opened::Rows(_) => Err(Error::Rows(self.sheet).into()),
             Opened::Benchmark(_) => {
-                let (file, name) = (shown(&self.sheet), typed(&self.sheet));
+                let (file, name) = (shown(&self.sheet), typed_path(&self.sheet));
                 Err(format!("{file} is a finished benchmark. Add it to your library with modelshot benchmark add {name}").into())
             }
         }

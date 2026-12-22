@@ -11,7 +11,7 @@ use modelshot_core::{
     study::now_ms,
 };
 use modelshot_engine::{
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed_path},
     lookup::{self, Lost},
     names,
     storage::{Document, Entry, History, Home, ago, since, utc},
@@ -150,7 +150,7 @@ fn unfinished(out: &mut impl Write, history: &History, rebuilt: bool) -> Result<
             out,
             "In progress or interrupted · {} · after stopping, use modelshot recover {}",
             shown(file),
-            typed(file)
+            typed_path(file)
         )?;
     }
     Ok(())
@@ -298,7 +298,7 @@ fn trends(out: &mut impl Write, found: &[&Entry], threshold: f64) -> Result<()> 
 
 fn movement(t: &analysis::Trend) -> String {
     format!(
-        "slope {:+.2} pp/run · largest step {:+.1} pp · max drawdown {:.1} pp · {} (descriptive only)",
+        "change per run {:+.2} pp · largest step {:+.1} pp · largest fall from an earlier high {:.1} pp · {} (descriptive only)",
         100. * t.slope_per_run,
         100. * t.largest_step,
         100. * t.max_drawdown,
@@ -307,7 +307,7 @@ fn movement(t: &analysis::Trend) -> String {
         } else if t.gradual {
             "gradual change"
         } else if t.drawdown {
-            "peak-to-trough drop"
+            "fall from an earlier high"
         } else {
             "below threshold"
         }
@@ -511,7 +511,7 @@ impl Trend {
                 write!(out, "{name:6} · first to last {}", change(last - first))?;
                 match numbers {
                     Some(t) => writeln!(out, " · {}", movement(t))?,
-                    None => writeln!(out, " · a slope needs three runs")?,
+                    None => writeln!(out, " · a change per run needs three runs")?,
                 }
             }
         }
@@ -536,7 +536,7 @@ fn too_few(out: &mut impl Write, last: &Entry, history: &History, later: &[&Entr
     let name = if history.entries.iter().any(|e| e.id == last.id) {
         last.short().to_owned()
     } else {
-        typed(&last.path)
+        typed_path(&last.path)
     };
     if let Some(why) = last.alone() {
         writeln!(

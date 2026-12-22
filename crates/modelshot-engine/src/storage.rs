@@ -1,5 +1,5 @@
 //! The index is an expendable cache. The portable files are authoritative.
-use crate::{Error, ensure_private, names, search};
+use crate::{Error, display, ensure_private, names, search};
 use directories::ProjectDirs;
 use modelshot_core::{
     Snapshot,
@@ -347,7 +347,9 @@ impl Home {
                 fs::rename(path, &kept)?;
                 Ok(Some(kept))
             }
-            Ok(_) => Err(std::io::Error::other(format!("{path:?} is not a file")).into()),
+            Ok(_) => {
+                Err(std::io::Error::other(format!("{} is not a file", display::path(path))).into())
+            }
             Err(e) => Err(e.into()),
         }
     }

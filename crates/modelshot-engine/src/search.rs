@@ -212,13 +212,15 @@ pub fn answers(
             (last, after.as_str()),
         ];
         let (category, skill) = (readable(&task.category), readable(&task.skill));
-        let mut texts = vec![task.id.as_str(), &category, &skill];
+        // Names are read as they are shown and as the benchmark spells them.
+        let names = [&task.id, &task.category, &category, &task.skill, &skill];
+        let mut texts = names.map(String::as_str).to_vec();
         texts.extend(parts.iter().map(|(_, text)| *text));
         if !needle.within(&texts) {
             continue;
         }
         let whole = parts.iter().any(|(_, text)| holds(text, &needle.phrase));
-        let first = whole || texts[..3].iter().any(|text| holds(text, &needle.phrase));
+        let first = whole || names.iter().any(|text| holds(text, &needle.phrase));
         let found = if first { &mut exact } else { &mut loose };
         if found.len() == most {
             more = true;

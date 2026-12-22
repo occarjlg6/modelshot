@@ -9,7 +9,7 @@ use modelshot_core::{
     study::{Model, Provider, read_bounded},
 };
 use modelshot_engine::{
-    display::{counted, path as shown, settings, typed},
+    display::{counted, path as shown, settings, typed, typed_option},
     names,
     saved::{Profile, SavedModel},
     sendable,
@@ -264,10 +264,10 @@ impl AddModel {
         };
         writeln!(
             out,
-            "{says} · {} · {}\nAsk it with modelshot snapshot --saved-model {}",
+            "{says} · {} · {}\nAsk it with modelshot snapshot {}",
             names::provider(provider),
             whole(kept),
-            typed(saved.name_of(kept))
+            typed_option("--saved-model", &saved.name_of(kept))
         )?;
         Ok(())
     }
@@ -557,9 +557,9 @@ fn add(out: &mut impl Write, home: &Home, profile: Profile) -> Result<()> {
     if let Some(kept) = saved.profiles().last() {
         writeln!(
             out,
-            "Saved {}\nUse it with modelshot snapshot --saved-profile {}",
+            "Saved {}\nUse it with modelshot snapshot {}",
             line(kept),
-            typed(&kept.name)
+            typed_option("--saved-profile", &kept.name)
         )?;
     }
     Ok(())

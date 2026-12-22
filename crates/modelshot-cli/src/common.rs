@@ -8,7 +8,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Error,
-    display::{path as shown, typed},
+    display::{path as shown, typed_path},
     library::{KINDS, kind},
     load_pack,
     storage::{Document, Home},
@@ -25,7 +25,7 @@ pub const DEFAULT_THRESHOLD: f64 = 0.05;
 pub fn load(name: &Path) -> Result<Document> {
     let path = modelshot_engine::lookup::snapshot(name)?;
     Document::load(&path).map_err(|e| {
-        let (file, name) = (shown(&path), typed(&path));
+        let (file, name) = (shown(&path), typed_path(&path));
         match load_pack(&path) {
             Ok(_) => format!("{file} is a benchmark, not a snapshot. Read it with modelshot benchmark show {name}"),
             Err(Error::Unfinished(_)) => format!("{file} is a benchmark that is still being written, not a snapshot. See what is missing with modelshot benchmark check {name}"),
@@ -149,7 +149,7 @@ pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Res
 /// What names a snapshot that was just saved in the next command: the start of
 /// its ID, or its path outside the history.
 pub fn saved_as(record: &Record, custom: Option<&Path>) -> String {
-    custom.map_or_else(|| record.id()[..8].to_owned(), typed)
+    custom.map_or_else(|| record.id()[..8].to_owned(), typed_path)
 }
 
 /// JSON for programs.

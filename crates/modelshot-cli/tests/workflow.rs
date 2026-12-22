@@ -30,7 +30,7 @@ fn legacy_demo_persists_a_pair_and_repeats_safely() {
     for _ in 0..2 {
         let demo = dir.cli(&["demo", "--legacy"], true);
         assert!(demo.contains("SIMULATED"));
-        assert!(demo.contains("Reproduced all 3 challenges independently with seed 42"));
+        assert!(demo.contains("Reproduced all 3 questions independently with seed 42"));
         assert!(demo.contains("2 regressed, 0 improved, 1 unchanged"));
         assert!(demo.contains("Unchanged  reasoning/order-3  1/1 -> 1/1"));
         assert!(demo.contains("Regressed  reasoning/order-4  1/1 -> 0/1"));
@@ -772,8 +772,10 @@ fn modern_demo_has_repeatable_tasks_private_files_and_a_working_next_step() {
             &["demo", "--seed", "18446744073709551615", "--out", folder],
             true,
         );
-        assert!(demo.contains("SIMULATED") && demo.contains("Reproduced all 12"));
-        assert!(demo.contains("2 regressed tasks"));
+        assert!(
+            demo.contains("SIMULATED") && demo.contains("Reproduced all 12 baseline questions")
+        );
+        assert!(demo.contains("2 regressed questions"));
         assert!(
             demo.contains("Expected:") && demo.contains("Actual:") && demo.contains("Latest lost")
         );
@@ -1224,6 +1226,27 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
     let one = ["power", "--pairs", "1", "--discordance", "0.5"];
     let one = dir.cli(&[&one[..], &["--effect", "0.5"]].concat(), true);
     assert!(one.contains("for 1 independent binary pair ·"), "{one}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_path_keeps_its_backslashes() {
+    let dir = Workspace::new();
+    let run = ["snapshot", "--provider", "ollama", "--model", "x"];
+    let prompt = ["--system-file", r"a\b", "--dry-run"];
+    let told = dir.cli(&[&run[..], &prompt].concat(), false);
+    assert!(told.contains(r#"--system-file "a\b". Supply"#), "{told}");
+    let told = dir.cli(&["demo", "--legacy", "--out", r"c\d"], true);
+    assert!(told.contains(r#"Saved "c\d/baseline"#), "{told}");
+    let home = dir.0.join(r"e\f");
+    fs::create_dir_all(home.join("preferences.json")).unwrap();
+    let mut reset = dir.command(&["config", "--reset"]);
+    let output = reset.env("MODELSHOT_HOME", home).output().unwrap();
+    let told = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        told.contains(r#"e\f/preferences.json" is not a file"#),
+        "{told}"
+    );
 }
 
 #[test]
