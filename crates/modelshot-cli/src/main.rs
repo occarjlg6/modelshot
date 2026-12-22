@@ -148,7 +148,26 @@ impl<W: Write> Write for Output<W> {
     }
 }
 
+/// Reading the commands and options takes more than the 1 MiB that Windows gives
+/// to the first thread when the program is built without optimizations. macOS
+/// and Linux give 8 MiB, so the work runs in a thread that has them everywhere.
 fn main() -> ExitCode {
+    let work = std::thread::Builder::new()
+        .name("modelshot".into())
+        .stack_size(8 << 20)
+        .spawn(start);
+    match work.map(std::thread::JoinHandle::join) {
+        Ok(Ok(code)) => code,
+        // The panic has already printed what happened.
+        Ok(Err(_)) => ExitCode::from(101),
+        Err(err) => {
+            let _ = writeln!(io::stderr(), "modelshot: could not start. {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn start() -> ExitCode {
     let mut out = Output {
         inner: io::stdout().lock(),
         closed: false,
