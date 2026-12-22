@@ -1,9 +1,9 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files. The other commands work on local files only.
-use crate::Result;
+use crate::common::{Result, plain};
 use clap::Subcommand;
 use modelshot_core::{
-    listing::{Entry, Listing, topics, unseen},
+    listing::{Entry, Listing, topics},
     study::now_ms,
 };
 use modelshot_engine::{
@@ -97,19 +97,6 @@ fn source(from: Option<String>) -> Result<Source> {
 
 fn today() -> Result<String> {
     Ok(utc(now_ms()?).chars().take(10).collect())
-}
-
-/// A terminal obeys control characters and marks that reorder a line, so none
-/// of them gets through.
-fn plain(text: &str) -> String {
-    text.replace("\r\n", "\n")
-        .chars()
-        .map(|c| match c {
-            '\n' | '\t' => c,
-            c if unseen(c) => '\u{fffd}',
-            c => c,
-        })
-        .collect()
 }
 
 fn choose<'a>(catalog: &'a Catalog, name: &str, version: Option<&str>) -> Result<&'a Entry> {

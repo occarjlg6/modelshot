@@ -3,9 +3,30 @@
 
 use modelshot_core::{
     analysis::Operations,
+    listing::unseen,
     study::{ChargeSource, Model, Response, Status, Subject},
 };
-use std::fmt::Display;
+use std::{fmt::Display, path::Path};
+
+/// A path to read or to copy, in quotes. A name with letters that a terminal
+/// obeys is written with escapes.
+pub fn path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if path.to_str().is_none()
+        || text
+            .chars()
+            .any(|c| c == '"' || c.is_control() || unseen(c))
+    {
+        format!("{path:?}")
+    } else {
+        format!("\"{text}\"")
+    }
+}
+
+/// One thing or several, such as `1 answer` and `2 answers`.
+pub fn counted(n: usize, thing: &str) -> String {
+    format!("{n} {thing}{}", if n == 1 { "" } else { "s" })
+}
 
 pub fn value(s: Option<&str>) -> String {
     s.map_or_else(|| "unknown".into(), |v| format!("{v:?}"))

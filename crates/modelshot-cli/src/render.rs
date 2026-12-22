@@ -1,4 +1,4 @@
-use crate::Result;
+use crate::common::Result;
 use modelshot_core::{
     analysis::{self, Coverage, Summary},
     bench::{Rubric, Track},
@@ -6,7 +6,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     billing_note,
-    display::{amount, metadata, number, settings, statuses, value},
+    display::{amount, counted, metadata, number, settings, statuses, value},
     storage::{History, utc},
 };
 use std::io::Write;
@@ -22,10 +22,6 @@ fn points(g: Option<&Grade>) -> String {
     } else {
         "unscored".into()
     }
-}
-
-fn counted(n: usize, thing: &str) -> String {
-    format!("{n} {thing}{}", if n == 1 { "" } else { "s" })
 }
 
 fn milliseconds(ms: Option<u64>) -> String {

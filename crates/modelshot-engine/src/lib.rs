@@ -10,6 +10,7 @@ pub mod draft;
 pub mod interface;
 pub mod keys;
 pub mod library;
+pub mod lookup;
 pub mod manual;
 pub mod model_list;
 pub mod names;
@@ -84,7 +85,7 @@ pub enum Error {
         "invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot"
     )]
     InvalidModel,
-    #[error("provider requires a valid {0} in the environment or temporary key field")]
+    #[error("this provider needs a key. Enter or save one, or set {0} in the environment")]
     MissingKey(&'static str),
     #[error("remote access requires explicit --allow-remote")]
     Consent,
@@ -122,6 +123,8 @@ pub enum Error {
         "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
     )]
     ManyRows,
+    #[error(transparent)]
+    Lost(#[from] lookup::Lost),
     #[error("could not read the marketplace. {0}")]
     Marketplace(&'static str),
     #[error(
@@ -475,6 +478,7 @@ pub fn judge(
     attempt: u8,
     model: Model,
     allow_remote: bool,
+    key: Option<&SessionKey>,
 ) -> Result<Record, Error> {
     if !model.provider.remote() && !model.provider.local() {
         return Err(Error::Judge);
@@ -484,8 +488,12 @@ pub fn judge(
         return Err(Error::Judge);
     }
     ensure_private(record.run())?;
+    if let Some(secret) = key {
+        secret.check(&(record.run(), &model))?;
+    }
     let prompt = judge_prompt(task, obs.response.raw.as_deref().ok_or(Error::Judge)?);
-    let response = ClientSession::new(&model, allow_remote)?.complete(&prompt, &|| false)?;
+    let response =
+        ClientSession::with_key(&model, allow_remote, key)?.complete(&prompt, &|| false)?;
     let reviewed = record.record_judgment(
         task_id,
         attempt,
@@ -496,5 +504,8 @@ pub fn judge(
         },
     )?;
     ensure_private(reviewed.run())?;
+    if let Some(secret) = key {
+        secret.check(reviewed.run())?;
+    }
     Ok(reviewed)
 }

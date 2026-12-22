@@ -1,0 +1,71 @@
+//! Planning a study: how hard the questions are and how many are needed.
+use crate::{
+    common::{Result, study},
+    options::method,
+    render,
+};
+use clap::Args;
+use modelshot_core::{analysis, study::Method};
+use std::io::Write;
+use std::path::PathBuf;
+
+#[derive(Args)]
+pub struct Calibrate {
+    /// One or more verified studies of the same candidate, in priority order
+    #[arg(required = true)]
+    files: Vec<PathBuf>,
+    /// Which grades count: deterministic, ai or human
+    #[arg(long,value_parser=method,default_value="deterministic")]
+    method: Method,
+    /// Include per-task scores and source IDs as JSON on stdout
+    #[arg(long)]
+    json: bool,
+}
+
+impl Calibrate {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let (first, others) = self
+            .files
+            .split_first()
+            .ok_or("provide one or more snapshots")?;
+        let mut calibration = analysis::Calibration::new(&study(first)?, self.method)?;
+        for path in others {
+            calibration.add(&study(path)?)?;
+        }
+        let profile = calibration.finish();
+        if self.json {
+            serde_json::to_writer_pretty(&mut *out, &profile)?;
+            writeln!(out)?;
+        } else {
+            render::calibration(out, &profile)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Args)]
+pub struct Power {
+    /// How many pairs of answers the comparison will have, 1 to 256
+    #[arg(long)]
+    pairs: usize,
+    /// The share of pairs you expect to differ, above 0 and up to 1
+    #[arg(long)]
+    discordance: f64,
+    /// The change of the full-credit share you want to notice, such as -0.1
+    #[arg(long, allow_negative_numbers = true)]
+    effect: f64,
+}
+
+impl Power {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let p = analysis::power(self.pairs, self.discordance, self.effect)
+            .ok_or("use 1–256 pairs, 0 < discordance ≤ 1 and |effect| ≤ discordance")?;
+        writeln!(
+            out,
+            "Power {:.2}% for {} independent binary pairs · two-sided exact McNemar α=0.05, no multiplicity correction",
+            p * 100.,
+            self.pairs
+        )?;
+        Ok(())
+    }
+}

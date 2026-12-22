@@ -1,0 +1,60 @@
+//! What the commands share: opening a snapshot by its path or its name, and
+//! saving a result without ever replacing a file.
+use crate::render;
+use modelshot_core::{listing::unseen, study::Record};
+use modelshot_engine::{
+    display::path as shown,
+    storage::{Document, Home},
+};
+use std::io::Write;
+use std::path::Path;
+
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+/// Five percentage points, as the methodology explains.
+pub const DEFAULT_THRESHOLD: f64 = 0.05;
+
+/// Open a snapshot by its path, the start of its ID, `latest` or `baseline`.
+pub fn load(name: &Path) -> Result<Document> {
+    let path = modelshot_engine::lookup::snapshot(name)?;
+    Document::load(&path).map_err(|e| format!("cannot read {}. {e}", shown(&path)).into())
+}
+
+pub fn study(name: &Path) -> Result<Record> {
+    match load(name)? {
+        Document::Study(r) => Ok(*r),
+        Document::Demo(_) => Err("this is a legacy v1 demo. Use inspect or compare for these files. Run modelshot demo to create a recheckable pair.".into()),
+    }
+}
+
+/// Refuse a result file that cannot be written before any work is done.
+pub fn preflight_output(path: Option<&Path>) -> Result<()> {
+    if let Some(p) = path {
+        modelshot_engine::require_new(p)?;
+        if let Some(parent) = p.parent().filter(|v| !v.as_os_str().is_empty())
+            && !parent.is_dir()
+        {
+            return Err(format!("output directory {} does not exist", shown(parent)).into());
+        }
+    }
+    Ok(())
+}
+
+pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<()> {
+    let path = Home::discover()?.save(record, custom)?;
+    writeln!(out, "Saved {}", shown(&path))?;
+    render::summary(out, record, None, false)
+}
+
+/// A terminal obeys control characters and marks that reorder a line, so none
+/// of them gets through.
+pub fn plain(text: &str) -> String {
+    text.replace("\r\n", "\n")
+        .chars()
+        .map(|c| match c {
+            '\n' | '\t' => c,
+            c if unseen(c) => '\u{fffd}',
+            c => c,
+        })
+        .collect()
+}

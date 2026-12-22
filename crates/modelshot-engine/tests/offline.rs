@@ -132,7 +132,7 @@ fn ai_review_is_reproducible_without_recontacting_the_judge() {
     let (url, handle) = server(vec![(200, response(&text))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&demo, "replay-007", 1, m, false).unwrap();
+    let revised = judge(&demo, "replay-007", 1, m, false, None).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let loaded = Record::decode(&revised.encode().unwrap()).unwrap();
     let (task, obs) = loaded.run().find("replay-007", 1).unwrap();
@@ -220,7 +220,7 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
     let (url, handle) = server(vec![(200, response("not a verdict"))]);
     let mut m = Model::new(Provider::Compatible, "judge".into());
     m.endpoint = Some(url);
-    let revised = judge(&record, "replay-007", 1, m, false).unwrap();
+    let revised = judge(&record, "replay-007", 1, m, false, None).unwrap();
     assert_eq!(handle.join().unwrap().len(), 1);
     let (task, obs) = revised.run().find("replay-007", 1).unwrap();
     assert_eq!(obs.effective(task, None).unwrap().fraction(), None);
