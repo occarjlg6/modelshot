@@ -976,7 +976,8 @@ pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool 
 }
 
 /// A name short enough for a tile, and what choosing it means.
-fn tile_label(provider: Provider) -> (&'static str, &'static str) {
+/// What a person chose, in the words of the choice, with what it means.
+pub fn tile_label(provider: Provider) -> (&'static str, &'static str) {
     match provider {
         Provider::Mock => (
             "Simulation",

@@ -285,7 +285,8 @@ impl App {
                 edit = quiet(ui, "Edit…").clicked();
             }
             None => {
-                ui.add_enabled_ui(!now.id.is_empty(), |ui| {
+                let named = !now.id.is_empty() && !modelshot_engine::keys::is_key(&now.id);
+                ui.add_enabled_ui(named, |ui| {
                     save = Push::new(Look::Quiet, "Save this model")
                         .icon(Icon::Plus)
                         .show(ui)
@@ -320,8 +321,8 @@ impl App {
         let mut bring = false;
         let text = format!(
             "The system prompt was for {}. {} does not get it.",
-            provider_label(from),
-            provider_label(self.editor.provider)
+            editor::tile_label(from).0,
+            editor::tile_label(self.editor.provider).0
         );
         ui.add_space(space::XS);
         help::about(ui, Topic::SystemPrompt, |ui| {

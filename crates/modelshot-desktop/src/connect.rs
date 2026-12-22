@@ -15,7 +15,7 @@ use eframe::egui::{
 pub(super) use modelshot_engine::keys::HOSTED;
 use modelshot_engine::{
     Error, SessionKey, key_in_environment, key_name,
-    keys::{self, Notice, flaw, usable},
+    keys::{self, Notice, flaw, is_key, usable},
     model_list::{self, Catalog, Listed, Trouble},
     vault::{self, Found, Store},
 };
@@ -820,7 +820,8 @@ impl Connection {
         } else {
             "Exact model ID"
         };
-        let sound = name.trim().is_empty() || model_list::askable(provider, name.trim());
+        let sound =
+            name.trim().is_empty() || model_list::askable(provider, name.trim()) && !is_key(name);
         let field = checked(ui, sound, |ui| {
             ui.add(
                 input(name)
@@ -987,6 +988,13 @@ impl Connection {
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
         let who = who(provider);
         let asking = matches!(self.list, List::Asking { .. });
+        if is_key(name) {
+            problem(
+                ui,
+                "This looks like an API key. Every snapshot shows the name of its model, so type that here and the key in its own field.",
+            );
+            return;
+        }
         if !asking && !name.is_empty() && !model_list::askable(provider, name) {
             let text = if provider == Provider::Gemini {
                 "Not a model identifier of Google Gemini. Write it without \"models/\" in front."

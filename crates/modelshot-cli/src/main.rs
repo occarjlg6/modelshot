@@ -18,6 +18,7 @@ mod saved;
 mod setup;
 mod share;
 mod stop;
+mod wrap;
 
 use clap::{CommandFactory, Parser, Subcommand};
 use common::Result;

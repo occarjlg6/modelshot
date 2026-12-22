@@ -5,6 +5,7 @@ use crate::{
     legacy,
     options::{mock_profile, preset, provider},
     render,
+    wrap::wrapped,
 };
 use clap::Args;
 use modelshot_core::{
@@ -12,7 +13,7 @@ use modelshot_core::{
     study::{self, Provider},
 };
 use modelshot_engine::{display::path as shown, sandbox as docker, storage::Home};
-use std::io::Write;
+use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
 pub fn init(out: &mut impl Write) -> Result<()> {
@@ -218,7 +219,12 @@ impl Manual {
         };
         preflight_output(Some(&path))?;
         let pdf = modelshot_guide::pdf(modelshot_guide::manual(), env!("CARGO_PKG_VERSION"));
-        study::write_new(&path, &pdf)?;
+        study::write_new(&path, &pdf).map_err(|e| match e {
+            study::Error::Io(e) => {
+                format!("could not save the manual to {}. {e}", shown(&path)).into()
+            }
+            e => Box::<dyn std::error::Error>::from(e),
+        })?;
         writeln!(out, "Saved {}", shown(&path))?;
         Ok(())
     }
@@ -238,12 +244,20 @@ fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
         writeln!(out, "\nRead one with modelshot manual NAME")?;
         return Ok(());
     }
-    let hits = text.search(topic);
+    // A person reads lines as wide as a page, a program whole paragraphs.
+    let width = io::stdout().is_terminal().then_some(78);
+    let mut show = |text: String| match width {
+        Some(width) => writeln!(out, "{}", wrapped(&text, width)),
+        None => writeln!(out, "{text}"),
+    };
     let named = text.find(&modelshot_guide::address(topic));
+    let hits = text.search(topic);
     // One match needs no choice.
     let only = hits.first().filter(|_| hits.len() == 1).map(|h| h.place);
-    if let Some(section) = named.or(only).and_then(|place| text.section(place)) {
-        writeln!(out, "{}", section.printed())?;
+    if let Some(place) = named.or(only) {
+        let chapter = &text.chapters[place.chapter];
+        let section = text.section(place);
+        show(section.map_or_else(|| chapter.printed(), |s| s.printed()))?;
         return Ok(());
     }
     if hits.is_empty() {
@@ -251,7 +265,7 @@ fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
     }
     for hit in &hits {
         if let Some(section) = text.section(hit.place) {
-            writeln!(out, "{}\n  {}", section.title, hit.excerpt)?;
+            show(format!("{}\n  {}", section.title, hit.excerpt))?;
         }
     }
     Ok(())

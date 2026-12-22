@@ -1357,7 +1357,13 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     // Other words are searched for. A search names the sections it found.
     let found = dir.cli(&["manual", "docker", "container"], true);
     assert!(found.contains("Code execution"), "{found}");
-    let missing = dir.cli(&["manual", "no-such-words-anywhere"], false);
+    // A chapter lists what its sections are about.
+    let chapter = dir.cli(&["manual", "Files", "and", "privacy"], true);
+    assert!(chapter.starts_with("Files and privacy\n") && chapter.contains("\nData folder\n"));
+    // A link to the web is of no use without its address.
+    let printed = dir.cli(&["manual", "private", "information"], true);
+    assert!(printed.contains("(https://"), "{printed}");
+    let missing = dir.cli(&["manual", "xyzzy"], false);
     assert!(missing.contains("nothing in the manual matches"));
 
     let file = dir.0.join("manual.pdf");
@@ -1367,6 +1373,11 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
     assert!(refused.contains("already exists"));
     assert_eq!(fs::read(&file).unwrap(), saved);
+    let refused = dir.cli(&["manual", "--out", "folder/"], false);
+    assert!(
+        refused.contains("could not save the manual to"),
+        "{refused}"
+    );
     dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
     // Reading creates no data folder.
     assert!(!dir.0.join("personal").exists());

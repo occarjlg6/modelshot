@@ -7,7 +7,7 @@
 //! at Seed in the readers that support it.
 mod metrics;
 
-use crate::{Block, Manual, Span, address};
+use crate::{Block, Manual, Span};
 use metrics::{Font, byte, width};
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -219,6 +219,19 @@ fn escaped(text: &str) -> String {
     out
 }
 
+/// A text that the reader shows outside of the pages, such as a bookmark. Those
+/// have an encoding of their own, so an accent is written in Unicode.
+fn label(text: &str) -> String {
+    if text.is_ascii() {
+        return format!("({})", escaped(text));
+    }
+    let mut out = String::from("<FEFF");
+    for unit in text.encode_utf16() {
+        let _ = write!(out, "{unit:04X}");
+    }
+    out + ">"
+}
+
 /// Fills pages from top to bottom.
 struct Writer {
     pages: Vec<Page>,
@@ -262,9 +275,9 @@ impl Writer {
         }
     }
 
-    fn mark(&mut self, title: &str) {
+    fn mark(&mut self, address: &str) {
         let at = (self.pages.len() - 1, self.y);
-        self.places.insert(address(title), at);
+        self.places.insert(address.to_owned(), at);
     }
 
     fn lines(&mut self, x: f32, lines: &[Vec<Piece>], step: f32) {
@@ -420,7 +433,7 @@ impl Writer {
             } else {
                 w.page().chapter.clone_from(&chapter.title);
             }
-            w.mark(&chapter.title);
+            w.mark(&chapter.address);
             let title = Piece::new(&chapter.title, Font::Bold, 23., INK);
             w.y -= 20.;
             let y = w.y;
@@ -436,7 +449,7 @@ impl Writer {
                 }
                 // A heading never ends a page.
                 w.need(22. + opening(&section.blocks).max(3. * LINE));
-                w.mark(&section.title);
+                w.mark(&section.address);
                 let title = Piece::new(&section.title, Font::Bold, 13.5, INK);
                 let y = w.y - 13.;
                 w.page().text(LEFT, y, &[title]);
@@ -458,17 +471,20 @@ impl Writer {
     fn contents(manual: &Manual, version: &str, body: &Self, before: usize) -> Vec<Page> {
         let mut w = Self::new();
         w.cover(manual, version);
-        w.chapter = "Contents".into();
+        w.chapter = manual.language.contents.into();
         w.turn();
         w.y -= 20.;
         let y = w.y;
-        let title = Piece::new("Contents", Font::Bold, 23., INK);
+        let title = Piece::new(manual.language.contents, Font::Bold, 23., INK);
         w.page().text(LEFT, y, &[title]);
         w.y -= 24.;
         for chapter in &manual.chapters {
-            let named = std::iter::once((&chapter.title, true));
-            let sections = chapter.sections.iter().map(|s| (&s.title, false));
-            for (title, strong) in named.chain(sections) {
+            let named = std::iter::once((&chapter.title, &chapter.address, true));
+            let sections = chapter
+                .sections
+                .iter()
+                .map(|s| (&s.title, &s.address, false));
+            for (title, address, strong) in named.chain(sections) {
                 let (font, step, x, color) = if strong {
                     (Font::Bold, 17., LEFT, INK)
                 } else {
@@ -480,12 +496,12 @@ impl Writer {
                     w.need(step + 29.);
                 }
                 w.need(step);
-                let page = body.places.get(&address(title)).map_or(0, |p| p.0) + before + 1;
+                let page = body.places.get(address).map_or(0, |p| p.0) + before + 1;
                 let number = Piece::new(page.to_string(), font, BODY, color);
                 w.y -= step;
                 let y = w.y + 4.;
                 let entry = Piece {
-                    target: Some(format!("#{}", address(title))),
+                    target: Some(format!("#{address}")),
                     ..Piece::new(title, font, BODY, color)
                 };
                 let end = w.page().text(x, y, &[entry]);
@@ -529,7 +545,7 @@ impl Writer {
         page.ops.push_str(" S\n");
         let name = Piece::new(&manual.title, Font::Bold, 34., INK);
         page.text(LEFT, 490., &[name]);
-        let edition = format!("Version {version}");
+        let edition = format!("{} {version}", manual.language.version);
         page.text(
             LEFT,
             464.,
@@ -682,7 +698,7 @@ pub fn pdf(manual: &Manual, version: &str) -> Vec<u8> {
             page.fill([LEFT, 50., RIGHT - LEFT, 0.6], RULE);
             let foot = |text: String| Piece::new(text, Font::Regular, 8., QUIET);
             let left = foot(format!("{}  ·  {}", manual.title, page.chapter));
-            let right = foot(format!("{} of {count}", i + 1));
+            let right = foot(format!("{} {} {count}", i + 1, manual.language.of));
             page.text(LEFT, 37., &[left]);
             let start = RIGHT - right.width();
             page.text(start, 37., &[right]);
@@ -744,13 +760,14 @@ pub fn pdf(manual: &Manual, version: &str) -> Vec<u8> {
         root,
         format!(
             "<< /Type /Catalog /Pages {tree} 0 R /Outlines {outline} 0 R /Names << /Dests {names} 0 R >> \
-             /PageMode /UseOutlines /Lang (en) /ViewerPreferences << /DisplayDocTitle true >> >>"
+             /PageMode /UseOutlines /Lang ({}) /ViewerPreferences << /DisplayDocTitle true >> >>",
+            manual.language.tag
         ),
     );
     let info = objects.add(format!(
-        "<< /Title ({}) /Subject (Version {}) /Creator (Modelshot) >>",
-        escaped(&manual.title),
-        escaped(version)
+        "<< /Title {} /Subject {} /Creator (Modelshot) >>",
+        label(&manual.title),
+        label(&format!("{} {version}", manual.language.version))
     ));
     objects.finish(root, info)
 }
@@ -760,9 +777,9 @@ pub fn pdf(manual: &Manual, version: &str) -> Vec<u8> {
 fn bookmarks(objects: &mut Objects, manual: &Manual, at: &dyn Fn(&str) -> Option<String>) -> usize {
     let outline = objects.reserve();
     let chapters: Vec<usize> = manual.chapters.iter().map(|_| objects.reserve()).collect();
-    let entry = |title: &str, parent: usize, i: usize, all: &[usize]| {
-        let mut text = format!("<< /Title ({}) /Parent {parent} 0 R", escaped(title));
-        if let Some(place) = at(&address(title)) {
+    let entry = |title: &str, address: &str, parent: usize, i: usize, all: &[usize]| {
+        let mut text = format!("<< /Title {} /Parent {parent} 0 R", label(title));
+        if let Some(place) = at(address) {
             let _ = write!(text, " /Dest {place}");
         }
         if i > 0 {
@@ -780,10 +797,10 @@ fn bookmarks(objects: &mut Objects, manual: &Manual, at: &dyn Fn(&str) -> Option
     for (i, chapter) in manual.chapters.iter().enumerate() {
         let sections: Vec<usize> = chapter.sections.iter().map(|_| objects.reserve()).collect();
         for (n, section) in chapter.sections.iter().enumerate() {
-            let text = entry(&section.title, chapters[i], n, &sections);
+            let text = entry(&section.title, &section.address, chapters[i], n, &sections);
             objects.set(sections[n], format!("{text} >>"));
         }
-        let text = entry(&chapter.title, outline, i, &chapters);
+        let text = entry(&chapter.title, &chapter.address, outline, i, &chapters);
         let inside = ends(&sections);
         // A negative count keeps the chapter closed.
         objects.set(
@@ -810,12 +827,15 @@ pub(crate) fn known(c: char) -> bool {
 
 /// What has to fit on a page before the first of these blocks starts there. A
 /// paragraph before a list, a table or an example introduces it, so it takes
-/// the beginning of that along.
+/// the beginning of that along. One in bold letters is the title of what
+/// follows, whatever that is.
 fn opening(blocks: &[Block]) -> f32 {
     let [Block::Paragraph(spans), next, ..] = blocks else {
         return 0.;
     };
+    let title = matches!(spans.as_slice(), [Span::Bold(_)]);
     let start = match next {
+        Block::Paragraph(_) if title => opening(&blocks[1..]).max(2. * LINE),
         Block::Paragraph(_) => return 0.,
         Block::Code(text) => text.lines().count() as f32 * 12. + 14.,
         _ => 3. * LINE,
@@ -829,6 +849,6 @@ fn opening(blocks: &[Block]) -> f32 {
 pub(crate) fn pages(manual: &Manual) -> Vec<usize> {
     let body = Writer::body(manual);
     let front = Writer::front(manual, "0", &body).len();
-    let starts = manual.sections().map(|(_, section)| section.address());
-    starts.map(|at| body.places[&at].0 + front).collect()
+    let starts = manual.sections().map(|(_, section)| &section.address);
+    starts.map(|at| body.places[at].0 + front).collect()
 }
