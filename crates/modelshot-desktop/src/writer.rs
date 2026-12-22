@@ -233,7 +233,10 @@ impl Guide<'_> {
         name: impl Into<Label<'a>>,
         edit: egui::TextEdit,
     ) {
-        field(ui, name, |ui| self.control(ui, place, edit));
+        // The versions of a question have controls of the same name.
+        fixed(ui, ui.scope_id().with(place), |ui| {
+            field(ui, name, |ui| self.control(ui, place, edit));
+        });
     }
 
     fn control(&mut self, ui: &mut Ui, place: Place, edit: egui::TextEdit) {

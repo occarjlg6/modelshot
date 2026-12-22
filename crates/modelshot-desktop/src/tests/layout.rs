@@ -3,10 +3,10 @@
 //! at the edge of the window, labels on top of each other, colors too close
 //! to read and a main action that scrolled away.
 use super::*;
-use egui::{FullOutput, Theme, epaint::TextShape};
+use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::interface::Sidebar;
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
 mod book;
 mod parity;
@@ -881,4 +881,94 @@ fn every_sign_can_be_told_apart_without_color() {
             seen.push((drawn, sign));
         }
     }
+}
+
+/// Every control of a frame by its id, as a screen reader is told about it.
+/// The ones out of view say nothing about themselves.
+fn named(ctx: &Context, output: &FullOutput) -> HashMap<egui::Id, (Role, String)> {
+    let drawn: Vec<egui::Id> = ctx.viewport(|viewport| {
+        let widgets = viewport.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        let controls = widgets.filter(|w| w.sense.is_focusable());
+        controls.map(|w| w.id).collect()
+    });
+    let update = output.platform_output.accesskit_update.as_ref().unwrap();
+    let nodes: HashMap<_, _> = update.nodes.iter().map(|(id, node)| (*id, node)).collect();
+    let controls = drawn.into_iter().filter_map(|id| {
+        let node = nodes.get(&id.accesskit_id())?;
+        let name = node.label().or(node.placeholder()).unwrap_or_default();
+        // The age of a snapshot follows it, and grows during a slow test.
+        let name = name.split("  ·  ").next().unwrap_or_default();
+        Some((id, (node.role(), name.to_owned())))
+    });
+    controls.collect()
+}
+
+/// Whoever types looks at the text, not at what appears elsewhere. The next
+/// letter must not reach another control.
+#[test]
+fn a_page_that_changes_never_gives_the_cursor_to_another_control() {
+    const TEXT: [Role; 3] = [
+        Role::TextInput,
+        Role::MultilineTextInput,
+        Role::PasswordInput,
+    ];
+    let ctx = test_context();
+    ctx.enable_accesskit();
+    let mut typed = 0;
+    each_screen(&Fixture::new("cursor"), &ctx, |screen, app| {
+        let before = named(&ctx, &settle(app, &ctx, WINDOW));
+        for (change, size) in [
+            ("narrower", vec2(880., 600.)),
+            ("wider", vec2(1920., 1080.)),
+            ("smaller than the page", vec2(683., 384.)),
+            ("with a problem above it", WINDOW),
+            ("with a scheduled run above it", WINDOW),
+        ] {
+            let status = app.status.clone();
+            let running = app.job.is_some();
+            if change.contains("problem") {
+                app.status = Some(("Something went wrong.".into(), true));
+            } else if change.contains("run") && !running {
+                job(app, true);
+            }
+            let after = named(&ctx, &settle(app, &ctx, size));
+            let place = format!("{} {change}", screen.name);
+            for (id, control) in &before {
+                let now = after.get(id);
+                if TEXT.contains(&control.0) || control.0 == Role::CheckBox {
+                    assert!(now.is_some(), "{place}: {control:?} is another one");
+                }
+                let same = now.is_none_or(|now| {
+                    now == control || now.0 == Role::Unknown || control.0 == Role::Unknown
+                });
+                assert!(same, "{place}: {control:?} became {now:?}");
+            }
+            app.status = status;
+            if !running {
+                app.job = None;
+            }
+        }
+        // What is typed can change the page as well.
+        settle(app, &ctx, WINDOW);
+        for (id, (role, _)) in before {
+            if !TEXT.contains(&role) {
+                continue;
+            }
+            ctx.memory_mut(|m| m.request_focus(id));
+            frame(app, &ctx, vec![]);
+            if !ctx.memory(|m| m.has_focus(id)) {
+                // A dialog covers it.
+                assert!(screen.above != Above::Nothing, "{}", screen.name);
+                continue;
+            }
+            for letter in ["1", "2", "3"] {
+                frame(app, &ctx, vec![Input::Text(letter.into())]);
+                frame(app, &ctx, vec![]);
+                let kept = ctx.memory(|m| m.has_focus(id));
+                assert!(kept, "{}: gone after {letter}", screen.name);
+            }
+            typed += 1;
+        }
+    });
+    assert!(typed > 60, "{typed}");
 }

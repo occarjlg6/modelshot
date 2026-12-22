@@ -573,15 +573,16 @@ impl Editor {
                     }
                 });
             });
-            // One group, however many rows it takes, so that what follows it
-            // keeps its identity when the page gets narrower.
-            ui.vertical(|ui| {
+            let group = ui.scope_id().with(place);
+            // One group, whether it takes one row or two.
+            fixed(ui, group, |ui| {
                 for providers in providers.chunks(columns) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = GAP;
                         for (provider, &width) in providers.iter().copied().zip(&widths) {
                             let (name, tip) = tile_label(provider);
                             let tile = Tile {
+                                id: group.with(name),
                                 width,
                                 selected: self.provider == provider,
                                 mark: Some(provider.into()),
@@ -682,11 +683,12 @@ impl Editor {
             Some(Preset::Thorough),
             None,
         ];
-        ui.vertical(|ui| {
-            for choices in choices.chunks(columns) {
+        let group = ui.scope_id().with("questions");
+        fixed(ui, group, |ui| {
+            for (row, choices) in choices.chunks(columns).enumerate() {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
-                    for (choice, &width) in choices.iter().copied().zip(&widths) {
+                    for (i, (choice, &width)) in choices.iter().copied().zip(&widths).enumerate() {
                         let (selected, name, detail) = match (choice, &own) {
                             (Some(option), _) => {
                                 let (name, detail) = preset_label(option, extras);
@@ -697,6 +699,7 @@ impl Editor {
                             (None, None) => (false, "Your own".into(), "Choose one…".into()),
                         };
                         let tile = Tile {
+                            id: group.with(row * columns + i),
                             width,
                             selected,
                             mark: None,

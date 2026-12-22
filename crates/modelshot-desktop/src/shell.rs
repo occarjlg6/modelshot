@@ -70,10 +70,26 @@ pub(super) struct Shell {
     started: Option<Instant>,
     /// The page of the last frame.
     shown: Option<Page>,
+    /// What a window smaller than a page shows a part of, and how often that
+    /// changed.
+    part: Option<Part>,
+    parts: u32,
+    /// The control with the cursor, and what covers its page since then.
+    cursor: Option<(Page, Id)>,
+    covered: bool,
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
     pub book: Book,
+}
+
+/// What fills the window: the page, whether a run or the manual has taken its
+/// place, and which of its contents is on screen.
+type Part = (Page, bool, bool, Option<Id>);
+
+/// Where the contents of a page leave their name for `Part`.
+fn contents_id() -> Id {
+    Id::unique("page contents")
 }
 
 impl Shell {
@@ -123,8 +139,9 @@ pub(super) fn scroll_between(
 ) {
     // Named by itself. A notice that comes or goes above it must not take the
     // cursor out of the field someone writes in.
-    let own = egui::UiBuilder::new().scope_id(Id::unique(("page", salt)));
-    ui.scope_builder(own, |ui| {
+    let own = Id::unique(("page", salt));
+    ui.data_mut(|d| d.insert_temp(contents_id(), own));
+    fixed(ui, own, |ui| {
         egui::ScrollArea::vertical()
             .auto_shrink([false, false])
             .show(ui, |ui| {
@@ -744,14 +761,18 @@ impl App {
         let page = egui::UiBuilder::new().scope_id(Id::unique("window"));
         if room.x >= window::LEAST.x && room.y >= window::LEAST.y {
             root.scope_builder(page, |ui| self.window(ui));
+            self.return_cursor(root.ctx());
             return;
         }
         // Very large text on a small display. Every page keeps the size it is
-        // made for, and the window shows a part of it.
-        let mut area = egui::ScrollArea::both().auto_shrink([false, false]);
-        if self.shell.shown != Some(self.page) {
-            area = area.scroll_offset(egui::Vec2::ZERO);
+        // made for, and the window shows a part of it, first its top.
+        let part = self.part(root.ctx());
+        if self.shell.part.replace(part) != Some(part) {
+            self.shell.parts += 1;
         }
+        let area = egui::ScrollArea::both()
+            .id_salt(self.shell.parts)
+            .auto_shrink([false, false]);
         area.show(root, |ui| {
             let size = room.max(window::LEAST);
             let whole = Rect::from_min_size(ui.cursor().min, size);
@@ -762,6 +783,48 @@ impl App {
                 });
             });
         });
+        if self.part(root.ctx()) != part {
+            root.ctx().request_discard("another page starts at its top");
+        }
+        self.return_cursor(root.ctx());
+    }
+
+    fn part(&self, ctx: &egui::Context) -> Part {
+        let running = self.job.as_ref().is_some_and(|job| !job.scheduled);
+        // The tabs of a result are its header, so they stay where they are.
+        let contents = match self.page {
+            Page::Inspect | Page::Compare => None,
+            _ => ctx.data(|d| d.get_temp(contents_id())),
+        };
+        (self.page, running, self.shell.book.is_page(), contents)
+    }
+
+    /// Who was writing goes on writing once nothing covers the page.
+    fn return_cursor(&mut self, ctx: &egui::Context) {
+        let covers =
+            self.shell.covers() || self.picker.is_some() || self.reviewing() || self.floating(ctx);
+        // egui keeps the page out of reach for a frame after a dialog, and the
+        // key that closed it must not press the control that comes back.
+        let fading = ctx.memory(|m| m.top_modal_layer().is_some());
+        let held = ctx.input(|i| i.key_down(Key::Enter) || i.key_down(Key::Space));
+        let before = self.shell.covered;
+        self.shell.covered = covers || fading || before && held;
+        if self.shell.covered {
+            if !covers {
+                ctx.request_repaint();
+            }
+            return;
+        }
+        let focused = ctx.memory(|m| m.focused());
+        if before
+            && focused.is_none()
+            && let Some((page, id)) = self.shell.cursor
+            && page == self.page
+        {
+            ctx.memory_mut(|m| m.request_focus(id));
+            return;
+        }
+        self.shell.cursor = focused.map(|id| (self.page, id));
     }
 
     fn window(&mut self, root: &mut Ui) {

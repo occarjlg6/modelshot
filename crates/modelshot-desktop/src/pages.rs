@@ -210,6 +210,8 @@ impl App {
                     create = primary(ui, "New snapshot")
                         .about(ui, Topic::NewSnapshot)
                         .clicked();
+                } else {
+                    ui.skip_ahead_auto_ids(1);
                 }
                 compare = Push::new(Look::Secondary, "Compare")
                     .icon(Icon::Compare)
