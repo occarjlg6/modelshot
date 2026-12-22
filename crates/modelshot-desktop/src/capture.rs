@@ -481,7 +481,7 @@ impl App {
             match help::about(ui, Topic::BenchmarkSize, choose) {
                 Some(Own::Saved(path)) => {
                     if let Err(e) = self.editor.select_pack(path) {
-                        self.status = Some((e.to_string(), true));
+                        self.fail(&*e);
                     }
                 }
                 Some(Own::Write) => self.write_benchmark(),
@@ -687,6 +687,13 @@ impl App {
             let typed = self.editor.as_saved();
             self.navigate(Page::New);
             self.editor.use_model(&typed);
+            // So do the questions, or the schedule would repeat other ones.
+            if let Some(base) = self.baseline.as_deref().and_then(Opened::study) {
+                let plan = &base.run().plan;
+                self.editor.settings = plan.settings.clone();
+                self.editor.repeats = plan.repeats;
+                self.editor.seed.clear();
+            }
         }
     }
 
@@ -854,7 +861,8 @@ impl App {
             fact(
                 ui,
                 "Compared with",
-                if done == 0 {
+                // While the first one is made, there is no run before it.
+                if done == 0 || done == 1 && self.job.as_ref().is_some_and(|job| job.scheduled) {
                     format!(
                         "{}, {}",
                         model_name(&timer.previous.entry),
@@ -1300,9 +1308,18 @@ fn span(duration: Duration) -> String {
     }
 }
 
-/// A typed interval in words, such as "6 hours" for "6h".
-fn spelled(every: &str) -> String {
-    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), span)
+/// An interval the way it follows "one every": day, 6 hours, 1 h 30 min.
+fn repeated(every: Duration) -> String {
+    let text = span(every);
+    match text.strip_prefix("1 ") {
+        Some(unit) if !unit.contains(' ') => unit.to_owned(),
+        _ => text,
+    }
+}
+
+/// The same for an interval as it was typed, such as 24h.
+pub(super) fn spelled(every: &str) -> String {
+    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), repeated)
 }
 
 /// When the first and the last run would start.
@@ -1312,7 +1329,7 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
         format!(
             "{}, one every {}",
             counted(runs as usize, "run"),
-            span(every).trim_start_matches("1 ")
+            repeated(every)
         ),
         Weight::Medium,
         size::BODY,

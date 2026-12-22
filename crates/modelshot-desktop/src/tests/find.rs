@@ -496,6 +496,7 @@ fn saved_entries_and_benchmarks_are_found_by_name_and_only_shown() {
         ("profile 26", "Profile 26"),
         ("thorough", "Thorough"),
         ("big-bench", "BIG-Bench Extra Hard"),
+        ("bbeh", "BIG-Bench Extra Hard"),
     ] {
         search(&mut app, &ctx, query);
         // "Benchmark" is a setting that also answers to the names of sizes.

@@ -88,7 +88,9 @@ fn a_comparison_with_gaps_names_the_questions_behind_both_scores() {
     }
     assert!(!page.contains("Was "), "{page}");
     key(&mut app, &ctx, egui::Key::Num3);
-    let analysis = visible(&mut app, &ctx);
+    frame(&mut app, &ctx, vec![]);
+    let output = frame_at(&mut app, &ctx, vec2(WINDOW.x, 2000.), vec![]);
+    let analysis = texts(output).join("\n");
     let why = "so they can differ from the score of each snapshot.";
     assert!(analysis.contains(why), "{analysis}");
 }

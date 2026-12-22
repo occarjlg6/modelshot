@@ -13,7 +13,7 @@ modelshot-core = { path = "../modelshot-core" }
 modelshot-engine = { path = "../modelshot-engine" }
 modelshot-guide = { path = "../modelshot-guide" }
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "clipboard", "links"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 egui-file-dialog = "0.17"
 
 [build-dependencies]

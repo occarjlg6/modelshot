@@ -3,7 +3,7 @@
 ## Desktop library
 
 1. Open **Benchmarks → New benchmark**. The first page asks one thing: how can you tell that an answer is right?
-   - **Each question has one short answer.** Modelshot looks for it at the end of the reply. Capital letters, bold text and a final dot do not matter.
+   - **Each question has one short answer.** Modelshot reads it after “The answer is:” at the end of the reply, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter.
    - **I will judge the answers myself.** You write what a good answer must do and score each reply afterwards.
    - **The answer is data in JSON.** Modelshot checks every field.
 
@@ -11,7 +11,7 @@
 
    ![The first page of a new benchmark asks how you can tell that an answer is right and offers five ways to begin](images/new-benchmark.png)
 
-2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Try an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Take me there** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name of the file.
+2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Try an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Take me there** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
 
    ![A benchmark being written, with its name, the first question, how to check the reply, the correct answer and a field to try an answer](images/editor.png)
 
@@ -21,7 +21,7 @@
 
 ### Questions from a spreadsheet
 
-Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer is left out. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer is left out. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
 
 ### Public example and private data
 

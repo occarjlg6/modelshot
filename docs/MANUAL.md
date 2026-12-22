@@ -204,18 +204,20 @@ If you do not know a word, look in [Words used in the app](#words-used-in-the-ap
 
 When you close the window, Modelshot asks first if that would end a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once, unless a run is still in progress.
 
-**An active schedule.** A schedule runs only while Modelshot is open. The dialog **Close Modelshot?** says what would end, for example a schedule with 7 runs left.
+The dialog **Close Modelshot?** lists everything that would end or be lost.
 
-- **Keep it open** returns to the application, and the schedule goes on. Escape does the same.
-- **Close** ends the schedule and closes the window. Closing the window a second time does the same. The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
+- **Keep it open** returns to the page you were on, with everything as it was. Escape does the same.
+- **Close** gives up what the dialog lists and closes the window. Closing the window a second time does the same, once the question has been there for two and a half seconds. A double click on the cross is not an answer, and neither is a key held down.
 
-If the schedule is making a run at that moment, **Close** first stops that run and saves the answers it has. The window stays open until you close it once more. Wait for the message that begins with **Stopped.** before you do.
+**An active schedule.** A schedule runs only while Modelshot is open. The dialog says how much would end, for example **This ends the schedule. 7 runs are left.** The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
 
-**A review you have not saved.** The same dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
+If the schedule is making a run at that moment, **Close** first stops that run. The dialog then says **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. **Keep it open** leaves the window open, but the schedule has ended.
 
-**A benchmark you have not saved.** The page with your text opens and asks **Leave without saving? What you wrote will be lost.** Choose **Keep editing** to return to it and save it, or **Discard draft** to give it up. Neither closes the window, so close it again when you are ready.
+**A review you have not saved.** The dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
 
-**A run that you started.** Modelshot does not ask. It stops the run and stays open to save the answers it has. Close the window again when the result is shown. An active schedule ends as well.
+**A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
+
+**A run that you started.** Modelshot does not ask. It stops the run and stays open to save the answers it has. Close the window again when the result is shown. An active schedule goes on, and closing the window then asks about it.
 
 > If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
 
@@ -403,7 +405,7 @@ What the baseline does:
 - A new schedule repeats its questions. An active schedule goes on with the snapshot it started with.
 - The form for a new snapshot keeps its entries. A permission to run that you gave there is taken back.
 
-**Run offline example** brings a baseline of its own. Yours returns when you open another snapshot or go to another page of the sidebar. If you had none, the one of the example stays until you pin another, remove the pin or close the application.
+**Run offline example** brings a baseline of its own. It goes when you open another snapshot or go to another page of the sidebar, and yours returns if you had one.
 
 Messages about the baseline:
 
@@ -1366,7 +1368,7 @@ The page shows the provider, the model, one cell for each answer, **Answer 5 of 
 
 **Stop after request** ends the run. A request that is under way may still finish, and its answer is saved. With a cloud provider it can cost money. If Modelshot is waiting before another try, the wait ends at once and nothing more is sent. The questions that were not asked get the status **Cancelled**, and you read **Stopped. The answers that arrived are saved in this snapshot.** If none arrived, it says **Stopped before an answer arrived. The snapshot lists every question as unanswered.**
 
-Closing the window works like this button. Modelshot does not ask first, and it also ends an active schedule. The window stays until the answers are saved. Then close it again.
+Closing the window works like this button. Modelshot does not ask first. The window stays open to show the answers that arrived. An active schedule goes on. To close Modelshot, close the window again.
 
 A run also ends early by itself:
 
@@ -2323,12 +2325,12 @@ Writes a benchmark into one file, so that another person or another computer can
 
 1. Open the [preview](#preview-a-benchmark) of the benchmark. Your own draft has to be [saved](#save-a-benchmark) first.
 2. Open **Share a copy** and choose **Export benchmark…**.
-3. The window **Export benchmark** suggests the folder `exports` of your [data folder](#data-folder) and the name `benchmark.modelshot-pack`. Give it a name you will recognize. If you leave out the ending `.modelshot-pack`, Modelshot adds it.
+3. The window **Export benchmark** suggests the folder `exports` of your [data folder](#data-folder) and a name made from the name and the version of the benchmark, such as `Capitals-1.modelshot-pack`. You can type another one. If you leave out the ending `.modelshot-pack`, Modelshot adds it.
 4. Choose **Save**. The message **Saved benchmark to** names the place of the file.
 
 You decide how to deliver the file. The other person opens it with [Import benchmark…](#import-a-benchmark). To offer it to everybody instead, see [Share your own benchmark](#share-your-own-benchmark).
 
-An existing file is never replaced. If the name is taken, **Save** stays gray, and **A file with the name already exists** appears when the pointer rests on it. Type another name then. The suggested name is always the same, so if you used it once, the next file needs another one.
+An existing file is never replaced. If the name is taken, **Save** stays gray, and **A file with the name already exists** appears when the pointer rests on it. Type another name then. The suggested name is always free in the folder `exports`. If you export the same version again, it gets a number, as in `Capitals-1-2.modelshot-pack`.
 
 If you type a taken name without its ending, that window closes and a message above the page says **already exists. Choose a new filename to preserve the original.** Choose **Export benchmark…** again and type another name.
 
@@ -2577,7 +2579,7 @@ The page is called **New benchmark** while you write a new one, and **Edit bench
 | **Paste from a spreadsheet** | Adds [many questions at once](#questions-from-a-spreadsheet). |
 | **More options** | Holds [Version and credits](#version-and-credits) and [several versions of a question](#several-versions-of-a-question). |
 
-A name in the file can have letters from A to Z, digits, hyphens, underscores and dots, up to 64 in all. You can type any name. If it has to be written in another way, the line below shows how, such as **Its file will be named Historia-de-Espana.** for `Historia de España`.
+A name in the file can have letters from A to Z, digits, hyphens, underscores and dots, up to 64 in all. You can type any name. If it has to be written in another way, the line below shows how, such as **It will be shown as “Historia-de-Espana”.** for `Historia de España`.
 
 When you edit a benchmark with two or more questions, each row has a box. Only questions with a mark go into the new version. **Select all** and **Clear selection** set every box, and the count beside them, such as **3 of 3 selected**, shows the result. A question without a mark stays in the draft and is not checked for mistakes. A message says how many the new version leaves out. The earlier version keeps every question.
 
@@ -2585,7 +2587,7 @@ A benchmark holds up to 50 questions. At 50 the buttons that add more disappear.
 
 How many do you need? Every question weighs the same, so with 2 questions one failure costs half of the score, and with 20 it costs 5 points of 100. When you [compare two snapshots](#how-sure-a-comparison-is), fewer than 6 questions can never show that a change is unlikely to be chance. A range for the change needs at least 12. So plan 12 or more.
 
-> A draft is not saved until you save the benchmark. You can visit other pages and it stays, but it is lost when Modelshot closes. If you choose **Back** or close the window with unsaved changes, you read **Leave without saving? What you wrote will be lost.** Choose **Keep editing** to go on, or **Discard draft** to give it up. If you close the window again while this question is open, Modelshot closes and the draft is lost. See [Closing Modelshot](#closing-modelshot).
+> A draft is not saved until you save the benchmark. You can visit other pages and it stays, but it is lost when Modelshot closes. If you choose **Back** with unsaved changes, you read **Leave without saving? What you wrote will be lost.** Choose **Keep editing** to go on, or **Discard draft** to give it up. If you close the window, Modelshot asks as well. See [Closing Modelshot](#closing-modelshot).
 
 ### Question and answer
 
@@ -2652,7 +2654,7 @@ The points of a question are divided by the points it can have, so every questio
 
 Capital letters, a final dot, bold marks around the answer and a space after a comma do not matter. In `The answer is`, the capital T does. Say in your question which unit, language and decimal sign you expect.
 
-**Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark if the question began as a short answer. If you change a question from another way to **Short answer**, look at the box and set it yourself.
+**Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
 
 **Exact text** wants the same characters and nothing else, with the same capitals, spaces and line breaks. For `Wednesday`, the reply `Wednesday` is right. `wednesday`, `Wednesday.`, `"Wednesday"` and `It is Wednesday` get nothing. End your question with a sentence such as `Reply with the weekday and nothing else.` If your text begins or ends with a space or an empty line, a message says so, because the reply must have it too.
 
@@ -2685,9 +2687,9 @@ The field is there for every question that Modelshot checks itself. It is missin
 | **No credit. The reply has to be only the answer, or end with “The answer is: …”.** | The reply is a sentence, and Modelshot cannot tell which part is the answer. |
 | **No credit. The text differs, spaces and signs included.** | With **Exact text**, every character counts. |
 | **No credit. It must be one JSON object with exactly these fields.** | With **JSON fields**, there is other text, or a field is missing or too many. |
-| **No credit. total should be 135.** | With **JSON fields**, this value differs. |
+| **2 of 3 points. total should be 135.** | With **JSON fields**, this value differs. The others earn their points. |
 
-For JSON fields the message says **No credit** as soon as one thing is wrong. In a run, the fields that are right still earn their points. See [How to check the reply](#how-to-check-the-reply).
+See [How to check the reply](#how-to-check-the-reply) for the points of each way.
 
 Test more than the perfect reply. For example:
 
@@ -2729,14 +2731,14 @@ Adds many questions at once from two columns of a spreadsheet, or from a CSV fil
 3. Look at the list below **3 questions found**, or whatever the number is. It shows the first five.
 4. Choose **Add 3 questions**. The button shows how many will be added.
 
-The page opens with **Paste questions from a spreadsheet** when you begin a benchmark, or with **Paste from a spreadsheet** below your questions. That button is missing in a benchmark with [several versions of a question](#several-versions-of-a-question).
+The page opens with **Paste questions from a spreadsheet** when you begin a benchmark, or with **Paste from a spreadsheet** below your questions. That button is missing in a benchmark with [several versions of a question](#several-versions-of-a-question), and a CSV file that you open then is refused, because it has one version of each question.
 
-**Choose a CSV file…** reads a file in place of pasting. CSV is a plain text form that every spreadsheet program can save. Files that end in `.csv`, `.tsv` or `.txt` work, up to 1 MiB. If your program offers CSV in UTF-8, take that one, so that every accent arrives as you wrote it. An Excel, Numbers or OpenDocument file cannot be read itself. Save it as CSV first. The text of the file appears in the box, where you can correct it. It replaces what was there.
+**Choose a CSV file…** reads a file in place of pasting. CSV is a plain text form that every spreadsheet program can save. Files that end in `.csv`, `.tsv` or `.txt` work, up to 1 MiB. If your program offers CSV in UTF-8, take that one, so that every accent arrives as you wrote it. An Excel, Numbers or OpenDocument file cannot be read itself. Save it as CSV first. The text of the file appears in the box, where you can correct it. If you typed or pasted something else there, add it or clear it first. Until then no file is opened, because it would replace your text.
 
 How the lines are read:
 
 - One line of the spreadsheet is one question. Empty lines are skipped.
-- Columns are separated by tabs, commas or semicolons. If there is a tab, tabs count. Otherwise Modelshot takes the sign that splits most lines into two or three columns.
+- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count. Otherwise Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
 - The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. Any other heading is taken for a question, so remove it.
 
@@ -2751,7 +2753,7 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 | **1 line with more than three columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. |
 | **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
 
-Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything.
+Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
 
 ### Several versions of a question
 
@@ -2829,7 +2831,8 @@ If something is missing, a line at the top says how much, and names the first th
 | **This asks the same as question 1.** | Two questions are equal. Change or remove one. |
 | **This repeats another version of the same question.** | Change the facts in one of the versions. |
 | **Add the correct answer.** | Only a question that you judge yourself can do without one. |
-| **No reply could match this. Write a short answer on one line.** | A short answer has a line break or signs that the check takes away. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **This cannot be checked as a short answer. Write it on one line.** | The answer has a line break, or only signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **2 pasted questions are not added yet.** | You left the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) without adding them. **Show** returns to them. **Discard** forgets them. |
 | **Write the answer as JSON, such as {"city": "Paris"}.** | Check the braces, the quotes and the commas. |
 | **Use 1 to 12 fields.** | Remove some, or ask for them in a second question. |
 | **Rename the field** and more | A field name has a space, an accent or another sign, or is too long. |
@@ -3030,7 +3033,7 @@ Choose **Tools** at the bottom of the sidebar.
 
 Each example is saved in a folder of its own inside `examples`, in your [data folder](#data-folder). It is not added to your saved snapshots. To see one of its files later, choose **Open snapshot…**. You can delete these folders at any time.
 
-The example brings its own [baseline](#baseline). If you had pinned one, yours returns when you go to another page of the sidebar or open another snapshot. If you had none, the baseline of the example stays until you pin another one, remove the pin or close Modelshot.
+The example brings its own [baseline](#baseline). It goes when you go to another page of the sidebar or open another snapshot. If you had pinned one of your own, it returns then.
 
 While a run you started is in progress, the menu waits until it ends. A scheduled run does not block it.
 
@@ -3997,7 +4000,7 @@ While you write a benchmark, the [benchmark editor](#benchmark-editor) names the
 | **A benchmark holds up to 50 questions. Remove some.** | Divide the questions between two benchmarks. |
 | **This asks the same as question 3.** | Change or remove one of the two. |
 | **Add the correct answer.** | The [check of the reply](#how-to-check-the-reply) needs something to compare with. |
-| **No reply could match this. Write a short answer on one line.** | The chosen check reads only one line. Shorten the answer, or choose another check. |
+| **This cannot be checked as a short answer. Write it on one line.** | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
 | **Shorten the question to 96 KiB.** | The text is too long. The limits are 8 KiB for the answer, 4 KiB for the explanation and 1 KiB for each criterion. |
 | **Write 3 to 128 versions of this question.** | See [Several versions of a question](#several-versions-of-a-question). |
 | **Say what a good answer must do.** | A question that a person or an AI judges needs 1 to 12 criteria. |
