@@ -402,6 +402,9 @@ pub fn folded(text: &str) -> String {
             'ß' => "ss",
             'œ' => "oe",
             'æ' => "ae",
+            // A keyboard gives the straight apostrophe and the plain space.
+            '’' => "'",
+            '\u{a0}' | '\u{202f}' => " ",
             // What an accent leaves behind when it is a character of its own.
             '\u{300}'..='\u{36f}' => "",
             other => {

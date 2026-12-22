@@ -155,4 +155,5 @@ fn a_search_does_not_need_accents() {
     assert_eq!(folded("Información ÑANDÚ"), "informacion nandu");
     assert_eq!(folded("Größe Cœur Ação"), "grosse coeur acao");
     assert_eq!(folded("e\u{301}"), "e");
+    assert_eq!(folded("L’exécution\u{a0}: 3\u{202f}%"), "l'execution : 3 %");
 }
