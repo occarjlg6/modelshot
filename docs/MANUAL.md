@@ -3544,7 +3544,7 @@ modelshot history
 | `key`, `models`, `saved` | [Key and model commands](#key-and-model-commands) |
 | `calibrate`, `power`, `sandbox` | [Study design commands](#study-design-commands) |
 
-`modelshot help` and `modelshot --help` list all commands. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
+`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
 
 In this chapter, a word in capital letters stands for a value that you type. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
 
@@ -3556,7 +3556,7 @@ What you can do in the window, you can do here. Most sections of this manual hav
 
 - A run starts as soon as you press Enter. No command asks "are you sure", so all of them work in a script.
 - A cloud provider is used only with `--allow-remote`. A server on this computer needs no such option.
-- Do not type a key into a command, because terminals keep a list of what you typed. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
+- Do not type a key into a command, because terminals keep a list of what you typed. If you do and the command fails, Modelshot does not repeat the key and tells you to replace it. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
 
 **Files**
 
@@ -3572,7 +3572,7 @@ Results go to standard output, the text that a script can save in a file with `>
 | --- | --- |
 | 0 | The command did its work. This includes a run in which some answers are missing, as long as one arrived complete. |
 | 1 | The command failed, or a check that you asked for did not pass. The reason starts with `modelshot:`. |
-| 2 | The command was not understood, for example because of a wrong option. The reason starts with `error:`. |
+| 2 | The command was not understood, for example because of a wrong option. The reason starts with `error:`, or with `modelshot:` if you may have typed a key. |
 | 130 | You stopped a run with Ctrl and C, or the program that read its output closed. |
 
 A code of 1 does not always mean that nothing was saved. If no answer of a real model arrived complete, or if a judge gave no usable grade, the result is saved first and its file is named.
@@ -3631,6 +3631,7 @@ modelshot config --preset standard --writing true
 | --- | --- | --- |
 | `--provider NAME` | `mock` | [Provider](#provider). Give `--model` too when it changes. |
 | `--model NAME` | `perfect` | [Model identifier](#model-identifier) |
+| `--saved-model NAME` | None | A model that you [saved](#saved-models), instead of the two options above |
 | `--endpoint URL` | `usual` | [Server address](#server-address) of Ollama or another server on this computer. `usual` goes back to the usual one. |
 | `--preset NAME` | `quick` | [Benchmark size](#benchmark-size): `quick`, `standard` or `thorough` |
 | `--repeats N` | 1 | [Attempts per task](#attempts-per-task), 1 to 10 |
@@ -3652,7 +3653,7 @@ modelshot config --preset standard --writing true
 | --- | --- |
 | `--search` | Lists the sections with these words, even if one has them as its name |
 | `--all` | Prints the whole manual |
-| `--out FILE` | Saves the whole manual as a PDF file |
+| `--out FILE` | Saves the whole manual as a PDF file. The name has to end in `.pdf`. |
 
 ### Capture and repeat commands
 
@@ -3685,7 +3686,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 | `--code` | Yours | Adds two [Rust programs](#extra-tasks) to write, one Replay and one Fresh. `--no-code` leaves them out when your defaults add them. |
 | `--writing` | Yours | Adds two [written answers](#extra-tasks), which a person or a judge has to grade. The opposite is `--no-writing`. |
 | `--repository` | Yours | Adds two [repository tasks](#extra-tasks). The opposite is `--no-repository`. |
-| `--pack NAME` | None | Uses a [benchmark](#benchmark-commands) of your library, a file or `example` instead of the built-in questions. Of the options above, only `--seed` and `--repeats` go with it. |
+| `--pack NAME` | None | Uses a [benchmark](#benchmark-commands) of your library, a file or `example` instead of the built-in questions. Of the options above, only `--seed` and `--repeats` go with it. `--benchmark` is the same option. |
 
 **Model, for all three commands**
 
@@ -3803,7 +3804,7 @@ modelshot verify latest
 | Option of `inspect` and `compare` | What it does |
 | --- | --- |
 | `--list` | Shows one line for each answer, like the [answer map](#answer-map) |
-| `--task ID` | Shows one question, such as `replay-001`, and `--attempt N` one attempt of it |
+| `--task ID` | Shows one question, such as `replay-001`, and `--attempt N` one attempt of it. `--question` is the same option. |
 | `--only KIND` | Shows one kind of answer: `below` full credit, `ungraded`, `waiting` for a person, `all`, or `changed` in a comparison |
 | `--failures` | Leaves out the answers with full credit. In a comparison it shows the Replay answers below full credit and those that lost their grade. |
 | `--search WORDS` | Shows the questions with these words in their ID, category, skill or title |
