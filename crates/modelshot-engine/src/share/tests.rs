@@ -129,7 +129,7 @@ fn a_missing_answer_makes_the_score_a_range_and_not_a_number() {
     assert_eq!(card.columns[0].score, "83.3–100%");
     assert_eq!(
         card.columns[0].detail,
-        "The 5 graded answers average 100%. The other 1 could be right or wrong."
+        "The 5 graded answers average 100%. The other one could be right or wrong."
     );
     assert_eq!(count(&card, Mark::Open), 1);
 
@@ -208,7 +208,12 @@ fn several_attempts_and_few_questions_have_no_verdict() {
     assert_eq!(card.title, "Change on the same 6 questions, not tested");
     assert_eq!(
         card.detail,
-        "6 scored lower and none higher. The exact test needs one attempt per question, and here are 3."
+        "6 questions scored lower and none higher. The exact test needs one attempt per question, and here are 3."
+    );
+    // One square is one answer, so the legend does not count the same thing.
+    assert_eq!(
+        card.legend,
+        [(Mark::Lower, "18 answers scored lower".into())]
     );
     assert!(!card.change.unwrap().clear);
     assert_eq!(card.names, ["a"]);
@@ -256,6 +261,121 @@ fn what_was_not_graded_alike_is_left_out_and_said() {
 }
 
 #[test]
+fn an_incomplete_score_is_the_same_in_every_sentence_that_has_it() {
+    // One question of each kind loses two of its three answers, and the third
+    // is wrong for one of them.
+    let plan = plan(Preset::Quick, 3);
+    let mut rows = Vec::new();
+    for (i, task) in plan.tasks.iter().enumerate() {
+        for attempt in 1..=3 {
+            let response = match (task.id == plan.tasks[0].id, attempt) {
+                (true, 1) => Response::answer("no idea".into()),
+                (true, _) => Response::unavailable(Status::Timeout),
+                _ if i == 11 && attempt > 1 => Response::unavailable(Status::Timeout),
+                _ => Response::answer(task.reference.clone()),
+            };
+            rows.push(Observation::new(task, attempt, response, None).unwrap());
+        }
+    }
+    let first = Record::new(
+        Model::new(Provider::Ollama, "a".into()),
+        plan.clone(),
+        None,
+        rows,
+    )
+    .unwrap();
+    let card = picture(None, &first, true).unwrap();
+    let said: Vec<_> = card
+        .columns
+        .iter()
+        .map(|c| (&*c.score, &*c.detail))
+        .collect();
+    let average = |n: &str| {
+        format!("The 16 graded answers average {n}. The other 2 could be right or wrong.")
+    };
+    let (fixed, new) = (average("93.8%"), average("100%"));
+    assert_eq!(said, [("83.3–94.4%", &*fixed), ("88.9–100%", &*new)]);
+
+    // The new questions of a comparison say the same as each picture alone.
+    let second = answered("a", plan.recheck(9).unwrap(), right);
+    let card = picture(Some(&first), &second, true).unwrap();
+    assert_eq!(
+        card.columns[0].detail,
+        "16 of 18 answers graded alike in both runs"
+    );
+    assert_eq!(
+        card.facts[0],
+        "Also asked: 6 new questions in each run, 88.9–100% → 100%, not tested. 2 answers have no grade"
+    );
+    let gone =
+        |_: usize, task: &Task| (task.track == Track::Replay).then(|| task.reference.clone());
+    let third = answered("a", plan.recheck(8).unwrap(), gone);
+    let last = |a: &Record, b: &Record| picture(Some(a), b, true).unwrap().facts[0].clone();
+    assert_eq!(
+        last(&second, &third),
+        "Also asked: 6 new questions in each run, 100% → no score, not tested. 18 answers have no grade"
+    );
+    assert_eq!(
+        last(&third, &answered("a", plan.recheck(7).unwrap(), gone)),
+        "Also asked: 6 new questions in each run, not graded"
+    );
+}
+
+#[test]
+fn what_changed_besides_the_model_is_said() {
+    let plan = plan(Preset::Quick, 1);
+    let mut model = Model::new(Provider::Compatible, "lab/model.gguf".into());
+    let run = |model: &Model, version: &str, seed| {
+        let plan = match seed {
+            0 => plan.clone(),
+            seed => plan.recheck(seed).unwrap(),
+        };
+        let row = |task: &Task| {
+            let mut response = Response::answer(task.reference.clone());
+            response.returned_model = Some(version.into());
+            // Only OpenRouter names a host, and this is not OpenRouter.
+            response.serving_provider = Some("10.0.0.7".into());
+            Observation::new(task, 1, response, None).unwrap()
+        };
+        let rows = plan.tasks.iter().map(row).collect();
+        Record::new(model.clone(), plan, None, rows).unwrap()
+    };
+    model.system_prompt = Some("Be good.".into());
+    model.endpoint = Some("http://127.0.0.1:8080".into());
+    let first = run(&model, "model-2026-05", 0);
+    let last = |b: &Record| picture(Some(&first), b, true).unwrap();
+    let same = last(&run(&model, "model-2026-05", 9));
+    assert!(!text(&same).contains("Changed"), "{}", text(&same));
+    assert!(!text(&same).contains("10.0.0.7"));
+
+    model.system_prompt = Some("Be bad.".into());
+    let card = last(&run(&model, "model-2026-05", 9));
+    assert_eq!(
+        card.facts.last().unwrap(),
+        "Changed between the runs: the system prompt"
+    );
+    model.endpoint = Some("http://127.0.0.1:9090".into());
+    let card = last(&run(&model, "model-2026-11", 9));
+    assert_eq!(
+        card.facts.last().unwrap(),
+        "Changed between the runs: the system prompt, the server address and the version of the model that the server reports"
+    );
+    assert!(!text(&card).contains("127.0.0.1") && !text(&card).contains("2026-11"));
+
+    // Two files of one name are two models.
+    model.requested = "other/model.gguf".into();
+    let card = last(&run(&model, "model-2026-05", 9));
+    assert_eq!(card.names, ["model.gguf", "model.gguf (another one)"]);
+}
+
+#[test]
+fn a_name_that_looks_like_a_key_makes_no_picture() {
+    let name = format!("sk-ant-{}", "a1B2".repeat(8));
+    let record = answered(&name, plan(Preset::Quick, 1), right);
+    assert_eq!(picture(None, &record, true), Err(Refusal::Key));
+}
+
+#[test]
 fn what_cannot_be_compared_is_refused_with_a_reason() {
     let first = answered("a", plan(Preset::Quick, 1), right);
     assert_eq!(picture(Some(&first), &first, true), Err(Refusal::Same));
@@ -270,15 +390,19 @@ fn what_cannot_be_compared_is_refused_with_a_reason() {
     let gone = |_: usize, task: &Task| (task.track == Track::Fresh).then(|| task.reference.clone());
     let second = answered("a", first.run().plan.recheck(9).unwrap(), gone);
     assert_eq!(picture(Some(&first), &second, true), Err(Refusal::NoPairs));
+    let none = answered("a", first.run().plan.recheck(8).unwrap(), |_, _| None);
+    assert_eq!(picture(Some(&first), &none, true), Err(Refusal::NoScore));
 }
 
 #[test]
-fn a_benchmark_of_somebody_is_named_only_on_request_or_when_it_is_published() {
+fn only_a_benchmark_that_everybody_can_know_is_named_without_being_asked() {
+    let folder = std::env::temp_dir().join(format!("modelshot-share-{}", std::process::id()));
+    let home = Home(folder.clone());
     let mine = pack("Plans-for-the-merger", 6, Rubric::Exact);
-    let record = answered("a", own(mine), right);
-    assert!(named(&record.run().plan) && !published(&record.run().plan));
+    let record = answered("a", own(mine.clone()), right);
+    assert!(named(&record.run().plan) && !published(&record.run().plan, &home));
     let hidden = picture(None, &record, false).unwrap();
-    assert!(hidden.facts[0].starts_with("A private benchmark · "));
+    assert!(hidden.facts[0].starts_with("A custom benchmark, name not shown · "));
     for card in [&hidden, &picture(None, &record, true).unwrap()] {
         // Its kinds of questions could say what it is about.
         assert!(card.rows.len() == 1 && card.rows[0].name.is_empty());
@@ -289,16 +413,14 @@ fn a_benchmark_of_somebody_is_named_only_on_request_or_when_it_is_published() {
     assert!(!text(&hidden).contains("merger"));
     assert!(text(&picture(None, &record, true).unwrap()).contains("Plans-for-the-merger"));
 
-    // Every benchmark that was written here names an author and terms.
-    let written = crate::draft::Draft::example().pack().unwrap();
-    assert!(written.manifest.is_some() && !published(&own(written)));
-    // The terms of this one let others share it. A changed copy is somebody's
-    // own again.
     let example = crate::library::example().unwrap();
     let known = answered("a", own(example.clone()), right);
-    assert!(published(&known.run().plan));
-    let changed = crate::draft::Draft::edit(example).pack().unwrap();
-    assert!(!published(&own(changed)));
+    assert!(published(&known.run().plan, &home));
+    // What somebody types about a copy makes no difference.
+    let mut copy = crate::draft::Draft::edit(example);
+    copy.content.credits.selection = "The first 30 questions".into();
+    let changed = copy.pack().unwrap();
+    assert!(!published(&own(changed.clone()), &home));
     let card = picture(None, &known, true).unwrap();
     let said = &card.facts[0];
     assert!(said.starts_with("BBEH-Modelshot-30 v1 · "), "{said}");
@@ -306,7 +428,31 @@ fn a_benchmark_of_somebody_is_named_only_on_request_or_when_it_is_published() {
     let names: Vec<_> = card.columns.iter().map(|c| &*c.name).collect();
     assert_eq!(names, ["Average score"]);
     let built_in = plan(Preset::Quick, 1);
-    assert!(published(&built_in) && !named(&built_in));
+    assert!(published(&built_in, &home) && !named(&built_in));
+
+    // The marketplace offers the changed copy, so it is no secret any more.
+    offer(&home, &changed);
+    assert!(published(&own(changed), &home));
+    assert!(!published(&own(mine), &home));
+    std::fs::remove_dir_all(folder).unwrap();
+}
+
+/// The copy of the list of the public marketplace, with this one in it.
+fn offer(home: &Home, pack: &Pack) {
+    let digest = pack.fingerprint().unwrap();
+    let index = serde_json::json!({"schema": 1, "entries": [{
+        "name": pack.name, "version": pack.version, "title": "Some questions",
+        "summary": "Thirty questions that everybody can download.", "language": "en",
+        "tags": ["reasoning"], "license": "CC-BY-4.0", "author": "Somebody", "fixed": true,
+        "questions": 30, "levels": [30, 0, 0], "grading": ["exact"], "skills": [],
+        "sample": "A question", "bytes": 1000, "sha256": digest, "digest": digest,
+        "added": "2026-12-22",
+    }]});
+    let place = modelshot_core::listing::sha256(catalog::OFFICIAL.as_bytes());
+    let file = format!("marketplace/list-{}.json", &place[..16]);
+    let saved = serde_json::json!({"fetched_ms": 1, "index": index.to_string()});
+    std::fs::create_dir_all(home.0.join("marketplace")).unwrap();
+    std::fs::write(home.0.join(file), saved.to_string()).unwrap();
 }
 
 #[test]
@@ -328,7 +474,7 @@ fn partial_credit_is_said_and_no_direction_is_called_clear() {
     assert_eq!(card.title, "No clear difference on the same 12 questions");
     assert_eq!(
         card.detail,
-        "6 scored lower and none higher, but none crossed full credit, which is what the exact test counts."
+        "6 questions scored lower and none higher, but none crossed full credit, which is what the exact test counts."
     );
     assert!(!card.change.unwrap().clear);
 }
@@ -397,6 +543,8 @@ fn a_model_that_is_named_by_its_file_keeps_its_folders_private() {
         (r"C:\Users\Ana\models\llama.gguf", "llama.gguf"),
         ("C:/Users/Ana/llama.gguf", "llama.gguf"),
         ("work/ana/llama.GGUF", "llama.GGUF"),
+        ("work/ana/llama.gguf:Q4", "llama.gguf:Q4"),
+        ("work/ana/model.safetensors", "model.safetensors"),
         ("file:///home/ana/llama", "llama"),
         ("hf.co/lab/model:Q4_K_M", "hf.co/lab/model:Q4_K_M"),
         ("a\u{202e}b\u{200b}c  d", "abc d"),

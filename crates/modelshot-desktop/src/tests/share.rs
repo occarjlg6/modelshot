@@ -188,10 +188,63 @@ fn a_saved_picture_gets_its_ending_and_replaces_nothing() {
             .0
             .starts_with("Saved the image to ")
     );
-    app.share().unwrap();
-    let again = app.picked(Picker::Picture, folder.join("mine.png"));
-    assert!(again.is_err());
-    assert_eq!(fs::read(folder.join("mine.png")).unwrap(), file);
+}
+
+#[test]
+fn a_picture_that_cannot_be_saved_stays_as_it_was_chosen() {
+    let w = Workspace::new("share-taken");
+    let mut app = w.app();
+    let ctx = test_context();
+    both(&mut app);
+    let folder = app.home.exports().unwrap();
+    let taken = folder.join("mine.png");
+    fs::write(&taken, "something else").unwrap();
+    click(&mut app, &ctx, "Share");
+    click(&mut app, &ctx, "Dark");
+    click(&mut app, &ctx, "Save image…");
+    app.picker = None;
+    app.picked(Picker::Picture, folder.join("mine")).unwrap();
+    assert_eq!(fs::read(&taken).unwrap(), b"something else");
+    let shown = visible(&mut app, &ctx);
+    assert!(
+        shown.contains("already exists") && shown.contains("Copy image"),
+        "{shown}"
+    );
+    let chosen = app.sharing.as_ref().unwrap().picture();
+    click(&mut app, &ctx, "Copy image");
+    let copied = copied().remove(0);
+    assert!(copied.pixels == chosen.pixels && copied.pixels[0] < 0x80);
+    app.picked(Picker::Picture, folder.join("other")).unwrap();
+    assert!(folder.join("other.png").exists() && app.sharing.is_none());
+}
+
+#[test]
+fn enter_on_the_button_asks_where_to_save_and_saves_nothing_yet() {
+    let w = Workspace::new("share-enter");
+    let mut app = w.app();
+    let ctx = test_context();
+    both(&mut app);
+    click(&mut app, &ctx, "Share");
+    let folder = app.home.exports().unwrap();
+    let files = || fs::read_dir(&folder).unwrap().count();
+    let button = place(&mut app, &ctx, "Save image…");
+    let reached = |ctx: &Context| {
+        let used = ctx.memory(|m| m.focused())?;
+        ctx.read_response(used).filter(|r| r.rect.contains(button))
+    };
+    for _ in 0..40 {
+        if reached(&ctx).is_none() {
+            key(&mut app, &ctx, egui::Key::Tab);
+        }
+    }
+    assert!(reached(&ctx).is_some(), "the button was never reached");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert!(app.picker.is_some());
+    assert_eq!(files(), 0, "nobody has chosen a file yet");
+    // Now it is the button of the file dialog.
+    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(files(), 1);
 }
 
 #[test]
@@ -217,7 +270,7 @@ fn the_name_of_an_own_benchmark_goes_in_only_when_it_is_ticked() {
     app.page = Page::Inspect;
     click(&mut app, &ctx, "Share");
     let facts = |app: &App| app.sharing.as_ref().unwrap().said_in_words();
-    assert!(facts(&app).contains("A private benchmark"));
+    assert!(facts(&app).contains("A custom benchmark, name not shown"));
     click(&mut app, &ctx, "Show the name of the benchmark");
     assert!(
         facts(&app).contains("Everyday-questions"),

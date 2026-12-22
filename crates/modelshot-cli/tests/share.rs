@@ -134,12 +134,39 @@ fn the_name_of_an_own_benchmark_is_added_only_on_request() {
     let take = ["snapshot", "--pack", "Mine", "--out", "a.modelshot"];
     dir.cli(&take, true);
     let text = |more: &[&str]| dir.cli(&[&["share", "a.modelshot", "--text"], more].concat(), true);
-    assert!(text(&[]).contains("A private benchmark · "));
+    assert!(text(&[]).contains("A custom benchmark, name not shown · "));
     assert_eq!(text(&[]), text(&["--benchmark-name", "hide"]));
-    assert!(!text(&["--benchmark-name", "show"]).contains("A private benchmark"));
+    assert!(!text(&["--benchmark-name", "show"]).contains("A custom benchmark, name not shown"));
     assert!(text(&["--benchmark-name", "show"]).contains("Mine v1 · "));
     let told = dir.cli(&["share", "a.modelshot"], true);
-    assert!(told.contains("--benchmark-name show puts it in"), "{told}");
+    assert!(
+        told.contains("--benchmark-name show puts the name in"),
+        "{told}"
+    );
+    // Everybody can know the example, and the way to leave it out is said.
+    let take = ["snapshot", "--pack", "example", "--out", "b.modelshot"];
+    dir.cli(&take, true);
+    let told = dir.cli(&["share", "b.modelshot"], true);
+    assert!(
+        told.contains("--benchmark-name hide leaves the name out"),
+        "{told}"
+    );
+}
+
+#[test]
+fn a_change_that_is_shown_backwards_is_said_and_not_refused() {
+    let dir = Workspace::new();
+    pair(&dir);
+    let share = |a: &str, b: &str| {
+        let args = ["share", b, "--baseline", a, "--text"];
+        dir.command(&args).output().unwrap()
+    };
+    let right = share("a.modelshot", "b.modelshot");
+    assert!(right.status.success() && right.stderr.is_empty());
+    let turned = share("b.modelshot", "a.modelshot");
+    assert!(turned.status.success());
+    let told = String::from_utf8(turned.stderr).unwrap();
+    assert!(told.contains("backwards. Swap the two."), "{told}");
 }
 
 /// A server has no screen. Elsewhere this would take what the person who runs

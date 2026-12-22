@@ -25,8 +25,6 @@ pub const CRITERIA: usize = 12;
 /// The last line of a question whose answer is read from the reply. The
 /// grader looks for these words.
 pub const FINISH: &str = "End your reply with one line in this form: The answer is: X";
-/// How the questions were selected when somebody changed a finished benchmark.
-pub(crate) const EDITED: &str = "Manual selection or edit from SHA-256";
 const NO_REASON: &str = "The author gave no explanation.";
 const NO_ANSWER: &str = "The author gave no model answer. Judge by the criteria.";
 
@@ -619,7 +617,7 @@ impl Draft {
                 author: m.author,
                 source: m.source,
                 license: m.license,
-                selection: format!("{EDITED} {fingerprint}"),
+                selection: format!("Manual selection or edit from SHA-256 {fingerprint}"),
             },
             rotating: !m.fixed,
             questions: questions

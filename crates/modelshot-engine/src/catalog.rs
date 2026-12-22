@@ -98,6 +98,12 @@ pub fn owned(home: &Home, entry: &Entry) -> bool {
     library_path(home, entry).is_file()
 }
 
+/// What the marketplace of this project offered when its list was last read,
+/// also while another one is in use.
+pub fn public(home: &Home) -> Option<Catalog> {
+    Source::parse(OFFICIAL).ok()?.cached(home)
+}
+
 /// What somebody looks for in the list. Every part has to match.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Filter {

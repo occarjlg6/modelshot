@@ -13,7 +13,7 @@ const ROOM: f64 = WIDTH - 2. * MARGIN;
 
 /// A phone shows the picture at about a third of its width, so nothing is
 /// smaller than this.
-pub(crate) const SMALL: f64 = 27.;
+pub(crate) const SMALL: f64 = 30.;
 const BODY: f64 = 32.;
 const NAME: f64 = 38.;
 const TITLE: f64 = 58.;
@@ -123,7 +123,9 @@ fn paragraph(
     line
 }
 
-/// Who answered. Two long names stand under each other.
+/// Who answered. Two long names stand under each other, and one that is too
+/// long for a line takes more of them, because it often ends with what sets it
+/// apart.
 fn names(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
     let name = style(Weight::Semibold, NAME, c.ink);
     let mut room = ROOM;
@@ -141,9 +143,18 @@ fn names(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
         );
         room -= wide + 28.;
     }
+    let several = |page: &mut Canvas, lines: &[String], (x, y): (f64, f64)| {
+        let mut at = y;
+        for (i, part) in lines.iter().enumerate() {
+            at = y + i as f64 * NAME * 1.2;
+            page.text((x, at), part, name);
+        }
+        at
+    };
     match card.names.as_slice() {
         [before, after] => {
             const ARROW: f64 = 84.;
+            const ROLE: f64 = 124.;
             let wide = |text: &str| font::width(text, name.weight, name.size);
             if wide(before) + ARROW + wide(after) <= room {
                 let x = MARGIN + page.text((MARGIN, line), before, name);
@@ -157,29 +168,49 @@ fn names(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
                 return line;
             }
             let label = style(Weight::Regular, BODY, c.secondary);
-            let start = MARGIN + 124.;
-            let below = line + NAME * 1.45;
-            for (at, role, text) in [(line, "Before", before), (below, "After", after)] {
-                let room = if at == line { room } else { ROOM } - 124.;
+            let mut at = line;
+            let both = apart([before, after], name, [room - ROLE, ROOM - ROLE]);
+            for (role, lines) in ["Before", "After"].into_iter().zip(both) {
+                if role == "After" {
+                    at += NAME * 1.45;
+                }
                 page.text((MARGIN, at), role, label);
-                page.text(
-                    (start, at),
-                    &font::fitted(text, name.weight, NAME, room),
-                    name,
-                );
+                at = several(page, &lines, (MARGIN + ROLE, at));
             }
-            below
+            at
         }
         names => {
             let text = names.first().map_or("", String::as_str);
-            page.text(
+            several(
+                page,
+                &font::broken(text, name.weight, NAME, room),
                 (MARGIN, line),
-                &font::fitted(text, name.weight, NAME, room),
-                name,
-            );
-            line
+            )
         }
     }
+}
+
+/// Two names in lines. When both would look the same, they lose what they
+/// start with in common.
+pub(crate) fn apart(names: [&str; 2], style: Type, rooms: [f64; 2]) -> [Vec<String>; 2] {
+    let lines = |names: [&str; 2]| {
+        let [a, b] = names;
+        [(a, rooms[0]), (b, rooms[1])]
+            .map(|(name, room)| font::broken(name, style.weight, style.size, room))
+    };
+    let both = lines(names);
+    let [before, after] = names;
+    if both[0].concat() != both[1].concat() || before == after {
+        return both;
+    }
+    let shared = before.chars().zip(after.chars());
+    let shared = shared.take_while(|(a, b)| a == b).count();
+    // A few letters of what is the same show where the difference is.
+    let short = |name: &str| -> String {
+        let rest = name.chars().skip(shared.saturating_sub(8));
+        ['…'].into_iter().chain(rest).collect()
+    };
+    lines([&short(before), &short(after)])
 }
 
 /// An arrow to the right, for before and after.
@@ -206,14 +237,15 @@ fn results(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
         .rows
         .iter()
         .map(|row| font::width(&row.name, label.weight, label.size));
-    let named = longest.fold(0., f64::max).min(260.);
+    let named = longest.fold(0., f64::max).min(290.);
     let named = if named > 0. { named + 28. } else { 0. };
     match card.columns.as_slice() {
         [column] => {
-            const LEFT: f64 = 520.;
+            const LEFT: f64 = 475.;
+            const BETWEEN: f64 = 48.;
             let change = card.change.as_ref();
             let left = score(page, column, change, c, (MARGIN, y), LEFT);
-            let x = MARGIN + LEFT + GAP;
+            let x = MARGIN + LEFT + BETWEEN;
             let area = (x, y);
             let right = squares(page, card, c, area, (named, WIDTH - MARGIN - x - named));
             left.max(right)
@@ -350,7 +382,7 @@ impl Fit {
         let lines = if rows > 1 { 2 } else { 7 };
         let mut side = 46.;
         // A little smaller is better than a few squares on a second line.
-        let one = (38..46).rev().map(f64::from);
+        let one = (36..46).rev().map(f64::from);
         if let Some(smaller) = one.clone().find(|side| Self::per_line(lane, *side) >= most) {
             side = smaller;
         }
@@ -510,7 +542,9 @@ fn foot(page: &mut Canvas, card: &Card, c: &Palette, y: f64) -> f64 {
     page.rule((MARGIN, WIDTH - MARGIN), y, c.line);
     let mut y = y + 10.;
     for fact in &card.facts {
-        y = paragraph(page, fact, (MARGIN, y + 20.), ROOM, 1.36, text);
+        // A line may end with the dot between two facts and never starts with it.
+        let fact = fact.replace(" · ", "\u{a0}· ");
+        y = paragraph(page, &fact, (MARGIN, y + 20.), ROOM, 1.36, text);
     }
     y += 34.;
     logo(page, Rect::new(MARGIN, y, MARGIN + SIDE, y + SIDE));

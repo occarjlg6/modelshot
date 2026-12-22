@@ -14,7 +14,7 @@ use modelshot_engine::{
     library::kind,
     lookup,
     report::{self, Held},
-    share::{self, published},
+    share::{self, named, published},
     storage::{Document, Entry, Home, timed_name, utc},
     told,
 };
@@ -187,7 +187,7 @@ fn destination(file: &Path, out: Option<&Path>, endings: &[&str]) -> Result<Path
 enum Name {
     /// Its name and version
     Show,
-    /// "A private benchmark"
+    /// "A custom benchmark, name not shown"
     Hide,
 }
 
@@ -208,8 +208,8 @@ pub struct Share {
     /// Draw the image on a dark page
     #[arg(long)]
     dark: bool,
-    /// Whether the image names a benchmark that somebody wrote (default: show it when its terms let
-    /// others share it)
+    /// Whether the image names a benchmark that is not built in (default: show it for the example and
+    /// for what the marketplace offers, as far as its list was read here, and hide any other)
     #[arg(long, value_enum, value_name = "WHEN")]
     benchmark_name: Option<Name>,
     /// New PNG file, or a folder for one with a name by the time (default without --copy and --text:
@@ -222,11 +222,20 @@ impl Share {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let latest = common::study(&self.file)?;
         let before = self.baseline.as_deref().map(common::study).transpose()?;
-        let named = match self.benchmark_name {
+        let plan = &latest.run().plan;
+        let shows = match self.benchmark_name {
             Some(choice) => choice == Name::Show,
-            None => published(&latest.run().plan),
+            None => !named(plan) || published(plan, &Home::discover()?),
         };
-        let card = share::picture(before.as_ref(), &latest, named)?;
+        let card = share::picture(before.as_ref(), &latest, shows)?;
+        if let Some(before) = &before
+            && before.run().parent_id.as_deref() == Some(latest.id())
+        {
+            // Whatever goes to standard output may be on its way into a post.
+            note(
+                "The snapshot of --baseline is the later one, so this shows the change backwards. Swap the two.",
+            );
+        }
         let alone = !self.copy && !self.text;
         let file = (alone || self.out.is_some())
             .then(|| destination(&self.file, self.out.as_deref(), &["png"]))
@@ -241,7 +250,16 @@ impl Share {
         let picture = card.draw(if self.dark { &DARK } else { &LIGHT }, WIDTH);
         let mut done = Vec::new();
         if let Some(file) = &file {
-            study::write_new(file, &picture.png()?)?;
+            study::write_new(file, &picture.png()?).map_err(|e| match e {
+                study::Error::Io(e) => {
+                    let file = shown(file);
+                    format!(
+                        "could not save the image to {file}. {e}. Choose another place with --out"
+                    )
+                    .into()
+                }
+                e => Box::<dyn std::error::Error>::from(e),
+            })?;
             done.push(format!("Saved the image to {}", shown(file)));
         }
         let copied = if self.copy { copy(&picture) } else { Ok(()) };
@@ -252,18 +270,19 @@ impl Share {
             done.push(
                 "It shows scores and settings, no question or answer. Nothing is uploaded.".into(),
             );
-            if !named && self.benchmark_name.is_none() {
-                done.push(
-                    "The name of your benchmark is left out. --benchmark-name show puts it in."
-                        .into(),
-                );
+            if named(plan) && self.benchmark_name.is_none() {
+                done.push(if shows {
+                    "It names the benchmark. --benchmark-name hide leaves the name out.".into()
+                } else {
+                    "It does not name the benchmark. --benchmark-name show puts the name in.".into()
+                });
             }
         }
         for line in done {
             // Text that was asked for can go into a file or another program,
             // so nothing else stands beside it on standard output.
             if self.text {
-                writeln!(std::io::stderr(), "{line}")?;
+                note(&line);
             } else {
                 writeln!(out, "{line}")?;
             }
@@ -277,6 +296,12 @@ impl Share {
             format!("{why}{instead}").into()
         })
     }
+}
+
+/// Something about the result beside it. Whether anybody reads it decides
+/// nothing.
+fn note(line: &str) {
+    let _ = writeln!(std::io::stderr(), "{line}");
 }
 
 /// Windows and macOS keep what was copied.
@@ -314,8 +339,8 @@ fn copy(picture: &Picture) -> Result<()> {
     let answer = answer.trim();
     match answer.strip_prefix(READY).map(|ms| ms.trim().parse()) {
         Some(Ok(took)) => {
-            // It copies a second time to stay. When this command ends, that
-            // is over too, so it takes nothing back that is copied later.
+            // It copies a second time to stay. This waits until that is over
+            // too, so that it takes nothing back that is copied later.
             std::thread::sleep(Duration::from_millis(took) * 2);
             Ok(())
         }

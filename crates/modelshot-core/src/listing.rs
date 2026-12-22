@@ -140,13 +140,6 @@ fn grants(text: &str, license: &str) -> bool {
     parts(text).starts_with(&parts(license))
 }
 
-/// Whether its terms let others share the pack. One without terms, or with
-/// terms of its own, belongs to whoever wrote it.
-pub fn shareable(pack: &Pack) -> bool {
-    let terms = pack.manifest.as_ref().map_or("", |m| &m.license);
-    LICENSES.iter().any(|(id, _)| grants(terms, id))
-}
-
 fn hex(value: &str) -> bool {
     value.len() == 64
         && value

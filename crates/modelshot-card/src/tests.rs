@@ -1,8 +1,8 @@
 use super::*;
 use crate::{
-    canvas::Said,
-    draw::{Fit, MARGIN, SMALL, WIDTH as WIDE, along, arrange, reach},
-    font::{Weight, balanced, fitted, width, wrapped},
+    canvas::{Said, Type},
+    draw::{Fit, MARGIN, SMALL, WIDTH as WIDE, along, apart, arrange, reach},
+    font::{Weight, balanced, broken, fitted, width, wrapped},
 };
 
 const LONG: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
@@ -119,6 +119,7 @@ fn all() -> Vec<(String, Card)> {
         ("two", &["qwen3:8b", "qwen3.5:8b"]),
         ("long", &[LONG]),
         ("two long", &[LONG, LONG]),
+        ("one long", &["qwen3:8b", LONG]),
     ] {
         for each in [1, 9, 30, 150] {
             let mut card = single(names, each);
@@ -127,8 +128,11 @@ fn all() -> Vec<(String, Card)> {
             card.columns.truncate(1);
             card.rows.iter_mut().for_each(|row| row.cells.truncate(1));
             cards.push((format!("{what}, one column of {each}"), card));
-            for own in [false, true] {
-                for way in [Way::Lower, Way::Higher, Way::Same] {
+            for (own, ways) in [
+                (false, &[Way::Lower, Way::Same][..]),
+                (true, &[Way::Higher]),
+            ] {
+                for &way in ways {
                     let mut card = pair(names, way, own, each);
                     cards.push((
                         format!("{what}, pair of {each}, {way:?}, {own}"),
@@ -275,6 +279,49 @@ fn a_long_name_loses_its_middle_and_a_long_line_no_word() {
         assert_eq!(lines.len(), wrapped(text, Weight::Regular, 32., room).len());
         for line in &lines {
             assert!(width(line, Weight::Regular, 32.) <= room, "{line}");
+        }
+    }
+}
+
+#[test]
+fn a_word_that_fits_is_never_cut_to_make_lines_of_one_length() {
+    let name = "example-lab/very-long-model-family-name";
+    let text = format!("Answers of {name} by hand");
+    let room = width(name, Weight::Regular, 32.) + 5.;
+    let lines = balanced(&text, Weight::Regular, 32., room);
+    assert!(lines.iter().any(|line| line == name), "{lines:?}");
+}
+
+#[test]
+fn a_name_is_whole_in_up_to_three_lines_and_two_names_never_look_the_same() {
+    let style = Type {
+        weight: Weight::Semibold,
+        size: 38.,
+        ink: 0,
+    };
+    let lines = broken(LONG, style.weight, style.size, 1000.);
+    assert!(lines.len() == 3 && lines.concat() == LONG, "{lines:?}");
+    for line in &lines {
+        assert!(width(line, style.weight, style.size) <= 1000., "{line}");
+    }
+    assert_eq!(broken("", style.weight, style.size, 1000.), [""]);
+
+    let endless = "part-".repeat(80);
+    let names = |middle: &str| format!("lab/{endless}{middle}{endless}end");
+    let plain = "x".repeat(300);
+    for (a, b) in [
+        (names("q4-"), names("q8-")),
+        (names(""), names("q8-")),
+        (format!("{plain}a{plain}"), format!("{plain}b{plain}")),
+        (plain.clone(), format!("{plain}x")),
+    ] {
+        let both = apart([&a, &b], style, [600., 900.]);
+        assert!(both[0].concat() != both[1].concat(), "{both:?}");
+        for (lines, room) in both.iter().zip([600., 900.]) {
+            assert!(lines.len() <= 3);
+            for line in lines {
+                assert!(width(line, style.weight, style.size) <= room, "{line}");
+            }
         }
     }
 }

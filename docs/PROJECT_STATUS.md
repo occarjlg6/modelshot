@@ -35,9 +35,9 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 The owner expects many readers of Reddit and asked for a button that makes an image for a post. [ADR 055](DECISIONS.md#adr-055--share-a-result-as-an-image-that-stands-on-its-own) explains the decisions and [the manual](MANUAL.md#share-an-image) the use.
 
 - **Share** on a snapshot or a comparison shows the image as it will be. **Copy image**, **Save image…** and **Copy text** are its three actions, and light or dark is its one setting. `modelshot share` does the same in a terminal.
-- The image holds the scores, their coverage, one sign for every answer, the certainty of a change and how it was measured. It never holds a question or an answer. The name of a benchmark that the owner wrote needs a tick.
+- The image holds the scores, their coverage, one sign for every answer, the certainty of a change and how it was measured. It never holds a question or an answer. The name of a benchmark that nobody else can know needs a tick.
 
-**Local verification.** On Linux x86-64 the workspace passed 667 Rust tests including 269 desktop tests. Two more are ignored, because they use the password store and the clipboard of the system. Strict Clippy 1.100.1, formatting, the API documentation and the offline demo passed too. The real window was used on X11 to copy, save and compare, and the image that `xclip` pasted had the same pixels as the saved one. The command was also tried on Wayland with `sway`. The checks on GitHub copy an image on Linux, macOS and Windows and paste it with programs of each system.
+**Local verification.** On Linux x86-64 the workspace passed 675 Rust tests including 272 desktop tests. Two more are ignored, because they use the password store and the clipboard of the system. Strict Clippy 1.100.1, formatting, the API documentation and the offline demo passed too. The real window was used on X11 to copy, save and compare, and the image that `xclip` pasted had the same pixels as the saved one. The command was also tried on Wayland with `sway`. The checks on GitHub copy an image and paste it with programs of the system. They passed on Linux and macOS.
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 

@@ -23,7 +23,7 @@ pub(super) struct Sharing {
     card: Card,
     /// It starts as the window is, light or dark.
     dark: Option<bool>,
-    /// Whether the picture names a benchmark that somebody wrote.
+    /// Whether the picture names a benchmark that is not built in.
     named: bool,
     preview: Option<Preview>,
     /// What happened to the picture as it is now.
@@ -40,7 +40,7 @@ struct Preview {
 const AROUND: f32 = 250.;
 
 impl Sharing {
-    fn picture(&self) -> Picture {
+    pub fn picture(&self) -> Picture {
         self.card.draw(self.palette(), WIDTH)
     }
 
@@ -105,7 +105,7 @@ impl App {
             .baseline
             .clone()
             .filter(|_| self.page == Page::Compare && self.comparison.is_some());
-        let name = published(&study(&latest)?.run().plan);
+        let name = published(&study(&latest)?.run().plan, &self.home);
         let card = self.card(before.as_deref(), &latest, name)?;
         self.sharing = Some(Sharing {
             before,
@@ -259,18 +259,30 @@ impl App {
         Ok(copied?)
     }
 
-    pub(super) fn save_picture(&mut self, path: &std::path::Path) -> Result<()> {
-        require_new(path)?;
-        let sharing = self.sharing.take().ok_or("Open a snapshot.")?;
-        write_new(path, &sharing.picture().png()?).map_err(|e| match e {
-            modelshot_core::study::Error::Io(e) => {
-                format!("Could not save the image to {path:?}. {e}").into()
-            }
-            e => Box::<dyn std::error::Error>::from(e),
-        })?;
+    /// The dialog ends with the file. When there is none, it comes back as it
+    /// was and says why.
+    pub(super) fn save_picture(&mut self, path: &std::path::Path) {
+        let Some(mut sharing) = self.sharing.take() else {
+            return;
+        };
+        if let Err(e) = write(&sharing.picture(), path) {
+            sharing.said = Some((Tone::Bad, sentence(&e.to_string())));
+            self.sharing = Some(sharing);
+            self.shell.dialog = Some(Dialog::Share);
+            return;
+        }
         self.status = Some((format!("Saved the image to {}", path.display()), false));
-        Ok(())
     }
+}
+
+fn write(picture: &Picture, path: &std::path::Path) -> Result<()> {
+    require_new(path)?;
+    write_new(path, &picture.png()?).map_err(|e| match e {
+        modelshot_core::study::Error::Io(e) => {
+            format!("Could not save the image to {path:?}. {e}").into()
+        }
+        e => e.into(),
+    })
 }
 
 enum Way {

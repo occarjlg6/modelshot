@@ -6,17 +6,19 @@
 //! in English in every language of the application, like the reports, because
 //! it is read by others.
 use crate::{
+    catalog,
     display::counted,
-    draft::EDITED,
-    names,
+    keys::holds_key,
+    library, names,
+    storage::Home,
     told::{self, Finding},
     view::{Certainty, Moves, Row, Sign, View, moved},
 };
 use modelshot_card::{self as card, Card, Change, Column, Range, Way};
 use modelshot_core::{
-    analysis::{Aggregate, Coverage, Delta, compare, summarize},
+    analysis::{Aggregate, Coverage, Delta, Identity, compare, summarize},
     bench::{Plan, Track},
-    listing::{shareable, unseen},
+    listing::unseen,
     study::{Method, Model, Provider, Record, Run},
 };
 use std::{cmp::Ordering, collections::BTreeSet};
@@ -30,6 +32,10 @@ pub enum Refusal {
     Same,
     #[error("no question was graded the same way in both snapshots. Share one of them on its own")]
     NoPairs,
+    #[error(
+        "a name or a setting in this result looks like an API key, and an image is made to be shared"
+    )]
+    Key,
     #[error("these snapshots cannot be compared: {0}")]
     Incompatible(&'static str),
 }
@@ -40,23 +46,33 @@ pub fn named(plan: &Plan) -> bool {
     plan.settings.pack.is_some()
 }
 
-/// Whether the terms of the benchmark let others share it, so that its name
-/// is no secret. A copy that somebody changed keeps the terms of the original
-/// and is private all the same, until its owner says otherwise.
-pub fn published(plan: &Plan) -> bool {
-    plan.settings.pack.as_ref().is_none_or(|pack| {
-        let how = pack.manifest.as_ref().map_or("", |m| &m.selection);
-        shareable(pack) && !how.starts_with(EDITED)
-    })
+/// Whether everybody can know this exact benchmark: a built-in one, the example
+/// or one that the marketplace offers. The file itself does not tell, because
+/// terms and notes are typed by hand, so the name of any other one is a secret
+/// until somebody says otherwise.
+pub fn published(plan: &Plan, home: &Home) -> bool {
+    let Some(pack) = &plan.settings.pack else {
+        return true;
+    };
+    let same = |known: &str| pack.fingerprint().is_ok_and(|own| own == known);
+    library::example()
+        .and_then(|example| Ok(example.fingerprint()?))
+        .is_ok_and(|example| same(&example))
+        || catalog::public(home).is_some_and(|list| list.entries.iter().any(|e| same(&e.digest)))
 }
 
 /// One snapshot, or the change from an earlier one. `name` puts the name of a
 /// benchmark into the picture that somebody wrote.
 pub fn picture(before: Option<&Record>, latest: &Record, name: bool) -> Result<Card, Refusal> {
-    match before {
+    let card = match before {
         None => single(latest, name),
         Some(before) => pair(before, latest, name),
+    }?;
+    // The names in it were typed by somebody.
+    if holds_key(&text(&card)) {
+        return Err(Refusal::Key);
     }
+    Ok(card)
 }
 
 fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
@@ -106,7 +122,7 @@ fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
         columns,
         change: None,
         rows: squares(&rows, own, false),
-        legend: legend(&rows, false),
+        legend: legend(&rows, None),
         facts: [Some(benchmark(&[record], &rows, name)), setup(record)]
             .into_iter()
             .flatten()
@@ -132,33 +148,45 @@ fn title(full: usize, coverage: Coverage) -> String {
 fn known(group: &Aggregate, rows: &[&Row]) -> (String, String) {
     let coverage = group.coverage();
     let (graded, total) = (coverage.graded, coverage.total);
-    let (missing, mean) = (total - graded, group.mean.map(percent));
-    let Some(mean) = mean else {
+    let missing = total - graded;
+    let Some(mean) = group.mean else {
         return (
             "No score".into(),
             format!("None of {total} answers has a grade"),
         );
     };
     if missing == 0 {
-        return (mean, format!("{} graded", counted(total, "answer")));
+        return (
+            percent(mean),
+            format!("{} graded", counted(total, "answer")),
+        );
     }
     // Every question has the same number of attempts and counts once, so all
     // answers weigh the same.
     let mine = rows.iter().filter(|row| row.track == group.track);
     let sum: f64 = mine.filter_map(|row| row.after).sum();
     let (low, high) = (sum / total as f64, (sum + missing as f64) / total as f64);
-    let low = percent(low);
+    let (low, mean) = (percent(low), percent(sum / graded as f64));
+    let graded = match graded {
+        1 => format!("The only graded answer scored {mean}."),
+        n => format!("The {n} graded answers average {mean}."),
+    };
+    let missing = match missing {
+        1 => "The other one".to_owned(),
+        n => format!("The other {n}"),
+    };
     (
         format!("{}–{}", low.trim_end_matches('%'), percent(high)),
-        format!(
-            "The {graded} graded answers average {mean}. The other {missing} could be right or wrong."
-        ),
+        format!("{graded} {missing} could be right or wrong."),
     )
 }
 
 fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
     if before.id() == latest.id() {
         return Err(Refusal::Same);
+    }
+    if summarize(latest, None).coverage().graded == 0 {
+        return Err(Refusal::NoScore);
     }
     let comparison = compare(before, latest, None, 0.05).map_err(|e| Refusal::Incompatible(e.0))?;
     let view = View::new(Some(before), latest);
@@ -186,8 +214,12 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         .filter(|r| r.track == Track::Replay)
         .collect();
     let own = named(&run.plan);
-    let names = [model(&before.run().model), model(&run.model)];
-    let mut facts: Vec<String> = overall(Track::Fresh).and_then(fresh).into_iter().collect();
+    let mut names = [model(&before.run().model), model(&run.model)];
+    if names[0] == names[1] && before.run().model.requested != run.model.requested {
+        // Two files in different folders can have the same name.
+        names[1] += " (another one)";
+    }
+    let mut facts: Vec<String> = fresh(before, latest).into_iter().collect();
     facts.push(benchmark(&[before, latest], &rows, name));
     match (setup(before), setup(latest)) {
         (a, b) if a == b => facts.extend(a),
@@ -196,6 +228,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
             facts.extend([said("Before", a), said("After", b)].into_iter().flatten());
         }
     }
+    facts.extend(changed(before, latest));
     let days = [day(before.run().created_ms), day(run.created_ms)];
     Ok(Card {
         names: once(names),
@@ -208,10 +241,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
                 Way::Same => percent(new),
                 _ => format!("{} → {}", percent(old), percent(new)),
             },
-            detail: match (moves.matched, replay.tasks) {
-                (n, all) if n == all => format!("{} in both runs", counted(n, "question")),
-                (n, all) => format!("{n} of {all} questions graded alike in both runs"),
-            },
+            detail: alike(replay, run.plan.repeats),
         }],
         change: Some(Change {
             text: match way {
@@ -232,7 +262,7 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
             }),
         }),
         rows: squares(&rows, own, true),
-        legend: legend(&rows, true),
+        legend: legend(&rows, Some(run.plan.repeats)),
         facts,
         date: once(days).join(" → "),
         version: once([version(before.run()), version(run)]).join(" → "),
@@ -246,6 +276,54 @@ fn once([before, after]: [String; 2]) -> Vec<String> {
     } else {
         vec![before, after]
     }
+}
+
+/// What the scores of both runs are taken from. Only answers with the same
+/// kind of grade in both of them count.
+fn alike(replay: &Delta, repeats: u8) -> String {
+    let all = replay.tasks * usize::from(repeats);
+    match replay.matched_attempts {
+        Some(n) if n < all => {
+            let what = if repeats > 1 { "answers" } else { "questions" };
+            format!("{n} of {all} {what} graded alike in both runs")
+        }
+        _ => format!("{} in both runs", counted(replay.tasks, "question")),
+    }
+}
+
+/// What is different in the second run besides the settings that the picture
+/// shows. Without it a reader puts the whole change down to the model.
+fn changed(before: &Record, latest: &Record) -> Option<String> {
+    let (old, new) = (&before.run().model, &latest.run().model);
+    let mut changes = Vec::new();
+    if old.system_prompt.is_some()
+        && new.system_prompt.is_some()
+        && old.system_prompt != new.system_prompt
+    {
+        changes.push("the system prompt");
+    }
+    if (old.provider, &old.requested) == (new.provider, &new.requested) {
+        if old.endpoint != new.endpoint {
+            changes.push("the server address");
+        }
+        let [a, b] = [before, latest].map(|record| summarize(record, None).operations.identities);
+        let differs = |field: fn(&Identity) -> &Option<String>| {
+            let known = |ids: &BTreeSet<Identity>| -> BTreeSet<String> {
+                ids.iter().filter_map(|id| field(id).clone()).collect()
+            };
+            let (a, b) = (known(&a), known(&b));
+            !a.is_empty() && !b.is_empty() && a != b
+        };
+        if differs(|id| &id.returned) || differs(|id| &id.version) || differs(|id| &id.local_digest)
+        {
+            changes.push("the version of the model that the server reports");
+        }
+    }
+    let (last, others) = changes.split_last()?;
+    Some(match others {
+        [] => format!("Changed between the runs: {last}"),
+        _ => format!("Changed between the runs: {} and {last}", others.join(", ")),
+    })
 }
 
 /// Whether the answers that crossed full credit went the way of the score.
@@ -282,23 +360,19 @@ fn verdict(way: Way, moves: &Moves, certainty: Certainty, repeats: u8) -> Findin
         }
         _ => format!("No clear difference on {questions}"),
     };
-    let counts = |n: usize, one: &str| match n {
-        0 => format!("none {one}"),
-        n => format!("{n} {one}"),
+    // With several attempts the legend counts answers, so the unit is said.
+    let moved = match (moves.lower, moves.higher) {
+        (0, n) => format!("{} scored higher and none lower", counted(n, "question")),
+        (n, 0) => format!("{} scored lower and none higher", counted(n, "question")),
+        (n, m) => format!("{} scored lower and {m} higher", counted(n, "question")),
     };
     let detail = match certainty {
         _ if moves.lower + moves.higher == 0 => "No question gained or lost credit.".into(),
         Certainty::Tested { .. } => told::certainty(certainty).detail,
         Certainty::SeveralAttempts => format!(
-            "{} and {}. The exact test needs one attempt per question, and here are {repeats}.",
-            counts(moves.lower, "scored lower"),
-            counts(moves.higher, "higher")
+            "{moved}. The exact test needs one attempt per question, and here are {repeats}."
         ),
-        _ => format!(
-            "{} and {}, but none crossed full credit, which is what the exact test counts.",
-            counts(moves.lower, "scored lower"),
-            counts(moves.higher, "higher")
-        ),
+        _ => format!("{moved}, but none crossed full credit, which is what the exact test counts."),
     };
     Finding {
         title,
@@ -306,21 +380,37 @@ fn verdict(way: Way, moves: &Moves, certainty: Certainty, repeats: u8) -> Findin
     }
 }
 
-/// New questions differ from run to run, so nothing about them is tested.
-fn fresh(delta: &Delta) -> Option<String> {
-    let questions = match delta.tasks {
-        0 => return None,
+/// New questions differ from run to run, so nothing about them is tested. The
+/// scores are those that a picture of each run alone shows.
+fn fresh(before: &Record, latest: &Record) -> Option<String> {
+    let told = |record: &Record| {
+        let summary = summarize(record, None);
+        let group = summary.track(Track::Fresh).filter(|g| g.responses > 0)?;
+        let view = View::new(None, record);
+        let (score, _) = known(group, &view.rows.iter().collect::<Vec<_>>());
+        let coverage = group.coverage();
+        Some((group.mean.map(|_| score), coverage.total - coverage.graded))
+    };
+    let ((old, lost), (new, open)) = (told(before)?, told(latest)?);
+    let tasks = &latest.run().plan.tasks;
+    let questions = match tasks.iter().filter(|t| t.track == Track::Fresh).count() {
         1 => "1 new question".to_owned(),
         n => format!("{n} new questions"),
     };
-    Some(match (delta.before, delta.after) {
-        (Some(old), Some(new)) => format!(
-            "Also asked: {questions} in each run, {} → {}, not tested",
-            percent(old),
-            percent(new)
-        ),
-        _ => format!("Also asked: {questions} in each run, without enough grades"),
-    })
+    let missing = match lost + open {
+        0 => String::new(),
+        1 => ". 1 answer has no grade".into(),
+        n => format!(". {n} answers have no grade"),
+    };
+    let scores = match (old, new) {
+        (None, None) => return Some(format!("Also asked: {questions} in each run, not graded")),
+        (old, new) => [old, new]
+            .map(|score| score.unwrap_or_else(|| "no score".into()))
+            .join(" → "),
+    };
+    Some(format!(
+        "Also asked: {questions} in each run, {scores}, not tested{missing}"
+    ))
 }
 
 /// The kinds of a built-in benchmark are the same for everybody. Those of
@@ -371,8 +461,12 @@ fn mark(row: &Row, pair: bool) -> card::Sign {
     }
 }
 
-fn legend(rows: &[&Row], pair: bool) -> Vec<(card::Sign, String)> {
+/// A comparison says how many attempts each question had, because its title
+/// counts questions and every sign is one answer.
+fn legend(rows: &[&Row], pair: Option<u8>) -> Vec<(card::Sign, String)> {
     use card::Sign::*;
+    let several = pair.is_some_and(|repeats| repeats > 1);
+    let pair = pair.is_some();
     let words = |sign| match (sign, pair) {
         (Lower, _) => "scored lower",
         (Higher, _) => "scored higher",
@@ -389,7 +483,11 @@ fn legend(rows: &[&Row], pair: bool) -> Vec<(card::Sign, String)> {
         .into_iter()
         .filter_map(|sign| {
             let n = rows.iter().filter(|row| mark(row, pair) == sign).count();
-            (n > 0).then(|| (sign, format!("{n} {}", words(sign))))
+            let what = match sign {
+                Lower | Higher if several => format!("{} ", counted(n, "answer")),
+                _ => format!("{n} "),
+            };
+            (n > 0).then(|| (sign, what + words(sign)))
         })
         .collect()
 }
@@ -401,8 +499,8 @@ fn benchmark(records: &[&Record], rows: &[&Row], name: bool) -> String {
     let mut parts = vec![match &plan.settings.pack {
         Some(_) if name => Some(clean(&names::benchmark(plan)))
             .filter(|name| !name.is_empty())
-            .unwrap_or_else(|| "A benchmark of its own".into()),
-        Some(_) => "A private benchmark".into(),
+            .unwrap_or_else(|| "A custom benchmark".into()),
+        Some(_) => "A custom benchmark, name not shown".into(),
         None => format!(
             "Modelshot {} benchmark",
             names::preset(plan.settings.preset)
@@ -455,6 +553,7 @@ fn setup(record: &Record) -> Option<String> {
     let hosts: BTreeSet<String> = run
         .observations
         .iter()
+        .filter(|_| model.provider == Provider::Openrouter)
         .filter_map(|answer| answer.response.serving_provider.as_deref())
         .map(clean)
         .filter(|host| !host.is_empty())
@@ -496,13 +595,22 @@ fn model(model: &Model) -> String {
     }
     let name = clean(&model.requested);
     let letter = |drive: &str| drive.len() == 1 && drive.chars().all(|c| c.is_ascii_alphabetic());
+    // A tag can follow the name of the file.
+    let file = match name.rsplit_once(':') {
+        Some((file, tag)) if !tag.contains('/') => file,
+        _ => &name,
+    }
+    .to_lowercase();
+    let weights = [".gguf", ".safetensors", ".bin", ".onnx", ".llamafile"]
+        .iter()
+        .any(|ending| file.ends_with(ending));
     let folder = name.starts_with(['/', '~', '.'])
         || name.contains('\\')
         || name.contains("://")
         || name
             .split_once(":/")
             .is_some_and(|(drive, _)| letter(drive))
-        || (name.contains('/') && name.to_lowercase().ends_with(".gguf"));
+        || (name.contains('/') && weights);
     let name = match name
         .trim_end_matches(['/', '\\'])
         .rsplit(['/', '\\'])

@@ -160,6 +160,34 @@ pub fn fitted(text: &str, weight: Weight, size: f64, room: f64) -> String {
     cut(fits)
 }
 
+/// A name in up to three lines, broken after the signs that such names are made
+/// of. Only what does not fit into those loses its middle.
+pub fn broken(text: &str, weight: Weight, size: f64, room: f64) -> Vec<String> {
+    const MOST: usize = 3;
+    let fits = |text: &str| width(text.trim_end(), weight, size) <= room;
+    let mut lines = vec![String::new()];
+    let mut rest = text;
+    while !rest.is_empty() {
+        let end = rest.find([' ', '/', '-', ':', '_']);
+        let (piece, more) = rest.split_at(end.map_or(rest.len(), |end| end + 1));
+        let n = lines.len();
+        let line = &mut lines[n - 1];
+        if line.is_empty() || fits(&format!("{line}{piece}")) {
+            line.push_str(piece);
+        } else if n < MOST {
+            lines.push(piece.into());
+        } else {
+            line.push_str(rest);
+            break;
+        }
+        rest = more;
+    }
+    lines
+        .iter()
+        .map(|line| fitted(line.trim_end(), weight, size, room))
+        .collect()
+}
+
 /// The text in lines of at most this width, broken between words. A word that
 /// is too long for a line alone is cut.
 pub fn wrapped(text: &str, weight: Weight, size: f64, room: f64) -> Vec<String> {
@@ -185,7 +213,10 @@ pub fn balanced(text: &str, weight: Weight, size: f64, room: f64) -> Vec<String>
     if lines.len() < 2 {
         return lines;
     }
-    let (mut narrow, mut wide) = (room / 2., room);
+    // A narrower line would cut a word that fits into this one.
+    let words = text.split(' ').map(|word| width(word, weight, size));
+    let widest = words.fold(room / 2., f64::max);
+    let (mut narrow, mut wide) = (widest.min(room), room);
     while wide - narrow > 8. {
         let half = (narrow + wide) / 2.;
         if wrapped(text, weight, size, half).len() > lines.len() {

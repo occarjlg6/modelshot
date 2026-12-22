@@ -932,7 +932,7 @@ impl App {
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
             }
-            Picker::Picture => self.save_picture(&path)?,
+            Picker::Picture => self.save_picture(&path),
             Picker::Export => {
                 require_new(&path)?;
                 let current = self.current.as_ref().ok_or("Open a snapshot.")?;
@@ -1461,7 +1461,8 @@ impl App {
 
     fn frame(&mut self, ui: &mut egui::Ui) {
         let previous_page = self.page;
-        if self.picker.is_some() {
+        let choosing = self.picker.is_some();
+        if choosing {
             // The file dialog owns the keyboard, not the page behind it.
             let window = self.file_dialog.get_window_id();
             let layer = egui::LayerId::new(egui::Order::Middle, window);
@@ -1481,6 +1482,11 @@ impl App {
             }
         }
         if self.picker.is_some() {
+            if !choosing {
+                // The key that pressed the button must not press the one of
+                // the file dialog too, which would save without asking.
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            }
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());

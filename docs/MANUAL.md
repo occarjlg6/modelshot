@@ -2339,13 +2339,13 @@ Makes an image of a result that you can paste into a post. It shows the scores a
 2. Choose **Light** or **Dark**. The image starts like your window.
 3. Choose **Copy image** and paste it into your post, or choose **Save image…** to get a PNG file.
 
-**Share** is missing while two snapshots cannot be compared, and for files of the first version. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
+**Share** is missing while two snapshots cannot be compared, and for files of the first version. At least one answer needs a grade. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
 
 > On Linux, paste the image before you close Modelshot. Most systems forget it when the window closes.
 
-If a website does not accept a pasted image, save it and upload the file. If the system has no clipboard for images, a line says so, and **Save image…** still works. The file name is the time in UTC, and an existing file is never replaced.
+Image posts on websites such as Reddit start from a file, so save the image there and upload it. The same helps wherever a pasted image is not accepted. If the system has no clipboard for images, a line says so, and **Save image…** still works. The file name is the time in UTC, and an existing file is never replaced.
 
-**Copy text** copies the same result in words. Put it into the post as well, because some people cannot see images.
+**Copy text** copies the same result in words. Put it into the post or a comment as well, because some people cannot see images.
 
 | Part of the image | What it tells |
 | --- | --- |
@@ -2353,13 +2353,13 @@ If a website does not accept a pasted image, save it and upload the file. If the
 | Score | The average, with the number of graded answers. If some have no grade, it is a range, such as 64 to 100%, because those could be right or wrong. |
 | Scale | The change and its 95% interval, for a comparison. |
 | Squares | One for each answer, with the signs of the [answer map](#answer-map). |
-| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. |
+| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. For a comparison, also the scores of the new questions and what else changed between the runs, such as the system prompt. |
 
 Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**.
 
 What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. If a model is named by its file, only the name of the file is shown. The image is in English in every language of Modelshot, like the reports.
 
-**Show the name of the benchmark** is there for a benchmark from a file. It is off for one that you wrote or changed yourself, and the image then says **A private benchmark**. It is on for one whose [terms of reuse](#version-and-credits) let others share it.
+**Show the name of the benchmark** is there for a benchmark from a file. It is on for the [public example](#public-example) and for benchmarks of the [marketplace](#find-a-shared-benchmark), if you have opened its list on this computer. It is off for any other, such as one that you wrote or changed, and the image then says **A custom benchmark, name not shown**.
 
 In the terminal, `modelshot share SNAPSHOT` saves the image, `--baseline BASELINE` shows the change, and `--copy` puts it on the clipboard. `--text` prints the words.
 
@@ -3959,7 +3959,7 @@ Without `--out`, the report of a snapshot that you named by its file goes beside
 | `--copy` | Off | Copies the image, ready to paste |
 | `--text` | Off | Prints the same result in words |
 | `--dark` | Off | Draws the image on a dark page |
-| `--benchmark-name WHEN` | `show` if its terms let others share it | `show` puts the name of a benchmark that somebody wrote into the image, `hide` leaves it out |
+| `--benchmark-name WHEN` | `show` for the example and for benchmarks of the marketplace, otherwise `hide` | `show` puts the name of a benchmark from a file into the image, `hide` leaves it out |
 | `--out FILE` | See below | The new PNG file, or a folder for it |
 
 Without `--out`, `--copy` and `--text`, the image is saved in the same place as a report. On Linux, a copied image stays ready until you copy something else, also after the command has ended. Without a desktop there is no clipboard, and a message says so. Save the image to a file there.

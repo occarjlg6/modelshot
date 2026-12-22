@@ -974,7 +974,7 @@ modelshot share [OPTIONS] <SNAPSHOT>
 | `--copy` | Off | Copy the image, ready to paste into a post. |
 | `--text` | Off | Print the same result as text, to go beside the image. |
 | `--dark` | Off | Draw the image on a dark page. |
-| `--benchmark-name WHEN` |  | Whether the image names a benchmark that somebody wrote (default: show it when its terms let others share it).<br>`show`: Its name and version.<br>`hide`: "A private benchmark". |
+| `--benchmark-name WHEN` |  | Whether the image names a benchmark that is not built in (default: show it for the example and for what the marketplace offers, as far as its list was read here, and hide any other).<br>`show`: Its name and version.<br>`hide`: "A custom benchmark, name not shown". |
 | `--out FILE` |  | New PNG file, or a folder for one with a name by the time (default without --copy and --text: beside a snapshot named by its file, otherwise in the exports folder). |
 
 ### modelshot export
