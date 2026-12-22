@@ -137,6 +137,42 @@ fn a_search_finds_the_title_first() {
     assert_eq!(hits[0].excerpt, "Slow servers need more time.");
 }
 
+/// What somebody might type into the search, with the section that has to be
+/// among the first three. The words are not those of the headings.
+#[test]
+fn a_question_finds_its_section() {
+    let asked = [
+        ("where do I put my api key?", "API key"),
+        ("is my data private", "Private information"),
+        ("how do I stop a run", "A run in progress"),
+        ("what is a replay", "Replay score"),
+        ("snapshot I/O failed", "A file does not open"),
+        ("docker container", "Code execution"),
+        ("import excel", "Import a benchmark"),
+        ("dark mode", "Theme"),
+        ("font size", "Text size"),
+        ("make letters bigger", "Text size"),
+        ("rate limit 429", "Requests fail"),
+        ("which model name do I type", "Model identifier"),
+        ("delete a snapshot", "Snapshots page"),
+        ("backup", "Back up or move your data"),
+        ("write my own questions", "New benchmark"),
+        ("claude", "Provider"),
+        ("p-value", "How sure a comparison is"),
+        ("exit code", "Command line basics"),
+    ];
+    let mut missed = Vec::new();
+    for (question, wanted) in asked {
+        let hits = manual().search(question);
+        let first = hits.iter().filter_map(|hit| manual().section(hit.place));
+        let first: Vec<_> = first.take(3).map(|s| s.title.as_str()).collect();
+        if !first.contains(&wanted) {
+            missed.push(format!("{question:?} finds {first:?}, not {wanted:?}"));
+        }
+    }
+    assert!(missed.is_empty(), "{}", missed.join("\n"));
+}
+
 #[test]
 fn a_text_is_read_block_by_block() {
     let read = Manual::read(
@@ -191,6 +227,21 @@ fn the_pdf_is_whole_and_always_the_same() {
         let name = format!("({}) [", section.address());
         assert!(text.contains(&name), "{name} has no page");
     }
+}
+
+/// The letters of other languages have to survive on the page and in the list
+/// of bookmarks, for a manual that somebody translates.
+#[test]
+fn accents_can_be_printed() {
+    for c in "áàâãäåçéèêëíìîïñóòôõöúùûüÿßœÁÉÍÓÚÑÇŒ¿¡«»„“”‘’€".chars()
+    {
+        assert!(pdf::known(c), "{c:?}");
+    }
+    assert!(!pdf::known('→') && !pdf::known('漢'));
+    let own = Manual::read("# Guía\n\n## Más\n\n### Tamaño (1)\n\nUn número así: ñ.\n");
+    let text = String::from_utf8_lossy(&pdf(&own, "1")).into_owned();
+    assert!(text.contains("/Title <FEFF0047007500ED0061>"), "the title");
+    assert!(text.contains("/Title <FEFF00540061006D006100F1006F0020002800310029>"));
 }
 
 #[test]

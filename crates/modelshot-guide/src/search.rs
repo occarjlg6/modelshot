@@ -7,13 +7,15 @@ use crate::{Manual, Place};
 pub struct Hit {
     pub place: Place,
     pub excerpt: String,
+    /// Whether the section holds every word and not only the most of them.
+    pub whole: bool,
 }
 
 /// Words that say nothing about what is sought.
-const FILLERS: [&str; 38] = [
+const FILLERS: [&str; 39] = [
     "a", "an", "and", "are", "at", "be", "can", "did", "do", "does", "for", "from", "get", "how",
     "i", "in", "is", "it", "its", "me", "my", "of", "on", "or", "put", "s", "should", "t", "the",
-    "this", "to", "what", "when", "where", "which", "why", "with", "you",
+    "this", "to", "what", "when", "where", "which", "why", "with", "you", "your",
 ];
 
 /// The words of a text in small letters, without any punctuation.
@@ -24,15 +26,18 @@ fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// What to look for: the words that say something, or all of them where none
-/// does. The plural finds the singular as well.
+/// The words that say something, or all of them where none does. Without the
+/// others "write my own questions" is the same as "write your own questions".
+fn telling(text: &str) -> Vec<String> {
+    let all = words(text);
+    let tells = |word: &&String| !FILLERS.contains(&word.as_str());
+    let telling: Vec<String> = all.iter().filter(tells).cloned().collect();
+    if telling.is_empty() { all } else { telling }
+}
+
+/// What to look for. The plural finds the singular as well.
 fn wanted(query: &str) -> Vec<String> {
-    let all = words(query);
-    let telling = |word: &&String| !FILLERS.contains(&word.as_str());
-    let mut wanted: Vec<String> = all.iter().filter(telling).cloned().collect();
-    if wanted.is_empty() {
-        wanted = all;
-    }
+    let mut wanted = telling(query);
     for word in &mut wanted {
         if word.chars().count() > 3 && word.ends_with('s') {
             word.pop();
@@ -70,7 +75,7 @@ impl Manual {
     /// message that somebody copied, count more than the same words apart.
     pub fn search(&self, query: &str) -> Vec<Hit> {
         let wanted = wanted(query);
-        let phrase = words(query);
+        let phrase = telling(query);
         let mut found = Vec::new();
         for (place, section) in self.sections() {
             let title = words(&section.title);
@@ -80,7 +85,7 @@ impl Manual {
             for block in &section.blocks {
                 block.lines(&mut lines);
             }
-            let read: Vec<Vec<String>> = lines.iter().map(|line| words(line)).collect();
+            let read: Vec<Vec<String>> = lines.iter().map(|line| telling(line)).collect();
             let mut held = 0;
             let mut rank = 0;
             for word in &wanted {
@@ -102,7 +107,7 @@ impl Manual {
             if held == 0 {
                 continue;
             }
-            if says(&title, &phrase) {
+            if says(&telling(&section.title), &phrase) {
                 rank -= 6;
             } else if read.iter().any(|line| says(line, &phrase)) {
                 rank -= 5;
@@ -120,7 +125,13 @@ impl Manual {
             }
             let excerpt = lines.get(best).map(|line| around(line, &wanted, &phrase));
             let excerpt = excerpt.unwrap_or_default();
-            found.push((held, rank, Hit { place, excerpt }));
+            let whole = held == wanted.len();
+            let hit = Hit {
+                place,
+                excerpt,
+                whole,
+            };
+            found.push((held, rank, hit));
         }
         let most = found.iter().map(|(held, ..)| *held).max();
         found.retain(|(held, ..)| Some(*held) == most);
@@ -136,7 +147,7 @@ fn around(paragraph: &str, wanted: &[String], phrase: &[String]) -> String {
     const LENGTH: usize = 130;
     let all: Vec<&str> = paragraph.split_whitespace().collect();
     let begins = |i: &usize| {
-        let rest = words(&all[*i..].join(" "));
+        let rest = telling(&all[*i..].join(" "));
         phrase.len() > 1 && rest.len() >= phrase.len() && says(&rest[..phrase.len()], phrase)
     };
     let holds = |word: &&str| {
@@ -146,7 +157,7 @@ fn around(paragraph: &str, wanted: &[String], phrase: &[String]) -> String {
     };
     let hit = (0..all.len())
         .find(begins)
-        .or_else(|| all.iter().position(|word| holds(&word)))
+        .or_else(|| all.iter().position(holds))
         .unwrap_or(0);
     let from = hit.saturating_sub(6);
     let mut text = String::new();

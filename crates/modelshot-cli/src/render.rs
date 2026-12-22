@@ -715,7 +715,7 @@ pub fn wrapped(text: &str, width: usize) -> String {
         }
         let words = line.trim_start();
         let mark = match words.split_once(' ') {
-            Some((first, _)) if first == "-" => 2,
+            Some(("-", _)) => 2,
             Some((first, _)) if first.strip_suffix('.').is_some_and(numbers) => first.len() + 1,
             _ => 0,
         };

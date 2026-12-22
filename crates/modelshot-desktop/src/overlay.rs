@@ -387,6 +387,8 @@ impl App {
             let mut found = Vec::new();
             if typed.chars().count() > 2 {
                 found = manual().search(typed);
+                // Among names, a section with half of the words is noise.
+                found.retain(|hit| hit.whole);
                 found.truncate(5);
             }
             jump.sections = (typed.into(), found);

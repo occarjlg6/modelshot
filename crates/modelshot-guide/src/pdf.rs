@@ -219,6 +219,19 @@ fn escaped(text: &str) -> String {
     out
 }
 
+/// A text that the reader shows outside of the pages, such as a bookmark. Those
+/// have an encoding of their own, so an accent is written in Unicode.
+fn label(text: &str) -> String {
+    if text.is_ascii() {
+        return format!("({})", escaped(text));
+    }
+    let mut out = String::from("<FEFF");
+    for unit in text.encode_utf16() {
+        let _ = write!(out, "{unit:04X}");
+    }
+    out + ">"
+}
+
 /// Fills pages from top to bottom.
 struct Writer {
     pages: Vec<Page>,
@@ -748,8 +761,8 @@ pub fn pdf(manual: &Manual, version: &str) -> Vec<u8> {
         ),
     );
     let info = objects.add(format!(
-        "<< /Title ({}) /Subject (Version {}) /Creator (Modelshot) >>",
-        escaped(&manual.title),
+        "<< /Title {} /Subject (Version {}) /Creator (Modelshot) >>",
+        label(&manual.title),
         escaped(version)
     ));
     objects.finish(root, info)
@@ -761,7 +774,7 @@ fn bookmarks(objects: &mut Objects, manual: &Manual, at: &dyn Fn(&str) -> Option
     let outline = objects.reserve();
     let chapters: Vec<usize> = manual.chapters.iter().map(|_| objects.reserve()).collect();
     let entry = |title: &str, parent: usize, i: usize, all: &[usize]| {
-        let mut text = format!("<< /Title ({}) /Parent {parent} 0 R", escaped(title));
+        let mut text = format!("<< /Title {} /Parent {parent} 0 R", label(title));
         if let Some(place) = at(&address(title)) {
             let _ = write!(text, " /Dest {place}");
         }
