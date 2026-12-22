@@ -469,6 +469,16 @@ fn an_identifier_outside_the_list_is_kept_as_typed() {
         let form = visible(&mut app, &ctx);
         assert!(form.contains(expected), "{form}");
     }
+    // A key in the wrong field would end up in every snapshot.
+    app.editor.name = "sk-ant-synthetic-000111222".into();
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("This looks like an API key."), "{form}");
+    assert!(form.contains("Type the name of a model instead of an API key to continue."));
+    click(&mut app, &ctx, "Save this model");
+    click(&mut app, &ctx, "Review snapshot");
+    assert_eq!(app.page, Page::New);
+    assert!(app.shelf.data.models().is_empty());
+    assert!(app.perform(Action::SaveDefaults).is_err());
     app.editor.name = "example-old".into();
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Retires 2027-03-01. Later rechecks may not find this model."));

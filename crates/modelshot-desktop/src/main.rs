@@ -1059,9 +1059,12 @@ impl App {
                 if self.editor.name.trim().is_empty() {
                     return Err("Enter a model name before saving these defaults.".into());
                 }
+                if connect::is_key(&self.editor.name) {
+                    return Err("The model identifier looks like an API key. Type the name of a model before saving these defaults.".into());
+                }
                 self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
                 self.home.save_settings(&self.editor.prefs())?;
-                self.status=Some(("Saved model, endpoint, preset, extra tasks, repetitions and token cap. Permissions are never saved.".into(),false));
+                self.status=Some(("Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.".into(),false));
             }
             Action::ResetDefaults => {
                 let backup = self.home.reset_settings()?;
