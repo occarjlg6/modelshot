@@ -25,7 +25,7 @@ The key stays in memory while Modelshot is open, also when you change page or pr
 
 ### Remember a key on this computer
 
-The box **Remember this key on this computer** is empty until you tick it. While no box is ticked, Modelshot does not open the password store of your system. When you tick it, the key goes there and never into a file of Modelshot:
+The box **Save this key securely in GNOME Keyring** is empty until you tick it. On Windows it names Windows Credential Manager. While no box is ticked, Modelshot does not open the password store of your system. When you tick it, the key goes there and never into a file of Modelshot:
 
 | System | Where the key is kept |
 | --- | --- |

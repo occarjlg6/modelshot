@@ -230,6 +230,41 @@ fn a_comparison_is_searched_on_both_sides() {
     assert!(alone.iter().all(|hit| !hit.quote.starts_with("Before")));
 }
 
+#[test]
+fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
+    let w = Workspace::new("find-named");
+    let ctx = test_context();
+    let mut app = w.app();
+    let shown = search(&mut app, &ctx, "import");
+    let at = |text: &str| {
+        shown
+            .find(text)
+            .unwrap_or_else(|| panic!("{text} in {shown}"))
+    };
+    assert!(at("Import benchmark…") < at("Provider"), "{shown}");
+    key(&mut app, &ctx, Key::Enter);
+    assert!(
+        visible(&mut app, &ctx).contains("Import benchmark"),
+        "the window that chooses a file"
+    );
+    assert_eq!(app.page, Page::Snapshots);
+}
+
+#[test]
+fn a_note_about_a_draft_goes_with_the_draft() {
+    let w = Workspace::new("find-draft");
+    let ctx = test_context();
+    let mut app = w.app();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    app.go_to_entry(&ctx, None, "BIG-Bench Extra Hard");
+    let note = "Finish or discard the open draft first.";
+    assert!(visible(&mut app, &ctx).contains(note));
+    click(&mut app, &ctx, "Back");
+    assert!(app.library.draft.is_none());
+    assert!(!visible(&mut app, &ctx).contains(note));
+}
+
 /// Go to a setting and return what is pointed at.
 fn go(app: &mut App, ctx: &Context, name: &str) -> (Rect, Vec<String>) {
     let place = PLACES.iter().find(|place| place.name == name).unwrap();
@@ -476,6 +511,7 @@ fn saved_entries_and_benchmarks_are_found_by_name_and_only_shown() {
         ("profile 26", "Profile 26"),
         ("thorough", "Thorough"),
         ("big-bench", "BIG-Bench Extra Hard"),
+        ("bbeh", "BIG-Bench Extra Hard"),
     ] {
         search(&mut app, &ctx, query);
         // "Benchmark" is a setting that also answers to the names of sizes.

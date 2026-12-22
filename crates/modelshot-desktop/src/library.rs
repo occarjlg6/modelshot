@@ -258,7 +258,7 @@ fn decode(bytes: &[u8]) -> String {
         .collect()
 }
 /// The benchmark that comes with the application as an example.
-const EXAMPLE: &str = "BIG-Bench Extra Hard";
+pub(super) const EXAMPLE: &str = "BIG-Bench Extra Hard";
 
 /// The benchmarks that come with the application, by the names of their rows.
 pub(super) fn own_benchmarks() -> [&'static str; 4] {
@@ -269,6 +269,17 @@ pub(super) fn own_benchmarks() -> [&'static str; 4] {
         built_in(Preset::Thorough),
         EXAMPLE,
     ]
+}
+
+/// A file takes the place of the text on the spreadsheet page.
+fn keep_rows(draft: &Draft) -> Result<()> {
+    if draft.pending() {
+        return Err(
+            "Add the questions you pasted or clear their text first. A file would replace them."
+                .into(),
+        );
+    }
+    Ok(())
 }
 
 impl App {
@@ -287,7 +298,7 @@ impl App {
             self.library_list(ui)
         };
         if let Err(e) = shown {
-            self.status = Some((e.to_string(), true));
+            self.fail(&*e);
         }
     }
 
@@ -324,26 +335,6 @@ impl App {
             .iter()
             .map(|s| (s.name.clone(), s.version.clone()))
             .collect()
-    }
-
-    /// Whether closing the window has to wait for an answer about an
-    /// unfinished draft. Closing it once more is an answer too.
-    pub(super) fn draft_holds(&mut self, ctx: &egui::Context) -> bool {
-        let shown = self.page == Page::Library && self.library.review.is_none();
-        let Some(draft) = &mut self.library.draft else {
-            return false;
-        };
-        let held = draft.hold() || !shown && draft.changed();
-        if held {
-            self.uncover(ctx);
-            // The same as any other way to this page.
-            self.restore_draft();
-            self.editor.clear_permissions();
-            self.connections.leave();
-            self.library.review = None;
-            self.page = Page::Library;
-        }
-        held
     }
 
     /// Ask how a new benchmark begins. An unfinished one stays.
@@ -387,6 +378,10 @@ impl App {
                     self.library.draft = Some(draft);
                 }
                 if let Some(draft) = &mut self.library.draft {
+                    if draft.content.rotating {
+                        return Err("A spreadsheet has one version of each question. Switch off “Write several versions of each question” to add it.".into());
+                    }
+                    keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
                     draft.pasted(&name.to_string_lossy(), text);
                 }
@@ -409,11 +404,18 @@ impl App {
     fn draft_outcome(&mut self, outcome: Outcome) -> Result<()> {
         match outcome {
             Outcome::Stay => {}
-            Outcome::File => self.action = Some(Action::Dialog(Picker::ImportPack)),
+            Outcome::File => {
+                if let Some(draft) = &self.library.draft {
+                    keep_rows(draft)?;
+                }
+                self.action = Some(Action::Dialog(Picker::ImportPack));
+            }
             Outcome::Leave => {
                 // One step back from an empty draft, and out of a written one.
                 let written = self.library.draft.take().is_some_and(|d| d.changed());
                 self.library.beginning &= !written;
+                // A note such as "Finish or discard the open draft first."
+                self.status = None;
             }
             Outcome::Save => {
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
@@ -422,7 +424,8 @@ impl App {
                 }
                 match draft.pack() {
                     Ok(pack) => {
-                        let parent = draft.parent.take();
+                        // Kept until it is saved, which can fail.
+                        let parent = draft.parent.clone();
                         self.keep_pack(&pack)?;
                         self.interface.benchmark_written = true;
                         let used = self.editor.settings.pack.as_ref();
@@ -564,9 +567,10 @@ impl App {
         }
         if edit {
             self.status = None;
-            if self.library.draft.as_ref().is_some_and(Draft::changed) {
+            if let Some(draft) = self.library.draft.as_mut().filter(|d| d.changed()) {
                 // Back at the unfinished one, with the question on screen.
-                self.draft_holds(ui.ctx());
+                draft.ask();
+                self.library.review = None;
                 return Ok(());
             }
             let saved = self.taken_versions();

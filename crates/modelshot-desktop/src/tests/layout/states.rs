@@ -1075,6 +1075,27 @@ fn lists_and_menus() -> Vec<Screen> {
             let text = many.chain(["No answer\t\n".into()]).collect();
             app.library.draft.as_mut().unwrap().pasted("", text);
         }),
+        screen("pasted, leaving", "Add 1 question", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Paste questions from a spreadsheet");
+            settle(app, ctx, WINDOW);
+            frame(
+                app,
+                ctx,
+                vec![Input::Paste("Capital of France?\tParis".into())],
+            );
+            press(app, ctx, "Back");
+        }),
+        screen("draft, rows waiting", "Discard", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            app.library.draft.as_mut().unwrap().pasting(false);
+            settle(app, ctx, WINDOW);
+            let row = Input::Paste("Capital of France?\tParis".into());
+            frame(app, ctx, vec![row]);
+            press(app, ctx, "Back");
+            press(app, ctx, "Save benchmark");
+        }),
         screen("draft, long topics", "Save new version", |_, app, ctx| {
             let mut pack = pack();
             for (i, family) in pack.families.iter_mut().enumerate() {
@@ -1132,7 +1153,14 @@ fn lists_and_menus() -> Vec<Screen> {
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
             app.review.as_mut().unwrap().marks[0].pass = Some(true);
-            app.shell.closing = Some(false);
+            app.library.draft = Some(draft::Draft::example());
+            app.library.draft.as_mut().unwrap().content.name = LONG_NAME.into();
+            app.shell.closing = Some(Closing::Asked(None));
+        }),
+        dialog("closing after a request", "Keep it open", |f, app, _| {
+            week(app, &f.pair[0]);
+            job(app, true);
+            app.shell.closing = Some(Closing::Sure);
         }),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");

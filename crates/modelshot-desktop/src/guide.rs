@@ -413,7 +413,7 @@ impl App {
             _ => Ok(()),
         };
         if let Err(e) = result {
-            self.status = Some((e.to_string(), true));
+            self.fail(&*e);
         }
     }
 
