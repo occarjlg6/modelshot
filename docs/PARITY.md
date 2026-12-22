@@ -211,7 +211,7 @@ command and a line here.
 | --- | --- |
 | `Manage…` `Close` | `modelshot saved profile list` |
 | `NAME` | `modelshot saved profile show NAME` |
-| `list` `Use this profile` | `modelshot snapshot --settings-profile NAME` |
+| `list` `Use this profile` | `modelshot snapshot --saved-profile NAME` |
 | `New profile` `Save as profile…` `field` `Save profile` `Cancel` | `modelshot saved profile add NAME` |
 | `Edit` | `modelshot saved profile edit NAME` |
 | `Duplicate` | `modelshot saved profile copy NAME` |

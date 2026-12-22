@@ -44,7 +44,7 @@ fn the_terminal_asks_what_the_window_asks() {
         ("saved defaults", "snapshot --seed 42"),
         (
             "with a profile",
-            "snapshot --seed 42 --settings-profile Careful",
+            "snapshot --seed 42 --saved-profile Careful",
         ),
         ("asked again", "recheck PROFILE --fresh-seed 43"),
         (

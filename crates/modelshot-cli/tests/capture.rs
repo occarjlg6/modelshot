@@ -295,7 +295,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
         "snapshot",
         "--saved-model",
         "lab",
-        "--settings-profile",
+        "--saved-profile",
         "long",
     ];
     let typed = ["--temperature", "0.1", "--max-requests", "1"];
@@ -435,7 +435,7 @@ fn a_setting_taken_away_wins_over_the_snapshot_and_a_profile() {
     old.max_requests = Some(5);
     dir.baseline(old);
     let recheck = ["recheck", "latest", "--dry-run", "--endpoint", "usual"];
-    let with = [&recheck[..], &["--settings-profile", "mine"]].concat();
+    let with = [&recheck[..], &["--saved-profile", "mine"]].concat();
     let told = dir.cli(&with, true);
     says(&told, &["temperature 0.7", "System prompt · 15 bytes"]);
     // The profile sets this limit as well, so it does not come from the snapshot.

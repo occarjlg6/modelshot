@@ -178,10 +178,10 @@ pub struct Target {
     pub endpoint: Option<String>,
     /// Take the limits and settings of a profile you saved. An option you type wins over it
     #[arg(long, value_name = "NAME")]
-    pub settings_profile: Option<String>,
+    pub saved_profile: Option<String>,
     /// Take the default limits and settings instead of those of the snapshot or your defaults.
     /// A system prompt and a spending stop stay
-    #[arg(long, conflicts_with = "settings_profile")]
+    #[arg(long, conflicts_with = "saved_profile")]
     pub default_settings: bool,
     /// The system prompt: a text that is sent before every question. An empty one sends none
     #[arg(long, value_name = "TEXT", conflicts_with = "system_file")]
@@ -446,7 +446,7 @@ impl Target {
         let mut limits = Vec::new();
         let mut options = Vec::new();
         // A profile and the defaults put their own limit in its place.
-        let replaced = self.settings_profile.is_some() || self.default_settings;
+        let replaced = self.saved_profile.is_some() || self.default_settings;
         if let Some(n) = model.max_requests
             && base.max_requests == Some(n)
             && self.max_requests.is_none()
@@ -528,9 +528,9 @@ impl Target {
         let clear = |model: &mut Model| unset.iter().for_each(|s| s.clear(model, prefs));
         clear(&mut before);
         let mut model = before.clone();
-        if let Some(name) = &self.settings_profile {
+        if let Some(name) = &self.saved_profile {
             if provider == Provider::Mock {
-                return Err("mock profiles do not support request or sampling parameters, so --settings-profile has no effect on them".into());
+                return Err("mock profiles do not support request or sampling parameters, so --saved-profile has no effect on them".into());
             }
             let saved = Home::discover()?.saved()?;
             let profile = saved.find_profile(name)?;
@@ -562,7 +562,7 @@ impl Target {
         }
         clear(&mut model);
         self.apply(&mut model)?;
-        if self.settings_profile.is_some() || self.default_settings {
+        if self.saved_profile.is_some() || self.default_settings {
             let raised = raised(&before, &model);
             if !raised.is_empty() {
                 notes.push(format!(

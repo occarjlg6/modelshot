@@ -978,7 +978,7 @@ The lines below the list say what the choice does, for example **Partial: asks a
 
 You can keep up to 200 profiles. They are in the file `saved.json` in your [data folder](#data-folder), as readable text. The command line uses the same ones. [Save defaults](#save-defaults) does not remember which profile you used. **Simulation** and **Manual import** send no requests, so a profile changes nothing there.
 
-In the terminal, `modelshot saved profile list` shows them, and `modelshot snapshot --settings-profile NAME` uses one.
+In the terminal, `modelshot saved profile list` shows them, and `modelshot snapshot --saved-profile NAME` uses one.
 
 ### Server address
 
@@ -3698,7 +3698,7 @@ Your defaults are the values that `modelshot config` shows. A Replay question co
 | `--model NAME` | Yours | [Model identifier](#model-identifier). A simulation is `mock:perfect`, `mock:regressed` or `mock:flaky`. |
 | `--saved-model NAME` | None | A model that you [saved](#saved-models), instead of the two options above |
 | `--endpoint URL` | Yours | [Server address](#server-address) for `ollama` and `compatible`. A recheck asks you to repeat an address that is neither the usual one nor your default. |
-| `--settings-profile NAME` | None | Takes the settings of a [profile](#settings-profiles). An option that you type wins over it. |
+| `--saved-profile NAME` | None | Takes the settings of a [profile](#settings-profiles). An option that you type wins over it. |
 | `--default-settings` | Off | Takes the usual settings instead of those of the snapshot or your defaults |
 | `--system TEXT` | None | [System prompt](#system-prompt). An empty text sends none. |
 | `--system-file FILE` | None | The same from a text file, up to 16 KiB |
@@ -4142,7 +4142,7 @@ modelshot snapshot --saved-model home
 
 ```sh
 modelshot saved profile add careful --temperature 0 --retries 2
-modelshot snapshot --settings-profile careful --dry-run \
+modelshot snapshot --saved-profile careful --dry-run \
     --provider ollama --model llama3.2
 ```
 

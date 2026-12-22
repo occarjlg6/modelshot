@@ -543,7 +543,7 @@ fn list_profiles(out: &mut impl Write, home: &Home, json: bool) -> Result<()> {
     }
     writeln!(
         out,
-        "\n{}. Use one with modelshot snapshot --settings-profile NAME",
+        "\n{}. Use one with modelshot snapshot --saved-profile NAME",
         counted(all.len(), "saved profile")
     )?;
     Ok(())
@@ -557,7 +557,7 @@ fn add(out: &mut impl Write, home: &Home, profile: Profile) -> Result<()> {
     if let Some(kept) = saved.profiles().last() {
         writeln!(
             out,
-            "Saved {}\nUse it with modelshot snapshot --settings-profile {}",
+            "Saved {}\nUse it with modelshot snapshot --saved-profile {}",
             line(kept),
             typed(&kept.name)
         )?;

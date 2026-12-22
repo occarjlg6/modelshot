@@ -632,7 +632,7 @@ modelshot snapshot [OPTIONS]
 | `--dry-run` | Off | Show what would be asked and what is still missing, without contacting a model. |
 | `--show-questions` | Off | List the system prompt and every question as they will be sent. Needs --dry-run. |
 
-It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--saved-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -665,7 +665,7 @@ modelshot recheck [OPTIONS] <SNAPSHOT>
 | `--dry-run` | Off | Show what would be asked and what is still missing, without contacting a model. |
 | `--show-questions` | Off | List the system prompt and every question as they will be sent. Needs --dry-run. |
 
-It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--saved-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -699,7 +699,7 @@ modelshot watch [OPTIONS] --every <TIME> <SNAPSHOT>
 | `--keep-system-prompt` | Off | Send the system prompt of the snapshot to another provider too. |
 | `--unset SETTING` |  | Do without a setting that the snapshot recorded. Repeat this for several.<br>`system`: Send no system prompt.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: Take the number of your defaults.<br>`max-requests`: No limit.<br>`stop-at`: No stop at an amount of USD. |
 
-It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--saved-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -951,8 +951,9 @@ modelshot judge [OPTIONS] --task <ID> <SNAPSHOT>
 | `--task ID` | Required | The ID of the question, as inspect shows it.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
+| `--dry-run` | Off | Show what would be sent and what is still missing, without contacting the judge. |
 
-It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--saved-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 ## Share results
 
@@ -1026,7 +1027,7 @@ These options say which model is asked, with which settings and up to which limi
 | `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
 | `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
 | `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
-| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
+| `--saved-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
 | `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
 | `--system TEXT` |  | The system prompt: a text that is sent before every question. An empty one sends none. |
 | `--system-file FILE` |  | Read the system prompt from a UTF-8 file of up to 16 KiB. |
