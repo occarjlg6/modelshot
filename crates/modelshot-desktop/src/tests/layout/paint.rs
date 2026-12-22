@@ -7,10 +7,34 @@
 //! `MODELSHOT_SCREEN` picks the screens that have these words in their name.
 use super::*;
 use eframe::icon_data::IconDataExt;
-use egui::{ClippedPrimitive, ColorImage, Mesh, TextureId, epaint::Primitive};
+use egui::{
+    ClippedPrimitive, ColorImage, ImageData, Mesh, TextureId, TexturesDelta, epaint::Primitive,
+};
 use modelshot_lang::{Language, speak_here};
+use std::collections::HashMap;
 
 const SCALE: f32 = 2.;
+
+/// The letters and the pictures that a frame can show, such as the preview of
+/// an image to share.
+#[derive(Default)]
+struct Pictures(HashMap<TextureId, ColorImage>);
+
+impl Pictures {
+    fn keep(&mut self, delta: &TexturesDelta) {
+        for (id, changes) in &delta.set {
+            // The letters grow piece by piece, and the context has them whole.
+            if *id == TextureId::default() {
+                continue;
+            }
+            for change in changes {
+                assert!(change.pos.is_none(), "a whole picture");
+                let ImageData::Color(image) = &change.image;
+                self.0.insert(*id, image.as_ref().clone());
+            }
+        }
+    }
+}
 
 /// The triangles of a frame as pixels, the way a graphics card draws them.
 struct Canvas {
@@ -30,7 +54,7 @@ impl Canvas {
         }
     }
 
-    fn draw(&mut self, primitives: &[ClippedPrimitive], letters: &ColorImage) {
+    fn draw(&mut self, primitives: &[ClippedPrimitive], pictures: &Pictures) {
         for ClippedPrimitive {
             clip_rect,
             primitive,
@@ -39,15 +63,15 @@ impl Canvas {
             let Primitive::Mesh(mesh) = primitive else {
                 continue;
             };
-            assert_eq!(mesh.texture_id, TextureId::default(), "only letters");
+            let picture = &pictures.0[&mesh.texture_id];
             let clip = *clip_rect * SCALE;
             for corners in mesh.indices.chunks_exact(3) {
-                self.triangle(mesh, [corners[0], corners[1], corners[2]], clip, letters);
+                self.triangle(mesh, [corners[0], corners[1], corners[2]], clip, picture);
             }
         }
     }
 
-    fn triangle(&mut self, mesh: &Mesh, corners: [u32; 3], clip: Rect, letters: &ColorImage) {
+    fn triangle(&mut self, mesh: &Mesh, corners: [u32; 3], clip: Rect, picture: &ColorImage) {
         let [a, b, c] = corners.map(|i| &mesh.vertices[i as usize]);
         let [p, q, r] = [a, b, c].map(|v| v.pos * SCALE);
         let area = (q - p).x * (r - p).y - (q - p).y * (r - p).x;
@@ -59,7 +83,7 @@ impl Canvas {
             from..(high.ceil().max(0.) as usize).min(end)
         };
         let part = Rect::from_points(&[p, q, r]).intersect(clip);
-        let texel = letters.resolution().map(|n| n as f32);
+        let texel = picture.resolution().map(|n| n as f32);
         for y in most(part.top(), part.bottom(), self.height) {
             for x in most(part.left(), part.right(), self.width) {
                 let at = Pos2::new(x as f32 + 0.5, y as f32 + 0.5);
@@ -77,7 +101,7 @@ impl Canvas {
                     value(a) * shares[0] + value(b) * shares[1] + value(c) * shares[2]
                 };
                 let (u, v) = (mix(|v| v.uv.x) * texel[0], mix(|v| v.uv.y) * texel[1]);
-                let ink = sample(letters, u - 0.5, v - 0.5);
+                let ink = sample(picture, u - 0.5, v - 0.5);
                 let tint = [
                     mix(|v| f32::from(v.color.r())),
                     mix(|v| f32::from(v.color.g())),
@@ -143,6 +167,7 @@ fn paint_every_screen() {
     };
     fs::create_dir_all(&folder).unwrap();
     let ctx = test_context();
+    let mut pictures = Pictures::default();
     let mut number = 0;
     each_screen(&Fixture::new("paint"), &ctx, |screen, app| {
         number += 1;
@@ -151,7 +176,7 @@ fn paint_every_screen() {
         }
         app.interface.language = Some(language.code().into());
         speak_here(language);
-        let draw = |app: &mut App| {
+        let mut draw = |app: &mut App| {
             let mut input = RawInput {
                 screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
                 ..Default::default()
@@ -162,6 +187,7 @@ fn paint_every_screen() {
                 app.tick(ui.ctx());
                 app.frame(ui);
             });
+            pictures.keep(&output.textures_delta);
             output.textures_delta.clear();
             output
         };
@@ -170,8 +196,9 @@ fn paint_every_screen() {
         let output = draw(app);
         let primitives = ctx.tessellate(output.shapes, SCALE);
         let letters = ctx.fonts_mut(|fonts| fonts.image());
+        pictures.0.insert(TextureId::default(), letters);
         let mut canvas = Canvas::new(size);
-        canvas.draw(&primitives, &letters);
+        canvas.draw(&primitives, &pictures);
         let name = screen.name.replace(", ", "-").replace(' ', "-");
         let path = folder.join(format!("{number:03}-{name}.png"));
         fs::write(path, canvas.png()).unwrap();

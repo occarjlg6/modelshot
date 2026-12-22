@@ -753,7 +753,7 @@ In the terminal, `modelshot models --provider PROVIDER` prints the same list.
 
 A local list of frequently used models. Selecting an entry fills in the provider, the model identifier and the server address.
 
-Enter a model in the form, then choose **Save this model** below the identifier. The line then says **Saved on this computer**, and **Edit…** beside it opens the entry. You can save models of every provider except **Simulation**. No key is saved.
+Enter a model in the form, then choose **Save this model** below the identifier. The line then says **Saved on this computer**, and **Edit…** beside it opens the entry. You can save models of every provider except **Simulation** and **Manual import**. No key is saved.
 
 Once you have one, a list stands above the providers. It names the saved model that is in the form, or says **Choose a saved model**. A choice there sends nothing. It changes the provider, the identifier and the server address, and it removes your consent, so you review the run again. The benchmark, the seed and the settings stay. A system prompt you typed for another provider does not come along.
 
