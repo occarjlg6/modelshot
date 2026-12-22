@@ -67,7 +67,7 @@ pub struct Regrade {
     /// Snapshot: a file, the start of an ID, latest or baseline
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
-    /// Regrading is always offline
+    /// Changes nothing, because regrading is always offline
     #[arg(long)]
     offline: bool,
     /// Save to this new file, even if every grade stays the same
@@ -135,7 +135,7 @@ pub struct ReviewAnswer {
     /// The marks in a JSON file instead, or - for standard input
     #[arg(long, value_name = "FILE", requires_all = ["task", "reviewer"])]
     verdict: Option<PathBuf>,
-    /// Save to a new file instead of the personal history directory
+    /// Save to a new file instead of your snapshots
     #[arg(long, requires = "grade", value_name = "FILE")]
     out: Option<PathBuf>,
 }
@@ -379,7 +379,7 @@ pub struct Judge {
     attempt: u8,
     #[command(flatten)]
     target: Target,
-    /// Save to a new file instead of the personal history directory
+    /// Save to a new file instead of your snapshots
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }

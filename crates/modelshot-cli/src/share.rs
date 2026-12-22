@@ -25,10 +25,10 @@ pub struct Export {
     /// html to read, or json for programs
     #[arg(long,default_value="html",value_parser=["html","json"])]
     format: String,
-    /// Remove prompts, answers, reviewer records, configuration and identifiers
+    /// Leave out questions, answers, names and settings, and keep the totals
     #[arg(long)]
     redact: bool,
-    /// Include history for this model and suite, up to this run
+    /// Add the scores of your earlier snapshots of the same model and questions
     #[arg(long,conflicts_with_all=["redact","method"])]
     with_history: bool,
     /// Count only one kind of grade: deterministic, ai or human

@@ -11,13 +11,13 @@ use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct Calibrate {
-    /// One or more verified studies of the same candidate, in priority order
+    /// Snapshots of the same model. Of a question that appears twice, the first counts
     #[arg(required = true)]
     files: Vec<PathBuf>,
     /// Which grades count: deterministic, ai or human
     #[arg(long,value_parser=method,default_value="deterministic")]
     method: Method,
-    /// Include per-task scores and source IDs as JSON on stdout
+    /// Print the score of every question as JSON, without its text
     #[arg(long)]
     json: bool,
 }

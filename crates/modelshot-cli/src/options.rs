@@ -81,31 +81,31 @@ pub fn subject(s: &str) -> std::result::Result<Subject, String> {
 
 #[derive(Args, Debug)]
 pub struct Suite {
-    /// quick (6+6), standard (25+25) or thorough (50+50)
+    /// How many built-in questions: quick has 12, standard 50 and thorough 100
     #[arg(long,value_parser=preset, value_name = "SIZE")]
     pub preset: Option<Preset>,
-    /// Reproducible baseline seed, generated if omitted
+    /// The number that decides the questions, chosen for you if omitted
     #[arg(long, value_name = "NUMBER")]
     pub seed: Option<u64>,
-    /// Attempts per challenge, 1–10
+    /// How often to ask each question, 1 to 10
     #[arg(long, value_name = "NUMBER")]
     pub repeats: Option<u8>,
-    /// Fix level to 1, 2 or 3 instead of cycling within families
+    /// Ask only questions of level 1, 2 or 3 instead of a mix
     #[arg(long, value_name = "LEVEL")]
     pub difficulty: Option<u8>,
-    /// Add one Rust program per track
+    /// Add two Rust programs to write, one Replay and one Fresh
     #[arg(long)]
     pub code: bool,
     /// Leave the Rust programs out, also when your defaults add them
     #[arg(long, conflicts_with = "code")]
     pub no_code: bool,
-    /// Add one open-ended question per track for a human or AI review
+    /// Add two open questions, which a person or a judge grades
     #[arg(long)]
     pub writing: bool,
     /// Leave the open-ended questions out, also when your defaults add them
     #[arg(long, conflicts_with = "writing")]
     pub no_writing: bool,
-    /// Add a synthetic, multi-file Rust repair and trace task per track
+    /// Add two tasks that repair and trace a small repository in Rust
     #[arg(long)]
     pub repository: bool,
     /// Leave the repair tasks out, also when your defaults add them
@@ -186,7 +186,7 @@ pub struct Target {
     /// Send this text before every question. An empty one sends none
     #[arg(long, value_name = "TEXT", conflicts_with = "system_file")]
     pub system: Option<String>,
-    /// Read the exact system prompt from a UTF-8 file
+    /// Read that text from a UTF-8 file of up to 16 KiB
     #[arg(long, value_name = "FILE")]
     pub system_file: Option<PathBuf>,
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
@@ -204,19 +204,19 @@ pub struct Target {
     /// How long to wait for one answer
     #[arg(long, value_name = "SECONDS")]
     pub timeout_seconds: Option<u32>,
-    /// Additional attempts after transient errors, 0–3
+    /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     pub retries: Option<u8>,
-    /// Hard count of inference requests including retries, per snapshot
+    /// The most requests of one snapshot, retries included
     #[arg(long, value_name = "NUMBER")]
     pub max_requests: Option<u32>,
-    /// OpenRouter post-call USD stop threshold. Final call can exceed it
+    /// Stop once OpenRouter has reported this many USD. The last request can go over it
     #[arg(long, value_name = "USD")]
     pub stop_at: Option<Usd>,
-    /// Require a guaranteed hard USD cap. Refused before any call if unsupported
+    /// A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent
     #[arg(long, conflicts_with = "stop_at", value_name = "USD")]
     pub budget: Option<Usd>,
-    /// Authorize sending prompts to a hosted provider, which can charge your account
+    /// Allow sending the questions to a cloud service, which can charge your account
     #[arg(long)]
     pub allow_remote: bool,
     /// Where to take the key of a hosted provider from. A saved key never replaces --allow-remote
@@ -613,10 +613,10 @@ fn saved_model(name: &str) -> Result<Whom> {
 
 #[derive(Args, Debug)]
 pub struct CaptureOptions {
-    /// Save to a new file instead of the personal history directory
+    /// Save to a new file instead of your snapshots
     #[arg(long, value_name = "FILE")]
     pub out: Option<PathBuf>,
-    /// Compile and run Rust submissions only with verified Docker limits
+    /// Run the Rust programs of the answers in a closed Docker container
     #[arg(long)]
     pub execute_code: bool,
     /// Show what would be asked and what is still missing, without contacting a model

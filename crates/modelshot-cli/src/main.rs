@@ -40,13 +40,13 @@ struct Cli {
 /// Each command says what it takes and what it does in the file of its group.
 #[derive(Subcommand)]
 enum Command {
-    /// Create a personal data directory, preferences and rebuildable history index
+    /// Create your data folder and show where it is
     Init,
-    /// Read or set non-secret defaults
+    /// Show or change the defaults that a new snapshot starts from
     Config(setup::Config),
     /// Show where Modelshot keeps its files on this computer
     Paths(setup::Paths),
-    /// Save a simulated pair and compare them entirely offline
+    /// Make a simulated pair of snapshots and compare them. Nothing is sent
     Demo(setup::Demo),
     /// Save, check and delete the API keys of the hosted providers
     Key {
@@ -65,45 +65,45 @@ enum Command {
         #[command(subcommand)]
         command: benchmark::Benchmark,
     },
-    /// Capture replay and fresh results. Defaults to a safe mock profile
+    /// Ask a model the questions of a benchmark and save its answers
     Snapshot(capture::Snapshot),
-    /// Repeat a baseline's replay tasks and generate matched fresh tasks
+    /// Ask the questions of a snapshot again and compare the answers
     Recheck(capture::Recheck),
-    /// Schedule foreground rechecks every 30m, 6h, 7d, etc. Ctrl+C stops
+    /// Repeat a snapshot at a set interval, such as every 6h, while this stays open
     Watch(capture::Watch),
-    /// Write an editable prompt sheet plus a private companion for manual import
+    /// Write the questions into a sheet, to ask a model by hand
     Prepare(capture::Prepare),
-    /// Import answers from a prepared sheet, leaving unanswered slots missing
+    /// Read the answers you put into a sheet and save them as a snapshot
     Import(capture::Import),
-    /// Recover completed answers from an interrupted .pending file, entirely offline
+    /// Save the answers of a run that was interrupted. Nothing is sent
     Recover(capture::Recover),
-    /// List personal history and descriptive trends
+    /// List your snapshots, and how the scores of each model moved
     History(history::List),
     /// Show or choose the snapshot that later runs are compared with
     Baseline(history::Baseline),
     /// Show how the score of one model moved from run to run
     Trend(history::Trend),
-    /// Verify a snapshot and display the complete grading evidence
+    /// Show the settings, scores, questions and graded answers of a snapshot
     Inspect(reading::Inspect),
-    /// Compare replay pairs and matched fresh groups
+    /// Show what changed between two snapshots
     Compare(reading::Compare),
     /// Look for words in the questions and answers of a snapshot
     Find(reading::Find),
-    /// Check schema, content hash, prompts, cases and deterministic scores
+    /// Check that a snapshot is intact and its automatic grades are right
     Verify(grading::Verify),
-    /// Recompute scores locally, writing a derived v2 snapshot if a grade changed
+    /// Run the automatic rules again on the saved answers. Nothing is sent
     Regrade(grading::Regrade),
     /// List the answers that wait for a person, read one and grade it. The original never changes
     Review(grading::ReviewAnswer),
-    /// Send ONE written answer and its reference to an explicitly chosen judge
+    /// Send one written answer to a model that you choose as its judge
     Judge(grading::Judge),
-    /// Write a self-contained HTML or JSON report (full evidence by default)
+    /// Write a report to read in a browser, or as JSON for programs
     Export(share::Export),
-    /// Check design difficulty against scores on distinct fresh prompts
+    /// See whether the harder questions really were harder for a model
     Calibrate(planning::Calibrate),
-    /// Estimate exact McNemar power from design assumptions
+    /// Estimate how often a comparison would notice a change of a given size
     Power(planning::Power),
-    /// Check local container readiness for isolated Rust evaluation
+    /// Say whether this computer can run Rust programs in a closed container
     Sandbox,
     /// Find, download and share benchmarks made by other people
     Marketplace {

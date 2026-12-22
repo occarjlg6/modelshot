@@ -10,10 +10,12 @@ It follows the order of [the manual](MANUAL.md). The
 are yours to fill in. `SNAPSHOT` is a file, the start of an ID, `latest` or
 `baseline`.
 
+<!--
 Two tests keep this page true. One walks through every screen of the
 application and fails when a control is missing here. The other fails when a
 command or an option named here does not exist. When you add a control, add its
 command and a line here.
+-->
 
 ## [The window](MANUAL.md#the-window)
 

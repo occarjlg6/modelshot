@@ -122,13 +122,13 @@ pub struct Watch {
     /// How long to wait between runs, such as 30m, 6h or 1d
     #[arg(long, value_name = "TIME")]
     every: String,
-    /// Maximum additional snapshots. Required for remote providers
+    /// End after this many runs. Required for a cloud service
     #[arg(long, value_name = "NUMBER")]
     runs: Option<u32>,
     /// Start with a run now, instead of after the first interval
     #[arg(long)]
     start_now: bool,
-    /// Compile and run Rust submissions only with verified Docker limits
+    /// Run the Rust programs of the answers in a closed Docker container
     #[arg(long)]
     execute_code: bool,
     /// Show the runs, requests and dates of the whole schedule and end
@@ -387,10 +387,10 @@ pub struct Import {
     /// Where the answers come from: consumer, local, agent, api or unknown
     #[arg(long,value_parser=subject,default_value="unknown")]
     subject: Subject,
-    /// Compile and run Rust submissions only with verified Docker limits
+    /// Run the Rust programs of the answers in a closed Docker container
     #[arg(long)]
     execute_code: bool,
-    /// Save to a new file instead of the personal history directory
+    /// Save to a new file instead of your snapshots
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
@@ -460,7 +460,7 @@ pub struct Recover {
     /// Leave the .pending file in the history folder instead of moving it away
     #[arg(long, requires = "file")]
     keep: bool,
-    /// Save to a new file instead of the personal history directory
+    /// Save to a new file instead of your snapshots
     #[arg(long, requires = "file", value_name = "FILE")]
     out: Option<PathBuf>,
 }

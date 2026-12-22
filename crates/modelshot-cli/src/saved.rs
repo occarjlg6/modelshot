@@ -372,7 +372,7 @@ pub struct Settings {
     /// How long to wait for one answer, 1 to 900
     #[arg(long, value_name = "SECONDS")]
     timeout_seconds: Option<u32>,
-    /// Additional attempts after transient errors, 0 to 3
+    /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     retries: Option<u8>,
     /// The most requests of one run, retries included

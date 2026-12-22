@@ -64,7 +64,7 @@ impl Paths {
 
 #[derive(Args)]
 pub struct Config {
-    /// Preserve the previous file and restore safe offline defaults
+    /// Put the old file aside and go back to the offline defaults
     #[arg(long, exclusive = true)]
     reset: bool,
     /// Ask this provider unless a command names another
@@ -153,13 +153,13 @@ impl Config {
 
 #[derive(Args)]
 pub struct Demo {
-    /// Generate the original three-task v1 fixture for compatibility checks
+    /// Make the example of the first version, with three questions
     #[arg(long)]
     legacy: bool,
     /// The number that decides the questions
     #[arg(long, default_value_t = 42, value_name = "NUMBER")]
     seed: u64,
-    /// New directory for this pair (defaults to a timestamped folder in modelshot-runs)
+    /// New folder for the pair (default: one named by the time, inside modelshot-runs)
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }

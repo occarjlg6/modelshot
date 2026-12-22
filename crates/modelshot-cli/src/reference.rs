@@ -61,9 +61,11 @@ const GROUPS: &[Group] = &[
 const TOP: &str = "\
 # Commands of Modelshot
 
-This page lists every command and every option. It is written by the program \
-itself with `modelshot reference`, so do not edit it by hand. The manual \
-explains the same commands with examples under \
+<!-- The program writes this page: cargo run -- reference > docs/COMMANDS.md \
+-->
+
+This page lists every command of the terminal program and every option. The \
+manual explains the same commands with examples under \
 [Command line basics](MANUAL.md#command-line-basics).
 ";
 
@@ -137,13 +139,8 @@ fn options(text: &mut String, command: &Command) {
         let help = arg.get_long_help().or(arg.get_help());
         let mut help = sentence(&help.map(ToString::to_string).unwrap_or_default());
         help += &values(arg, &help);
-        let _ = writeln!(
-            text,
-            "| `{}` | {} | {} |",
-            spelled(arg),
-            default(arg),
-            cell(&help)
-        );
+        let cells = [format!("`{}`", spelled(arg)), default(arg), cell(&help)];
+        let _ = writeln!(text, "| {} |", cells.join(" | "));
     }
 }
 
@@ -186,6 +183,7 @@ fn takes_value(arg: &Arg) -> bool {
     matches!(arg.get_action(), ArgAction::Set | ArgAction::Append)
 }
 
+/// What holds without the option. Nothing when there is no such value.
 fn default(arg: &Arg) -> String {
     if arg.is_required_set() {
         return "Required".into();
@@ -198,11 +196,7 @@ fn default(arg: &Arg) -> String {
         .iter()
         .map(|v| format!("`{}`", v.to_string_lossy()))
         .collect();
-    if values.is_empty() {
-        "None".into()
-    } else {
-        values.join(", ")
-    }
+    values.join(", ")
 }
 
 /// Clap drops the period of a help text. A page has it.

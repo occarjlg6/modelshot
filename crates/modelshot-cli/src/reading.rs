@@ -244,16 +244,16 @@ pub struct Compare {
     /// Show the Fresh answers of the later snapshot too, which have no earlier answer
     #[arg(long, conflicts_with = "skills")]
     fresh: bool,
-    /// Exit nonzero for a lower mean score on any matched replay challenge
+    /// End with exit code 1 if any Replay question scored lower, or if none can be compared
     #[arg(long)]
     fail_on_regression: bool,
-    /// Show failed and newly ungraded replay attempts
+    /// Show only Replay answers below full credit, and those that lost their grade
     #[arg(long)]
     failures: bool,
     /// Count only one kind of grade: deterministic, ai or human
     #[arg(long,value_parser=method)]
     method: Option<Method>,
-    /// Minimum absolute effect considered practically relevant (0–1)
+    /// The smallest change of the score that matters to you, 0 to 1
     #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
     threshold: f64,
 }
