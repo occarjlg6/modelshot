@@ -256,3 +256,19 @@ People do not search with the words of a heading. The search therefore takes a w
 Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size, so during a run and over a dialog the manual does not offer the view that takes the whole page, nor the dialog that saves the PDF.
 
 The manual is in English like the interface. A translation would need both. It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
+
+## ADR 050 — Keep accounts apart from the public list
+
+People want to publish and rate from the application, and that needs a server. Run it as a separate program in its own repository. It answers with the list and files of ADR 043 plus one line that says it has accounts. A client that does not know accounts still works, and a folder of files remains a complete marketplace. The desktop shows the buttons only where the list declares accounts. Choosing, reading and downloading never need one.
+
+Sign in with the device flow of GitHub. The desktop needs no browser of its own, no listening port and no client secret, and it never sees a password. The server asks GitHub for no permission, reads the public profile once and gives the program a session of its own. The address where people enter the code is a constant in the program. Taking it from the server would let a false one lead them elsewhere.
+
+Keep the session in a private file beside the saved list, named after the address that gave it. ADR 034 keeps provider keys out of files because they can spend money and open other services. This session can only publish, rate and report in one marketplace. It ends after 90 days and can be ended from any computer. The desktop and the terminal share it.
+
+Check a publication here with the rules that the server applies, so that people see every problem before they send anything. The form sends nothing until someone confirms the right to share the text and accepts the terms. A scan refuses the provider keys in use and text that looks like one.
+
+A moderator's approval names the digest of the file that they read. Accounts are named by number in a decision, because names on GitHub change hands. Hiding something needs a written reason, and its author can read it.
+
+Whatever the desktop does with an account works in the terminal too. A test reads the source of both and fails when one of them does not use an action of the shared service, so nobody has to remember the rule. The terminal asks for the same consent in its own way. It takes the date of the terms in place of a checkbox, because a bare flag could accept terms that have changed since a script was written. It takes the digest that `moderate read` prints in place of a page that was opened, and `--yes` in place of a second click.
+
+Payments are left out. A snapshot embeds the whole pack, so a result that someone shares would give away a benchmark that others have paid for. Selling also changes the legal duties of whoever runs the server.

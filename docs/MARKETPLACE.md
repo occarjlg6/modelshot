@@ -1,6 +1,6 @@
 # Benchmark marketplace
 
-The marketplace is a public list of benchmarks that people share. Open **Marketplace** in the desktop sidebar to look for one, see what it tests and add it to your library. The command line offers the same with `modelshot marketplace`.
+The marketplace is a public list of benchmarks that people share. Open **Marketplace** in the desktop sidebar to look for one, see what it tests and add it to your library. The command line offers the same with `modelshot marketplace`. [One table](#the-same-in-the-app-and-in-the-terminal) lists both ways side by side.
 
 ## Find and download a benchmark
 
@@ -15,17 +15,99 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints every question and answer without keeping anything. In a marketplace with accounts, `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
 
 ## What is sent and what is kept
 
-The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads from GitHub, which sees your network address like any website. The requests carry no account, identifier, program version, snapshot, benchmark or key.
+The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. For the public list they come from GitHub, which sees your network address like any website. The requests carry no account, identifier, program version, snapshot, benchmark or key.
 
-The desktop keeps the last list in the `marketplace` folder inside your data folder, so the page stays readable without a connection. Delete that folder at any time.
+In a marketplace with accounts, a request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
+
+The desktop keeps the last list in the `marketplace` folder inside your data folder, so the page stays readable without a connection. Delete that folder at any time. This also signs you out on this computer.
 
 Set `MODELSHOT_MARKETPLACE` to use another list, for example one that a team keeps to itself. It accepts an `https` address or a folder. The commands accept the same in `--from`.
 
-**Report a problem** appears only for the public list. It opens a public form on GitHub in your browser, with the title, name and version of the benchmark already written.
+In a marketplace without accounts, **Report a problem** appears only for the public list. It opens a public form on GitHub in your browser, with the title, name and version of the benchmark already written.
+
+## Take part with an account
+
+A marketplace can also be a server with accounts. Then the page has the buttons **Sign in** and **Publish a benchmark**, and each benchmark shows who published it, its downloads and its ratings. Reading and downloading never need an account. The public list has no accounts yet, so these buttons do not appear there. The server is a separate program, and until it is online you can only try them against your own copy of it.
+
+### Sign in
+
+1. Press **Sign in**. The program shows a short code.
+2. **Copy the code and open GitHub** takes you to `https://github.com/login/device`. Enter the code there.
+3. Go on only if GitHub names **Modelshot Marketplace** and you started the sign-in yourself. It asks for no permission, so the marketplace can only read your public profile.
+
+In the terminal, `modelshot marketplace login` prints the code and waits. The desktop and the terminal share the session. It is kept in a private file in the `marketplace` folder inside your data folder and is sent only to the address that gave it. It ends after 90 days.
+
+**Sign out** and `modelshot marketplace logout` delete it here even without a connection. If the marketplace does not answer, its own copy ends within those 90 days. `logout --everywhere` ends the sessions of all your computers and needs a connection.
+
+### Publish
+
+Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the reuse terms, confirm that you may share the text and accept the terms of the marketplace.
+
+The first benchmark of an account waits until a moderator has read it. Your account page shows its state, and the reason if it was refused. A published version never changes. To correct it, publish a higher version number. You can withdraw a version, but the copies that others have downloaded stay with them.
+
+```sh
+modelshot marketplace prepare my-pack.modelshot-pack --title "Dates and calendars" \
+  --summary "Counts days, finds weekdays and compares time zones." \
+  --author "Your name" --topics "dates, planning" --out dates.json
+modelshot marketplace publish dates.json
+modelshot marketplace publish dates.json --accept-terms 2026-12-22
+```
+
+`prepare` writes nothing outside your computer. The first `publish` uploads nothing either. It names the page with the terms and their date. Add that date to say that you accept them and may share the file. When the terms change, the date changes and the command asks again. `--accept-remarks` publishes a file with the email addresses or paths that were pointed out.
+
+If the pack names another author, `prepare` keeps that name beside yours. Add `--own-work` when it is your own work and the name is only an earlier one of yours. `--name` and `--version` publish it under another name or version than the pack has.
+
+### Rate and report
+
+Open a benchmark to give it one to five stars, with a comment if you like. Ratings are public together with your GitHub name. You cannot rate your own benchmarks. The list shows a new rating within about ten minutes.
+
+**Report a problem** goes to the moderators and also works without an account. If you are signed in, they see your GitHub name unless you send it without a name. The publisher never sees it. You can delete a report that carries your name, but not one without it, because nobody can tell that it is yours.
+
+### Your account
+
+The account page lists everything the marketplace keeps about you: benchmarks, ratings, reports and the number of computers where you are signed in. Remove single items there, sign out everywhere or delete the account. The privacy page of the marketplace says what remains after that.
+
+### Moderate
+
+Moderators also have a **Moderation** page with the benchmarks that wait and the open reports. In the terminal the same is under `modelshot marketplace moderate`.
+
+- **Approve** publishes exactly the file that the moderator has read. In the terminal, `moderate read` prints every question and then the digest that `moderate approve` needs.
+- **Hide** needs a written reason, and the author reads it. It hides one version, or every version when a benchmark cannot stay in any form.
+- A moderator can also hide a rating, close the reports about a version and close an account. Nobody can close their own account there.
+
+## The same in the app and in the terminal
+
+Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use another marketplace, and `--help` to see every option.
+
+| In the app | In the terminal |
+| --- | --- |
+| Open **Marketplace** and search | `list --search WORDS --language en` |
+| Sort by downloads or rating | `list --sort downloads`, `list --sort rating` |
+| Choose a benchmark | `show NAME` |
+| **Read all questions** | `show NAME --questions` |
+| **Download** | `get NAME` |
+| **Sign in**, **Sign out** | `login`, `logout` |
+| Sign out everywhere | `logout --everywhere` |
+| Your account | `account` |
+| **Publish a benchmark** | `prepare PACK …`, then `publish FILE --accept-terms DATE` |
+| Withdraw a version | `withdraw NAME VERSION --yes` |
+| Read the ratings | `ratings NAME` |
+| Rate, delete your rating | `rate NAME --stars 4 --text "…"`, `unrate NAME` |
+| **Report a problem** | `report NAME --reason wrong --detail "…"`, with `--nameless` to leave out your name |
+| Delete a report | `unreport NUMBER`, with the number that `account` shows |
+| Delete the account | `delete-account --yes` |
+| **Moderation** | `moderate list` |
+| Read and approve | `moderate read NAME VERSION`, then `moderate approve NAME VERSION --sha256 DIGEST` |
+| Hide a benchmark | `moderate hide NAME --version VERSION --note "…"`, or `--every-version` |
+| Hide a rating | `moderate ratings NAME`, then `moderate hide-rating NAME --account NUMBER --note "…"` |
+| Close the reports | `moderate close-reports NAME VERSION --report NUMBER` |
+| Close an account | `moderate close-account NUMBER --yes` |
+
+`withdraw`, `delete-account` and `moderate close-account` do nothing without `--yes`. They say first what would happen.
 
 ## What is verified
 

@@ -1,3 +1,4 @@
+mod account;
 mod legacy;
 mod marketplace;
 mod options;
