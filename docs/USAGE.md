@@ -68,7 +68,7 @@ They are saved in `interface.json` in the data folder. Permissions, keys and mod
 
 - **Benchmarks** lets you [write, import and share your own questions](BENCHMARK_PACKS.md). You can also paste them from a spreadsheet. Leaving an unsaved draft asks before it is lost.
 - **Schedule** sets automatic rechecks. Choose one of your snapshots to repeat, an interval and the number of runs. **Choose another** returns to the list of snapshots. A simulation can only be repeated by a simulation, so the first snapshot with your model comes before its schedule. The panel beside the form draws the planned runs. **Review schedule** summarizes the whole session before approval. Keep the application open, because closing it ends the schedule. Scheduled results enter Snapshots without changing the open page.
-- **Closing the window** asks first when a benchmark, a judgment or a schedule would be lost with it. Closing it once more confirms.
+- **Closing the window** asks first when a benchmark, a judgment or a schedule would be lost with it. After a moment to read the question, closing it once more confirms. During a scheduled run it closes as soon as the request in progress ends. On a Mac, **Quit** and Cmd+Q are expected to end the application without this question. That was read in the source and not tried on a Mac.
 - **Tools** contains **Open snapshot…**, **Take the tour**, **Run offline example**, **Rebuild index**, the theme, the shortcut list and **About Modelshot** with the license of the bundled typeface.
 
 ## Local storage
