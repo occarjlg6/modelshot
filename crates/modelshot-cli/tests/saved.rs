@@ -57,7 +57,7 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
         ),
         (
             &["add", "openai", "sk-synthetic-0123456789abcdef"],
-            "looks like a key",
+            "looks like an API key, so nothing was sent or saved. Your terminal",
         ),
         (
             &["add", "ollama", "x", "--endpoint", "http://192.0.2.1:80"],
@@ -126,7 +126,7 @@ fn a_profile_is_saved_changed_copied_deleted_and_brought_back() {
         (&["add", "Hot", "--temperature", "3"], "between 0 and 2"),
         (
             &["add", "Key", "--system", "sk-ant-synthetic-01234567"],
-            "looks like a key",
+            "looks like an API key, so nothing was sent or saved. Your terminal",
         ),
         (
             &["add", "File", "--system-file", "missing"],

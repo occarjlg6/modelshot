@@ -155,8 +155,9 @@ impl Schedule {
         self.running = false;
         if let Some(balance) = self.remaining {
             if op.unreported != 0 || op.linked_billing || op.known_usd.is_none() {
-                self.stop_reason =
-                    Some("Spending is incomplete or linked upstream. Stopped before another run.");
+                self.stop_reason = Some(
+                    "The provider did not report the whole cost of the last run, so the spending stop cannot work. Look at your account for the cost before you start again.",
+                );
             } else {
                 let left = balance.remaining_after(op.known_usd.unwrap_or_default());
                 self.remaining = Some(left);

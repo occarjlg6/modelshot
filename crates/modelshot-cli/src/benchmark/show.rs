@@ -1,7 +1,10 @@
 //! What the library holds, and what is in one benchmark. Nothing here saves,
 //! adds or runs anything.
 use super::{day, line, place, short, size};
-use crate::common::{self, Result, plain};
+use crate::{
+    common::{self, Result, plain},
+    options::no_key,
+};
 use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
 use modelshot_engine::{
@@ -41,6 +44,7 @@ impl List {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
         let saved = home.benchmarks()?;
         let query = self.search.unwrap_or_default();
+        no_key("--search", &query)?;
         let wanted = |text: &str| query.split_whitespace().all(|w| search::contains(text, w));
         let sizes: Vec<_> = sizes()
             .map(|(name, preset)| (name, 2 * preset.per_track()))

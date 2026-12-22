@@ -1,6 +1,6 @@
 //! What the commands share: opening a snapshot by its path or its name, and
 //! saving a result without ever replacing a file.
-use crate::render;
+use crate::{render, stop};
 use modelshot_core::{
     Error as Legacy,
     listing::unseen,
@@ -162,6 +162,7 @@ pub fn with_ending(path: &Path, own: &[&str]) -> Result<PathBuf> {
 
 pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Result<()> {
     let path = Home::discover()?.save(record, custom)?;
+    stop::saved(&path);
     writeln!(out, "Saved {}", shown(&path))?;
     render::summary(out, record, &saved_as(record, custom))
 }

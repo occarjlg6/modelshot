@@ -24,7 +24,7 @@ impl Document {
         Self::decode(&read_bounded(path, MAX_DOCUMENT)?)
     }
 
-    fn decode(bytes: &[u8]) -> Result<Self, Error> {
+    pub(crate) fn decode(bytes: &[u8]) -> Result<Self, Error> {
         #[derive(Deserialize)]
         struct Header {
             run: Version,
@@ -410,8 +410,9 @@ impl Home {
         })
     }
 
-    /// Make sure that a snapshot can be saved, before anything is sent for it.
-    pub fn writable(&self, custom: Option<&Path>) -> Result<(), Error> {
+    /// Make sure that a snapshot of about this many bytes can be saved, before
+    /// anything is sent for it. Only a file of that size shows a full disk.
+    pub fn writable(&self, custom: Option<&Path>, bytes: usize) -> Result<(), Error> {
         let unsent = |e| Error::Unsent(Box::new(e));
         let folder = match custom {
             Some(path) => folder_of(path),
@@ -420,13 +421,13 @@ impl Home {
                 self.snapshots()
             }
         };
-        let empty = folder.join(format!(
+        let trial = folder.join(format!(
             "modelshot-{}-{}.tmp",
             std::process::id(),
             now_ms()?
         ));
-        write_new(&empty, b"").map_err(|e| unsent(unwritable(&empty, e)))?;
-        let _ = fs::remove_file(empty);
+        write_new(&trial, &vec![0; bytes]).map_err(|e| unsent(unwritable(&trial, e)))?;
+        let _ = fs::remove_file(trial);
         Ok(())
     }
 
@@ -440,14 +441,21 @@ impl Home {
             return Err(Error::Checkpoint);
         }
         let recovered = crate::checkpoint::recover(file)?;
-        let saved = self.save(&recovered, None)?;
+        // First, so that nothing is changed when it cannot be made.
         let folder = self
             .0
             .join("recovered")
             .join(format!("{}-{}", now_ms()?, std::process::id()));
         new_private_directory(&folder)?;
         let archived = folder.join(file.file_name().ok_or(Error::Checkpoint)?);
-        fs::rename(file, &archived)?;
+        let moved = self.save(&recovered, None).and_then(|saved| {
+            let moved = fs::rename(file, &archived);
+            moved.map_err(|_| Error::Cleanup(saved.clone()))?;
+            Ok(saved)
+        });
+        let saved = moved.inspect_err(|_| {
+            let _ = fs::remove_dir(&folder);
+        })?;
         Ok((saved, archived))
     }
 

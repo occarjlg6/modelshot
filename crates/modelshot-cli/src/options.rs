@@ -1,6 +1,7 @@
 use crate::{
     common::Result,
     key::{self, KeyFrom},
+    saved::add_again,
 };
 use clap::{Args, ValueEnum};
 use modelshot_core::{
@@ -12,7 +13,7 @@ use modelshot_engine::{
     Error, SessionKey, asking,
     display::{path as shown, typed_option},
     key_name, keys, names,
-    saved::{Profile, raised},
+    saved::{Profile, SavedModel, raised},
     storage::{Home, Preferences},
     vault,
 };
@@ -303,12 +304,28 @@ pub fn unset(option: &str) -> String {
     format!("--unset {name}")
 }
 
-/// Refuse a system prompt that holds something written like the key of a
-/// provider, in the words that a saved profile is refused with.
-fn no_key(what: &str, prompt: &str) -> Result<()> {
-    if keys::holds_key(prompt) {
+/// Refuse a word or a text of the command that holds something written like
+/// the key of a provider. It would be sent, saved or shown again. The message
+/// never repeats it.
+pub fn no_key(what: &str, typed: &str) -> Result<()> {
+    let word = !typed.trim().contains(char::is_whitespace);
+    if keys::holds_key(typed) || word && keys::is_key(typed) {
+        return Err(key_typed(what).into());
+    }
+    Ok(())
+}
+
+fn key_typed(what: &str) -> String {
+    format!(
+        "{what} holds what looks like an API key, so nothing was sent or saved. Your terminal keeps a list of what you typed, so replace this key at its provider. The new one belongs in modelshot key save or in the environment"
+    )
+}
+
+/// The same for a text that was read from a file, which is in no such list.
+pub fn no_key_inside(what: &str, text: &str) -> Result<()> {
+    if keys::holds_key(text) {
         return Err(format!(
-            "{what} holds what looks like a key of a provider, which is never sent or kept here. Take it out"
+            "{what} holds what looks like an API key, so nothing was sent or saved. Take it out. If somebody else can have seen it, replace the key at its provider"
         )
         .into());
     }
@@ -499,6 +516,14 @@ impl Target {
     }
 
     fn whom(&self, provider: Provider, id: &str) -> Result<Whom> {
+        for (option, typed) in [
+            ("--endpoint", &self.endpoint),
+            ("--saved-profile", &self.saved_profile),
+            ("--system", &self.system),
+            ("--reasoning-effort", &self.reasoning_effort),
+        ] {
+            no_key(option, typed.as_deref().unwrap_or_default())?;
+        }
         if self.budget.is_some() {
             return Err("No supported provider guarantees a per-run hard dollar cap before dispatch. No calls made. Use provider-side limits, --max-requests or OpenRouter --stop-at (post-call).".into());
         }
@@ -564,7 +589,7 @@ impl Target {
             }
             let saved = Home::discover()?.saved()?;
             let profile = saved.find_profile(name)?;
-            no_key(
+            no_key_inside(
                 "the system prompt of this profile",
                 profile.system_prompt.as_deref().unwrap_or_default(),
             )?;
@@ -637,7 +662,6 @@ impl Target {
 
     fn system_text(&self) -> Result<Option<String>> {
         let Some(file) = &self.system_file else {
-            no_key("--system", self.system.as_deref().unwrap_or_default())?;
             return Ok(self.system.clone());
         };
         let bytes = read_bounded(file, 16384).map_err(|_| {
@@ -647,7 +671,7 @@ impl Target {
             )
         })?;
         let text = String::from_utf8(bytes).map_err(|_| "system prompt is not UTF-8")?;
-        no_key("the text of --system-file", &text)?;
+        no_key_inside("the text of --system-file", &text)?;
         Ok(Some(text))
     }
 
@@ -704,10 +728,7 @@ impl Target {
 /// the model and saved with the snapshot.
 pub fn model_id<'a>(option: &str, typed: &'a str) -> Result<&'a str> {
     if keys::is_key(typed) {
-        return Err(format!(
-            "{option} looks like an API key, so nothing was sent or saved. Type the ID of a model there. Your terminal keeps a list of what you typed, so replace this key at its provider. The new one belongs in modelshot key save or in the environment"
-        )
-        .into());
+        return Err(key_typed(option).into());
     }
     let id = typed.trim();
     if id.chars().any(unseen) {
@@ -720,22 +741,35 @@ pub fn model_id<'a>(option: &str, typed: &'a str) -> Result<&'a str> {
 
 /// Refuse the short name of a saved model where an exact ID belongs. The
 /// provider would be asked for a model of that name, and the answers would be
-/// saved under it.
+/// saved under it. Another provider can have a model with that very ID. The
+/// simulation has none, so there every short name is meant as one.
 pub fn exact_id(home: &Home, provider: Provider, id: &str) -> Result<()> {
-    let simulated = mock_profile(id).is_some()
-        || provider == Provider::Mock && matches!(id, "perfect" | "regressed" | "flaky");
+    let simulation = provider == Provider::Mock;
+    let simulated =
+        mock_profile(id).is_some() || simulation && matches!(id, "perfect" | "regressed" | "flaky");
     let Ok(saved) = home.saved() else {
         return Ok(());
     };
-    let known = simulated || saved.models().iter().any(|m| m.id == id);
+    let here = |m: &&SavedModel| simulation || m.provider == provider;
+    let known = simulated || saved.models().iter().filter(here).any(|m| m.id == id);
     let same = |alias: &str| alias.to_lowercase() == id.to_lowercase();
-    let mut models = saved.models().iter();
+    let mut models = saved.models().iter().filter(here);
     match models.find(|m| m.alias.as_deref().is_some_and(same)) {
-        Some(model) if !known => Err(format!(
-            "{id:?} is the short name of a model you saved, and --model takes the exact ID. Use {} instead of --provider and --model",
-            typed_option("--saved-model", &saved.name_of(model))
-        )
-        .into()),
+        Some(model) if !known => {
+            let exact = if simulation {
+                String::new()
+            } else {
+                format!(
+                    ". If you mean a model with exactly this ID, save it first with {}",
+                    add_again(&SavedModel::new(provider, id))
+                )
+            };
+            Err(format!(
+                "{id:?} is the short name of a model you saved, and --model takes the exact ID. Use {} instead of --provider and --model{exact}",
+                typed_option("--saved-model", &saved.name_of(model))
+            )
+            .into())
+        }
         _ => Ok(()),
     }
 }
