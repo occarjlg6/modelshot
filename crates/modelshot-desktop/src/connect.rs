@@ -708,9 +708,9 @@ impl Connection {
             line(ui, 18., |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(usable, |ui| {
-                    ui.checkbox(&mut ticked, "Remember this key on this computer");
+                    ui.checkbox(&mut ticked, KEEP);
                 });
-                explain(ui, PROTECTION);
+                explain(ui, PLACE);
             });
             if ticked != before {
                 keep = Some(if ticked { Order::Keep } else { Order::Forget });
@@ -748,11 +748,11 @@ impl Connection {
             Kept::Nothing => {
                 small(
                     ui,
-                    format!("Your choice. If you tick it, {STORE} keeps the key encrypted."),
+                    "Optional. Without it, Modelshot forgets the key when it closes.",
                 );
             }
             Kept::This { readable: false } => {
-                small(ui, format!("Encrypted in {STORE}. Untick it to delete it."));
+                small(ui, "Saved and encrypted. Untick it to delete it.");
             }
             Kept::This { readable: true } => problem(
                 ui,
@@ -1260,34 +1260,29 @@ fn usable(provider: Provider, typed: &str) -> bool {
     !typed.is_empty() && flaw(provider, typed).is_none()
 }
 
-/// The place that keeps a key, in the middle of a sentence.
-const STORE: &str = if cfg!(windows) {
-    "Windows Credential Manager"
+/// The box that keeps a key names the place where it goes. A Mac shows no box
+/// until the builds are signed.
+pub(crate) const KEEP: &str = if cfg!(windows) {
+    "Save this key securely in Windows Credential Manager"
+} else if cfg!(target_os = "macos") {
+    "Save this key securely in the macOS Keychain"
 } else {
-    "the password store of your system"
+    "Save this key securely in GNOME Keyring"
+};
+
+/// What that place is. The guide tells what it protects from.
+const PLACE: &str = if cfg!(windows) {
+    "Credential Manager is the password store of Windows."
+} else if cfg!(target_os = "macos") {
+    "Keychain is the password store of macOS."
+} else {
+    "GNOME Keyring is the password store of most Linux desktops."
 };
 
 const UNDELETED: &str = if cfg!(windows) {
     "The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it."
 } else {
     "The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it."
-};
-
-/// What keeping a key protects from, and what it does not.
-const PROTECTION: &str = if cfg!(windows) {
-    "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
-     Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
-     your disk or a backup, as long as your Windows account has a password. It does not protect it \
-     from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
-     off on an account you share.\n\nUntick it to delete the saved copy."
-} else {
-    "Off until you tick it. GNOME Keyring, the password store of most Linux desktops, then keeps \
-     the key, encrypted with its password. That is usually the one you sign in with. Modelshot \
-     never writes the key to a file of its own. It first tries the store with a made-up value, and \
-     saves nothing unless the file of the store shows that it was encrypted.\n\nThis protects the \
-     key if someone gets your disk or a backup, as well as that password does. It does not protect \
-     it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
-     it off on an account you share.\n\nUntick it to delete the saved copy."
 };
 
 /// Why a key was not kept. It stays in memory in every case.
