@@ -292,7 +292,7 @@ impl App {
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
-                    draft.pasted(&name.to_string_lossy(), text);
+                    draft.pasted(&name.to_string_lossy(), ending == "csv", text);
                 }
                 self.library.review = None;
             }

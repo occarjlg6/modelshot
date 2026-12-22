@@ -35,6 +35,10 @@ pub enum Lost {
     Benchmark(String),
     #[error("{0} has no version {1:?} in your library. It has {2}")]
     Version(String, String, String),
+    #[error(
+        "{0:?} means {1} different benchmarks of your library. Give the file instead of the name:\n  {2}"
+    )]
+    SeveralBenchmarks(String, usize, String),
     #[error("no saved model has the name or ID {0:?}. Run modelshot saved model list to see them")]
     Model(String),
     #[error("several saved models are called {0:?}. Type one of {1}")]
@@ -109,7 +113,8 @@ impl Home {
 
     /// A benchmark: a path, `example` for the public one that comes with
     /// Modelshot, or `NAME` or `NAME@VERSION` of the library. Without a
-    /// version it is the highest one.
+    /// version it is the highest one. A name that different benchmarks share
+    /// is an error with the files of all of them.
     pub fn benchmark(&self, name: &Path) -> Result<Pack, Error> {
         match self.benchmark_file(name)? {
             Some(path) => load_pack(&path),
@@ -130,8 +135,16 @@ impl Home {
             return Ok(None);
         }
         let saved = self.benchmarks()?;
-        if let Some(found) = library::named(&saved, &typed) {
-            return Ok(Some(found.path.clone()));
+        match library::named(&saved, &typed)[..] {
+            [] => {}
+            [one] => return Ok(Some(one.path.clone())),
+            ref several => {
+                let files: Vec<_> = several.iter().map(|s| display::typed(&s.path)).collect();
+                let files = files.join("\n  ");
+                return Err(
+                    Lost::SeveralBenchmarks(typed.into_owned(), several.len(), files).into(),
+                );
+            }
         }
         let (wanted, version) = library::parts(&typed);
         let usable = || saved.iter().filter(|s| s.questions.is_some());

@@ -773,7 +773,7 @@ impl App {
             self.navigate(Page::Snapshots);
         }
         format!(
-            "{} The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.",
+            "{} The run was not saved as a snapshot. Solve the problem and choose Recover offline in Snapshots to save the answers that are kept.",
             sentence(why)
         )
         .into()

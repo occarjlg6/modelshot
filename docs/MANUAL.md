@@ -3618,7 +3618,7 @@ modelshot baseline latest
 modelshot compare baseline latest
 ```
 
-`modelshot baseline SNAPSHOT` pins a snapshot of your `snapshots` folder, as **Set as baseline** does in the application. Copy a file from another place there first. Without a name it shows the pinned one, and `--clear` unpins it.
+`modelshot baseline SNAPSHOT` pins a snapshot of your `snapshots` folder, as the bookmark beside each snapshot does in the application. Copy a file from another place there first. Without a name it shows the pinned one, and `--clear` unpins it.
 
 ### Setup commands
 

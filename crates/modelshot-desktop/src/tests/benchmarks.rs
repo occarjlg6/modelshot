@@ -350,6 +350,27 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
 }
 
+/// The terminal reads the same files in the same way.
+#[test]
+fn a_file_is_read_by_its_kind_and_a_column_of_numbers_is_left_out_in_sight() {
+    let w = Workspace::new("csv-kinds");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut shown = |rows: &str| {
+        let file = w.0.join("rows.csv");
+        fs::write(&file, rows).unwrap();
+        app.dropped(file).unwrap();
+        visible(&mut app, &ctx)
+    };
+    // A tab in a sentence does not split a file with commas.
+    let page = shown("What is a\tb?, ab\nWhat is c\td?, cd\nOne?, 1\n");
+    assert!(page.contains("3 questions found") && !page.contains("left out"));
+    let page = shown("No,Question,Answer\n1,Capital of Italy?,Rome\n");
+    for text in ["1 question found", "The first column, “No”, is left out."] {
+        assert!(page.contains(text), "{page}");
+    }
+}
+
 #[test]
 fn an_unfinished_draft_survives_the_edit_of_another_benchmark() {
     let w = Workspace::new("draft-and-edit");

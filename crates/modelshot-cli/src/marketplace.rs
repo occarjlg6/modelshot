@@ -2,7 +2,7 @@
 //! files. The other commands work on local files only.
 use crate::{
     benchmark::{replaced, show, unique},
-    common::{Result, json, plain, preflight_kind, preflight_output},
+    common::{Result, json, plain, preflight_kind},
     options::no_key,
 };
 use clap::{Args, Subcommand};
@@ -584,7 +584,7 @@ fn kept(path: &Path, entry: &Entry) -> Result<Kept> {
 
 impl Get {
     fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), library::PACK)?;
         let home = Home::discover()?;
         let reading = Reading::new(&self.place, &home, false)?;
         let entry = reading.choose(&self.name, self.version.as_deref())?;
