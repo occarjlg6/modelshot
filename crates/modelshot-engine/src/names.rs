@@ -94,11 +94,16 @@ pub fn first_line(text: &str) -> &str {
         .unwrap_or_default()
 }
 
-/// A message about a setting, as a sentence of its own.
-pub fn sentence(message: &str) -> String {
+/// A message that begins a sentence.
+pub fn capital(message: &str) -> String {
     let mut letters = message.trim().chars();
     let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    first.into_iter().flatten().chain(letters).collect()
+}
+
+/// A message about a setting, as a sentence of its own.
+pub fn sentence(message: &str) -> String {
+    let mut text = capital(message);
     if !text.ends_with(['.', '!', '?']) {
         text.push('.');
     }

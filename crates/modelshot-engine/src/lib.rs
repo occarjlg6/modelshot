@@ -109,8 +109,16 @@ pub enum Error {
     /// The run was not saved as a snapshot. This checkpoint holds its answers.
     #[error("{1}")]
     Unsaved(PathBuf, Box<Self>),
-    #[error("could not read {0:?}. {1}")]
+    #[error("could not read {0:?}. {why}", why = names::capital(.1))]
     Input(PathBuf, String),
+    #[error(
+        "the sheet {0:?} and the private file beside it do not belong together. Use the two files that were saved together"
+    )]
+    SheetPair(PathBuf),
+    #[error(
+        "the sheet {0:?} has {1} entries instead of {2}. Put back the entries that were removed, or take out those that were added"
+    )]
+    SheetEntries(PathBuf, usize, usize),
     #[error(
         "manual sheet entry {0} ({1}) has a mismatched task, prompt or attempt, or an answer over 32 KiB"
     )]
@@ -170,7 +178,10 @@ fn read_file(path: &Path, limit: u64) -> Result<Vec<u8>, Error> {
     study::read_bounded(path, limit).map_err(|e| {
         let detail = match e {
             study::Error::TooLarge => {
-                format!("input exceeds the {} MiB limit", limit / (1024 * 1024))
+                format!(
+                    "It is larger than the limit of {} MiB",
+                    limit / (1024 * 1024)
+                )
             }
             study::Error::Io(e) => e.to_string(),
             _ => e.to_string(),

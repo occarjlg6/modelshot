@@ -79,20 +79,12 @@ pub fn import(path: &Path, model: Model) -> Result<Capture, Error> {
     let sheet: Sheet = crate::read_input(path, MAX_DOCUMENT)?;
     private.plan.validate()?;
     if sheet.plan_id != digest(&private)? {
-        return Err(Error::Input(
-            path.into(),
-            "plan ID does not match the private companion".into(),
-        ));
+        return Err(Error::SheetPair(path.into()));
     }
     if sheet.responses.len() != private.plan.requests() {
-        return Err(Error::Input(
-            path.into(),
-            format!(
-                "expected {} entries, found {}",
-                private.plan.requests(),
-                sheet.responses.len()
-            ),
-        ));
+        let found = sheet.responses.len();
+        let wanted = private.plan.requests();
+        return Err(Error::SheetEntries(path.into(), found, wanted));
     }
     let mut answers = Vec::with_capacity(sheet.responses.len());
     let repeats = usize::from(private.plan.repeats);
