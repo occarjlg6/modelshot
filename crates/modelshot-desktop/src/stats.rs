@@ -376,7 +376,7 @@ pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'stat
     if model.subject != Subject::Simulation {
         for (name, value) in [
             ("Temperature", model.temperature.map(|v| v.to_string())),
-            ("Top-p", model.top_p.map(|v| v.to_string())),
+            ("Top p", model.top_p.map(|v| v.to_string())),
             (
                 "Output limit",
                 model

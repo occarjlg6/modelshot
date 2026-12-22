@@ -119,6 +119,11 @@ impl Saved {
             },
         }
     }
+
+    /// Whether another one has this name and version, and other questions.
+    pub fn twin(&self, all: &[Self]) -> bool {
+        rival(all, &self.name, &self.version, &self.fingerprint).is_some()
+    }
 }
 
 impl Home {

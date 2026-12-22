@@ -75,8 +75,11 @@ pub(super) struct Tour {
     step: usize,
     /// What was open, to put it back when the tour is over.
     page: Page,
+    tab: results::Tab,
     current: Option<Arc<Opened>>,
     baseline: Option<Arc<Opened>>,
+    /// The baseline of a simulated example, until the reader leaves it.
+    example: Option<Arc<Opened>>,
 }
 
 /// The anchor that the tour needs. The page scrolls to it on arrival.
@@ -160,6 +163,11 @@ impl App {
         // The form of a recheck is put away for the tour, and with it the
         // review of what it would ask.
         let recheck = self.draft.is_some() && self.current.is_some();
+        let example = if self.draft.is_none() && self.replaced.is_some() {
+            self.baseline.clone()
+        } else {
+            None
+        };
         self.restore_draft();
         let page = match self.page {
             Page::Confirm { schedule: true } => Page::Schedule,
@@ -170,8 +178,10 @@ impl App {
         let tour = Tour {
             step: 0,
             page,
+            tab: self.reading.tab,
             current: self.current.clone(),
             baseline: self.baseline.clone(),
+            example,
         };
         self.perform(Action::Demo)?;
         self.shell.tour = Some(tour);
@@ -181,10 +191,11 @@ impl App {
     /// Bring up the page that a step talks about.
     fn tour_page(&mut self, at: Anchor) {
         match at {
+            // Not `navigate`, which puts the reader's own baseline back. A step
+            // back still needs the two runs of the example.
             Anchor::Form | Anchor::Summary => {
-                if self.page != Page::New {
-                    self.navigate(Page::New);
-                }
+                self.page = Page::New;
+                self.status = None;
             }
             Anchor::Evidence => {
                 self.page = Page::Compare;
@@ -331,11 +342,20 @@ impl App {
             if finished || had {
                 self.current = tour.current;
                 self.baseline = tour.baseline;
+                self.replaced = None;
                 self.reading = Default::default();
-                self.update_comparison();
             }
             if had && !finished {
                 self.page = tour.page;
+                self.reading.tab = tour.tab;
+                if let Some(example) = tour.example {
+                    self.replaced = Some(self.baseline.replace(example));
+                }
+            }
+            if finished || had {
+                self.update_comparison();
+            } else if self.page == Page::New {
+                self.restore_draft();
             }
         }
         ctx.data_mut(|d| {

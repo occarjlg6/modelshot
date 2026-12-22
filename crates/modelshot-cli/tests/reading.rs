@@ -676,7 +676,8 @@ fn a_new_grade_and_another_kind_of_grade_are_called_that() {
     assert!(read.contains("2 of 2 answers shown."), "{read}");
     let back = ["compare", &file, "before.modelshot", "--method", "human"];
     let shown = dir.cli(&back, true);
-    assert!(shown.contains("Answers · 2 lost their grade"), "{shown}");
+    let told = "1 answer waits for your judgment and is left out. 1 answer lost its grade and is left out.";
+    assert!(shown.contains(told), "{shown}");
     let shown = dir.cli(&["inspect", &file, "--method", "human"], true);
     let read = follow(&dir, &shown, "Read what lost points with ");
     assert!(read.contains("2 of 2 answers shown."), "{read}");

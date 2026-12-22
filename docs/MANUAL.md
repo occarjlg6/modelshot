@@ -172,7 +172,7 @@ What a line does when you choose it:
 - A setting that does not apply says why in gray, such as **Simulation (offline) sends no requests.** Choosing it leads to the option that you would have to change first.
 - An answer opens with your words marked in it.
 
-The search for answers reads the questions, the expected answers and the responses of the snapshot you opened last. In a comparison it reads both runs. It does not read the answers of other saved snapshots.
+The search for answers reads the questions, the expected answers and the responses of the snapshot you opened last. In a comparison it also reads what the earlier run answered to the questions that both runs asked. It does not read the answers of other saved snapshots.
 
 The up and down arrow keys move, and Enter chooses the marked line. Escape, or a click beside the list, closes it without doing anything.
 
@@ -784,6 +784,8 @@ You can keep up to 200 models. Editing or deleting one changes no snapshot.
 - **This model is already saved.** The same provider, identifier and address are in the list.
 - **Another model of this provider has the same alias.** Choose another alias.
 - **This entry was changed in another window. Open the list again.** A second Modelshot changed it first.
+- **This looks like an API key, and names are saved as plain text.** You typed a key as the identifier or the alias. It was not saved. Write the name of the model there, and the key in its [own field](#api-key).
+- **Could not save your models and profiles:** The rest of the line gives the reason, such as a full disk or a missing permission. Nothing changed.
 
 The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line uses the same file.
 
@@ -1083,7 +1085,7 @@ Some models refuse a temperature. Then the requests fail with **Provider error**
 
 Keep the same value for snapshots that you want to compare. A change in temperature can change the score without any change in the model.
 
-Use a point for decimals, as in `0.7`. A value that cannot be used shows one of these messages:
+Write decimals with a point or a comma, as in `0.7` or `0,7`. A value that cannot be used shows one of these messages:
 
 - **Temperature must be a number from 0 to 2.**
 - **Temperature must be between 0 and 2.**
@@ -1107,7 +1109,7 @@ If you want to influence how varied the answers are, change [Temperature](#tempe
 
 Keep the same value for snapshots that you want to compare.
 
-Use a point for decimals. Anything else shows **Top-p must be a number from 0 to 1.** or **Top-p must be between 0 and 1.**
+Write decimals with a point or a comma. A value that cannot be used shows **Top p must be a number from 0 to 1.** or **Top p must be between 0 and 1.**
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1176,7 +1178,7 @@ Remembers the main choices of this form, so that a new snapshot starts with them
 
 After you choose it, a message confirms: **Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.**
 
-The model identifier must not be empty. Otherwise you see **Enter a model name before saving these defaults.** and nothing is saved.
+The model identifier must not be empty. Otherwise you see **Enter a model name before saving these defaults.** and nothing is saved. **Could not save your defaults:** comes with the reason, such as a full disk or a missing permission.
 
 To keep several models, or settings such as the temperature, use [Saved models](#saved-models) and [Settings profiles](#settings-profiles). An API key is kept only with its own box. See [Remember a key](#remember-a-key).
 
@@ -1375,7 +1377,7 @@ Every [retry](#retries) counts as a request, so a run can also reach the limit w
 
 A recheck and a schedule start with the number of the snapshot they repeat. So empty the field after a test. A [settings profile](#settings-profiles) can hold the number too. A change on the review page clears your consent.
 
-A wrong entry shows **Maximum requests must be a positive whole number.** or **Max-requests must be at least 1.**
+A wrong entry shows **Maximum requests must be a positive whole number.** or **Max requests must be at least 1.**
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1401,7 +1403,7 @@ A recheck starts with the amount of the snapshot it repeats. If that one came fr
 
 > For a firm limit, set one in your account at the provider as well.
 
-A wrong entry shows **Stop threshold must be a positive USD amount.** or **Stop-at must be greater than zero USD.** A change clears your consent.
+Write cents with a point or a comma, as in `0.05`. An amount such as `1,500` is refused, because it could mean two things. A wrong entry shows **Stop threshold must be a positive USD amount, such as 0.05.** or **Stop-at must be greater than zero USD.** A change clears your consent.
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1418,7 +1420,7 @@ Open the line **Request details and questions** on the review page:
 - **Input** is the estimated size of everything that can be sent, in tokens, with your system prompt and all possible retries. Before wrappers means that the small additions of a provider around each question are not counted.
 - **Limits** shows the [timeout](#timeout), the [retries](#retries) and the request limit.
 - **Budget** shows the amount at which the run stops, if you set one. Post-call means that it is checked after each answer.
-- **Temperature**, **Top-p** and **Reasoning effort** appear if you set them.
+- **Temperature**, **Top p** and **Reasoning effort** appear if you set them.
 - **Output limit** is the [output token cap](#output-token-cap).
 - **Tools** says **Disabled**. The model cannot search the web or run programs through Modelshot.
 - **Not set** lists the settings that are not sent. The provider decides them, and it can change its choice later.
@@ -1476,7 +1478,7 @@ A run also ends early by itself:
 
 In each case the snapshot is saved, and every question without an answer has a status that says why. See [Response statuses](#response-statuses).
 
-When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** See [Requests fail](#requests-fail).
+When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** If some answers arrived before Modelshot gave up, it starts with **The run ended early.** instead and says how many questions were not sent. See [Requests fail](#requests-fail).
 
 With a cloud provider or a local server, each answer is written to a file at once. If the computer loses power, or the snapshot cannot be saved at the end, you can recover the answers up to that point. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
@@ -1571,7 +1573,7 @@ A day is a good start for a paid model. A run every hour sends 24 times as many 
 
 If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap.
 
-While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. The page [Schedule](#active-schedule) shows when the next one starts.
+While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. A run that was due while another one was under way is skipped, also when the computer slept in that time. The page [Schedule](#active-schedule) shows when the next one starts.
 
 A wrong entry shows **Enter an interval between 1 second and 365 days, such as 30m.** The button stays gray, and the line below it says **Correct the interval to continue.**
 
@@ -1711,7 +1713,7 @@ To change either snapshot later, choose the title of the comparison, which has a
 
 The folder buttons, **Choose baseline file…** and **Choose latest file…**, open a file from another place. As a baseline it stays pinned only until you close the application.
 
-The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
+The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they wait for your [judgment](#review-an-answer), lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
 
 An amber box warns you: **Both selections are the same snapshot.** or **Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.**
 
@@ -1855,7 +1857,7 @@ The card is called **Every answer**. Each row is a category, and each column is 
 | **Full credit** | Pale green, check mark | Every point. |
 | **Below full credit** | Pale red, cross | At least one point lost. |
 | **Format-only** | Red outline, lines of text | Right content in the wrong form. It still loses points. |
-| **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. |
+| **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. A written answer that waits for your [judgment](#review-an-answer) looks like this too, also if the baseline had a grade. |
 | **Unchanged score** | Gray, equals sign | Stands beside a score, never in the map. |
 
 With many answers the signs shrink and lose their icons. Then a triangle pointing down scored lower, one pointing up scored higher, a filled circle lost its grade and a ring is newly graded. A pale square has full credit, and one with an outline is below it. An outline with a line inside is format-only, and a dashed one is ungraded.
@@ -1912,9 +1914,9 @@ The filters stand under the search field, each with its number of answers:
 
 A comparison lists only Replay answers, because Fresh questions differ between runs. To read the Fresh answers, choose **This snapshot**.
 
-**Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**.
+**Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**. If only the filter hides what fits, you read **No matching answers here** and can choose **Search all answers**.
 
-Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2**, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
+Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2** or **2/3** in a narrow list, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
 
 To move through the list:
 
@@ -1959,7 +1961,7 @@ Some parts are folded. Choose a line to open it:
 - **Original and review history** has every earlier grade.
 - **Unusable judge responses (grade unchanged)** has replies of an [AI judge](#ai-judge) that could not be used.
 
-Under **This snapshot**, a complete answer has the button **Review answer**, or **Judge this answer** if it waits for a grade. See [Review an answer](#review-an-answer).
+A complete answer that waits for a grade has the button **Judge this answer**. Under **This snapshot**, one with a grade has **Review answer**. See [Review an answer](#review-an-answer).
 
 In the terminal, `modelshot inspect SNAPSHOT --task ID` shows it. `--text` prints the question and the answers as they were written, and `--field answer` only one of these texts.
 
@@ -1985,7 +1987,7 @@ Says what happened to a request, and why an answer may have no grade. A request 
 | **Unconfirmed** | A local server did not say that the answer was complete. | Read the text. It is kept, but not graded. |
 | **Invalid response** | The reply had no usable text or was longer than 32 KiB, about 32,000 letters. Or a cloud provider ended it in a way that Modelshot does not know. | Read the text, if there is any. Check the [address](#server-address) of a local server. |
 
-A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help.
+A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help. The message **The run ended early.** says which of the two it was. A linked account is a key of your own that you entered on the page of OpenRouter.
 
 The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
 
@@ -2033,7 +2035,7 @@ In the terminal, `modelshot inspect SNAPSHOT --task ID` shows each rule and its 
 
 Judge one answer yourself and record why. Use it for written answers, which have no automatic score, or when you disagree with an automatic grade.
 
-1. Open the snapshot, choose **This snapshot**, then **Answers**, and pick the answer.
+1. Open the snapshot, choose **This snapshot**, then **Answers**, and pick the answer. In a comparison you can also judge an answer that waits. Saving then leaves the comparison and opens the new snapshot.
 2. Choose **Judge this answer** if it waits for a grade, or **Review answer** if it already has one. Only answers with the status **Complete** have this button. In a wide window the form shows the response, the question and the expected answer beside it.
 3. Type your name or initials under **Reviewer name**.
 4. For each criterion choose **Did not pass** or **Passed**. Nothing is selected at first.
@@ -2184,7 +2186,7 @@ It is part of the **Details** tab and has two groups.
 | **Endpoint** | The [address](#server-address) of a local server, if you set one. |
 | **Limits** | [Timeout](#timeout), [retries](#retries) and [request limit](#max-requests). |
 | **Budget** | The [reported USD](#stop-after-reported-usd) after which the run stops, if you set it. |
-| **Temperature**, **Top-p**, **Reasoning effort** | The settings you chose. |
+| **Temperature**, **Top p**, **Reasoning effort** | The settings you chose. |
 | **Output limit**, **System prompt** | The longest answer you allowed, and your text ahead of every question. |
 | **Tools** | Whether the model could use other programs. Modelshot itself never allows it. |
 | **Not set** | Settings you left empty, so the provider decided. |
@@ -2394,7 +2396,7 @@ A benchmark gets here in three ways:
 
 Before the first one, the list says **No benchmarks of your own yet**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
+A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row. If two different benchmarks have the same name and version, their rows also show the start of their SHA-256. The preview of each has it in full, under **Source and verification** or below the notice about a missing checksum.
 
 | Control | What it does |
 | --- | --- |
@@ -2931,12 +2933,13 @@ The page opens with **Paste questions from a spreadsheet** when you begin a benc
 
 How the lines are read:
 
-- One line of the spreadsheet is one question. Empty lines are skipped.
+- One line of the spreadsheet is one question. Empty lines are skipped, and so is a first line such as `sep=;`, which some programs write for Excel.
 - Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings, or in a `.csv` file because it splits every line and the tab does not. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it.
+- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. If the headings put the answer first, such as `Answer` and `Question`, the two columns change places. Any other heading is taken for a question, so remove it. A comma or semicolon that makes more cells than there are headings belongs to a sentence, so that line is left out and counted.
 - A first column that only numbers the questions is left out. Its heading is `No`, `Nr`, `#`, `ID` or a similar word, or every cell below another heading is empty or a number such as `1` or `q-1`. Without headings it has to count the lines, such as 1, 2 and 3. You then read **The first column, “No”, is left out. If the questions need it, write it into them.**
-- If a column with another heading, such as `Topic`, stands before the question and holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question. The same happens with headings such as `Input`, `Question` and `Answer`.
+- Two columns can be the answer, such as `Solution` and `Answer`. Then the solution becomes the reason. With `Answer` and `Correct answer` nobody can tell, so no line is taken.
+- If a column with another heading stands before the question or between the question and its answer, such as `Topic` or `Options`, and holds texts, no line is taken either. Modelshot cannot tell whether the question needs them. The same happens with `Input`, `Question` and `Answer`. Write that text into the questions and copy the columns again.
 
 New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
 
@@ -2946,10 +2949,10 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 | --- | --- |
 | **Every line needs a question and its answer. Copy both columns at once.** | No question was found. Often only one column was copied. |
 | **1 line without a question or an answer is left out: “Capital?”.** | One of the two cells is empty. The message quotes the first such line. |
-| **1 line with more than three columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. |
+| **1 line with too many columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer, or whether the question needs another one. A cell that holds the separating sign has to stand in double quotes. |
 | **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
 
-Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
+Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** or, for a file, **3 questions of the file are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
 
 In the terminal, `modelshot benchmark new --from FILE` reads a CSV file, and `modelshot benchmark new --from - --name NAME` the lines you paste. Both save the questions to your library. With `--out SHEET` they write a sheet that you can still change.
 
@@ -3023,7 +3026,7 @@ Checks what you wrote and keeps the benchmark in your library on this computer. 
 
 The button at the top of the page is **Save benchmark** for a new one and **Save new version** when you edit one. If everything is there, the [preview](#preview-a-benchmark) of the finished benchmark opens with the message **Saved to your library.** From there you can use it in a new snapshot.
 
-If something is missing, a line at the top says how much, and names the first thing. For example: **3 things left before it can be saved. Name: Give the benchmark a name.** Each field that needs you has a red outline with a message below it, and its question has a warning sign in the list. The first of them is ready for you to type. When it is right, its message disappears, and **Take me there** leads to the next one. Then choose the button again.
+If something is missing, a line at the top says how much, and names the first thing. For example: **3 things left before it can be saved. Name: Give the benchmark a name.** Each field that needs you has a red outline with a message below it, and its question has a warning sign in the list. The first of them is ready for you to type. When it is right, its message disappears, and **Take me there** leads to the next one. When you read **Nothing is missing now.**, choose the button again.
 
 | Message | What to do |
 | --- | --- |
@@ -3033,9 +3036,11 @@ If something is missing, a line at the top says how much, and names the first th
 | **This asks the same as question 1.** | Two questions are equal. Change or remove one. |
 | **This repeats another version of the same question.** | Change the facts in one of the versions. |
 | **Add the correct answer.** | Only a question that you judge yourself can do without one. |
-| **This cannot be checked as a short answer. Write it on one line.** | The answer has a line break, or only signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **This cannot be checked as a short answer.** and what to do | The answer has a line break, or signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **Write only the answer, without “The answer is”.** | Those words mark the answer in a reply, so they cannot be part of it. |
 | **2 pasted questions are not added yet.** | You left the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) without adding them. **Show** returns to them. **Discard** forgets them. |
 | **Write the answer as JSON, such as {"city": "Paris"}.** | Check the braces, the quotes and the commas. |
+| **The same field stands there twice. Keep one.** | Two fields have one name, so only one of them could count. |
 | **Use 1 to 12 fields.** | Remove some, or ask for them in a second question. |
 | **Rename the field** and more | A field name has a space, an accent or another sign, or is too long. |
 | **The number in** a field **is too long to be compared exactly. Put it in quotes.** | Write it as text, and ask the model for text too. |
@@ -3044,6 +3049,7 @@ If something is missing, a line at the top says how much, and names the first th
 | **Say what a good answer must do.** | A point is empty. Fill it in, or remove it with its cross. |
 | **Question 1 has the same ID.** | Change one of the two under [Topic, level and ID](#topic-level-and-id). |
 | **Select at least one question.** | Every box is empty. Set a mark. |
+| **Add a question.** | The list is empty. Choose **Add question**. |
 | **A benchmark holds up to 50 questions. Remove some.** | Write the rest as a second benchmark. |
 | **Give it a version, such as 1.** | The version is empty, or it has no plain letter and no digit. |
 | **Your library already has this version. Write another one.** | A benchmark with this name and version exists. Change one of the two. |
@@ -4320,7 +4326,7 @@ These messages appear only in a terminal:
 - **the key in OPENAI_API_KEY cannot be used** and the reason mean that the variable holds something else. No other key is used then. Correct the variable or remove it.
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
 - **specify --model when switching providers** names the option that you have to add. **this snapshot was taken at** and an address ask you to say with `--endpoint` whether the same server should answer again.
-- **a simulation sends no requests** and an option mean that your model is a simulation, which takes no settings. Choose a real model, or leave that option out. **reasoning-effort is unsupported by this provider** also asks you to leave it out.
+- **a simulation sends no requests** and an option mean that your model is a simulation, which takes no settings. Choose a real model, or leave that option out. **reasoning effort is unsupported by this provider** also asks you to leave it out.
 - **is the short name of a model you saved** asks for `--saved-model` in place of `--model`. If you mean another model with exactly this ID, add `--provider` as well. The message then names the command that saves it.
 - **this name is taken by** and a file that ends in `.pending` mean that an earlier run with this name was interrupted, or is still going on. [Recover it](#export-and-history-commands) and delete that file, or choose another name.
 - **cannot save a file in the folder** and the reason often come before the first request, and then **Nothing was sent**. Make room, or choose another folder. After a request, the message says what is kept and what is lost.
@@ -4343,7 +4349,7 @@ If not one answer arrived in full, the message starts with **No answer could be 
 | **The local server asks for a password or a key (HTTP 401).** | Turn that off in the server. Modelshot sends no key to a server on this computer. |
 | **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
-| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. |
+| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 means that the model does not exist under this name, or that it does not take an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Correct the [identifier](#model-identifier), or leave the option empty. |
 | **The provider could not be reached.** | Check your internet connection. |
 | **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
 | **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
@@ -4357,7 +4363,7 @@ If only some requests failed, open the snapshot, choose **Answers** and then **U
 
 The HTTP number is a code in the reply of the server. You find it under **Response metadata** below an answer, after the word `finish`, as in `HTTP 429`.
 
-Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. A terminal also says **Modelshot gave up after earlier failures**, how many requests were not sent and why. With `--stop-at`, a run also ends when the cost of its last request is not known, and the line starts with **The last request failed and its cost is not known** or **The provider did not report the whole cost of the last request**. Modelshot gives up:
+Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. If some answers had arrived, a message starts with **Modelshot gave up after earlier failures**, with the number of requests that were not sent and the reason. With a [limit in USD](#stop-after-reported-usd), a run also ends when the cost of its last request is not known. The message then starts with **The last request failed and its cost is not known** or **The provider did not report the whole cost of the last request**. Modelshot gives up:
 
 - after HTTP 401, 403 or 400 API_KEY_INVALID
 - after a reply that repeats your key
@@ -4378,7 +4384,7 @@ If a schedule ends early, the message starts with **The schedule stopped.** The 
 | Reason | What it means |
 | --- | --- |
 | **No answer could be graded.** | In the last run no answer arrived in full. The reason stands behind it and is explained in the table above. Solve the problem, then start the [schedule](#schedule) again. |
-| **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
+| **The run ended early.** or **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
 | **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
 | **The provider did not report the whole cost of the last run, so the spending stop cannot work.** | A charge was missing, or another account pays a part of it. Look at your account for the cost before you start again. |
 
@@ -4479,11 +4485,11 @@ While you write a benchmark, the [benchmark editor](#benchmark-editor) names the
 | Message | What to do |
 | --- | --- |
 | **Give the benchmark a name.** | Fill in the name. It needs at least one letter from A to Z or one digit. |
-| **Select at least one question.** | Tick a question in the list, or write one. |
+| **Select at least one question.** or **Add a question.** | Tick a question in the list, or write one. |
 | **A benchmark holds up to 50 questions. Remove some.** | Divide the questions between two benchmarks. |
 | **This asks the same as question 3.** | Change or remove one of the two. |
 | **Add the correct answer.** | The [check of the reply](#how-to-check-the-reply) needs something to compare with. |
-| **This cannot be checked as a short answer. Write it on one line.** | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
+| **This cannot be checked as a short answer.** and what to do | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
 | **Shorten the question to 96 KiB.** | The text is too long. The limits are 8 KiB for the answer, 4 KiB for the explanation and 1 KiB for each criterion. |
 | **Write 3 to 128 versions of this question.** | See [Several versions of a question](#several-versions-of-a-question). |
 | **Say what a good answer must do.** | A question that a person or an AI judges needs 1 to 12 criteria. |

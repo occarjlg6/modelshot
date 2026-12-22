@@ -123,14 +123,23 @@ On 2026-12-22 the desktop window and every command were driven offline on Linux 
 
 **Checked after the fixes.** Linux x86-64 passed 209 Rust tests including 100 desktop tests, strict Clippy, formatting, the offline demo and the report checks at 390 and 1,300 pixels. In the real window a second pass covered the full disk and its recovery, Stop during a long wait, a schedule of two runs that completed, one that stopped because its server was down, a double click on the bookmark and on **Review schedule**, and Tab through 58 snapshots. GitHub Actions runs the same tests on Linux, macOS and Windows.
 
-**Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, real providers and real charges.
+**Second round, on the joined work.** The same day the application was driven again with saved models, profiles, search, the tour, the manual, the marketplace and the benchmark editor in it. 791 options and states were listed. 675 worked, 95 showed a defect, none of them critical or high, and 21 could not be tried there. Four readers then read the corrections without knowing the reasons for them and found 29 more points. The most serious one was in a correction: a new wording of the status **Not sent** had changed a sentence that the digest of a snapshot covers, so older files with such an answer could not be opened. The recorded sentences are fixed now and have a test of their own. The other corrections concern these places.
+
+- *Results.* A run that was given up early says why, also when a USD limit or the length of a question was the reason. An answer that waits for a judgment is no longer called lost.
+- *The editor.* The headings of a spreadsheet decide which sign separates its columns and which column is which. A line that nobody can assign is left out and counted. Two different benchmarks with one name and version can be told apart, and saving looks at the folder again.
+- *The keyboard.* A list that was opened with the keyboard closes after the choice and gives the cursor back. After a deletion the cursor is on **Undo**.
+- *The window.* A fullscreen window does not replace the size to come back to, also with a second display. The tour can go back from its last steps.
+
+**Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
+
+**Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.
 
 **Left as they are.** These need a decision or belong to other work.
 
 - BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. The editor accepts it without a warning.
 - JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. Two different values can count as equal.
 - The bundled fonts have no Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai or emoji shapes. Such text appears as empty boxes. The stored text is not affected.
-- The System theme is always light on Linux. In the file dialog, Escape after Tab needs a second press.
+- The System theme is always light on Linux. The file dialog names a file that exists already only when the pointer rests on its button.
 
 ## Verification notes
 
