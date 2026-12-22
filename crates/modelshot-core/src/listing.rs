@@ -17,6 +17,8 @@ pub const SCHEMA: u8 = 1;
 /// A pack of the largest accepted size and its description.
 pub const MAX_LISTING: u64 = 4 * 1024 * 1024 + 16 * 1024;
 const SAMPLE: usize = 1500;
+/// The letters of an earlier author or of earlier terms that a list shows.
+const CREDIT: usize = 300;
 
 /// Terms that let others use, change and share a benchmark, with a plain
 /// description of each.
@@ -68,6 +70,11 @@ pub fn unseen(c: char) -> bool {
                 | '\u{feff}'
                 | '\u{e0000}'..='\u{e007f}'
         )
+}
+
+/// Whether a text has such a character. A second line is another mistake.
+fn hidden(text: &str) -> bool {
+    text.chars().any(|c| unseen(c) && !"\r\n".contains(c))
 }
 
 /// One line of ordinary text.
@@ -266,6 +273,9 @@ pub enum Part {
     Name,
 }
 
+/// What stands before the credits that a listing found in its pack.
+const EARLIER: [&str; 2] = [" · earlier author: ", " · earlier terms: "];
+
 /// A benchmark with the lines that describe it to a stranger. The pack inside
 /// is unchanged, so the marketplace adds nothing to snapshots or packs.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -321,14 +331,13 @@ impl Listing {
         });
         let before = std::mem::replace(&mut manifest.author, author.trim().into());
         if let Some(before) = named(&before).filter(|b| *b != manifest.author) {
-            let credits = format!("{} · earlier author: {before}", manifest.source);
-            manifest.source = credits;
+            manifest.source += &format!("{}{before}", EARLIER[0]);
         }
         let before = manifest.license.trim();
         if matches!(before, "" | "Private" | "Check original terms") {
             manifest.license.clone_from(&self.license);
         } else if !grants(before, &self.license) {
-            manifest.license = format!("{} · earlier terms: {before}", self.license);
+            manifest.license = format!("{}{}{before}", self.license, EARLIER[1]);
         }
         // Say what is missing in the words of the form, not of the format.
         if let Some(problem) = self.problem() {
@@ -336,6 +345,16 @@ impl Listing {
         }
         self.pack.seal().map_err(|e| rejected(e.to_string()))?;
         Ok(())
+    }
+
+    /// The earlier author and the earlier terms that the pack still names.
+    /// What they ask for applies beside the terms of this listing.
+    pub fn earlier(&self) -> [Option<String>; 2] {
+        let after = |text: &str, mark| Some(text.split_once(mark)?.1.replace(mark, " · "));
+        match &self.pack.manifest {
+            Some(m) => [after(&m.source, EARLIER[0]), after(&m.license, EARLIER[1])],
+            None => [None, None],
+        }
     }
 
     pub fn decode(bytes: &[u8]) -> Result<Self, Rejected> {
@@ -363,12 +382,20 @@ impl Listing {
             (
                 Part::Title,
                 line(&self.title, 3..=80),
-                "Give it a title of 3 to 80 characters on one line.",
+                if hidden(&self.title) {
+                    "The title has a character that nobody can see. Type it again."
+                } else {
+                    "Give it a title of 3 to 80 characters on one line."
+                },
             ),
             (
                 Part::Summary,
                 line(&self.summary, 20..=280),
-                "Describe what it tests in 20 to 280 characters on one line.",
+                if hidden(&self.summary) {
+                    "The summary has a character that nobody can see. Type it again."
+                } else {
+                    "Describe what it tests in 20 to 280 characters on one line."
+                },
             ),
             (
                 Part::Language,
@@ -383,7 +410,11 @@ impl Listing {
             (
                 Part::Author,
                 author.is_some_and(|a| line(a, 2..=200)),
-                "Name an author in 2 to 200 characters on one line.",
+                if author.is_some_and(hidden) {
+                    "The name of the author has a character that nobody can see. Type it again."
+                } else {
+                    "Name an author in 2 to 200 characters on one line."
+                },
             ),
             (
                 Part::Terms,
@@ -465,15 +496,16 @@ impl Listing {
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {
-            let place = self
-                .pack
-                .manifest
-                .as_ref()
-                .and_then(|m| m.ids.get(i))
-                .map_or_else(
-                    || format!("Question {}", i + 1),
-                    |id| format!("Question {id}"),
-                );
+            let id = self.pack.manifest.as_ref().and_then(|m| m.ids.get(i));
+            // An ID such as question-1 is only a number that the editor gave.
+            let given = id.filter(|id| {
+                let number = id.strip_prefix("question-");
+                !number.is_some_and(|n| n.bytes().all(|c| c.is_ascii_digit()))
+            });
+            let place = match given {
+                Some(id) => format!("Question {id}"),
+                None => format!("Question {}", i + 1),
+            };
             if let Rubric::Written { criteria } = &family.rubric {
                 look(&place, &criteria.join("\n"));
             }
@@ -522,6 +554,19 @@ impl Listing {
         if end < prompt.len() {
             sample.push('…');
         }
+        // The list is one file, so a long text of terms stays in its pack.
+        let brief = |text: String| {
+            let mut text: String = text
+                .chars()
+                .map(|c| if unseen(c) { ' ' } else { c })
+                .collect();
+            if let Some((end, _)) = text.char_indices().nth(CREDIT) {
+                text.truncate(end);
+                text.push('…');
+            }
+            text
+        };
+        let [earlier_author, earlier_terms] = self.earlier().map(|text| text.map(brief));
         Ok(Entry {
             name: self.pack.name.clone(),
             version: self.pack.version.clone(),
@@ -531,6 +576,8 @@ impl Listing {
             tags: self.tags.clone(),
             license: self.license.clone(),
             author: manifest.author.clone(),
+            earlier_author,
+            earlier_terms,
             fixed: manifest.fixed,
             questions: self.pack.families.len() as u32,
             levels,
@@ -682,6 +729,12 @@ pub struct Entry {
     pub tags: Vec<String>,
     pub license: String,
     pub author: String,
+    /// Who wrote it before, and the terms it had then, which still apply.
+    /// Lists from before these two fields say nothing about it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier_terms: Option<String>,
     pub fixed: bool,
     pub questions: u32,
     /// How many questions the author placed at levels 1, 2 and 3.
@@ -743,6 +796,10 @@ impl Entry {
             && tags(&self.tags)
             && licensed(&self.license)
             && line(&self.author, 2..=200)
+            && [&self.earlier_author, &self.earlier_terms]
+                .into_iter()
+                .flatten()
+                .all(|text| text.chars().count() <= CREDIT + 1 && !text.chars().any(unseen))
             && (1..=50).contains(&self.questions)
             && self.levels.iter().try_fold(0_u32, |n, x| n.checked_add(*x)) == Some(self.questions)
             && !self.grading.is_empty()

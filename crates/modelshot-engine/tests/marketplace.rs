@@ -608,7 +608,8 @@ fn a_description_is_complete_before_it_is_published() {
     assert!(broken(|l| l.title = "  Sums".into()).contains("title"));
     assert!(broken(|l| l.title = "Two\nlines".into()).contains("title"));
     assert!(broken(|l| l.summary = "Sums".into()).contains("Describe"));
-    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("Describe"));
+    assert!(broken(|l| l.summary = format!("{}\u{202e}", l.summary)).contains("nobody can see"));
+    assert!(broken(|l| l.title += "\u{200b}").contains("nobody can see"));
     assert!(broken(|l| l.language = "English".into()).contains("language"));
     assert!(broken(|l| l.tags.clear()).contains("topics"));
     assert!(broken(|l| l.tags = vec!["Math".into()]).contains("topics"));
@@ -663,6 +664,17 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
     assert_eq!(
         terms("MIT · earlier terms: CC-BY-4.0", "CC-BY-4.0"),
         "CC-BY-4.0 · earlier terms: MIT · earlier terms: CC-BY-4.0"
+    );
+    let mut twice = listing("small-sums", "1", "Small sums");
+    assert_eq!(twice.earlier(), [None, None]);
+    twice.pack.manifest.as_mut().unwrap().license = "MIT · earlier terms: CC-BY-4.0".into();
+    twice.credit("Somebody Else").unwrap();
+    assert_eq!(
+        twice.earlier(),
+        [
+            Some("Example Author".into()),
+            Some("MIT · CC-BY-4.0".into())
+        ]
     );
     let mut contradicts = listing("small-sums", "1", "Small sums");
     contradicts.license = "CC0-1.0".into();
@@ -735,6 +747,15 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         catalog::save(&listing, &file).unwrap();
         assert!(message(catalog::save(&listing, &file)).contains("exists"));
         fs::remove_file(&file).unwrap();
+    }
+    // An ID that is only a number is not said twice.
+    for (id, place) in [("question-1", "Question 1"), ("sums-1", "Question sums-1")] {
+        let mut numbered = with("Write to ana@company.com");
+        numbered.pack.manifest.as_mut().unwrap().ids[0] = id.into();
+        assert_eq!(
+            numbered.remarks()[0].to_string(),
+            format!("{place} contains an email address")
+        );
     }
     let mut terms = with("What is 2 + 2?");
     terms.pack.manifest.as_mut().unwrap().license = "CC-BY-4.0, ask ana@company.com".into();
