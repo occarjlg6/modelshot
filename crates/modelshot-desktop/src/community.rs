@@ -3,7 +3,7 @@
 //! that someone chose to send leave the computer.
 use super::*;
 use crate::icons::Icon;
-use crate::marketplace::{Answer, WIDTH, finished, rating, work};
+use crate::marketplace::{Answer, SETTLE, WIDTH, finished, rating, work};
 use crate::moderation::{Refusal, Target};
 use crate::refusals::told;
 use crate::shell::{Edges, page_bar_back, scroll_page};
@@ -101,6 +101,8 @@ pub(super) struct Desk {
     /// arrives, so that the page does not jump under the pointer.
     old_profile: bool,
     pub view: Option<View>,
+    /// When its page took the place of another one.
+    opened: Option<Instant>,
     /// Where a sign-in leads.
     next: Option<View>,
     /// The code to enter on GitHub, and how to stop waiting for it.
@@ -169,7 +171,8 @@ pub(super) struct Form {
 }
 
 impl Form {
-    pub fn new(pack: Pack, label: String, login: &str) -> Self {
+    /// What stands in the form before anyone has written in it.
+    fn blank(pack: &Pack, login: &str) -> Listing {
         let mut before = pack.manifest.clone().unwrap_or_else(|| Manifest {
             schema: 1,
             ..Default::default()
@@ -187,14 +190,26 @@ impl Form {
         if let Some((id, _)) = terms {
             listing.license = (*id).into();
         }
+        listing
+    }
+
+    pub fn new(pack: Pack, label: String, login: &str) -> Self {
         Self {
             login: login.into(),
+            listing: Some(Self::blank(&pack, login)),
             remarks: Listing::new(pack.clone()).remarks(),
             pack: Some(pack),
             label,
-            listing: Some(listing),
             ..Default::default()
         }
+    }
+
+    /// Whether something was written that is not published yet.
+    fn begun(&self) -> bool {
+        let (Some(pack), Some(listing)) = (&self.pack, &self.listing) else {
+            return false;
+        };
+        !self.topics.trim().is_empty() || *listing != Self::blank(pack, &self.login)
     }
 
     #[cfg(test)]
@@ -205,6 +220,15 @@ impl Form {
     #[cfg(test)]
     pub fn entitle(&mut self, title: &str) {
         self.listing.as_mut().unwrap().title = title.into();
+    }
+
+    /// Everything that a listing needs.
+    #[cfg(test)]
+    pub fn describe(&mut self, title: &str) {
+        self.entitle(title);
+        let listing = self.listing.as_mut().unwrap();
+        listing.summary = "What a query returns, worked out by reading it.".into();
+        listing.tags = topics("SQL");
     }
 
     /// The title and the author.
@@ -276,6 +300,11 @@ impl Desk {
         }
     }
 
+    /// Whether there is a publication that would be lost with the window.
+    pub fn begun(&self) -> bool {
+        self.form.iter().chain(&self.kept).any(Form::begun)
+    }
+
     pub fn busy(&self, task: &Task) -> bool {
         self.tasks.iter().any(|(t, ..)| t == task)
     }
@@ -325,9 +354,21 @@ impl Desk {
         }
     }
 
+    /// The buttons at the top of a page stand where those of the page before
+    /// stood, so a second click there must not press them.
+    fn settling(&self) -> bool {
+        self.opened.is_some_and(|at| at.elapsed() < SETTLE)
+    }
+
+    #[cfg(test)]
+    pub fn settle(&mut self) {
+        self.opened = None;
+    }
+
     /// Open a page of the account, after a sign-in when it needs one.
     pub fn open(&mut self, view: View) {
         self.leave_page();
+        self.opened = Some(Instant::now());
         if self.session.is_some() {
             self.view = Some(view);
             if view == View::Account {
@@ -335,7 +376,6 @@ impl Desk {
                 self.refresh();
             }
             if let Some(form) = self.form.as_mut().filter(|_| view == View::Publish) {
-                // The second click of a double click would publish it.
                 form.doubt();
             }
         } else {
@@ -453,6 +493,17 @@ pub(super) fn confirm(
     answer
 }
 
+/// The same under a line of the account, about what waits for the answer. The
+/// task itself after a yes.
+fn asked(ui: &mut Ui, sure: &mut Option<Task>, text: &str, answers: (&str, &str)) -> Option<Task> {
+    let mut answer = None;
+    aside(ui, |ui| {
+        answer = confirm(ui, Topic::Account, text, answers);
+    });
+    let task = answer.and_then(|_| sure.take());
+    task.filter(|_| answer == Some(true))
+}
+
 /// Text that someone wrote, on as many lines as it needs.
 pub(super) fn written(ui: &mut Ui, text: &str) {
     let ink = colors(ui).ink;
@@ -517,7 +568,14 @@ impl App {
     }
 
     fn desk_failed(&mut self, task: &Task, error: &Error) {
-        let text = told(error);
+        let text = match error {
+            // Its publisher chooses another title, not the moderator.
+            Error::Service(refusal) if *task == Task::Decide && refusal.code == "title-taken" => t!(
+                "Another public benchmark already has this title. Refuse this one and ask for another title."
+            )
+            .into(),
+            _ => told(error),
+        };
         let desk = &mut self.market.desk;
         match task {
             Task::SignOut(false) if matches!(error, Error::Io(_)) => {
@@ -635,7 +693,8 @@ impl App {
             }
             (Task::Withdraw(name, version), _) => {
                 let others = desk.profile.as_ref().is_some_and(|p| {
-                    let same = |m: &&Mine| m.name == name && m.version != version;
+                    let same =
+                        |m: &&Mine| m.name.eq_ignore_ascii_case(&name) && m.version != version;
                     p.listings
                         .iter()
                         .filter(same)
@@ -660,7 +719,8 @@ impl App {
             (Task::Rate(name, stars), _) => {
                 let mut before = None;
                 if let Some(profile) = &mut desk.profile {
-                    let given = profile.ratings.iter().position(|r| r.name == name);
+                    let same = |r: &Given| r.name.eq_ignore_ascii_case(&name);
+                    let given = profile.ratings.iter().position(same);
                     before = given.map(|i| profile.ratings.swap_remove(i));
                     if let (Some(stars), Some(opinion)) = (stars, &desk.opinion) {
                         let (hidden, note) = before
@@ -756,7 +816,7 @@ impl App {
             }
         };
         if let Err(e) = shown {
-            self.status = Some((sentence(&e.to_string()), true));
+            self.status = Some((sentence(&say(&e.to_string())), true));
         }
     }
 
@@ -899,6 +959,7 @@ impl App {
     fn account_page(&mut self, ui: &mut Ui) {
         let desk = &mut self.market.desk;
         desk.read_profile();
+        let settling = desk.settling();
         let mut publish = false;
         let mut moderate = false;
         let mut sign_out = false;
@@ -923,6 +984,9 @@ impl App {
                     .clicked();
             },
         );
+        if settling {
+            (publish, moderate, sign_out) = (false, false, false);
+        }
         let mut act = None;
         let mut again = false;
         let mut sure = desk.sure.take();
@@ -991,22 +1055,13 @@ impl App {
                             aside(ui, |ui| written(ui, &mine.note));
                         }
                         if sure.as_ref() == Some(&task) {
-                            aside(ui, |ui| {
-                                let text = t!(
-                                    "Withdraw version {version} of {title}? Nobody can download this version any longer, but copies that people have stay with them. A version that was public cannot be used again.",
-                                    version = mine.version,
-                                    title = mine.title
-                                );
-                                if let Some(yes) = confirm(
-                                    ui,
-                                    Topic::Account,
-                                    &text,
-                                    (t!("Withdraw it"), t!("Keep it")),
-                                ) {
-                                    sure = None;
-                                    act = yes.then_some(task);
-                                }
-                            });
+                            let text = t!(
+                                "Withdraw version {version} of {title}? Nobody can download this version any longer, but copies that people have stay with them. A version that was public cannot be used again.",
+                                version = mine.version,
+                                title = mine.title
+                            );
+                            let answers = (t!("Withdraw it"), t!("Keep it"));
+                            act = asked(ui, &mut sure, &text, answers);
                         }
                     }
                 });
@@ -1027,12 +1082,12 @@ impl App {
                         let salt = ("given", i);
                         let (name, text) = (&given.name, &given.text);
                         let label = match (given.hidden, text.is_empty()) {
-                            (false, _) => Some(t!("Delete")),
-                            (true, false) => Some(t!("Delete its text")),
+                            (false, _) => Some(t!("Delete…")),
+                            (true, false) => Some(t!("Delete its text…")),
                             (true, true) => None,
                         };
                         if item(ui, salt, name, text, state, label, ready) {
-                            act = Some(task);
+                            sure = Some(task.clone());
                         }
                         if given.hidden {
                             aside(ui, |ui| {
@@ -1041,6 +1096,21 @@ impl App {
                                     &t!("A moderator has hidden it. {note}", note = given.note),
                                 );
                             });
+                        }
+                        if sure.as_ref() == Some(&task) {
+                            let text = if given.hidden {
+                                t!(
+                                    "Delete the text of your rating of {name}? It cannot be brought back.",
+                                    name
+                                )
+                            } else {
+                                t!(
+                                    "Delete your rating of {name}? It cannot be brought back.",
+                                    name
+                                )
+                            };
+                            let answers = (t!("Delete it"), t!("Keep it"));
+                            act = asked(ui, &mut sure, &text, answers);
                         }
                     }
                 });
@@ -1060,9 +1130,17 @@ impl App {
                             Some(_) => (t!("Closed" as state), Tone::Neutral),
                         };
                         let salt = ("sent", i);
-                        let label = Some(t!("Delete"));
+                        let label = Some(t!("Delete…"));
                         if item(ui, salt, &name, &sent.detail, state, label, ready) {
-                            act = Some(task);
+                            sure = Some(task.clone());
+                        }
+                        if sure.as_ref() == Some(&task) {
+                            let text = t!(
+                                "Delete your report about {name}? The moderators can no longer read it.",
+                                name
+                            );
+                            let answers = (t!("Delete it"), t!("Keep it"));
+                            act = asked(ui, &mut sure, &text, answers);
                         }
                     }
                 });
@@ -1204,7 +1282,8 @@ impl App {
                     .add_enabled_ui(enabled, |ui| primary(ui, text))
                     .inner
                     .about(ui, Topic::Publish)
-                    .clicked();
+                    .clicked()
+                    && !desk.settling();
             },
         );
         let mut chosen = None;
@@ -1254,6 +1333,7 @@ impl App {
                                         chosen = Some((path.clone(), label));
                                     }
                                 }
+                                help::explains(ui, ui.min_rect(), Topic::Publish);
                             });
                         if let Some(pack) = &form.pack {
                             read = secondary(ui, t!("Read all questions")).clicked();
@@ -1291,16 +1371,13 @@ impl App {
             let accepted = terms.unwrap_or_default();
             match form.finish(&accepted) {
                 Ok(Some(listing)) => {
-                    // A half typed key in the form of a snapshot does not matter
-                    // here, but the ones in use do.
-                    let key = self.timer.as_ref().and_then(|t| t.key.as_ref());
                     result = modelshot_engine::ensure_private(&listing)
-                        .and_then(|()| key.map_or(Ok(()), |key| key.check(&listing)))
-                        .map_err(Into::into);
+                        .map_err(Into::into)
+                        .and_then(|()| self.free_of_keys(|key| key.check(&listing)));
                     if result.is_ok() {
                         let pack = &listing.pack;
                         let task = Task::Publish(pack.name.clone(), pack.version.clone());
-                        desk.signed(task, move |service, session| {
+                        self.market.desk.signed(task, move |service, session| {
                             let state = service.publish(&session, &listing, &accepted)?;
                             Ok(Reply::Published(state))
                         });
@@ -1311,6 +1388,7 @@ impl App {
             }
         }
         let shown = form.pack.clone().filter(|_| read);
+        let desk = &mut self.market.desk;
         desk.form = Some(form);
         if let Some((path, label)) = chosen {
             match load_pack(&path) {
@@ -1611,6 +1689,7 @@ impl Form {
                             let name = language_name(code);
                             ui.selectable_value(&mut listing.language, code.into(), name);
                         }
+                        help::explains(ui, ui.min_rect(), Topic::Publish);
                     });
             });
             cell(ui, 380., t!("Topics, separated by commas"), |ui| {
@@ -1684,6 +1763,7 @@ impl Form {
                     for (id, _) in LICENSES {
                         ui.selectable_value(&mut listing.license, id.into(), named(id));
                     }
+                    help::explains(ui, ui.min_rect(), Topic::Publish);
                 });
         });
 
@@ -1702,7 +1782,7 @@ impl Form {
         hint(
             ui,
             t!(
-                "The name belongs to you once it is published. Publish a correction under the same name and a new version."
+                "The name belongs to you once it is published. Publish a correction under the same name and a higher version, such as 1.1 after 1."
             ),
         );
 
@@ -1765,7 +1845,9 @@ impl Desk {
             return;
         };
         let login = &profile.login;
-        let given = profile.ratings.iter().find(|r| r.name == name).cloned();
+        // The list may write the name with other capitals than its first version.
+        let same = |r: &&Given| r.name.eq_ignore_ascii_case(name);
+        let given = profile.ratings.iter().find(same).cloned();
         let same = |o: &Opinion| o.name == name && o.login == *login;
         if !self.opinion.as_ref().is_some_and(same) {
             self.opinion = Some(Opinion {
@@ -1873,6 +1955,7 @@ impl Desk {
                             for (i, (_, text)) in REASONS.iter().enumerate() {
                                 ui.selectable_value(reason, i, say(text));
                             }
+                            help::explains(ui, ui.min_rect(), Topic::Report);
                         });
                     field(ui, t!("What should the moderators know?"), |ui| {
                         ui.add(text_area(detail, 3));

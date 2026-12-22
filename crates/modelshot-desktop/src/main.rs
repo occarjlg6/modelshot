@@ -1346,7 +1346,9 @@ impl App {
     /// Whether closing the window has to wait for an answer about something
     /// that ends with it. Closing it once more is an answer too.
     fn work_holds(&mut self, ctx: &egui::Context) -> bool {
-        let ends = self.timer.is_some() || self.review.as_ref().is_some_and(ReviewForm::begun);
+        let ends = self.timer.is_some()
+            || self.review.as_ref().is_some_and(ReviewForm::begun)
+            || self.market.desk.begun();
         let held = ends && self.shell.closing != Some(true);
         if held {
             self.uncover(ctx);

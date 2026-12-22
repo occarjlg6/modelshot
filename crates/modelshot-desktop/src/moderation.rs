@@ -14,8 +14,8 @@ pub(super) enum Target {
     Version {
         name: String,
         version: String,
-        /// The last report about it, to close them with the same decision.
-        report: Option<u64>,
+        /// What is wrong in it may be in its other versions as well.
+        reported: bool,
     },
     Rating {
         name: String,
@@ -59,6 +59,15 @@ impl Refusal {
         help::about(ui, Topic::Moderation, |ui| {
             let label = t!("Why? {name} reads this", name = this.login);
             field(ui, &label, |ui| ui.add(text_area(&mut this.note, 2)));
+            hint(
+                ui,
+                match target {
+                    Target::Version { .. } => t!(
+                        "Modelshot cannot undo this. A hidden benchmark comes back only as a new version from its publisher."
+                    ),
+                    Target::Rating { .. } => t!("Modelshot cannot undo this."),
+                },
+            );
             ui.horizontal(|ui| {
                 let ready = this.note.trim().chars().count() >= 10;
                 let press = |ui: &mut Ui, text: &str| {
@@ -67,11 +76,10 @@ impl Refusal {
                         .on_disabled_hover_text(t!("Write at least 10 characters."))
                         .clicked()
                 };
-                // What is wrong in one version is often in the others as well.
                 let (one, all) = match target {
                     Target::Version {
                         version,
-                        report: Some(_),
+                        reported: true,
                         ..
                     } => (
                         press(ui, &t!("Hide version {version}", version)),
@@ -81,31 +89,19 @@ impl Refusal {
                 };
                 if one || all {
                     let note = this.note.clone();
-                    match target.clone() {
-                        Target::Rating { name, account } => {
-                            decisions.push(Decision::HideRating {
-                                name,
-                                account,
-                                note,
-                            });
-                        }
-                        Target::Version {
+                    decisions.push(match target.clone() {
+                        Target::Rating { name, account } => Decision::HideRating {
                             name,
-                            version,
-                            report,
-                        } => {
-                            decisions.push(Decision::Hide {
-                                name: name.clone(),
-                                version: one.then(|| version.clone()),
-                                note,
-                            });
-                            decisions.extend(report.map(|report| Decision::Close {
-                                name,
-                                version,
-                                report,
-                            }));
-                        }
-                    }
+                            account,
+                            note,
+                        },
+                        // The marketplace closes the reports about it as well.
+                        Target::Version { name, version, .. } => Decision::Hide {
+                            name,
+                            version: one.then_some(version),
+                            note,
+                        },
+                    });
                 }
                 close = quiet(ui, t!("Cancel")).clicked();
             });
@@ -186,7 +182,7 @@ impl Pressed {
         let target = Target::Version {
             name: e.name.clone(),
             version: e.version.clone(),
-            report: None,
+            reported: false,
         };
         let mut opened = self
             .opened
@@ -249,7 +245,7 @@ impl Pressed {
         let target = Target::Version {
             name: first.name.clone(),
             version: first.version.clone(),
-            report: last,
+            reported: true,
         };
         ui.horizontal_wrapped(|ui| {
             if first.state == State::Public {

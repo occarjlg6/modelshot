@@ -195,6 +195,7 @@ fn signing_in_waits_for_github_and_keeps_the_session_private() {
     let mut again = visit(&place, &w, &ctx);
     assert!(visible(&mut again, &ctx).contains("Your account"));
 
+    app.market.desk.settle();
     click(&mut app, &ctx, "Sign out");
     market::wait(&mut app, &ctx);
     assert!(!file.exists() && app.market.desk.session.is_none());
@@ -276,6 +277,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     // The name that everyone sees is proposed, and nothing is confirmed yet.
     assert!(form.contains("ada") && !form.contains("Give it a title"));
 
+    app.market.desk.settle();
     click(&mut app, &ctx, "Publish");
     let form = shown(&mut app);
     for text in [
@@ -311,6 +313,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     app.market.desk.form.as_mut().unwrap().confirm("2026-12-22");
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Publish a benchmark");
+    app.market.desk.settle();
     click(&mut app, &ctx, "Publish");
     market::wait(&mut app, &ctx);
     assert!(place.asked("POST").is_empty(), "the page was left");
@@ -336,6 +339,174 @@ fn publishing_needs_every_field_and_both_confirmations() {
         (manifest.author.as_str(), manifest.license.as_str()),
         ("ada", "CC-BY-4.0")
     );
+}
+
+#[test]
+fn a_key_of_this_session_is_never_published() {
+    const KEY: &str = "synthetic-0123456789abcdef";
+    let w = Workspace::new("publish-key");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "POST listings?terms=2026-12-22" => (
+            201,
+            json!({ "state": "public", "name": "my-sql", "version": "1" }).to_string(),
+        ),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    own(&app);
+    let path = app.home.library().unwrap().remove(0);
+    let mut pack = modelshot_engine::load_pack(&path).unwrap();
+    // Nothing about its form says that it is one.
+    let question = &mut pack.families[0].variants[0].prompt;
+    question.push_str(&format!(" curl -H x-api-key:{KEY}"));
+    pack.seal().unwrap();
+    app.market.desk.session = Some(session("ada"));
+    app.publish(pack);
+    market::wait(&mut app, &ctx);
+    app.market.desk.settle();
+    let form = app.market.desk.form.as_mut().unwrap();
+    form.describe("My SQL questions");
+    form.confirm("2026-12-22");
+    app.connections.enter(Provider::Anthropic, KEY);
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && text.contains("provider credential"), "{text}");
+    assert!(place.asked("POST").is_empty());
+    // Half a key is none, and nothing else keeps the form from being sent.
+    app.connections.enter(Provider::Anthropic, "sy");
+    click(&mut app, &ctx, "Publish");
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("POST").len(), 1, "{:?}", app.status);
+}
+
+/// Everywhere that a text is painted, from the top.
+fn places(app: &mut App, ctx: &Context, wanted: &str) -> Vec<Pos2> {
+    frame(app, ctx, vec![]);
+    let output = frame(app, ctx, vec![]);
+    let found = output.shapes.iter().filter_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect().center()),
+        _ => None,
+    });
+    let mut found: Vec<_> = found.collect();
+    found.sort_by(|a, b| a.y.total_cmp(&b.y));
+    assert!(!found.is_empty(), "no {wanted:?}");
+    found
+}
+
+#[test]
+fn a_double_click_does_not_press_what_the_next_page_has_there() {
+    let w = Workspace::new("double-click-account");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => (200, profile_of("ada").to_string()),
+        "DELETE session" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    own(&app);
+    let path = app.home.library().unwrap().remove(0);
+    app.market.desk.session = Some(session("ada"));
+    app.publish(modelshot_engine::load_pack(&path).unwrap());
+    // Without the terms, nothing could be published yet.
+    market::wait(&mut app, &ctx);
+    app.market.desk.leave_page();
+
+    // "Publish" is shorter and stands at the same end.
+    let at = places(&mut app, &ctx, "Publish a benchmark")[0] + vec2(50., 0.);
+    press_at(&mut app, &ctx, WINDOW, at);
+    // The page is there before the second click comes.
+    frame(&mut app, &ctx, vec![]);
+    press_at(&mut app, &ctx, WINDOW, at);
+    assert_eq!(app.market.desk.view, Some(View::Publish));
+    assert!(app.status.is_none(), "{:?}", app.status);
+    // It is a button like any other for whoever clicks there later.
+    app.market.desk.settle();
+    press_at(&mut app, &ctx, WINDOW, at);
+    assert!(app.status.take().is_some());
+    click(&mut app, &ctx, "Back");
+
+    let at = places(&mut app, &ctx, "Your account")[0];
+    press_at(&mut app, &ctx, WINDOW, at);
+    frame(&mut app, &ctx, vec![]);
+    press_at(&mut app, &ctx, WINDOW, at);
+    assert_eq!(app.market.desk.view, Some(View::Account));
+    assert!(app.market.desk.session.is_some() && app.market.desk.form.is_some());
+    app.market.desk.settle();
+    press_at(&mut app, &ctx, WINDOW, at);
+    market::wait(&mut app, &ctx);
+    assert!(app.market.desk.session.is_none());
+}
+
+#[test]
+fn ratings_and_reports_are_deleted_only_after_a_question() {
+    let w = Workspace::new("delete-rating");
+    let ctx = test_context();
+    let given = Arc::new(Mutex::new(vec!["Read-SQL", "extract-facts", "read-python"]));
+    let place = Place::new(Box::new(move |what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            let given = given.lock().unwrap();
+            let rating =
+                |name| json!({ "name": name, "stars": 4, "text": "", "hidden": false, "note": "" });
+            profile["ratings"] = given.iter().map(rating).collect::<Vec<_>>().into();
+            profile["reports"] = json!([{ "id": 5, "name": "read-sql", "version": "1", "reason": "wrong", "detail": "Question 3.", "closed_ms": null }]);
+            (200, profile.to_string())
+        }
+        "DELETE reports/5" => (200, "{}".into()),
+        other => {
+            let name = other.strip_prefix("DELETE ratings/").expect(other);
+            given.lock().unwrap().retain(|n| *n != name);
+            (200, "{}".into())
+        }
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    // The second click of a double click only asks the same again.
+    let at = places(&mut app, &ctx, "Delete…")[0];
+    press_at(&mut app, &ctx, WINDOW, at);
+    market::wait(&mut app, &ctx);
+    press_at(&mut app, &ctx, WINDOW, at);
+    market::wait(&mut app, &ctx);
+    assert!(place.asked("DELETE").is_empty());
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Delete your rating of Read-SQL?"), "{page}");
+    click(&mut app, &ctx, "Keep it");
+    assert!(!visible(&mut app, &ctx).contains("Delete your rating"));
+    assert!(place.asked("DELETE").is_empty());
+    click(&mut app, &ctx, "Delete…");
+    click(&mut app, &ctx, "Delete it");
+    market::wait(&mut app, &ctx);
+    let sent = place.asked("DELETE ratings");
+    assert_eq!(sent.len(), 1);
+    assert_eq!(sent[0].0, "DELETE ratings/Read-SQL");
+    let status = app.status.clone().unwrap().0;
+    assert_eq!(status, "Your rating is deleted.");
+
+    let at = places(&mut app, &ctx, "Delete…");
+    assert_eq!(at.len(), 3, "two ratings and a report");
+    press_at(&mut app, &ctx, WINDOW, at[2]);
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Delete your report about read-sql 1?"),
+        "{page}"
+    );
+    assert!(place.asked("DELETE reports").is_empty());
+    click(&mut app, &ctx, "Delete it");
+    market::wait(&mut app, &ctx);
+    assert_eq!(place.asked("DELETE reports").len(), 1);
+    // The list writes the name without capitals, and had 9 stars from 2 people.
+    click(&mut app, &ctx, "Back");
+    app.market.search("Reading SQL queries");
+    let list = visible(&mut app, &ctx);
+    assert!(list.contains("5.0 of 5, 1 rating "), "{list}");
 }
 
 #[test]
@@ -458,6 +629,8 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     let sha256 = entry["sha256"].clone();
     let replaced = Arc::new(AtomicBool::new(false));
     let now = replaced.clone();
+    let taken = Arc::new(AtomicBool::new(true));
+    let title = taken.clone();
     let place = Place::new(Box::new(move |what, _| {
         let mut entry = entry.clone();
         if now.load(Ordering::Relaxed) {
@@ -482,6 +655,10 @@ fn a_moderator_approves_only_the_file_that_was_read() {
             .to_string(),
         ),
         "GET listings/read-sql@1.json" => (200, file.into()),
+        "POST moderation" if title.load(Ordering::Relaxed) => {
+            let text = "Another benchmark already has this title. Choose another one.";
+            (409, json!({ "error": text, "code": "title-taken" }).to_string())
+        }
         "POST moderation" => (200, "{}".into()),
         other => panic!("{other}"),
     }
@@ -490,6 +667,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     app.market.desk.session = Some(session("boss"));
     click(&mut app, &ctx, "Your account");
     market::wait(&mut app, &ctx);
+    app.market.desk.settle();
     click(&mut app, &ctx, "Moderation");
     market::wait(&mut app, &ctx);
 
@@ -514,11 +692,17 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     market::wait(&mut app, &ctx);
     click(&mut app, &ctx, "Approve");
     market::wait(&mut app, &ctx);
+    // A moderator cannot choose another title, but can ask for one.
+    let (text, bad) = app.status.clone().unwrap();
+    assert!(bad && text.contains("Refuse this one"), "{text}");
+    taken.store(false, Ordering::Relaxed);
+    click(&mut app, &ctx, "Approve");
+    market::wait(&mut app, &ctx);
     layout::press(&mut app, &ctx, "Close the reports");
     market::wait(&mut app, &ctx);
     // Closing an account asks again.
     layout::press(&mut app, &ctx, "Close the account…");
-    assert_eq!(place.asked("POST moderation").len(), 2);
+    assert_eq!(place.asked("POST moderation").len(), 3);
     layout::press(&mut app, &ctx, "Close the account");
     market::wait(&mut app, &ctx);
     let sent = place.asked("POST moderation");
@@ -529,6 +713,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     assert_eq!(
         sent,
         [
+            json!({ "action": "approve", "name": "read-sql", "version": "1", "sha256": sha256 }),
             json!({ "action": "approve", "name": "read-sql", "version": "1", "sha256": sha256 }),
             json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 5 }),
             json!({ "action": "ban", "account": 8 }),
@@ -576,6 +761,47 @@ fn an_ended_session_keeps_the_words_and_a_newer_one_goes_on() {
     assert_eq!(app.market.desk.session.as_ref(), Some(&newer));
     let sent = place.asked("PUT ratings");
     assert_eq!(sent.len(), 2);
+
+    // A report with a session that has ended is refused as well.
+    layout::press(&mut app, &ctx, "Report a problem");
+    app.market.desk.complain("Question 3 has a wrong answer.");
+    layout::press(&mut app, &ctx, "Send the report");
+    market::wait(&mut app, &ctx);
+    assert!(app.market.desk.session.is_none());
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    assert!(page.contains("Question 3 has a wrong answer."), "{page}");
+    assert!(page.contains("You can send it without an account."));
+}
+
+#[test]
+fn withdrawing_a_version_says_that_others_are_left() {
+    let w = Workspace::new("withdraw");
+    let ctx = test_context();
+    let place = Place::new(Box::new(|what, _| match what {
+        "GET index.json" => (200, index("someone")),
+        "GET me" => {
+            let mut profile = profile_of("ada");
+            // One benchmark, although its versions write it differently.
+            let mine = |name, version| json!({ "name": name, "version": version, "title": "My SQL", "state": "public", "note": "" });
+            profile["listings"] = json!([mine("My-SQL", "2"), mine("my-sql", "1")]);
+            (200, profile.to_string())
+        }
+        "DELETE listings/My-SQL@2.json" => (200, "{}".into()),
+        other => panic!("{other}"),
+    }));
+    let mut app = visit(&place, &w, &ctx);
+    app.market.desk.session = Some(session("ada"));
+    click(&mut app, &ctx, "Your account");
+    market::wait(&mut app, &ctx);
+    click(&mut app, &ctx, "Withdraw…");
+    click(&mut app, &ctx, "Withdraw it");
+    market::wait(&mut app, &ctx);
+    let status = app.status.clone().unwrap().0;
+    assert!(
+        status.contains("Other versions of it still are."),
+        "{status}"
+    );
 }
 
 #[test]
@@ -594,8 +820,9 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
         ),
         "GET me" => {
             let mut profile = profile_of("ada");
+            // The same benchmark, whatever the capitals of its first version.
             profile["ratings"] = json!([{
-                "name": "read-sql", "stars": 1, "text": "Rude words.", "hidden": true, "note": "It insults someone.",
+                "name": "Read-SQL", "stars": 1, "text": "Rude words.", "hidden": true, "note": "It insults someone.",
             }]);
             (200, profile.to_string())
         }
@@ -666,10 +893,12 @@ fn signing_out_everywhere_can_be_tried_again() {
 }
 
 #[test]
-fn a_moderator_hides_every_version_with_its_reports() {
+fn hiding_answers_the_reports_with_one_decision() {
     let w = Workspace::new("hide-all");
     let ctx = test_context();
-    let place = Place::new(Box::new(|what, _| match what {
+    let reported = Arc::new(AtomicBool::new(true));
+    let now = reported.clone();
+    let place = Place::new(Box::new(move |what, body| match what {
         "GET index.json" => (200, index("someone")),
         "GET me" => {
             let mut profile = profile_of("boss");
@@ -681,35 +910,59 @@ fn a_moderator_hides_every_version_with_its_reports() {
                 "id": 3, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.",
                 "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
             });
+            let reports: &[Value] = if now.load(Ordering::Relaxed) {
+                &[report]
+            } else {
+                &[]
+            };
             (
                 200,
-                json!({ "waiting": [], "reports": [report] }).to_string(),
+                json!({ "waiting": [], "reports": reports }).to_string(),
             )
         }
         "GET ratings/read-sql" => {
             let rating = json!({ "account": 9, "login": "bob", "stars": 1, "text": "Spam.", "written_ms": 1 });
             (200, json!({ "ratings": [rating] }).to_string())
         }
-        "POST moderation" => (200, "{}".into()),
+        // Whatever hides a version closes the reports about it as well.
+        "POST moderation" if now.swap(false, Ordering::Relaxed) => (200, "{}".into()),
+        "POST moderation" => {
+            let text = format!("Nothing is left to decide: {body}");
+            (409, json!({ "error": text, "code": "decided" }).to_string())
+        }
         other => panic!("{other}"),
     }));
     let mut app = visit(&place, &w, &ctx);
     app.market.desk.session = Some(session("boss"));
     click(&mut app, &ctx, "Your account");
     market::wait(&mut app, &ctx);
+    app.market.desk.settle();
     click(&mut app, &ctx, "Moderation");
     market::wait(&mut app, &ctx);
     layout::press(&mut app, &ctx, "Hide it…");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Modelshot cannot undo this."), "{page}");
+    assert!(page.contains("only as a new version"), "{page}");
     layout::press(&mut app, &ctx, "Hide every version");
     assert!(place.asked("POST").is_empty(), "it needs a reason");
-    app.market
-        .desk
-        .refusal
-        .as_mut()
-        .unwrap()
-        .explain("It copies a book.");
+    let refusal = app.market.desk.refusal.as_mut().unwrap();
+    refusal.explain("It copies a book.");
     layout::press(&mut app, &ctx, "Hide every version");
     market::wait(&mut app, &ctx);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Nothing is reported."), "{page}");
+    assert!(app.status.is_none(), "{:?}", app.status);
+
+    // Closing the account answers them, too.
+    reported.store(true, Ordering::Relaxed);
+    click(&mut app, &ctx, "Refresh");
+    market::wait(&mut app, &ctx);
+    layout::press(&mut app, &ctx, "Close the account…");
+    layout::press(&mut app, &ctx, "Close the account");
+    market::wait(&mut app, &ctx);
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("Nothing is reported."), "{page}");
+    assert!(app.status.is_none(), "{:?}", app.status);
     let sent = place.asked("POST moderation");
     let sent: Vec<Value> = sent
         .iter()
@@ -719,7 +972,7 @@ fn a_moderator_hides_every_version_with_its_reports() {
         sent,
         [
             json!({ "action": "hide", "name": "extract-facts", "note": "It copies a book." }),
-            json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 3 }),
+            json!({ "action": "ban", "account": 8 }),
         ]
     );
 
