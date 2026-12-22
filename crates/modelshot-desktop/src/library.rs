@@ -616,7 +616,7 @@ impl App {
 
     pub(super) fn guard_pack(&self, pack: &Pack) -> Result<()> {
         modelshot_engine::ensure_private(pack)?;
-        if let Some(key) = self.editor.key()? {
+        for key in self.connections.entered() {
             key.check(pack)?;
         }
         if let Some(key) = self.timer.as_ref().and_then(|t| t.key.as_ref()) {

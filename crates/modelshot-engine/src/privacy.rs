@@ -2,7 +2,8 @@ use crate::Error;
 use modelshot_core::study::Provider;
 use serde::Serialize;
 
-pub(crate) fn key_name(provider: Provider) -> Option<&'static str> {
+/// The environment variable that may hold the key of a hosted provider.
+pub fn key_name(provider: Provider) -> Option<&'static str> {
     match provider {
         Provider::Openai => Some("OPENAI_API_KEY"),
         Provider::Openrouter => Some("OPENROUTER_API_KEY"),
@@ -16,6 +17,11 @@ pub(crate) fn key_name(provider: Provider) -> Option<&'static str> {
 /// in evidence. Never allow them to authenticate a remote request either.
 pub(crate) fn plausible(value: &str) -> bool {
     value.trim().len() >= 8
+}
+
+/// Whether the environment holds a key that a request would use.
+pub fn key_in_environment(provider: Provider) -> bool {
+    key_name(provider).is_some_and(|name| std::env::var(name).is_ok_and(|v| plausible(&v)))
 }
 
 /// Catch accidental verbatim echoes of bound provider credentials before I/O.

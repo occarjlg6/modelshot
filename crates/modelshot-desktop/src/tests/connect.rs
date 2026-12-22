@@ -1,0 +1,871 @@
+//! Keys and model lists: where they are entered, what they may do on their
+//! own, and what a person sees when a provider refuses. Hosted answers are
+//! made up here. Only a server of the test is ever contacted.
+use super::*;
+use modelshot_engine::{
+    Error,
+    catalog::{Catalog, Listed, Trouble},
+};
+use std::{
+    collections::BTreeMap,
+    io::{Read, Write},
+    sync::Mutex,
+};
+
+/// What the password store can have done, for the screens that show it.
+#[derive(Clone, Copy)]
+pub(crate) enum State {
+    Saving,
+    Saved,
+    Readable,
+    Earlier,
+    Locked,
+    Refused,
+}
+
+/// Stands in for the password store of the system, which no test may open.
+#[derive(Default)]
+pub(crate) struct Fake {
+    keys: Mutex<BTreeMap<Provider, String>>,
+    locked: AtomicBool,
+    trouble: Mutex<Option<vault::Trouble>>,
+    calls: Mutex<Vec<String>>,
+}
+
+impl vault::Store for Fake {
+    fn keep(&self, provider: Provider, key: &str) -> std::result::Result<(), vault::Trouble> {
+        self.called("keep", provider)?;
+        self.keys.lock().unwrap().insert(provider, key.into());
+        Ok(())
+    }
+    fn find(
+        &self,
+        provider: Provider,
+        unlock: bool,
+    ) -> std::result::Result<vault::Found, vault::Trouble> {
+        self.called(if unlock { "unlock" } else { "find" }, provider)?;
+        if unlock {
+            self.locked.store(false, Ordering::Release);
+        }
+        let Some(key) = self.keys.lock().unwrap().get(&provider).cloned() else {
+            return Ok(vault::Found::Nothing);
+        };
+        if self.locked.load(Ordering::Acquire) {
+            return Ok(vault::Found::Locked);
+        }
+        Ok(vault::Found::Key {
+            readable: key.contains("readable"),
+            key: zeroize::Zeroizing::new(key),
+        })
+    }
+    fn forget(&self, provider: Provider) -> std::result::Result<(), vault::Trouble> {
+        self.called("forget", provider)?;
+        self.keys.lock().unwrap().remove(&provider);
+        Ok(())
+    }
+}
+
+impl Fake {
+    fn called(&self, what: &str, provider: Provider) -> std::result::Result<(), vault::Trouble> {
+        let call = format!("{what} {}", provider.name());
+        self.calls.lock().unwrap().push(call);
+        self.trouble.lock().unwrap().map_or(Ok(()), Err)
+    }
+    fn calls(&self) -> Vec<String> {
+        std::mem::take(&mut self.calls.lock().unwrap())
+    }
+}
+
+const FAKE: &str = "synthetic-key-that-opens-nothing";
+
+pub(super) fn listed(id: &str) -> Listed {
+    Listed {
+        id: id.into(),
+        name: None,
+        released: None,
+        retires: None,
+        deprecated: false,
+        context: None,
+        other: false,
+    }
+}
+
+/// A list with every kind of row a provider can send.
+pub(super) fn catalog(provider: Provider) -> Catalog {
+    let mut models = vec![
+        Listed {
+            name: Some("Example One".into()),
+            released: Some("2026-09-21".into()),
+            context: Some(200_000),
+            ..listed("example-one")
+        },
+        Listed {
+            retires: Some("2027-03-01".into()),
+            deprecated: true,
+            ..listed("example-old")
+        },
+        Listed {
+            deprecated: true,
+            ..listed("example-older")
+        },
+        listed(layout::LONG_NAME),
+    ];
+    models.extend((0..300).map(|i| listed(&format!("example-lab/model-{i:03}"))));
+    models.push(Listed {
+        other: true,
+        ..listed("example-embedding")
+    });
+    Catalog {
+        provider,
+        models,
+        complete: true,
+    }
+}
+
+fn hosted(app: &mut App) {
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name.clear();
+    app.connections.enter(Provider::Anthropic, FAKE);
+}
+
+fn type_text(app: &mut App, ctx: &Context, text: &str) {
+    frame(app, ctx, vec![Input::Text(text.into())]);
+}
+
+/// Wait for the thread that asks for a list.
+fn until(app: &mut App, ctx: &Context, text: &str) -> String {
+    let deadline = Instant::now() + Duration::from_secs(8);
+    loop {
+        let page = visible(app, ctx);
+        if page.contains(text) {
+            return page;
+        }
+        assert!(Instant::now() < deadline, "no {text:?} in {page}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A server that gives every request the same answer.
+fn server(status: &'static str, body: &str) -> (String, mpsc::Receiver<String>) {
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", socket.local_addr().unwrap());
+    let (sender, asked) = mpsc::channel();
+    let body = body.to_owned();
+    std::thread::spawn(move || {
+        while let Ok((mut stream, _)) = socket.accept() {
+            let mut head = [0; 4096];
+            let read = stream.read(&mut head).unwrap_or_default();
+            let _ = sender.send(String::from_utf8_lossy(&head[..read]).into_owned());
+            let length = body.len();
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n{body}"
+            );
+        }
+    });
+    (origin, asked)
+}
+
+#[test]
+fn a_new_user_finds_the_key_under_the_provider() {
+    let w = Workspace::new("find-key");
+    let mut app = w.app();
+    app.connections.environment.clear();
+    let ctx = test_context();
+    click(&mut app, &ctx, "New snapshot");
+    assert!(!visible(&mut app, &ctx).contains("API key"));
+    for (tile, page) in [
+        ("Anthropic", "platform.claude.com/keys/api-keys"),
+        ("OpenAI", "platform.openai.com/api-keys"),
+        ("Google Gemini", "aistudio.google.com/apikey"),
+        ("OpenRouter", "openrouter.ai/keys"),
+    ] {
+        click(&mut app, &ctx, tile);
+        let form = visible(&mut app, &ctx);
+        for text in [
+            "API key",
+            &format!("Paste your {tile} key"),
+            "Kept in memory until you close Modelshot.",
+            "Your choice. If you tick it,",
+            "Add your key to choose from the models of your account, or type the exact ID.",
+        ] {
+            assert!(form.contains(text), "missing {text:?} in {form}");
+        }
+        // The way to a key leads to the provider itself.
+        frame(&mut app, &ctx, vec![]);
+        let output = frame(&mut app, &ctx, vec![]);
+        let at = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == "Get a key" => {
+                Some(t.visual_bounding_rect().center())
+            }
+            _ => None,
+        });
+        let button = |pressed| Input::PointerButton {
+            pos: at.unwrap(),
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame(
+            &mut app,
+            &ctx,
+            vec![Input::PointerMoved(at.unwrap()), button(true)],
+        );
+        let output = frame(&mut app, &ctx, vec![button(false)]);
+        let opened = output.platform_output.commands.iter().any(|command| {
+            matches!(command, egui::OutputCommand::OpenUrl(open) if open.url == format!("https://{page}"))
+        });
+        assert!(opened, "{tile}: {:?}", output.platform_output.commands);
+        // Without a key the button is there to be seen, and does nothing.
+        click(&mut app, &ctx, "Load models");
+        assert!(visible(&mut app, &ctx).contains("Load models"));
+    }
+}
+
+#[test]
+fn a_key_from_the_environment_is_named_and_can_be_replaced() {
+    let w = Workspace::new("environment-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.connections.environment = vec![Provider::Gemini];
+    app.page = Page::New;
+    click(&mut app, &ctx, "Google Gemini");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Using GEMINI_API_KEY from the environment"));
+    assert!(form.contains("Load models asks Google Gemini for its list."));
+    assert!(app.connections.ready(Provider::Gemini));
+    // A key that cannot be used never falls back to the environment.
+    app.connections.enter(Provider::Gemini, "short");
+    assert!(!app.connections.ready(Provider::Gemini));
+    assert!(app.connections.key(Provider::Gemini).is_err());
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("This is not a whole key."), "{form}");
+    click(&mut app, &ctx, "Remove key");
+    assert!(app.connections.ready(Provider::Gemini));
+}
+
+#[test]
+fn a_key_of_another_provider_is_named_and_never_used() {
+    let w = Workspace::new("wrong-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.page = Page::New;
+    for (tile, provider, wrong, owner) in [
+        (
+            "OpenAI",
+            Provider::Openai,
+            "sk-ant-synthetic-000",
+            "Anthropic",
+        ),
+        (
+            "Anthropic",
+            Provider::Anthropic,
+            "sk-or-synthetic-0000",
+            "OpenRouter",
+        ),
+        (
+            "OpenRouter",
+            Provider::Openrouter,
+            "AIzaSynthetic000000",
+            "Google Gemini",
+        ),
+    ] {
+        click(&mut app, &ctx, tile);
+        app.connections.enter(provider, wrong);
+        let form = visible(&mut app, &ctx);
+        let expected = format!("This looks like a key for {owner}, not for {tile}.");
+        assert!(form.contains(&expected), "{form}");
+        assert!(!app.connections.ready(provider) && app.connections.key(provider).is_err());
+        click(&mut app, &ctx, "Load models");
+        assert!(!visible(&mut app, &ctx).contains("Asking"));
+        // The same holds where the run would be authorized.
+        app.editor.name = "offline-fixture".into();
+        click(&mut app, &ctx, "Review snapshot");
+        app.editor.consent = true;
+        let review = visible(&mut app, &ctx);
+        assert!(review.contains(&expected) && review.contains("Still needs an API key."));
+        click(&mut app, &ctx, "Capture snapshot");
+        assert!(app.job.is_none());
+        click(&mut app, &ctx, "Back");
+    }
+    // Enter stays in the field, so the right key is pasted over the wrong one.
+    click(&mut app, &ctx, "OpenAI");
+    click(&mut app, &ctx, "Remove key");
+    click(&mut app, &ctx, "Paste your OpenAI key");
+    type_text(&mut app, &ctx, "sk-ant-synthetic-000");
+    key(&mut app, &ctx, egui::Key::Enter);
+    type_text(&mut app, &ctx, FAKE);
+    let right = app.connections.key(Provider::Openai).unwrap().unwrap();
+    assert!(right.check(&FAKE).is_err());
+    // Spaces around a pasted key are no mistake.
+    app.connections
+        .enter(Provider::Openai, &format!("  {FAKE}\n"));
+    assert!(app.connections.ready(Provider::Openai));
+}
+
+#[test]
+fn a_list_from_a_local_server_opens_and_fills_the_identifier() {
+    let w = Workspace::new("local-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    let body = r#"{"object":"list","data":[{"id":"first-model"},{"id":"second-model"},{"id":"third-embedding"}]}"#;
+    let (origin, asked) = server("200 OK", body);
+    app.page = Page::New;
+    click(&mut app, &ctx, "Local server");
+    app.editor.endpoint = origin.clone();
+    let form = visible(&mut app, &ctx);
+    assert!(
+        !form.contains("API key") && !form.contains("first-model"),
+        "{form}"
+    );
+    // Drawing the form asks for nothing. The button does.
+    assert!(asked.try_recv().is_err());
+    click(&mut app, &ctx, "Load models");
+    let open = until(&mut app, &ctx, "second-model");
+    assert!(open.contains("first-model") && open.contains("3 models to choose from."));
+    assert!(open.contains("Other uses, such as images, sound or embeddings"));
+    let request = asked.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(request.starts_with("GET /v1/models HTTP/1.1"), "{request}");
+    assert!(!request.to_lowercase().contains("authorization"));
+    click(&mut app, &ctx, "second-model");
+    assert_eq!(app.editor.name, "second-model");
+    let closed = visible(&mut app, &ctx);
+    assert!(!closed.contains("first-model"), "{closed}");
+    assert!(closed.contains("In the list of your local server."));
+    assert!(app.job.is_none() && asked.try_recv().is_err());
+    // Another address is another server, whose models are not known yet.
+    app.editor.endpoint = "http://127.0.0.1:9".into();
+    assert!(visible(&mut app, &ctx).contains("Load models"));
+    click(&mut app, &ctx, "Load models");
+    until(&mut app, &ctx, "Nothing answers at http://127.0.0.1:9.");
+    assert_eq!(app.editor.name, "second-model");
+}
+
+#[test]
+fn a_local_server_that_refuses_is_explained() {
+    let w = Workspace::new("local-refusal");
+    let mut app = w.app();
+    let ctx = test_context();
+    for (status, body, expected) in [
+        ("401 No", "{}", "asks for a key, and Modelshot sends none"),
+        ("404 Lost", "{}", "answered with an error, HTTP 404."),
+        ("200 OK", "<html>", "sent no readable model list."),
+        ("200 OK", r#"{"models":[]}"#, "The list of Ollama is empty."),
+    ] {
+        let (origin, _asked) = server(status, body);
+        app.page = Page::New;
+        app.editor.provider = Provider::Ollama;
+        app.editor.endpoint = origin;
+        click(&mut app, &ctx, "Load models");
+        until(&mut app, &ctx, expected);
+        // Typing the identifier works in every case.
+        app.editor.name = "typed-by-hand".into();
+        assert!(app.editor.model().is_ok());
+    }
+}
+
+#[test]
+fn the_list_is_narrowed_and_chosen_with_the_keyboard() {
+    let w = Workspace::new("keyboard-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    let open = visible(&mut app, &ctx);
+    for text in [
+        "Anthropic accepted this key.",
+        "305 models to choose from.",
+        "example-one",
+        "Example One",
+        "Retires 2027-03-01",
+        "Deprecated",
+    ] {
+        assert!(open.contains(text), "missing {text:?} in {open}");
+    }
+    // Only the rows in view are drawn.
+    assert!(!open.contains("example-lab/model-200"));
+    // The list opened with the cursor in the field, so typing narrows it.
+    type_text(&mut app, &ctx, "MODEL-2 lab");
+    let narrow = visible(&mut app, &ctx);
+    assert!(narrow.contains("example-lab/model-200") && !narrow.contains("example-one"));
+    for step in [
+        egui::Key::ArrowDown,
+        egui::Key::ArrowDown,
+        egui::Key::ArrowDown,
+        egui::Key::ArrowUp,
+        egui::Key::Enter,
+    ] {
+        key(&mut app, &ctx, step);
+    }
+    let chosen = app.editor.name.clone();
+    assert!(chosen.starts_with("example-lab/model-20"), "{chosen}");
+    let closed = visible(&mut app, &ctx);
+    assert!(!closed.contains("example-lab/model-205"), "{closed}");
+    // The whole list opens again at the chosen model.
+    key(&mut app, &ctx, egui::Key::ArrowDown);
+    let again = visible(&mut app, &ctx);
+    assert!(
+        again.contains("example-lab/model-199") && again.contains("example-lab/model-203"),
+        "{again}"
+    );
+    key(&mut app, &ctx, egui::Key::Escape);
+    assert!(!visible(&mut app, &ctx).contains("example-lab/model-199"));
+    assert_eq!(app.editor.name, chosen);
+}
+
+#[test]
+fn an_identifier_outside_the_list_is_kept_as_typed() {
+    let w = Workspace::new("outside-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    visible(&mut app, &ctx);
+    type_text(&mut app, &ctx, "example");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.editor.name, "example");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Not in the list of Anthropic. It is sent exactly as typed."));
+    app.editor.name = "example-old".into();
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Retires 2027-03-01. Later rechecks may not find this model."));
+    app.editor.name = "example-one".into();
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Example One, released 2026-09-21, up to 200,000 input tokens"));
+}
+
+#[test]
+fn a_refused_key_is_marked_where_it_is_entered() {
+    let w = Workspace::new("refused-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    let refuse = |app: &mut App, trouble: Trouble| {
+        let answer = Err(Error::Catalog(trouble));
+        app.connections.answer(Provider::Anthropic, answer);
+    };
+    hosted(&mut app);
+    refuse(&mut app, Trouble::Key);
+    let form = visible(&mut app, &ctx);
+    let refusal = "Anthropic did not accept this key. Copy it again or create a new one.";
+    assert!(form.contains(refusal), "{form}");
+    // The cursor is back on it, so the next one is pasted over it.
+    type_text(&mut app, &ctx, "sk-ant-the-next-one");
+    let next = app.connections.key(Provider::Anthropic).unwrap().unwrap();
+    assert!(next.check(&"sk-ant-the-next-one").is_err());
+    assert!(next.check(&FAKE).is_ok());
+    // Another key is a new start.
+    app.connections
+        .enter(Provider::Anthropic, "another-synthetic-key");
+    assert!(!visible(&mut app, &ctx).contains("did not accept"));
+    for (trouble, expected) in [
+        (Trouble::Forbidden, "does not let this key list models."),
+        (Trouble::Limited, "is limiting requests."),
+        (Trouble::Timeout, "did not answer in time."),
+        (Trouble::Unreachable, "Could not reach Anthropic."),
+        (Trouble::Status(529), "answered with an error, HTTP 529."),
+        (Trouble::Unreadable, "sent no readable model list."),
+    ] {
+        refuse(&mut app, trouble);
+        let form = visible(&mut app, &ctx);
+        assert!(form.contains(expected), "missing {expected:?} in {form}");
+        // None of these says anything about the key.
+        assert!(!form.contains("accepted this key") && !form.contains("did not accept"));
+    }
+}
+
+#[test]
+fn keys_and_lists_stay_with_their_provider() {
+    let w = Workspace::new("own-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.connections.environment.clear();
+    hosted(&mut app);
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    assert!(visible(&mut app, &ctx).contains("example-one"));
+    key(&mut app, &ctx, egui::Key::Escape);
+    click(&mut app, &ctx, "OpenAI");
+    let other = visible(&mut app, &ctx);
+    assert!(other.contains("Paste your OpenAI key") && !other.contains("models to choose from"));
+    assert!(!app.connections.ready(Provider::Openai));
+    // Back at the first one, its list is still there and asks for nothing.
+    click(&mut app, &ctx, "Anthropic");
+    let back = visible(&mut app, &ctx);
+    assert!(back.contains("Anthropic accepted this key.") && back.contains("Refresh"));
+    // The next key may belong to another account with other models.
+    click(&mut app, &ctx, "Remove key");
+    let without = visible(&mut app, &ctx);
+    assert!(without.contains("Paste your Anthropic key") && !without.contains("Refresh"));
+}
+
+#[test]
+fn a_list_that_arrives_late_does_not_disturb() {
+    let w = Workspace::new("late-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    // The person went on to another control of the form.
+    click(&mut app, &ctx, "Advanced settings");
+    click(&mut app, &ctx, "Automatic");
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("305 models to choose from.") && !form.contains("example-one"));
+    type_text(&mut app, &ctx, "12");
+    assert_eq!(
+        (app.editor.seed.as_str(), app.editor.name.as_str()),
+        ("12", "")
+    );
+    // Nor does it open over a page that was left and visited again.
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    click(&mut app, &ctx, "Snapshots");
+    click(&mut app, &ctx, "New snapshot");
+    let form = visible(&mut app, &ctx);
+    assert!(
+        form.contains("305 models to choose from.") && !form.contains("example-one"),
+        "{form}"
+    );
+}
+
+#[test]
+fn a_recheck_and_a_schedule_ask_for_the_key_in_the_form() {
+    let w = Workspace::new("recheck-key");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.connections.environment.clear();
+    app.perform(Action::Demo).unwrap();
+    let base = app.current.clone().unwrap();
+    app.perform(Action::Pin(base.entry.path.clone())).unwrap();
+    app.edit_recheck(base.study().unwrap());
+    app.editor.provider = Provider::Openrouter;
+    app.editor.name = "example-lab/model".into();
+    for page in [Page::New, Page::Schedule] {
+        app.page = page;
+        let form = visible(&mut app, &ctx);
+        assert!(form.contains("Paste your OpenRouter key"), "{form}");
+    }
+}
+
+const BOX: &str = "Remember this key on this computer";
+
+/// The application as it opens, with a password store the test can look into.
+fn opened(w: &Workspace, store: &Arc<Fake>) -> App {
+    let mut app = w.app();
+    app.connections.environment.clear();
+    app.connections.store = Some(store.clone());
+    app
+}
+
+/// Everything Modelshot wrote, so that a key can be searched for in it.
+fn written(folder: &std::path::Path) -> Vec<u8> {
+    let mut all = Vec::new();
+    for entry in fs::read_dir(folder).unwrap().flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            all.extend(written(&path));
+        } else {
+            all.extend(fs::read(path).unwrap());
+        }
+    }
+    all
+}
+
+#[test]
+fn a_key_is_kept_only_after_its_box_is_ticked() {
+    let w = Workspace::new("keep-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    // Without a whole key there is nothing to keep.
+    click(&mut app, &ctx, BOX);
+    app.connections.enter(Provider::Anthropic, "short");
+    click(&mut app, &ctx, BOX);
+    hosted(&mut app);
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Kept in memory until you close Modelshot."));
+    assert!(form.contains("Your choice. If you tick it,"), "{form}");
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    visible(&mut app, &ctx);
+    app.navigate(Page::Snapshots);
+    visible(&mut app, &ctx);
+    app.navigate(Page::New);
+    visible(&mut app, &ctx);
+    drop(app);
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    let form = visible(&mut app, &ctx);
+    // Closing forgot the key, and the store was not even asked.
+    assert!(form.contains("Paste your Anthropic key"), "{form}");
+    assert!(store.calls().is_empty() && !app.home.kept_keys_path().exists());
+
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    assert_eq!(store.calls(), ["keep anthropic"]);
+    assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
+    let files = String::from_utf8_lossy(&written(&w.0)).into_owned();
+    assert!(!files.contains(FAKE) && files.contains(r#"["anthropic"]"#));
+    // The next start has the key, and still no permission to spend.
+    drop(app);
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(
+        &mut app,
+        &ctx,
+        "Your saved key. It is sent to this provider only.",
+    );
+    assert_eq!(store.calls(), ["find anthropic"]);
+    assert!(app.connections.ready(Provider::Anthropic));
+    assert!(!app.editor.consent && app.job.is_none());
+    // Only its own provider gets it.
+    assert!(!app.connections.ready(Provider::Openai));
+}
+
+#[test]
+fn a_kept_key_leaves_with_its_box_and_with_the_key() {
+    let w = Workspace::new("forget-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Your choice. If you tick it,");
+    // This session goes on with the key.
+    assert!(app.connections.ready(Provider::Anthropic));
+    assert!(store.keys.lock().unwrap().is_empty() && app.home.kept_keys().is_empty());
+
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    click(&mut app, &ctx, "Remove key");
+    until(&mut app, &ctx, "Your choice. If you tick it,");
+    assert!(!app.connections.ready(Provider::Anthropic));
+    assert!(store.keys.lock().unwrap().is_empty() && app.home.kept_keys().is_empty());
+    assert_eq!(
+        store.calls(),
+        [
+            "keep anthropic",
+            "forget anthropic",
+            "keep anthropic",
+            "forget anthropic"
+        ]
+    );
+}
+
+#[test]
+fn another_key_does_not_replace_the_kept_one_by_itself() {
+    let w = Workspace::new("replace-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    app.connections
+        .enter(Provider::Anthropic, "another-synthetic-key");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("An earlier key is still saved. Tick the box to replace it."));
+    assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    let kept = store.keys.lock().unwrap()[&Provider::Anthropic].clone();
+    assert_eq!(kept, "another-synthetic-key");
+    app.connections.enter(Provider::Anthropic, FAKE);
+    click(&mut app, &ctx, "Delete it");
+    until(&mut app, &ctx, "Your choice. If you tick it,");
+    assert!(store.keys.lock().unwrap().is_empty());
+    assert!(app.connections.ready(Provider::Anthropic));
+}
+
+#[test]
+fn a_locked_store_asks_only_when_the_person_does() {
+    let w = Workspace::new("locked-key");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    store
+        .keys
+        .lock()
+        .unwrap()
+        .insert(Provider::Anthropic, FAKE.into());
+    store.locked.store(true, Ordering::Release);
+    let mut app = opened(&w, &store);
+    app.home.save_kept_keys(&[Provider::Anthropic]).unwrap();
+    hosted(&mut app);
+    app.connections.enter(Provider::Anthropic, "");
+    app.page = Page::Confirm { schedule: false };
+    app.editor.name = "example-one".into();
+    until(
+        &mut app,
+        &ctx,
+        "Your key is saved. The password store is locked.",
+    );
+    assert!(!app.connections.ready(Provider::Anthropic));
+    app.editor.consent = true;
+    click(&mut app, &ctx, "Unlock");
+    let review = until(
+        &mut app,
+        &ctx,
+        "Your saved key. It is sent to this provider only.",
+    );
+    // The review has a single box, the one that allows the run.
+    assert!(!review.contains(BOX));
+    assert_eq!(store.calls(), ["find anthropic", "unlock anthropic"]);
+    assert!(app.connections.ready(Provider::Anthropic));
+    // What was allowed before the key was there does not cover it.
+    assert!(!app.editor.consent);
+}
+
+#[test]
+fn a_store_that_fails_keeps_nothing_and_says_so() {
+    let w = Workspace::new("failed-store");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    hosted(&mut app);
+    for (trouble, expected) in [
+        (
+            vault::Trouble::Missing,
+            "No password store answers on this computer",
+        ),
+        (
+            vault::Trouble::Locked,
+            "The password store stayed locked, so the key was not saved.",
+        ),
+        (
+            vault::Trouble::Readable,
+            "so it would keep the key as readable text. The key was not saved.",
+        ),
+        (
+            vault::Trouble::Refused,
+            "The password store did not accept the key.",
+        ),
+    ] {
+        *store.trouble.lock().unwrap() = Some(trouble);
+        click(&mut app, &ctx, BOX);
+        until(&mut app, &ctx, expected);
+        assert!(app.connections.ready(Provider::Anthropic));
+        assert!(app.home.kept_keys().is_empty() && store.keys.lock().unwrap().is_empty());
+    }
+    // A key that cannot be deleted stays on record, so it can be tried again.
+    *store.trouble.lock().unwrap() = None;
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "Untick it to delete it.");
+    *store.trouble.lock().unwrap() = Some(vault::Trouble::Refused);
+    click(&mut app, &ctx, BOX);
+    until(&mut app, &ctx, "The saved copy could not be deleted.");
+    assert_eq!(app.home.kept_keys(), [Provider::Anthropic]);
+    // The next start says why the key is missing.
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(&mut app, &ctx, "Your saved key could not be read.");
+    *store.trouble.lock().unwrap() = None;
+    click(&mut app, &ctx, "Try again");
+    until(&mut app, &ctx, "Untick it to delete it.");
+    // A store that lost its password shows the key to whoever opens its file.
+    store
+        .keys
+        .lock()
+        .unwrap()
+        .insert(Provider::Anthropic, "a-readable-key".into());
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(
+        &mut app,
+        &ctx,
+        "Your password store has no password any more",
+    );
+    // A key that was deleted elsewhere is not kept any more.
+    store.keys.lock().unwrap().clear();
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(&mut app, &ctx, "Your choice. If you tick it,");
+    assert!(app.home.kept_keys().is_empty());
+}
+
+#[test]
+fn nothing_is_kept_without_a_note_of_it() {
+    let w = Workspace::new("no-note");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    fs::create_dir(app.home.kept_keys_path()).unwrap();
+    hosted(&mut app);
+    click(&mut app, &ctx, BOX);
+    until(
+        &mut app,
+        &ctx,
+        "The data folder cannot be written, so the key was not saved.",
+    );
+    assert!(store.calls().is_empty());
+}
+
+#[test]
+fn a_system_without_a_store_offers_no_box() {
+    let w = Workspace::new("no-store");
+    let ctx = test_context();
+    let mut app = w.app();
+    app.connections.store = None;
+    hosted(&mut app);
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Kept in memory until you close Modelshot. Never saved."));
+    assert!(!form.contains(BOX));
+}
+
+/// Opens the password store of the system that runs it, so it only runs when
+/// asked for: `cargo test -p modelshot-desktop -- --ignored system_store`.
+/// `MODELSHOT_STORE` says what the store is: encrypted, readable or missing.
+#[test]
+#[ignore = "opens the password store of this system"]
+fn system_store_keeps_a_key_encrypted_or_not_at_all() {
+    let store = vault::system().expect("this system offers no store");
+    let expected = std::env::var("MODELSHOT_STORE").unwrap_or("encrypted".into());
+    let find = || match store.find(Provider::Gemini, false) {
+        Ok(vault::Found::Key { key, readable }) => Some((key.to_string(), readable)),
+        Ok(vault::Found::Nothing) => None,
+        Ok(vault::Found::Locked) => panic!("the store is locked"),
+        Err(trouble) => panic!("{trouble:?}"),
+    };
+    match expected.as_str() {
+        "missing" => {
+            assert_eq!(
+                store.keep(Provider::Gemini, FAKE),
+                Err(vault::Trouble::Missing)
+            );
+        }
+        "readable" => {
+            assert_eq!(
+                store.keep(Provider::Gemini, FAKE),
+                Err(vault::Trouble::Readable)
+            );
+            assert!(find().is_none());
+        }
+        _ => {
+            assert!(find().is_none(), "a key is kept here already");
+            store.keep(Provider::Gemini, FAKE).unwrap();
+            assert_eq!(find(), Some((FAKE.into(), false)));
+            store
+                .keep(Provider::Gemini, "another-synthetic-key")
+                .unwrap();
+            assert_eq!(find(), Some(("another-synthetic-key".into(), false)));
+            store.forget(Provider::Gemini).unwrap();
+            assert!(find().is_none());
+            store.forget(Provider::Gemini).unwrap();
+        }
+    }
+}

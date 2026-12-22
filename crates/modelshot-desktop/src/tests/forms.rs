@@ -58,10 +58,17 @@ fn choosing_a_provider_lets_the_model_be_typed_at_once() {
         frame(app, &ctx, vec![Input::Text(text.into())]);
         app.editor.name.clone()
     };
-    for provider in ["Anthropic", "Ollama"] {
-        click(&mut app, &ctx, provider);
-        assert_eq!(typed(&mut app, "first-try"), "first-try", "{provider}");
+    // A hosted provider lacks its key first. With one, only the model does.
+    click(&mut app, &ctx, "Anthropic");
+    if !app.connections.ready(Provider::Anthropic) {
+        assert_eq!(typed(&mut app, "synthetic-key"), "");
+        assert!(app.connections.ready(Provider::Anthropic));
+        click(&mut app, &ctx, "OpenAI");
+        click(&mut app, &ctx, "Anthropic");
     }
+    assert_eq!(typed(&mut app, "first-try"), "first-try");
+    click(&mut app, &ctx, "Ollama");
+    assert_eq!(typed(&mut app, "first-try"), "first-try");
     // From the keyboard: back to the tile before the field, and choose it.
     frame(
         &mut app,
@@ -203,10 +210,12 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
     click(&mut app, &ctx, "Review snapshot");
     let environment = std::env::var_os("ANTHROPIC_API_KEY").is_some_and(|s| !s.is_empty());
     for (typed, consent) in [(false, false), (false, true), (true, false), (true, true)] {
-        app.editor.temporary = Default::default();
-        if typed {
-            app.editor.temporary.push_str("synthetic-render-only-key");
-        }
+        let key = if typed {
+            "synthetic-render-only-key"
+        } else {
+            ""
+        };
+        app.connections.enter(Provider::Anthropic, key);
         app.editor.consent = consent;
         let expected = match (typed || environment, consent) {
             (false, false) => Some("Still needs an API key and your authorization."),
@@ -214,7 +223,8 @@ fn the_review_page_names_what_a_paid_run_still_needs() {
             (true, false) => Some("Still needs your authorization."),
             (true, true) => None,
         };
-        assert_eq!(app.editor.missing(), expected);
+        let keyed = app.connections.ready(Provider::Anthropic);
+        assert_eq!(app.editor.missing(keyed), expected);
         let page = visible(&mut app, &ctx);
         assert_eq!(page.contains("Still needs"), expected.is_some(), "{page}");
         if let Some(text) = expected {
