@@ -41,7 +41,7 @@ Rules that a change has to keep:
 
 ## Put it online
 
-Nothing is online until the owner does these steps. The first four are needed once.
+The owner decides when the site goes online. The first four steps are needed once.
 
 1. **Create the Worker** `modelshot-website` in Cloudflare, empty and without a `workers.dev` address. A token can only be limited to a Worker that exists.
 2. **Create the token.** Open [Account API tokens](https://dash.cloudflare.com/?to=/:account/settings/api-tokens) and give it the role *Editor* on that one Worker. It cannot reach anything else in the account.

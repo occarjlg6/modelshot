@@ -38,14 +38,13 @@ Sie können das Skript lesen, bevor Sie es ausführen: [install.sh]({site}/insta
 
 ## Was Ihr Computer braucht
 
-| | Voraussetzung |
+| System | Voraussetzung |
 | --- | --- |
 | Linux | Ein 64-Bit-Prozessor von Intel oder AMD (x86-64), glibc 2.35 oder neuer wie in Ubuntu 22.04, für das Fenster außerdem X11 oder Wayland mit OpenGL |
 | macOS | Ein Apple-Chip oder ein Intel-Prozessor. Die Pakete werden für Apple-Chips unter macOS 26 und für Intel unter macOS 15 kompiliert und getestet |
 | Windows | Ein 64-Bit-Windows mit Direct3D 12. Das Paket wird unter Windows Server 2025 getestet |
-| Speicherplatz | Etwa 50 MB für das Programm |
 
-Der Befehl funktioniert auch ohne Bildschirm, zum Beispiel auf einem Server. Docker ist nur nötig, um [Rust-Programme auszuführen, die ein Modell schreibt](#code-execution).
+Das Programm belegt etwa 50 MB Speicherplatz. Der Befehl funktioniert auch ohne Bildschirm, zum Beispiel auf einem Server. Docker ist nur nötig, um [Rust-Programme auszuführen, die ein Modell schreibt](#code-execution).
 
 Um ein echtes Modell zu befragen, brauchen Sie außerdem ein Konto bei einem Anbieter oder einen Modellserver auf Ihrem Computer. Siehe [Anbieter](#provider).
 

@@ -4,6 +4,7 @@ import Icon from '../../../components/Icon.astro';
 import Base from '../../../layouts/Base.astro';
 import { fill, language, path, spoken, tag, use } from '../../../lib/i18n';
 import { market, search } from '../../../lib/market';
+import release from '../../../data/release.json';
 export const prerender = false;
 
 const code = language(Astro.params.lang);
@@ -69,7 +70,7 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
       {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} />)}</div> : <p class="none">{t.none}</p>}
       <section class="share">
         <h2>{t.publish.heading}</h2>
-        <p>{t.publish.text}</p>
+        <p>{release ? t.publish.text : t.publish.soon}</p>
         <a class="more" href={path(code, '/docs/write/new-benchmark/')}>{t.publish.link}</a>
       </section>
     </div>

@@ -38,14 +38,13 @@ Puoi leggere lo script prima di eseguirlo: [install.sh]({site}/install.sh) e [in
 
 ## Requisiti del computer
 
-| | Che cosa serve |
+| Sistema | Che cosa serve |
 | --- | --- |
 | Linux | Un processore Intel o AMD a 64 bit (x86-64), glibc 2.35 o successiva, come in Ubuntu 22.04, e X11 o Wayland con OpenGL per la finestra |
 | macOS | Processore Apple o Intel. I pacchetti sono compilati e testati su macOS 26 per i processori Apple e su macOS 15 per i processori Intel |
 | Windows | Windows a 64 bit con Direct3D 12. Il pacchetto è testato su Windows Server 2025 |
-| Spazio | Circa 50 MB per il programma |
 
-Il comando funziona anche senza schermo, per esempio su un server. Docker serve solo per [eseguire i programmi in Rust scritti da un modello](#code-execution).
+Il programma occupa circa 50 MB. Il comando funziona anche senza schermo, per esempio su un server. Docker serve solo per [eseguire i programmi in Rust scritti da un modello](#code-execution).
 
 Per fare domande a un modello reale ti serve anche un account presso un provider o un server di modelli sul tuo computer. Vedi [Provider](#provider).
 

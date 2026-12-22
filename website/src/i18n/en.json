@@ -80,7 +80,7 @@
     "market": {
       "heading": "Benchmarks to start with",
       "text": "Reading code, planning a week, following a format. Each benchmark is a set of questions with their answers, and you can read all of it before you use it.",
-      "link": "Browse all {count} benchmarks"
+      "link": "Browse all benchmarks"
     },
     "terminal": {
       "heading": "Also in your terminal",
@@ -244,6 +244,7 @@
     "publish": {
       "heading": "Share your own",
       "text": "Write a benchmark in Modelshot and publish it from the application. A person reads the first one of each account.",
+      "soon": "The first version of Modelshot will let you publish a benchmark from the application. You can already write one. A person reads the first one of each account.",
       "link": "Learn to write a benchmark"
     },
     "item": {

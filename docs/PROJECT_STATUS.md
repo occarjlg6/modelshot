@@ -4,14 +4,14 @@
 
 ## Website under review
 
-`website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. Nothing is online.
+`website/` holds the site for modelshot.dev, as described in [ADR 047](DECISIONS.md#adr-047--make-one-static-website-from-the-texts-of-the-repository) and [its guide](../website/README.md): home, downloads, documentation made from the manual, installation guides, the shared benchmarks and the legal pages, in six languages. The owner decided on 2026-12-22 to put it online before the first release. Until a release is published, every page with the install command says so.
 
-- `curl -fsSL https://modelshot.dev/install.sh | sh` and `irm https://modelshot.dev/install.ps1 | iex` install, update and remove Modelshot for the current user. They need a published release and the site online before anybody can use them.
+- `curl -fsSL https://modelshot.dev/install.sh | sh` and `irm https://modelshot.dev/install.ps1 | iex` install, update and remove Modelshot for the current user. They work once the site is online and a release is published.
 - The download page offers what `website/scripts/release.mjs` finds on GitHub. Without a published release it says so and leads to the source code.
 
 **Local verification.** All texts exist in the six languages. An AI model wrote the translations and a second pass of the model read them on the real pages. No person who speaks those languages has read them yet. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The pages ran on the local Cloudflare runtime. Still untested: the site at its real address, the marketplace server beside it, and the installers with a published release.
 
-**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release, follow the steps under [Put it online](../website/README.md#put-it-online), and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual is still in English on every page until its translations are ready.
+**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Follow the steps under [Put it online](../website/README.md#put-it-online). Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual is still in English on every page until its translations are ready.
 
 ## First use of the desktop
 

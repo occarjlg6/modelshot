@@ -6,10 +6,9 @@ import Command from '../../components/Command.astro';
 import Shot from '../../components/Shot.astro';
 import Base from '../../layouts/Base.astro';
 import release from '../../data/release.json';
-import catalog from '../../../../catalog/index.json';
 import { site } from '../../../site.config.mjs';
-import { fill, path, prefixes, use } from '../../lib/i18n';
-import { arrange } from '../../lib/market';
+import { path, prefixes, use } from '../../lib/i18n';
+import { arrange, copy } from '../../lib/market';
 export const getStaticPaths = () => prefixes;
 
 const { code } = Astro.props;
@@ -21,7 +20,7 @@ const features = [
   { key: 'review', shot: 'review', to: '/docs/run/review/' },
   { key: 'own', shot: 'own', to: '/docs/write/new-benchmark/' },
 ] as const;
-const { listings } = arrange(catalog.entries, false);
+const { listings } = arrange(copy, false);
 // Benchmarks in the language of the reader first, then the ones in English.
 const near = (language: string) => (language === code ? 0 : language === 'en' ? 1 : 2);
 const chosen = [...listings].sort((a, b) => near(a.language) - near(b.language)).slice(0, 3);
@@ -94,7 +93,7 @@ const terminal = [
     <div class="wrap">
       <div class="head">
         <div><h2>{t.market.heading}</h2><p>{t.market.text}</p></div>
-        <a class="more" href={page('/marketplace/')}>{fill(t.market.link, { count: listings.length })}</a>
+        <a class="more" href={page('/marketplace/')}>{t.market.link}</a>
       </div>
       <div class="cards">{chosen.map((item) => <ListingCard code={code} item={item} />)}</div>
     </div>

@@ -1,17 +1,16 @@
 // Every page in every language, with its translations. The benchmarks are
 // those of the repository. Search engines find newer ones through the list.
 import type { APIRoute } from 'astro';
-import catalog from '../../../catalog/index.json';
 import { languages, site } from '../../site.config.mjs';
 import { pages } from '../lib/docs';
 import { path, tag } from '../lib/i18n';
-import { arrange } from '../lib/market';
+import { arrange, copy } from '../lib/market';
 
 export const GET: APIRoute = async () => {
   const every = languages.map((l) => l.code);
   const places = new Map<string, string[]>(
     ['/', '/download/', '/docs/', '/marketplace/', '/marketplace/terms/', '/marketplace/privacy/',
-      ...arrange(catalog.entries, false).listings.map((l) => `/marketplace/${encodeURIComponent(l.name)}/`),
+      ...arrange(copy, false).listings.map((l) => `/marketplace/${encodeURIComponent(l.name)}/`),
     ].map((place) => [place, every]),
   );
   for (const code of every) {

@@ -1,6 +1,5 @@
 // The list of shared benchmarks. The marketplace server has the current one.
-// The copy in the repository stands in when the server does not answer, so
-// the pages also work before the server is online.
+// The copy in the repository stands in when the server does not answer.
 import { api } from '../../site.config.mjs';
 import bundled from '../../../catalog/index.json' with { type: 'json' };
 
@@ -38,6 +37,9 @@ export interface Market {
   /** Whether the server answered. Otherwise this is the copy in the repository. */
   live: boolean;
 }
+
+/** The shared benchmarks of the repository. The one that the application contains is not on the server. */
+export const copy = bundled.entries.filter((entry) => entry.name !== 'BBEH-Modelshot-30');
 
 const text = (value: unknown, limit: number): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= limit;
@@ -110,7 +112,7 @@ export async function market(): Promise<Market> {
     if (list?.schema !== 1 || !Array.isArray(list.entries)) throw new Error('Unknown list');
     return arrange(list.entries, true);
   } catch {
-    return arrange(bundled.entries, false);
+    return arrange(copy, false);
   }
 }
 

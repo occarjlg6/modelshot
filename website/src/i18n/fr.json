@@ -80,7 +80,7 @@
     "market": {
       "heading": "Des benchmarks pour commencer",
       "text": "Lire du code, organiser une semaine, respecter un format. Chaque benchmark est un ensemble de questions avec leurs réponses, et vous pouvez le lire en entier avant de l’utiliser.",
-      "link": "Parcourir les {count} benchmarks"
+      "link": "Parcourir tous les benchmarks"
     },
     "terminal": {
       "heading": "Aussi dans votre terminal",
@@ -244,6 +244,7 @@
     "publish": {
       "heading": "Partagez le vôtre",
       "text": "Écrivez un benchmark dans Modelshot et publiez-le depuis l’application. Une personne lit le premier benchmark de chaque compte.",
+      "soon": "La première version de Modelshot vous permettra de publier un benchmark depuis l’application. Vous pouvez déjà l’écrire. Une personne lit le premier benchmark de chaque compte.",
       "link": "Apprendre à écrire un benchmark"
     },
     "item": {

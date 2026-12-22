@@ -38,14 +38,13 @@ Vous pouvez lire le script avant de l’exécuter : [install.sh]({site}/install
 
 ## Configuration requise
 
-| | Nécessaire |
+| Système | Nécessaire |
 | --- | --- |
 | Linux | Un processeur Intel ou AMD 64 bits (x86-64), glibc 2.35 ou plus récente (comme dans Ubuntu 22.04), et X11 ou Wayland avec OpenGL pour la fenêtre |
 | macOS | Une puce Apple ou un processeur Intel. Les paquets sont compilés et testés sur macOS 26 pour les puces Apple et sur macOS 15 pour les processeurs Intel |
 | Windows | Windows 64 bits avec Direct3D 12. Le paquet est testé sur Windows Server 2025 |
-| Espace | Environ 50 MB pour le programme |
 
-La commande fonctionne sans écran, par exemple sur un serveur. Docker n’est nécessaire que pour [exécuter les programmes Rust écrits par un modèle](#code-execution).
+Le programme occupe environ 50 MB. La commande fonctionne sans écran, par exemple sur un serveur. Docker n’est nécessaire que pour [exécuter les programmes Rust écrits par un modèle](#code-execution).
 
 Pour poser des questions à un vrai modèle, il vous faut aussi un compte chez un fournisseur, ou un serveur de modèles sur votre ordinateur. Consultez [Fournisseur](#provider).
 

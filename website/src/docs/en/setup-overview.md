@@ -38,14 +38,13 @@ You can read the script before you run it: [install.sh]({site}/install.sh) and [
 
 ## What your computer needs
 
-| | Needed |
+| System | Needed |
 | --- | --- |
 | Linux | A 64-bit Intel or AMD processor (x86-64), glibc 2.35 or newer as in Ubuntu 22.04, and X11 or Wayland with OpenGL for the window |
 | macOS | Apple silicon or Intel. The packages are built and tested on macOS 26 for Apple silicon and macOS 15 for Intel |
 | Windows | A 64-bit Windows with Direct3D 12. The package is tested on Windows Server 2025 |
-| Space | About 50 MB for the program |
 
-The command works without a screen, for example on a server. Docker is needed only to [run Rust programs that a model writes](#code-execution).
+The program takes about 50 MB of space. The command works without a screen, for example on a server. Docker is needed only to [run Rust programs that a model writes](#code-execution).
 
 To ask a real model you also need an account with a provider, or a model server on your computer. See [Provider](#provider).
 

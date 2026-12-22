@@ -80,7 +80,7 @@
     "market": {
       "heading": "Benchmarks zum Einstieg",
       "text": "Code lesen, eine Woche planen, ein Format einhalten. Jeder Benchmark ist ein Fragenkatalog mit den Antworten dazu. Sie können ihn vollständig lesen, bevor Sie ihn verwenden.",
-      "link": "Alle {count} Benchmarks ansehen"
+      "link": "Alle Benchmarks ansehen"
     },
     "terminal": {
       "heading": "Auch in Ihrem Terminal",
@@ -244,6 +244,7 @@
     "publish": {
       "heading": "Eigenen Benchmark teilen",
       "text": "Erstellen Sie einen Benchmark in Modelshot und veröffentlichen Sie ihn direkt aus der Anwendung. Den ersten Benchmark jedes Kontos liest ein Mensch.",
+      "soon": "Mit der ersten Version von Modelshot können Sie einen Benchmark direkt aus der Anwendung veröffentlichen. Schreiben können Sie ihn schon jetzt. Den ersten Benchmark jedes Kontos liest ein Mensch.",
       "link": "Mehr über eigene Benchmarks erfahren"
     },
     "item": {
