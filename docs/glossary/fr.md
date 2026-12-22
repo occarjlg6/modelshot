@@ -11,9 +11,12 @@ Part of the [glossary of Modelshot](README.md).
 - English text that is sent to models stays untouched, also its punctuation: « The answer is: … » has no space before the colon.
 - Use the typographic apostrophe ’ everywhere, never the straight one.
 - Tags agree with what they describe: masculine for an instantané (Partiel, Simulé), feminine for a réponse (Complète, Annulée, Non notée), feminine plural for the questions (Répétées, Nouvelles).
-- Seven verbs that must not be swapped: retester (ask the model again), renoter (grade again without asking), noter (give points), juger and évaluer (a person or a model looks at an answer), vérifier (look over before sending), donner un avis (marketplace).
+- Seven verbs that must not be swapped: retester (ask the model again), renoter (grade again without asking), noter (give points), juger and évaluer (a person or a model looks at an answer), vérifier (look over before sending), actualiser (read a list again). In the marketplace noter means giving stars; it never stands there beside the note of an answer.
 - What the model did is qui a changé, never modifié, which would mean that someone edited it. Never write significatif, and never write that the model changed when the English does not.
 - A name in a placeholder may start with a vowel (OpenAI, Anthropic, Ollama): build the sentence with à, par or avec, not with de, le or que just before {}. Write one full sentence for the singular and one for the plural.
+- Never join two sentences with a comma and ‘donc’ (« L’index n’a pas pu être écrit, il est donc relu »). Use car, et … donc, or a colon.
+- Buttons, fields and section titles are nouns or infinitives, never « ce que… », « comment… », « d’où… ». A field is ‘Source des questions’, not ‘D’où viennent les questions’.
+- An empty list is ‘Aucun … pour l’instant’.
 - The name of a button inside a sentence stands between « » exactly as on the button: choisissez « Actualiser ».
 - False friends: chance is hasard, evidence is justification, to charge is facturer, credit is points, to support is prendre en charge. ‘5 of 6’ is 5 sur 6.
 
@@ -40,7 +43,7 @@ Part of the [glossary of Modelshot](README.md).
 | baseline | référence (f) |  | références | Label and tag: 'Référence'. In a sentence 'la référence' or, at the first mention, 'l’instantané de référence'. Never use 'référence' for the right answer of a question: that is 'réponse attendue'. | baseline, ligne de base, base, point de départ |
 | pin, unpin | épingler / désépingler |  |  | 'Épingler comme référence'. The bookmark icon keeps the same verb. | fixer, punaiser, détacher, marquer |
 | latest | dernier (m) |  |  | Column or row label: 'Dernier' (short for 'dernier instantané'). In a sentence write 'le dernier instantané'. 'Baseline to latest' is 'De la référence au dernier instantané'. | plus tard, ultérieur, actuel, final |
-| recheck | retester |  |  | Verb on buttons and titles: 'Retester', 'Retester un instantané', 'Retester régulièrement' (Schedule rechecks). As a noun only where the sentence shows that the same questions return: 'répétées à chaque nouveau test'; 'Test planifié, réponse 3 sur 12' (Scheduled recheck). Never the bare plural 'de nouveaux tests', which reads as other tests, and never 'Nouveau test' on a button, because it could be read as 'Nouvel instantané'. It always means asking the model again; grading again is 'renoter'. | revérifier, vérifier à nouveau, réévaluer, relancer, recontrôler, rejouer, planifier de nouveaux tests |
+| recheck | retester / nouveau test |  | nouveaux tests | Verb on buttons and titles: 'Retester', 'Retester un instantané'. 'Schedule rechecks' is 'Planifier de nouveaux tests': the action is a scheduler, not a reminder to the reader. The noun is 'nouveau test': the kind of a snapshot, 'répétées à chaque nouveau test'. 'Scheduled recheck' is 'Test planifié'. The noun never stands on a button, because it could be read as 'Nouvel instantané'. It always means asking the model again; grading again is 'renoter'. | revérifier, vérifier à nouveau, réévaluer, relancer, recontrôler, rejouer, retester régulièrement |
 | Replay | Répétées (f) |  | répétées | Short label for the group 'questions répétées' and for its score: 'Répétées 66,7 %'. In a sentence always with the noun, lower case: '2 questions répétées sur 6', 'le score des questions répétées'. Feminine plural because it stands for 'questions'. Files and the command line keep Replay. | Replay, Rejeu, Relecture, Rediffusion, Rejouées |
 | Fresh | Nouvelles (f) |  | nouvelles | Short label for the group 'questions nouvelles' and for its score: 'Nouvelles 83,3 %'. In a sentence with the adjective after the noun: 'les questions nouvelles', '2 questions nouvelles sur 6', 'une question nouvelle'. Before the noun it means one more question ('2 nouvelles questions') and is the button 'Nouvelle question' of the editor. Always shown beside 'Répétées', never alone as a title. Files and the command line keep Fresh. | Fresh, Fraîches, Récentes, Inédites, Actualités, nouvelles questions |
 | track | groupe (m) |  | groupes | Row label: 'Groupe : Répétées'. Use 'groupe' only for the two groups 'Répétées' and 'Nouvelles'. 'Task group' is 'catégorie'. | piste, suivi, voie, série |
@@ -61,7 +64,7 @@ Part of the [glossary of Modelshot](README.md).
 | system prompt | prompt système (m) |  | prompts système | Instruction sent with every question. Same family as 'prompt'. | invite système, message système, prompt du système |
 | score | score (m) |  |  | A percentage: '66,7 %'. 'scored lower' is 'score plus bas', 'scored higher' is 'score plus haut'. | note, résultat, notation |
 | full credit | tous les points (m) |  |  | 'ont obtenu tous les points'. 'Below full credit' is 'Points perdus'; 'lost full credit' is 'n’ont plus tous les points'. 'No credit' is 'Aucun point'. | crédit complet, plein crédit, note maximale, sans faute |
-| grade | note (f) |  | notes | The points of one answer. 'Pas de note', 'a perdu sa note'. The percentage is 'score'; the opinion of a user about a benchmark is 'avis'. | grade, niveau, score, évaluation |
+| grade | note (f) |  | notes | The points of one answer. 'Pas de note', 'a perdu sa note'. The percentage is 'score'; in the marketplace 'note' is the stars that a user gives, see 'rating'. | grade, niveau, score, évaluation |
 | to grade, grading, graded, ungraded | noter / notation / noté / non noté (f) |  |  | Agrees with 'réponse': '5/6 notées', 'Non notée'. 'Non notée' never means wrong. A memo for the author is 'remarque', not 'note'. | évaluer, classer, corriger, non classé, sans grade |
 | graded coverage | réponses notées (f) |  |  | Label with a count: 'Réponses notées : 5/6'. 'Partial coverage' is 'Notation partielle'. 'bias the comparison' is 'fausser la comparaison'. | couverture, taux de couverture, graduée |
 | partial | partiel (m) |  | partiels | Tag beside a snapshot, masculine: 'Partiel'. Feminine with other nouns: 'notation partielle'. | partial, incomplet |
@@ -75,7 +78,7 @@ Part of the [glossary of Modelshot](README.md).
 | regrade (offline) | renoter (hors ligne) |  |  | Button: 'Renoter hors ligne'. No question is sent to the model; asking the model again is 'retester'. | réévaluer, retester, recorriger, reclasser |
 | grader | règles de notation (f) |  |  | Row label for the version of the automatic rules. Not a person and not the judge model. | évaluateur, correcteur, noteur, gradeur |
 | AI judge, to judge | juge IA / juger (m) |  | juges IA | 'Juger cette réponse', 'À juger', 'attendent votre jugement'. 'Judged by a person' is 'jugée par une personne'. | arbitre, modèle d’évaluation, évaluateur IA |
-| review an answer, human review, reviewer | évaluer une réponse / évaluation humaine / évaluateur (f) |  |  | Only for a person who grades an answer. 'Enregistrer l’évaluation'. For 'Reviewer name' prefer 'Évaluation faite par', which has no gender. Looking over a plan is 'vérifier', the opinion about a benchmark is 'avis'. | réviser, revoir, relecteur, examiner, critique |
+| review an answer, human review, reviewer | évaluer une réponse / évaluation humaine / évaluateur (f) |  |  | Only for a person who grades an answer. 'Enregistrer l’évaluation'. For 'Reviewer name' prefer 'Évaluation faite par', which has no gender. Looking over a plan is 'vérifier', rating a benchmark is 'noter'. | réviser, revoir, relecteur, examiner, critique |
 | evidence | justification (f) |  | justifications | The reasons that support a grade: 'Justification, obligatoire'. When it means the saved data of a report: 'Full evidence' is 'Détail complet'; 'Evidence saved in Snapshots' is 'Les données sont enregistrées dans Instantanés'. | évidence, preuve, témoignage |
 | deterministic | déterministe |  |  | Always followed by its explanation: 'La même réponse obtient toujours le même score.' | déterminé, automatique |
 | review (a snapshot or schedule before sending) | vérifier (avant l’envoi) |  |  | 'Vérifier l’instantané', 'Vérifier la planification', 'Vérifier les questions'. Same verb for 'check requests and limits'. | évaluer, réviser, examiner, revoir |
@@ -163,7 +166,7 @@ Part of the [glossary of Modelshot](README.md).
 | marketplace | marketplace (f) |  | marketplaces | Feminine, with an article in sentences: 'Parcourir la marketplace', 'dans la marketplace'. Tab: 'Marketplace'. | place de marché, marché, boutique, magasin |
 | download, downloads | télécharger / téléchargements (m) |  | téléchargements | 'Téléchargement…' while it goes on. | charger, téléverser |
 | publish, publisher, published by | publier / personne qui publie / publié par (f) |  |  | Row label: 'Publié par', which avoids a noun for 'publisher'. The author of a benchmark ('auteur') may be someone else. | éditeur, auteur, diffuser, poster |
-| rating, stars, opinion (user review of a benchmark) | avis / étoiles / avis (m) |  | avis | 'Avis' as a label, 'Aucun avis' for 'Not rated yet', '4,5 sur 5'. To rate is 'donner un avis'. 'Note' is only for answers. | note, évaluation, notation, critique |
+| rating, to rate, stars, written opinion (marketplace) | note / noter / étoiles / avis (f) |  | notes | 'Votre note', 'Vos notes', '4,5 sur 5, 12 notes', 'Aucune note pour l’instant'. The button and the action are 'Noter', 'Publier ma note', 'Modifier ma note'. 'Avis' is only the text that a user writes beside the stars: 'Supprimer l’avis écrit…'. Where everything is deleted, name both: 'vos notes, vos avis'. The list is sorted by the average note, so 'avis' for the number would promise texts. | avis (for the stars), évaluation, notation, critique, donner un avis |
 | sign in, sign out, account | se connecter / se déconnecter / compte (m) |  |  | 'Se connecter avec GitHub'. | s’identifier, signer, ouvrir une session |
 | built in | intégré (m) |  | intégrés | 'Benchmark intégré'; group title in the plural: 'Intégrés'. | incorporé, natif |
 | offline | hors ligne |  |  | Invariable. 'Lancer l’exemple hors ligne'. | déconnecté, offline |
@@ -182,10 +185,10 @@ Part of the [glossary of Modelshot](README.md).
 | problem (something went wrong) | problème (m) |  |  | Only for something that went wrong: 'Corrigez le problème ci-dessus pour continuer.' A question of a benchmark is never 'problème'. | souci, question, erreur fatale |
 | release, releases page | version / page des versions |  |  |  |  |
 | installer | programme d’installation |  |  |  |  |
-| How sure you can be | degré de certitude |  |  |  |  |
+| How sure you can be, How sure is this? | Interpréter les écarts de score / Ce résultat est-il concluant ? |  |  | The first is the chapter of the guide, the second the title above 'Non concluant' in the application. | degré de certitude, à quel point est-ce sûr |
 | report (a benchmark in the marketplace) | signaler |  |  | Never the word for the HTML report. |  |
 | review (the page before sending) | vérification |  |  |  |  |
-| Best rated | Les mieux notés |  |  |  |  |
+| Best rated, Highest rated | Mieux notés |  |  | An order of the list, beside 'Plus récents' and 'Plus téléchargés', all three without article. | meilleurs avis, les mieux notés |
 | build from source | compiler à partir du code source |  |  |  |  |
 | Passwords and Keys | Mots de passe et clés |  |  |  |  |
 | checkpoint | fichier de reprise (m) |  |  | The file that lets a stopped run go on. |  |
@@ -196,3 +199,9 @@ Part of the [glossary of Modelshot](README.md).
 | spreadsheet | tableur / feuille de calcul |  |  | The program is the tableur, the document the feuille de calcul. |  |
 | changes (made by a person) | modifications |  |  | « Enregistrer les modifications ». Changement and a changé are for models, answers and scores. | changements |
 | highlighted text | texte surligné |  |  | The background is coloured, not the letters. |  |
+| read a list again, refresh | actualiser |  |  | 'Liste actualisée il y a 3 h', the word of the button 'Actualiser'. While it goes on: 'Chargement…'. | lue, lire de nouveau, lecture de la liste |
+| what a good answer must do | critères d’une bonne réponse (m) |  |  | The field with the criteria of a question. | ce que doit faire une bonne réponse |
+| how to check the reply | mode de vérification (m) |  | modes de vérification | Field of a question: 'Texte exact', 'Réponse courte', 'Champs JSON'. | comment vérifier la réponse |
+| cut off | tronquée |  |  | In sentences too, as in the status: 'La réponse a été tronquée à la limite de sortie.' | coupée |
+| left out (a line, a column of a pasted table) | ignorée |  |  | 'La première colonne est ignorée.' Out of a score it is 'exclue'. | laissée de côté |
+| readable text (a key that is not encrypted) | en clair |  |  | 'La clé y serait stockée en clair.' | en texte lisible |
