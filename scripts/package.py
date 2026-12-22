@@ -30,6 +30,7 @@ GUIDES = (
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
     "examples/BBEH-APACHE-2.0.txt", "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
+    "docs/WRITING.md",
     "examples/dispatch.json", "examples/human-review.json", "examples/check_pair.py",
     "crates/modelshot-bench/examples/dispatch.rs",
     "crates/modelshot-engine/examples/check_sandbox.rs",

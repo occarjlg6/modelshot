@@ -1,6 +1,6 @@
 ---
 import { contact, operator, repo } from '../../site.config.mjs';
-import { path, use } from '../lib/i18n';
+import { guide, path, use } from '../lib/i18n';
 import release from '../data/release.json';
 import Logo from './Logo.astro';
 const { code } = Astro.props as { code: string };
@@ -11,8 +11,8 @@ const groups = [
     [t.footer.releases, `${repo}/releases`], [t.site.source, repo],
   ] },
   { title: t.footer.help, links: [
-    [t.docs.title, path(code, '/docs/')], [t.footer.first, path(code, '/docs/start/first-five-minutes/')],
-    [t.footer.install, path(code, '/docs/setup/overview/')], [t.footer.problems, path(code, '/docs/troubleshooting/app/')],
+    [t.docs.title, path(code, '/docs/')], [guide(code, t.footer.first), path(code, '/docs/start/quickstart/')],
+    [t.footer.install, path(code, '/docs/setup/overview/')], [guide(code, t.footer.problems), path(code, '/docs/troubleshooting/app/')],
   ] },
   { title: t.footer.community, links: [
     [t.footer.issues, `${repo}/issues/new/choose`], [t.footer.security, `${repo}/security`],

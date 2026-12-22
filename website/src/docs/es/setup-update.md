@@ -1,13 +1,13 @@
 ---
 title: Actualizar Modelshot
-description: Cómo actualizar Modelshot, volver a una versión anterior y conservar tus instantáneas.
+description: Actualiza Modelshot, consulta la versión instalada o instala una anterior.
 ---
 
-Modelshot nunca busca actualizaciones ni cambia por su cuenta. Tú decides cuándo.
+Modelshot no busca ni instala actualizaciones automáticamente.
 
 ## Actualizar
 
-Ejecuta el comando que usaste para instalarlo. Sustituye el programa y conserva tus instantáneas, tus benchmarks y tus ajustes.
+Ejecuta otra vez el script de instalación. Sustituye los programas y conserva las instantáneas, los benchmarks y los ajustes.
 
 En Linux y macOS:
 
@@ -15,25 +15,25 @@ En Linux y macOS:
 curl -fsSL {site}/install.sh | sh
 ```
 
-En Windows, después de cerrar Modelshot:
+En Windows, cierra antes Modelshot:
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Si falla la descarga o la verificación, la copia que tienes sigue en su sitio.
+Si falla la descarga o la verificación, la versión instalada no se modifica.
 
-Si instalaste el paquete a mano, extrae el nuevo en una carpeta nueva y elimina la antigua. Tus datos están en otro sitio, así que no se pierde nada. Consulta [Carpeta de datos](#data-folder).
+Si hiciste una instalación manual, extrae el paquete nuevo en otra carpeta y elimina la antigua. Los datos se guardan aparte. Consulta [Carpeta de datos](#data-folder).
 
-## Ver qué versión tienes
+## Consultar la versión instalada
 
 ```sh
 modelshot --version
 ```
 
-En la aplicación, abre **Tools** (herramientas) y elige **About Modelshot**. Lo que ha cambiado en cada versión está en la [página de versiones]({repo}/releases).
+En la aplicación, selecciona **Tools → About Modelshot**. Las novedades de cada versión están en la [página de versiones]({repo}/releases).
 
-## Volver a una versión anterior
+## Instalar una versión anterior
 
 En Linux y macOS:
 
@@ -48,4 +48,4 @@ $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-Una versión anterior puede rechazar archivos escritos por una más nueva. Nunca los cambia, así que vuelven a abrirse cuando actualizas. Para mayor seguridad, [haz una copia de seguridad](#back-up-or-move-your-data) antes de volver atrás.
+Es posible que una versión anterior no abra los archivos escritos por otra más reciente. En ningún caso los modifica. [Haz una copia de seguridad](#back-up-or-move-your-data) antes de instalar una versión anterior.

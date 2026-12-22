@@ -1,11 +1,11 @@
 ---
-title: Modelshot entfernen
-description: Entfernen Sie das Programm und löschen Sie Ihre Snapshots nur, wenn Sie das möchten.
+title: Modelshot deinstallieren
+description: Deinstallieren Sie Modelshot und löschen Sie auf Wunsch die zugehörigen Daten.
 ---
 
-Wenn Sie das Programm entfernen, werden Ihre Snapshots, Ihre Benchmarks und Ihre Einstellungen nie gelöscht. Das Löschen ist ein eigener Schritt.
+Beim Deinstallieren bleiben Snapshots, Benchmarks und Einstellungen erhalten.
 
-## Programm entfernen
+## Programme deinstallieren
 
 Unter Linux und macOS:
 
@@ -13,18 +13,18 @@ Unter Linux und macOS:
 curl -fsSL {site}/install.sh | sh -s -- --uninstall
 ```
 
-Dieser Befehl entfernt die Programme, den Menüeintrag und die Zeile, die das Installationsskript in das Profil Ihrer Shell geschrieben hat.
+Der Befehl entfernt die Programme, den Menüeintrag und die Zeile im Profil Ihrer Shell.
 
-Unter Windows öffnen Sie **Einstellungen → Apps → Installierte Apps**, suchen Sie **Modelshot** und wählen Sie **Deinstallieren**.
+Öffnen Sie unter Windows **Einstellungen → Apps → Installierte Apps**, suchen Sie **Modelshot** und wählen Sie **Deinstallieren**.
 
-Wenn Sie das Paket von Hand entpackt haben, löschen Sie seinen Ordner. Wenn Sie Modelshot mit Cargo kompiliert haben, lesen Sie [Aus dem Quellcode kompilieren](page:setup-from-source#update-and-remove).
+Nach einer manuellen Installation löschen Sie den entpackten Ordner. Für eine Installation mit Cargo siehe [Aus dem Quellcode kompilieren](page:setup-from-source#update-or-uninstall).
 
-## Ihre Daten löschen
+## Daten löschen
 
-Damit löschen Sie alle Snapshots, Benchmarks und Berichte im Datenordner. Sie lassen sich nicht wiederherstellen. [Legen Sie zuerst eine Sicherung an](#back-up-or-move-your-data), wenn Sie sich nicht sicher sind.
+Dieser Schritt löscht alle Snapshots, Benchmarks und Berichte im Datenordner endgültig. [Sichern Sie Ihre Daten](#back-up-or-move-your-data) vorher, falls Sie sie noch benötigen.
 
-1. Suchen Sie den Ordner. Unter Linux ist es `~/.local/share/modelshot`, unter macOS `~/Library/Application Support/io.github.occarjlg6.Modelshot` und unter Windows `%LOCALAPPDATA%\Modelshot\data`. Wenn Sie `MODELSHOT_HOME` gesetzt haben, ist es der Ordner, den Sie gewählt haben.
-2. Sehen Sie nach, ob Sie etwas darin behalten möchten.
-3. Löschen Sie ihn wie jeden anderen Ordner.
+1. Suchen Sie den Datenordner: `~/.local/share/modelshot` unter Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` unter macOS oder `%LOCALAPPDATA%\Modelshot\data` unter Windows. Ist `MODELSHOT_HOME` gesetzt, liegen die Daten in diesem Ordner.
+2. Kopieren Sie die Dateien, die Sie behalten möchten.
+3. Löschen Sie den Ordner.
 
-Wenn Sie das Kästchen zum Merken eines [API-Schlüssels](#api-key) angekreuzt haben, liegt der Schlüssel im Passwortspeicher Ihres Systems und nicht in diesem Ordner. Entfernen Sie ihn in der Anwendung, bevor Sie sie deinstallieren. Sie können ihn auch später löschen. Suchen Sie dazu nach **Modelshot**, unter Windows in der **Anmeldeinformationsverwaltung** und unter Linux in **Passwörter und Schlüssel**. Unter macOS speichert Modelshot den Schlüssel nie.
+Ein gespeicherter [API-Schlüssel](#api-key) liegt im Passwortspeicher des Systems und nicht in diesem Ordner. Entfernen Sie ihn vor dem Deinstallieren in der App oder später, indem Sie den Eintrag **Modelshot** in der **Anmeldeinformationsverwaltung** (Windows) oder in **Passwörter und Verschlüsselung** (Linux) löschen. Unter macOS speichert Modelshot keine API-Schlüssel.

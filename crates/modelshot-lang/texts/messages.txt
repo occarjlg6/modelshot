@@ -639,6 +639,22 @@ The provider did not report the whole cost of the last run, so the spending stop
 Provider-reported spending reached the session stop threshold.
 Capture failed or stopped early. Check response statuses and the endpoint before restarting.
 
+# crates/modelshot-engine/src/share.rs, enum Refusal
+no answer of this snapshot has a score yet, so an image would show nothing
+both snapshots are the same one. Choose an earlier one to compare with
+both snapshots hold the same answers, graded again. Share one of them on its own
+no question was graded the same way in both snapshots. Share one of them on its own
+a name or a setting in this result looks like an API key, and an image is made to be shared
+these snapshots cannot be compared: {detail}
+
+# crates/modelshot-engine/src/clipboard.rs, struct Refused. What stands in {detail} comes from the crate arboard
+the image could not be copied, because this session has no clipboard that takes images ({detail})
+The clipboard contents were not available in the requested format or the clipboard is empty.
+The selected clipboard is not supported with the current system configuration.
+The native clipboard is not accessible due to being held by another party.
+The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+Unknown error while interacting with the clipboard: {reason}
+
 # crates/modelshot-engine/src/storage.rs, Preferences::validate, study::Error::Settings
 attempts per task must be between 1 and 10
 

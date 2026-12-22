@@ -3,15 +3,15 @@ import Icon from '../../../components/Icon.astro';
 import Topics from '../../../components/Topics.astro';
 import Base from '../../../layouts/Base.astro';
 import { topics } from '../../../lib/docs';
-import { path, prefixes, use } from '../../../lib/i18n';
+import { guide, marked, path, prefixes, use } from '../../../lib/i18n';
 export const getStaticPaths = () => prefixes;
 const { code } = Astro.props;
 const t = use(code).docs;
 const list = await topics(code);
 const cards = [
   { icon: 'download', title: t.cards.install, text: t.cards.installText, to: '/docs/setup/overview/' },
-  { icon: 'check', title: t.cards.first, text: t.cards.firstText, to: '/docs/start/first-five-minutes/' },
-  { icon: 'search', title: t.cards.problems, text: t.cards.problemsText, to: '/docs/troubleshooting/app/' },
+  { icon: 'check', title: guide(code, t.cards.first), text: t.cards.firstText, to: '/docs/start/quickstart/' },
+  { icon: 'search', title: guide(code, t.cards.problems), text: t.cards.problemsText, to: '/docs/troubleshooting/app/' },
 ] as const;
 ---
 <Base code={code} page="/docs/" title={t.title} description={t.description}>
@@ -26,12 +26,12 @@ const cards = [
         {cards.map((c) => <a class="plain card paper" href={path(code, c.to)}><Icon name={c.icon} size={22} /><b>{c.title}</b><span>{c.text}</span></a>)}
       </div>
       <h2>{t.browse}</h2>
-      {list.some((c) => c.lang || c.pages.some((p) => p.lang)) && <p class="notice">{t.partly}</p>}
+      {list.some((c) => c.pages.some((p) => p.english)) && <p class="notice">{t.partly}</p>}
       <div class="chapters">
         {list.map((c) => (
           <section>
             <h3 lang={c.lang}>{c.title}</h3>
-            <ul role="list">{c.pages.map((p) => <li><a href={p.href} lang={p.lang}>{p.title}</a></li>)}</ul>
+            <ul role="list">{c.pages.map((p) => <li><a href={p.href}>{p.lang ? <span lang={p.lang}>{p.title}</span> : marked(code, p.title, p.english)}</a></li>)}</ul>
           </section>
         ))}
       </div>

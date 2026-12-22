@@ -1,78 +1,78 @@
 ---
-title: Problèmes d’installation
-description: Ce que signifie chaque message du programme d’installation, et que faire quand Modelshot ne s’ouvre pas.
+title: Dépannage de l’installation
+description: Messages du programme d’installation, erreurs de PATH, avertissements du système et problèmes d’affichage, avec leurs solutions.
 ---
 
-Cherchez le message qui s’affiche. Le programme d’installation ne change rien tant que tous les contrôles n’ont pas réussi. Vous pouvez donc toujours l’exécuter à nouveau.
+Le programme d’installation ne modifie rien tant que toutes les vérifications n’ont pas réussi. Vous pouvez donc le relancer sans risque.
 
 ## Messages du programme d’installation
 
 ### There is no public release yet
 
-Il n’y a pas encore de version publique : les paquets n’ont pas été publiés. En attendant, vous pouvez [compiler Modelshot à partir du code source](page:setup-from-source).
+Aucun paquet n’est encore publié. [Compilez à partir du code source](page:setup-from-source).
 
 ### GitHub did not answer
 
-GitHub n’a pas répondu. Le programme d’installation lit les paquets depuis `github.com`. Vérifiez votre connexion. Sur un réseau d’entreprise, un proxy ou un filtre peut bloquer l’accès. Le programme d’installation pour Linux et macOS utilise le proxy de la variable `https_proxy`. PowerShell utilise le proxy de Windows.
+Le programme d’installation télécharge les paquets depuis `github.com`. Vérifiez votre connexion et l’éventuel blocage par un proxy ou un pare-feu. Sur Linux et macOS, il utilise le proxy défini dans `https_proxy`. PowerShell utilise les paramètres de proxy de Windows.
 
 ### The package differs from its SHA-256
 
-Le paquet ne correspond pas à son SHA-256. Le fichier a changé en chemin, et le programme d’installation ne l’a donc pas ouvert. Exécutez à nouveau la commande. Si le message revient, n’installez pas le paquet. Vérifiez si votre réseau remplace les téléchargements, et [dites-le-nous]({repo}/issues/new?template=bug_report.yml).
+Le fichier téléchargé ne correspond pas à la somme de contrôle publiée et n’a donc pas été ouvert. Relancez le programme d’installation. Si le message réapparaît, n’installez pas le paquet. Vérifiez si un proxy modifie les téléchargements et [signalez le problème]({repo}/issues/new?template=bug_report.yml).
 
 ### There is no package for this processor
 
-Il n’y a pas de paquet pour ce processeur. Ce titre regroupe trois messages : « There is no Linux package for the processor … yet », « There is no package for a Mac with the processor … » et « Modelshot needs a 64-bit Windows ». Il existe des paquets pour x86-64 sur Linux et Windows, et pour les puces Apple et les processeurs Intel sur macOS. Pour les autres processeurs, [compilez Modelshot à partir du code source](page:setup-from-source).
+Cette section couvre les messages “There is no Linux package for the processor … yet”, “There is no package for a Mac with the processor …” et “Modelshot needs a 64-bit Windows”. Des paquets existent pour x86-64 sur Linux et Windows, et pour Apple Silicon et Intel sur macOS. Pour les autres processeurs, [compilez à partir du code source](page:setup-from-source).
 
 ### The package needs glibc
 
-Le paquet a besoin de glibc. Ce message a deux formes. S’il indique **2.35 or newer**, votre Linux est plus ancien que celui sur lequel le paquet a été compilé. Mettez le système à jour ou [compilez Modelshot à partir du code source](page:setup-from-source). S’il indique que votre système **does not use** glibc, comme sur Alpine, vous devez compiler Modelshot vous-même.
+Si le message indique **2.35 or newer**, la version installée de glibc est trop ancienne. Mettez à niveau la distribution ou [compilez à partir du code source](page:setup-from-source). S’il indique que votre système **does not use** glibc, comme Alpine Linux, compilez à partir du code source.
 
 ### Install the program unzip first
 
-Il manque un programme sur votre système, et le message indique lequel. Le programme d’installation a besoin de `curl` ou de `wget` pour télécharger le paquet, de `sha256sum`, de `shasum` ou d’`openssl` pour le comparer à son SHA-256, et d’`unzip` ou de `python3` pour l’ouvrir. Sur Debian et Ubuntu, exécutez `sudo apt-get install curl coreutils unzip`. Exécutez ensuite à nouveau le programme d’installation.
+Le message indique le programme manquant. L’installation nécessite `curl` ou `wget`, l’un des programmes `sha256sum`, `shasum` ou `openssl`, ainsi que `unzip` ou `python3`. Sur Debian et Ubuntu, exécutez `sudo apt-get install curl coreutils unzip`, puis relancez le programme d’installation.
 
 ### … is not a version
 
-Ce n’est pas un numéro de version. Écrivez-le comme sur la [page des versions]({repo}/releases), par exemple `0.3.0`.
+Saisissez la version telle qu’elle figure sur la [page des versions]({repo}/releases), par exemple `0.3.0`.
 
 ### … could not be downloaded from the release
 
-Un fichier de cette version n’a pas pu être téléchargé. Si vous avez demandé une version précise, vérifiez son numéro sur la [page des versions]({repo}/releases). Après la sortie d’une nouvelle version, il faut parfois aussi attendre quelques minutes que le paquet pour votre système soit disponible.
+Si vous avez demandé une version précise, vérifiez qu’elle existe sur la [page des versions]({repo}/releases). Les paquets d’une nouvelle version peuvent mettre quelques minutes à apparaître.
 
 ### The package does not have the expected files
 
-Le paquet ne contient pas les fichiers attendus, et le programme d’installation n’a donc rien changé. [Dites-nous]({repo}/issues/new?template=bug_report.yml) de quelle version il s’agit.
+Le paquet est incomplet et rien n’a été modifié. [Signalez le problème]({repo}/issues/new?template=bug_report.yml) en indiquant la version.
 
 ### The program does not start on this system
 
-Modelshot ne démarre pas sur ce système. Avant de changer quoi que ce soit, le programme d’installation démarre une fois la nouvelle version. Ici, elle n’a pas démarré, et les lignes au-dessus du message indiquent pourquoi. En général, une bibliothèque du système manque ou est trop ancienne. Comparez votre système à la [configuration requise](page:setup-overview#what-your-computer-needs) et, si Modelshot devrait y fonctionner, [dites-le-nous]({repo}/issues/new?template=bug_report.yml).
+Le programme d’installation exécute une fois la nouvelle version avant toute modification. Les lignes qui précèdent le message contiennent l’erreur, le plus souvent une bibliothèque système absente ou trop ancienne. Consultez la [configuration requise](page:setup-overview#system-requirements). Si votre système y répond, [signalez le problème]({repo}/issues/new?template=bug_report.yml).
 
 ### The folder … could not be written
 
-Le programme d’installation n’a pas pu écrire dans un dossier. Votre compte utilisateur n’a pas le droit d’écrire dans le dossier que le message indique, ou le disque est plein. La copie installée auparavant est toujours en place. Rétablissez vos droits sur ce dossier ou libérez de l’espace, puis exécutez à nouveau le programme d’installation.
+Votre utilisateur n’a pas le droit d’écrire dans le dossier, ou le disque est plein. L’installation précédente est inchangée. Corrigez les droits ou libérez de l’espace, puis relancez le programme d’installation.
 
 ### modelshot exists and does not belong to this installer
 
-Il y a déjà dans `~/.local/bin` un fichier `modelshot` qui ne vient pas de ce programme d’installation. Le programme d’installation ne remplace pas ce qu’il n’a pas écrit. Déplacez ce fichier ailleurs et exécutez à nouveau le programme d’installation.
+`~/.local/bin` contient un fichier `modelshot` d’une autre provenance, que le programme d’installation n’écrase pas. Déplacez ce fichier, puis relancez l’installation.
 
 ### The installed copy is in use
 
-La copie installée est en cours d’utilisation. Windows ne peut pas remplacer un programme en cours d’exécution. Fermez Modelshot et tous les terminaux qui exécutent `modelshot`, puis exécutez à nouveau le programme d’installation.
+Windows ne peut pas remplacer un programme en cours d’exécution. Fermez Modelshot et tout terminal qui exécute `modelshot`, puis relancez le programme d’installation.
 
-## La commande est introuvable
+## Commande introuvable
 
-Si le terminal affiche `modelshot: command not found` ou `command not found: modelshot` (« commande introuvable »), ou s’il indique que le terme n’est pas reconnu :
+Si le terminal affiche `modelshot: command not found`, `command not found: modelshot` ou indique que le terme n’est pas reconnu :
 
-1. Ouvrez un nouveau terminal. Un terminal déjà ouvert garde l’ancien `PATH`.
-2. Sur Linux et macOS, regardez votre `PATH` avec `echo $PATH`. Si `.local/bin` n’y figure pas, ajoutez cette ligne au profil de votre shell, par exemple `~/.zprofile` ou `~/.profile` :
+1. Ouvrez un nouveau terminal. Ceux qui étaient déjà ouverts conservent l’ancien `PATH`.
+2. Sur Linux et macOS, exécutez `echo $PATH`. Si `.local/bin` n’y figure pas, ajoutez cette ligne au profil de votre shell, par exemple `~/.zprofile` ou `~/.profile` :
 
    ```sh
    export PATH="$HOME/.local/bin:$PATH"
    ```
 
-3. Sur Linux, fermez votre session puis ouvrez-la à nouveau si l’entrée du menu ne démarre pas l’application.
+3. Sur Linux, si l’entrée du menu ne démarre pas l’application, fermez puis rouvrez votre session.
 
-Si ce n’est pas la bonne version qui répond, vous avez deux copies. Cette commande montre où elles se trouvent :
+Si le terminal exécute une version inattendue, deux copies sont installées. Pour les afficher :
 
 ```sh
 type -a modelshot
@@ -80,26 +80,26 @@ type -a modelshot
 
 Dans PowerShell, utilisez `Get-Command modelshot -All`.
 
-## Votre système affiche un avertissement
+## Avertissements de sécurité
 
-Les paquets ne portent pas encore la signature d’un éditeur vérifié. Votre système peut donc bloquer un paquet que vous avez téléchargé avec un navigateur. Le [programme d’installation](page:setup-overview) évite cet avertissement, car la marque qui déclenche ce contrôle vient du navigateur. À la place, il compare le SHA-256.
+Les paquets ne portent pas encore de signature vérifiée. Le système peut donc bloquer un paquet téléchargé dans un navigateur. Le [script d’installation](page:setup-overview) ne déclenche pas ce contrôle, car seuls les navigateurs marquent les fichiers téléchargés. Il vérifie à la place la somme de contrôle SHA-256.
 
-Ne désactivez jamais la protection de votre système. Si un avertissement indique que l’application est endommagée ou qu’elle contient un logiciel malveillant, supprimez le paquet.
+Ne désactivez pas les protections de votre système. Si un avertissement indique que l’application est endommagée ou contient un logiciel malveillant, supprimez le paquet.
 
-## La fenêtre ne s’ouvre pas
+## L’application de bureau ne s’ouvre pas
 
-Démarrez l’application depuis un terminal pour lire la raison :
+Démarrez-la depuis un terminal pour afficher l’erreur :
 
 ```sh
 modelshot-desktop
 ```
 
-- **Sur Linux**, installez les [bibliothèques pour la fenêtre](page:setup-linux#libraries-for-the-window). Une erreur qui mentionne **glutin** ou **winit** oriente vers le pilote graphique.
-- **Sur Windows**, la fenêtre a besoin de Direct3D 12. Mettez à jour le pilote graphique.
-- **Sans écran**, par exemple sur un serveur, utilisez la [commande](#command-line-basics).
+- **Linux :** installez les [dépendances de l’interface graphique](page:setup-linux#desktop-app-dependencies). Les erreurs qui mentionnent **glutin** ou **winit** sont liées au pilote graphique.
+- **Windows :** l’application de bureau nécessite Direct3D 12. Mettez à jour le pilote graphique.
+- **Sans environnement graphique :** utilisez la [ligne de commande](#command-line-basics).
 
-Le guide explique chaque message : [L’application ne démarre pas](#the-app-does-not-start).
+Les messages sont détaillés dans [L’application ne démarre pas](#the-app-does-not-start).
 
-## Si le problème persiste
+## Signaler un problème
 
-[Ouvrez un signalement]({repo}/issues/new?template=bug_report.yml) avec votre système, la version de Modelshot et le message exact. N’y mettez ni clés API, ni instantanés, ni chemins d’accès personnels, car les signalements sont publics. Pour un problème de sécurité, utilisez plutôt la [page de sécurité]({repo}/security).
+[Ouvrez un ticket]({repo}/issues/new?template=bug_report.yml) en indiquant le système d’exploitation, la version de Modelshot et le message exact. Les tickets sont publics : n’y incluez ni clé API, ni instantané, ni chemin personnel. Pour les vulnérabilités, utilisez la [page de sécurité]({repo}/security).

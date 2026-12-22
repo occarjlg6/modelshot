@@ -1,55 +1,55 @@
 ---
-title: Modelshot on macOS
-description: Install Modelshot on a Mac with Apple silicon or Intel, with one command or from the package.
+title: Install on macOS
+description: Install Modelshot on a Mac with Apple silicon or Intel, with the install script or from the package.
 ---
 
-There is one package for Apple silicon and one for Intel. The installer chooses the right one.
+There are separate packages for Apple silicon and Intel. The install script selects the right one.
 
-## Install with one command
+## Install script
 
-Open **Terminal** and paste this:
+Run in **Terminal**:
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-Then open **Modelshot** from Applications or with Spotlight. Open a new terminal to use the command `modelshot`.
+Then open **Modelshot** from Applications or Spotlight. Open a new terminal to use the `modelshot` command.
 
-What it writes:
+The script writes these files:
 
-| Place | What it is |
+| Path | Contents |
 | --- | --- |
-| `/Applications/Modelshot.app` | The application. It goes to `~/Applications` if your user cannot write in the first folder |
-| `~/.local/lib/modelshot` | The command, the guides and the licenses |
-| `~/.local/bin/modelshot` | A link to the command |
-| The profile of your shell | One line that adds `~/.local/bin` to the `PATH`, only if it was missing |
+| `/Applications/Modelshot.app` | Desktop app. Installed in `~/Applications` if your user cannot write to `/Applications` |
+| `~/.local/lib/modelshot` | Command, documentation and licenses |
+| `~/.local/bin/modelshot` | Link to the command |
+| Your shell profile | One line that adds `~/.local/bin` to `PATH`, only if it is missing |
 
-Add options after `sh -s --`:
+Pass options after `sh -s --`:
 
 ```sh
-# One version instead of the latest
+# Install a specific version
 curl -fsSL {site}/install.sh | sh -s -- --version 0.3.0
 
-# Leave the profile of the shell alone
+# Do not modify the shell profile
 curl -fsSL {site}/install.sh | sh -s -- --no-path
 ```
 
-> The application is not yet signed with an Apple Developer ID or notarized. macOS checks that for files that a browser downloads, and a terminal does not mark its downloads for that check. So the application opens without a question when you install it with the command above, and macOS may stop it when you download the package with a browser. Use only the address on this page.
+> The app is not signed with an Apple Developer ID or notarized yet. macOS runs that check on files downloaded by a browser, but not on files downloaded from a terminal. An app installed with the script therefore opens without a warning, while macOS may block one from a package downloaded in a browser. Run the script only from the address on this page.
 
-## Install by hand
+## Manual installation
 
-1. Open **Apple menu → About This Mac**. For an M-series chip, take the file that ends in `aarch64-apple-darwin.zip`. For an Intel processor, take `x86_64-apple-darwin.zip`. They are on the [releases page]({repo}/releases), each with a `.sha256` file. Take that file too.
-2. Compare the package with that file, in the folder of the download. The answer must end in `OK`:
+1. From the [releases page]({repo}/releases), download the package for your Mac and its `.sha256` file: `aarch64-apple-darwin.zip` for Apple silicon, `x86_64-apple-darwin.zip` for Intel. **Apple menu → About This Mac** shows the processor.
+2. Verify the checksum in the download directory. The output must end in `OK`:
 
    ```sh
    shasum -a 256 -c modelshot-*-apple-darwin.zip.sha256
    ```
 
-3. Extract the package and drag **Modelshot.app** to **Applications**. The separate file `modelshot` is the command.
-4. If macOS does not let you open it, read the exact message. Apple explains [how to open an app from an unknown developer](https://support.apple.com/102445). If a warning says that the application is damaged or contains malware, delete it.
+3. Extract the package and drag **Modelshot.app** to **Applications**. The separate `modelshot` file is the command.
+4. If macOS blocks the app, read the exact message. See Apple’s guide to [opening an app from an unknown developer](https://support.apple.com/102445). If the message says that the app is damaged or contains malware, delete it.
 
-## Next
+## Next steps
 
-- [Your first five minutes](#your-first-five-minutes)
-- [Update](page:setup-update) or [remove](page:setup-uninstall) Modelshot
-- [Installation problems](page:setup-problems)
+- [Quickstart](#your-first-five-minutes)
+- [Update](page:setup-update) or [uninstall](page:setup-uninstall)
+- [Installation troubleshooting](page:setup-problems)

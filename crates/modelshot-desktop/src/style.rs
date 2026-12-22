@@ -244,10 +244,10 @@ pub fn semibold(size: f32) -> FontId {
     font(Weight::Semibold, size)
 }
 
-/// Inter, one variable file with a weight and an optical size axis. The
-/// license ships in `assets/fonts/OFL.txt` and is shown under Tools, About.
-static INTER: &[u8] = include_bytes!("../assets/fonts/InterVariable.ttf");
-pub static INTER_LICENSE: &str = include_str!("../assets/fonts/OFL.txt");
+/// Inter, one variable file with a weight and an optical size axis. A shared
+/// picture uses the same one, so it comes from there. The license is shown
+/// under Tools, About.
+pub use modelshot_engine::card::{INTER, INTER_LICENSE};
 
 fn fonts() -> FontDefinitions {
     let mut fonts = FontDefinitions::default();

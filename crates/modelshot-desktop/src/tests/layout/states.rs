@@ -47,6 +47,8 @@ pub struct Rare {
     pub reviewed: PathBuf,
     /// Written answers alone, which no one has judged yet.
     pub essays: PathBuf,
+    /// Answers to a benchmark that somebody wrote.
+    quiz: PathBuf,
 }
 
 /// A hosted provider with a key that opens nothing.
@@ -232,6 +234,7 @@ impl Rare {
             written,
             reviewed: save("reviewed", &reviewed(&record)),
             essays: save("essays", &essays()),
+            quiz: save("quiz", &quiz()),
         }
     }
 }
@@ -305,6 +308,17 @@ fn reviewed(record: &Record) -> Record {
 const LONG_NAME_LABEL: &str = "house-rules-for-every-department-of-the-company-and-its-partners";
 
 /// One question for each kind of grading that a benchmark file may hold.
+fn quiz() -> Record {
+    let settings = Settings {
+        pack: Some(modelshot_engine::draft::Draft::example().pack().unwrap()),
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 25, 1).unwrap();
+    let model = Model::new(Provider::Ollama, LONG_NAME.into());
+    let made = answers(&plan, |task, _| mixture(task, 0, &model));
+    Record::new(model, plan, None, made).unwrap()
+}
+
 pub fn pack() -> Pack {
     let family = |skill: &str, rubric: Rubric, reference: &str| Family {
         category: "house-rules".into(),
@@ -666,6 +680,19 @@ fn answers_and_results() -> Vec<Screen> {
         screen("every outcome, everything recorded", "", |f, app, _| {
             open(app, &f.rare.mixed[0]);
             app.reading.tab = results::Tab::Details;
+        }),
+        dialog("share, own benchmark", "Copy image", |f, app, _| {
+            open(app, &f.rare.quiz);
+            app.share().unwrap();
+        }),
+        dialog("share, every outcome", "Copy image", |f, app, _| {
+            compare(app, &f.rare.mixed);
+            app.share().unwrap();
+        }),
+        dialog("share, no clipboard", "Copy image", |f, app, ctx| {
+            compare(app, &f.rare.repeated);
+            app.share().unwrap();
+            crate::tests::share::fail_to_copy(app, ctx);
         }),
         screen("higher scores", "Read 2 changed answers", |f, app, _| {
             let [a, b] = f.pair.clone();

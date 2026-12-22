@@ -407,6 +407,14 @@ fn usual() -> Vec<Screen> {
         dialog("about", "About Modelshot", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::About);
         }),
+        dialog("share, snapshot", "Copy image", |f, app, _| {
+            open(app, &f.partial);
+            app.share().unwrap();
+        }),
+        dialog("share, comparison", "Copy image", |f, app, _| {
+            compare(app, &f.pair);
+            app.share().unwrap();
+        }),
         dialog("human review", "Save review", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))

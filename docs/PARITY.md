@@ -520,6 +520,17 @@ control, add its command and a line here.
 | `Include history` | `modelshot export SNAPSHOT --with-history` |
 | `Selected snapshots` | `modelshot export SNAPSHOT --baseline BASELINE` names them when it has saved the report |
 
+## [Share an image](MANUAL.md#share-an-image)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Share` `Save image…` `Close` | `modelshot share SNAPSHOT` |
+| The same on **Compare** | `modelshot share SNAPSHOT --baseline BASELINE` |
+| `Copy image` | `modelshot share SNAPSHOT --copy` |
+| `Copy text` | `modelshot share SNAPSHOT --text` |
+| `Light` `Dark` | `modelshot share SNAPSHOT --dark` |
+| `Show the name of the benchmark` | `modelshot share SNAPSHOT --benchmark-name show` |
+
 ## [Benchmarks page](MANUAL.md#benchmarks-page)
 
 | In the window | In the terminal |

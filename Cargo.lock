@@ -1997,6 +1997,7 @@ dependencies = [
  "modelshot-engine",
  "modelshot-guide",
  "nix",
+ "png",
  "rpassword",
  "rustix 1.1.6",
  "serde_json",
@@ -2011,6 +2012,16 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "modelshot-card"
+version = "0.3.0"
+dependencies = [
+ "harfrust",
+ "png",
+ "skrifa",
+ "vello_cpu",
 ]
 
 [[package]]
@@ -2045,9 +2056,11 @@ dependencies = [
 name = "modelshot-engine"
 version = "0.3.0"
 dependencies = [
+ "arboard",
  "base64 0.22.1",
  "directories",
  "keyring-core",
+ "modelshot-card",
  "modelshot-core",
  "reqwest",
  "rusqlite",

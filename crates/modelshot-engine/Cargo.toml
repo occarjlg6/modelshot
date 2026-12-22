@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 zeroize = "1"
+modelshot-card = { path = "../modelshot-card" }
 modelshot-core = { path = "../modelshot-core" }
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-native-roots"] }
 serde = { version = "1", features = ["derive"] }
@@ -19,6 +20,8 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 time = { version = "0.3", features = ["formatting", "parsing"] }
 sha2 = "0.10"
 base64 = "0.22"
+# Already behind the window toolkit. Used directly to learn that a copy failed.
+arboard = { version = "3.7", default-features = false, features = ["image-data", "wayland-data-control"] }
 
 [target.'cfg(windows)'.dependencies]
 # Credential Manager, for a key that a person asked to keep.

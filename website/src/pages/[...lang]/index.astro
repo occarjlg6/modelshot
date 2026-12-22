@@ -7,7 +7,7 @@ import Shot from '../../components/Shot.astro';
 import Base from '../../layouts/Base.astro';
 import release from '../../data/release.json';
 import { site } from '../../../site.config.mjs';
-import { path, prefixes, use } from '../../lib/i18n';
+import { guide, path, prefixes, use } from '../../lib/i18n';
 import { arrange, copy } from '../../lib/market';
 export const getStaticPaths = () => prefixes;
 
@@ -48,8 +48,10 @@ const terminal = [
         <h1>{t.heading}</h1>
         <p class="lead">{t.lead}</p>
         <div class="actions">
-          <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
-          <a class="button" href={page('/docs/start/first-five-minutes/')}>{t.docs}</a>
+          {release
+            ? <a class="button primary" href={page('/download/')}><Icon name="download" />{t.download}</a>
+            : <a class="button primary" href={page('/docs/setup/from-source/')}><Icon name="code" />{use(code).download.none.build}</a>}
+          <a class="button" href={page('/docs/start/quickstart/')}>{guide(code, t.docs)}</a>
         </div>
         <p class="small under">{release ? t.systems : t.soon}</p>
       </div>
@@ -70,7 +72,7 @@ const terminal = [
         <div class="words">
           <h2>{t[f.key].heading}</h2>
           <p>{t[f.key].text}</p>
-          <a class="more" href={page(f.to)}>{t[f.key].link}</a>
+          <a class="more" href={page(f.to)}>{guide(code, t[f.key].link)}</a>
         </div>
         <div class={`frame part ${f.key}`}><Shot name={f.shot} alt={t[f.key].picture} sizes="(max-width: 860px) 160vw, 1000px" /></div>
       </div>
@@ -79,7 +81,7 @@ const terminal = [
 
   <section class="models">
     <div class="wrap">
-      <div class="head"><h2>{t.models.heading}</h2><a class="more" href={page('/docs/capture/model/')}>{t.models.link}</a></div>
+      <div class="head"><h2>{t.models.heading}</h2><a class="more" href={page('/docs/capture/model/')}>{guide(code, t.models.link)}</a></div>
       {[{ title: t.models.cloud, list: cloud }, { title: t.models.local, list: local }].map((g) => (
         <div class="group">
           <h3>{g.title}</h3>
@@ -104,7 +106,7 @@ const terminal = [
       <div class="words">
         <h2>{t.terminal.heading}</h2>
         <p>{t.terminal.text}</p>
-        <a class="more" href={page('/docs/command-line/basics/')}>{t.terminal.link}</a>
+        <a class="more" href={page('/docs/command-line/basics/')}>{guide(code, t.terminal.link)}</a>
       </div>
       <pre tabindex="0"><span class="note"># {t.terminal.comment}</span>{terminal.map((l) => (
         <>{'\n'}{l.ask ? <><span class="mark">$ </span><b>{l.ask}</b></> : l.bad ? <span class="bad">{l.bad}</span> : l.say}</>
@@ -114,7 +116,7 @@ const terminal = [
 
   <section class="private">
     <div class="wrap">
-      <div class="head"><h2>{t.private.heading}</h2><a class="more" href={page('/docs/files/privacy/')}>{t.private.link}</a></div>
+      <div class="head"><h2>{t.private.heading}</h2><a class="more" href={page('/docs/files/privacy/')}>{guide(code, t.private.link)}</a></div>
       <ul role="list">
         <li><Icon name="folder" size={24} /><h3>{t.private.files}</h3><p>{t.private.filesText}</p></li>
         <li><Icon name="person" size={24} /><h3>{t.private.account}</h3><p>{t.private.accountText}</p></li>

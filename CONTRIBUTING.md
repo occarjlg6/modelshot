@@ -41,3 +41,4 @@ Remove credentials, personal paths and private answers. A full snapshot or repor
 - Mark every new text of the desktop and translate it into the five other languages, as described in [languages of the interface](docs/TRANSLATION.md).
 - Explain every new option in [the manual](docs/MANUAL.md) and connect it as described in the [extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Update the user guide, [decision log](docs/DECISIONS.md), status and verification evidence when behavior changes. For a distribution review follow [the release guide](docs/RELEASE.md).
+- Write every text, in English and in translations, in the style of [the writing guide](docs/WRITING.md).

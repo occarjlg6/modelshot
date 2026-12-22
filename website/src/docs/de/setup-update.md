@@ -1,13 +1,13 @@
 ---
 title: Modelshot aktualisieren
-description: So aktualisieren Sie Modelshot, kehren zu einer früheren Version zurück und behalten Ihre Snapshots.
+description: Aktualisieren Sie Modelshot, prüfen Sie die installierte Version oder installieren Sie eine ältere.
 ---
 
-Modelshot sucht nie nach Aktualisierungen und ändert sich nie von selbst. Sie bestimmen den Zeitpunkt.
+Modelshot sucht nicht automatisch nach Updates und installiert keine.
 
 ## Aktualisieren
 
-Führen Sie den Befehl aus, mit dem Sie Modelshot installiert haben. Er ersetzt das Programm. Ihre Snapshots, Benchmarks und Einstellungen bleiben erhalten.
+Führen Sie das Installationsskript erneut aus. Es ersetzt die Programme und behält Snapshots, Benchmarks und Einstellungen bei.
 
 Unter Linux und macOS:
 
@@ -21,19 +21,19 @@ Unter Windows, nachdem Sie Modelshot geschlossen haben:
 irm {site}/install.ps1 | iex
 ```
 
-Wenn der Download oder die Prüfung fehlschlägt, bleibt Ihre bisherige Kopie erhalten.
+Schlägt der Download oder die Prüfung fehl, bleibt die installierte Version unverändert.
 
-Wenn Sie das Paket von Hand installiert haben, entpacken Sie das neue in einen neuen Ordner und löschen Sie den alten Ordner. Ihre Daten liegen woanders, es geht also nichts verloren. Siehe [Datenordner](#data-folder).
+Nach einer manuellen Installation entpacken Sie das neue Paket in einen neuen Ordner und löschen den alten. Ihre Daten liegen an einem anderen Ort. Siehe [Datenordner](#data-folder).
 
-## Installierte Version anzeigen
+## Installierte Version prüfen
 
 ```sh
 modelshot --version
 ```
 
-Öffnen Sie in der Anwendung **Tools** (Extras) und wählen Sie **About Modelshot**. Was sich in jeder Version geändert hat, steht auf der [Seite mit den Versionen]({repo}/releases).
+Wählen Sie in der App **Tools → About Modelshot**. Die Änderungen jeder Version stehen auf der [Seite mit den Versionen]({repo}/releases).
 
-## Zu einer früheren Version zurückkehren
+## Ältere Version installieren
 
 Unter Linux und macOS:
 
@@ -48,4 +48,4 @@ $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-Eine frühere Version kann Dateien ablehnen, die eine neuere geschrieben hat. Sie ändert diese Dateien nie, deshalb lassen sie sich nach dem Aktualisieren wieder öffnen. [Legen Sie am besten eine Sicherung an](#back-up-or-move-your-data), bevor Sie zurückkehren.
+Eine ältere Version kann Dateien einer neueren möglicherweise nicht öffnen. Sie ändert diese Dateien nicht. [Sichern Sie Ihre Daten](#back-up-or-move-your-data), bevor Sie eine ältere Version installieren.

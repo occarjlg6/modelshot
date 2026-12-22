@@ -1,13 +1,13 @@
 ---
 title: Mettre à jour Modelshot
-description: Comment mettre à jour Modelshot, revenir à une version antérieure et garder vos instantanés.
+description: Mettez à jour Modelshot, consultez la version installée ou installez une version antérieure.
 ---
 
-Modelshot ne cherche jamais de mises à jour et ne change jamais de lui-même. C’est vous qui décidez quand le mettre à jour.
+Modelshot ne recherche et n’installe aucune mise à jour automatiquement.
 
 ## Mettre à jour
 
-Exécutez la commande que vous avez utilisée pour l’installer. Elle remplace le programme et garde vos instantanés, vos benchmarks et vos paramètres.
+Relancez le script d’installation. Il remplace les programmes et conserve vos instantanés, vos benchmarks et vos paramètres.
 
 Sur Linux et macOS :
 
@@ -15,25 +15,25 @@ Sur Linux et macOS :
 curl -fsSL {site}/install.sh | sh
 ```
 
-Sur Windows, après avoir fermé Modelshot :
+Sur Windows, fermez d’abord Modelshot :
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Si le téléchargement ou le contrôle échoue, la copie que vous avez reste en place.
+Si le téléchargement ou la vérification échoue, la version installée reste inchangée.
 
-Si vous avez installé le paquet à la main, extrayez le nouveau dans un autre dossier et supprimez l’ancien dossier. Vos données se trouvent ailleurs. Rien n’est donc perdu. Consultez [Dossier de données](#data-folder).
+Après une installation manuelle, extrayez le nouveau paquet dans un autre dossier et supprimez l’ancien. Vos données sont stockées séparément. Consultez [Dossier de données](#data-folder).
 
-## Savoir quelle version vous avez
+## Consulter la version installée
 
 ```sh
 modelshot --version
 ```
 
-Dans l’application, ouvrez **Tools** (outils) et choisissez **About Modelshot**. La [page des versions]({repo}/releases) indique ce qui a changé dans chaque version.
+Dans l’application, sélectionnez **Tools → About Modelshot**. Les nouveautés de chaque version figurent sur la [page des versions]({repo}/releases).
 
-## Revenir à une version antérieure
+## Installer une version antérieure
 
 Sur Linux et macOS :
 
@@ -48,4 +48,4 @@ $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-Une version antérieure peut refuser des fichiers écrits par une version plus récente. Elle ne les modifie jamais. Ils s’ouvrent donc à nouveau après une mise à jour. Par précaution, [faites une sauvegarde](#back-up-or-move-your-data) avant de revenir en arrière.
+Une version antérieure peut refuser d’ouvrir les fichiers écrits par une version plus récente. Elle ne les modifie pas. [Sauvegardez vos données](#back-up-or-move-your-data) avant de revenir à une version antérieure.

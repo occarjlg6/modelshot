@@ -1,55 +1,64 @@
 ---
 title: Instalar o Modelshot
-description: Um só comando instala o Modelshot no Linux, no macOS e no Windows, sem privilégios de administrador.
+description: Instale o aplicativo para desktop e a linha de comando do Modelshot no Linux, no macOS e no Windows.
 ---
 
-O Modelshot é um aplicativo para computador e um comando, `modelshot`. Os dois vêm no mesmo pacote e usam os mesmos arquivos. Você não precisa de conta nem de privilégios de administrador.
+O pacote contém o aplicativo para desktop e o comando `modelshot`, que usam os mesmos arquivos. A instalação não exige conta nem privilégios de administrador.
 
-## Instalar com um comando
+## Script de instalação
 
-No Linux e no macOS, cole isto em um terminal:
+No Linux e no macOS, execute em um terminal:
 
 ```sh
 curl -fsSL {site}/install.sh | sh
 ```
 
-No Windows, cole isto no PowerShell:
+No Windows, execute no PowerShell:
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Depois, abra o **Modelshot** no menu do seu sistema e escolha **Run offline example** (executar o exemplo offline). Por enquanto, o aplicativo está em inglês. O exemplo não precisa de chave nem de rede. Veja [Seus primeiros cinco minutos](#your-first-five-minutes).
+Para verificar a instalação, abra o **Modelshot** e selecione **Tools → Run offline example** (por enquanto, a interface está em inglês). Uma comparação simulada é aberta, sem chave de API nem conexão de rede. Para criar seus próprios snapshots, siga o [Início rápido](#your-first-five-minutes).
 
-Cada sistema tem sua própria página, com o que o instalador altera e como instalar manualmente: [Linux](page:setup-linux), [macOS](page:setup-macos) e [Windows](page:setup-windows).
+Os arquivos instalados, as opções e a instalação manual estão descritos nas páginas do [Linux](page:setup-linux), do [macOS](page:setup-macos) e do [Windows](page:setup-windows).
 
-## O que o instalador faz
+## Etapas da instalação
 
-1. Procura a versão mais recente no GitHub e baixa o pacote para o seu sistema.
-2. Compara o pacote com o SHA-256 dele. Se forem diferentes, a instalação é interrompida e nada é aberto.
-3. Inicia o novo programa uma vez para verificar se ele funciona neste computador.
-4. Coloca o aplicativo em uma pasta do seu usuário (no Mac, na pasta Aplicativos), adiciona-o ao menu e deixa o comando `modelshot` disponível em novos terminais.
+1. O script localiza a versão mais recente no GitHub e baixa o pacote para o seu sistema.
+2. Compara a soma SHA-256 do pacote com o valor publicado. Se forem diferentes, a instalação é interrompida.
+3. Executa a nova versão uma vez para verificar se ela inicia.
+4. Instala o aplicativo para o usuário atual, adiciona uma entrada ao menu e disponibiliza o comando `modelshot` em novos terminais. No macOS, o aplicativo fica em Aplicativos.
 
-Se alguma etapa falhar, nada muda, e uma cópia que já estava instalada continua funcionando. Execute o mesmo comando de novo para [atualizar](page:setup-update).
+Se uma etapa falhar, a instalação existente não é alterada. Para [atualizar](page:setup-update), execute o mesmo comando de novo.
 
-Você pode ler o script antes de executá-lo: [install.sh]({site}/install.sh) e [install.ps1]({site}/install.ps1).
+O código dos dois scripts é público: [install.sh]({site}/install.sh) e [install.ps1]({site}/install.ps1).
 
-> O SHA-256 mostra que o download está completo e não foi alterado desde a publicação. Ele não prova quem publicou o pacote. Os pacotes ainda não têm uma assinatura verificada de quem os publica.
+> A soma de verificação confirma que o download corresponde ao arquivo publicado. Ela não identifica quem o publicou. Os pacotes ainda não têm uma assinatura verificada.
 
-## O que seu computador precisa ter
+## Requisitos do sistema
 
-| Sistema | Requisitos |
+O Modelshot ocupa cerca de 50 MB em disco. A linha de comando também funciona em servidores sem ambiente gráfico.
+
+| Sistema operacional | Requisitos |
 | --- | --- |
-| Linux | Um processador Intel ou AMD de 64 bits (x86-64), glibc 2.35 ou mais recente, como no Ubuntu 22.04, e X11 ou Wayland com OpenGL para a janela |
-| macOS | Apple Silicon ou Intel. Os pacotes são compilados e testados no macOS 26 para Apple Silicon e no macOS 15 para Intel |
-| Windows | Windows de 64 bits com Direct3D 12. O pacote é testado no Windows Server 2025 |
+| Linux | Processador Intel ou AMD de 64 bits (x86-64) e glibc 2.35 ou posterior. O aplicativo para desktop também requer X11 ou Wayland com OpenGL |
+| macOS | Processador Apple Silicon ou Intel |
+| Windows | Windows de 64 bits em um processador Intel ou AMD. O aplicativo para desktop também requer Direct3D 12 |
 
-O programa ocupa cerca de 50 MB. O comando funciona sem uma tela, por exemplo em um servidor. O Docker só é necessário para [executar programas em Rust escritos por um modelo](#code-execution).
+### Configurações testadas
 
-Para fazer perguntas a um modelo real, você também precisa de uma conta em um provedor ou de um servidor de modelos no seu computador. Veja [Provedor](#provider).
+Os pacotes são compilados e testados no Ubuntu 22.04, no macOS 26 (Apple Silicon), no macOS 15 (Intel) e no Windows Server 2025.
 
-## Outras formas de instalar
+### Dependências opcionais
 
-- **Manualmente.** Baixe um pacote na [página de versões]({repo}/releases), compare a soma de verificação e extraia o pacote. A página de cada sistema explica como.
-- **A partir do código-fonte.** Para outros processadores e sistemas mais antigos. Veja [Compilar a partir do código-fonte](page:setup-from-source).
-- **Em um computador sem internet.** Baixe o pacote em outro computador e copie-o para o computador sem internet. Depois disso, o Modelshot só precisa da rede para fazer perguntas a um provedor na nuvem ou para abrir o marketplace.
+- **Docker**, para [executar código em Rust gerado por um modelo](#code-execution).
+- **Uma chave de API ou um servidor de modelos local**, para testar um modelo real. Consulte [Provedor](#provider).
+
+O exemplo offline não precisa de nenhum dos dois.
+
+## Outros métodos de instalação
+
+- **Instalação manual.** Baixe um pacote da [página de versões]({repo}/releases), verifique a soma e extraia o pacote. A página de cada sistema lista as etapas.
+- **Compilação a partir do código-fonte.** Para outros processadores e sistemas mais antigos. Consulte [Compilar a partir do código-fonte](page:setup-from-source).
+- **Instalação offline.** Baixe o pacote em outro computador e copie-o. Depois da instalação, só os provedores na nuvem e o marketplace precisam de conexão de rede.

@@ -1,6 +1,7 @@
 // The order of the documentation. `from` names a section of docs/MANUAL.md by
 // its English title. The page runs until the next `from`. A page with several
-// sections needs a `title`, which is a key of `docs.pages` in src/i18n. Pages
+// sections needs a `title`, which is a key of `docs.pages` in src/i18n. A page
+// with one section takes the title of that section unless it has its own. Pages
 // with `file` are written for the site and live in src/docs/LANGUAGE. Pages
 // with `doc` are other files of docs/, in English for every language. They need
 // a `title` too, and appear once their file exists.
@@ -26,7 +27,7 @@ export const chapters: Chapter[] = [
     group: 'Start here',
     pages: [
       { slug: 'overview', from: 'What Modelshot does' },
-      { slug: 'first-five-minutes', from: 'Your first five minutes' },
+      { slug: 'quickstart', from: 'Your first five minutes', title: 'quickstart' },
       { slug: 'tour', from: 'The tour', title: 'tour' },
       { slug: 'window', from: 'The window', title: 'window' },
       { slug: 'words', from: 'Words used in the app' },
@@ -93,6 +94,7 @@ export const chapters: Chapter[] = [
       { slug: 'grading', from: 'How answers are graded', title: 'grading' },
       { slug: 'analysis', from: 'Scores by skill', title: 'analysis' },
       { slug: 'export', from: 'Export a report' },
+      { slug: 'share', from: 'Share an image' },
     ],
   },
   {

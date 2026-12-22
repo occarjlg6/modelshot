@@ -25,6 +25,7 @@ mod refusals;
 mod results;
 mod saved;
 mod settings;
+mod share;
 mod shell;
 mod stats;
 mod style;
@@ -48,7 +49,7 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new, rows,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home, downloads, free_name, report_name},
+    storage::{Document, Entry, History, Home, downloads, free_name, report_name, timed_name},
 };
 use modelshot_lang::{decimal, figure, mark, percent, plural, same, say, sentence, t, whole};
 use shell::{Closing, READ};
@@ -289,6 +290,7 @@ enum Action {
     Regrade,
     SubmitReview,
     PrepareReview(String, u8),
+    Share,
 }
 #[derive(Clone, Copy)]
 enum Picker {
@@ -301,6 +303,7 @@ enum Picker {
     Prepare,
     Import,
     Manual,
+    Picture,
 }
 
 /// What a reviewer says about one criterion. No verdict is chosen for them.
@@ -431,6 +434,8 @@ struct App {
     schedule_end: Option<(Told, bool)>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
+    sharing: Option<share::Sharing>,
+    clipboard: Option<share::Clipboard>,
     /// The keyboard is on a control of the file dialog that takes no text.
     on_button: bool,
     /// Where the last benchmark was opened from, for the next one.
@@ -489,6 +494,8 @@ impl App {
             schedule_end: None,
             file_dialog: FileDialog::new(),
             picker: None,
+            sharing: None,
+            clipboard: None,
             on_button: false,
             folder: None,
             action: None,
@@ -887,6 +894,7 @@ impl App {
             Picker::Prepare => t!("Save answer sheet"),
             Picker::Import => t!("Import answer sheet"),
             Picker::Manual => t!("Save the manual as PDF"),
+            Picker::Picture => t!("Save image"),
         };
         // Presentation only: a named dialog in the middle of the window.
         self.file_dialog = FileDialog::new()
@@ -925,7 +933,11 @@ impl App {
                 .default_file_filter(name);
         }
         match picker {
-            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Manual => {
+            Picker::Export
+            | Picker::ExportPack
+            | Picker::Prepare
+            | Picker::Manual
+            | Picker::Picture => {
                 let name = match picker {
                     // Every report gets a name of its own, by the time it was
                     // exported. It can be edited, and never replaces a file.
@@ -940,6 +952,7 @@ impl App {
                         )
                     }
                     Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
+                    Picker::Picture => timed_name(&destination, now_ms()?, "png")?,
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -960,6 +973,7 @@ impl App {
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
             Picker::Manual => ending(path, "pdf"),
+            Picker::Picture => ending(path, "png"),
             _ => path,
         };
         match picker {
@@ -989,6 +1003,7 @@ impl App {
             Picker::SelectPack => {
                 self.editor.select_pack(path)?;
             }
+            Picker::Picture => self.save_picture(&path),
             Picker::Export => {
                 require_new(&path)?;
                 let current = self.current.as_ref().ok_or(t!("Open a snapshot."))?;
@@ -1254,6 +1269,7 @@ impl App {
                 self.page = Page::Compare;
             }
             Action::Tour => self.take_tour()?,
+            Action::Share => self.share()?,
             Action::Recheck => {
                 let base = self.current.clone().ok_or(t!("Choose a snapshot."))?;
                 let record = base.study().ok_or(t!("Use a v2 record to recheck."))?;
@@ -1582,7 +1598,8 @@ impl App {
 
     fn frame(&mut self, ui: &mut egui::Ui) {
         let previous_page = self.page;
-        if self.picker.is_some() {
+        let choosing = self.picker.is_some();
+        if choosing {
             // The file dialog owns the keyboard, not the page behind it.
             let window = self.file_dialog.get_window_id();
             let layer = egui::LayerId::new(egui::Order::Middle, window);
@@ -1603,11 +1620,19 @@ impl App {
             }
         }
         if self.picker.is_some() {
-            if !choosing {
-                // The Enter that opened the dialog does not also accept the
-                // name it suggests.
-                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            }
+            // The key that pressed the button must not press the one of the
+            // file dialog too, which would save without asking. Somebody can
+            // still hold it, with Ctrl or without.
+            let still = |event: &egui::Event| match event {
+                egui::Event::Key {
+                    key: egui::Key::Enter,
+                    pressed: true,
+                    repeat,
+                    ..
+                } => !choosing || *repeat,
+                _ => false,
+            };
+            ctx.input_mut(|i| i.events.retain(|event| !still(event)));
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());
@@ -1623,8 +1648,11 @@ impl App {
                 self.file_dialog.state(),
                 egui_file_dialog::DialogState::Cancelled
             );
-            if closes || cancelled {
-                self.picker = None;
+            if (closes || cancelled)
+                && let Some(Picker::Picture) = self.picker.take()
+            {
+                // Nothing was saved, so the picture is still being shared.
+                self.shell.dialog = Some(overlay::Dialog::Share);
             }
             self.on_button = ctx.memory(|m| m.focused().is_some()) && !ctx.text_edit_focused();
         }

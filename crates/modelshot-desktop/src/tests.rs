@@ -23,6 +23,7 @@ mod reading;
 mod runs;
 mod same;
 mod saved;
+pub(super) mod share;
 
 struct Workspace(PathBuf);
 impl Workspace {
