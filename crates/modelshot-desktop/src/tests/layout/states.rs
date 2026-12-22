@@ -665,7 +665,7 @@ fn lists_and_menus() -> Vec<Screen> {
             );
             press(app, ctx, "Back");
         }),
-        screen("draft, rows waiting", "Discard them", |_, app, ctx| {
+        screen("draft, rows waiting", "Discard", |_, app, ctx| {
             app.write_benchmark();
             press(app, ctx, "Change a finished example");
             app.library.draft.as_mut().unwrap().pasting(false);

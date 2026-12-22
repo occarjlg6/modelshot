@@ -203,14 +203,14 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     fs::write(&file, "Capital of Peru?;Lima\n").unwrap();
     let error = app.dropped(file).unwrap_err().to_string();
     assert!(error.contains("A file would replace them"), "{error}");
-    click(&mut app, &ctx, "Show them");
+    click(&mut app, &ctx, "Show");
     assert!(visible(&mut app, &ctx).contains("2 questions found"));
     click(&mut app, &ctx, "Choose a CSV file…");
     assert!(app.picker.is_none() && app.status.as_ref().unwrap().1);
 
     // Either answer lets it go on.
     click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Discard them");
+    click(&mut app, &ctx, "Discard");
     assert!(!visible(&mut app, &ctx).contains("not added yet"));
     click(&mut app, &ctx, "Save benchmark");
     assert_eq!(app.home.library().unwrap().len(), 1);

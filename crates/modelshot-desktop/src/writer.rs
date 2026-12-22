@@ -295,10 +295,10 @@ impl Draft {
         page_notice(ui, edges, |ui| {
             callout_with(ui, tone, &text, |ui| {
                 ui.horizontal(|ui| {
-                    if !rotating && secondary(ui, "Show them").clicked() {
+                    if !rotating && secondary(ui, "Show").clicked() {
                         self.pasting(false);
                     }
-                    if quiet(ui, "Discard them").clicked() {
+                    if quiet(ui, "Discard").clicked() {
                         self.view.paste = None;
                     }
                 });
