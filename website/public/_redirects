@@ -1,0 +1,2 @@
+/docs/start/first-five-minutes/* /docs/start/quickstart/:splat 301
+/:language/docs/start/first-five-minutes/* /:language/docs/start/quickstart/:splat 301

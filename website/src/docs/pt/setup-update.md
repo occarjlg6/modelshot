@@ -1,13 +1,13 @@
 ---
 title: Atualizar o Modelshot
-description: Como atualizar o Modelshot, voltar a uma versão anterior e manter seus snapshots.
+description: Atualize o Modelshot, consulte a versão instalada ou instale uma versão anterior.
 ---
 
-O Modelshot nunca procura atualizações e nunca muda por conta própria. Você decide quando atualizar.
+O Modelshot não procura nem instala atualizações automaticamente.
 
 ## Atualizar
 
-Execute o comando que você usou para instalar. Ele substitui o programa e mantém seus snapshots, seus benchmarks e suas configurações.
+Execute o script de instalação de novo. Ele substitui os programas e mantém os snapshots, os benchmarks e as configurações.
 
 No Linux e no macOS:
 
@@ -15,25 +15,25 @@ No Linux e no macOS:
 curl -fsSL {site}/install.sh | sh
 ```
 
-No Windows, depois de fechar o Modelshot:
+No Windows, feche antes o Modelshot:
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Se o download ou a verificação falhar, a cópia que você tem continua no lugar.
+Se o download ou a verificação falhar, a versão instalada não é alterada.
 
-Se você instalou o pacote manualmente, extraia o novo em uma nova pasta e exclua a antiga. Seus dados ficam em outro lugar, por isso nada é perdido. Veja [Pasta de dados](#data-folder).
+Após uma instalação manual, extraia o novo pacote em outra pasta e exclua a antiga. Os dados ficam armazenados em outro local. Consulte [Pasta de dados](#data-folder).
 
-## Ver qual versão você tem
+## Consultar a versão instalada
 
 ```sh
 modelshot --version
 ```
 
-No aplicativo, abra **Tools** (ferramentas) e escolha **About Modelshot**. O que mudou em cada versão está na [página de versões]({repo}/releases).
+No aplicativo, selecione **Tools → About Modelshot**. As novidades de cada versão estão na [página de versões]({repo}/releases).
 
-## Voltar a uma versão anterior
+## Instalar uma versão anterior
 
 No Linux e no macOS:
 
@@ -48,4 +48,4 @@ $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-Uma versão anterior pode recusar arquivos gravados por uma mais nova. Ela nunca os altera, por isso eles voltam a abrir depois que você atualiza. Por segurança, [faça um backup](#back-up-or-move-your-data) antes de voltar.
+Uma versão anterior pode não abrir arquivos gravados por uma versão mais recente. Ela não modifica esses arquivos. [Faça backup dos dados](#back-up-or-move-your-data) antes de instalar uma versão anterior.

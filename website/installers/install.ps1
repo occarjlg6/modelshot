@@ -172,7 +172,7 @@ function Install-Modelshot {
     if ($found -and $found.Source -ne (Join-Path $folder 'modelshot.exe')) {
         Write-Host "Another copy at $($found.Source) comes first in your PATH. Remove it if you no longer need it."
     }
-    Write-Host "First steps: $site/docs/start/first-five-minutes/"
+    Write-Host "Quickstart: $site/docs/start/quickstart/"
 }
 
 Install-Modelshot

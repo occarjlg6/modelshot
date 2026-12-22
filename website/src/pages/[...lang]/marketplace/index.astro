@@ -2,7 +2,7 @@
 import ListingCard from '../../../components/ListingCard.astro';
 import Icon from '../../../components/Icon.astro';
 import Base from '../../../layouts/Base.astro';
-import { fill, language, path, spoken, tag, use } from '../../../lib/i18n';
+import { fill, guide, language, path, spoken, tag, topicName, use } from '../../../lib/i18n';
 import { market, search } from '../../../lib/market';
 import release from '../../../data/release.json';
 export const prerender = false;
@@ -59,19 +59,19 @@ Astro.response.headers.set('cache-control', 'public, max-age=120');
   <div class="wrap body">
     <aside>
       <h2>{t.topic}</h2>
-      <ul role="list">{topics.slice(0, 24).map(([name, n]) => <li><a class="plain" href={topic(name)} aria-current={name === query.tag ? 'true' : undefined}>{name}<span>{n}</span></a></li>)}</ul>
+      <ul role="list">{topics.slice(0, 24).map(([name, n]) => <li><a class="plain" href={topic(name)} aria-current={name === query.tag ? 'true' : undefined}>{topicName(code, name)}<span>{n}</span></a></li>)}</ul>
     </aside>
     <div>
       {!live && <p class="notice small">{t.offline}</p>}
       <div class="count">
-        <h2>{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{query.tag}</span>}</h2>
+        <h2>{found.length === 1 ? t.one : fill(t.many, { count: new Intl.NumberFormat(tag(code)).format(found.length) })}{query.tag && <span class="tag">{topicName(code, query.tag)}</span>}</h2>
         {filtered && <a href={here}>{t.clear}</a>}
       </div>
       {found.length ? <div class="cards">{found.map((item) => <ListingCard code={code} item={item} />)}</div> : <p class="none">{t.none}</p>}
       <section class="share">
         <h2>{t.publish.heading}</h2>
         <p>{release ? t.publish.text : t.publish.soon}</p>
-        <a class="more" href={path(code, '/docs/write/new-benchmark/')}>{t.publish.link}</a>
+        <a class="more" href={path(code, '/docs/write/new-benchmark/')}>{guide(code, t.publish.link)}</a>
       </section>
     </div>
   </div>

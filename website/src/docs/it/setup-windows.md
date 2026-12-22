@@ -1,58 +1,58 @@
 ---
-title: Modelshot su Windows
+title: Installa su Windows
 description: Installa Modelshot su Windows da PowerShell o dal pacchetto, senza diritti di amministratore.
 ---
 
-Il pacchetto è per Windows a 64 bit con Direct3D 12. Include tutto ciò che gli serve, quindi non devi installare Visual C++, WSL o Rust.
+Il pacchetto supporta Windows a 64 bit. L’app desktop richiede Direct3D 12. Visual C++, WSL e Rust non sono necessari.
 
-## Installa con un solo comando
+## Script di installazione
 
-Apri **PowerShell** dal menu Start e incolla questo comando:
+Esegui in **PowerShell**:
 
 ```powershell
 irm {site}/install.ps1 | iex
 ```
 
-Poi apri **Modelshot** dal menu Start. Il comando `modelshot` funziona subito nello stesso terminale e in quelli nuovi.
+Poi apri **Modelshot** dal menu Start. Il comando `modelshot` è disponibile nel terminale corrente e in quelli nuovi.
 
-Ecco che cosa scrive, tutto nel tuo profilo utente:
+Lo script apporta queste modifiche, tutte per l’utente corrente:
 
-| Posizione | Che cos’è |
+| Posizione | Contenuto |
 | --- | --- |
-| `%LOCALAPPDATA%\Programs\Modelshot` | I programmi, le guide e le licenze |
-| Il menu Start | Un collegamento |
-| Il `PATH` del tuo utente | La cartella dei programmi |
-| **Impostazioni → App** | Una voce, per vedere la versione e per rimuovere Modelshot |
+| `%LOCALAPPDATA%\Programs\Modelshot` | Programmi, documentazione e licenze |
+| Menu Start | Un collegamento |
+| `PATH` dell’utente | La cartella dei programmi |
+| **Impostazioni → App** | Una voce che mostra la versione e disinstalla Modelshot |
 
-Per installare una versione precisa invece dell’ultima:
+Per installare una versione specifica:
 
 ```powershell
 $env:MODELSHOT_VERSION = '0.3.0'
 irm {site}/install.ps1 | iex
 ```
 
-> I programmi non hanno ancora una firma verificata di chi li pubblica. Windows verifica i file scaricati con un browser, e PowerShell non contrassegna i suoi download per quella verifica. Per questo l’applicazione si apre senza domande quando la installi con il comando qui sopra, mentre Windows può mostrare un avviso quando scarichi il pacchetto con un browser. Usa solo l’indirizzo in questa pagina.
+> I programmi non hanno ancora una firma verificata. Windows controlla i file scaricati da un browser, ma non quelli scaricati da PowerShell. Un’app installata con lo script si apre quindi senza avvisi, mentre Windows può mostrarne uno per un pacchetto scaricato dal browser. Esegui lo script solo dall’indirizzo indicato in questa pagina.
 
-## Installa manualmente
+## Installazione manuale
 
-1. Scarica dalla [pagina delle versioni]({repo}/releases) il file che termina con `x86_64-pc-windows-msvc.zip` e il file `.sha256` che lo accompagna.
-2. Confronta i due valori in PowerShell, nella cartella del download. Devono essere uguali. La differenza tra maiuscole e minuscole non conta:
+1. Dalla [pagina delle versioni]({repo}/releases), scarica il file che termina con `x86_64-pc-windows-msvc.zip` e il relativo file `.sha256`.
+2. Confronta i due valori in PowerShell, nella cartella del download. Devono essere uguali, senza distinzione tra maiuscole e minuscole:
 
    ```powershell
    (Get-FileHash modelshot-*-windows-msvc.zip).Hash
    Get-Content modelshot-*-windows-msvc.zip.sha256
    ```
 
-3. Fai clic con il pulsante destro sul file ZIP, scegli **Estrai tutto** e apri `modelshot-desktop.exe` nella nuova cartella. `modelshot.exe` è il comando, da usare in un terminale.
+3. Fai clic con il pulsante destro sul file ZIP, seleziona **Estrai tutto** e apri `modelshot-desktop.exe` nella nuova cartella. `modelshot.exe` è il programma a riga di comando.
 
-Non avviare i programmi dall’interno del file ZIP senza estrarlo.
+Estrai il file ZIP prima di eseguire i programmi.
 
 ## Windows su Arm
 
-Non esiste un pacchetto per i processori Arm. Su questi processori Windows 11 può eseguire i programmi per processori Intel, e il programma di installazione usa il pacchetto per Intel. Nessuno ha ancora provato Modelshot su questi computer.
+Non esiste un pacchetto per Arm. Lo script installa il pacchetto per Intel, che Windows 11 esegue tramite emulazione. Questa configurazione non è stata testata.
 
-## Passi successivi
+## Passaggi successivi
 
-- [Primi cinque minuti](#your-first-five-minutes)
-- [Aggiorna](page:setup-update) o [rimuovi](page:setup-uninstall) Modelshot
+- [Guida rapida](#your-first-five-minutes)
+- [Aggiorna](page:setup-update) o [disinstalla](page:setup-uninstall)
 - [Problemi di installazione](page:setup-problems)

@@ -1,11 +1,11 @@
 ---
-title: Remove Modelshot
-description: Remove the program, and delete your snapshots only if you want to.
+title: Uninstall Modelshot
+description: Uninstall Modelshot and, optionally, delete its data.
 ---
 
-Removing the program never deletes your snapshots, your benchmarks or your settings. That is a separate step.
+Uninstalling Modelshot does not delete your snapshots, benchmarks or settings.
 
-## Remove the program
+## Uninstall the programs
 
 On Linux and macOS:
 
@@ -13,18 +13,18 @@ On Linux and macOS:
 curl -fsSL {site}/install.sh | sh -s -- --uninstall
 ```
 
-This command removes the programs, the menu entry and the line that the installer added to the profile of your shell.
+This removes the programs, the menu entry and the line added to your shell profile.
 
-On Windows, open **Settings → Apps → Installed apps**, look for **Modelshot** and choose **Uninstall**.
+On Windows, open **Settings → Apps → Installed apps**, find **Modelshot** and select **Uninstall**.
 
-If you extracted the package by hand, delete its folder. If you built it with Cargo, see [Build from the source code](page:setup-from-source#update-and-remove).
+After a manual installation, delete the extracted folder. For a Cargo installation, see [Build from source](page:setup-from-source#update-or-uninstall).
 
 ## Delete your data
 
-This deletes every snapshot, benchmark and report in the data folder, and nothing can bring them back. [Make a backup](#back-up-or-move-your-data) first if you are not sure.
+This permanently deletes every snapshot, benchmark and report in the data folder. [Back up your data](#back-up-or-move-your-data) first if you may need it.
 
-1. Find the folder. It is `~/.local/share/modelshot` on Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` on macOS and `%LOCALAPPDATA%\Modelshot\data` on Windows. If you set `MODELSHOT_HOME`, it is the folder you chose.
-2. Look inside for anything you want to keep.
-3. Delete it as you delete any other folder.
+1. Locate the data folder: `~/.local/share/modelshot` on Linux, `~/Library/Application Support/io.github.occarjlg6.Modelshot` on macOS or `%LOCALAPPDATA%\Modelshot\data` on Windows. If `MODELSHOT_HOME` is set, the data is in that folder.
+2. Copy any files that you want to keep.
+3. Delete the folder.
 
-If you ticked the box to remember an [API key](#api-key), the key is in the password store of your system and not in this folder. Remove it in the application before you uninstall. You can also delete it later. Look for **Modelshot** in **Credential Manager** on Windows, or in **Passwords and Keys** on Linux. On macOS, Modelshot never keeps the key.
+A remembered [API key](#api-key) is stored in the system password store, not in this folder. Remove it in the app before you uninstall, or later by deleting the **Modelshot** entry in **Credential Manager** on Windows or in **Passwords and Keys** on Linux. On macOS, Modelshot does not store API keys.

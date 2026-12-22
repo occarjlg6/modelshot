@@ -343,7 +343,7 @@ install() {
         say "Another copy at $other comes first in your PATH. Remove it if you no longer need it."
     fi
     say ""
-    say "First steps: $SITE/docs/start/first-five-minutes/"
+    say "Quickstart: $SITE/docs/start/quickstart/"
 }
 
 main() {
