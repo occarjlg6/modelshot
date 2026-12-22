@@ -209,6 +209,19 @@ fn every_text_has_a_translation_that_fits() {
     );
 }
 
+/// A text that was forgotten would stay in English on every screen.
+#[test]
+fn every_text_of_the_desktop_is_marked() {
+    let unmarked = source::unmarked();
+    assert!(
+        unmarked.is_empty(),
+        "{} texts need t!, plural! or mark!, or same! if no language changes them. \
+         docs/TRANSLATION.md says which.\n{}",
+        unmarked.len(),
+        unmarked.join("\n")
+    );
+}
+
 #[test]
 fn a_poor_translation_is_noticed() {
     let said = |language, english, text| faults(language, english, text).join(", ");

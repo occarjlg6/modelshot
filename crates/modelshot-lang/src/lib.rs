@@ -26,7 +26,7 @@ mod figures;
 mod messages;
 mod texts;
 
-pub use figures::{decimal, percent, whole};
+pub use figures::{decimal, figure, percent, whole};
 pub use messages::say;
 
 use std::{
@@ -182,6 +182,17 @@ macro_rules! plural {
 /// that are made before there is a language.
 #[macro_export]
 macro_rules! mark {
+    ($text:literal) => {
+        $text
+    };
+}
+
+/// Say that a text is the same in every language: a name, an address, or
+/// words that are sent, saved or compared with something in English. It does
+/// nothing else. A test wants every text of the desktop to be marked, so that
+/// none is forgotten.
+#[macro_export]
+macro_rules! same {
     ($text:literal) => {
         $text
     };

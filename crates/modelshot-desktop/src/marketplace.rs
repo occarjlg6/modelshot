@@ -234,7 +234,7 @@ fn grading_detail(key: &str) -> &'static str {
 }
 
 fn kilobytes(bytes: u64) -> String {
-    format!("{} KB", grouped(bytes.div_ceil(1000)))
+    format!("{} KB", whole(bytes.div_ceil(1000)))
 }
 
 /// Languages or topics with how many benchmarks have each, common ones first.
@@ -643,7 +643,7 @@ impl App {
                         "Rating",
                         rating(entry).unwrap_or_else(|| "Not rated yet".into()),
                     );
-                    line("Downloads", grouped(community.downloads));
+                    line("Downloads", whole(community.downloads));
                 }
                 let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
                 let terms = terms.map_or("", |(_, text)| text);

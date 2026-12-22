@@ -2017,6 +2017,7 @@ dependencies = [
  "modelshot-core",
  "modelshot-engine",
  "modelshot-guide",
+ "modelshot-lang",
  "secret-service",
  "serde_json",
  "wgpu",

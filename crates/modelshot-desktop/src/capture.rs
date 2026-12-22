@@ -1389,7 +1389,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
     let plural = |n: u64, noun: &str| format!("{noun}{}", if n == 1 { "" } else { "s" });
     let every = |runs: &Runs| {
         (
-            grouped(runs.count),
+            whole(runs.count),
             plural(runs.count.into(), "run"),
             runs.when.clone(),
         )
@@ -1397,7 +1397,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
     if model.provider == Provider::Mock {
         let mut shown: Vec<_> = runs.map(every).into_iter().collect();
         shown.push((
-            grouped(plan.requests() as u64),
+            whole(plan.requests() as u64),
             plural(plan.requests() as u64, "answer"),
             if runs.is_some() {
                 "in every run"
@@ -1415,14 +1415,14 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         return Ok(());
     }
     let e = estimate(model, plan)?;
-    let output = grouped(e.max_output_tokens);
+    let output = whole(e.max_output_tokens);
     let shown = match runs {
         Some(runs) => {
             let requests = e.max_requests * u64::from(runs.count);
             [
                 every(runs),
                 (
-                    grouped(requests),
+                    whole(requests),
                     format!("{} at most", plural(requests, "request")),
                     format!("{} per run, {questions} each", e.max_requests),
                 ),
@@ -1435,7 +1435,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         }
         None => [
             (
-                grouped(e.max_requests),
+                whole(e.max_requests),
                 format!("{} at most", plural(e.max_requests, "request")),
                 if plan.repeats > 1 {
                     format!("{questions}, {} attempts each", plan.repeats)
@@ -1445,7 +1445,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
             ),
             (output, "output tokens at most".into(), "in this run".into()),
             (
-                format!("≈{}", grouped(e.estimated_input_tokens)),
+                format!("≈{}", whole(e.estimated_input_tokens)),
                 "input tokens".into(),
                 "estimated from the full plan".into(),
             ),
@@ -1504,7 +1504,7 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
                     "Input",
                     format!(
                         "about {} tokens at 4 bytes per token, before wrappers",
-                        grouped(e.estimated_input_tokens)
+                        whole(e.estimated_input_tokens)
                     ),
                 ));
             }

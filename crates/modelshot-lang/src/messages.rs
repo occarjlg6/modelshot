@@ -28,6 +28,10 @@ pub fn say(message: &str) -> Cow<'_, str> {
     let Some(texts) = texts::of(current()) else {
         return message.into();
     };
+    // Most are known word for word, and this runs in every frame.
+    if let Some(text) = texts.plain(message) {
+        return text.into();
+    }
     translated(message, &TEMPLATES, &|english| texts.plain(english), 0)
         .map_or(Cow::Borrowed(message), Cow::Owned)
 }

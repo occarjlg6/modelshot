@@ -997,7 +997,7 @@ fn summary(profile: &Profile) -> String {
         parts.push(format!("at most {}", counted(n as usize, "request")));
     }
     if let Some(n) = profile.max_output_tokens {
-        parts.push(format!("{} output tokens", grouped(n)));
+        parts.push(format!("{} output tokens", whole(n)));
     }
     if let Some(value) = profile.temperature {
         parts.push(format!("temperature {value}"));
@@ -1046,7 +1046,7 @@ fn lifted(raised: &[Raised]) -> Vec<String> {
                 "Retries" => "number of retries",
                 _ => "timeout in seconds",
             };
-            let number = |n: Option<u32>| grouped(n.unwrap_or_default());
+            let number = |n: Option<u32>| whole(n.unwrap_or_default());
             match r.to {
                 Some(_) => format!(
                     "Raises the {name} from {} to {}.",
@@ -1066,8 +1066,8 @@ fn uncovered(request: &Model, plan: &Plan) -> Option<String> {
     (most < planned).then(|| {
         format!(
             "Partial: asks at most {} of the {} planned questions and attempts.",
-            grouped(most),
-            grouped(planned)
+            whole(most),
+            whole(planned)
         )
     })
 }

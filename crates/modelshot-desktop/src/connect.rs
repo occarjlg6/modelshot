@@ -1074,7 +1074,7 @@ impl Connection {
                     facts.push(format!("released {day}"));
                 }
                 if let Some(tokens) = model.context {
-                    facts.push(format!("up to {} input tokens", grouped(tokens)));
+                    facts.push(format!("up to {} input tokens", whole(tokens)));
                 }
                 if let Some(end) = ending(model) {
                     let c = colors(ui);

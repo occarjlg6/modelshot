@@ -12,6 +12,15 @@ pub fn decimal(value: f64, places: usize) -> String {
     }
 }
 
+/// A number that comes as text, such as a cost with all its places, with the
+/// decimal sign of the language.
+pub fn figure(number: &str) -> String {
+    match current() {
+        Language::English => number.into(),
+        _ => number.replace('.', ","),
+    }
+}
+
 /// A share of one as a percentage: 66.7%, 66,7% or 66,7 %.
 pub fn percent(share: f64, places: usize) -> String {
     let number = decimal(share * 100., places);

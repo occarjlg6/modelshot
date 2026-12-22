@@ -8,6 +8,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
 };
+use modelshot_lang::{decimal, percent, plural, same, say, t};
 use std::sync::{Arc, LazyLock};
 
 /// The colors of one theme. Names say what a color is for, never its hue.
@@ -446,66 +447,52 @@ pub fn figures(ui: &Ui, text: &str, font: &FontId, color: Color32) -> Arc<egui::
 }
 
 pub fn pct(score: Option<f64>) -> String {
-    score.map_or_else(|| "—".into(), |x| format!("{:.1}%", x * 100.))
+    score.map_or_else(|| "—".into(), |x| percent(x, 1))
 }
 
 /// A signed change in percentage points with a typographic minus.
 pub fn points(change: f64) -> String {
     let value = change * 100.;
-    if value.abs() < 0.05 {
-        "0.0 pp".into()
-    } else if value < 0. {
-        format!("−{:.1} pp", -value)
-    } else {
-        format!("+{value:.1} pp")
-    }
-}
-
-/// A whole number with its thousands apart, for amounts that are read once.
-pub fn grouped(n: impl Into<u128>) -> String {
-    let digits = n.into().to_string();
-    let mut out = String::new();
-    for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
+    let amount = decimal(value.abs(), 1);
+    let sign = match value {
+        v if v.abs() < 0.05 => "",
+        v if v < 0. => "−",
+        _ => "+",
+    };
+    t!("{points} pp", points = format!("{sign}{amount}"))
 }
 
 /// How much of a score was measured, in sentence case: "Partial, 5/6 graded".
 pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
-    if coverage.total == 0 {
-        return "N/A".into();
+    let (graded, total) = (coverage.graded, coverage.total);
+    let misses = coverage.format_only;
+    match (coverage.partial(), misses) {
+        _ if total == 0 => t!("N/A").into(),
+        (false, 0) => t!("{graded}/{total} graded", graded, total),
+        (true, 0) => t!("Partial, {graded}/{total} graded", graded, total),
+        (false, _) => plural!(
+            misses,
+            "{graded}/{total} graded, 1 format-only miss",
+            "{graded}/{total} graded, {n} format-only misses",
+            graded,
+            total
+        ),
+        (true, _) => plural!(
+            misses,
+            "Partial, {graded}/{total} graded, 1 format-only miss",
+            "Partial, {graded}/{total} graded, {n} format-only misses",
+            graded,
+            total
+        ),
     }
-    let start = if coverage.partial() { "Partial, " } else { "" };
-    format!(
-        "{start}{}/{} graded{}",
-        coverage.graded,
-        coverage.total,
-        format_only(coverage.format_only)
-    )
 }
 
 /// The answers that lost points for their format alone, to follow a count.
 pub fn format_only(misses: usize) -> String {
     match misses {
         0 => String::new(),
-        1 => ", 1 format-only miss".into(),
-        n => format!(", {n} format-only misses"),
+        n => plural!(n, ", 1 format-only miss", ", {n} format-only misses"),
     }
-}
-
-/// A message of the engine about a setting, as a sentence of its own.
-pub fn sentence(message: &str) -> String {
-    let mut letters = message.trim().chars();
-    let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
-    if !text.ends_with(['.', '!', '?']) {
-        text.push('.');
-    }
-    text
 }
 
 /// A count with its noun: "1 answer", "4 answers".
@@ -513,55 +500,92 @@ pub fn counted(n: usize, noun: &str) -> String {
     format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
 }
 
+/// The parts of a UTC time as people write it.
+struct Moment {
+    day: i64,
+    month: &'static str,
+    year: i64,
+    time: String,
+}
+
+impl Moment {
+    fn at(ms: u64) -> Self {
+        let seconds = ms / 1000;
+        let days = (seconds / 86_400) as i64;
+        let (hour, minute) = ((seconds % 86_400) / 3600, (seconds % 3600) / 60);
+        // Civil date from a day count, after Howard Hinnant's public domain algorithm.
+        let z = days + 719_468;
+        let era = z.div_euclid(146_097);
+        let day_of_era = z.rem_euclid(146_097);
+        let year_of_era =
+            (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+        let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+        // Counted from March, so that a leap day is the last of its year.
+        let shifted_month = (5 * day_of_year + 2) / 153;
+        let (month, january_or_february) = match shifted_month {
+            0 => (t!("Mar" as month), false),
+            1 => (t!("Apr" as month), false),
+            2 => (t!("May" as month), false),
+            3 => (t!("Jun" as month), false),
+            4 => (t!("Jul" as month), false),
+            5 => (t!("Aug" as month), false),
+            6 => (t!("Sep" as month), false),
+            7 => (t!("Oct" as month), false),
+            8 => (t!("Nov" as month), false),
+            9 => (t!("Dec" as month), false),
+            10 => (t!("Jan" as month), true),
+            _ => (t!("Feb" as month), true),
+        };
+        Self {
+            day: day_of_year - (153 * shifted_month + 2) / 5 + 1,
+            month,
+            year: year_of_era + era * 400 + i64::from(january_or_february),
+            time: format!("{hour:02}:{minute:02}"),
+        }
+    }
+
+    fn date(&self) -> String {
+        let Self {
+            day, month, year, ..
+        } = self;
+        t!("{day} {month} {year}", day, month, year)
+    }
+}
+
 /// A compact UTC time for lists and headings. Hover text carries the exact
 /// recorded value from the engine.
 pub fn when(ms: u64) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let seconds = ms / 1000;
-    let days = (seconds / 86_400) as i64;
-    let (hour, minute) = ((seconds % 86_400) / 3600, (seconds % 3600) / 60);
-    // Civil date from a day count, after Howard Hinnant's public domain algorithm.
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let day_of_era = z.rem_euclid(146_097);
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 {
-        shifted_month + 3
-    } else {
-        shifted_month - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    format!(
-        "{day} {} {year}, {hour:02}:{minute:02} UTC",
-        MONTHS[(month - 1) as usize]
+    let moment = Moment::at(ms);
+    t!(
+        "{date}, {time} UTC",
+        date = moment.date(),
+        time = moment.time
     )
 }
 
 /// The same time without its year, for a column too narrow for all of it.
 pub fn when_short(ms: u64) -> String {
-    let full = when(ms);
-    match full.split_once(", ") {
-        Some((date, time)) => {
-            let day = date.rsplit_once(' ').map_or(date, |(day, _)| day);
-            format!("{day}, {time}")
-        }
-        None => full,
-    }
+    let Moment {
+        day, month, time, ..
+    } = Moment::at(ms);
+    t!("{day} {month}, {time} UTC", day, month, time)
 }
 
 /// Two times on one line. A shared date is written once.
 pub fn between(first: u64, second: u64) -> String {
-    let (first, second) = (when(first), when(second));
-    let start = first.trim_end_matches(" UTC");
-    match (first.split_once(", "), second.split_once(", ")) {
-        (Some((day, _)), Some((other, time))) if day == other => format!("{start}  →  {time}"),
-        _ => format!("{start}  →  {second}"),
+    let (first, second) = (Moment::at(first), Moment::at(second));
+    let (date, other) = (first.date(), second.date());
+    let (start, end) = (first.time, second.time);
+    if date == other {
+        t!("{date}, {start}  →  {end} UTC", date, start, end)
+    } else {
+        t!(
+            "{date}, {start}  →  {other}, {end} UTC",
+            date,
+            start,
+            other,
+            end
+        )
     }
 }
 
@@ -572,39 +596,39 @@ pub fn ago(ms: u64, now: u64) -> String {
         return when(ms);
     };
     match minutes {
-        0 => "Just now".into(),
-        1..=59 => format!("{minutes} min ago"),
-        60..=1439 => format!("{} h ago", minutes / 60),
-        1440..=2879 => "1 day ago".into(),
-        2880..=43_199 => format!("{} days ago", minutes / 1440),
-        _ => when(ms).split(',').next().unwrap_or_default().to_owned(),
+        0 => t!("Just now").into(),
+        1..=59 => t!("{minutes} min ago", minutes),
+        60..=1439 => t!("{hours} h ago", hours = minutes / 60),
+        1440..=43_199 => plural!(minutes / 1440, "1 day ago", "{n} days ago"),
+        _ => Moment::at(ms).date(),
     }
 }
 
 /// The provider name people recognize, for a stored provider key.
 pub fn provider_name(key: &str) -> &str {
     match key {
-        "mock" => "Simulation",
-        "manual" => "Manual import",
-        "ollama" => "Ollama",
-        "compatible" => "Local OpenAI-compatible",
-        "openai" => "OpenAI",
-        "openrouter" => "OpenRouter",
-        "anthropic" => "Anthropic",
-        "gemini" => "Google Gemini",
+        "mock" => t!("Simulation"),
+        "manual" => t!("Manual import"),
+        "ollama" => same!("Ollama"),
+        "compatible" => t!("Local OpenAI-compatible"),
+        "openai" => same!("OpenAI"),
+        "openrouter" => same!("OpenRouter"),
+        "anthropic" => same!("Anthropic"),
+        "gemini" => same!("Google Gemini"),
         other => other,
     }
 }
 
 pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
     match track {
-        modelshot_core::bench::Track::Replay => "Replay",
-        modelshot_core::bench::Track::Fresh => "Fresh",
+        modelshot_core::bench::Track::Replay => t!("Replay"),
+        modelshot_core::bench::Track::Fresh => t!("Fresh"),
     }
 }
 
 /// A category or skill key as words: "multistep_arithmetic" reads as
 /// "Multistep arithmetic". The recorded key stays in tooltips and exports.
+/// Those of the built-in benchmarks are translated.
 pub fn readable(key: &str) -> String {
     let words: Vec<String> = key
         .split(['_', '-', ' '])
@@ -621,7 +645,7 @@ pub fn readable(key: &str) -> String {
             }
         })
         .collect();
-    words.join(" ")
+    say(&words.join(" ")).into_owned()
 }
 
 /// How far a column of this width moves in to stand in the middle of the room.

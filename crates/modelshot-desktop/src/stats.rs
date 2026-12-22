@@ -327,7 +327,7 @@ fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
                 name,
                 format!(
                     "{} from {}/{} responses",
-                    grouped(tokens.total),
+                    whole(tokens.total),
                     tokens.known,
                     op.responses
                 ),
@@ -381,7 +381,7 @@ pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'stat
                 "Output limit",
                 model
                     .max_output_tokens
-                    .map(|n| format!("{} tokens", grouped(n))),
+                    .map(|n| format!("{} tokens", whole(n))),
             ),
             ("Reasoning effort", model.reasoning_effort.clone()),
             (

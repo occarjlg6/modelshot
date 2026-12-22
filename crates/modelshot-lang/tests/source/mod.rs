@@ -152,6 +152,112 @@ fn read(tokens: TokenStream, place: &str, found: &mut BTreeMap<String, Found>) {
     }
 }
 
+/// Texts of the desktop that are neither translated nor said to be the same in
+/// every language, each with its place.
+#[allow(dead_code, reason = "only the test asks")]
+pub fn unmarked() -> Vec<String> {
+    let mut found = Vec::new();
+    for path in sources(|name| name == "modelshot-desktop") {
+        let place = path.strip_prefix(root()).unwrap().display().to_string();
+        let code = fs::read_to_string(&path).unwrap();
+        plain(code.parse().unwrap(), &place, &mut found);
+    }
+    found
+}
+
+/// Macros that mark a text, with how many literals they start with.
+const MARKS: [(&str, usize); 4] = [("t", 1), ("mark", 1), ("same", 1), ("plural", 2)];
+
+/// What takes a text that nobody reads on the screen.
+const UNREAD: [&str; 14] = [
+    "assert",
+    "assert_eq",
+    "assert_ne",
+    "debug_assert",
+    "cfg",
+    "concat",
+    "env",
+    "expect",
+    "include_bytes",
+    "include_str",
+    "id_salt",
+    "panic",
+    "unique",
+    "unreachable",
+];
+
+fn plain(tokens: TokenStream, place: &str, found: &mut Vec<String>) {
+    let tokens: Vec<_> = tokens.into_iter().collect();
+    let mut i = 0;
+    while i < tokens.len() {
+        let rest = &tokens[i..];
+        if let [TokenTree::Punct(sign), TokenTree::Group(attribute), ..] = rest
+            && sign.as_char() == '#'
+            && attribute.delimiter() == Delimiter::Bracket
+        {
+            let test = attribute.stream().to_string().replace(' ', "") == "cfg(test)";
+            let body = rest.iter().position(|t| {
+                matches!(t, TokenTree::Group(g) if g.delimiter() == Delimiter::Brace)
+                    || matches!(t, TokenTree::Punct(p) if p.as_char() == ';')
+            });
+            i += if test { body.unwrap_or(1) + 1 } else { 2 };
+            continue;
+        }
+        if let [TokenTree::Ident(name), after @ ..] = rest {
+            let name = name.to_string();
+            let bang = matches!(after.first(), Some(TokenTree::Punct(p)) if p.as_char() == '!');
+            if let Some(TokenTree::Group(group)) = after.get(usize::from(bang)) {
+                if UNREAD.contains(&name.as_str()) {
+                    i += 2 + usize::from(bang);
+                    continue;
+                }
+                if bang && let Some((_, count)) = MARKS.iter().find(|(mark, _)| *mark == name) {
+                    // The values can hold texts of their own.
+                    let mut left = *count;
+                    let values = group.stream().into_iter().filter(|token| {
+                        let text = left > 0 && literal(Some(token)).is_some();
+                        left -= usize::from(text);
+                        !text
+                    });
+                    plain(values.collect(), place, found);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        if let TokenTree::Literal(token) = &tokens[i]
+            && let Some(text) = literal(Some(&tokens[i]))
+            && reads(&text)
+        {
+            found.push(format!("{place}:{}: {text:?}", token.span().start().line));
+        }
+        if let TokenTree::Group(group) = &tokens[i] {
+            plain(group.stream(), place, found);
+        }
+        i += 1;
+    }
+}
+
+/// Whether a literal looks like words for a person: two words, or one with a
+/// capital. A single word in small letters is almost always a key.
+fn reads(text: &str) -> bool {
+    let mut words = String::new();
+    let mut inside = false;
+    for c in text.chars() {
+        match c {
+            '{' => inside = true,
+            '}' => inside = false,
+            _ if inside => {}
+            c => words.push(c),
+        }
+    }
+    let words: Vec<_> = words
+        .split_whitespace()
+        .filter(|word| word.chars().filter(|c| c.is_alphabetic()).count() > 1)
+        .collect();
+    words.len() > 1 || words.iter().any(|word| word.contains(char::is_uppercase))
+}
+
 fn literal(token: Option<&TokenTree>) -> Option<String> {
     let text = match token? {
         TokenTree::Literal(literal) => literal.to_string(),
