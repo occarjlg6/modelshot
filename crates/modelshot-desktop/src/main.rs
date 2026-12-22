@@ -178,6 +178,17 @@ enum Page {
     Confirm { schedule: bool },
 }
 
+impl Page {
+    /// The form that a review belongs to. Any other page is its own.
+    fn form(self) -> Self {
+        match self {
+            Self::Confirm { schedule: true } => Self::Schedule,
+            Self::Confirm { schedule: false } => Self::New,
+            page => page,
+        }
+    }
+}
+
 struct Opened {
     document: Document,
     entry: Entry,
@@ -275,6 +286,39 @@ struct Job {
     progress: usize,
     total: usize,
     base: Option<Arc<Opened>>,
+}
+
+/// Outlasts one request at the default timeout of 90 seconds.
+const IN_FLIGHT: Duration = Duration::from_secs(120);
+
+// winit panics when its X11 window disappears without a close request, so tick()
+// never stops the run. Save the answer in flight while the panic unwinds. The
+// app drops before the X11 connection, and closing a broken one exits at once.
+impl Drop for Job {
+    fn drop(&mut self) {
+        if !std::thread::panicking() {
+            return;
+        }
+        let say = |text: &str| {
+            use std::io::Write;
+            let _ = writeln!(std::io::stderr(), "Modelshot desktop · {text}");
+        };
+        self.cancel.store(true, Ordering::Release);
+        say("Stopped by an error during a capture. Waiting for the request in flight.");
+        let limit = Instant::now() + IN_FLIGHT;
+        let result = loop {
+            let left = limit.saturating_duration_since(Instant::now());
+            match self.events.recv_timeout(left) {
+                Ok(Event::Progress(..)) => {}
+                Ok(Event::Done(result)) => break result,
+                Err(_) => break Err("The request did not finish.".into()),
+            }
+        };
+        match result {
+            Ok(path) => say(&format!("Saved the answers so far to {}", path.display())),
+            Err(e) => say(&format!("{e} Recover the earlier answers in Snapshots.")),
+        }
+    }
 }
 enum Event {
     Progress(usize, usize),
@@ -521,7 +565,7 @@ impl App {
                 }
             };
             if let Some(result) = finished {
-                let Some(job) = self.job.take() else {
+                let Some(mut job) = self.job.take() else {
                     return Ok(());
                 };
                 let opened = Arc::new(Opened::load(result?)?);
@@ -542,7 +586,7 @@ impl App {
                     }
                 } else {
                     let recheck = job.base.is_some();
-                    if let Some(base) = job.base {
+                    if let Some(base) = job.base.take() {
                         self.baseline = Some(base);
                     }
                     self.set_current(opened.clone());
@@ -802,9 +846,7 @@ impl App {
             }
             Action::Dialog(p) => self.show_dialog(p)?,
             Action::SaveDefaults => {
-                for key in self.connections.entered() {
-                    key.check(&self.editor.prefs())?;
-                }
+                self.free_of_keys(|key| key.check(&self.editor.prefs()))?;
                 self.home.save_settings(&self.editor.prefs())?;
                 self.status=Some(("Saved model, endpoint, preset, extra tasks, repetitions and token cap. Permissions are never saved.".into(),false));
             }

@@ -7,9 +7,17 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     ensure_private,
-    saved::{Profile, SavedModel},
+    saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
+use std::collections::BTreeMap;
+
+/// What was typed for one provider. It comes back with that provider.
+struct Typed {
+    name: String,
+    endpoint: String,
+    system: String,
+}
 
 pub struct Editor {
     pub provider: Provider,
@@ -28,13 +36,23 @@ pub struct Editor {
     pub top_p: String,
     effort: String,
     max_requests: String,
-    stop_at: String,
+    pub stop_at: String,
     retries: u8,
     timeout: u32,
     /// The profile chosen last. The fields above may have changed since.
     pub profile: Option<Profile>,
     /// The request before that choice, to tell which limits it raised.
     before: Option<Model>,
+    /// The prompt that the profile's own one took the place of.
+    replaced: Option<String>,
+    /// Whether the fields followed the profile when a provider that sends
+    /// something was last chosen. A simulation has no fields to tell.
+    followed: bool,
+    /// What was typed for the providers chosen before.
+    typed: BTreeMap<Provider, Typed>,
+    /// A prompt that stayed out when the provider changed, and the provider
+    /// it was written for.
+    left_behind: Option<(Provider, String)>,
 }
 
 impl Editor {
@@ -67,6 +85,10 @@ impl Editor {
             timeout: 90,
             profile: None,
             before: None,
+            replaced: None,
+            followed: true,
+            typed: BTreeMap::new(),
+            left_behind: None,
         }
     }
 
@@ -82,8 +104,7 @@ impl Editor {
             preset: self.settings.preset,
             repeats: self.repeats,
             max_output_tokens: self.max_output,
-            desktop_endpoint: (self.provider.local() && !self.endpoint.is_empty())
-                .then(|| self.endpoint.clone()),
+            desktop_endpoint: self.address(),
             desktop_code: self.settings.code,
             desktop_writing: self.settings.writing,
             desktop_repository: self.settings.repository,
@@ -105,6 +126,10 @@ impl Editor {
         self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
         self.profile = None;
         self.before = None;
+        self.replaced = None;
+        self.followed = true;
+        self.typed.clear();
+        self.left_behind = None;
         self.fill(m);
     }
 
@@ -121,29 +146,60 @@ impl Editor {
         self.system = m.system_prompt.clone().unwrap_or_default();
     }
 
+    /// The address of a server on this computer, unless it is the usual one.
+    fn address(&self) -> Option<String> {
+        let address = self.endpoint.trim();
+        (self.provider.local() && !address.is_empty()).then(|| address.into())
+    }
+
+    /// Whether this provider is sent anything.
+    fn sends(&self) -> bool {
+        self.provider.local() || self.provider.remote()
+    }
+
     /// Change the provider. What belonged to the last one goes with it: the
-    /// key, the name, the address, the permissions and the private texts.
+    /// key, the name, the address, the permissions and the private texts. The
+    /// name, the address and the texts return with it. The limits stay, also
+    /// one that the new provider cannot use.
     fn choose(&mut self, provider: Provider) {
         let follows = self.follows();
-        self.provider = provider;
-        self.name = if provider == Provider::Mock {
-            "perfect".into()
-        } else {
-            String::new()
+        self.followed = follows;
+        let system = self.own_prompt().unwrap_or_default();
+        if !system.is_empty() {
+            self.left_behind = Some((self.provider, system.clone()));
+        }
+        let last = Typed {
+            name: std::mem::take(&mut self.name),
+            endpoint: std::mem::take(&mut self.endpoint),
+            system,
         };
+        self.typed.insert(self.provider, last);
+        self.provider = provider;
         self.clear_permissions();
-        self.endpoint.clear();
-        self.effort.clear();
-        self.stop_at.clear();
-        self.system.clear();
+        let known = self.typed.remove(&provider);
+        let known = known.unwrap_or_else(|| Typed {
+            name: match provider {
+                Provider::Mock => "perfect".into(),
+                _ => String::new(),
+            },
+            endpoint: String::new(),
+            system: String::new(),
+        });
+        self.name = known.name;
+        self.endpoint = known.endpoint;
+        self.system = known.system;
+        self.replaced = None;
         // A profile was chosen for every model, so it applies to this one.
         if follows && let Some(profile) = &self.profile {
-            let applied = profile.apply(&self.request());
+            let request = self.request();
+            let applied = profile.apply(&request);
+            self.replaced = request.system_prompt;
             self.fill(&applied.model);
         }
     }
 
-    /// Take a saved model. The benchmark, the seed and the settings stay.
+    /// Take a saved model. The benchmark, the seed and the settings stay, but
+    /// a system prompt is not sent to another provider without being asked.
     pub fn use_model(&mut self, saved: &SavedModel) {
         if saved.provider != self.provider {
             self.choose(saved.provider);
@@ -156,32 +212,88 @@ impl Editor {
     /// The model in this form as an entry that can be saved.
     pub fn as_saved(&self) -> SavedModel {
         SavedModel {
-            endpoint: (self.provider.local() && !self.endpoint.is_empty())
-                .then(|| self.endpoint.clone()),
+            endpoint: self.address(),
             ..SavedModel::new(self.provider, &self.name)
         }
+    }
+
+    /// The prompt that did not come with the chosen profile. One that did
+    /// leaves with it, and the one it replaced comes back.
+    fn own_prompt(&self) -> Option<String> {
+        let now = (!self.system.is_empty()).then(|| self.system.clone());
+        match &self.profile {
+            Some(p) if p.system_prompt.is_some() && p.system_prompt == now => self.replaced.clone(),
+            _ => now,
+        }
+    }
+
+    /// What a profile would make of this form, or the defaults would.
+    pub fn with_profile(&self, profile: Option<&Profile>) -> Applied {
+        let request = Model {
+            system_prompt: self.own_prompt(),
+            ..self.request()
+        };
+        profile.unwrap_or(&Profile::default()).apply(&request)
     }
 
     /// Take the settings of a profile, or go back to the defaults. Nothing
     /// is sent, and what was authorized before is asked again.
     pub fn use_profile(&mut self, profile: Option<&Profile>) {
-        let mut before = self.request();
-        self.before = Some(before.clone());
-        // A prompt that came with the last profile leaves with it.
-        if let Some(old) = &self.profile
-            && old.system_prompt.is_some()
-            && old.system_prompt == before.system_prompt
-        {
-            before.system_prompt = None;
-        }
-        let applied = profile.unwrap_or(&Profile::default()).apply(&before);
+        let applied = self.with_profile(profile);
+        self.replaced = self.own_prompt();
+        self.before = Some(self.request());
         self.fill(&applied.model);
         self.profile = profile.cloned();
+        self.followed = true;
         self.clear_permissions();
+    }
+
+    /// A saved profile was changed or deleted. A form that uses it goes along.
+    pub fn profile_changed(&mut self, old: &Profile, new: Option<&Profile>) {
+        if self.profile.as_ref() != Some(old) {
+            return;
+        }
+        let renamed = |new: &Profile| {
+            let name = old.name.clone();
+            Profile {
+                name,
+                ..new.clone()
+            } == *old
+        };
+        match new {
+            Some(new) if self.sends() && self.follows() && !renamed(new) => {
+                self.use_profile(Some(new));
+            }
+            new => {
+                // Without the entry the fields stay, and with them the limits.
+                if new.is_none() {
+                    self.before = None;
+                }
+                self.profile = new.cloned();
+            }
+        }
+    }
+
+    /// Whom the prompt that stayed out was written for, while the form has
+    /// none and its provider could be sent one.
+    pub fn left_behind(&self) -> Option<Provider> {
+        let (provider, _) = self.left_behind.as_ref()?;
+        (self.sends() && self.system.is_empty()).then_some(*provider)
+    }
+
+    /// Send that prompt to the provider in the form after all.
+    pub fn bring_along(&mut self) {
+        if let Some((_, prompt)) = self.left_behind.take() {
+            self.system = prompt;
+            self.clear_permissions();
+        }
     }
 
     /// Whether the fields still hold what the chosen profile put there.
     pub fn follows(&self) -> bool {
+        if !self.sends() {
+            return self.followed;
+        }
         let (now, problem) = self.typed(true);
         let profile = self.profile.as_ref();
         problem.is_none() && profile.is_none_or(|p| p.apply(&now).model == now)
@@ -238,6 +350,8 @@ impl Editor {
             message: &'static str,
             problem: &mut Option<&'static str>,
         ) -> Option<T> {
+            // A pasted value often brings a blank or a line break along.
+            let text = text.trim();
             let value = text.parse().ok();
             if value.is_none() && !text.is_empty() {
                 problem.get_or_insert(message);
@@ -261,10 +375,9 @@ impl Editor {
                 "Top-p must be a number from 0 to 1",
                 &mut problem,
             );
-            m.reasoning_effort = (!self.effort.is_empty()).then(|| self.effort.clone());
-            if self.provider.local() && !self.endpoint.is_empty() {
-                m.endpoint = Some(self.endpoint.clone());
-            }
+            m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
+                .then(|| self.effort.clone());
+            m.endpoint = self.address();
             if limits {
                 m.max_requests = read(
                     &self.max_requests,
@@ -290,6 +403,7 @@ impl Editor {
         text: &str,
         set: impl FnOnce(&mut Model, Option<T>),
     ) -> bool {
+        let text = text.trim();
         if text.is_empty() {
             return true;
         }
@@ -298,6 +412,12 @@ impl Editor {
         let read = value.is_some();
         set(&mut m, value);
         read && m.validate().is_ok()
+    }
+
+    /// Whether the seed is a number, or left to the application.
+    pub fn seeded(&self) -> bool {
+        let seed = self.seed.trim();
+        seed.is_empty() || seed.parse::<u64>().is_ok()
     }
 
     /// Load data once, so the preview and capture see the same version
@@ -350,7 +470,7 @@ impl Editor {
     pub fn seed_note(&self, plan: &Plan) -> String {
         if self.paired
             && !plan.settings.pack.as_ref().is_some_and(|p| p.fixed())
-            && let Ok(requested) = self.seed.parse::<u64>()
+            && let Ok(requested) = self.seed.trim().parse::<u64>()
             && requested != plan.fresh_seed
         {
             return format!(
@@ -362,11 +482,11 @@ impl Editor {
     }
 
     fn build(&self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
-        let seed = if self.seed.is_empty() {
+        let seed = self.seed.trim();
+        let seed = if seed.is_empty() {
             now_ms()?
         } else {
-            self.seed
-                .parse()
+            seed.parse()
                 .map_err(|_| "Seed must be a whole number of at most 19 digits")?
         };
         if self.paired {
@@ -616,7 +736,7 @@ impl Editor {
                 }
                 if !fixed {
                     let label = if self.paired { "Fresh seed" } else { "Seed" };
-                    let valid = self.seed.is_empty() || self.seed.parse::<u64>().is_ok();
+                    let valid = self.seeded();
                     cell(ui, 200., label, |ui| {
                         setting(ui, &mut self.seed, "Automatic", valid);
                     });
@@ -662,11 +782,14 @@ impl Editor {
                     });
                 }
             });
+            let valid = self.accepts(&self.system, |m, v| m.system_prompt = v);
             field(
                 ui,
                 "System prompt (optional, saved with the snapshot)",
                 |ui| {
-                    ui.add(text_area(&mut self.system, 2));
+                    checked(ui, valid, |ui| {
+                        ui.add(text_area(&mut self.system, 2));
+                    });
                 },
             );
         }

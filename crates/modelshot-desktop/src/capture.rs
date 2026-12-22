@@ -492,6 +492,7 @@ impl App {
         let chosen = self.editor.provider_ui(ui);
         self.model_ui(ui, chosen);
         self.keep_model(ui);
+        self.prompt_left_behind(ui);
     }
 
     fn timing(&mut self, ui: &mut Ui) {

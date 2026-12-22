@@ -65,6 +65,8 @@ impl Jump {
 #[derive(Default)]
 struct Answers {
     query: String,
+    /// The snapshots they were found in.
+    read: [Option<Arc<Opened>>; 2],
     hits: Vec<Hit>,
     more: bool,
 }
@@ -179,7 +181,9 @@ impl App {
                 close
             });
         // Escape leaves an entry that is being edited before the dialog.
-        if modal.inner || modal.should_close() && !self.shelf.leave_form() {
+        let done = modal.should_close() && !self.shelf.leave_form();
+        if modal.inner || done {
+            self.shelf.leave_form();
             self.shell.dialog = None;
         }
     }
@@ -192,15 +196,17 @@ impl App {
         if !query.is_empty() {
             let shelf = &self.shelf.data;
             kept.extend(shelf.models().iter().map(|model| Choice {
-                detail: match model.alias {
-                    Some(_) => format!("{} · {}", editor::provider_label(model.provider), model.id),
-                    None => editor::provider_label(model.provider).into(),
+                detail: {
+                    let id = model.alias.as_ref().map(|_| &model.id);
+                    let provider = editor::provider_label(model.provider).to_owned();
+                    let more = id.into_iter().chain(&model.endpoint);
+                    more.fold(provider, |line, text| format!("{line} · {text}"))
                 },
                 ..Choice::new(
                     "Saved models",
                     model.provider,
                     model.name(),
-                    Target::Entry(Some(Dialog::Models), model.name().into()),
+                    Target::Entry(Some(Dialog::Models), saved::row_key(model)),
                 )
             }));
             kept.extend(shelf.profiles().iter().map(|profile| {
@@ -321,12 +327,20 @@ impl App {
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
         });
-        if jump.answers.query != query {
-            let needle = Needle::new(&query);
+        // Typed text is folded letter by letter like the text it is sought in.
+        let typed = jump.query.trim();
+        let read = self.searched();
+        let same = |(a, b): (&Option<Arc<Opened>>, &Option<Arc<Opened>>)| match (a, b) {
+            (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        if jump.answers.query != typed || !jump.answers.read.iter().zip(&read).all(same) {
+            let needle = Needle::new(typed);
             let found = needle.map(|needle| self.search_answers(&needle));
             let (hits, more) = found.unwrap_or_default();
             jump.answers = Answers {
-                query: query.clone(),
+                query: typed.into(),
+                read,
                 hits,
                 more,
             };

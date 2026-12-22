@@ -79,6 +79,12 @@ fn text_is_found_without_regard_to_case_line_or_language() {
     assert_eq!(find("是不", "这是不是"), ["是不"]);
     assert_eq!(find("aa", "aaaaa"), ["aa", "aa"]);
     assert_eq!(find("i̇x", "İX and i̇x"), ["i̇x"]);
+    // Capitals copied from a text find that text.
+    assert_eq!(
+        find("İSTANBUL", "İstanbul, İSTANBUL"),
+        ["İstanbul", "İSTANBUL"]
+    );
+    assert_eq!(find("ΟΔΟΣ", "ΟΔΟΣ, οδος"), ["ΟΔΟΣ", "οδος"]);
     assert!(find("none", "").is_empty());
     for short in ["", " ", "a", " é "] {
         assert!(Needle::new(short).is_none(), "{short:?}");
@@ -210,6 +216,14 @@ fn a_comparison_is_searched_on_both_sides() {
     frame(&mut app, &ctx, vec![]);
     let output = frame(&mut app, &ctx, vec![]);
     assert!(!marked(&output, LIGHT.found_words).is_empty());
+    // What only the later run asked is read in that run by itself.
+    app.page = Page::Compare;
+    let (fresh, _) = app.search_answers(&Needle::new("fresh-001").unwrap());
+    assert_eq!(fresh[0].id, "fresh-001");
+    app.go_to_answer(&ctx, &fresh[0]);
+    assert_eq!(app.page, Page::Inspect);
+    let (_, texts) = settled(&mut app, &ctx).unwrap();
+    assert!(texts.iter().any(|t| t.contains("fresh-001")), "{texts:?}");
     // Elsewhere only the open snapshot counts.
     app.page = Page::New;
     let (alone, _) = app.search_answers(&needle);
@@ -240,7 +254,15 @@ fn every_setting_is_reached_or_says_what_it_is_waiting_for() {
             memory.options = options;
         });
     };
-    for start in [Page::Snapshots, Page::New, Page::Schedule, Page::Compare] {
+    let starts = [
+        Page::Snapshots,
+        Page::New,
+        Page::Schedule,
+        Page::Compare,
+        Page::Confirm { schedule: false },
+        Page::Confirm { schedule: true },
+    ];
+    for start in starts {
         for provider in [
             Provider::Openrouter,
             Provider::Anthropic,
@@ -255,8 +277,9 @@ fn every_setting_is_reached_or_says_what_it_is_waiting_for() {
             let mut reached = 0;
             for place in PLACES {
                 forget(&ctx);
-                app.navigate(start);
+                app.navigate(start.form());
                 frame(&mut app, &ctx, vec![]);
+                app.page = start;
                 app.editor.provider = provider;
                 app.editor.name = "example".into();
                 let request = app.editor.request();
@@ -295,7 +318,7 @@ fn every_setting_is_reached_or_says_what_it_is_waiting_for() {
                 reached += usize::from(waiting.is_none());
                 // It moved and pointed, and that is all.
                 assert!(app.job.is_none() && app.timer.is_none(), "{case}");
-                if matches!(place.at, At::Model | At::Request) && start == app.page {
+                if matches!(place.at, At::Model | At::Request) && start.form() == app.page {
                     assert_eq!(app.editor.request(), request, "{case}");
                     assert_eq!(format!("{:?}", app.editor.prefs()), before, "{case}");
                 }
@@ -468,6 +491,228 @@ fn saved_entries_and_benchmarks_are_found_by_name_and_only_shown() {
         assert_eq!(app.editor.as_saved(), before);
         assert!(app.editor.profile.is_none() && app.job.is_none());
         app.shell.dialog = None;
+    }
+}
+
+/// The highlighted place after the page has settled.
+fn settled(app: &mut App, ctx: &Context) -> Option<(Rect, Vec<String>)> {
+    for _ in 0..6 {
+        frame(app, ctx, vec![]);
+    }
+    pointed(&frame(app, ctx, vec![]), &LIGHT)
+}
+
+/// A run in which every question gets the answer that `text` writes.
+fn answered(app: &App, plan: Plan, text: impl Fn(usize) -> String) -> PathBuf {
+    let slots: Vec<_> = plan
+        .tasks
+        .iter()
+        .flat_map(|task| (1..=plan.repeats).map(move |attempt| (task, attempt)))
+        .collect();
+    let rows = slots.into_iter().enumerate().map(|(i, (task, attempt))| {
+        let answer = modelshot_core::study::Response::answer(text(i));
+        modelshot_core::study::Observation::new(task, attempt, answer, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Openai, "example".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    app.home.save(&record, None).unwrap()
+}
+
+#[test]
+fn a_search_over_a_review_stays_with_the_form_under_review() {
+    let w = Workspace::new("find-review");
+    let ctx = test_context();
+    let mut app = w.app();
+    let plan = Plan::new(Settings::default(), 21, 1).unwrap();
+    let path = answered(&app, plan, |i| format!("Answer {i}"));
+    app.perform(Action::Refresh).unwrap();
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name = "mine".into();
+    for schedule in [false, true] {
+        for (name, kept) in [
+            ("Temperature", true),
+            ("Max requests", true),
+            ("Stop after reported USD", true),
+            // Only the reader's own form has this one.
+            ("Benchmark", false),
+        ] {
+            app.navigate(Page::Snapshots);
+            if schedule {
+                app.perform(Action::Pin(path.clone())).unwrap();
+                app.navigate(Page::Schedule);
+            } else {
+                app.perform(Action::Open(path.clone())).unwrap();
+                app.perform(Action::Recheck).unwrap();
+            }
+            frame(&mut app, &ctx, vec![]);
+            app.editor.top_p = "0.7".into();
+            app.page = Page::Confirm { schedule };
+            frame(&mut app, &ctx, vec![]);
+            go(&mut app, &ctx, name);
+            let case = format!("{name} from the review, schedule {schedule}");
+            if kept || !schedule {
+                assert_eq!(app.editor.name, "example", "{case}");
+                assert_eq!(app.editor.top_p, "0.7", "{case}");
+                assert_eq!(app.page.form() == Page::Schedule, schedule, "{case}");
+            } else {
+                assert_eq!((app.page, app.editor.name.as_str()), (Page::New, "mine"));
+            }
+        }
+    }
+
+    // While a schedule runs, its page has no form to go on from. The review
+    // that opens is the one of the reader's own form.
+    app.navigate(Page::Schedule);
+    frame(&mut app, &ctx, vec![]);
+    let model = Model::new(Provider::Mock, "perfect".into());
+    let day = Duration::from_secs(86_400);
+    app.timer = Some(Timer {
+        clock: Schedule::new(Instant::now(), day, Some(2), &model, false).unwrap(),
+        key: None,
+        model,
+        permissions: Permissions::default(),
+        previous: app.baseline.clone().unwrap(),
+    });
+    frame(&mut app, &ctx, vec![]);
+    go(&mut app, &ctx, "Max requests");
+    assert_eq!(app.page, Page::Confirm { schedule: false });
+    assert_eq!(
+        (app.editor.name.as_str(), app.editor.paired),
+        ("mine", false)
+    );
+}
+
+#[test]
+fn what_a_form_lacks_or_refuses_is_explained_and_not_only_left_out() {
+    let w = Workspace::new("find-lacking");
+    let ctx = test_context();
+    let mut app = w.app();
+    // A review that the form itself would not open.
+    app.editor.provider = Provider::Openrouter;
+    app.editor.name = "example".into();
+    app.editor.seed = "abc".into();
+    let (_, texts) = go(&mut app, &ctx, "Stop after reported USD");
+    assert_eq!(texts.first().map(String::as_str), Some("Seed"), "{texts:?}");
+    assert_eq!(app.status.take().unwrap().0, "Correct the seed first.");
+    assert_eq!(app.page, Page::New);
+    app.editor.seed.clear();
+
+    app.shelf.problem = Some("The file is damaged.".into());
+    let (_, texts) = go(&mut app, &ctx, "Settings profile");
+    assert_eq!(texts, ["Model"]);
+    assert!(app.status.take().unwrap().0.contains("cannot be read"));
+    app.shelf.problem = None;
+
+    // A recheck of fixed questions draws nothing at random.
+    let pack = include_str!("../../../../examples/bbeh-30.modelshot-pack");
+    let settings = Settings {
+        pack: Some(serde_json::from_str(pack).unwrap()),
+        ..Default::default()
+    };
+    let path = answered(&app, Plan::new(settings, 0, 1).unwrap(), |_| "No".into());
+    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::Recheck).unwrap();
+    let (_, texts) = go(&mut app, &ctx, "Seed");
+    assert_eq!(texts, ["Questions to repeat"]);
+    assert_eq!(app.status.take().unwrap().0, "Fixed questions use no seed.");
+}
+
+#[test]
+fn a_saved_entry_is_shown_in_its_dialog_and_not_on_the_page_behind() {
+    let w = Workspace::new("find-behind");
+    let ctx = test_context();
+    let mut app = w.app();
+    let plan = Plan::new(Settings::default(), 22, 1).unwrap();
+    let again = plan.recheck(23).unwrap();
+    for plan in [plan, again] {
+        answered(&app, plan, |i| format!("Answer {i}"));
+    }
+    app.perform(Action::Refresh).unwrap();
+    // The page is headed with the name of the model, and so are two entries.
+    let ids = [
+        (Provider::Openai, None),
+        (Provider::Openrouter, None),
+        (Provider::Compatible, Some("http://127.0.0.1:8080")),
+        (Provider::Compatible, Some("http://127.0.0.1:9000")),
+    ];
+    let model = |(provider, endpoint): (Provider, Option<&str>)| SavedModel {
+        endpoint: endpoint.map(str::to_owned),
+        ..SavedModel::new(provider, "example")
+    };
+    app.shelf.data = app
+        .home
+        .change_saved(|s| {
+            for n in 0..20 {
+                s.keep_model(SavedModel::new(Provider::Anthropic, &format!("other-{n}")));
+            }
+            ids.iter().for_each(|id| s.keep_model(model(*id)));
+            Ok(())
+        })
+        .unwrap();
+    for (shown, detail) in [
+        ("OpenAI", "OpenAI"),
+        ("OpenRouter", "OpenRouter"),
+        (
+            "Local OpenAI-compatible · http://127.0.0.1:9000",
+            "Local OpenAI-compatible  ·  http://127.0.0.1:9000",
+        ),
+    ] {
+        app.navigate(Page::Snapshots);
+        search(&mut app, &ctx, "example");
+        let mut steps = 0;
+        while !selected(&mut app, &ctx).contains(&shown.to_owned()) {
+            key(&mut app, &ctx, Key::ArrowDown);
+            steps += 1;
+            assert!(steps < 60, "{shown} is not in the list");
+        }
+        key(&mut app, &ctx, Key::Enter);
+        let (_, texts) = settled(&mut app, &ctx).unwrap_or_else(|| panic!("{shown}"));
+        assert!(texts.iter().any(|t| t == detail), "{shown}: {texts:?}");
+        assert!(texts.iter().any(|t| t == "Edit"), "{shown}: {texts:?}");
+        app.shell.dialog = None;
+    }
+}
+
+#[test]
+fn whole_phrases_come_first_and_attempts_can_be_told_apart() {
+    let w = Workspace::new("find-ranking");
+    let ctx = test_context();
+    let mut app = w.app();
+    let settings = Settings {
+        preset: modelshot_core::bench::Preset::Thorough,
+        ..Default::default()
+    };
+    let first = answered(&app, Plan::new(settings, 24, 1).unwrap(), |i| {
+        if i == 97 {
+            "I am sure the answer is 7 here.".into()
+        } else {
+            format!("The answer for step {i} is 17.")
+        }
+    });
+    app.perform(Action::Open(first)).unwrap();
+    let needle = Needle::new("the answer is 7").unwrap();
+    let (hits, more) = app.search_answers(&needle);
+    assert!(more && hits.len() == 50, "{}", hits.len());
+    assert!(
+        hits[0].quote.contains("sure the answer is 7"),
+        "{}",
+        hits[0].quote
+    );
+
+    // Another snapshot opens behind the list, and the list follows.
+    let plan = Plan::new(Settings::default(), 25, 3).unwrap();
+    let second = answered(&app, plan, |i| format!("İzmir number {i}"));
+    let shown = search(&mut app, &ctx, "I am sure");
+    assert!(shown.contains("sure the answer is 7"), "{shown}");
+    app.set_current(Arc::new(Opened::load(second).unwrap()));
+    assert!(visible(&mut app, &ctx).contains("Nothing matches."));
+    key(&mut app, &ctx, Key::Escape);
+
+    let shown = search(&mut app, &ctx, "İzmir number");
+    for attempt in 1..=3 {
+        let name = format!("replay-001  ·  attempt {attempt}");
+        assert!(shown.contains(&name), "{name} in {shown}");
     }
 }
 

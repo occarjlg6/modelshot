@@ -163,7 +163,9 @@ Read the file again before each change and replace it in one step, so two open w
 
 A profile could change only the settings it names and leave the others as they were. The same profile would then give different requests depending on what the form held before. Applying a profile instead returns every setting it leaves out to its default, so its name always means the same request for a given model. Two things stay outside the rule. A system prompt in the form stays unless the profile brings its own, because dropping instructions without a word would change the experiment. The reported spending at which an OpenRouter run stops also stays, because a profile must not lift a limit on money that it cannot hold.
 
-Saving a profile leaves the system prompt out unless its author ticks a box, since the text would travel with every later run. Applying one shows what it does before any request: the limits it raises or removes, the settings the provider does not take, and a cap that reaches only part of the plan. A setting that is not taken is left out. It is never replaced by something similar. A raised limit is a notice and never an authorization. The review of a paid run still starts without permission.
+Saving a profile leaves the system prompt out unless its author ticks a box, since the text would travel with every later run. When a profile brings a prompt, the reader's own text comes back once that profile is left. Applying one shows what it does before any request: the limits it raises or removes, the settings the provider does not take, and a cap that reaches only part of the plan. A setting that is not taken is left out. It is never replaced by something similar. A raised limit is a notice and never an authorization. The review of a paid run still starts without permission.
+
+The system prompt may hold private text, and the form used to carry it along when another provider was chosen. The identifier, the address and the prompt now belong to the provider they were typed for and return with it. Sending the same prompt to a second provider takes one explicit click. The seed, the benchmark and the limits stay, because a comparison between models needs them equal.
 
 A snapshot holds what was requested and what the provider reported. The details of a result now list them under separate headings, because a provider can accept a setting and ignore it.
 
@@ -171,17 +173,25 @@ A snapshot holds what was requested and what the provider reported. The details 
 
 The owner asked for permitted provider marks. The published terms were read in December 2026, some of them only through stored copies of the pages. Anthropic, OpenAI and Ollama ask for permission or grant none for this use. The Google API terms license brand features to promote the use of an API, while the page on co-branding asks for plain text and the page on product icons asks for approval. OpenRouter offers its mark for download and forbids recoloring, without stating a license. None of this clearly allows a logo as a label in a list of providers.
 
-Draw a neutral sign instead: the initials of the provider in the bundled typeface, or an icon for a simulation, manual answers and a compatible server. The name always stands beside the sign, and each sign differs in shape as well as color. The sign belongs to the endpoint that receives the prompts, so a routed model shows the router. No file from a provider ships with the application. `brands.rs` is the only place that maps a provider to its sign, so a mark can replace the initials once its owner permits it in writing.
+Draw a neutral sign instead: the initials of the provider in the bundled typeface, or an icon for a simulation, manual answers and a compatible server. The name always stands beside the sign, and each sign differs in its letters or its shape and never only in color. The sign belongs to the endpoint that receives the prompts, so a routed model shows the router. No file from a provider ships with the application. `brands.rs` is the only place that maps a provider to its sign, so a mark can replace the initials once its owner permits it in writing.
 
 This is a reading of public pages by the project and not legal advice.
 
 ## ADR 041 — Search one list and point at the result
 
-Ctrl+F and Ctrl+K open the same search. Two searches with different reach would make the reader choose before knowing where something is. Pages, actions, settings, saved entries and snapshots are matched by name. The answers of the open snapshot are matched by their text, read once and kept while the dialog is open.
+Ctrl+F and Ctrl+K open the same search. Two searches with different reach would make the reader choose before knowing where something is. Pages, actions, settings, saved entries and snapshots are matched by name. The answers of the open snapshot are matched by their text, which is searched once for each query. Whole phrases come before looser matches.
 
 The settings are a table in the source with a name, other words for the same thing and the place where each one lives. A test goes to every entry and checks that a control with that name is reached and highlighted, so the table cannot drift from the forms. A setting that the current form does not show is still listed. The search explains why it is missing and leads to the choice that would show it, and it never makes that choice.
 
 The highlight waits until the match is in view, stays for one second and fades. It uses its own pair of colors in each theme, and the text on it keeps a contrast of at least 4.5:1. The search moves and points. It does not change a setting, contact a server or grant a permission.
+
+## ADR 042 — Save the answer in flight when the interface fails
+
+winit 0.30 ends the process when an X11 window disappears without a request to close it. The library asks the X server about the window and unwraps the `BadWindow` or `BadDrawable` error that comes back. This happens when another program destroys the window, for example `xdotool windowclose`. Killing the connection of the application, as `xkill` does, ends the process inside Xlib. The usual ways to close a window send `WM_DELETE_WINDOW` and are not affected.
+
+No stored file was damaged in any of the forced losses, and every answer already synced could be recovered. One answer could be lost: the request in flight, which may already have been charged. When the interface fails during a capture, the job now asks the worker to stop, waits up to 120 seconds for the current request and lets it save the partial snapshot. The process then ends with the original error and exit code. The wait runs while the panic unwinds and not after it, because closing a broken X11 connection can end the process at once. The same rule covers any other panic of the interface during a capture.
+
+Two things were left out. A killed connection usually ends the process before any Rust code runs. Changing that needs a call into Xlib through `unsafe` code, which this workspace forbids, and the checkpoint already covers the case. Opening a new window after the loss was also rejected, because eframe owns the event loop and the state of the graphics connection is unknown at that point. The error itself belongs to winit.
 
 ## ADR 043 — Read shared benchmarks from a plain public list
 

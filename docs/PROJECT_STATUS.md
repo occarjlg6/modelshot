@@ -1,12 +1,12 @@
 # Project status
 
-**Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. [P2, P3 and P4](PREVIEW_BACKLOG.md) remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
+**Current milestone · M9 development candidate 0.3.0.** The P0 and P1 review covers scoring, coverage, generators, offline reports, BYOK, community authoring and native distribution. Part of [P2 and P3](PREVIEW_BACKLOG.md) is implemented and [under review](#backlog-work-under-review). The rest and P4 remain open. The CLI, native desktop and local packaging tools are ready for owner review. The [QA review](QA_REVIEW.md) tracks all 26 findings from 0.2.0 and gives a short acceptance exercise. The project license is undecided. No public binary release has been issued. See the [roadmap](../ROADMAP.md) for scope.
 
 ## Desktop redesign under review
 
 The branch `ui/fable-visual-revamp` changes how the desktop looks and how its screens are organized, as described in [the user guide](USAGE.md#desktop). It builds on `ui/simplify-desktop`. The existing 0.3.0 review downloads retain the prior interface. All builds use the same Rust engine, CLI, schemas and preferences. Compare the source revisions when reporting an issue.
 
-- A sidebar holds New snapshot, a jump list, Snapshots, Benchmarks, Schedule, Marketplace, recent files and Tools. It becomes an icon rail in narrow windows. The open snapshot stays reachable from every page.
+- A sidebar holds New snapshot, the search, Snapshots, Benchmarks, Schedule, Marketplace, recent files and Tools. It becomes an icon rail in narrow windows. The open snapshot stays reachable from every page.
 - An open result has one header and three tabs. Overview states the result in one sentence, keeps graded coverage under each score and draws every answer as one sign that leads to its evidence. Answers keeps the list beside the question, the expected answer and both responses with changed lines marked. The last tab holds the record or the statistics.
 - The result separates the observed difference from the exact test. It places the test against the 5% level and says what the number means. Missing answers are described as outside the score.
 - New snapshot and Schedule keep a summary beside the form with the question count, the destination and the only main action. For a network run the next page reviews limits, cost availability, permissions and the key in use. Permission is never preselected. The capture button stays disabled until it is given, and the line below names what is missing. A setting the engine would refuse is outlined in the form, where it can be corrected, and holds the next step until then. A comparison pin leaves the independent editor draft untouched.
@@ -18,6 +18,22 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 **Known limits.** The chosen theme lasts until the app closes, because saving it would change the shared preferences. Screen readers are not supported. The custom controls report a role and a name, but the toolkit's AccessKit bridge is switched off. It would add 43 packages. At 880 × 600 the folder path in the file dialog, a library component, is partly covered. The packaging script lists registry crates only, so add the Inter license to the third-party notices before distributing a package. `START_HERE.txt` now uses the labels of this interface, so the copies inside the older 0.3.0 packages differ from it.
 
 **Next review.** Follow the [simplified desktop exercise](QA_REVIEW.md#simplified-desktop-acceptance) on WSLg and native desktops. WSLg previously disconnected during resizing on the original 0.3.0 build. Its cause and behavior with the new interface remain unverified. Mac, Windows and Wayland still need native checks. Measure usability with first-time users before making a quantitative improvement claim.
+
+## Backlog work under review
+
+Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are implemented in the desktop. The snapshot schemas, the scoring, `preferences.json` and the commands of the CLI are unchanged.
+
+- **Saved models and settings profiles.** Both live in `saved.json`, which has no field for a key or a permission. Choosing one fills in the form and contacts nobody. The form names each limit a profile raises, each setting the provider does not take and a cap that covers part of the plan. See [the guide](USAGE.md#saved-models-and-settings-profiles), [ADR 038](DECISIONS.md#adr-038--keep-saved-models-and-profiles-in-a-file-of-the-desktop) and [ADR 039](DECISIONS.md#adr-039--let-a-profile-decide-every-setting-it-covers).
+- **Search.** Ctrl+F and Ctrl+K find pages, settings, saved entries, snapshots and the answers of the open snapshot, scroll to the result and highlight it for one second. See [ADR 041](DECISIONS.md#adr-041--search-one-list-and-point-at-the-result).
+- **Report names** hold the UTC time to the millisecond and take a number when the name is in use.
+- **Provider signs** are neutral initials. No provider was found to clearly permit its logo as a label. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
+- **Forced X11 window loss.** Reproduced apart from the normal close, which is not affected: exit code 0 and unchanged files. In 85 forced losses during a capture on the earlier code no file was damaged. 81 left a recoverable checkpoint and four a complete snapshot, and at most the one answer in flight was missing. The process now waits for that answer and saves it. This held in 30 of 30 losses with `xdotool windowclose`. When the X11 connection itself is killed, the process usually ends first and the checkpoint remains. See [ADR 042](DECISIONS.md#adr-042--save-the-answer-in-flight-when-the-interface-fails).
+
+**Local verification.** Linux x86-64 passed 198 Rust tests including 92 desktop tests, strict Clippy, formatting, the API docs and the offline demo. The desktop tests ran with `opt-level=1` to save time. Every answer came from a simulation or from a server on the same computer. No provider was contacted. A person has not yet followed the new steps in the [acceptance exercise](QA_REVIEW.md#simplified-desktop-acceptance).
+
+**Not verified.** The X11 tests used a virtual X server and debug builds. A real X server, a graphics driver, Wayland, macOS and Windows were not tried. Neither was a wait that reaches the 120-second limit.
+
+**Open for the owner.** Whether to ask a provider for written permission to show its logo, and [#04](PREVIEW_BACKLOG.md#p4--product-decision). Points #01, #02 and #15 are developed on other branches.
 
 ## What works
 
@@ -66,7 +82,7 @@ The [earlier run](https://github.com/occarjlg6/modelshot/actions/runs/5036361097
 
 **Independent checks.** All four ZIPs matched the native job records, GitHub asset digests and detached SHA-256 files. Each ZIP includes the compiler, target, source commit, lockfile digest and third-party notices. The independent Python checker reproduced 180 criteria in the standard synthetic comparison. The downloaded Linux CLI ran with networking disabled in Debian 12. On a virtual X11 display the desktop passed clipboard, example, failure filtering, export and reopen checks. The CLI and desktop reports both showed the two simulated losses offline in Chromium at 390 and 1,300 CSS pixels. WebKitGTK also loaded the CLI report directly from disk at 390 and 1,150 CSS pixels with networking disabled. Safari on macOS still needs a device check.
 
-An early test forcibly destroyed the X11 window with `xdotool windowclose`, triggering a `BadWindow` panic in winit. Repeating the test with the normal `WM_DELETE_WINDOW` close request gave two clean process exits and byte-identical stored evidence. Use the normal request for shutdown checks. Abrupt loss of the underlying X11 window can still terminate the process.
+An early test forcibly destroyed the X11 window with `xdotool windowclose`, triggering a `BadWindow` panic in winit. Repeating the test with the normal `WM_DELETE_WINDOW` close request gave two clean process exits and byte-identical stored evidence. Use the normal request for shutdown checks. Abrupt loss of the underlying X11 window still terminates the process. [Later tests](#backlog-work-under-review) measured what happens to a capture in that case.
 
 The [owner checklist](RELEASE.md#owner-checklist) covers first launch on personal devices, including downloads marked by Gatekeeper or SmartScreen. Hosted runners cannot establish consumer security prompts, physical GPU compatibility or accessibility. Public bug and private report templates live in `.github`. The owner selected GitHub private vulnerability reporting. The form requires separate activation in repository settings.
 
