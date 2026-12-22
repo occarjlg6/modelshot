@@ -42,6 +42,14 @@ impl Workspace {
         (run.status.code(), text(run.stdout), text(run.stderr))
     }
 
+    /// A snapshot with written answers that wait for a grade.
+    fn essays(&self) {
+        let server = Server::saying("An essay.");
+        let run = ["snapshot", "--writing", "--provider", "compatible"];
+        let run = [&run[..], &["--model", "m", "--endpoint", &server.address]].concat();
+        self.cli(&run, true);
+    }
+
     fn pending(&self) -> Vec<PathBuf> {
         self.home().history(false).unwrap().pending
     }
@@ -51,6 +59,15 @@ fn local(id: &str, address: &str) -> Model {
     let mut model = Model::new(Provider::Compatible, id.into());
     model.endpoint = Some(address.into());
     model
+}
+
+/// The reply of a judge that approves all three criteria of a question.
+fn verdict() -> String {
+    let mark = serde_json::json!({"pass": true, "evidence": "it does"});
+    let marks = serde_json::json!({"marks": [mark, mark, mark]});
+    let choice =
+        serde_json::json!({"message": {"content": marks.to_string()}, "finish_reason": "stop"});
+    serde_json::json!({"model": "j", "choices": [choice]}).to_string()
 }
 
 /// Every text in `words` stands in `text`.
@@ -67,23 +84,28 @@ mod stopping {
     use std::process::{Child, Command, Stdio};
     use std::time::Duration;
 
-    fn interrupt(child: &Child) {
+    const REPLY: &str = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
+
+    fn signal(child: &Child, name: &str) {
         let id = child.id().to_string();
-        let sent = Command::new("kill").args(["-INT", &id]).status().unwrap();
+        let sent = Command::new("kill").args([name, &id]).status().unwrap();
         assert!(sent.success());
+    }
+
+    fn interrupt(child: &Child) {
+        signal(child, "-INT");
     }
 
     #[test]
     fn a_first_ctrl_c_saves_the_answers_so_far() {
         let dir = Workspace::new();
         let (began, wait) = std::sync::mpsc::channel();
-        let reply = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
         let server = Server::start(move |count, _| {
             if count == 1 {
                 began.send(()).unwrap();
                 std::thread::sleep(Duration::from_millis(400));
             }
-            (200, reply.into())
+            (200, REPLY.into())
         });
         let child = dir
             .command(&["snapshot", "--provider", "compatible", "--model", "m"])
@@ -113,18 +135,87 @@ mod stopping {
         assert!(dir.pending().is_empty());
     }
 
+    /// `nohup` ignores one signal, and a script does so for a job in the
+    /// background.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_signal_that_is_switched_off_leaves_the_others_on() {
+        for (off, sent, told) in [
+            ("HUP", "-INT", "Ctrl+C stops and saves."),
+            ("HUP", "-TERM", "Ctrl+C stops and saves."),
+            ("INT", "-TERM", "Ctrl+C is switched off here."),
+        ] {
+            let dir = Workspace::new();
+            let (began, wait) = std::sync::mpsc::channel();
+            let server = Server::start(move |_, _| {
+                began.send(()).unwrap();
+                std::thread::sleep(Duration::from_millis(400));
+                (200, REPLY.into())
+            });
+            let run = ["snapshot", "--provider", "compatible", "--model", "m"];
+            let run = [&run[..], &["--endpoint", &server.address]].concat();
+            let ignore = format!("trap '' {off}; exec \"$0\" \"$@\"");
+            let child = common::by_shell(&ignore, &dir.command(&run))
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            wait.recv_timeout(Duration::from_secs(20)).unwrap();
+            signal(&child, sent);
+            let output = child.wait_with_output().unwrap();
+            let text = String::from_utf8(output.stderr).unwrap();
+            assert_eq!(output.status.code(), Some(130), "{off} {sent}: {text}");
+            says(&text, &[told, "stopped with 1 of 12 answers"]);
+            assert!(dir.pending().is_empty(), "{off} {sent}: {text}");
+        }
+    }
+
+    #[test]
+    fn a_first_ctrl_c_waits_for_the_verdict_of_a_judge() {
+        let dir = Workspace::new();
+        dir.essays();
+        let (began, wait) = std::sync::mpsc::channel();
+        let judge = Server::start(move |_, _| {
+            began.send(()).unwrap();
+            std::thread::sleep(Duration::from_millis(400));
+            (200, verdict())
+        });
+        let child = dir
+            .command(&["judge", "latest", "--task", "replay-007"])
+            .args(["--provider", "compatible", "--model", "j"])
+            .args(["--endpoint", &judge.address])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        wait.recv_timeout(Duration::from_secs(20)).unwrap();
+        interrupt(&child);
+        let output = child.wait_with_output().unwrap();
+        let told = String::from_utf8(output.stderr).unwrap();
+        assert!(output.status.success(), "{told}");
+        says(
+            &told,
+            &["Waiting for the judge.", "stopping after this request"],
+        );
+        let entries = dir.home().history(false).unwrap().entries;
+        assert_eq!(entries.len(), 2);
+        says(
+            &dir.cli(&["inspect", "latest"], true),
+            &["PARTIAL 13/14 graded"],
+        );
+    }
+
     #[test]
     fn a_reader_that_leaves_stops_the_run_before_the_next_request() {
         let dir = Workspace::new();
         let (began, wait) = std::sync::mpsc::channel();
         let (go, gone) = std::sync::mpsc::channel();
-        let reply = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
         let server = Server::start(move |count, _| {
             if count == 1 {
                 began.send(()).unwrap();
                 gone.recv_timeout(Duration::from_secs(20)).unwrap();
             }
-            (200, reply.into())
+            (200, REPLY.into())
         });
         let mut child = dir
             .command(&["snapshot", "--provider", "compatible", "--model", "m"])
@@ -293,7 +384,7 @@ fn another_provider_gets_the_limits_of_a_snapshot_but_not_its_system_prompt() {
     says(
         &told,
         &[
-            "The same model as the baseline.",
+            "The same model as the snapshot it repeats.",
             "stop after USD 0.5",
             "13 bytes",
         ],
@@ -314,7 +405,7 @@ fn another_provider_gets_the_limits_of_a_snapshot_but_not_its_system_prompt() {
     let told = dir.cli(&[&same[..], &bare].concat(), true);
     says(
         &told,
-        &["The same model as the baseline, without its system prompt."],
+        &["The same model as the snapshot it repeats, without its system prompt."],
     );
     assert!(
         !told.contains("Taken over") && !told.contains("USD 0.5"),
@@ -322,6 +413,101 @@ fn another_provider_gets_the_limits_of_a_snapshot_but_not_its_system_prompt() {
     );
     let empty = dir.cli(&[&same[..], &["--system", " "]].concat(), true);
     says(&empty, &["without its system prompt"]);
+}
+
+#[test]
+fn a_setting_taken_away_wins_over_the_snapshot_and_a_profile() {
+    let dir = Workspace::new();
+    dir.home()
+        .change_saved(|saved| {
+            saved.add_profile(Profile {
+                name: "Mine".into(),
+                temperature: Some(0.7),
+                max_requests: Some(5),
+                reasoning_effort: Some("high".into()),
+                system_prompt: Some("Take your time.".into()),
+                ..Profile::default()
+            });
+            Ok(())
+        })
+        .unwrap();
+    let mut old = local("m", "http://127.0.0.1:8080");
+    old.max_requests = Some(5);
+    dir.baseline(old);
+    let recheck = ["recheck", "latest", "--dry-run", "--endpoint", "usual"];
+    let with = [&recheck[..], &["--settings-profile", "mine"]].concat();
+    let told = dir.cli(&with, true);
+    says(&told, &["temperature 0.7", "System prompt · 15 bytes"]);
+    // The profile sets this limit as well, so it does not come from the snapshot.
+    assert!(!told.contains("Taken over"), "{told}");
+    let bare = ["--unset", "system", "--unset", "temperature"];
+    let bare = [&bare[..], &["--unset", "max-requests"]].concat();
+    let told = dir.cli(&[&with[..], &bare].concat(), true);
+    says(
+        &told,
+        &[
+            "Profile \"Mine\" sets reasoning effort.",
+            "up to 12 inference requests",
+            "left to the provider: temperature",
+        ],
+    );
+    assert!(!told.contains("System prompt ·"), "{told}");
+
+    for (one, other, words) in [
+        (
+            &["--unset", "temperature"][..],
+            &["--temperature", "1"][..],
+            "--unset temperature and --temperature contradict each other. Leave one of them out",
+        ),
+        (
+            &["--unset", "system"],
+            &["--system-file", "a.txt"],
+            "--unset system and --system-file contradict",
+        ),
+        (
+            &["--unset", "system"],
+            &["--keep-system-prompt"],
+            "--unset system and --keep-system-prompt contradict",
+        ),
+        (
+            &["--key-from", "ask"],
+            &[],
+            "compatible takes no key. Leave it out",
+        ),
+    ] {
+        says(&dir.cli(&[&recheck, one, other].concat(), false), &[words]);
+    }
+}
+
+#[test]
+fn a_key_in_a_system_prompt_is_refused_before_anything_is_sent() {
+    let dir = Workspace::new();
+    let server = Server::saying("x");
+    let secret = "ANTHROPIC_API_KEY=sk-ant-synthetic-canary-0123";
+    fs::write(dir.0.join("env"), secret).unwrap();
+    let to = ["--provider", "compatible", "--model", "m"];
+    let to = [&to[..], &["--endpoint", &server.address]].concat();
+    for prompt in [["--system", secret], ["--system-file", "env"]] {
+        let told = dir.cli(&[&["snapshot"], &to[..], &prompt].concat(), false);
+        says(&told, &[prompt[0], "holds what looks like a key"]);
+        assert!(!told.contains("canary"), "{told}");
+    }
+    assert!(server.requests().is_empty());
+    assert!(dir.pending().is_empty());
+
+    // The provider of a snapshot has its prompt already. Another one does not.
+    let mut old = Model::new(Provider::Openrouter, "vendor/one".into());
+    old.system_prompt = Some(secret.into());
+    dir.baseline(old);
+    let recheck = ["recheck", "latest", "--dry-run"];
+    let told = dir.cli(&recheck, true);
+    says(&told, &["System prompt · 46 bytes before every question"]);
+    let other = [&recheck[..], &to, &["--keep-system-prompt"]].concat();
+    let told = dir.cli(&other, false);
+    says(
+        &told,
+        &["never sent to another one. Leave out --keep-system-prompt"],
+    );
 }
 
 #[test]
@@ -345,6 +531,15 @@ fn a_custom_address_of_a_snapshot_is_named_and_not_contacted_by_itself() {
         &told,
         &["a server on this computer, http://127.0.0.1:8080."],
     );
+
+    // Another provider is asked where the defaults say, as a new snapshot is.
+    let whom = ["--provider", "compatible", "--model", "m"];
+    dir.cli(&[&["config"], &whom[..], &typed].concat(), true);
+    dir.baseline(Model::new(Provider::Anthropic, "m".into()));
+    for run in [&["snapshot", "--dry-run"][..], &same] {
+        let told = dir.cli(&[run, &whom].concat(), true);
+        says(&told, &["on this computer, http://127.0.0.1:4567."]);
+    }
 }
 
 #[test]
@@ -404,6 +599,7 @@ fn a_dry_run_shows_the_very_questions_and_what_is_still_missing() {
         &told,
         &[
             "Goes to Anthropic, a cloud service that may charge your account.",
+            "Anthropic bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page",
             "Key · none yet. Save one with modelshot key save anthropic, or set ANTHROPIC_API_KEY",
             "nothing was sent or saved. A real run needs --allow-remote too.",
         ],
@@ -416,6 +612,7 @@ fn a_dry_run_shows_the_very_questions_and_what_is_still_missing() {
     let shown = dir.cli(&[&local[..], &list].concat(), true);
     assert!(server.requests().is_empty());
     assert!(!shown.contains("Add --seed"), "{shown}");
+    assert!(!shown.contains("the prices on its page"), "{shown}");
     dir.cli(&local, true);
     let asked = server.requests();
     assert_eq!(asked.len(), 12);
@@ -486,8 +683,23 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
     );
     let mock = [&watch[..], &["--model", "mock:perfect"]].concat();
     says(&dir.cli(&mock, false), &["a simulation cannot repeat"]);
+    let once = ["watch", "latest", "--every", "6h", "--dry-run"];
+    says(&dir.cli(&once, false), &["Add it, such as --runs 7"]);
+    let one = [&once[..], &["--runs", "1", "--max-requests", "1"]].concat();
+    says(
+        &dir.cli(&one, true),
+        &[
+            "up to 1 inference request (",
+            "All runs · at most 1 request ·",
+        ],
+    );
 
     dir.cli(&["snapshot"], true);
+    // The last of these dates is later than any calendar goes.
+    let long = ["watch", "latest", "--every", "365d", "--dry-run"];
+    let told = dir.cli(&[&long[..], &["--runs", "4294967295"]].concat(), true);
+    says(&told, &["4294967295 runs, one every 365d · first 2"]);
+    assert!(!told.contains(" · last "), "{told}");
     let real = [&watch[..], &["--provider", "ollama", "--model", "m"]].concat();
     says(
         &dir.cli(&real, false),
@@ -513,7 +725,7 @@ fn a_schedule_compares_each_run_and_fails_when_it_ends_early() {
         &told,
         &[
             "Run 1 of 1 · fresh seed ",
-            "Compared with the baseline · replay 100.0% → 66.7% · fresh 100.0% → 66.7% · 2 questions got worse, 0 better",
+            "Compared with the snapshot it repeats · replay 100.0% → 66.7% · fresh 100.0% → 66.7% · 2 questions got worse, 0 better",
             "Run limit reached. 1 run complete and saved.",
         ],
     );
@@ -538,6 +750,83 @@ fn a_schedule_compares_each_run_and_fails_when_it_ends_early() {
         &told,
         &["the schedule ended after 0 of 2 runs. No answer could be graded."],
     );
+}
+
+#[test]
+fn only_the_pinned_snapshot_is_called_the_baseline() {
+    let dir = Workspace::new();
+    let snapshot = |more: &[&str]| dir.cli(&[&["snapshot"], more].concat(), true);
+    let compare = "run modelshot compare baseline ";
+    assert!(!snapshot(&["--seed", "3"]).contains(compare));
+    dir.cli(&["baseline", "latest"], true);
+    let told = dir.cli(&["recheck", "baseline"], true);
+    says(&told, &["The same model as the baseline."]);
+    assert!(!told.contains(compare), "{told}");
+    let told = dir.cli(&["recheck", "latest", "--dry-run"], true);
+    says(&told, &["The same model as the snapshot it repeats."]);
+    let watch = ["--every", "1h", "--runs", "1", "--start-now"];
+    let told = dir.cli(&[&["watch", "baseline"], &watch[..]].concat(), true);
+    says(&told, &["Compared with the baseline · "]);
+
+    // Other questions cannot be compared.
+    assert!(!snapshot(&["--seed", "4"]).contains(compare));
+    let told = snapshot(&["--seed", "3", "--model", "mock:regressed"]);
+    let (_, name) = told.split_once(compare).unwrap();
+    let told = dir.cli(&["compare", "baseline", name.trim()], true);
+    says(&told, &["Comparison"]);
+}
+
+#[test]
+fn a_judge_is_announced_and_explained_like_a_run() {
+    let dir = Workspace::new();
+    dir.essays();
+    let server = Server::start(|count, _| match count {
+        0 => (500, "{}".into()),
+        1 => (200, verdict().replace("evidence", "nothing")),
+        _ => (200, verdict()),
+    });
+    let judge = ["judge", "latest", "--task", "replay-007"];
+    let to = ["--provider", "compatible", "--model", "j"];
+    let to = [&to[..], &["--endpoint", &server.address]].concat();
+    let how = ["--temperature", "0", "--system", "Be fair."];
+    let run = [&judge[..], &to, &how].concat();
+    let told = dir.cli(&[&run[..], &["--dry-run"]].concat(), true);
+    says(
+        &told,
+        &[
+            "for compatible / \"j\" · ",
+            "up to 1 request\n",
+            &format!("a server on this computer, {}.", server.address),
+            "Settings · at most 512 tokens per answer · timeout 90 s · retries 0 · temperature 0 ·",
+            "System prompt · 8 bytes",
+            "Dry run · nothing was sent or saved.",
+        ],
+    );
+    assert!(server.requests().is_empty());
+    let hosted = ["--provider", "openrouter", "--model", "j", "--dry-run"];
+    let stop = ["--retries", "3", "--stop-at", "0.5"];
+    let told = dir.cli(&[&judge[..], &hosted, &stop].concat(), true);
+    says(
+        &told,
+        &[
+            "up to 1 request\n",
+            "retries 0",
+            "A real run needs --allow-remote too.",
+        ],
+    );
+
+    for why in ["HTTP 500", "It answered, but not with one mark"] {
+        let told = dir.cli(&run, false);
+        says(
+            &told,
+            &[
+                "the judge gave no verdict, so the grade stays as it was. ",
+                why,
+                "Evidence saved at",
+            ],
+        );
+    }
+    says(&dir.cli(&run, true), &["Saved"]);
 }
 
 #[test]

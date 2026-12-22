@@ -56,6 +56,57 @@ fn a_key_of_another_provider_never_leaves() {
 }
 
 #[test]
+fn a_key_that_cannot_be_used_is_named_before_a_run() {
+    let dir = Workspace::new();
+    let run = ["snapshot", "--provider", "openai", "--model", "example"];
+    for (key, why) in [
+        (
+            "sk-ant-synthetic-0123456789",
+            "looks like a key for Anthropic",
+        ),
+        (
+            "sk-FAKE",
+            "OPENAI_API_KEY is set, but its text is too short",
+        ),
+    ] {
+        let (ok, list) = said(with_key(&dir, &["key", "list"], key));
+        assert!(ok && list.contains(why), "{list}");
+        assert!(list.contains("an unusable key in OPENAI_API_KEY"), "{list}");
+        for more in ["--dry-run", "--allow-remote"] {
+            let (ok, told) = said(with_key(&dir, &[&run[..], &[more]].concat(), key));
+            assert_eq!(ok, more == "--dry-run");
+            assert!(told.contains(why), "{told}");
+            assert!(!told.contains("from the environment\n"), "{told}");
+            assert!(!told.contains(key), "{told}");
+        }
+    }
+}
+
+/// The text after the first line belongs to whoever reads next. It shows that
+/// no buffer of Modelshot took it, and so none holds a second copy of the key.
+#[cfg(unix)]
+#[test]
+fn a_key_on_standard_input_is_named_and_the_rest_is_left_alone() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let dir = Workspace::new();
+    let ask = ["models", "--provider", "openai", "--allow-remote"];
+    let ask = [&ask[..], &["--key-from", "stdin"]].concat();
+    let run = with_key(&dir, &ask, "synthetic-in-the-variable");
+    let mut child = common::by_shell("exec 2>&1; \"$0\" \"$@\"; cat", &run)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let text = b"sk-synthetic-0123456789\nthe rest\n";
+    child.stdin.take().unwrap().write_all(text).unwrap();
+    let told = String::from_utf8(child.wait_with_output().unwrap().stdout).unwrap();
+    assert!(told.starts_with("Key · from standard input\n"), "{told}");
+    assert!(told.ends_with("\nthe rest\n"), "{told}");
+    assert!(!told.contains("synthetic"), "{told}");
+}
+
+#[test]
 fn a_key_is_only_sent_after_permission() {
     let dir = Workspace::new();
     for args in [
@@ -80,30 +131,20 @@ fn a_key_that_cannot_be_kept_is_refused_and_not_noted() {
         told
     };
     let noted = || dir.0.join("personal/kept-keys.json");
-    for (args, typed, why) in [
-        (["anthropic", "--stdin"], "\n", "no key was given"),
+    // The store is asked first, so nobody types a key in vain.
+    for (args, why) in [
+        (["ollama", "--stdin"], "choose anthropic"),
         (
             ["anthropic", "--stdin"],
-            "synthetic one\n",
-            "not a whole key",
+            "no password store answers on this computer, so no key can be saved. Set ANTHROPIC_API_KEY, or type the key for one run with --key-from ask",
         ),
-        (
-            ["gemini", "--stdin"],
-            "sk-or-synthetic-012\n",
-            "for OpenRouter",
-        ),
-        (["gemini", "--from-env"], "", "GEMINI_API_KEY holds no key"),
-        (["ollama", "--stdin"], "", "choose anthropic"),
+        (["gemini", "--from-env"], "Set GEMINI_API_KEY, or type"),
+        (["openai", "--from-env"], "Set OPENAI_API_KEY, or type"),
     ] {
-        let told = save(&args, typed);
+        let told = save(&args, "synthetic-key-0123\n");
         assert!(told.contains(why), "{args:?}: {told}");
         assert!(!noted().exists());
     }
-    let told = save(&["anthropic", "--stdin"], "synthetic-key-0123\n");
-    assert!(told.contains("No password store answers"), "{told}");
-    let told = save(&["openai", "--from-env"], "");
-    assert!(told.contains("No password store answers"), "{told}");
-    assert_eq!(std::fs::read_to_string(noted()).unwrap(), "[]");
     let told = dir.cli(&["key", "forget", "openai"], true);
     assert!(told.contains("OPENAI_API_KEY is still set"), "{told}");
 }
@@ -137,7 +178,7 @@ fn the_models_of_a_local_server_are_listed_searched_and_looked_up() {
         "Llama-8b\nFound 1 of 3 models of your local server.\n"
     );
     assert!(ask(&["--search", "none"], true).starts_with("Found 0 of 3"));
-    assert!(ask(&["--model", "Llama-8b"], true).contains("is in the list"));
+    assert!(ask(&["--model", " Llama-8b "], true).contains("is in the list"));
     assert!(ask(&["--model", "llama-8b"], false).contains("\"llama-8b\" is not in the list"));
     let json: serde_json::Value = serde_json::from_str(&ask(&["--json"], true)).unwrap();
     assert_eq!(json["models"][1]["id"], "Llama-8b");
@@ -177,4 +218,17 @@ fn the_models_of_a_local_server_are_listed_searched_and_looked_up() {
     ];
     let told = dir.cli(&[&hosted[..], &["--allow-remote"]].concat(), false);
     assert!(told.contains("servers on this computer"), "{told}");
+    // Refused before anybody is asked, and a key is never repeated.
+    for (more, why) in [
+        (["--endpoint", "http://192.0.2.1:80"], "must be http://"),
+        (["--model", "sk-or-synthetic-0123"], "looks like an API key"),
+    ] {
+        let (ok, told) = said(dir.command(&[&["models"], &more[..]].concat()));
+        assert!(!ok && told.contains(why), "{told}");
+        assert!(!told.contains("Asking"), "{told}");
+        assert!(!told.contains("synthetic"), "{told}");
+    }
+    // The usual address, also when another one is saved.
+    let (_, told) = said(dir.command(&["models", "--endpoint", "usual"]));
+    assert!(told.contains("at http://127.0.0.1:8080"), "{told}");
 }

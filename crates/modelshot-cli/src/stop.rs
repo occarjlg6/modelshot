@@ -44,11 +44,58 @@ pub fn exit_code(error: &(dyn Error + 'static)) -> ExitCode {
     }
 }
 
-/// Listen from now on. A signal that whoever started Modelshot had already
-/// taken over, as `nohup` does, stays theirs.
-pub fn listen() {
-    static LISTENING: OnceLock<bool> = OnceLock::new();
-    LISTENING.get_or_init(|| ctrlc::try_set_handler(signal).is_ok());
+/// Whether Ctrl+C was switched off by whoever started Modelshot, or nothing
+/// when that is not known.
+static OFF: OnceLock<Option<bool>> = OnceLock::new();
+
+/// Leave the signals that somebody switched off as they are, as `nohup` does
+/// with the one of a closed terminal. `ctrlc` takes all of them or none, so
+/// these are blocked before it does. Every thread copies that from the one
+/// that starts it, so this comes before the first.
+pub fn prepare() {
+    OFF.get_or_init(keep_off);
+}
+
+#[cfg(target_os = "linux")]
+fn keep_off() -> Option<bool> {
+    use nix::sys::signal::{SigSet, Signal};
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let ignored = status.lines().find_map(|l| l.strip_prefix("SigIgn:"))?;
+    let ignored = u64::from_str_radix(ignored.trim(), 16).ok()?;
+    let off = [Signal::SIGINT, Signal::SIGTERM, Signal::SIGHUP]
+        .into_iter()
+        .filter(|signal| ignored >> (*signal as i32 - 1) & 1 == 1)
+        .collect::<SigSet>();
+    off.thread_block().ok()?;
+    Some(off.contains(Signal::SIGINT))
+}
+
+/// Elsewhere nothing tells which signals are switched off.
+#[cfg(not(target_os = "linux"))]
+fn keep_off() -> Option<bool> {
+    None
+}
+
+/// What to say where nothing can listen to Ctrl+C.
+pub const AT_ONCE: &str = "Ctrl+C ends this at once.";
+
+/// Listen from now on, and say how a run ends early.
+pub fn listen() -> &'static str {
+    static LISTENING: OnceLock<&str> = OnceLock::new();
+    LISTENING.get_or_init(|| {
+        let off = OFF.get().copied().flatten();
+        let heard = match off {
+            Some(_) => ctrlc::set_handler(signal),
+            None => ctrlc::try_set_handler(signal),
+        };
+        match (heard, off) {
+            (Err(_), _) => AT_ONCE,
+            (Ok(()), Some(true)) => {
+                "Ctrl+C is switched off here. The command kill stops and saves."
+            }
+            (Ok(()), _) => "Ctrl+C stops and saves.",
+        }
+    })
 }
 
 fn signal() {

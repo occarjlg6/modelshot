@@ -8,7 +8,7 @@ use clap::Args;
 use modelshot_core::{
     analysis,
     bench::{Plan, Track},
-    study::{self, Model, Provider, Record, Status, Subject, now_ms},
+    study::{self, Model, Provider, Record, Status, Subject, Usd, now_ms},
 };
 use modelshot_engine::{
     Capture, Error, Permissions, SessionKey, asking, billing_note, checkpoint,
@@ -46,7 +46,8 @@ pub struct Snapshot {
 
 impl Snapshot {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        let prefs = Home::discover()?.settings()?;
+        let home = Home::discover()?;
+        let prefs = home.settings()?;
         let choice = self.target.resolve(&prefs)?;
         let seeded = self.suite.seed.is_some();
         let job = Capture {
@@ -56,9 +57,31 @@ impl Snapshot {
             answers: None,
         };
         preflight_output(self.options.out.as_deref())?;
-        ask(out, job, &choice.notes, &self.target, &self.options, seeded)?;
-        Ok(())
+        match ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
+            Some(saved) => beside_baseline(out, &home, &saved),
+            None => Ok(()),
+        }
     }
+}
+
+/// How to compare a new snapshot with the pinned baseline, when both asked the
+/// same questions.
+fn beside_baseline(out: &mut impl Write, home: &Home, new: &Saved) -> Result<()> {
+    // The snapshot is saved, so a baseline that cannot be read is no failure.
+    let pinned = home
+        .pinned_id()
+        .and_then(|_| home.snapshot("baseline").ok());
+    let Some(old) = pinned.and_then(|path| Record::load(&path).ok()) else {
+        return Ok(());
+    };
+    if analysis::compare(&old, &new.record, None, DEFAULT_THRESHOLD).is_ok() {
+        writeln!(
+            out,
+            "To compare it with your pinned baseline, run modelshot compare baseline {}",
+            lasting_name(home, &new.path, &new.record)?
+        )?;
+    }
+    Ok(())
 }
 
 #[derive(Args)]
@@ -88,11 +111,12 @@ pub struct Recheck {
 impl Recheck {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let old = study(&self.baseline)?;
-        let prefs = Home::discover()?.settings()?;
+        let home = Home::discover()?;
+        let prefs = home.settings()?;
         let choice = self.target.repeat(&prefs, &old, &self.inherited)?;
         preflight_output(self.options.out.as_deref())?;
-        let plan = recheck_plan(out, &old, self.fresh_seed)?;
-        repeats(out, &old, &choice.model)?;
+        let plan = recheck_plan(out, &home, &old, self.fresh_seed)?;
+        repeats(out, &home, &old, &choice.model)?;
         let job = Capture {
             model: choice.model,
             plan,
@@ -101,7 +125,7 @@ impl Recheck {
         };
         let seeded = self.fresh_seed.is_some();
         if let Some(new) = ask(out, job, &choice.notes, &self.target, &self.options, seeded)? {
-            compare(out, &old, &new)?;
+            compare(out, &old, &new.record)?;
         }
         Ok(())
     }
@@ -155,11 +179,18 @@ impl Watch {
         if asking::mixed(&last, &model) {
             return Err(unmatched(&model).into());
         }
+        match self.runs {
+            Some(0) => return Err("--runs must be at least 1".into()),
+            None if model.provider.remote() => {
+                return Err("a schedule with a hosted provider needs a number of runs, because each one can cost money. Add it, such as --runs 7".into());
+            }
+            _ => {}
+        }
         let every = schedule::interval(&self.every)?;
         let now = Instant::now();
         let mut timer = schedule::Schedule::new(now, every, self.runs, &model, self.start_now)?;
-        partial_baseline(out, &last)?;
-        repeats(out, &last, &model)?;
+        partial(out, &home, &last)?;
+        repeats(out, &home, &last, &model)?;
         // Every run has the same size, whatever Fresh questions it draws.
         let plan = &last.run().plan;
         let fresh = if fixed(plan) {
@@ -192,13 +223,14 @@ impl Watch {
             writeln!(
                 out,
                 "Next run due {} · completed {}{}",
-                utc(now_ms()? + wait.as_millis() as u64),
+                date(now_ms()?, wait).unwrap_or_default(),
                 self.of_all(complete),
                 left.unwrap_or_default()
             )?;
             out.flush()?;
             if stop::sleep(wait) || stop::before_request() {
-                return Err(self.stopped(complete, &name, None).into());
+                let left = timer.remaining();
+                return Err(self.stopped(complete, &name, left, None).into());
             }
             if !timer.start(Instant::now()) {
                 continue;
@@ -219,12 +251,17 @@ impl Watch {
             };
             let saved = send(out, job, &options, self.target.allow_remote, key.as_ref())?;
             if saved.cut() {
-                return Err(self.stopped(complete, &name, Some(&saved)).into());
+                let left = timer.remaining();
+                return Err(self.stopped(complete, &name, left, Some(&saved)).into());
             }
             if let Some(why) = saved.failure() {
                 return Err(self.ended(complete, &why).into());
             }
-            moved(out, &last, &saved.record, complete == 0)?;
+            let with = match complete {
+                0 => called(&home, &last),
+                _ => "the run before",
+            };
+            moved(out, &last, &saved.record, with)?;
             writeln!(
                 out,
                 "See both with modelshot compare {name} {}",
@@ -236,7 +273,8 @@ impl Watch {
             name = short(&last).into();
             complete += 1;
             if stop::asked() && timer.stop_reason().is_none() {
-                return Err(self.stopped(complete, &name, None).into());
+                let left = timer.remaining();
+                return Err(self.stopped(complete, &name, left, None).into());
             }
         }
         match timer.stop_reason() {
@@ -261,6 +299,14 @@ impl Watch {
         }
     }
 
+    /// `2 of 7 runs`, or only `2 runs` for a schedule without an end.
+    fn runs(&self, n: u32) -> String {
+        match self.runs {
+            Some(all) => format!("{n} of {}", counted(all as usize, "run")),
+            None => counted(n as usize, "run"),
+        }
+    }
+
     /// How often it runs, from when to when, and what all runs may use.
     fn totals(
         &self,
@@ -269,22 +315,18 @@ impl Watch {
         plan: &Plan,
         every: Duration,
     ) -> Result<()> {
-        let now = now_ms()?;
-        let at = |wait: Duration| utc(now / 1000 * 1000 + wait.as_millis() as u64);
+        let now = now_ms()? / 1000 * 1000;
         let (first, last) = schedule::starts(every, self.runs, self.start_now);
+        let first = date(now, first).unwrap_or_default();
+        let last = last.and_then(|wait| date(now, wait));
+        let last = last.map_or_else(String::new, |last| format!(" · last {last}"));
         let name = self.every.trim();
-        match (self.runs, last) {
-            (Some(1), _) => writeln!(out, "1 run · {}", at(first))?,
-            (Some(n), Some(last)) => writeln!(
+        match self.runs {
+            Some(1) => writeln!(out, "1 run · {first}")?,
+            Some(n) => writeln!(out, "{n} runs, one every {name} · first {first}{last}")?,
+            None => writeln!(
                 out,
-                "{n} runs, one every {name} · first {} · last {}",
-                at(first),
-                at(last)
-            )?,
-            _ => writeln!(
-                out,
-                "One run every {name} until you stop it · first {}",
-                at(first)
+                "One run every {name} until you stop it · first {first}"
             )?,
         }
         if let Some(n) = self.runs
@@ -297,8 +339,8 @@ impl Watch {
                 .map(|usd| format!(" · stops after USD {usd} reported by all runs together"));
             writeln!(
                 out,
-                "All runs · at most {} requests · {} output tokens{}",
-                all(one.max_requests),
+                "All runs · at most {} · {} output tokens{}",
+                counted(all(one.max_requests) as usize, "request"),
                 all(one.max_output_tokens),
                 stop.unwrap_or_default()
             )?;
@@ -311,33 +353,64 @@ impl Watch {
     }
 
     fn ended(&self, complete: u32, why: &str) -> String {
-        format!(
-            "the schedule ended after {} runs. {why}",
-            self.of_all(complete)
-        )
+        format!("the schedule ended after {}. {why}", self.runs(complete))
     }
 
     /// The answers are saved. Say so, and how the rest can follow.
     /// `from` is the last complete run. A partial one would leave gaps in every
-    /// run after it.
-    fn stopped(&self, complete: u32, from: &str, cut: Option<&Saved>) -> stop::Stopped {
-        let done = match cut {
-            Some(saved) => format!(
+    /// run after it. `left` is what the spending stop had left before that one.
+    fn stopped(
+        &self,
+        complete: u32,
+        from: &str,
+        left: Option<Usd>,
+        cut: Option<&Saved>,
+    ) -> stop::Stopped {
+        let mut text = format!("stopped with {} complete.", self.runs(complete));
+        let mut left = left;
+        let mut unknown = false;
+        if let Some(saved) = cut {
+            text += &format!(
                 " The run in progress is saved as a partial snapshot in {}.",
                 shown(&saved.path)
-            ),
-            None => String::new(),
-        };
-        let runs = match self.runs {
-            Some(all) => format!(" --runs {}", all - complete),
-            None => String::new(),
-        };
-        stop::Stopped(format!(
-            "stopped with {} runs complete.{done} To go on, run modelshot watch {from} --every {}{runs} with the other options you gave.",
-            self.of_all(complete),
+            );
+            let spent = analysis::summarize(&saved.record, None).operations;
+            left = left.map(|usd| usd.remaining_after(spent.known_usd.unwrap_or_default()));
+            unknown = left.is_some() && (spent.unreported > 0 || spent.linked_billing);
+        }
+        if left == Some(Usd::ZERO) {
+            text += " Nothing is left of the spending stop, so there is no command to go on.";
+            return stop::Stopped(text);
+        }
+        text += &format!(
+            " To go on, run modelshot watch {from} --every {}",
             self.every.trim()
-        ))
+        );
+        if let Some(all) = self.runs {
+            text += &format!(" --runs {}", all - complete);
+        }
+        if let Some(usd) = left {
+            text += &format!(" --stop-at {usd}");
+        }
+        text += " with the other options you gave.";
+        if let Some(usd) = left {
+            text +=
+                &format!(" USD {usd} is what is left, so it takes the place of the first amount.");
+        }
+        if unknown {
+            text +=
+                " Not every charge was reported, so less can be left. Look at your account first.";
+        }
+        stop::Stopped(text)
     }
+}
+
+/// The date after a wait, or none for one that is too far away to be written.
+fn date(now: u64, wait: Duration) -> Option<String> {
+    /// The end of the year 9999.
+    const LAST: u64 = 253_402_300_799_999;
+    let at = u64::try_from(wait.as_millis()).ok()?.checked_add(now)?;
+    (at <= LAST).then(|| utc(at))
 }
 
 #[derive(Args)]
@@ -357,7 +430,9 @@ impl Prepare {
         preflight_output(Some(&self.out))?;
         let (plan, parent) = if let Some(path) = self.baseline {
             let r = study(&path)?;
-            (recheck_plan(out, &r, self.suite.seed)?, Some(r.id().into()))
+            let home = Home::discover()?;
+            let plan = recheck_plan(out, &home, &r, self.suite.seed)?;
+            (plan, Some(r.id().into()))
         } else {
             (self.suite.plan(&Home::discover()?.settings()?)?, None)
         };
@@ -429,7 +504,7 @@ impl Import {
         let saved = send(out, job, &options, false, None)?;
         saved.settle("Import the sheet again to grade every answer.")?;
         let Some(parent) = parent else {
-            return Ok(());
+            return beside_baseline(out, &home, &saved);
         };
         match repeated(&home, &parent)? {
             Some(old) => compare(out, &old, &saved.record),
@@ -553,7 +628,7 @@ fn ask(
     target: &Target,
     options: &CaptureOptions,
     seeded: bool,
-) -> Result<Option<Record>> {
+) -> Result<Option<Saved>> {
     let repeat = job.parent_id.is_some();
     let text = seed_text(&job.plan, repeat);
     preview(
@@ -587,7 +662,7 @@ fn ask(
         }
         None => "To ask every question, run the same command again.".into(),
     })?;
-    Ok(Some(saved.record))
+    Ok(Some(saved))
 }
 
 /// The option and the number that lead to the same questions again. A fixed
@@ -633,28 +708,24 @@ fn preview(
         writeln!(out, "{}", bounds.coverage(plan))?;
         writeln!(
             out,
-            "Provider {} · requested {:?} · up to {} inference requests (including retries)",
+            "Provider {} · requested {:?} · up to {} (including retries)",
             model.provider.name(),
             model.requested,
-            bounds.max_requests
+            counted(bounds.max_requests as usize, "inference request")
         )?;
-        writeln!(out, "{}", asking::destination(model))?;
-        writeln!(out, "Settings · {}", asking::settings(model))?;
-        for note in notes {
-            writeln!(out, "{note}")?;
-        }
-        if let Some(text) = &model.system_prompt {
-            writeln!(
-                out,
-                "System prompt · {} before every question",
-                counted(text.len(), "byte")
-            )?;
-        }
+        terms(out, model, notes)?;
         writeln!(
             out,
             "Input ≈ {} tokens at 4 UTF-8 bytes/token before wrappers (full plan). Output limit {} tokens across requests.",
             bounds.estimated_input_tokens, bounds.max_output_tokens
         )?;
+        if model.provider.remote() {
+            writeln!(
+                out,
+                "{} bills input and output tokens. For a rough cost, multiply both numbers by the prices on its page and add them.",
+                names::provider(model.provider)
+            )?;
+        }
         writeln!(out, "{}", billing_note(model.provider))?;
         if let Some(v) = model.stop_at_usd {
             writeln!(
@@ -665,9 +736,9 @@ fn preview(
     } else {
         writeln!(
             out,
-            "{} · {} responses · {}",
+            "{} · {} · {}",
             model.provider.name(),
-            plan.requests(),
+            counted(plan.requests(), "response"),
             billing_note(model.provider)
         )?;
         writeln!(out, "{}", asking::destination(model))?;
@@ -687,8 +758,30 @@ fn preview(
     Ok(())
 }
 
+/// Where a request goes and with which settings, before anything is sent.
+pub fn terms(out: &mut impl Write, model: &Model, notes: &[String]) -> Result<()> {
+    writeln!(out, "{}", asking::destination(model))?;
+    writeln!(out, "Settings · {}", asking::settings(model))?;
+    for note in notes {
+        writeln!(out, "{note}")?;
+    }
+    if let Some(text) = &model.system_prompt {
+        writeln!(
+            out,
+            "System prompt · {} before every question",
+            counted(text.len(), "byte")
+        )?;
+    }
+    Ok(())
+}
+
 /// The end of a dry run: what a real one still needs.
-fn nothing_sent(out: &mut impl Write, home: &Home, target: &Target, model: &Model) -> Result<()> {
+pub fn nothing_sent(
+    out: &mut impl Write,
+    home: &Home,
+    target: &Target,
+    model: &Model,
+) -> Result<()> {
     match target.key_outlook(home, model.provider) {
         Some(Ok(from)) => writeln!(out, "Key · {from}")?,
         Some(Err(missing)) => writeln!(out, "Key · none yet. {missing}")?,
@@ -752,8 +845,18 @@ fn repeated_questions(out: &mut impl Write, plan: &Plan) -> Result<()> {
     Ok(())
 }
 
+/// What a sentence calls a snapshot that is asked again. Only the pinned one
+/// is the baseline, because that is what somebody gets by that name.
+fn called(home: &Home, old: &Record) -> &'static str {
+    if home.pinned_id().as_deref() == Some(old.id()) {
+        "the baseline"
+    } else {
+        "the snapshot it repeats"
+    }
+}
+
 /// Which snapshot is repeated, and whether its model is asked again.
-fn repeats(out: &mut impl Write, old: &Record, model: &Model) -> Result<()> {
+fn repeats(out: &mut impl Write, home: &Home, old: &Record, model: &Model) -> Result<()> {
     let entry = Entry::from_record(old, PathBuf::new())?;
     let mut line = format!(
         "Repeats {}{} / {:?} · {}",
@@ -770,7 +873,8 @@ fn repeats(out: &mut impl Write, old: &Record, model: &Model) -> Result<()> {
             line += &format!(" · {name} {} ({})", percent(score), coverage.label());
         }
     }
-    writeln!(out, "{line}\n{}", asking::likeness(old, model))?;
+    let likeness = asking::likeness(old, model, called(home, old));
+    writeln!(out, "{line}\n{likeness}")?;
     Ok(())
 }
 
@@ -778,13 +882,13 @@ fn percent(share: Option<f64>) -> String {
     share.map_or_else(|| "without a grade".into(), |s| format!("{:.1}%", s * 100.))
 }
 
-/// Why no run of a schedule could be compared with its baseline.
+/// Why no run of a schedule could be compared with the one before it.
 fn unmatched(model: &Model) -> String {
     if model.provider == Provider::Mock {
-        return "the baseline has real answers, which a simulation cannot repeat. Choose a real model with --provider and --model".into();
+        return "this snapshot has real answers, which a simulation cannot repeat. Choose a real model with --provider and --model".into();
     }
     format!(
-        "the baseline is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} --model {:?}, then watch that one",
+        "this snapshot is a simulation, so a real model cannot be compared with it. Take a snapshot of this model first with modelshot snapshot --provider {} --model {:?}, then watch that one",
         model.provider.name(),
         model.requested
     )
@@ -836,13 +940,18 @@ fn send(
         allow_remote,
     };
     let sends = job.model.provider.remote() || job.model.provider.local();
-    stop::listen();
+    let ending = stop::listen();
+    let after = if ending == stop::AT_ONCE {
+        " modelshot recover then saves the answers."
+    } else {
+        ""
+    };
     if sends {
         // Never contact a provider when nobody can read what it involves.
         out.flush()?;
         let _ = writeln!(
             io::stderr(),
-            "  0/{} Waiting for the first answer. Ctrl+C stops and saves.",
+            "  0/{} Waiting for the first answer. {ending}{after}",
             job.plan.requests()
         );
     }
@@ -916,14 +1025,10 @@ fn compare(out: &mut impl Write, old: &Record, new: &Record) -> Result<()> {
 
 /// What changed since the run before, in one line. The compare command shows
 /// the rest.
-fn moved(out: &mut impl Write, old: &Record, new: &Record, first: bool) -> Result<()> {
+fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result<()> {
     let cmp = analysis::compare(old, new, None, DEFAULT_THRESHOLD)?;
     let moves = Moves::count(&cmp, &View::new(Some(old), new));
-    write!(
-        out,
-        "Compared with the {}",
-        if first { "baseline" } else { "run before" }
-    )?;
+    write!(out, "Compared with {with}")?;
     if moves.matched == 0 {
         writeln!(out, " · no question has a grade in both")?;
         return Ok(());
@@ -971,21 +1076,29 @@ fn lasting_name(home: &Home, typed: &Path, record: &Record) -> Result<String> {
     })
 }
 
-fn partial_baseline(out: &mut impl Write, baseline: &Record) -> Result<()> {
-    let coverage = analysis::summarize(baseline, None).coverage();
-    if coverage.partial() || baseline.run().kind == study::Kind::Recovery {
+fn partial(out: &mut impl Write, home: &Home, old: &Record) -> Result<()> {
+    let coverage = analysis::summarize(old, None).coverage();
+    if coverage.partial() || old.run().kind == study::Kind::Recovery {
+        let pinned = home.pinned_id().as_deref() == Some(old.id());
         writeln!(
             out,
-            "Warning · PARTIAL baseline ({}/{} graded) · missing observations may bias comparisons.",
-            coverage.graded, coverage.total
+            "Warning · PARTIAL {} ({}/{} graded) · missing observations may bias comparisons.",
+            if pinned { "baseline" } else { "snapshot" },
+            coverage.graded,
+            coverage.total
         )?;
     }
     Ok(())
 }
 
-fn recheck_plan(out: &mut impl Write, baseline: &Record, seed: Option<u64>) -> Result<Plan> {
-    partial_baseline(out, baseline)?;
-    let plan = baseline.run().plan.recheck(seed.unwrap_or(now_ms()?))?;
+fn recheck_plan(
+    out: &mut impl Write,
+    home: &Home,
+    old: &Record,
+    seed: Option<u64>,
+) -> Result<Plan> {
+    partial(out, home, old)?;
+    let plan = old.run().plan.recheck(seed.unwrap_or(now_ms()?))?;
     // An automatic number was nobody's wish, so another one needs no word.
     if let Some(requested) = seed
         && !fixed(&plan)
@@ -998,4 +1111,32 @@ fn recheck_plan(out: &mut impl Write, baseline: &Record, seed: Option<u64>) -> R
         )?;
     }
     Ok(plan)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::FromArgMatches;
+
+    fn watch(more: &[&str]) -> Watch {
+        let command = Watch::augment_args(clap::Command::new("watch"));
+        let given = ["watch", "latest", "--every", "1h"].iter().chain(more);
+        Watch::from_arg_matches(&command.get_matches_from(given)).unwrap()
+    }
+
+    #[test]
+    fn a_stopped_schedule_goes_on_with_what_is_left_of_its_spending_stop() {
+        let left = |usd: &str| Some(usd.parse().unwrap());
+        let told = |more, complete, left| watch(more).stopped(complete, "ab12", left, None).0;
+        assert_eq!(
+            told(&["--runs", "5", "--stop-at", "0.30"], 1, left("0.18")),
+            "stopped with 1 of 5 runs complete. To go on, run modelshot watch ab12 --every 1h --runs 4 --stop-at 0.18 with the other options you gave. USD 0.18 is what is left, so it takes the place of the first amount."
+        );
+        assert_eq!(
+            told(&[], 1, None),
+            "stopped with 1 run complete. To go on, run modelshot watch ab12 --every 1h with the other options you gave."
+        );
+        let none = told(&["--runs", "5"], 2, left("0"));
+        assert!(none.ends_with("so there is no command to go on."), "{none}");
+    }
 }

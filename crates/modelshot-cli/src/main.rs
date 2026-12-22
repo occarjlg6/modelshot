@@ -153,6 +153,7 @@ impl<W: Write> Write for Output<W> {
 /// to the first thread when the program is built without optimizations. macOS
 /// and Linux give 8 MiB, so the work runs in a thread that has them everywhere.
 fn main() -> ExitCode {
+    stop::prepare();
     let work = std::thread::Builder::new()
         .name("modelshot".into())
         .stack_size(8 << 20)

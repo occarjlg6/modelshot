@@ -1,7 +1,7 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
     common::{Result, plain, study},
-    options::provider,
+    options::{contradiction, provider, unset},
 };
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
@@ -292,6 +292,12 @@ impl EditModel {
         let mut new = old.clone();
         for text in &self.unset {
             match text {
+                ModelText::Name if self.name.is_some() => {
+                    return Err(contradiction("--unset name", "--name").into());
+                }
+                ModelText::Endpoint if self.endpoint.is_some() => {
+                    return Err(contradiction("--unset endpoint", "--endpoint").into());
+                }
                 ModelText::Name => new.alias = None,
                 ModelText::Endpoint => new.endpoint = None,
             }
@@ -645,15 +651,34 @@ impl Settings {
     fn system_is_open(&self) -> bool {
         self.system.is_none() && self.system_file.is_none()
     }
+
+    /// The option that gives this setting a value, when it was typed.
+    fn typed(&self, setting: Setting) -> Option<&'static str> {
+        let (typed, option) = match setting {
+            Setting::Temperature => (self.temperature.is_some(), "--temperature"),
+            Setting::TopP => (self.top_p.is_some(), "--top-p"),
+            Setting::ReasoningEffort => (self.reasoning_effort.is_some(), "--reasoning-effort"),
+            Setting::MaxOutputTokens => (self.max_output_tokens.is_some(), "--max-output-tokens"),
+            Setting::TimeoutSeconds => (self.timeout_seconds.is_some(), "--timeout-seconds"),
+            Setting::Retries => (self.retries.is_some(), "--retries"),
+            Setting::MaxRequests => (self.max_requests.is_some(), "--max-requests"),
+            Setting::System if self.system_file.is_some() => (true, "--system-file"),
+            Setting::System => (self.system.is_some(), "--system"),
+        };
+        typed.then_some(option)
+    }
 }
 
 impl EditProfile {
     fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
         let old = home.saved()?.find_profile(&self.profile)?.clone();
         let mut new = old.clone();
-        self.unset
-            .iter()
-            .for_each(|setting| setting.unset(&mut new));
+        for setting in &self.unset {
+            if let Some(option) = self.settings.typed(*setting) {
+                return Err(contradiction(&unset(option), option).into());
+            }
+            setting.unset(&mut new);
+        }
         self.settings.put(&mut new)?;
         new.name = self.name.unwrap_or(new.name);
         if new == old {

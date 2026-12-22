@@ -9,7 +9,7 @@ use modelshot_core::{
     study::{Method, Model, Provider, Record, Subject, Usd, now_ms, read_bounded},
 };
 use modelshot_engine::{
-    Error, SessionKey, asking, key_in_environment, key_name, keys, names,
+    Error, SessionKey, asking, key_name, keys, names,
     saved::{Profile, raised},
     storage::{Home, Preferences},
     vault,
@@ -150,7 +150,7 @@ impl Suite {
 }
 
 /// The spelling of the usual address of a local server, as `config` has it.
-const USUAL: &str = "usual";
+pub const USUAL: &str = "usual";
 
 #[derive(Args, Debug)]
 pub struct Target {
@@ -248,6 +248,19 @@ pub enum Setting {
 }
 
 impl Setting {
+    /// The name that a profile has for it.
+    fn in_profile(self) -> &'static str {
+        match self {
+            Self::System => "system prompt",
+            Self::Temperature => "temperature",
+            Self::TopP => "top p",
+            Self::ReasoningEffort => "reasoning effort",
+            Self::MaxOutputTokens => "output tokens",
+            Self::MaxRequests => "request cap",
+            Self::StopAt => "spending stop",
+        }
+    }
+
     fn clear(self, model: &mut Model, prefs: &Preferences) {
         match self {
             Self::System => model.system_prompt = None,
@@ -263,20 +276,33 @@ impl Setting {
     }
 }
 
+/// Two options that ask for opposite things. Nobody can know which one counts.
+pub fn contradiction(one: &str, other: &str) -> String {
+    format!("{one} and {other} contradict each other. Leave one of them out")
+}
+
+/// How a setting is taken away that `option` gives.
+pub fn unset(option: &str) -> String {
+    let name = option.trim_start_matches('-').trim_end_matches("-file");
+    format!("--unset {name}")
+}
+
+/// Refuse a system prompt that holds something written like the key of a
+/// provider, in the words that a saved profile is refused with.
+fn no_key(what: &str, prompt: &str) -> Result<()> {
+    if keys::holds_key(prompt) {
+        return Err(format!(
+            "{what} holds what looks like a key of a provider, which is never sent or kept here. Take it out"
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// The model of a run, and what a person should know about its settings.
 pub struct Choice {
     pub model: Model,
     pub notes: Vec<String>,
-}
-
-impl Choice {
-    /// The model, once the notes are printed.
-    pub fn tell(self, out: &mut impl Write) -> Result<Model> {
-        for note in &self.notes {
-            writeln!(out, "{note}")?;
-        }
-        Ok(self.model)
-    }
 }
 
 /// Whom to ask. The address is the one somebody chose, or nothing.
@@ -302,7 +328,7 @@ impl Target {
             None if whom.provider == prefs.provider => prefs.desktop_endpoint.clone(),
             chosen => chosen.filter(|address| address != USUAL),
         };
-        self.finish(model, Vec::new())
+        self.finish(model, Vec::new(), &[], prefs)
     }
 
     /// The model of a repeated snapshot: its own one, or another provider with
@@ -313,10 +339,12 @@ impl Target {
         old: &Record,
         inherited: &Inherited,
     ) -> Result<Choice> {
+        self.agrees(inherited)?;
         let base = &old.run().model;
         let mut whom = self.whom(base.provider, &base.requested)?;
         if whom.address.is_none()
-            && (whom.provider, &base.endpoint) == (prefs.provider, &prefs.desktop_endpoint)
+            && whom.provider == prefs.provider
+            && (whom.provider != base.provider || base.endpoint == prefs.desktop_endpoint)
         {
             whom.address.clone_from(&prefs.desktop_endpoint);
         }
@@ -338,6 +366,9 @@ impl Target {
         } else {
             let mut moved = asking::instead(base, whom.provider, &whom.id);
             if inherited.keep_system_prompt {
+                if base.system_prompt.as_deref().is_some_and(keys::holds_key) {
+                    return Err("the system prompt of this snapshot holds what looks like a key of a provider, which is never sent to another one. Leave out --keep-system-prompt".into());
+                }
                 moved.model.system_prompt.clone_from(&base.system_prompt);
                 moved.left_out.retain(|name| *name != "system prompt");
             }
@@ -347,19 +378,45 @@ impl Target {
             moved.model
         };
         model.endpoint = whom.address.filter(|address| address != USUAL);
-        for setting in &inherited.unset {
-            setting.clear(&mut model, prefs);
-        }
-        let choice = self.finish(model, notes)?;
+        let choice = self.finish(model, notes, &inherited.unset, prefs)?;
         Ok(self.limits_that_stay(base, choice))
+    }
+
+    /// The option that gives this setting a value, when it was typed.
+    fn typed(&self, setting: Setting) -> Option<&'static str> {
+        let (typed, option) = match setting {
+            Setting::System if self.system_file.is_some() => (true, "--system-file"),
+            Setting::System => (self.system.is_some(), "--system"),
+            Setting::Temperature => (self.temperature.is_some(), "--temperature"),
+            Setting::TopP => (self.top_p.is_some(), "--top-p"),
+            Setting::ReasoningEffort => (self.reasoning_effort.is_some(), "--reasoning-effort"),
+            Setting::MaxOutputTokens => (self.max_output_tokens.is_some(), "--max-output-tokens"),
+            Setting::MaxRequests => (self.max_requests.is_some(), "--max-requests"),
+            Setting::StopAt => (self.stop_at.is_some(), "--stop-at"),
+        };
+        typed.then_some(option)
+    }
+
+    /// Nobody can both take a setting away and give or keep it.
+    fn agrees(&self, inherited: &Inherited) -> Result<()> {
+        if inherited.keep_system_prompt && inherited.unset.contains(&Setting::System) {
+            return Err(contradiction("--unset system", "--keep-system-prompt").into());
+        }
+        match inherited.unset.iter().find_map(|s| self.typed(*s)) {
+            Some(option) => Err(contradiction(&unset(option), option).into()),
+            None => Ok(()),
+        }
     }
 
     /// What another provider does not get, unless it was typed again.
     fn left_out(&self, names: &[&str], from: Provider) -> Option<String> {
-        let typed = |name: &str| match name {
-            "system prompt" => self.system.is_some() || self.system_file.is_some(),
-            "reasoning effort" => self.reasoning_effort.is_some(),
-            _ => self.stop_at.is_some(),
+        let typed = |name: &str| {
+            let setting = match name {
+                "system prompt" => Setting::System,
+                "reasoning effort" => Setting::ReasoningEffort,
+                _ => Setting::StopAt,
+            };
+            self.typed(setting).is_some()
         };
         let names: Vec<_> = names.iter().copied().filter(|name| !typed(name)).collect();
         let hint = if names.contains(&"system prompt") {
@@ -381,9 +438,12 @@ impl Target {
         let model = &choice.model;
         let mut limits = Vec::new();
         let mut options = Vec::new();
+        // A profile and the defaults put their own limit in its place.
+        let replaced = self.settings_profile.is_some() || self.default_settings;
         if let Some(n) = model.max_requests
             && base.max_requests == Some(n)
             && self.max_requests.is_none()
+            && !replaced
         {
             limits.push(format!("max requests {n}"));
             options.push("--unset max-requests");
@@ -411,7 +471,7 @@ impl Target {
         }
         let whom = match &self.saved_model {
             Some(name) => saved_model(name)?,
-            None => self.typed(provider, id)?,
+            None => self.named(provider, id)?,
         };
         if whom.provider == Provider::Manual {
             return Err("use prepare and import for manual answers. To ask a model instead, choose it with --provider and --model".into());
@@ -421,7 +481,7 @@ impl Target {
 
     /// The provider and the model as typed, or else those of the defaults or
     /// the repeated snapshot.
-    fn typed(&self, usual: Provider, name: &str) -> Result<Whom> {
+    fn named(&self, usual: Provider, name: &str) -> Result<Whom> {
         let mut provider = self.provider.unwrap_or(usual);
         let mut id = name;
         if let Some(typed) = &self.model {
@@ -448,8 +508,18 @@ impl Target {
     }
 
     /// Put a profile and the typed options on top, and check the result.
-    fn finish(&self, before: Model, mut notes: Vec<String>) -> Result<Choice> {
+    /// `unset` was typed too, so it goes before the snapshot and the profile.
+    fn finish(
+        &self,
+        mut before: Model,
+        mut notes: Vec<String>,
+        unset: &[Setting],
+        prefs: &Preferences,
+    ) -> Result<Choice> {
         let provider = before.provider;
+        key::taken(provider, self.key_from)?;
+        let clear = |model: &mut Model| unset.iter().for_each(|s| s.clear(model, prefs));
+        clear(&mut before);
         let mut model = before.clone();
         if let Some(name) = &self.settings_profile {
             if provider == Provider::Mock {
@@ -457,13 +527,20 @@ impl Target {
             }
             let saved = Home::discover()?.saved()?;
             let profile = saved.find_profile(name)?;
+            no_key(
+                "the system prompt of this profile",
+                profile.system_prompt.as_deref().unwrap_or_default(),
+            )?;
             let applied = profile.apply(&model);
-            notes.push(match profile.settings()[..] {
-                [] => format!(
+            let mut set = profile.settings();
+            set.retain(|name| unset.iter().all(|setting| setting.in_profile() != *name));
+            notes.push(if set.is_empty() {
+                format!(
                     "Profile {:?} sets every setting to its default.",
                     profile.name
-                ),
-                ref set => format!("Profile {:?} sets {}.", profile.name, set.join(", ")),
+                )
+            } else {
+                format!("Profile {:?} sets {}.", profile.name, set.join(", "))
             });
             if !applied.unsupported.is_empty() {
                 notes.push(format!(
@@ -476,6 +553,7 @@ impl Target {
         } else if self.default_settings {
             model = Profile::default().apply(&model).model;
         }
+        clear(&mut model);
         self.apply(&mut model)?;
         if self.settings_profile.is_some() || self.default_settings {
             let raised = raised(&before, &model);
@@ -528,12 +606,14 @@ impl Target {
 
     fn system_text(&self) -> Result<Option<String>> {
         let Some(file) = &self.system_file else {
+            no_key("--system", self.system.as_deref().unwrap_or_default())?;
             return Ok(self.system.clone());
         };
         let bytes = read_bounded(file, 16384).map_err(|_| {
             format!("cannot read --system-file {file:?}. Supply a regular file up to 16 KiB")
         })?;
         let text = String::from_utf8(bytes).map_err(|_| "system prompt is not UTF-8")?;
+        no_key("the text of --system-file", &text)?;
         Ok(Some(text))
     }
 
@@ -561,17 +641,22 @@ impl Target {
     ) -> Option<std::result::Result<String, String>> {
         let variable = key_name(provider)?;
         let name = names::provider(provider);
-        let environment = matches!(self.key_from, KeyFrom::Auto | KeyFrom::Env);
+        let mut short = None;
+        if matches!(self.key_from, KeyFrom::Auto | KeyFrom::Env) {
+            match keys::in_environment(provider) {
+                Err(flaw) => return Some(Err(names::sentence(&flaw.to_string()))),
+                Ok(Some(_)) => return Some(Ok(format!("{variable} from the environment"))),
+                Ok(None) => short = key::cut_short(provider).map(|why| names::sentence(&why)),
+            }
+        }
         let kept = matches!(self.key_from, KeyFrom::Auto | KeyFrom::Saved);
         Some(match self.key_from {
-            _ if environment && key_in_environment(provider) => {
-                Ok(format!("{variable} from the environment"))
-            }
             _ if kept && home.kept_keys().contains(&provider) => {
                 Ok(format!("the one you saved for {name}"))
             }
             KeyFrom::Ask => Ok("you type it when the run starts".into()),
             KeyFrom::Stdin => Ok("one line of standard input, read when the run starts".into()),
+            _ if short.is_some() => Err(short.unwrap_or_default()),
             KeyFrom::Env => Err(format!("Set {variable} in the environment.")),
             KeyFrom::Auto | KeyFrom::Saved => Err(format!(
                 "Save one with modelshot key save {}, or set {variable} in the environment.",
