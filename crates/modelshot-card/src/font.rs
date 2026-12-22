@@ -169,7 +169,16 @@ pub fn broken(text: &str, weight: Weight, size: f64, room: f64) -> Vec<String> {
     let mut rest = text;
     while !rest.is_empty() {
         let end = rest.find([' ', '/', '-', ':', '_']);
-        let (piece, more) = rest.split_at(end.map_or(rest.len(), |end| end + 1));
+        let mut end = end.map_or(rest.len(), |end| end + 1);
+        if !fits(&rest[..end]) {
+            // A long name without any of these signs would lose its end, which
+            // may be all that tells it from another one.
+            let ends = rest[..end].char_indices().map(|(at, c)| at + c.len_utf8());
+            let most = ends.take_while(|end| fits(&rest[..*end])).last();
+            let most = most.unwrap_or(end);
+            end = rest[..most].rfind('.').map_or(most, |dot| dot + 1);
+        }
+        let (piece, more) = rest.split_at(end);
         let n = lines.len();
         let line = &mut lines[n - 1];
         if line.is_empty() || fits(&format!("{line}{piece}")) {

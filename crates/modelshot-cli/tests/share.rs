@@ -167,6 +167,41 @@ fn a_change_that_is_shown_backwards_is_said_and_not_refused() {
     assert!(turned.status.success());
     let told = String::from_utf8(turned.stderr).unwrap();
     assert!(told.contains("backwards. Swap the two."), "{told}");
+
+    // A chain of rechecks, in which only the time tells which one is later.
+    for (from, to) in [("a", "c"), ("c", "d"), ("a", "e")] {
+        let from = format!("{from}.modelshot");
+        dir.cli(
+            &["recheck", &from, "--out", &format!("{to}.modelshot")],
+            true,
+        );
+    }
+    dir.cli(
+        &["regrade", "a.modelshot", "--out", "again.modelshot"],
+        true,
+    );
+    for (before, latest, turned) in [
+        ("a", "d", false),
+        ("d", "a", true),
+        // Two models can be compared in either order.
+        ("e", "b", false),
+        // The time of a graded copy is not the one of its answers.
+        ("again", "e", false),
+    ] {
+        let said = share(
+            &format!("{before}.modelshot"),
+            &format!("{latest}.modelshot"),
+        );
+        let told = String::from_utf8(said.stderr).unwrap();
+        assert!(said.status.success(), "{told}");
+        assert_eq!(told.contains("backwards"), turned, "{before} {latest}");
+    }
+    let same = share("a.modelshot", "again.modelshot");
+    let told = String::from_utf8(same.stderr).unwrap();
+    assert!(
+        !same.status.success() && told.contains("same answers, graded again"),
+        "{told}"
+    );
 }
 
 /// A server has no screen. Elsewhere this would take what the person who runs

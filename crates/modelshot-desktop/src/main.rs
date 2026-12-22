@@ -1490,11 +1490,19 @@ impl App {
             }
         }
         if self.picker.is_some() {
-            if !choosing {
-                // The key that pressed the button must not press the one of
-                // the file dialog too, which would save without asking.
-                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
-            }
+            // The key that pressed the button must not press the one of the
+            // file dialog too, which would save without asking. Somebody can
+            // still hold it, with Ctrl or without.
+            let still = |event: &egui::Event| match event {
+                egui::Event::Key {
+                    key: egui::Key::Enter,
+                    pressed: true,
+                    repeat,
+                    ..
+                } => !choosing || *repeat,
+                _ => false,
+            };
+            ctx.input_mut(|i| i.events.retain(|event| !still(event)));
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());

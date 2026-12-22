@@ -2,7 +2,7 @@ use super::*;
 use modelshot_card::Sign as Mark;
 use modelshot_core::{
     bench::{Family, Pack, Preset, Rubric, Settings, Task},
-    study::{self, Observation, Response, Review, Status, Verdict},
+    study::{self, JudgeEvidence, Observation, Response, Review, Status, Verdict, judge_prompt},
 };
 
 /// A run in which each answer is chosen by the number of its question.
@@ -217,6 +217,25 @@ fn several_attempts_and_few_questions_have_no_verdict() {
     );
     assert!(!card.change.unwrap().clear);
     assert_eq!(card.names, ["a"]);
+
+    // What one question gains, another one can lose.
+    let miss = |lost: usize| {
+        move |i: usize, task: &Task| match i == lost {
+            true => Some("no idea".into()),
+            false => Some(task.reference.clone()),
+        }
+    };
+    let first = answered("a", plan(Preset::Quick, 3), miss(0));
+    let second = answered("a", first.run().plan.recheck(9).unwrap(), miss(1));
+    let card = picture(Some(&first), &second, true).unwrap();
+    assert_eq!(
+        card.title,
+        "Same average on the same 6 questions, not tested"
+    );
+    assert!(
+        card.detail
+            .starts_with("1 question scored lower and 1 higher.")
+    );
 }
 
 #[test]
@@ -237,19 +256,7 @@ fn what_was_not_graded_alike_is_left_out_and_said() {
     );
 
     // The same grade from a person cannot be told from a change of the model.
-    let id = &first.run().plan.tasks[0].id;
-    let review = Review {
-        reviewer: "Ana".into(),
-        verdict: Verdict {
-            marks: vec![study::Mark {
-                pass: true,
-                evidence: "right".into(),
-            }],
-        },
-        recorded_ms: 1,
-        judge: None,
-    };
-    let reviewed = first.review(id, 1, review).unwrap();
+    let reviewed = reviewed(&first, 0, "Ana");
     let third = answered("a", first.run().plan.recheck(9).unwrap(), right);
     let card = picture(Some(&reviewed), &third, true).unwrap();
     assert_eq!(count(&card, Mark::Open), 1);
@@ -365,7 +372,214 @@ fn what_changed_besides_the_model_is_said() {
     // Two files of one name are two models.
     model.requested = "other/model.gguf".into();
     let card = last(&run(&model, "model-2026-05", 9));
-    assert_eq!(card.names, ["model.gguf", "model.gguf (another one)"]);
+    assert_eq!(card.names, ["model.gguf", "model.gguf (another model ID)"]);
+    assert_eq!(
+        card.facts.last().unwrap(),
+        "Changed between the runs: the system prompt and the server address"
+    );
+    // A server that reports nothing does not report a change.
+    model.requested = first.run().model.requested.clone();
+    let card = last(&run(&model, " ", 9));
+    assert!(
+        !text(&card).contains("the server reports"),
+        "{}",
+        text(&card)
+    );
+}
+
+#[test]
+fn hosts_that_are_only_counted_are_still_told_apart() {
+    let plan = plan(Preset::Quick, 1);
+    let run = |hosts: [&str; 3], seed| {
+        let plan = if seed == 0 {
+            plan.clone()
+        } else {
+            plan.recheck(seed).unwrap()
+        };
+        let row = |(i, task): (usize, &Task)| {
+            let mut response = Response::answer(task.reference.clone());
+            response.serving_provider = Some(hosts[i % 3].into());
+            Observation::new(task, 1, response, None).unwrap()
+        };
+        let rows = plan.tasks.iter().enumerate().map(row).collect();
+        let model = Model::new(Provider::Openrouter, "lab/model".into());
+        Record::new(model, plan, None, rows).unwrap()
+    };
+    let first = run(["One", "Two", "Three"], 0);
+    let said = |b: &Record| text(&picture(Some(&first), b, true).unwrap());
+    let same = said(&run(["Two", "Three", "One"], 9));
+    assert!(same.contains("OpenRouter (3 hosts)") && !same.contains("Changed"));
+    let other = said(&run(["One", "Two", "Four"], 9));
+    assert!(
+        other.contains("- Changed between the runs: the hosts that OpenRouter used\n"),
+        "{other}"
+    );
+    // One or two are named, so the reader sees the change.
+    let named = said(&run(["One", "One", "One"], 9));
+    assert!(named.contains("Before: OpenRouter (3 hosts)"), "{named}");
+    assert!(named.contains("After: OpenRouter (One)") && !named.contains("Changed"));
+}
+
+/// The same record with a grade from a person for one of its answers.
+fn reviewed(record: &Record, index: usize, name: &str) -> Record {
+    let review = Review {
+        reviewer: name.into(),
+        verdict: Verdict {
+            marks: vec![study::Mark {
+                pass: true,
+                evidence: "right".into(),
+            }],
+        },
+        recorded_ms: 1,
+        judge: None,
+    };
+    let id = &record.run().plan.tasks[index].id;
+    record.review(id, 1, review).unwrap()
+}
+
+/// The same record with every answer graded by this model.
+fn judged(record: &Record, judge: &str) -> Record {
+    let verdict = r#"{"marks":[{"pass":true,"evidence":"right"}]}"#;
+    let run = record.run();
+    let mut last: Option<Record> = None;
+    for (task, answer) in run.rows() {
+        let evidence = JudgeEvidence {
+            model: Model::new(Provider::Openrouter, judge.into()),
+            prompt: judge_prompt(task, answer.response.raw.as_deref().unwrap()),
+            response: Response::answer(verdict.into()),
+        };
+        let record = last.as_ref().unwrap_or(record);
+        last = Some(record.record_judgment(&task.id, 1, evidence).unwrap());
+    }
+    last.unwrap()
+}
+
+#[test]
+fn another_grader_is_said_because_the_score_can_move_with_it() {
+    let rubric = Rubric::Written {
+        criteria: vec!["Is it clear?".into()],
+    };
+    let plan = own(pack("Essays", 6, rubric));
+    let first = answered("a", plan.clone(), right);
+    let second = answered("a", plan.recheck(9).unwrap(), right);
+    let said = |a: &Record, b: &Record| text(&picture(Some(a), b, true).unwrap());
+    let one = judged(&first, "lab/strict");
+    let same = said(&one, &judged(&second, "lab/strict"));
+    assert!(same.contains("graded by an AI judge") && !same.contains("Changed"));
+    let other = said(&one, &judged(&second, "lab/kind"));
+    assert!(
+        other.contains("- Changed between the runs: the AI judge\n"),
+        "{other}"
+    );
+    // The judge of another provider is another one too, but not its name.
+    assert!(!other.contains("lab/"));
+
+    let (ana, bea) = (reviewed(&first, 0, "Ana"), reviewed(&second, 0, "Bea"));
+    let people = said(&ana, &bea);
+    assert!(
+        people.contains("- Changed between the runs: the person who graded\n"),
+        "{people}"
+    );
+    assert!(!people.contains("Ana") && !people.contains("Bea"));
+    let typed = said(&ana, &reviewed(&second, 0, " ana "));
+    assert!(!typed.contains("Changed"), "{typed}");
+}
+
+#[test]
+fn new_questions_that_were_graded_in_different_ways_show_no_change() {
+    let first = answered("a", plan(Preset::Quick, 1), right);
+    let second = answered("a", first.run().plan.recheck(9).unwrap(), wrong(0));
+    let new = first.run().plan.tasks.iter();
+    let new = new.clone().position(|t| t.track == Track::Fresh).unwrap();
+    let by_hand = reviewed(&second, new, "Ana");
+    let card = picture(Some(&first), &by_hand, true).unwrap();
+    assert_eq!(
+        card.facts[0],
+        "Also asked: 6 new questions in each run, graded in different ways, not compared"
+    );
+}
+
+#[test]
+fn questions_that_come_back_are_not_called_new() {
+    // Every kind has three versions, one of them for the repeated question. A
+    // recheck takes the one that its parent did not have, and the next one
+    // comes back to the first.
+    let plan = own(pack("Few", 6, Rubric::Exact));
+    let first = answered("a", plan.clone(), right);
+    let prompts = |record: &Record| -> BTreeSet<String> {
+        let tasks = record.run().plan.tasks.iter();
+        let fresh = tasks.filter(|t| t.track == Track::Fresh);
+        fresh.map(|t| t.prompt.clone()).collect()
+    };
+    let second = plan.recheck(9).unwrap();
+    let third = second.recheck(9).unwrap();
+    for (plan, disjoint) in [(second, true), (third, false)] {
+        let next = answered("a", plan, right);
+        assert_eq!(prompts(&first).is_disjoint(&prompts(&next)), disjoint);
+        let fact = picture(Some(&first), &next, true).unwrap().facts.remove(0);
+        let said = match disjoint {
+            true => "6 new questions in each run",
+            false => "6 changing questions in each run, some of them the same",
+        };
+        assert_eq!(fact, format!("Also asked: {said}, 100% → 100%, not tested"));
+    }
+}
+
+#[test]
+fn the_day_of_a_grade_is_not_shown_as_the_day_of_the_answers() {
+    let first = answered("a", plan(Preset::Quick, 1), right);
+    let day = day(first.run().created_ms);
+    let card = picture(None, &first, true).unwrap();
+    assert_eq!(card.date, day);
+    let words = text(&card);
+    assert!(
+        words.ends_with(&format!(
+            "- {day} · Modelshot {}, https://modelshot.dev\n",
+            card.version
+        )),
+        "{words}"
+    );
+    for graded in [reviewed(&first, 0, "Ana"), first.regrade().unwrap()] {
+        let date = picture(None, &graded, true).unwrap().date;
+        assert_eq!(date, format!("graded {day}"));
+        // The model answered once, so there is no change of it to show.
+        for (a, b) in [(&first, &graded), (&graded, &first)] {
+            assert_eq!(picture(Some(a), b, true), Err(Refusal::Regraded));
+        }
+        let second = answered("a", first.run().plan.recheck(9).unwrap(), right);
+        let date = picture(Some(&graded), &second, true).unwrap().date;
+        assert_eq!(date, format!("graded {day} → {day}"));
+    }
+    // A model that gives every answer again is a result and not a copy.
+    let again = answered("b", first.run().plan.clone(), right);
+    assert!(picture(Some(&first), &again, true).is_ok());
+    std::thread::sleep(std::time::Duration::from_millis(2));
+    let again = answered("a", first.run().plan.clone(), right);
+    assert!(picture(Some(&first), &again, true).is_ok());
+}
+
+#[test]
+fn answers_typed_in_by_hand_say_where_they_come_from() {
+    use modelshot_core::study::Subject;
+    for (subject, said) in [
+        (Subject::Unknown, "Answers typed in by hand"),
+        (
+            Subject::Consumer,
+            "Answers from a chat application, typed in by hand",
+        ),
+        (Subject::Agent, "Answers from an agent, typed in by hand"),
+        (
+            Subject::Local,
+            "Answers from a local model, typed in by hand",
+        ),
+        (Subject::Api, "Answers from an API, typed in by hand"),
+    ] {
+        let mut model = Model::new(Provider::Manual, "a".into());
+        model.subject = subject;
+        let record = with(model, plan(Preset::Quick, 1), right);
+        let card = picture(None, &record, true).unwrap();
+        assert_eq!(card.facts.last().unwrap(), said);
+    }
 }
 
 #[test]

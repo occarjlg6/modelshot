@@ -238,11 +238,37 @@ fn enter_on_the_button_asks_where_to_save_and_saves_nothing_yet() {
         }
     }
     assert!(reached(&ctx).is_some(), "the button was never reached");
-    key(&mut app, &ctx, egui::Key::Enter);
-    assert!(app.picker.is_some());
-    assert_eq!(files(), 0, "nobody has chosen a file yet");
+    let enter = |pressed, modifiers| Input::Key {
+        key: egui::Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers,
+    };
+    let (none, ctrl) = (egui::Modifiers::NONE, egui::Modifiers::CTRL);
+    for modifiers in [ctrl, none] {
+        frame(&mut app, &ctx, vec![enter(true, modifiers)]);
+        assert!(app.picker.is_some());
+        // Whoever holds the key has not chosen a file either.
+        for _ in 0..3 {
+            frame(&mut app, &ctx, vec![enter(true, modifiers)]);
+        }
+        assert_eq!(files(), 0, "nobody has chosen a file yet");
+        if modifiers == ctrl {
+            frame(&mut app, &ctx, vec![enter(false, modifiers)]);
+            key(&mut app, &ctx, egui::Key::Escape);
+            frame(&mut app, &ctx, vec![]);
+            assert!(app.picker.is_none() && app.shell.dialog.is_some());
+            for _ in 0..40 {
+                if reached(&ctx).is_none() {
+                    key(&mut app, &ctx, egui::Key::Tab);
+                }
+            }
+        }
+    }
     // Now it is the button of the file dialog.
-    key(&mut app, &ctx, egui::Key::Enter);
+    frame(&mut app, &ctx, vec![enter(false, none)]);
+    frame(&mut app, &ctx, vec![enter(true, none)]);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(files(), 1);
 }

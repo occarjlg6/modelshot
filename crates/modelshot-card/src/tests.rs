@@ -306,6 +306,20 @@ fn a_name_is_whole_in_up_to_three_lines_and_two_names_never_look_the_same() {
     }
     assert_eq!(broken("", style.weight, style.size, 1000.), [""]);
 
+    // Without a sign to break after, a line is as long as it can be, or it
+    // ends after a dot. Nothing of the name is lost.
+    let dotted = |middle: &str| format!("my.{middle}.{}7b", "finetune.of.a.model.".repeat(3));
+    let digest = format!("sha256-{}", "0f1e2d3c".repeat(8));
+    for name in [dotted("v1"), dotted("v2"), digest] {
+        let lines = broken(&name, style.weight, style.size, 900.);
+        assert_eq!(lines.concat(), name);
+        assert!(lines.len() > 1, "{lines:?}");
+        for line in &lines {
+            assert!(width(line, style.weight, style.size) <= 900., "{line}");
+        }
+    }
+    assert!(broken(&dotted("v1"), style.weight, style.size, 900.)[0].ends_with('.'));
+
     let endless = "part-".repeat(80);
     let names = |middle: &str| format!("lab/{endless}{middle}{endless}end");
     let plain = "x".repeat(300);

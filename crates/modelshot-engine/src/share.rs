@@ -17,9 +17,9 @@ use crate::{
 use modelshot_card::{self as card, Card, Change, Column, Range, Way};
 use modelshot_core::{
     analysis::{Aggregate, Coverage, Delta, Identity, compare, summarize},
-    bench::{Plan, Track},
+    bench::{Plan, Task, Track},
     listing::unseen,
-    study::{Method, Model, Provider, Record, Run},
+    study::{Kind, Method, Model, Observation, Provider, Record, Run, Subject},
 };
 use std::{cmp::Ordering, collections::BTreeSet};
 
@@ -30,6 +30,8 @@ pub enum Refusal {
     NoScore,
     #[error("both snapshots are the same one. Choose an earlier one to compare with")]
     Same,
+    #[error("both snapshots hold the same answers, graded again. Share one of them on its own")]
+    Regraded,
     #[error("no question was graded the same way in both snapshots. Share one of them on its own")]
     NoPairs,
     #[error(
@@ -123,11 +125,11 @@ fn single(record: &Record, name: bool) -> Result<Card, Refusal> {
         change: None,
         rows: squares(&rows, own, false),
         legend: legend(&rows, None),
-        facts: [Some(benchmark(&[record], &rows, name)), setup(record)]
+        facts: [Some(benchmark(&[record], name)), setup(record)]
             .into_iter()
             .flatten()
             .collect(),
-        date: day(run.created_ms),
+        date: dated(run),
         version: version(run),
     })
 }
@@ -188,6 +190,15 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
     if summarize(latest, None).coverage().graded == 0 {
         return Err(Refusal::NoScore);
     }
+    let (first, run) = (before.run(), latest.run());
+    // Any difference is then one of the grades, and not one of the model.
+    let mut answers = first.observations.iter().zip(&run.observations);
+    if (graded_later(first) || graded_later(run))
+        && (&first.model, &first.plan) == (&run.model, &run.plan)
+        && answers.all(|(a, b)| a.response == b.response)
+    {
+        return Err(Refusal::Regraded);
+    }
     let comparison = compare(before, latest, None, 0.05).map_err(|e| Refusal::Incompatible(e.0))?;
     let view = View::new(Some(before), latest);
     let moves = Moves::count(&comparison, &view);
@@ -200,7 +211,6 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
     let (Some(old), Some(new), Some(effect)) = (replay.before, replay.after, replay.effect) else {
         return Err(Refusal::NoPairs);
     };
-    let run = latest.run();
     let certainty = Certainty::of(replay, run.plan.repeats);
     let way = match moved(old, new) {
         Ordering::Less => Way::Lower,
@@ -214,13 +224,14 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         .filter(|r| r.track == Track::Replay)
         .collect();
     let own = named(&run.plan);
-    let mut names = [model(&before.run().model), model(&run.model)];
-    if names[0] == names[1] && before.run().model.requested != run.model.requested {
-        // Two files in different folders can have the same name.
-        names[1] += " (another one)";
+    let mut names = [model(&first.model), model(&run.model)];
+    if names[0] == names[1] && first.model.requested != run.model.requested {
+        // Files in different folders can have the same name. They can also be
+        // the same file, so this says no more than what is known.
+        names[1] += " (another model ID)";
     }
     let mut facts: Vec<String> = fresh(before, latest).into_iter().collect();
-    facts.push(benchmark(&[before, latest], &rows, name));
+    facts.push(benchmark(&[before, latest], name));
     match (setup(before), setup(latest)) {
         (a, b) if a == b => facts.extend(a),
         (a, b) => {
@@ -229,7 +240,6 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         }
     }
     facts.extend(changed(before, latest));
-    let days = [day(before.run().created_ms), day(run.created_ms)];
     Ok(Card {
         names: once(names),
         simulated: run.simulated,
@@ -264,8 +274,8 @@ fn pair(before: &Record, latest: &Record, name: bool) -> Result<Card, Refusal> {
         rows: squares(&rows, own, true),
         legend: legend(&rows, Some(run.plan.repeats)),
         facts,
-        date: once(days).join(" → "),
-        version: once([version(before.run()), version(run)]).join(" → "),
+        date: once([dated(first), dated(run)]).join(" → "),
+        version: once([version(first), version(run)]).join(" → "),
     })
 }
 
@@ -302,14 +312,20 @@ fn changed(before: &Record, latest: &Record) -> Option<String> {
     {
         changes.push("the system prompt");
     }
+    if (old.provider, model(old)) == (new.provider, model(new)) && old.endpoint != new.endpoint {
+        changes.push("the server address");
+    }
+    let [a, b] = [before, latest].map(|record| hosts(record.run()));
+    // The settings name one or two hosts and count more of them.
+    if a != b && a.len() == b.len() && a.len() > NAMED_HOSTS {
+        changes.push("the hosts that OpenRouter used");
+    }
     if (old.provider, &old.requested) == (new.provider, &new.requested) {
-        if old.endpoint != new.endpoint {
-            changes.push("the server address");
-        }
         let [a, b] = [before, latest].map(|record| summarize(record, None).operations.identities);
         let differs = |field: fn(&Identity) -> &Option<String>| {
             let known = |ids: &BTreeSet<Identity>| -> BTreeSet<String> {
-                ids.iter().filter_map(|id| field(id).clone()).collect()
+                let said = ids.iter().filter_map(|id| field(id).clone());
+                said.filter(|said| !said.trim().is_empty()).collect()
             };
             let (a, b) = (known(&a), known(&b));
             !a.is_empty() && !b.is_empty() && a != b
@@ -319,11 +335,36 @@ fn changed(before: &Record, latest: &Record) -> Option<String> {
             changes.push("the version of the model that the server reports");
         }
     }
+    let answers = before
+        .run()
+        .observations
+        .iter()
+        .zip(&latest.run().observations);
+    let graders: BTreeSet<&str> = answers.filter_map(|(a, b)| regrader(a, b)).collect();
+    changes.extend(graders);
     let (last, others) = changes.split_last()?;
     Some(match others {
         [] => format!("Changed between the runs: {last}"),
         _ => format!("Changed between the runs: {} and {last}", others.join(", ")),
     })
+}
+
+/// Who graded one position of both runs, when it was the same kind of grader
+/// and still not the same one. A score can move with the strictness of a judge
+/// alone. The name of a person stays out.
+fn regrader(before: &Observation, latest: &Observation) -> Option<&'static str> {
+    // The last review is the one that counts.
+    let (a, b) = (before.reviews.last()?, latest.reviews.last()?);
+    match (&a.judge, &b.judge) {
+        (Some(a), Some(b)) => ((a.model.provider, &a.model.requested)
+            != (b.model.provider, &b.model.requested))
+            .then_some("the AI judge"),
+        (None, None) => {
+            let name = |name: &str| name.trim().to_lowercase();
+            (name(&a.reviewer) != name(&b.reviewer)).then_some("the person who graded")
+        }
+        _ => None,
+    }
 }
 
 /// Whether the answers that crossed full credit went the way of the score.
@@ -355,9 +396,11 @@ fn verdict(way: Way, moves: &Moves, certainty: Certainty, repeats: u8) -> Findin
         Certainty::Tested { clear: true, .. } if agrees(way, certainty) => {
             format!("Scored {went} on {questions}")
         }
-        Certainty::SeveralAttempts | Certainty::NoPairs => {
-            format!("Change on {questions}, not tested")
-        }
+        // The changes of single questions can cancel each other out.
+        Certainty::SeveralAttempts | Certainty::NoPairs => match way {
+            Way::Same => format!("Same average on {questions}, not tested"),
+            _ => format!("Change on {questions}, not tested"),
+        },
         _ => format!("No clear difference on {questions}"),
     };
     // With several attempts the legend counts answers, so the unit is said.
@@ -392,24 +435,50 @@ fn fresh(before: &Record, latest: &Record) -> Option<String> {
         Some((group.mean.map(|_| score), coverage.total - coverage.graded))
     };
     let ((old, lost), (new, open)) = (told(before)?, told(latest)?);
+    let asked = |record: &Record| -> BTreeSet<String> {
+        let tasks = record.run().plan.tasks.iter();
+        let fresh = tasks.filter(|task| task.track == Track::Fresh);
+        fresh.map(|task| task.prompt.clone()).collect()
+    };
     let tasks = &latest.run().plan.tasks;
-    let questions = match tasks.iter().filter(|t| t.track == Track::Fresh).count() {
-        1 => "1 new question".to_owned(),
-        n => format!("{n} new questions"),
+    let n = tasks.iter().filter(|t| t.track == Track::Fresh).count();
+    // A benchmark with few versions of a question comes back to them.
+    let questions = if asked(before).is_disjoint(&asked(latest)) {
+        format!("{} in each run", counted(n, "new question"))
+    } else {
+        let some = if n == 1 { "" } else { "some of them " };
+        format!(
+            "{} in each run, {some}the same",
+            counted(n, "changing question")
+        )
     };
     let missing = match lost + open {
         0 => String::new(),
         1 => ". 1 answer has no grade".into(),
         n => format!(". {n} answers have no grade"),
     };
+    // The same answer can have another score from another kind of grader.
+    let methods = [before, latest].map(|record| {
+        let rows = record.run().rows();
+        rows.map(|(task, answer)| (task.track == Track::Fresh).then(|| graded(task, answer))?)
+    });
+    let [a, b] = methods;
+    let regraded = a
+        .zip(b)
+        .any(|pair| matches!(pair, (Some((a, _)), Some((b, _))) if a != b));
     let scores = match (old, new) {
-        (None, None) => return Some(format!("Also asked: {questions} in each run, not graded")),
+        (None, None) => return Some(format!("Also asked: {questions}, not graded")),
+        _ if regraded => {
+            return Some(format!(
+                "Also asked: {questions}, graded in different ways, not compared{missing}"
+            ));
+        }
         (old, new) => [old, new]
             .map(|score| score.unwrap_or_else(|| "no score".into()))
             .join(" → "),
     };
     Some(format!(
-        "Also asked: {questions} in each run, {scores}, not tested{missing}"
+        "Also asked: {questions}, {scores}, not tested{missing}"
     ))
 }
 
@@ -492,8 +561,14 @@ fn legend(rows: &[&Row], pair: Option<u8>) -> Vec<(card::Sign, String)> {
         .collect()
 }
 
+/// How an answer was graded and its share of full credit, when it has a grade.
+fn graded(task: &Task, answer: &Observation) -> Option<(Method, f64)> {
+    let grade = answer.effective(task, None)?;
+    Some((grade.method, grade.fraction()?))
+}
+
 /// What was asked, how often and who graded it.
-fn benchmark(records: &[&Record], rows: &[&Row], name: bool) -> String {
+fn benchmark(records: &[&Record], name: bool) -> String {
     let latest = records[records.len() - 1];
     let plan = &latest.run().plan;
     let mut parts = vec![match &plan.settings.pack {
@@ -516,25 +591,37 @@ fn benchmark(records: &[&Record], rows: &[&Row], name: bool) -> String {
         1 => "1 attempt each".into(),
         n => format!("{n} attempts each"),
     });
-    let methods: BTreeSet<&str> = records
+    let grades: Vec<(Method, f64)> = records
         .iter()
         .flat_map(|record| record.run().rows())
-        .filter_map(|(task, answer)| answer.effective(task, None))
-        .filter(|grade| grade.fraction().is_some())
-        .map(|grade| match grade.method {
-            Method::Deterministic => "automatically",
-            Method::Ai => "by an AI judge",
-            Method::Human => "by a person",
-        })
+        .filter_map(|(task, answer)| graded(task, answer))
         .collect();
-    let methods: Vec<&str> = methods.into_iter().collect();
+    let methods = grades.iter().map(|(method, _)| match method {
+        Method::Deterministic => "automatically",
+        Method::Ai => "by an AI judge",
+        Method::Human => "by a person",
+    });
+    let methods = Vec::from_iter(BTreeSet::from_iter(methods));
     parts.push(format!("graded {}", methods.join(" and ")));
-    let whole = |score: f64| score <= 0. || score >= 1.;
-    let scores = |row: &&Row| [row.before, row.after].into_iter().flatten().all(whole);
-    if !rows.iter().all(scores) {
+    if grades.iter().any(|(_, score)| *score > 0. && *score < 1.) {
         parts.push("partial credit counts".into());
     }
     parts.join(" · ")
+}
+
+/// How many hosts are named before they are only counted.
+const NAMED_HOSTS: usize = 2;
+
+/// The companies that OpenRouter sent the questions to. The same weights score
+/// differently from host to host, so they belong to the result.
+fn hosts(run: &Run) -> BTreeSet<String> {
+    run.observations
+        .iter()
+        .filter(|_| run.model.provider == Provider::Openrouter)
+        .filter_map(|answer| answer.response.serving_provider.as_deref())
+        .map(clean)
+        .filter(|host| !host.is_empty())
+        .collect()
 }
 
 /// Who served the model and with which settings. A server address, the system
@@ -546,22 +633,20 @@ fn setup(record: &Record) -> Option<String> {
         return None;
     }
     if model.provider == Provider::Manual {
-        return Some("Answers typed in by hand".into());
+        let from = match model.subject {
+            Subject::Consumer => " from a chat application,",
+            Subject::Agent => " from an agent,",
+            Subject::Local => " from a local model,",
+            Subject::Api => " from an API,",
+            Subject::Simulation | Subject::Unknown => "",
+        };
+        return Some(format!("Answers{from} typed in by hand"));
     }
-    // The same weights score differently from host to host, so the company
-    // that OpenRouter sent the questions to belongs to the result.
-    let hosts: BTreeSet<String> = run
-        .observations
-        .iter()
-        .filter(|_| model.provider == Provider::Openrouter)
-        .filter_map(|answer| answer.response.serving_provider.as_deref())
-        .map(clean)
-        .filter(|host| !host.is_empty())
-        .collect();
+    let hosts = hosts(run);
     let provider = names::provider(model.provider);
     let mut parts = vec![match hosts.len() {
         0 => provider.to_owned(),
-        1..=2 => format!("{provider} ({})", Vec::from_iter(hosts).join(", ")),
+        1..=NAMED_HOSTS => format!("{provider} ({})", Vec::from_iter(hosts).join(", ")),
         n => format!("{provider} ({n} hosts)"),
     }];
     parts.push(match model.temperature {
@@ -677,10 +762,29 @@ fn signed(change: f64) -> String {
     }
 }
 
-/// The version that asked and graded. Another one may have other questions
+/// The version that wrote the snapshot. Another one may have other questions
 /// behind the same name.
 fn version(run: &Run) -> String {
     clean(&run.app_version)
+}
+
+/// Whether the snapshot holds the answers of an earlier one with other grades.
+/// It has the time and the version of the grading and not those of the answers.
+fn graded_later(run: &Run) -> bool {
+    matches!(
+        run.kind,
+        Kind::Review | Kind::Regrade | Kind::FailedJudgment
+    )
+}
+
+/// The day of the answers, or what else the day of the snapshot stands for.
+fn dated(run: &Run) -> String {
+    let day = day(run.created_ms);
+    if graded_later(run) {
+        format!("graded {day}")
+    } else {
+        day
+    }
 }
 
 /// The day in UTC, as in `22 Dec 2026`.
@@ -735,7 +839,7 @@ pub fn text(card: &Card) -> String {
         line(fact);
     }
     line(&format!(
-        "{} · Measured with Modelshot {}, https://modelshot.dev",
+        "{} · Modelshot {}, https://modelshot.dev",
         card.date, card.version
     ));
     text

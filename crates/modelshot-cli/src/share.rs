@@ -6,7 +6,7 @@ use crate::{
     render,
 };
 use clap::{Args, ValueEnum};
-use modelshot_core::study::{self, Method, now_ms};
+use modelshot_core::study::{self, Kind, Method, Record, Run, now_ms};
 use modelshot_engine::{
     card::{DARK, LIGHT, Picture, WIDTH},
     clipboard::Clipboard,
@@ -183,6 +183,19 @@ fn destination(file: &Path, out: Option<&Path>, endings: &[&str]) -> Result<Path
     Ok(folder.join(timed_name(&folder, now_ms()?, endings[0])?))
 }
 
+/// Whether the run to compare with came after the other one. Both answered the
+/// same questions, so only one that points to the other, or the time at which
+/// the same model answered, can tell. The time of a graded copy is the time of
+/// its grades, and two models can be compared in either order.
+fn backwards(before: &Record, latest: &Record) -> bool {
+    let (a, b) = (before.run(), latest.run());
+    let parent = |run: &Run, of: &Record| run.parent_id.as_deref() == Some(of.id());
+    let answered = |run: &Run| matches!(run.kind, Kind::Baseline | Kind::Recheck | Kind::Recovery);
+    let same = (a.model.provider, &a.model.requested) == (b.model.provider, &b.model.requested);
+    parent(a, latest)
+        || !parent(b, before) && same && answered(a) && answered(b) && a.created_ms > b.created_ms
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Name {
     /// Its name and version
@@ -228,9 +241,7 @@ impl Share {
             None => !named(plan) || published(plan, &Home::discover()?),
         };
         let card = share::picture(before.as_ref(), &latest, shows)?;
-        if let Some(before) = &before
-            && before.run().parent_id.as_deref() == Some(latest.id())
-        {
+        if before.as_ref().is_some_and(|b| backwards(b, &latest)) {
             // Whatever goes to standard output may be on its way into a post.
             note(
                 "The snapshot of --baseline is the later one, so this shows the change backwards. Swap the two.",

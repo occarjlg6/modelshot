@@ -2339,7 +2339,7 @@ Makes an image of a result that you can paste into a post. It shows the scores a
 2. Choose **Light** or **Dark**. The image starts like your window.
 3. Choose **Copy image** and paste it into your post, or choose **Save image…** to get a PNG file.
 
-**Share** is missing while two snapshots cannot be compared, and for files of the first version. At least one answer needs a grade. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
+**Share** is missing while two snapshots cannot be compared, and for files of the first version. At least one answer needs a grade. A snapshot and its regraded or reviewed copy make no comparison to share, because the model answered only once. For a comparison, open **Compare** first. **This snapshot** shares the open one alone.
 
 > On Linux, paste the image before you close Modelshot. Most systems forget it when the window closes.
 
@@ -2349,15 +2349,15 @@ Image posts on websites such as Reddit start from a file, so save the image ther
 
 | Part of the image | What it tells |
 | --- | --- |
-| Sentence at the top | How many answers earned full credit. For a comparison, whether the score changed clearly. It says **No clear difference** unless the [exact test](#how-sure-a-comparison-is) finds one. |
-| Score | The average, with the number of graded answers. If some have no grade, it is a range, such as 64 to 100%, because those could be right or wrong. |
-| Scale | The change and its 95% interval, for a comparison. |
-| Squares | One for each answer, with the signs of the [answer map](#answer-map). |
-| Lines at the bottom | The benchmark, the number of questions and attempts, who graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. For a comparison, also the scores of the new questions and what else changed between the runs, such as the system prompt. |
+| Sentence at the top | How many answers earned full credit. For a comparison, whether the score changed clearly. It says **No clear difference** when the [exact test](#how-sure-a-comparison-is) finds none, **Same score** when no question gained or lost credit, and **not tested** when each question was asked several times. |
+| Score | The average, with the number of graded answers. For one snapshot with ungraded answers it is a range, such as 64 to 100%, because those could be right or wrong. A comparison counts only the answers that both runs graded alike, and says how many, such as **16 of 25 questions graded alike in both runs**. |
+| Scale | The change and its 95% interval, for a comparison with at least 12 compared questions whose changes vary. |
+| Squares | One for each answer, with the signs of the [answer map](#answer-map). A comparison shows only the repeated questions, and a dashed square is an answer that was left out because the two runs did not grade it alike. |
+| Lines at the bottom | The benchmark, for one snapshot the number of questions, the attempts, whether a rule, an AI judge or a person graded, the provider, the settings of the model, the version of Modelshot and the date in UTC. For a comparison, also the scores of the new questions and what else changed between the runs, such as the system prompt or the AI judge. |
 
-Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**.
+Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date is the one of the new grades and reads **graded** before it.
 
-What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. If a model is named by its file, only the name of the file is shown. The image is in English in every language of Modelshot, like the reports.
+What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. The name of a reviewer or an AI judge stays out too. If a model is named by its file, only the name of the file is shown. The image is in English in every language of Modelshot, like the reports.
 
 **Show the name of the benchmark** is there for a benchmark from a file. It is on for the [public example](#public-example) and for benchmarks of the [marketplace](#find-a-shared-benchmark), if you have opened its list on this computer. It is off for any other, such as one that you wrote or changed, and the image then says **A custom benchmark, name not shown**.
 
