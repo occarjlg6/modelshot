@@ -104,7 +104,7 @@ impl Sharing {
 impl App {
     /// The snapshots of the page in front: both on Compare, otherwise one.
     pub(super) fn share(&mut self) -> Result<()> {
-        let latest = self.current.clone().ok_or("Open a snapshot.")?;
+        let latest = self.current.clone().ok_or(t!("Open a snapshot."))?;
         let before = self
             .baseline
             .clone()
@@ -153,7 +153,8 @@ impl App {
         ui.add_space(space::S);
         let before = (sharing.dark, sharing.named);
         if sharing.latest.study().is_some_and(|r| named(&r.run().plan)) {
-            tick(ui, &mut sharing.named, "Show the name of the benchmark").about(ui, Topic::Share);
+            tick(ui, &mut sharing.named, t!("Show the name of the benchmark"))
+                .about(ui, Topic::Share);
         }
         let mut wanted = None;
         egui::Sides::new().height(CONTROL).show(
@@ -161,16 +162,20 @@ impl App {
             |ui| {
                 let dark = sharing.dark.get_or_insert_default();
                 help::about(ui, Topic::Share, |ui| {
-                    segmented(ui, dark, &[(false, "Light".into()), (true, "Dark".into())]);
+                    let looks = [
+                        (false, t!("Light" as theme).into()),
+                        (true, t!("Dark" as theme).into()),
+                    ];
+                    segmented(ui, dark, &looks);
                 });
             },
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                let copy = Push::new(Look::Primary, "Copy image").icon(Icon::Copy);
+                let copy = Push::new(Look::Primary, t!("Copy image")).icon(Icon::Copy);
                 if copy.show(ui).about(ui, Topic::Share).clicked() {
                     wanted = Some(Way::Copy);
                 }
-                let save = companion(ui, "Save image…").about(ui, Topic::Share);
+                let save = companion(ui, t!("Save image…")).about(ui, Topic::Share);
                 if save.clicked() {
                     sharing.returns = save.has_focus();
                     wanted = Some(Way::Save);
@@ -183,9 +188,9 @@ impl App {
                         sharing.returns = false;
                     }
                 }
-                if quiet(ui, "Copy text")
+                if quiet(ui, t!("Copy text"))
                     .about(ui, Topic::Share)
-                    .on_hover_text("The same result in words, for the text of a post.")
+                    .on_hover_text(t!("The same result in words, for the text of a post."))
                     .clicked()
                 {
                     wanted = Some(Way::Text);
@@ -212,10 +217,13 @@ impl App {
         match wanted {
             Some(Way::Copy) => {
                 sharing.said = Some(match self.copy_picture(&sharing.picture()) {
-                    Ok(()) => (Tone::Good, COPIED.into()),
+                    Ok(()) => (Tone::Good, say(COPIED).into_owned()),
                     Err(why) => (
                         Tone::Bad,
-                        format!("{} Save the image instead.", sentence(&why.to_string())),
+                        t!(
+                            "{reason} Save the image instead.",
+                            reason = sentence(&why.to_string())
+                        ),
                     ),
                 });
             }
@@ -223,7 +231,7 @@ impl App {
                 ui.ctx().copy_text(text(&sharing.card));
                 sharing.said = Some((
                     Tone::Good,
-                    "Text copied. It says the same as the image.".into(),
+                    t!("Text copied. It says the same as the image.").into(),
                 ));
             }
             // The file dialog takes the place of this one, which comes back
@@ -248,7 +256,9 @@ impl App {
                 line(ui, 20., |ui| {
                     hint(
                         ui,
-                        "It shows scores and settings, no question or answer. Nothing is uploaded.",
+                        t!(
+                            "It shows scores and settings, no question or answer. Nothing is uploaded."
+                        ),
                     );
                 });
             }
@@ -283,7 +293,10 @@ impl App {
             self.shell.dialog = Some(Dialog::Share);
             return;
         }
-        self.status = Some((format!("Saved the image to {}", path.display()), false));
+        self.status = Some((
+            t!("Saved the image to {file}", file = path.display()),
+            false,
+        ));
     }
 }
 
@@ -299,13 +312,13 @@ enum Way {
 }
 
 const COPIED: &str = if cfg!(target_os = "linux") {
-    "Image copied. Paste it into your post before you close Modelshot."
+    mark!("Image copied. Paste it into your post before you close Modelshot.")
 } else {
-    "Image copied. Paste it into your post."
+    mark!("Image copied. Paste it into your post.")
 };
 
 fn study(opened: &Opened) -> Result<&Record> {
     Ok(opened
         .study()
-        .ok_or("A snapshot of the first version has no image to share.")?)
+        .ok_or(t!("A snapshot of the first version has no image to share."))?)
 }

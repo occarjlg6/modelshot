@@ -159,7 +159,7 @@ fn entry(saved: &[Saved], s: &Saved) -> serde_json::Value {
 /// One text of a question.
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum Field {
-    /// What the model reads
+    /// The prompt
     Question,
     /// The correct answer
     Answer,
@@ -284,7 +284,7 @@ impl Show {
             if pack.fixed() {
                 "Each snapshot asks the same questions."
             } else {
-                "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
+                "Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult."
             }
         )?;
         // Reading a file has nothing to do with a library that cannot be read.
@@ -309,7 +309,7 @@ impl Show {
             grading(out, questions)?;
             writeln!(
                 out,
-                "This file has no checksum of its own. Check the author and the terms of reuse."
+                "This file has no checksum of its own. Check the author and the license."
             )?;
         }
         match library::same(&saved, pack) {
@@ -486,7 +486,7 @@ fn full(
     if let Rubric::Written { criteria } = &q.rubric
         && !hide_answers
     {
-        writeln!(out, "  What a good answer must do")?;
+        writeln!(out, "  Criteria")?;
         for criterion in criteria {
             passage(out, &format!("• {criterion}"))?;
         }
@@ -498,7 +498,7 @@ fn full(
         if q.versions.len() > 1 {
             writeln!(out, "  Version {}", j + 1)?;
         } else {
-            writeln!(out, "  What the model reads")?;
+            writeln!(out, "  Prompt")?;
         }
         passage(out, &example.prompt)?;
         if hide_answers {

@@ -50,6 +50,6 @@ curl -fsSL {site}/install.sh | sh -s -- --no-path
 
 ## Próximas etapas
 
-- [Início rápido](#your-first-five-minutes)
+- [Início rápido](#quickstart)
 - [Atualizar](page:setup-update) ou [desinstalar](page:setup-uninstall)
 - [Problemas de instalação](page:setup-problems)

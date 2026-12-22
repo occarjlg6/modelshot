@@ -72,7 +72,7 @@ impl Trouble {
                 format!("{name} is limiting requests. Wait a moment and try again.")
             }
             Self::Unreachable if provider.local() => format!(
-                "Nothing answers at {}. Start the server, or give the address where it listens.",
+                "No server responded at {}. Start it, or check its address.",
                 endpoint.unwrap_or(names::usual_address(provider))
             ),
             Self::Unreachable => {

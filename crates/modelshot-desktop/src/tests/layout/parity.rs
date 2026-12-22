@@ -193,7 +193,13 @@ const MAKERS: [&str; 15] = [
 /// name it can have. A helper that makes buttons for others has none: its
 /// callers are makers too, and so is what a saved model or a file is called.
 /// While a button works it says so instead of its name, and cannot be used.
-const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
+const ELSEWHERE: [(&str, &str, &[&str]); 39] = [
+    (
+        "capture.rs",
+        "checkbox(&mut self.start_now, now)",
+        &["Start now"],
+    ),
+    ("capture.rs", "secondary(ui, another)", &["Choose another"]),
     (
         "community.rs",
         "checkbox(&mut accepted, text)",
@@ -208,7 +214,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
     (
         "community.rs",
         "quiet(ui, act)",
-        &["Withdraw…", "Delete…", "Delete its text…"],
+        &["Withdraw…", "Delete…", "Delete comment…"],
     ),
     (
         "community.rs",
@@ -232,11 +238,12 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
         &["Change my rating", "Publish my rating"],
     ),
     ("community.rs", "secondary(ui, text)", &["Send the report"]),
-    ("community.rs", "selectable_label(false, &label)", &[]),
+    ("community.rs", "selectable_label(false, label)", &[]),
+    ("community.rs", "way_out(ui, &go)", &["Go to Benchmarks"]),
     ("connect.rs", "action(ui, text)", &[]),
     (
         "connect.rs",
-        "checkbox(&mut ticked, KEEP)",
+        "checkbox(&mut ticked, say(KEEP))",
         &["Save this key securely in NAME"],
     ),
     (
@@ -244,6 +251,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
         "menu_item(ui, &one.name, &library::detail(one))",
         &[],
     ),
+    ("guide.rs", "primary(ui, name)", &["Finish", "Next"]),
     (
         "marketplace.rs",
         "companion(ui, text)",
@@ -253,9 +261,10 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
     (
         "marketplace.rs",
         "companion(ui, text)",
-        &["Read all questions"],
+        &["View all questions"],
     ),
     ("marketplace.rs", "primary(ui, text)", &["Download"]),
+    ("marketplace.rs", "way_out(ui, &more)", &["Show 4 more"]),
     (
         "moderation.rs",
         "quiet(ui, text)",
@@ -275,14 +284,13 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
         &[
             "Judge 1 answer",
             "Judge 2 answers",
-            "Read 2 answers",
-            "Read 2 changed answers",
-            "Read the answer",
-            "Read the answers",
-            "Read the changed answer",
-            "See 1 ungraded answer",
-            "See 2 ungraded answers",
-            "Show answers",
+            "View 2 answers",
+            "View 2 changed answers",
+            "View the answer",
+            "View answers",
+            "View the changed answer",
+            "View 1 ungraded answer",
+            "View 2 ungraded answers",
         ],
     ),
     (
@@ -291,7 +299,28 @@ const ELSEWHERE: [(&str, &str, &[&str]); 30] = [
         &["Show all 40 lines", "Show less", "Show the whole text"],
     ),
     ("results.rs", "selectable_label(selected, label(e))", &[]),
+    // Each language is called by its own name.
+    (
+        "settings.rs",
+        "link(words(language.name(), weight, size::BODY, ink))",
+        &["English", "Español"],
+    ),
+    (
+        "settings.rs",
+        "selectable_label(language == chosen, language.name())",
+        &["English", "Español"],
+    ),
     ("shell.rs", "companion(ui, text)", &["Stop after request"]),
+    (
+        "shell.rs",
+        "menu_item(ui, keys, &keys_label(ui, &SHOW_KEYS))",
+        &["Keyboard shortcuts"],
+    ),
+    (
+        "shell.rs",
+        "menu_item(ui, open, &keys_label(ui, &OPEN_FILE))",
+        &["Open snapshot…"],
+    ),
     ("widgets.rs", "action(ui, text)", &[]),
     ("widgets.rs", "checkbox(on, text)", &[]),
     ("widgets.rs", "secondary(ui, text)", &[]),

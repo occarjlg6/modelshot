@@ -16,7 +16,8 @@ use eframe::egui::{
     self, Align2, Context, CursorIcon, Event, Id, Key, LayerId, Order, PointerButton, Pos2,
     RawInput, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2,
 };
-use modelshot_guide::{Place, manual};
+use modelshot_guide::{Manual, Place};
+use modelshot_lang::{same, t};
 
 /// The sections that some part of the application leads to, each with the
 /// address of its heading in `docs/MANUAL.md`. The tests check that all of
@@ -43,15 +44,15 @@ macro_rules! topics {
 }
 
 topics! {
-    Window "the-window",
-    Search "find-anything",
-    Tour "the-tour",
+    Window "interface-overview",
+    Search "search",
+    Tour "guided-tour",
     FirstSteps "first-steps",
     Closing "closing-modelshot",
-    Asking "help-beside-every-option",
+    Asking "contextual-help",
 
     Snapshots "snapshots-page",
-    Welcome "your-first-five-minutes",
+    Welcome "quickstart",
     OpenFile "open-a-snapshot-file",
     ScoreHistory "score-history",
     Baseline "baseline",
@@ -63,7 +64,7 @@ topics! {
     ApiKey "api-key",
     RememberKey "remember-a-key",
     Model "model-identifier",
-    ModelList "models-of-a-provider",
+    ModelList "model-list",
     SavedModels "saved-models",
     Profiles "settings-profiles",
     Simulated "simulated-responses",
@@ -83,16 +84,16 @@ topics! {
     Advanced "advanced-settings",
     SaveDefaults "save-defaults",
     Questions "questions-in-a-run",
-    Destination "where-prompts-go",
+    Destination "data-sent-to-providers",
     CodeExecution "code-execution",
     ManualImport "manual-import",
 
-    Review "review-before-sending",
+    Review "review-requests",
     MaxRequests "max-requests",
     StopAtUsd "stop-after-reported-usd",
     RequestDetails "request-details",
     Authorize "authorize-a-run",
-    Running "a-run-in-progress",
+    Running "run-progress",
 
     Recheck "recheck",
     Schedule "schedule",
@@ -106,13 +107,13 @@ topics! {
     ReplayScore "replay-score",
     FreshScore "fresh-score",
     Coverage "graded-coverage",
-    Certainty "how-sure-a-comparison-is",
+    Certainty "interpreting-score-changes",
     AnswerMap "answer-map",
-    Conclude "before-you-conclude",
+    Conclude "caveats",
     Answers "answers",
     Evidence "evidence-for-one-answer",
     Statuses "response-statuses",
-    Grading "how-answers-are-graded",
+    Grading "grading",
     HumanReview "review-an-answer",
     Record "record",
     Regrade "regrade-offline",
@@ -134,7 +135,7 @@ topics! {
     ExportPack "export-a-benchmark",
     Marketplace "marketplace-page",
     MarketFilters "find-a-shared-benchmark",
-    MarketEntry "look-at-a-shared-benchmark",
+    MarketEntry "benchmark-details",
     MarketDownload "download-a-shared-benchmark",
     SignIn "sign-in-to-a-marketplace",
     Account "marketplace-account",
@@ -145,28 +146,34 @@ topics! {
 
     NewBenchmark "new-benchmark",
     Editor "benchmark-editor",
-    Paste "questions-from-a-spreadsheet",
+    Paste "import-from-a-spreadsheet",
     Question "question-and-answer",
-    Checking "how-to-check-the-reply",
-    TryAnswer "try-an-answer",
-    Versions "several-versions-of-a-question",
+    Checking "grading-method",
+    TryAnswer "test-an-answer",
+    Versions "question-versions",
     Labels "topic-level-and-id",
     PackOptions "version-and-credits",
     SavePack "save-a-benchmark",
 
     Settings "settings-page",
+    Language "language",
     TextSize "text-size",
     Theme "theme",
     Sidebar "sidebar",
     Motion "reduce-motion",
-    FirstPage "first-page",
-    KeepWindow "remember-the-window",
+    FirstPage "startup-page",
+    KeepWindow "restore-window-size",
     DataFolder "data-folder",
     RestoreDefaults "restore-defaults",
     Tools "tools-menu",
     Keys "keyboard-shortcuts",
     RebuildIndex "rebuild-index",
     Preferences "damaged-preferences",
+}
+
+/// The manual in the language of the screen.
+pub fn manual() -> &'static Manual {
+    modelshot_guide::manual_in(modelshot_lang::current().code())
 }
 
 impl Topic {
@@ -383,7 +390,7 @@ fn spot(ctx: &Context, target: Target, c: &Palette) {
         Stroke::new(1.5_f32, c.accent),
         StrokeKind::Inside,
     );
-    let name = format!("Manual: {}", target.topic.words().0);
+    let name = t!("Manual: {section}", section = target.topic.words().0);
     let top = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("help-name")));
     let galley = top.layout_no_wrap(name, medium(size::SMALL), c.on_primary);
     let window = ctx.content_rect().shrink(4.);
@@ -478,6 +485,9 @@ pub fn sign_saying(ui: &mut Ui, topic: Topic, text: &str) {
 /// The side of a sign.
 pub const SIDE: f32 = 16.;
 
+/// Between a name and its sign.
+pub const GAP: f32 = 5.;
+
 /// The same at a place of its own, beside text that is painted.
 pub fn sign_in(ui: &mut Ui, rect: Rect, topic: Topic) {
     draw(ui, rect, topic, None);
@@ -488,7 +498,9 @@ fn draw(ui: &mut Ui, rect: Rect, topic: Topic, says: Option<&str>) {
     let id = ui.scope_id().with(("help", topic, ui.next_auto_id()));
     let response = ui.interact(rect.expand(4.), id, Sense::CLICK);
     let (name, summary) = topic.words();
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Help: {name}")));
+    response.widget_info(|| {
+        WidgetInfo::labeled(Role::Button, true, t!("Help: {section}", section = name))
+    });
     if ui.is_rect_visible(rect) {
         let time = ui.style().animation_time;
         let near = ui
@@ -520,9 +532,13 @@ fn draw(ui: &mut Ui, rect: Rect, topic: Topic, says: Option<&str>) {
             let text = says.unwrap_or(&summary);
             ui.label(words(text, Weight::Regular, size::BODY, c.secondary));
             let key = ui.ctx().format_modifiers(egui::Modifiers::COMMAND);
+            let key = key.replace(same!("Ctrl"), t!("Ctrl" as key));
             small(
                 ui,
-                format!("Click to read more in the manual. {key} and a click does the same on any option."),
+                t!(
+                    "Click to read more in the manual. {key} and a click does the same on any option.",
+                    key
+                ),
             );
         });
 }
@@ -534,7 +550,6 @@ pub fn named(ui: &mut Ui, label: Label<'_>, height: f32, name: impl FnOnce(&mut 
         Some(topic) => {
             let drawn = ui.scope(|ui| {
                 line(ui, height, |ui| {
-                    const GAP: f32 = 5.;
                     ui.spacing_mut().item_spacing.x = GAP;
                     // A long name wraps early enough to leave the sign its room.
                     let room = ui.available_width() - SIDE - GAP;

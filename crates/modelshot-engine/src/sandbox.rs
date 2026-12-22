@@ -40,7 +40,7 @@ pub enum Unready {
         "Docker is set to use another computer. Programs run only with the Docker of this one."
     )]
     Elsewhere,
-    #[error("Docker does not answer. Start it and try again.")]
+    #[error("Docker is not responding. Start it and try again.")]
     Silent,
     #[error("Docker works, but it cannot limit a program here. Missing: {0}.")]
     Limits(String),
@@ -91,7 +91,7 @@ impl Sandbox {
             stdout: String::new(),
             diagnostics: match self.unready() {
                 Some(why @ Unready::NotAllowed) => why.to_string(),
-                Some(why) => format!("{why} No code ran."),
+                Some(why) => format!("No code ran. {why}"),
                 None => String::new(),
             },
             elapsed_ms: None,

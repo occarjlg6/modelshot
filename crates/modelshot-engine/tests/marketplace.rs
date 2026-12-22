@@ -359,12 +359,12 @@ fn every_failed_answer_says_what_to_do() {
         assert_eq!(server.asked().len(), 1, "no request is repeated");
         text
     };
-    assert!(list(404, "").contains("Nothing is published"));
+    assert!(list(404, "").contains("not published"));
     assert!(list(429, "").contains("in a few minutes"));
-    assert!(list(500, "").contains("Try later"));
+    assert!(list(500, "").contains("Try again later"));
     assert!(list(200, "").contains("damaged"));
     // Another address could be anything, so a redirect is an error.
-    assert!(list(302, "Location: /market/other.json\r\n").contains("Try later"));
+    assert!(list(302, "Location: /market/other.json\r\n").contains("Try again later"));
     assert!(!home.0.join("marketplace").exists());
 }
 
@@ -631,6 +631,7 @@ fn a_description_is_complete_before_it_is_published() {
         topics(" Math, Everyday  life;matemáticas,math,, "),
         ["math", "everyday-life", "matematicas"]
     );
+    assert_eq!(topics("Straßenverkehr"), ["strassenverkehr"]);
     let mut later = good.clone();
     later.schema = 2;
     assert!(message(later.validate()).contains("newer version"));
@@ -684,7 +685,7 @@ fn credit_keeps_the_terms_that_a_benchmark_already_had() {
     );
     let mut contradicts = listing("small-sums", "1", "Small sums");
     contradicts.license = "CC0-1.0".into();
-    assert!(message(contradicts.validate()).contains("different reuse terms"));
+    assert!(message(contradicts.validate()).contains("different licenses"));
 
     // Whoever wrote it first stays in the credits.
     let mut derived = listing("small-sums", "1", "Small sums");
@@ -795,7 +796,7 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
     assert_eq!(terms.remarks().len(), 1);
     assert_eq!(
         terms.remarks()[0].to_string(),
-        "The text about the reuse terms contains an email address"
+        "The text about the license contains an email address"
     );
     for text in [
         "Write to ana@shop.example",

@@ -23,7 +23,9 @@ GUIDES = (
     "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
-    "docs/DECISIONS.md", "docs/MANUAL.md",
+    "docs/DECISIONS.md", "docs/MANUAL.md", "docs/TRANSLATION.md", "docs/glossary/README.md",
+    "docs/glossary/de.md", "docs/glossary/es.md", "docs/glossary/fr.md",
+    "docs/glossary/it.md", "docs/glossary/pt.md",
     "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md", "docs/MARKETPLACE.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
@@ -36,7 +38,7 @@ GUIDES = (
     "scripts/notices/README.md", "scripts/notices/sources.json",
     "docs/images/comparison.png", "docs/images/desktop.png", "docs/images/editor.png",
     "docs/images/manual.png", "docs/images/new-benchmark.png", "docs/images/settings.png",
-    "docs/images/tour.png",
+    "docs/images/tour.png", "docs/images/share.png", "docs/images/languages.png",
 )
 
 

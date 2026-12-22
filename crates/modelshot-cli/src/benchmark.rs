@@ -29,7 +29,7 @@ pub enum Benchmark {
     /// your library at once, which needs --from or --example.
     ///
     /// Rows have two columns, the question and its correct answer, and maybe a third that says
-    /// why. With --rule written, the second column says what a good answer must do.
+    /// why. With --rule written, the second column is a criterion for the answer.
     ///
     /// A benchmark holds up to 50 questions. A question can have 96 KiB, an answer 8 KiB, an
     /// explanation 4 KiB, and the whole benchmark 4 MiB.

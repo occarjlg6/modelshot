@@ -10,6 +10,7 @@ use eframe::egui::{
     gui_zoom::kb_shortcuts, vec2,
 };
 use modelshot_engine::interface::{Interface, Theme, Window};
+use modelshot_lang::{Language, current, speak, speak_here};
 
 /// The window before anything is known about the display. In points of the
 /// display, like every size that is kept.
@@ -25,6 +26,15 @@ const REST: Duration = Duration::from_millis(700);
 /// How long the new size stays on screen after a change.
 // A busy machine can take seconds between two pictures of a test.
 const BADGE: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 1400 });
+
+/// Tests run side by side, so each of them has a language of its own.
+pub(super) fn speak_from_now(language: Language) {
+    if cfg!(test) {
+        speak_here(language);
+    } else {
+        speak(language);
+    }
+}
 
 /// The size of text a display asks for, from its height in points.
 ///
@@ -163,6 +173,7 @@ impl App {
 
     /// Apply the choices to the window and keep them. Called once a frame.
     pub(super) fn adapt(&mut self, ctx: &egui::Context) {
+        self.change_language();
         if self.checking {
             return;
         }
@@ -183,6 +194,23 @@ impl App {
             self.maximize_again(ctx);
         }
         self.keep(ctx, display);
+    }
+
+    /// Speak the language that was chosen from now on. What was said in the
+    /// one before goes.
+    fn change_language(&mut self) {
+        let chosen = settings::language(&self.interface);
+        if chosen == current() {
+            return;
+        }
+        // To restore the defaults can change the language as well.
+        let restored = |status: &(String, bool)| status.0 == settings::restored();
+        let restored = self.status.as_ref().is_some_and(restored);
+        speak_from_now(chosen);
+        self.status = restored.then(|| (settings::restored().into(), false));
+        self.shell.caution = None;
+        self.shell.jump = None;
+        self.shell.book.turn();
     }
 
     fn resize_text(&mut self, ctx: &egui::Context) {
@@ -224,7 +252,7 @@ impl App {
         ctx.set_zoom_factor(wanted);
         if self.window.fitted.is_none() {
             // The first picture already has the right size.
-            ctx.request_discard("text size");
+            ctx.request_discard(same!("text size"));
         }
         false
     }
@@ -341,10 +369,10 @@ impl App {
             return;
         };
         ctx.request_repaint_after(left);
-        let reset = ctx.format_shortcut(&kb_shortcuts::ZOOM_RESET);
+        let percent = percent(f64::from(self.text_size()) / 100., 0);
         let text = match self.interface.text_size {
-            Some(size) => format!("Text size {size}%"),
-            None => format!("Text size {}%, automatic", self.text_size()),
+            Some(_) => t!("Text size {percent}", percent),
+            None => t!("Text size {percent}, automatic", percent),
         };
         egui::Area::new(Id::unique("text-size"))
             .order(egui::Order::Tooltip)
@@ -362,7 +390,8 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
                             if self.interface.text_size.is_some() {
-                                small(ui, format!("{reset} for automatic"));
+                                let shortcut = shell::keys_label(ui, &kb_shortcuts::ZOOM_RESET);
+                                small(ui, t!("{shortcut} for automatic", shortcut));
                             }
                         });
                     });

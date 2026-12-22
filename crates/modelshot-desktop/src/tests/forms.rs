@@ -40,7 +40,7 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
     click(&mut app, &ctx, "New benchmark");
-    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Short answers");
     for _ in 0..2 {
         click(&mut app, &ctx, "Benchmarks");
         let page = visible(&mut app, &ctx);
@@ -398,7 +398,7 @@ fn a_local_server_is_never_presented_as_private() {
         for _ in 0..2 {
             // Modelshot cannot know what a separate program does next.
             let page = visible(&mut app, &ctx);
-            assert!(page.contains("could pass prompts on"), "{page}");
+            assert!(page.contains("can forward prompts"), "{page}");
             assert!(!page.contains("Stays on this computer"), "{page}");
             if app.page == Page::New {
                 click(&mut app, &ctx, "Review snapshot");
@@ -568,6 +568,44 @@ fn a_number_typed_with_a_separator_is_read_whole() {
     key(&mut app, &ctx, egui::Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.editor.max_output, stepped);
+}
+
+#[test]
+fn what_could_be_thousands_is_no_decimal_number_in_any_language() {
+    use modelshot_lang::{Language, speak_here};
+    let read = |text: &str| typed(text).parse::<f64>().ok();
+    for (language, doubtful, plain) in [
+        (Language::English, "1,500", "1.125"),
+        (Language::Spanish, "1.500", "1,125"),
+        (Language::German, "1.500", "1,125"),
+        (Language::Portuguese, "1.500", "1,125"),
+        (Language::Italian, "1.500", "1,125"),
+    ] {
+        speak_here(language);
+        assert_eq!(read(doubtful), None, "{language:?}");
+        assert_eq!(read(plain), Some(1.125), "{language:?}");
+        for half in ["0.5", "0,5", " .5"] {
+            assert_eq!(read(half), Some(0.5), "{language:?}");
+        }
+        assert_eq!(read("0.125"), Some(0.125), "{language:?}");
+    }
+    // French sets thousands apart with a space.
+    speak_here(Language::French);
+    assert_eq!((read("1.500"), read("1,125")), (Some(1.5), Some(1.125)));
+    speak_here(Language::English);
+}
+
+#[test]
+fn an_interval_takes_the_letter_of_the_day_on_the_screen() {
+    use modelshot_lang::{Language, speak_here};
+    let days = |text: &str| capture::interval(text).ok().map(|d| d.as_secs() / 86_400);
+    for (language, own) in [(Language::French, "7j"), (Language::Italian, "7 g")] {
+        assert_eq!(days(own), None);
+        speak_here(language);
+        assert_eq!((days(own), days("7d")), (Some(7), Some(7)), "{language:?}");
+        assert_eq!(capture::interval("30 min").unwrap().as_secs(), 1800);
+        speak_here(Language::English);
+    }
 }
 
 #[test]

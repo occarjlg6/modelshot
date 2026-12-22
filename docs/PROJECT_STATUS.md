@@ -11,7 +11,20 @@
 
 **Verification.** All texts exist in the six languages. An AI model wrote the translations and a second pass of the model read them on the real pages. No person who speaks those languages has read them yet. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The same browser went through the pages at their real address, together with the marketplace server. Still untested: the installers with a published release.
 
-**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual is still in English on every page until its translations are ready.
+**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual on the site is in English until the next deployment, which brings [its translations](#six-languages-under-review).
+
+## Six languages under review
+
+The owner asked for the application, the website and the marketplace in English with Spanish, French, German, Portuguese and Italian. The branch `claude/project-thread-5tj4qz` brings the languages of the application and of the manual, as described in [TRANSLATION.md](TRANSLATION.md) and [ADR 055](DECISIONS.md#adr-055--keep-english-in-the-code-and-translate-at-the-screen).
+
+- The application starts in English on every computer. The welcome page and **Settings** hold the choice, which works at once and stays in `interface.json`.
+- The menus, buttons, explanations, messages, dates and numbers of the window change, and so does the manual that it opens. Questions, prompts, grades, snapshots, exports and the terminal do not, so a result means the same whatever language somebody reads it in.
+- Each language has the 2,161 texts of the window and of the messages of the engine, and the whole manual. The [glossary](glossary/README.md) holds the terms and the reasons for them.
+- The English of the window, of the terminal and of the manual follows [the writing guide](WRITING.md): conventional terms, short headings and no explanations that a developer does not need. The translations follow the new English.
+
+**Local verification.** Linux x86-64 passed 859 Rust tests, strict Clippy with Rust 1.97 and 1.100.1, and formatting. The layout tests read every page in each language at each window size and fail when a text does not fit, when a text has no translation or when a translation loses a part in braces, a number or the final sign. All 178 screens of each language were painted and looked at beside their texts, before the last corrections of the window joined. That found 112 faults, now corrected. A second reading of the manual corrected 355 paragraphs. The website passed its own checks and builds the manual in the six languages from these files.
+
+**Known limits.** **No native speaker has read the translations.** One model translated each language, a second one read every text beside the English and on the painted screens, and a third compared the texts about money, permission, privacy and deletion once more. Read them with somebody who speaks the language before calling a language finished. Texts that people wrote, such as a benchmark or its description in the marketplace, stay as they were written.
 
 ## First use of the desktop
 

@@ -7,17 +7,13 @@ use crate::icons::{self, Icon};
 use crate::map;
 use eframe::egui::{self, Color32, Ui, vec2};
 use modelshot_core::{
-    analysis::{Coverage, Delta},
+    analysis::{Coverage, Delta, Operations},
     bench::Track,
 };
-use modelshot_engine::{
-    display,
-    names::benchmark,
-    view::{Certainty, Filter, Moves, Row, View},
-};
+use modelshot_engine::view::{Certainty, Filter, Moves, Row, View};
 
 const SIMULATED: &str =
-    "Simulated data illustrates the method only. It says nothing about a real model.";
+    mark!("Simulated data illustrates the method only. It does not measure a real model.");
 
 /// A score with its coverage, and the baseline's when there is one.
 struct Score {
@@ -59,33 +55,51 @@ impl Told for Moves {
     fn headline(&self) -> String {
         let n = self.matched;
         match (self.lower, self.higher) {
-            _ if n == 0 => "No comparable Replay scores".into(),
-            (0, 0) if n == 1 => "The one comparable question kept its score".into(),
-            (0, 0) => format!("All {n} comparable questions kept their score"),
-            (0, _) if n == 1 => "The one comparable question scored higher".into(),
-            _ if n == 1 => "The one comparable question scored lower".into(),
-            (0, up) => format!("{up} of {n} Replay questions scored higher"),
-            (down, _) => format!("{down} of {n} Replay questions scored lower"),
+            _ if n == 0 => t!("No comparable Replay scores").into(),
+            (0, 0) => plural!(
+                n,
+                "The one comparable question kept its score",
+                "All {n} comparable questions kept their score"
+            ),
+            (0, _) if n == 1 => t!("The one comparable question scored higher").into(),
+            _ if n == 1 => t!("The one comparable question scored lower").into(),
+            (0, up) => plural!(
+                up,
+                "1 of {total} Replay questions scored higher",
+                "{n} of {total} Replay questions scored higher",
+                total = n
+            ),
+            (down, _) => plural!(
+                down,
+                "1 of {total} Replay questions scored lower",
+                "{n} of {total} Replay questions scored lower",
+                total = n
+            ),
         }
     }
 
     fn sentence(&self) -> String {
         let lost = match self.lost {
             0 => None,
-            1 => Some("1 answer lost its grade and is left out.".to_owned()),
-            n => Some(format!("{n} answers lost their grade and are left out.")),
+            n => Some(plural!(
+                n,
+                "1 answer lost its grade and is left out.",
+                "{n} answers lost their grade and are left out."
+            )),
         };
         let waiting = match self.waiting {
             0 => None,
-            1 => Some("1 answer waits for your judgment and is left out.".to_owned()),
-            n => Some(format!(
+            n => Some(plural!(
+                n,
+                "1 answer waits for your judgment and is left out.",
                 "{n} answers wait for your judgment and are left out."
             )),
         };
         let regraded = match self.regraded {
             0 => None,
-            1 => Some("1 answer was graded in another way and is left out.".to_owned()),
-            n => Some(format!(
+            n => Some(plural!(
+                n,
+                "1 answer was graded in another way and is left out.",
                 "{n} answers were graded in another way and are left out."
             )),
         };
@@ -103,31 +117,35 @@ impl Told for Moves {
     }
 
     fn outcome(&self) -> String {
-        let rest = |n: usize| match n {
-            0 => String::new(),
-            1 => "The other one kept its score.".into(),
-            _ => format!("The other {n} kept their score."),
-        };
         match (self.lower, self.higher) {
             _ if self.matched == 0 => {
-                "No repeated question was graded the same way in both snapshots.".into()
+                t!("No repeated question was graded the same way in both snapshots.").into()
             }
-            (0, 0) => {
+            (0, 0) => t!(
                 "The wording of the answers may still differ. Open any of them to compare the text."
-                    .into()
-            }
-            (0, _) | (_, 0) => {
-                let rest = rest(self.same);
-                if rest.is_empty() {
-                    "No repeated question kept its score.".into()
-                } else {
-                    rest
-                }
-            }
+            )
+            .into(),
+            (0, _) | (_, 0) => match self.same {
+                0 => t!("No repeated question kept its score.").into(),
+                same => plural!(
+                    same,
+                    "The other one kept its score.",
+                    "The other {n} kept their score."
+                ),
+            },
             (_, up) => match self.same {
-                0 => format!("{up} scored higher."),
-                1 => format!("{up} scored higher and 1 kept its score."),
-                same => format!("{up} scored higher and {same} kept their score."),
+                0 => plural!(up, "1 scored higher.", "{n} scored higher."),
+                1 => plural!(
+                    up,
+                    "1 scored higher and 1 kept its score.",
+                    "{n} scored higher and 1 kept its score."
+                ),
+                same => plural!(
+                    up,
+                    "1 scored higher and {same} kept their score.",
+                    "{n} scored higher and {same} kept their score.",
+                    same
+                ),
             },
         }
     }
@@ -153,9 +171,8 @@ impl App {
         let moves = Moves::count(&cmp, view);
         let changed = view.count(Filter::Changed);
         let next = match changed {
-            0 => "Read the answers".to_owned(),
-            1 => "Read the changed answer".to_owned(),
-            n => format!("Read {n} changed answers"),
+            0 => t!("View answers").to_owned(),
+            n => plural!(n, "View the changed answer", "View {n} changed answers"),
         };
         let read = guide::around(ui, Anchor::Headline, |ui| {
             verdict(ui, &moves.headline(), &moves.sentence(), &next)
@@ -166,13 +183,12 @@ impl App {
         }
         let mut warnings = Vec::new();
         if a.entry.id == b.entry.id {
-            warnings.push("Both selections are the same snapshot.".to_owned());
+            warnings.push(t!("Both selections are the same snapshot."));
         }
         if a.entry.gaps() || b.entry.gaps() {
-            warnings.push(
+            warnings.push(t!(
                 "Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them."
-                    .into(),
-            );
+            ));
         }
         if !warnings.is_empty() {
             callout(ui, Tone::Warn, &warnings.join(" "));
@@ -257,56 +273,76 @@ impl App {
         let below = view.count(Filter::Below);
         let ungraded = view.count(Filter::Ungraded);
         let waiting = view.waiting().count();
-        let judge = match waiting {
-            1 => "1 answer waits for your judgment".to_owned(),
-            n => format!("{n} answers wait for your judgment"),
-        };
         let headline = if coverage.graded == 0 && waiting > 0 {
-            judge.clone()
+            plural!(
+                waiting,
+                "1 answer waits for your judgment",
+                "{n} answers wait for your judgment"
+            )
         } else if coverage.graded == 0 {
-            "No answer has a score yet".to_owned()
+            t!("No answer has a score yet").to_owned()
         } else if below > 0 {
             match coverage.graded {
-                1 => "The only graded answer fell below full credit".into(),
-                n => format!("{below} of {n} answers fell below full credit"),
+                1 => t!("The only graded answer fell below full credit").into(),
+                graded => plural!(
+                    below,
+                    "1 of {graded} answers fell below full credit",
+                    "{n} of {graded} answers fell below full credit",
+                    graded
+                ),
             }
         } else if coverage.partial() {
-            match coverage.graded {
-                1 => "The only graded answer earned full credit".into(),
-                n => format!("All {n} graded answers earned full credit"),
-            }
+            plural!(
+                coverage.graded,
+                "The only graded answer earned full credit",
+                "All {n} graded answers earned full credit"
+            )
         } else {
-            match coverage.total {
-                1 => "The only answer earned full credit".into(),
-                n => format!("All {n} answers earned full credit"),
-            }
-        };
-        let sentence = if waiting == 1 && coverage.graded == 0 {
-            "Read it and say whether it does what you asked for. Then it has a score.".into()
-        } else if waiting > 0 && coverage.graded == 0 {
-            "Read each one and say whether it does what you asked for. Then it has a score.".into()
-        } else if waiting > 0 {
-            let them = if waiting == 1 { "it" } else { "them" };
-            format!("{judge}. Scores leave {them} out until then.")
-        } else if ungraded > 0 {
-            format!(
-                "{ungraded} of {} {} no grade. Scores exclude missing and ungraded answers.",
+            plural!(
                 coverage.total,
-                if ungraded == 1 { "has" } else { "have" }
+                "The only answer earned full credit",
+                "All {n} answers earned full credit"
+            )
+        };
+        let sentence = if waiting > 0 && coverage.graded == 0 {
+            // The number is in the headline.
+            if waiting == 1 {
+                t!("Judge the answer against its criteria to score it.")
+            } else {
+                t!("Judge the answers against their criteria to score them.")
+            }
+            .into()
+        } else if waiting > 0 {
+            plural!(
+                waiting,
+                "1 answer waits for your judgment. Scores leave it out until then.",
+                "{n} answers wait for your judgment. Scores leave them out until then."
+            )
+        } else if ungraded > 0 {
+            plural!(
+                ungraded,
+                "1 of {total} has no grade. Scores exclude missing and ungraded answers.",
+                "{n} of {total} have no grade. Scores exclude missing and ungraded answers.",
+                total = coverage.total
             )
         } else if below > 0 {
-            "Open one to see the question, the expected answer and the reason for every lost point."
+            t!("Open one to see the question, the expected answer and the reason for every lost point.")
                 .into()
         } else {
-            "Recheck later to see whether that still holds.".into()
+            t!("Recheck later to see whether the result holds.").into()
         };
         // Without a judgment the scores are not final, so it comes first.
         let next = match below {
-            _ if waiting > 0 => format!("Judge {}", counted(waiting, "answer")),
-            0 if ungraded > 0 => format!("See {}", counted(ungraded, "ungraded answer")),
-            0 => "Show answers".into(),
-            1 => "Read the answer".into(),
-            n => format!("Read {n} answers"),
+            _ if waiting > 0 => plural!(waiting, "Judge 1 answer", "Judge {n} answers"),
+            0 if ungraded > 0 => {
+                plural!(
+                    ungraded,
+                    "View 1 ungraded answer",
+                    "View {n} ungraded answers"
+                )
+            }
+            0 => t!("View answers").into(),
+            n => plural!(n, "View the answer", "View {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
             match view.waiting().next() {
@@ -340,7 +376,7 @@ impl App {
             self.read(Some(Filter::All), Some(key));
         }
         if row.simulated {
-            bullet(ui, SIMULATED);
+            bullet(ui, &say(SIMULATED));
         }
     }
 }
@@ -397,16 +433,30 @@ fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
     });
 }
 
+/// The size for the number that leads a column. It gets smaller where a
+/// language writes more beside or behind it than the column has room for.
+fn leading(ui: &Ui, number: &str, beside: f32) -> f32 {
+    let room = ui.available_width() - beside;
+    let ink = Color32::PLACEHOLDER;
+    let fits = |size: &f32| {
+        let font = crate::style::font(Weight::Display, *size);
+        truncated(ui, number, font, ink, f32::INFINITY).size().x <= room
+    };
+    let sizes = [size::DISPLAY, size::HEADLINE];
+    sizes.into_iter().find(fits).unwrap_or(size::TITLE)
+}
+
 fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 5.;
-    let (name, detail) = if score.track == Track::Replay {
-        ("Replay", "same questions")
+    let detail = if score.track == Track::Replay {
+        t!("same questions")
     } else {
-        ("Fresh", "new questions")
+        t!("new questions")
     };
-    line(ui, 20., |ui| {
+    flowing(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
+        let name = track_name(score.track);
         ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
         small(ui, detail);
         help::sign(ui, topic);
@@ -417,7 +467,13 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
         (Some(earlier), false) => {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = space::S;
-                ui.label(words(pct(value), Weight::Display, size::DISPLAY, c.ink));
+                let change = earlier.effect.map_or(0., |effect| {
+                    let font = semibold(size::BODY);
+                    let whole = truncated(ui, &points(effect), font, c.ink, f32::INFINITY);
+                    whole.size().x + 18. + 2. + 2. * space::S
+                });
+                let size = leading(ui, &pct(value), change);
+                ui.label(words(pct(value), Weight::Display, size, c.ink));
                 if let Some(effect) = earlier.effect {
                     ui.add_space(2.);
                     mark_sized(ui, direction(effect), 18.);
@@ -430,10 +486,14 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
                 }
             });
             meter(ui, ui.available_width(), value, earlier.value, 1.);
-            small(ui, format!("Was {}", pct(earlier.value)));
+            small(ui, t!("Was {score}", score = pct(earlier.value)));
             small(
                 ui,
-                format!("{}/{} graded in each run", coverage.graded, coverage.total),
+                t!(
+                    "{graded}/{total} graded in each run",
+                    graded = coverage.graded,
+                    total = coverage.total
+                ),
             );
         }
         (None, true) => {
@@ -447,18 +507,22 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
                     size::DISPLAY,
                     c.ink,
                 ));
-                ui.label(words("graded", Weight::Medium, size::BODY, c.secondary));
+                let graded = t!("graded" as answers);
+                ui.label(words(graded, Weight::Medium, size::BODY, c.secondary));
             });
             meter(ui, ui.available_width(), value, None, known(coverage));
+            let score = pct(value);
             graded(
                 ui,
-                &match value {
-                    Some(_) => format!(
-                        "{} on the graded answers{}",
-                        pct(value),
-                        format_only(coverage.format_only)
+                &match (value, coverage.format_only) {
+                    (None, _) => t!("No score without a graded answer").into(),
+                    (_, 0) => t!("{score} on the graded answers", score),
+                    (_, misses) => plural!(
+                        misses,
+                        "{score} on the graded answers, 1 format-only miss",
+                        "{score} on the graded answers, {n} format-only misses",
+                        score
                     ),
-                    None => "No score without a graded answer".into(),
                 },
                 true,
             );
@@ -484,10 +548,11 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
             return;
         };
         let sign = direction(effect);
+        let size = leading(ui, &points(effect), 18. + 2. + 2. * space::S);
         ui.label(words(
             points(effect),
             Weight::Display,
-            size::DISPLAY,
+            size,
             sign.tone().ink(c),
         ));
         ui.add_space(2.);
@@ -496,37 +561,55 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
     let known = shared as f64 / planned.max(1) as f64;
     meter(ui, ui.available_width(), value, earlier.value, known);
     let missing = coverage.partial() || earlier.coverage.partial();
-    let how = if missing {
-        "graded in both runs"
-    } else {
-        "graded the same way in both runs"
-    };
+    let [before, after] = [earlier.value, value].map(pct);
     // Fresh asks other questions of the same skills, so those are what match.
-    let basis = match (score.track, shared) {
-        (Track::Replay, 0) => format!("No question is {how}"),
-        (Track::Fresh, 0) => format!("No skill is {how}"),
-        (track, _) => format!(
-            "{} → {} on the {} {how}",
-            pct(earlier.value),
-            pct(value),
-            if track == Track::Replay {
-                counted(shared, "question")
-            } else {
-                "skills".into()
-            }
+    let basis = match (score.track, shared, missing) {
+        (Track::Replay, 0, true) => t!("No question is graded in both runs").into(),
+        (Track::Replay, 0, false) => t!("No question is graded the same way in both runs").into(),
+        (Track::Replay, _, true) => plural!(
+            shared,
+            "{before} → {after} on the 1 question graded in both runs",
+            "{before} → {after} on the {n} questions graded in both runs",
+            before,
+            after
+        ),
+        (Track::Replay, _, false) => plural!(
+            shared,
+            "{before} → {after} on the 1 question graded the same way in both runs",
+            "{before} → {after} on the {n} questions graded the same way in both runs",
+            before,
+            after
+        ),
+        (Track::Fresh, 0, true) => t!("No skill is graded in both runs").into(),
+        (Track::Fresh, 0, false) => t!("No skill is graded the same way in both runs").into(),
+        (Track::Fresh, _, true) => t!(
+            "{before} → {after} on the skills graded in both runs",
+            before,
+            after
+        ),
+        (Track::Fresh, _, false) => t!(
+            "{before} → {after} on the skills graded the same way in both runs",
+            before,
+            after
         ),
     };
     small(ui, basis);
-    let text = format!(
-        "{}/{} graded before, {}/{} after",
-        earlier.coverage.graded, earlier.coverage.total, coverage.graded, coverage.total
+    let text = t!(
+        "{graded_before}/{total_before} graded before, {graded_after}/{total_after} after",
+        graded_before = earlier.coverage.graded,
+        total_before = earlier.coverage.total,
+        graded_after = coverage.graded,
+        total_after = coverage.total
     );
     graded(ui, &text, missing);
     // The page of each run shows its own score, so name the difference.
     let whole = earlier.whole.map(pct);
-    if whole != [pct(earlier.value), pct(value)] {
+    if whole != [before, after] {
         let [before, after] = whole;
-        small(ui, format!("Every graded answer: {before} → {after}"));
+        small(
+            ui,
+            t!("Every graded answer: {before} → {after}", before, after),
+        );
     }
 }
 
@@ -569,27 +652,22 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
     ui.spacing_mut().item_spacing.y = 5.;
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
-        ui.label(words(
-            "How sure is this?",
-            Weight::Semibold,
-            size::BODY,
-            c.ink,
-        ));
+        ui.label(words(t!("Exact test"), Weight::Semibold, size::BODY, c.ink));
         help::sign(ui, Topic::Certainty);
     });
     let certainty = Certainty::of(d, repeats);
     let (verdict, reason) = match certainty {
         Certainty::SeveralAttempts => (
-            "No exact test",
-            "It needs a single attempt per question, and these runs have several.".to_owned(),
+            t!("No exact test"),
+            t!("It needs a single attempt per question, and these runs have several.").to_owned(),
         ),
         Certainty::NoPairs => (
-            "No exact test",
-            "No question was graded the same way in both runs.".to_owned(),
+            t!("No exact test"),
+            t!("No question was graded the same way in both runs.").to_owned(),
         ),
         Certainty::NoMoves => (
-            "Nothing to test",
-            "No answer moved between full credit and less.".to_owned(),
+            t!("Nothing to test"),
+            t!("No answer moved between full credit and less.").to_owned(),
         ),
         Certainty::Tested {
             lost,
@@ -598,17 +676,11 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
             clear,
         } => (
             if clear {
-                "Unlikely if nothing changed"
+                t!("Unlikely if nothing changed")
             } else {
-                "Inconclusive"
+                t!("Inconclusive" as result)
             },
-            format!(
-                "{} By chance alone, a split at least this uneven appears {} of the time ({}).",
-                moved(lost, gained),
-                share(p),
-                // Kept on one line.
-                p_value(p).replace(' ', "\u{a0}")
-            ),
+            format!("{} {}", moved(lost, gained), by_chance(p)),
         ),
     };
     ui.label(words(verdict, Weight::Semibold, size::TITLE, c.ink));
@@ -620,14 +692,16 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
     small(
         ui,
         match d.interval {
-            Some(interval) => format!(
-                "Exploratory 95% interval: {} to {}.",
-                points(interval.low),
-                points(interval.high)
+            Some(interval) => t!(
+                "Exploratory 95% interval: {low} to {high}.",
+                low = points(interval.low),
+                high = points(interval.high)
             ),
-            None => format!(
-                "No 95% interval: {}.",
-                d.interval_reason.unwrap_or("insufficient information")
+            None => t!(
+                "No 95% interval: {reason}.",
+                reason = say(d
+                    .interval_reason
+                    .unwrap_or(mark!("insufficient information")))
             ),
         },
     );
@@ -636,41 +710,64 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
 /// How many answers crossed full credit, and which way.
 fn moved(lost: usize, gained: usize) -> String {
     match (lost, gained) {
-        (0, _) => format!(
-            "{} gained full credit, none lost it.",
-            counted(gained, "answer")
+        (0, _) => plural!(
+            gained,
+            "1 answer gained full credit, none lost it.",
+            "{n} answers gained full credit, none lost it."
         ),
-        (_, 0) => format!(
-            "{} lost full credit, none gained it.",
-            counted(lost, "answer")
+        (_, 0) => plural!(
+            lost,
+            "1 answer lost full credit, none gained it.",
+            "{n} answers lost full credit, none gained it."
         ),
-        _ => format!(
-            "{} lost full credit, {gained} gained it.",
-            counted(lost, "answer")
+        (_, 1) => plural!(
+            lost,
+            "1 answer lost full credit, 1 gained it.",
+            "{n} answers lost full credit, 1 gained it."
+        ),
+        _ => plural!(
+            lost,
+            "1 answer lost full credit, {gained} gained it.",
+            "{n} answers lost full credit, {gained} gained it.",
+            gained
         ),
     }
 }
 
 /// A probability in words a reader can picture, never rounded to certainty.
-fn share(p: f64) -> String {
-    if p >= 0.9995 {
-        "all".into()
-    } else if p < 0.0001 {
-        "less than 0.01%".into()
-    } else if p < 0.01 {
-        format!("{:.2}%", p * 100.)
-    } else if p < 0.1 {
-        format!("{:.1}%", p * 100.)
-    } else {
-        format!("{:.0}%", p * 100.)
-    }
+fn by_chance(p: f64) -> String {
+    // Kept on one line.
+    let p_value = p_value(p).replace(' ', "\u{a0}");
+    let places = match p {
+        _ if p >= 0.9995 => {
+            return t!(
+                "By chance alone, a split at least this uneven appears all of the time ({p_value}).",
+                p_value
+            );
+        }
+        _ if p < 0.0001 => {
+            return t!(
+                "By chance alone, a split at least this uneven appears less than {share} of the time ({p_value}).",
+                share = percent(0.0001, 2),
+                p_value
+            );
+        }
+        _ if p < 0.01 => 2,
+        _ if p < 0.1 => 1,
+        _ => 0,
+    };
+    t!(
+        "By chance alone, a split at least this uneven appears {share} of the time ({p_value}).",
+        share = percent(p, places),
+        p_value
+    )
 }
 
 pub(super) fn p_value(p: f64) -> String {
     if p < 0.0001 {
-        "p < 0.0001".into()
+        format!("p < {}", decimal(0.0001, 4))
     } else {
-        format!("p = {p:.4}")
+        format!("p = {}", decimal(p, 4))
     }
 }
 
@@ -680,59 +777,106 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
     ui.spacing_mut().item_spacing.y = 6.;
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
-        ui.label(words("This run", Weight::Semibold, size::BODY, c.ink));
+        ui.label(words(t!("This run"), Weight::Semibold, size::BODY, c.ink));
         help::sign(ui, Topic::Record);
     });
     let plan = &record.run().plan;
-    let mut rows = vec![
-        ("Benchmark", benchmark(plan)),
+    let rows = [
+        (t!("Benchmark"), stats::benchmark(plan)),
         (
-            "Questions",
+            t!("Questions"),
             if plan.repeats > 1 {
-                format!("{}, {} attempts each", plan.tasks.len(), plan.repeats)
+                t!(
+                    "{questions}, {attempts} attempts each",
+                    questions = plan.tasks.len(),
+                    attempts = plan.repeats
+                )
             } else {
                 plan.tasks.len().to_string()
             },
         ),
+        (
+            t!("Spending"),
+            if simulated {
+                t!("None, simulated").into()
+            } else {
+                spending(&summary.operations)
+            },
+        ),
     ];
-    rows.push((
-        "Spending",
-        if simulated {
-            "None, simulated".into()
-        } else {
-            display::amount(&summary.operations)
-        },
-    ));
+    let rows = rows.map(|(name, value)| {
+        let name = ui
+            .painter()
+            .layout_no_wrap(name.into(), regular(size::SMALL), c.muted);
+        (name, value)
+    });
+    let widest = rows.iter().map(|(name, _)| name.size().x);
+    let widest = widest.fold(74., f32::max);
     for (name, value) in rows {
         ui.horizontal_top(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(74., 15.), egui::Sense::hover());
-            ui.painter().text(
-                rect.left_center(),
-                egui::Align2::LEFT_CENTER,
-                name,
-                regular(size::SMALL),
-                c.muted,
-            );
+            let (rect, _) = ui.allocate_exact_size(vec2(widest, 15.), egui::Sense::hover());
+            let at = rect.left_center() - vec2(0., name.size().y / 2.);
+            ui.painter().galley(at, name, c.muted);
             ui.add(egui::Label::new(words(value, Weight::Regular, size::SMALL, c.ink)).wrap());
         });
+    }
+}
+
+/// What the answers cost, as `modelshot_engine::display::amount` says it in
+/// English. It is a total only when nothing else can have been billed.
+pub(super) fn spending(op: &Operations) -> String {
+    let Some(usd) = op.known_usd else {
+        return t!("Exact spending unavailable").into();
+    };
+    let amount = figure(&usd.to_string());
+    match (op.unreported, op.linked_billing) {
+        (0, false) => plural!(
+            op.charges,
+            "USD {amount} reported by OpenRouter for 1 response",
+            "USD {amount} reported by OpenRouter for {n} responses",
+            amount
+        ),
+        (0, true) => t!(
+            "USD {amount} reported only (linked accounts may bill separately · total unavailable)",
+            amount
+        ),
+        (unreported, false) => plural!(
+            unreported,
+            "USD {amount} reported only (1 unreported attempt · total unavailable)",
+            "USD {amount} reported only ({n} unreported attempts · total unavailable)",
+            amount
+        ),
+        (unreported, true) => plural!(
+            unreported,
+            "USD {amount} reported only (1 unreported attempt · linked accounts may bill separately · total unavailable)",
+            "USD {amount} reported only ({n} unreported attempts · linked accounts may bill separately · total unavailable)",
+            amount
+        ),
     }
 }
 
 fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
     let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
-        line(ui, 22., |ui| {
-            heading(ui, "Every answer");
+        let how = if view.pair() {
+            t!("Solid signs differ from the baseline. Select one to open the answer.")
+        } else {
+            t!("Select one to open the answer.")
+        };
+        let beside = line(ui, 22., |ui| {
+            heading(ui, t!("Every answer"));
             help::sign(ui, Topic::AnswerMap);
-            small(
-                ui,
-                if view.pair() {
-                    "Solid signs differ from the baseline. Select one to read it."
-                } else {
-                    "Select one to read it."
-                },
-            );
+            let muted = colors(ui).muted;
+            let whole = truncated(ui, how, regular(size::SMALL), muted, f32::INFINITY);
+            let fits = whole.size().x <= ui.available_width();
+            if fits {
+                small(ui, how);
+            }
+            fits
         });
+        if !beside {
+            small(ui, how);
+        }
         map::legend(ui, view);
         ui.add_space(6.);
         map::show(ui, view, scores)
@@ -744,24 +888,28 @@ fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a
 fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
     let mut notes = Vec::new();
     if simulated {
-        notes.push(SIMULATED.to_owned());
+        notes.push(say(SIMULATED));
     }
     // The rest of the engine's warnings already have a place above.
     notes.extend(
         cmp.warnings
             .iter()
             .filter(|w| {
-                !["SIMULATED", "PARTIAL", "Self-comparison"]
-                    .iter()
-                    .any(|known| w.starts_with(known))
+                ![
+                    same!("SIMULATED"),
+                    same!("PARTIAL"),
+                    same!("Self-comparison"),
+                ]
+                .iter()
+                .any(|known| w.starts_with(known))
             })
-            .cloned(),
+            .map(|w| say(w)),
     );
     notes.push(
-        "One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds."
+        t!("One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds.")
             .into(),
     );
-    headed(ui, "Before you conclude", Topic::Conclude);
+    headed(ui, t!("Caveats"), Topic::Conclude);
     let mut follow = false;
     let shown = ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 7.;
@@ -771,12 +919,22 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
         }
         let text = match cmp.configuration_changes.len() {
             0 => return,
-            1 => "1 setting differs between the two runs.".to_owned(),
-            n => format!("{n} settings differ between the two runs."),
+            n => plural!(
+                n,
+                "1 setting differs between the two runs.",
+                "{n} settings differ between the two runs."
+            ),
         };
-        line(ui, 18., |ui| {
-            bullet(ui, &text);
-            follow = link(ui, "See which").clicked();
+        bulleted(ui, |ui| {
+            flowing(ui, 18., |ui| {
+                ui.label(words(
+                    text,
+                    Weight::Regular,
+                    size::BODY,
+                    colors(ui).secondary,
+                ));
+                follow = link(ui, t!("View settings")).clicked();
+            });
         });
     });
     shown.response.about(ui, Topic::Conclude);
@@ -785,13 +943,29 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
 
 /// One caveat in a short list.
 pub(super) fn bullet(ui: &mut Ui, text: &str) {
-    let c = colors(ui);
+    let ink = colors(ui).secondary;
+    bulleted(ui, |ui| {
+        ui.add(egui::Label::new(words(text, Weight::Regular, size::BODY, ink)).wrap());
+    });
+}
+
+fn bulleted(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
+    let muted = colors(ui).muted;
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 9.;
         let (rect, _) = ui.allocate_exact_size(vec2(6., 18.), egui::Sense::hover());
-        ui.painter().circle_filled(rect.center(), 2., c.muted);
-        ui.add(egui::Label::new(words(text, Weight::Regular, size::BODY, c.secondary)).wrap());
+        ui.painter().circle_filled(rect.center(), 2., muted);
+        contents(ui);
     });
+}
+
+/// A `line` that goes on below when its words are too long for the room.
+pub(super) fn flowing<R>(ui: &mut Ui, height: f32, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope(|ui| {
+        ui.spacing_mut().interact_size.y = height;
+        ui.horizontal_wrapped(contents).inner
+    })
+    .inner
 }
 
 /// A text link in the accent color.

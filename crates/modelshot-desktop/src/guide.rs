@@ -25,51 +25,83 @@ pub(super) enum Anchor {
 pub(super) struct Step {
     at: Anchor,
     pub title: &'static str,
-    text: &'static str,
 }
 
 pub(super) const STEPS: [Step; 8] = [
     Step {
         at: Anchor::Headline,
-        title: "The result in one sentence",
-        text: "This compares two snapshots of a simulated model. A snapshot is every question, with the answer and its score.",
+        title: mark!("Comparison result"),
     },
     Step {
         at: Anchor::Scores,
-        title: "Two scores, side by side",
-        text: "Replay asks exactly the same questions again. Fresh asks new ones of the same kind, which a model cannot know by heart.",
+        title: mark!("Replay and Fresh scores"),
     },
     Step {
         at: Anchor::Certainty,
-        title: "Could it be luck?",
-        text: "A few answers can get worse by chance. Inconclusive means: ask more questions, or ask again, before you believe it.",
+        title: mark!("Interpreting score changes"),
     },
     Step {
         at: Anchor::Answers,
-        title: "One sign for every answer",
-        text: "A solid arrow is a score that changed. Select any sign to read that answer.",
+        title: mark!("Answer map"),
     },
     Step {
         at: Anchor::Evidence,
-        title: "Read what the model said",
-        text: "The question and the expected answer, then the reply before and after, with the reason for every lost point.",
+        title: mark!("Evidence for one answer"),
     },
     Step {
         at: Anchor::Recheck,
-        title: "Ask again whenever you want",
-        text: "Recheck repeats the questions of the open snapshot and compares the answers. Schedule does it for you while Modelshot is open.",
+        title: mark!("Rechecks"),
     },
     Step {
         at: Anchor::Form,
-        title: "Your own snapshot starts here",
-        text: "Choose who answers and which questions. Cloud models need an API key and may cost money. The others run on this computer.",
+        title: mark!("New snapshot"),
     },
     Step {
         at: Anchor::Summary,
-        title: "Nothing is sent without you",
-        text: "This side always says how many questions there are and where they go. A cloud run asks for your permission first.",
+        title: mark!("Review before sending"),
     },
 ];
+
+impl Step {
+    fn text(&self) -> String {
+        match self.at {
+            Anchor::Headline => t!(
+                "A comparison of two simulated snapshots. A snapshot stores each question with the model’s answer and its score."
+            )
+            .into(),
+            Anchor::Scores => t!(
+                "{replay} repeats the same questions. {fresh} generates new questions of the same kind, so a memorized answer does not help.",
+                replay = t!("Replay"),
+                fresh = t!("Fresh")
+            ),
+            Anchor::Certainty => t!(
+                "Models can answer differently under identical settings. {inconclusive} means that random variation cannot be ruled out.",
+                inconclusive = t!("Inconclusive" as result)
+            ),
+            Anchor::Answers => t!(
+                "Solid arrows mark changed scores. Select a sign to open the answer."
+            )
+            .into(),
+            Anchor::Evidence => t!(
+                "The question, the expected answer, both responses and the reason for each lost point."
+            )
+            .into(),
+            Anchor::Recheck => t!(
+                "{recheck} repeats the questions of the open snapshot and compares the answers. {schedule} runs rechecks at an interval while Modelshot is open.",
+                recheck = t!("Recheck" as action),
+                schedule = t!("Schedule")
+            ),
+            Anchor::Form => t!(
+                "Select a provider, a model and a benchmark. Cloud providers require an API key and may charge your account."
+            )
+            .into(),
+            Anchor::Summary => t!(
+                "The summary shows the number of questions and their destination. Cloud runs require your authorization."
+            )
+            .into(),
+        }
+    }
+}
 
 pub(super) struct Tour {
     step: usize,
@@ -159,7 +191,7 @@ impl App {
     /// Open the simulated example and start pointing at things.
     pub(super) fn take_tour(&mut self) -> Result<()> {
         if self.job.as_ref().is_some_and(|job| !job.scheduled) {
-            return Err("Wait until the current run has finished.".into());
+            return Err(t!("Wait until the current run has finished.").into());
         }
         // The form of a recheck is put away for the tour, and with it the
         // review of what it would ask.
@@ -229,7 +261,7 @@ impl App {
         });
         if ahead {
             self.tour_page(step.at);
-            ctx.request_discard("the tour turned to another page");
+            ctx.request_discard(same!("the tour turned to another page"));
             ctx.request_repaint();
         }
         let pass = ctx.cumulative_pass_nr();
@@ -264,16 +296,21 @@ impl App {
                     let mut go = Go::Stay;
                     egui::Sides::new().height(CONTROL).show(
                         ui,
-                        |ui| small(ui, format!("{} of {}", index + 1, STEPS.len())),
                         |ui| {
-                            if icon_button(ui, Icon::Close, "End the tour").clicked() {
+                            let steps = STEPS.len();
+                            small(ui, t!("{step} of {steps}", step = index + 1, steps))
+                        },
+                        |ui| {
+                            if icon_button(ui, Icon::Close, t!("End the tour")).clicked() {
                                 go = Go::Leave;
                             }
                         },
                     );
-                    line(ui, 26., |ui| titled(ui, step.title, Topic::Tour));
+                    let name = say(step.title);
+                    let name = (&*name, Topic::Tour).into();
+                    help::named(ui, name, 26., |ui, text| title(ui, text));
                     ui.label(words(
-                        step.text,
+                        step.text(),
                         Weight::Regular,
                         size::BODY,
                         colors(ui).secondary,
@@ -281,9 +318,14 @@ impl App {
                     ui.add_space(space::XS);
                     let (previous, next) = egui::Sides::new().height(CONTROL + 2.).show(
                         ui,
-                        |ui| index > 0 && quiet(ui, "Previous").clicked(),
+                        |ui| index > 0 && quiet(ui, t!("Previous" as step)).clicked(),
                         |ui| {
-                            let next = primary(ui, if last { "Finish" } else { "Next" });
+                            let name = if last {
+                                t!("Finish" as action)
+                            } else {
+                                t!("Next" as step)
+                            };
+                            let next = primary(ui, name);
                             if ahead || arrived {
                                 next.request_focus();
                             }
@@ -318,7 +360,10 @@ impl App {
                 self.interface.tour_taken = true;
                 self.end_tour(ctx, true);
                 self.status = Some((
-                    "That was the tour. Tools has it whenever you want it again.".into(),
+                    t!(
+                        "Tour finished. You can start it again from {tools}.",
+                        tools = t!("Tools")
+                    ),
                     false,
                 ));
             }
@@ -375,24 +420,24 @@ impl App {
         if self.interface.steps_hidden || entries.is_empty() || entries.len() > FEW {
             return;
         }
-        let repeated = entries.iter().any(|e| e.kind == "Recheck");
+        let repeated = entries.iter().any(|e| e.kind == same!("Recheck"));
         let written = self.interface.benchmark_written;
         let steps = [
             (
                 self.interface.tour_taken,
-                "Take the tour",
-                "One minute, on a simulated example.",
+                t!("Take the tour"),
+                t!("Uses a simulated example."),
             ),
-            (true, "Take a snapshot", ""),
+            (true, t!("Take a snapshot"), ""),
             (
                 repeated,
-                "Recheck it",
-                "Ask the same questions again and see which answers change.",
+                t!("Recheck it"),
+                t!("Repeat the questions and compare the answers."),
             ),
             (
                 written,
-                "Write your own questions",
-                "A benchmark about what matters to you.",
+                t!("Write your own questions"),
+                t!("Create a benchmark with your own questions."),
             ),
         ];
         let done = steps.iter().filter(|(done, ..)| *done).count();
@@ -404,11 +449,11 @@ impl App {
         egui::Sides::new().height(CONTROL).show(
             ui,
             |ui| {
-                headed(ui, "First steps", Topic::FirstSteps);
-                small(ui, format!("{done} of {} done", steps.len()));
+                headed(ui, t!("First steps"), Topic::FirstSteps);
+                small(ui, t!("{done} of {steps} done", done, steps = steps.len()));
             },
             |ui| {
-                hide = quiet(ui, "Hide").about(ui, Topic::FirstSteps).clicked();
+                hide = quiet(ui, t!("Hide")).about(ui, Topic::FirstSteps).clicked();
             },
         );
         let rows = |ui: &mut Ui| {
@@ -446,7 +491,7 @@ impl App {
             .history
             .entries
             .last()
-            .ok_or("Take a snapshot first.")?;
+            .ok_or(mark!("Take a snapshot first."))?;
         let opened = Arc::new(Opened::load(newest.path.clone())?);
         self.set_current(opened);
         self.perform(Action::Recheck)
@@ -464,23 +509,25 @@ enum Go {
 fn dim(ctx: &egui::Context, window: Rect, spot: Rect, c: &Palette) {
     let layer = LayerId::new(Order::Middle, Id::unique("tour-dim"));
     let painter = ctx.layer_painter(layer);
-    let shade = |rect: Rect| {
-        if rect.is_positive() {
-            painter.rect_filled(rect, 0, c.backdrop);
-        }
-    };
     if !spot.is_positive() {
-        shade(window);
+        painter.rect_filled(window, 0, c.backdrop);
         return;
     }
+    // One mesh. The soft edges of four separate shapes would leave lines where
+    // they meet.
+    let mut shade = egui::Mesh::default();
     let (across, down) = (window.x_range(), spot.y_range());
-    shade(Rect::from_x_y_ranges(across, window.top()..=spot.top()));
-    shade(Rect::from_x_y_ranges(
-        across,
-        spot.bottom()..=window.bottom(),
-    ));
-    shade(Rect::from_x_y_ranges(window.left()..=spot.left(), down));
-    shade(Rect::from_x_y_ranges(spot.right()..=window.right(), down));
+    for part in [
+        Rect::from_x_y_ranges(across, window.top()..=spot.top()),
+        Rect::from_x_y_ranges(across, spot.bottom()..=window.bottom()),
+        Rect::from_x_y_ranges(window.left()..=spot.left(), down),
+        Rect::from_x_y_ranges(spot.right()..=window.right(), down),
+    ] {
+        if part.is_positive() {
+            shade.add_colored_rect(part, c.backdrop);
+        }
+    }
+    painter.add(shade);
     // Rounded just as much as the line can cover of the square corner.
     painter.rect_stroke(spot, 4, Stroke::new(2.0_f32, c.accent), StrokeKind::Outside);
 }

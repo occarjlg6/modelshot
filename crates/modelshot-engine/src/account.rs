@@ -606,7 +606,7 @@ impl Service {
         if listing::sha256(&bytes) != entry.sha256 {
             return Err(refused(
                 "changed",
-                "Its publisher has changed the file. Look at the list again.",
+                "Its publisher has changed the file. Refresh the list.",
             ));
         }
         Ok(Listing::decode(&bytes)?)
@@ -642,7 +642,7 @@ fn refusal(bytes: &[u8]) -> Error {
         parts: BTreeMap<String, serde_json::Value>,
     }
     let Ok(answer) = serde_json::from_slice::<Answer>(bytes) else {
-        return Error::Marketplace("It answered with an error. Try later.");
+        return Error::Marketplace("The marketplace returned an error. Try again later.");
     };
     let short = |mut text: String, most| {
         clean(&mut text, most, 1);

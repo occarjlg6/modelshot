@@ -4,6 +4,7 @@ use super::*;
 use egui::{Id, Key};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::draft;
+use modelshot_lang::{Language, speak_here};
 use results::Tab;
 
 fn selected(app: &App) -> &str {
@@ -64,6 +65,37 @@ fn the_answer_map_opens_the_answer_behind_a_sign() {
     key(&mut app, &ctx, Key::Enter);
     assert_eq!(app.page, Page::Inspect);
     assert!(selected(&app).starts_with("fresh-"), "{}", selected(&app));
+}
+
+#[test]
+fn a_built_in_size_has_its_name_in_every_language_and_width() {
+    let w = Workspace::new("size-name");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settings = Settings {
+        preset: Preset::Thorough,
+        ..Default::default()
+    };
+    let record = mock(Plan::new(settings, 3, 1).unwrap(), "perfect");
+    app.home.save(&record, None).unwrap();
+    app.history = app.home.history(false).unwrap();
+    app.page = Page::Snapshots;
+    for language in Language::ALL {
+        app.interface.language = Some(language.code().into());
+        speak_here(language);
+        let name = t!("Thorough");
+        for width in [774., 900., 1160.] {
+            let size = vec2(width, 600.);
+            frame_at(&mut app, &ctx, size, vec![]);
+            let shown = texts(frame_at(&mut app, &ctx, size, vec![])).join("\n");
+            let begins = shown.lines().any(|line| {
+                let (first, _) = line.split_once("  ·  ").unwrap_or_default();
+                let first = first.trim_end_matches('…');
+                first.chars().count() > 4 && name.starts_with(first)
+            });
+            assert!(begins, "{name} at {width}: {shown}");
+        }
+    }
 }
 
 #[test]
@@ -266,11 +298,11 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
-    jump(&mut app, "how sure a comparison");
+    jump(&mut app, "interpreting score");
     assert_eq!(app.page, Page::Schedule);
     let place = app.shell.book.place;
     let read = modelshot_guide::manual().section(place).unwrap();
-    assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");
+    assert!(app.shell.book.is_open() && read.title == "Interpreting score changes");
     app.shell.book.close();
     let shown = {
         shortcut(&mut app, &ctx, Key::K);
@@ -353,7 +385,7 @@ fn missing_answers_are_explained_and_never_called_wrong() {
     ] {
         assert!(overview.contains(text), "missing {text:?} in {overview}");
     }
-    click(&mut app, &ctx, "See 4 ungraded answers");
+    click(&mut app, &ctx, "View 4 ungraded answers");
     let answer = visible(&mut app, &ctx);
     assert!(
         answer.contains("Left out of the score. A missing answer does not count as wrong."),
@@ -548,7 +580,7 @@ fn first_version_snapshots_stay_readable() {
 /// Answers by hand to a benchmark with this content.
 fn answered(app: &mut App, ctx: &Context, content: draft::Content, answers: &[&str]) {
     app.write_benchmark();
-    click(app, ctx, "I will judge the answers myself");
+    click(app, ctx, "Written answers");
     app.library.draft.as_mut().unwrap().content = content;
     click(app, ctx, "Save benchmark");
     click(app, ctx, "Use in new snapshot");
@@ -605,7 +637,7 @@ fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
     let mut app = w.app();
     let ctx = test_context();
     app.write_benchmark();
-    click(&mut app, &ctx, "I will judge the answers myself");
+    click(&mut app, &ctx, "Written answers");
     let content = &mut app.library.draft.as_mut().unwrap().content;
     content.name = "Essays".into();
     content.questions[0].versions[0].prompt = "Explain the tides.".into();

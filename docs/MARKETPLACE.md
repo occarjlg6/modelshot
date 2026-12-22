@@ -5,8 +5,8 @@ The marketplace is a public list of benchmarks that people share, at `api.models
 ## Find and download a benchmark
 
 1. Open **Marketplace** or press Ctrl+4 (⌘4). Search by any word, or filter by language and topic. The search ignores accents.
-2. Choose a benchmark. The page shows how many questions it has, their level and language, how answers are graded, the author, the reuse terms and the first question.
-3. **Read all questions** opens every question and answer without keeping anything. **Download** verifies the file and adds it to your library.
+2. Choose a benchmark. The page shows how many questions it has, their level and language, how answers are graded, the author, the license and a sample question.
+3. **View all questions** opens every question and answer without keeping anything. **Download** verifies the file and adds it to your library.
 4. **Use in new snapshot** puts it in the form. It never chooses a model, gives a permission or sends a request to a provider.
 
 ```sh
@@ -43,7 +43,7 @@ In the terminal, `modelshot marketplace login` prints the code and waits. The de
 
 ### Publish
 
-Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it, and so does a key that you entered in this session. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the reuse terms, confirm that you may share the text and accept the terms of the marketplace.
+Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it, and so does a key that you entered in this session. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the license, confirm that you may share the text and accept the terms of the marketplace.
 
 Until a moderator has approved one of your benchmarks, everything you send waits, at most three versions at a time. Your account page shows the state, and the reason if one was refused. A published version never changes. To correct it, publish a higher version number, such as 1.1 after 1.0. You can withdraw a version, but the copies that others have downloaded stay with them.
 
@@ -86,7 +86,7 @@ Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use an
 | Open **Marketplace** and search | `list --search WORDS --language en` |
 | Sort by downloads or rating | `list --sort downloads`, `list --sort rating` |
 | Choose a benchmark | `show NAME` |
-| **Read all questions** | `show NAME --questions` |
+| **View all questions** | `show NAME --questions` |
 | **Download** | `get NAME` |
 | **Sign in**, **Sign out** | `login`, `logout` |
 | Sign out everywhere | `logout --everywhere` |
@@ -131,7 +131,7 @@ Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listin
 
 ## Keep a marketplace folder
 
-A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and reuse terms. The [`catalog`](../catalog) folder of the source repository is one, with the original benchmarks of this project.
+A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and a license. The [`catalog`](../catalog) folder of the source repository is one, with the original benchmarks of this project.
 
 ```sh
 mkdir my-marketplace

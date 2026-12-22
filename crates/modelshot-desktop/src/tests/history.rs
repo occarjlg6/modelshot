@@ -383,14 +383,14 @@ fn the_end_of_a_schedule_is_seen_above_a_form_that_was_scrolled() {
     app.perform(Action::Arm).unwrap();
     assert!(shows(&mut app, "Questions to repeat").is_none());
     let end = "The schedule stopped. An example.";
-    app.end_schedule(end.into(), true);
+    app.end_schedule(Box::new(|| end.into()), true);
     assert!(shows(&mut app, end).is_some());
     // Also when its snapshot was unpinned meanwhile, and there is no form.
     app.perform(Action::Arm).unwrap();
     app.perform(Action::Unpin).unwrap();
     app.navigate(Page::Schedule);
-    app.end_schedule(end.into(), true);
-    assert!(shows(&mut app, "Which snapshot should it repeat?").is_some());
+    app.end_schedule(Box::new(|| end.into()), true);
+    assert!(shows(&mut app, "Snapshot to repeat").is_some());
     assert!(shows(&mut app, end).is_some());
 }
 

@@ -3,6 +3,7 @@
 use super::*;
 use crate::brands::Mark;
 use crate::find::{Hit, PLACES, Place, named};
+use crate::help::manual;
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -12,8 +13,9 @@ use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
+use modelshot_core::bench::Rubric;
 use modelshot_engine::{interface::Theme, search::Needle};
-use modelshot_guide::manual;
+use modelshot_lang::folded;
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -28,11 +30,11 @@ pub(super) enum Dialog {
 impl Dialog {
     fn title(self) -> &'static str {
         match self {
-            Self::Keys => "Keyboard shortcuts",
-            Self::About => "About Modelshot",
-            Self::Models => "Saved models",
-            Self::Profiles => "Settings profiles",
-            Self::Share => "Share an image",
+            Self::Keys => t!("Keyboard shortcuts"),
+            Self::About => t!("About Modelshot"),
+            Self::Models => t!("Saved models"),
+            Self::Profiles => t!("Settings profiles"),
+            Self::Share => t!("Share an image"),
         }
     }
 
@@ -95,7 +97,9 @@ enum Target {
 }
 
 /// The heading above everything that is done at once.
-const ACTIONS: &str = "Actions";
+fn actions() -> &'static str {
+    t!("Actions")
+}
 
 struct Choice {
     group: &'static str,
@@ -200,7 +204,7 @@ impl App {
                     ui,
                     |ui| titled(ui, name, topic),
                     |ui| {
-                        let button = icon_button(ui, Icon::Close, "Close");
+                        let button = icon_button(ui, Icon::Close, t!("Close"));
                         close = button.about(ui, topic).clicked();
                     },
                 );
@@ -227,6 +231,7 @@ impl App {
     /// Everything that can be reached by its name. The settings and what is
     /// saved apart from snapshots wait for a query, so the first list is short.
     fn choices(&mut self, query: &str) -> Vec<Choice> {
+        let actions = actions();
         let mut kept = Vec::new();
         if !query.is_empty() {
             let shelf = &self.shelf.data;
@@ -238,7 +243,7 @@ impl App {
                     more.fold(provider, |line, text| format!("{line} · {text}"))
                 },
                 ..Choice::new(
-                    "Saved models",
+                    t!("Saved models"),
                     model.provider,
                     model.name(),
                     Target::Entry(Some(Dialog::Models), saved::row_key(model)),
@@ -246,17 +251,17 @@ impl App {
             }));
             kept.extend(shelf.profiles().iter().map(|profile| {
                 let target = Target::Entry(Some(Dialog::Profiles), profile.name.clone());
-                Choice::new("Settings profiles", Icon::Format, &profile.name, target)
+                Choice::new(t!("Settings profiles"), Icon::Format, &profile.name, target)
             }));
             kept.extend(library::own_benchmarks().into_iter().map(|name| Choice {
                 detail: if name == library::EXAMPLE {
                     // Its file and its results use the short name.
-                    "BBEH  ·  Benchmark".into()
+                    format!("{}  ·  {}", same!("BBEH"), t!("Benchmark"))
                 } else {
-                    "Benchmark".into()
+                    t!("Benchmark").into()
                 },
                 ..Choice::new(
-                    "Benchmarks",
+                    t!("Benchmarks"),
                     Icon::Benchmarks,
                     name,
                     Target::Entry(None, name.into()),
@@ -266,7 +271,7 @@ impl App {
             kept.extend(all.iter().map(|saved| Choice {
                 detail: library::detail(saved),
                 ..Choice::new(
-                    "Benchmarks",
+                    t!("Benchmarks"),
                     Icon::Benchmarks,
                     &saved.name,
                     Target::Benchmark(saved.path.clone()),
@@ -274,20 +279,20 @@ impl App {
             }));
         }
         let mut found: Vec<Choice> = [
-            (Icon::Plus, "New snapshot", Page::New),
-            (Icon::Snapshots, "Snapshots", Page::Snapshots),
-            (Icon::Compare, "Compare snapshots", Page::Compare),
-            (Icon::Benchmarks, "Benchmarks", Page::Library),
-            (Icon::Schedule, "Schedule", Page::Schedule),
-            (Icon::Market, "Marketplace", Page::Marketplace),
-            (Icon::Settings, "Settings", Page::Settings),
+            (Icon::Plus, t!("New snapshot"), Page::New),
+            (Icon::Snapshots, t!("Snapshots"), Page::Snapshots),
+            (Icon::Compare, t!("Compare snapshots"), Page::Compare),
+            (Icon::Benchmarks, t!("Benchmarks"), Page::Library),
+            (Icon::Schedule, t!("Schedule"), Page::Schedule),
+            (Icon::Market, t!("Marketplace"), Page::Marketplace),
+            (Icon::Settings, t!("Settings"), Page::Settings),
         ]
         .into_iter()
-        .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
+        .map(|(icon, name, page)| Choice::new(t!("Go to"), icon, name, Target::Page(page)))
         .collect();
         found.push(Choice {
-            detail: "Help".into(),
-            ..Choice::new("Go to", Icon::Manual, "Manual", Target::Manual)
+            detail: t!("Help").into(),
+            ..Choice::new(t!("Go to"), Icon::Manual, t!("Manual"), Target::Manual)
         });
         if !query.is_empty() {
             let wanted = |place: &&Place| {
@@ -297,14 +302,19 @@ impl App {
             places.sort_by_key(|place| !place.starts(query));
             found.extend(places.into_iter().map(|place| Choice {
                 detail: self.place_note(place),
-                ..Choice::new("Settings", Icon::Tools, place.name, Target::Setting(place))
+                ..Choice::new(
+                    t!("Settings"),
+                    Icon::Tools,
+                    &place.shown(),
+                    Target::Setting(place),
+                )
             }));
         }
         let now = now_ms().unwrap_or_default();
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
             detail: format!("{}  ·  {}", editor::asked(entry), ago(entry.time_ms, now)),
             ..Choice::new(
-                "Saved snapshots",
+                t!("Saved snapshots"),
                 Mark::recorded(&entry.provider),
                 model_name(entry),
                 Target::Act(Action::Open(entry.path.clone())),
@@ -316,26 +326,31 @@ impl App {
         // With a draft open, its place among the settings says what comes first.
         if self.library.draft.is_none() || query.is_empty() {
             let detail = match self.library.draft {
-                Some(_) => library::OPEN_DRAFT.into(),
+                Some(_) => say(library::OPEN_DRAFT).into_owned(),
                 None => String::new(),
             };
             let target = Target::NewBenchmark;
             found.push(Choice {
                 detail,
-                ..Choice::new(ACTIONS, Icon::Plus, "New benchmark", target)
+                ..Choice::new(actions, Icon::Plus, t!("New benchmark"), target)
             });
         }
         found.extend(
             [
-                (Icon::Folder, "Open snapshot…", "", open),
-                (Icon::Folder, "Import benchmark…", "", import),
-                (Icon::Info, "Take the tour", "", Action::Tour),
-                (Icon::Simulation, "Run offline example", "", Action::Demo),
-                (Icon::Recheck, "Rebuild index", "", Action::Refresh),
+                (Icon::Folder, t!("Open snapshot…"), "", open),
+                (Icon::Folder, t!("Import benchmark…"), "", import),
+                (Icon::Info, t!("Take the tour"), "", Action::Tour),
+                (
+                    Icon::Simulation,
+                    t!("Run offline example"),
+                    "",
+                    Action::Demo,
+                ),
+                (Icon::Recheck, t!("Rebuild index"), "", Action::Refresh),
             ]
             .map(|(icon, name, place, action)| Choice {
                 detail: place.into(),
-                ..Choice::new(ACTIONS, icon, name, Target::Act(action))
+                ..Choice::new(actions, icon, name, Target::Act(action))
             }),
         );
         found.extend(
@@ -346,17 +361,17 @@ impl App {
                 (Icon::Info, Dialog::About),
             ]
             .map(|(icon, dialog)| {
-                Choice::new(ACTIONS, icon, dialog.title(), Target::Dialog(dialog))
+                Choice::new(actions, icon, dialog.title(), Target::Dialog(dialog))
             }),
         );
         found.extend(
             [
-                ("Light theme", Theme::Light),
-                ("Dark theme", Theme::Dark),
-                ("System theme", Theme::System),
+                (t!("Light theme"), Theme::Light),
+                (t!("Dark theme"), Theme::Dark),
+                (t!("System theme"), Theme::System),
             ]
             .map(|(name, theme)| {
-                Choice::new("Appearance", Icon::Theme, name, Target::Theme(theme))
+                Choice::new(t!("Appearance"), Icon::Theme, name, Target::Theme(theme))
             }),
         );
         found
@@ -367,17 +382,17 @@ impl App {
         let Some(mut jump) = self.shell.jump.take() else {
             return;
         };
-        let query = jump.query.trim().to_lowercase();
+        let query = folded(jump.query.trim());
         let mut choices = self.choices(&query);
         choices.retain(|choice| {
-            let text = format!("{} {}", choice.name, choice.detail).to_lowercase();
+            let text = folded(&format!("{} {}", choice.name, choice.detail));
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
         });
         // An action does what a setting with the same name only points at.
         let actions: Vec<_> = choices
             .iter()
-            .filter(|choice| choice.group == ACTIONS)
+            .filter(|choice| choice.group == actions())
             .map(|choice| choice.name.clone())
             .collect();
         choices.retain(|choice| {
@@ -412,9 +427,9 @@ impl App {
             };
         }
         let group = if jump.answers.more {
-            "Answers in the open snapshot, the first 50"
+            t!("Answers in the open snapshot, the first 50")
         } else {
-            "Answers in the open snapshot"
+            t!("Answers in the open snapshot")
         };
         let hits = jump.answers.hits.iter().enumerate();
         choices.extend(hits.map(|(i, hit)| Choice {
@@ -438,7 +453,7 @@ impl App {
             let to = Target::Section(hit.place);
             Some(Choice {
                 detail: manual().chapters.get(hit.place.chapter)?.title.clone(),
-                ..Choice::new("In the manual", Icon::Manual, title, to)
+                ..Choice::new(t!("In the manual"), Icon::Manual, title, to)
             })
         }));
         // The keyboard belongs to the manual while it lies over the list.
@@ -476,12 +491,14 @@ impl App {
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
                 let c = colors(ui);
-                ui.set_width(540_f32.min(limit.x - 60.));
+                ui.set_width(640_f32.min(limit.x - 60.));
                 ui.spacing_mut().item_spacing.y = 6.;
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
-                        .hint_text("Search pages, settings, snapshots, benchmarks and answers")
+                        .hint_text(t!(
+                            "Search pages, settings, snapshots, benchmarks and answers"
+                        ))
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -523,7 +540,7 @@ impl App {
                         let mut group = "";
                         if choices.is_empty() {
                             ui.add_space(14.);
-                            ui.vertical_centered(|ui| hint(ui, "Nothing matches."));
+                            ui.vertical_centered(|ui| hint(ui, t!("Nothing matches.")));
                             ui.add_space(14.);
                         }
                         for (i, choice) in choices.iter().enumerate() {
@@ -595,31 +612,38 @@ impl App {
     pub(super) fn ends_with_window(&self) -> Vec<String> {
         let mut facts = Vec::new();
         if let Some(draft) = self.library.draft.as_ref().filter(|draft| draft.changed()) {
-            facts.push(match (draft.content.name.trim(), draft.existing) {
-                ("", _) => "The benchmark you are writing is not saved yet.".to_owned(),
-                (name, false) => format!("Your benchmark “{}” is not saved yet.", short(name, 40)),
-                (name, true) => format!("Your changes to “{}” are not saved yet.", short(name, 40)),
+            let name = short(draft.content.name.trim(), 40);
+            facts.push(match (name.is_empty(), draft.existing) {
+                (true, _) => t!("The benchmark you are writing is not saved yet.").to_owned(),
+                (_, false) => t!("Your benchmark “{name}” is not saved yet.", name),
+                (_, true) => t!("Your changes to “{name}” are not saved yet.", name),
             });
         }
         let by_hand = |job: &&Job| !job.scheduled && !job.stopping();
         if self.job.as_ref().is_some_and(|job| by_hand(&job)) {
-            facts.push("This stops the run. The answers that have arrived are saved.".to_owned());
+            facts.push(
+                t!("This stops the run. The answers that have arrived are saved.").to_owned(),
+            );
         }
         if let Some(timer) = &self.timer {
             let left = self.count.saturating_sub(timer.clock.count());
-            let ends = if timer.clock.running() {
-                "This ends the schedule and the run it is making."
-            } else {
-                "This ends the schedule."
-            };
-            facts.push(match left {
-                0 => ends.to_owned(),
-                1 => format!("{ends} 1 run is left."),
-                n => format!("{ends} {n} runs are left."),
+            facts.push(match (timer.clock.running(), left) {
+                (true, 0) => t!("This ends the schedule and the run it is making.").to_owned(),
+                (true, n) => plural!(
+                    n,
+                    "This ends the schedule and the run it is making. 1 run is left.",
+                    "This ends the schedule and the run it is making. {n} runs are left."
+                ),
+                (false, 0) => t!("This ends the schedule.").to_owned(),
+                (false, n) => plural!(
+                    n,
+                    "This ends the schedule. 1 run is left.",
+                    "This ends the schedule. {n} runs are left."
+                ),
             });
         }
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
-            facts.push("Your judgment of an answer is not saved yet.".to_owned());
+            facts.push(t!("Your judgment of an answer is not saved yet.").to_owned());
         }
         facts.extend(self.market.desk.unsent().into_iter().map(str::to_owned));
         facts
@@ -640,7 +664,7 @@ impl App {
         };
         let facts = if sure {
             vec![
-                "The request in progress ends first, so its answer is saved. Then the window closes by itself.".to_owned(),
+                t!("The request in progress ends first, so its answer is saved. Then the window closes by itself.").to_owned(),
             ]
         } else {
             self.ends_with_window()
@@ -660,9 +684,9 @@ impl App {
                 ui.set_width(380.);
                 ui.spacing_mut().item_spacing.y = space::S;
                 let name = if sure {
-                    "Closing Modelshot"
+                    t!("Closing Modelshot")
                 } else {
-                    "Close Modelshot?"
+                    t!("Close Modelshot?")
                 };
                 line(ui, 26., |ui| titled(ui, name, Topic::Closing));
                 for fact in facts {
@@ -680,12 +704,12 @@ impl App {
                 let (now, yes) = egui::Sides::new().height(CONTROL + 2.).show(
                     ui,
                     // Away from "Close", where a double click would hit it.
-                    |ui| sure && quit(ui, "Close now"),
+                    |ui| sure && quit(ui, t!("Close now")),
                     |ui| {
-                        stay = primary(ui, "Keep it open")
+                        stay = primary(ui, t!("Keep it open"))
                             .about(ui, Topic::Closing)
                             .clicked();
-                        !sure && quit(ui, "Close")
+                        !sure && quit(ui, t!("Close"))
                     },
                 );
                 close = now || yes;
@@ -716,6 +740,8 @@ impl App {
             .as_deref()
             .and_then(Opened::study)
             .and_then(|record| record.run().find(&form.task, form.attempt).ok());
+        // Criteria that belong to a question are shown as they were written.
+        let written = answer.is_some_and(|(t, _)| matches!(t.rubric, Rubric::Written { .. }));
         let mut close = false;
         let mut submit = false;
         let snapshot = current.as_ref().map(|open| open.entry.id.clone());
@@ -734,9 +760,10 @@ impl App {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = space::S;
                 line(ui, 26., |ui| {
-                    titled(ui, "Review answer", Topic::HumanReview)
+                    titled(ui, t!("Review answer"), Topic::HumanReview)
                 });
-                hint(ui, format!("{} · attempt {}", form.task, form.attempt));
+                let attempt = t!("attempt {attempt}", attempt = form.attempt);
+                hint(ui, format!("{} · {attempt}", form.task));
                 ui.add_space(6.);
                 columns(ui, if beside { 2 } else { 1 }, 40., |ui, i| {
                     // Another answer starts at its first line, also the one to
@@ -760,7 +787,7 @@ impl App {
                                     ui.add_space(if beside { 4. } else { 0. });
                                     // The same form in one column or two.
                                     fixed(ui, Id::unique("verdict"), |ui| {
-                                        follow_focus(ui, |ui| verdict_form(ui, form));
+                                        follow_focus(ui, |ui| verdict_form(ui, form, written));
                                     });
                                 }
                             }
@@ -776,12 +803,12 @@ impl App {
                     |ui| {
                         hint(
                             ui,
-                            "Saving creates a new snapshot. The original verdict is preserved.",
+                            t!("Saving creates a new snapshot. The original verdict is preserved."),
                         );
                     },
                     |ui| {
-                        submit = primary(ui, "Save review").clicked();
-                        close = companion(ui, "Cancel").clicked();
+                        submit = primary(ui, t!("Save review")).clicked();
+                        close = companion(ui, t!("Cancel")).clicked();
                     },
                 );
                 help::explains(ui, ui.min_rect(), Topic::HumanReview);
@@ -796,7 +823,10 @@ impl App {
             // A key pressed in passing never discards what was written.
             if let Some(form) = self.review.take_if(|form| form.begun()) {
                 self.review = Some(ReviewForm {
-                    error: Some("Save this review, or choose Cancel to discard it.".into()),
+                    error: Some(t!(
+                        "Save this review, or choose {cancel} to discard it.",
+                        cancel = t!("Cancel")
+                    )),
                     ..form
                 });
             } else {
@@ -812,11 +842,11 @@ pub(super) fn review_id() -> Id {
 }
 
 /// One decision with its evidence for every criterion.
-fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
+fn verdict_form(ui: &mut Ui, form: &mut ReviewForm, written: bool) {
     let c = colors(ui);
-    field(ui, "Reviewer name", |ui| {
+    field(ui, t!("Reviewer name"), |ui| {
         let name = input(&mut form.name)
-            .hint_text("Your name or initials")
+            .hint_text(t!("Your name or initials"))
             .desired_width(f32::INFINITY);
         if ui.add(name).changed() {
             form.error = None;
@@ -824,6 +854,7 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
     });
     for (i, (rule, mark)) in form.rules.iter().zip(&mut form.marks).enumerate() {
         ui.add_space(space::S);
+        let rule = if written { rule.into() } else { say(rule) };
         ui.label(words(
             format!("{}.  {rule}", i + 1),
             Weight::Medium,
@@ -836,14 +867,14 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
                 ui,
                 &mut mark.pass,
                 &[
-                    (Some(false), "Did not pass".into()),
-                    (Some(true), "Passed".into()),
+                    (Some(false), t!("Did not pass" as criterion).into()),
+                    (Some(true), t!("Passed" as criterion).into()),
                 ],
             );
             if mark.pass != before {
                 form.error = None;
             }
-            let evidence = text_area(&mut mark.evidence, 2).hint_text("Why? Required");
+            let evidence = text_area(&mut mark.evidence, 2).hint_text(t!("Reason (required)"));
             if ui.add(evidence).changed() {
                 form.error = None;
             }
@@ -878,7 +909,14 @@ fn jump_row(ui: &Ui, rect: egui::Rect, choice: &Choice, on: bool) {
         job.wrap = egui::text::TextWrapping::truncate_at_width(taken);
         (painter.layout_job(job), taken)
     } else {
-        let detail = truncated(ui, &choice.detail, small, c.muted, room * 0.7);
+        let most = if let Target::Setting(_) = choice.target {
+            // Where a setting is matters less than which one it is.
+            let name = text_width(ui, &choice.name, medium(size::BODY));
+            (room - name).clamp(room * 0.3, room * 0.7)
+        } else {
+            room * 0.7
+        };
+        let detail = truncated(ui, &choice.detail, small, c.muted, most);
         let taken = detail.size().x;
         (detail, taken)
     };
@@ -906,51 +944,53 @@ fn keys(ui: &mut Ui) {
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let command = combined(&JUMP).first().cloned().unwrap_or_default();
     let command = command.trim_end_matches('K');
-    let asking = vec![command.to_owned(), "click".into()];
+    let with = |rest: &str| words(&format!("{command} {rest}"));
+    let tabs = t!(
+        "{overview}, {answers} or the last tab",
+        overview = t!("Overview"),
+        answers = t!("Answers")
+    );
     let groups = [
         (
-            "Anywhere",
+            t!("Anywhere"),
             vec![
-                ("New snapshot", combined(&NEW_SNAPSHOT)),
-                ("Search everything", either(&FIND, &JUMP)),
-                ("Snapshots", combined(&GO_SNAPSHOTS)),
-                ("Benchmarks", combined(&GO_BENCHMARKS)),
-                ("Schedule", combined(&GO_SCHEDULE)),
-                ("Marketplace", combined(&GO_MARKETPLACE)),
-                ("Open a snapshot file", combined(&OPEN_FILE)),
+                (t!("New snapshot"), combined(&NEW_SNAPSHOT)),
+                (t!("Search everything"), either(&FIND, &JUMP)),
+                (t!("Snapshots"), combined(&GO_SNAPSHOTS)),
+                (t!("Benchmarks"), combined(&GO_BENCHMARKS)),
+                (t!("Schedule"), combined(&GO_SCHEDULE)),
+                (t!("Marketplace"), combined(&GO_MARKETPLACE)),
+                (t!("Open a snapshot file"), combined(&OPEN_FILE)),
             ],
         ),
         (
-            "Reading results",
+            t!("Reading results"),
             vec![
-                ("Overview, Answers or the last tab", words("1 2 3")),
-                ("Next or previous answer", words("↓ ↑ or J K")),
-                ("Move through the answer map", words("← ↑ ↓ → then Enter")),
-            ],
-        ),
-        (
-            "Interface",
-            vec![
-                ("Move between controls", words("Tab then Space")),
-                ("Scroll a page", words("PgUp PgDn Home End")),
+                (&*tabs, words("1 2 3")),
+                (t!("Next or previous answer"), words("↓ ↑ or J K")),
                 (
-                    "Text larger, smaller or automatic",
-                    words(&format!("{command} + − 0")),
+                    t!("Move through the answer map"),
+                    words(same!("← ↑ ↓ → then Enter")),
                 ),
-                (
-                    "Text larger or smaller",
-                    words(&format!("{command} then wheel")),
-                ),
-                ("Settings", combined(&SETTINGS)),
-                ("Close a panel", words("Esc")),
-                ("Show this list", combined(&SHOW_KEYS)),
             ],
         ),
         (
-            "Help",
+            t!("Interface"),
             vec![
-                ("Help for the control in use, or the page", words("F1")),
-                ("Help for anything on the screen", asking),
+                (t!("Move between controls"), words(same!("Tab then Space"))),
+                (t!("Scroll a page"), words(same!("PgUp PgDn Home End"))),
+                (t!("Text larger, smaller or automatic"), with("+ − 0")),
+                (t!("Text larger or smaller"), with("wheel")),
+                (t!("Settings"), combined(&SETTINGS)),
+                (t!("Close a panel"), words(same!("Esc"))),
+                (t!("Show this list"), combined(&SHOW_KEYS)),
+            ],
+        ),
+        (
+            t!("Help"),
+            vec![
+                (t!("Help for the control in use, or the page"), words("F1")),
+                (t!("Help for a control"), with("click")),
             ],
         ),
     ];
@@ -978,32 +1018,63 @@ fn keys(ui: &mut Ui) {
     });
 }
 
+/// What stands on a key or between two of them. The rows name it in English.
+fn key_name(key: &str) -> &str {
+    match key {
+        "or" => t!("or" as shortcut),
+        "then" => t!("then" as shortcut),
+        "click" => t!("click" as shortcut),
+        "wheel" => t!("wheel" as shortcut),
+        same!("Tab") => t!("Tab" as key),
+        same!("Space") => t!("Space" as key),
+        same!("Enter") => t!("Enter" as key),
+        same!("Esc") => t!("Esc" as key),
+        same!("PgUp") => t!("PgUp" as key),
+        same!("PgDn") => t!("PgDn" as key),
+        same!("Home") => t!("Home" as key),
+        same!("End") => t!("End" as key),
+        other => other,
+    }
+}
+
 fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
+    const GAP: f32 = 4.;
     let c = colors(ui);
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 29.), Sense::hover());
-    let painter = ui.painter();
-    let middle = rect.center().y;
-    painter.text(
-        rect.left_center(),
-        Align2::LEFT_CENTER,
-        action,
+    let caps: Vec<_> = keys
+        .iter()
+        .map(|key| {
+            let plain = matches!(key.as_str(), "or" | "then" | "click");
+            let (font, ink) = if plain {
+                (regular(size::SMALL), c.muted)
+            } else {
+                (medium(size::SMALL), c.secondary)
+            };
+            let text = truncated(ui, key_name(key), font, ink, f32::INFINITY);
+            let width = if plain {
+                text.size().x + 4.
+            } else {
+                (text.size().x + 12.).max(22.)
+            };
+            (plain, ink, text, width)
+        })
+        .collect();
+    let taken: f32 = caps.iter().map(|(.., width)| width + GAP).sum();
+    let room = ui.available_width();
+    // A long action goes on beside the keys, never under them.
+    let action = ui.painter().layout(
+        action.to_owned(),
         regular(size::BODY),
         c.ink,
+        room - taken - space::S,
     );
+    let height = 29_f32.max(action.size().y + 10.);
+    let (rect, _) = ui.allocate_exact_size(vec2(room, height), Sense::hover());
+    let painter = ui.painter();
+    let middle = rect.center().y;
+    let at = pos2(rect.left(), middle - action.size().y / 2.);
+    painter.galley(at, action, c.ink);
     let mut right = rect.right();
-    for key in keys.iter().rev() {
-        let plain = matches!(key.as_str(), "or" | "then" | "click");
-        let (font, ink) = if plain {
-            (regular(size::SMALL), c.muted)
-        } else {
-            (medium(size::SMALL), c.secondary)
-        };
-        let text = painter.layout_no_wrap(key.clone(), font, ink);
-        let width = if plain {
-            text.size().x + 4.
-        } else {
-            (text.size().x + 12.).max(22.)
-        };
+    for (plain, ink, text, width) in caps.into_iter().rev() {
         let cap = egui::Rect::from_min_size(pos2(right - width, middle - 10.), vec2(width, 20.));
         if !plain {
             painter.rect(
@@ -1015,7 +1086,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
             );
         }
         painter.galley(cap.center() - text.size() / 2., text, ink);
-        right = cap.left() - 4.;
+        right = cap.left() - GAP;
     }
 }
 
@@ -1026,19 +1097,22 @@ fn about(ui: &mut Ui) {
         ui.add_space(space::XS);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.;
-            heading(ui, concat!("Version ", env!("CARGO_PKG_VERSION")));
-            hint(ui, "Snapshots are saved on this computer.");
+            let version = env!("CARGO_PKG_VERSION");
+            heading(ui, t!("Version {version}", version));
+            hint(ui, t!("Snapshots are saved on this computer."));
         });
     });
     ui.add_space(space::S);
     ui.label(words(
-        "The interface uses Inter, copyright 2016 The Inter Project Authors, under the SIL Open Font License 1.1.",
+        t!(
+            "The interface uses Inter, copyright 2016 The Inter Project Authors, under the SIL Open Font License 1.1."
+        ),
         Weight::Regular,
         size::BODY,
         c.secondary,
     ));
     help::about(ui, Topic::Tools, |ui| {
-        disclosure(ui, "font-license", "Typeface license", |ui| {
+        disclosure(ui, "font-license", t!("Typeface license"), |ui| {
             let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
             egui::ScrollArea::vertical()
                 .id_salt("license")

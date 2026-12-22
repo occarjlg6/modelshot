@@ -208,7 +208,14 @@ pub fn plain(c: char) -> char {
 
 /// Lowercase without accents, so that "matematicas" finds "Matemáticas".
 pub fn fold(text: &str) -> String {
-    text.chars().filter(|c| !mark(*c)).map(plain).collect()
+    let mut folded = String::with_capacity(text.len());
+    for c in text.chars().filter(|c| !mark(*c)) {
+        match c {
+            'ß' | 'ẞ' => folded.push_str("ss"),
+            c => folded.push(plain(c)),
+        }
+    }
+    folded
 }
 
 /// Languages with an English name. A list can hold others by their code.
@@ -312,7 +319,7 @@ fn named(author: &str) -> Option<&str> {
 }
 
 impl Listing {
-    /// A pack to describe. It keeps its reuse terms when they are on the list.
+    /// A pack to describe. It keeps its license when it is on the list.
     pub fn new(pack: Pack) -> Self {
         let before = pack.manifest.as_ref().map_or("", |m| m.license.as_str());
         let kept = LICENSES.iter().find(|(id, _)| grants(before, id));
@@ -435,7 +442,7 @@ impl Listing {
             (
                 Part::Terms,
                 licensed(&self.license),
-                "Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.",
+                "Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the license.",
             ),
             (
                 Part::Name,
@@ -462,7 +469,7 @@ impl Listing {
         let terms = self.pack.manifest.as_ref().map(|m| m.license.as_str());
         if !terms.is_some_and(|terms| grants(terms, &self.license)) {
             return Err(rejected(
-                "its description and its questions name different reuse terms",
+                "its description and its questions name different licenses",
             ));
         }
         self.pack.validate().map_err(|e| rejected(e.to_string()))
@@ -505,7 +512,7 @@ impl Listing {
             for (what, text) in [
                 ("author", &m.author),
                 ("source", &m.source),
-                ("reuse terms", &m.license),
+                ("license", &m.license),
                 ("selection", &m.selection),
             ] {
                 look(&format!("The text about the {what}"), text);
@@ -533,7 +540,7 @@ impl Listing {
             .pack
             .manifest
             .as_ref()
-            .ok_or_else(|| rejected("the benchmark has no author or terms"))?;
+            .ok_or_else(|| rejected("the benchmark has no author or license"))?;
         let mut grading = Vec::new();
         let mut skills = Vec::new();
         let mut levels = [0; 3];
@@ -619,7 +626,7 @@ pub fn grading_name(key: &str) -> &'static str {
         "exact" => "Exact text",
         "json-fields" => "JSON fields",
         "final-answer" => "Short answer",
-        "written" => "Judged by a person",
+        "written" => "Written answer",
         "rust" => "Rust submission",
         _ => "Another rule",
     }
@@ -633,7 +640,7 @@ pub fn grading_detail(key: &str) -> &'static str {
         "final-answer" => {
             "Only the text after “The answer is:” counts, so a model can reason first."
         }
-        "written" => "You, or a model you choose, judge each answer by its criteria.",
+        "written" => "You or a judge model grade each answer by its criteria.",
         _ => "This kind of grading has its own rules.",
     }
 }

@@ -5,6 +5,7 @@ use super::*;
 use crate::community::{Desk, View};
 use crate::icons::Icon;
 use crate::reader::passage;
+use crate::refusals::told;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
 use egui::Ui;
 use library::Origin;
@@ -13,7 +14,7 @@ use modelshot_engine::{
     catalog::{self, Catalog, Source},
     load_pack,
 };
-use modelshot_lang::{plural, say, t};
+use modelshot_lang::folded;
 use std::collections::BTreeMap;
 
 pub(super) const WIDTH: f32 = 920.;
@@ -34,6 +35,7 @@ pub(super) struct Market {
     /// Missing in tests, which therefore never reach the network.
     pub source: Option<Source>,
     offer: Option<Offer>,
+    /// Why the list could not be read, in English.
     pub problem: Option<String>,
     reading: Option<Answer<Catalog>>,
     /// When this window last asked for the list.
@@ -60,16 +62,29 @@ struct Filter {
 }
 
 const ORDERS: [(Order, &str); 3] = [
-    (Order::Newest, "Newest first"),
-    (Order::Downloads, "Most downloaded"),
-    (Order::Rating, "Best rated"),
+    (Order::Newest, mark!("Newest first")),
+    (Order::Downloads, mark!("Most downloaded")),
+    (Order::Rating, mark!("Highest rated")),
 ];
 
 impl Filter {
     fn keeps(&self, entry: &Item) -> bool {
         self.language.as_ref().is_none_or(|l| *l == entry.language)
             && self.topic.as_ref().is_none_or(|t| entry.tags.contains(t))
-            && entry.matches(&self.query)
+            && self.finds(entry)
+    }
+
+    /// Every word stands in the description, or in the names that the rows
+    /// and the choices show for its language and its topics.
+    fn finds(&self, entry: &Item) -> bool {
+        if entry.matches(&self.query) {
+            return true;
+        }
+        let topics = entry.tags.iter().map(|tag| readable(tag));
+        let names: Vec<_> = topics.chain([language(&entry.language)]).collect();
+        let names = folded(&names.join(" "));
+        let mut words = self.query.split_whitespace();
+        words.all(|word| names.contains(&folded(word)) || entry.matches(word))
     }
 }
 
@@ -186,7 +201,7 @@ impl Market {
     pub fn connect(&mut self) {
         match Source::discover() {
             Ok(source) => self.source = Some(source),
-            Err(e) => self.problem = Some(sentence(&e.to_string())),
+            Err(e) => self.problem = Some(e.to_string()),
         }
     }
 
@@ -278,20 +293,6 @@ impl Market {
     }
 }
 
-/// When a list was read that is shown because a newer one did not arrive.
-fn read_on(fetched_ms: u64, now: u64) -> String {
-    let read = ago(fetched_ms, now);
-    // There is a date in it once the list is old, or from the future of a
-    // clock that has been put right since.
-    if when(fetched_ms).starts_with(&read) {
-        return t!("This list was read on {date}.", date = read);
-    }
-    let mut letters = read.chars();
-    let first = letters.next().into_iter().flat_map(char::to_lowercase);
-    let time: String = first.chain(letters).collect();
-    t!("This list was read {time}.", time)
-}
-
 /// Run a slow read beside the interface and hand over its result.
 pub(super) fn work<T: Send + 'static>(
     read: impl FnOnce() -> std::result::Result<T, modelshot_engine::Error> + Send + 'static,
@@ -312,7 +313,7 @@ pub(super) fn finished<T>(
         Err(mpsc::TryRecvError::Empty) => None,
         Err(mpsc::TryRecvError::Disconnected) => Some(Err(modelshot_engine::account::refused(
             "stopped",
-            "It stopped. Try again.",
+            mark!("It stopped. Try again."),
         ))),
     }
 }
@@ -320,11 +321,11 @@ pub(super) fn finished<T>(
 /// The names that a preview and the editor use as well.
 pub(super) fn grading_name(key: &str) -> String {
     let name = match key {
-        "exact" => "Exact text",
-        "json-fields" => "JSON fields",
-        "final-answer" => "Short answer",
-        "written" => "Judged by a person",
-        "rust" => "Rust submission",
+        "exact" => t!("Exact text"),
+        "json-fields" => t!("JSON fields"),
+        "final-answer" => t!("Short answer"),
+        "written" => t!("Written answer"),
+        "rust" => t!("Rust submission"),
         other => return readable(other),
     };
     name.into()
@@ -333,18 +334,23 @@ pub(super) fn grading_name(key: &str) -> String {
 /// How the answers are graded, for someone who has not used that kind yet.
 pub(super) fn grading_detail(key: &str) -> &'static str {
     match key {
-        "exact" => "The whole answer has to match the reference.",
-        "json-fields" => "The answer is a JSON object, and every field counts.",
+        "exact" => t!("The whole answer has to match the reference."),
+        "json-fields" => t!("The answer is a JSON object, and every field counts."),
         "final-answer" => {
-            "Only the text after “The answer is:” counts, so a model can reason first."
+            t!("Only the text after “The answer is:” counts, so a model can reason first.")
         }
-        "written" => "You, or a model you choose, judge each answer by its criteria.",
-        _ => "This kind of grading has its own rules.",
+        "written" => t!("You or a judge model grade each answer by its criteria."),
+        _ => t!("This kind of grading has its own rules."),
     }
 }
 
 fn kilobytes(bytes: u64) -> String {
-    format!("{} KB", grouped(bytes.div_ceil(1000)))
+    t!("{kb} KB", kb = whole(bytes.div_ceil(1000)))
+}
+
+/// The language of a benchmark, by its name in the language of the reader.
+pub(super) fn language(code: &str) -> String {
+    say(&language_name(code)).into_owned()
 }
 
 /// Languages or topics with how many benchmarks have each, common ones first.
@@ -382,8 +388,31 @@ fn choose(
 /// The average with its number of ratings, "4.5 of 5, 12 ratings".
 pub(super) fn rating(community: &Community) -> Option<String> {
     let average = community.average()?;
-    let count = counted(community.ratings as usize, "rating");
-    Some(format!("{average:.1} of 5, {count}"))
+    Some(plural!(
+        community.ratings,
+        "{average} of 5, 1 rating",
+        "{average} of 5, {n} ratings",
+        average = decimal(average.into(), 1)
+    ))
+}
+
+/// When a list was read that is shown because a newer one did not arrive, or
+/// from the future of a clock that has been put right since. Whole sentences, because `ago` gives a
+/// text that stands alone.
+fn read_on(ms: u64, now: u64) -> String {
+    match now.checked_sub(ms).map(|age| age / 60_000) {
+        Some(0) => t!("Updated just now.").into(),
+        Some(minutes @ 1..=59) => t!("Updated {minutes} min ago.", minutes),
+        Some(minutes @ 60..=1439) => {
+            t!("Updated {hours} h ago.", hours = minutes / 60)
+        }
+        Some(minutes @ 1440..=43_199) => plural!(
+            minutes / 1440,
+            "Updated 1 day ago.",
+            "Updated {n} days ago."
+        ),
+        _ => t!("Updated on {date}.", date = ago(ms, now)),
+    }
 }
 
 /// The first lines of a text. The whole of it is on the next page.
@@ -414,20 +443,19 @@ fn entry_row(ui: &mut Ui, entry: &Item, owned: bool) -> bool {
                     |ui| ui.label(words(&entry.title, Weight::Semibold, size::BODY, c.ink)),
                     |ui| {
                         if owned {
-                            tag(ui, "In your library", Tone::Good);
+                            tag(ui, t!("In your library"), Tone::Good);
                         }
                     },
                 );
             opening(ui, &entry.summary, 2);
             let mut facts = vec![
-                counted(entry.questions as usize, "question"),
-                language_name(&entry.language),
+                plural!(entry.questions, "1 question", "{n} questions"),
+                language(&entry.language),
             ];
             facts.extend(entry.community.as_ref().and_then(rating));
             let downloads = entry.community.as_ref().map_or(0, |c| c.downloads);
             if downloads > 0 {
-                let count = usize::try_from(downloads).unwrap_or(usize::MAX);
-                facts.push(counted(count, "download"));
+                facts.push(plural!(downloads, "1 download", "{n} downloads"));
             }
             facts.push(entry.author.clone());
             let text = words(facts.join("  ·  "), Weight::Regular, size::SMALL, c.muted);
@@ -455,7 +483,7 @@ impl App {
                     market.show(&catalog, &self.home);
                     market.problem = None;
                 }
-                Err(e) => market.problem = Some(sentence(&e.to_string())),
+                Err(e) => market.problem = Some(e.to_string()),
             }
             if std::mem::take(&mut market.stale) {
                 market.read(&self.home);
@@ -479,9 +507,12 @@ impl App {
             if !keep && !here {
                 continue;
             }
-            let result = result
-                .map_err(Into::into)
-                .and_then(|l| self.received(l, sha256, keep));
+            let result = match result {
+                Ok(listing) => self
+                    .received(listing, sha256, keep)
+                    .map_err(|e| say(&e.to_string()).into_owned()),
+                Err(e) => Err(told(&e)),
+            };
             if let Err(e) = result {
                 let detail = sentence(&say(&e.to_string()));
                 let text = if keep {
@@ -500,7 +531,7 @@ impl App {
             self.home.add_pack(&listing.pack)?;
             self.library.reread();
             self.market.landed = Some((sha256, Instant::now()));
-            let text = format!("{} is in your library.", listing.title);
+            let text = t!("{benchmark} is in your library.", benchmark = listing.title);
             // Another one that failed a moment ago is still not there.
             self.status = Some(if self.market.missed(self.status.as_ref()) {
                 (format!("{text} {}", self.market.missing()), true)
@@ -545,30 +576,34 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| titled(ui, "Marketplace", Topic::Marketplace),
+            |ui| titled(ui, t!("Marketplace"), Topic::Marketplace),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 if desk.service.is_some() {
-                    let publish = primary(ui, "Publish a benchmark");
+                    let publish = primary(ui, t!("Publish a benchmark"));
                     if publish.about(ui, Topic::Publish).clicked() {
                         view = Some(View::Publish);
                     }
                     let known = desk.session.is_some();
                     let (text, topic) = match known {
-                        true => ("Your account", Topic::Account),
-                        false => ("Sign in", Topic::SignIn),
+                        true => (t!("Your account"), Topic::Account),
+                        false => (t!("Sign in"), Topic::SignIn),
                     };
                     if companion(ui, text).about(ui, topic).clicked() {
                         view = Some(View::Account);
                     }
                 }
                 if self.market.source.is_some() && self.market.offer.is_some() {
-                    let text = if busy { "Reading…" } else { "Refresh" };
+                    let text = if busy {
+                        t!("Reading…")
+                    } else {
+                        t!("Refresh" as action)
+                    };
                     refresh = ui
                         .add_enabled_ui(!busy, |ui| companion(ui, text))
                         .inner
                         .about(ui, Topic::Marketplace)
-                        .on_hover_text("Read the public list again.")
+                        .on_hover_text(t!("Read the public list again."))
                         .clicked();
                 }
             },
@@ -588,7 +623,9 @@ impl App {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                "Benchmarks that people share. Choose one to see what it tests and its first question before you download it.",
+                t!(
+                    "Benchmarks shared by the community. Select one to see its description and a sample question."
+                ),
             );
             let filter = &mut self.market.filter;
             ui.horizontal_wrapped(|ui| {
@@ -599,26 +636,33 @@ impl App {
                 search(
                     ui,
                     &mut filter.query,
-                    "Search benchmarks",
+                    t!("Search benchmarks"),
                     room.clamp(180., 300.),
                 );
                 if offer.languages.len() > 1 {
                     let (chosen, options) = (&mut filter.language, &offer.languages);
                     let salt = "market-language";
-                    choose(ui, salt, "Any language", chosen, options, language_name);
+                    choose(ui, salt, t!("Any language"), chosen, options, language);
                 }
                 if offer.topics.len() > 1 {
                     let (chosen, options) = (&mut filter.topic, &offer.topics);
-                    choose(ui, "market-topic", "Any topic", chosen, options, readable);
+                    choose(
+                        ui,
+                        "market-topic",
+                        t!("Any topic"),
+                        chosen,
+                        options,
+                        readable,
+                    );
                 }
                 if offer.latest.iter().any(|e| e.community.is_some()) {
                     let name = ORDERS.iter().find(|(o, _)| *o == filter.order);
                     combo("market-order")
                         .width(150.)
-                        .selected_text(name.map_or("", |(_, name)| name))
+                        .selected_text(name.map_or("".into(), |(_, name)| say(name)))
                         .show_list(ui, |ui| {
                             for (order, name) in ORDERS {
-                                option(ui, &mut filter.order, order, name);
+                                option(ui, &mut filter.order, order, say(name));
                             }
                             help::explains(ui, ui.min_rect(), Topic::MarketFilters);
                         });
@@ -630,10 +674,10 @@ impl App {
             // Below the search, which would lose the keyboard if it moved.
             if let Some(problem) = &self.market.problem {
                 let read = read_on(offer.fetched_ms, now_ms().unwrap_or_default());
-                let text = format!("{problem} {read}");
+                let text = format!("{} {read}", sentence(problem));
                 callout_with(ui, Tone::Warn, &text, |ui| {
                     refresh |= ui
-                        .add_enabled_ui(!busy, |ui| secondary(ui, "Try again"))
+                        .add_enabled_ui(!busy, |ui| secondary(ui, t!("Try again")))
                         .inner
                         .about(ui, Topic::Marketplace)
                         .clicked();
@@ -649,14 +693,14 @@ impl App {
             });
             if offer.latest.is_empty() {
                 let detail = newer.as_deref();
-                let detail = detail.unwrap_or("No benchmark is published at this address.");
-                empty(ui, Icon::Market, "Nothing here yet", detail);
+                let detail = detail.unwrap_or(t!("No benchmark is published at this address."));
+                empty(ui, Icon::Market, t!("Nothing here yet"), detail);
                 return;
             }
             if offer.found.is_empty() {
-                let detail = "Try other words, or show every benchmark.";
-                empty(ui, Icon::Search, "Nothing matches", detail);
-                let clear = |ui: &mut Ui| way_out(ui, "Clear the filters");
+                let detail = t!("Try other words, or show every benchmark.");
+                empty(ui, Icon::Search, t!("Nothing matches"), detail);
+                let clear = |ui: &mut Ui| way_out(ui, t!("Clear the filters"));
                 if help::about(ui, Topic::MarketFilters, clear) {
                     self.market.filter = Filter::default();
                 }
@@ -674,7 +718,8 @@ impl App {
                 }
             });
             let rest = offer.found.len().saturating_sub(offer.rows);
-            let more = |ui: &mut Ui| way_out(ui, &format!("Show {} more", rest.min(ROWS)));
+            let more = plural!(rest.min(ROWS), "Show 1 more", "Show {n} more");
+            let more = |ui: &mut Ui| way_out(ui, &more);
             if rest > 0 && help::about(ui, Topic::Marketplace, more) {
                 offer.rows += ROWS;
             }
@@ -682,22 +727,24 @@ impl App {
                 hint(ui, newer);
             }
             ui.add_space(space::XS);
+            // A folder is no site, and only a site can have accounts.
             let place = self.market.source.as_ref().map(Source::place);
-            let place = place.unwrap_or_default();
-            hint(
-                ui,
-                if self.market.desk.service.is_some() {
-                    t!(
-                        "The list comes from {place} and is read again when it is a day old. Your snapshots and keys are never sent, and a benchmark only when you publish it.",
-                        place
-                    )
-                } else {
-                    t!(
-                        "The list comes from {place} and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent.",
-                        place
-                    )
-                },
-            );
+            let site = place.unwrap_or_default();
+            let about = match &self.market.source {
+                Some(Source::Folder(_)) => t!(
+                    "The list comes from a folder on this computer and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent."
+                )
+                .into(),
+                _ if self.market.desk.service.is_some() => t!(
+                    "The list comes from {site} and is read again when it is a day old. Your snapshots and keys are never sent, and a benchmark only when you publish it.",
+                    site
+                ),
+                _ => t!(
+                    "The list comes from {site} and is read again when it is a day old. Your snapshots, benchmarks and keys are never sent.",
+                    site
+                ),
+            };
+            hint(ui, about);
         });
         self.market.offer = Some(offer);
         if refresh {
@@ -716,15 +763,18 @@ impl App {
             empty(
                 ui,
                 Icon::Market,
-                "Reading the list…",
-                "This takes a moment the first time.",
+                t!("Reading the list…"),
+                t!("This takes a moment the first time."),
             );
             return false;
         }
-        let problem = self.market.problem.as_deref();
-        let detail = problem.unwrap_or("There is no address to read it from.");
-        empty(ui, Icon::Market, "The marketplace is not available", detail);
-        let again = |ui: &mut Ui| way_out(ui, "Try again");
+        let detail = match &self.market.problem {
+            Some(problem) => sentence(problem),
+            None => t!("There is no address to read it from.").into(),
+        };
+        let title = t!("The marketplace is not available");
+        empty(ui, Icon::Market, title, &detail);
+        let again = |ui: &mut Ui| way_out(ui, t!("Try again"));
         self.market.source.is_some() && help::about(ui, Topic::Marketplace, again)
     }
 
@@ -746,33 +796,35 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            ("Marketplace", Topic::MarketEntry),
+            (t!("Marketplace"), Topic::MarketEntry),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(busy.is_none(), |ui| {
                     if owned {
                         // It takes the place of Download, so a second click
                         // there must not press it.
-                        let button = primary(ui, "Use in new snapshot");
+                        let button = primary(ui, t!("Use in new snapshot"));
                         let button = button.about(ui, Topic::MarketDownload);
                         use_it = button.clicked() && settling.is_none();
                     } else {
                         let text = match busy {
-                            Some(true) => "Downloading…",
-                            _ => "Download",
+                            Some(true) => t!("Downloading…"),
+                            _ => t!("Download" as action),
                         };
                         download = primary(ui, text)
                             .about(ui, Topic::MarketDownload)
-                            .on_hover_text("Verify the file and add it to your library.")
+                            .on_hover_text(t!("Verify the file and add it to your library."))
                             .clicked();
                     }
                     let text = match busy {
-                        Some(false) => "Opening…",
-                        _ => "Read all questions",
+                        Some(false) => t!("Opening…"),
+                        _ => t!("View all questions"),
                     };
                     read_it = companion(ui, text)
                         .about(ui, Topic::MarketEntry)
-                        .on_hover_text("See every question and answer before you decide.")
+                        .on_hover_text(t!(
+                            "Review every question and expected answer before adding it."
+                        ))
                         .clicked();
                 });
             },
@@ -790,7 +842,7 @@ impl App {
             });
             ui.horizontal_wrapped(|ui| {
                 if owned {
-                    tag(ui, "In your library", Tone::Good);
+                    tag(ui, t!("In your library"), Tone::Good);
                 }
                 for topic in &entry.tags {
                     tag(ui, &readable(topic), Tone::Neutral);
@@ -804,30 +856,40 @@ impl App {
                     fact(ui, key, text);
                 };
                 let [easy, medium, hard] = entry.levels;
-                line(
-                    "Questions",
-                    format!(
-                        "{} ({easy} easy, {medium} medium, {hard} hard). {}",
-                        entry.questions,
-                        if entry.fixed {
-                            "The same ones in every snapshot."
-                        } else {
-                            "Each has variants, so a recheck can ask new ones."
-                        }
-                    ),
-                );
-                line("Language", language_name(&entry.language));
+                let questions = entry.questions;
+                let text = if entry.fixed {
+                    t!(
+                        "{questions} ({easy} easy, {medium} medium, {hard} hard). The same ones in every snapshot.",
+                        questions,
+                        easy,
+                        medium,
+                        hard
+                    )
+                } else {
+                    t!(
+                        "{questions} ({easy} easy, {medium} medium, {hard} hard). Each has variants, so a recheck can ask new ones.",
+                        questions,
+                        easy,
+                        medium,
+                        hard
+                    )
+                };
+                line(t!("Questions"), text);
+                line(t!("Language"), language(&entry.language));
                 for (i, key) in entry.grading.iter().enumerate() {
                     let text = format!("{}. {}", grading_name(key), grading_detail(key));
-                    line(if i == 0 { "Grading" } else { "" }, text);
+                    line(if i == 0 { t!("Grading") } else { "" }, text);
                 }
-                line("Author", entry.author.clone());
+                line(t!("Author"), entry.author.clone());
                 if let Some(before) = &entry.earlier_author {
                     line(t!("Earlier author"), before.clone());
                 }
                 if let Some(community) = &entry.community {
-                    line("Published by", format!("{} on GitHub", community.publisher));
-                    line("Downloads", grouped(community.downloads));
+                    line(
+                        t!("Published by" as benchmark),
+                        t!("{account} on GitHub", account = community.publisher),
+                    );
+                    line(t!("Downloads" as count), whole(community.downloads));
                 }
                 // Who wrote it before can have asked for more, so then nothing
                 // is promised.
@@ -841,18 +903,18 @@ impl App {
                     ),
                     (None, Some(_)) => t!("{license}. Credit the earlier author too.", license),
                     _ => {
-                        let terms = terms.map_or(String::new(), |(_, text)| format!("{text}."));
-                        format!("{license}. {terms}")
+                        let terms = terms.map_or("", |(_, text)| text);
+                        format!("{license}. {}", sentence(terms))
                     }
                 };
-                line("Reuse terms", terms);
+                line(t!("License"), terms);
                 line(
-                    "Version",
-                    format!(
-                        "{}, added on {} ({})",
-                        entry.version,
-                        entry.added,
-                        kilobytes(entry.bytes)
+                    t!("Version"),
+                    t!(
+                        "{version}, added on {date} ({size})",
+                        version = entry.version,
+                        date = day(&entry.added),
+                        size = kilobytes(entry.bytes)
                     ),
                 );
             };
@@ -860,19 +922,27 @@ impl App {
             ui.add_space(space::S);
             let id = egui::Id::unique(("market-sample", &entry.sha256));
             help::about(ui, Topic::MarketEntry, |ui| {
-                passage(ui, id, "First question", &entry.sample, None);
+                passage(ui, id, t!("Sample question"), &entry.sample, None);
             });
             hint(
                 ui,
-                "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score.",
+                t!(
+                    "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score."
+                ),
             );
-            let file = ("Name and verification", Topic::MarketDownload);
+            let file = (t!("Name and verification"), Topic::MarketDownload);
             disclosure(ui, "market-file", file, |ui| {
                 selectable(ui, |ui| {
-                    hint(ui, format!("{}, version {}", entry.name, entry.version));
-                    ui.add(
-                        egui::Label::new(mono(format!("SHA-256 {}", entry.sha256), c.ink)).wrap(),
+                    hint(
+                        ui,
+                        t!(
+                            "{benchmark}, version {version}",
+                            benchmark = entry.name,
+                            version = entry.version
+                        ),
                     );
+                    let digest = format!("{} {}", same!("SHA-256"), entry.sha256);
+                    ui.add(egui::Label::new(mono(digest, c.ink)).wrap());
                 });
             });
             self.opinions(ui, entry);

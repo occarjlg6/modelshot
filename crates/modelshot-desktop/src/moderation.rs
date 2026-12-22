@@ -91,7 +91,10 @@ impl Refusal {
         let mut close = false;
         ui.add_space(space::XS);
         help::about(ui, Topic::Moderation, |ui| {
-            let label = t!("Why? {name} reads this", name = this.login);
+            let label = match this.login.as_str() {
+                "" => t!("Reason").into(),
+                account => t!("Reason, shown to {account}", account),
+            };
             field(ui, &label, |ui| ui.add(text_area(&mut this.note, 2)));
             hint(
                 ui,
@@ -102,12 +105,15 @@ impl Refusal {
                     Target::Rating { .. } => t!("Modelshot cannot undo this."),
                 },
             );
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let ready = this.note.trim().chars().count() >= 10;
                 let press = |ui: &mut Ui, text: &str| {
                     ui.add_enabled_ui(ready, |ui| secondary(ui, text))
                         .inner
-                        .on_disabled_hover_text(t!("Write at least 10 characters."))
+                        .on_disabled_hover_text(t!(
+                            "Write at least {least} characters.",
+                            least = 10
+                        ))
                         .clicked()
                 };
                 let (one, all) = match target {
@@ -119,7 +125,8 @@ impl Refusal {
                         press(ui, &t!("Hide version {version}", version)),
                         press(ui, t!("Hide every version")),
                     ),
-                    _ => (press(ui, t!("Hide it")), false),
+                    Target::Version { .. } => (press(ui, t!("Reject" as benchmark)), false),
+                    Target::Rating { .. } => (press(ui, t!("Hide it" as rating)), false),
                 };
                 if one || all {
                     this.sent = true;
@@ -213,7 +220,7 @@ impl Pressed {
             plural!(e.questions, "1 question", "{n} questions"),
             e.author.clone(),
             e.license.clone(),
-            t!("sent by {name}", name = new.login),
+            t!("sent by {account}" as benchmark, account = new.login),
         ];
         hint(ui, facts.join("  ·  "));
         let target = Target::Version {
@@ -236,13 +243,13 @@ impl Pressed {
             );
         }
         ui.horizontal_wrapped(|ui| {
-            if secondary(ui, t!("Read all questions")).clicked() {
+            if secondary(ui, t!("View all questions")).clicked() {
                 self.read = Some(e.clone());
             }
             let approve = ui
                 .add_enabled_ui(read, |ui| secondary(ui, t!("Approve")))
                 .inner
-                .on_disabled_hover_text(t!("Read all questions first."));
+                .on_disabled_hover_text(t!("Review all questions first."));
             if approve.clicked() && !self.settling {
                 self.decisions.push(Decision::Approve {
                     name: e.name.clone(),
@@ -250,7 +257,7 @@ impl Pressed {
                     sha256: e.sha256.clone(),
                 });
             }
-            if quiet(ui, t!("Refuse…")).clicked() {
+            if quiet(ui, t!("Reject…")).clicked() {
                 Refusal::open(&mut self.refusals, &target, &new.login);
             }
         });
@@ -262,20 +269,26 @@ impl Pressed {
         let Some(first) = group.first() else {
             return;
         };
-        let publisher = first
-            .publisher
-            .as_deref()
-            .unwrap_or(t!("a deleted account"));
         heading(ui, format!("{} {}", first.name, first.version));
-        hint(ui, t!("Published by {publisher}", publisher));
+        hint(
+            ui,
+            match first.publisher.as_deref() {
+                Some(publisher) => t!("Published by {publisher}" as benchmark, publisher),
+                None => t!("Published by a deleted account" as benchmark).into(),
+            },
+        );
         for report in group {
             let reason = REASONS.iter().find(|(key, _)| *key == report.reason);
-            let reason = say(reason.map_or("Something else", |(_, text)| text));
-            let who = report.login.as_deref();
-            let who = who.unwrap_or(t!("someone without an account"));
+            let reason = say(reason.map_or(mark!("Something else"), |(_, text)| text));
             selectable(ui, |ui| {
                 written(ui, &format!("{reason}. {}", report.detail));
-                small(ui, t!("Sent by {who}", who));
+                small(
+                    ui,
+                    match report.login.as_deref() {
+                        Some(account) => t!("Sent by {account}" as report, account),
+                        None => t!("Sent by someone without an account" as report).into(),
+                    },
+                );
             });
         }
         let last = group.iter().map(|r| r.id).max();
@@ -284,13 +297,15 @@ impl Pressed {
             version: first.version.clone(),
             reported: true,
         };
+        // Without a name the texts below speak of the account.
+        let publisher = first.publisher.as_deref().unwrap_or_default();
         ui.horizontal_wrapped(|ui| {
             if first.state == State::Public {
-                if secondary(ui, t!("Hide it…")).clicked() {
+                if secondary(ui, t!("Hide it…" as benchmark)).clicked() {
                     Refusal::open(&mut self.refusals, &target, publisher);
                 }
             } else {
-                tag(ui, t!("No longer public"), Tone::Neutral);
+                tag(ui, t!("No longer public" as benchmark), Tone::Neutral);
             }
             let text = if group.len() == 1 {
                 t!("Close the report")
@@ -329,7 +344,7 @@ impl App {
             Edges::column(ui, WIDTH),
             (t!("Moderation"), Topic::Moderation),
             |ui| {
-                refresh = companion(ui, t!("Refresh"))
+                refresh = companion(ui, t!("Refresh" as action))
                     .about(ui, Topic::Moderation)
                     .clicked();
             },
@@ -347,7 +362,7 @@ impl App {
         scroll_page(ui, "moderation", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             let Some(pending) = &desk.pending else {
-                again = Self::desk_reading(ui, Topic::Moderation, desk.problem.as_deref());
+                again = Self::desk_reading(ui, Topic::Moderation, desk.problem.as_ref());
                 return;
             };
             ui.add_enabled_ui(!deciding, |ui| {

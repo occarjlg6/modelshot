@@ -72,6 +72,6 @@ Dans une version préliminaire, l’application se fermait lors du redimensionne
 
 ## Étapes suivantes
 
-- [Démarrage rapide](#your-first-five-minutes)
+- [Démarrage rapide](#quickstart)
 - [Mettre à jour](page:setup-update) ou [désinstaller](page:setup-uninstall)
 - [Dépannage de l’installation](page:setup-problems)

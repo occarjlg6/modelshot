@@ -34,8 +34,9 @@ pub(super) const SETTINGS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::C
 pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
     ui.ctx()
         .format_shortcut(shortcut)
-        .replace("Slash", "/")
-        .replace("Comma", ",")
+        .replace(same!("Slash"), "/")
+        .replace(same!("Comma"), ",")
+        .replace(same!("Ctrl"), t!("Ctrl" as key))
 }
 
 /// How many recent snapshots the sidebar offers.
@@ -66,6 +67,8 @@ pub(super) struct Shell {
     pub closing: Option<Closing>,
     /// The page of a schedule offers its choice of snapshots again.
     pub choosing: bool,
+    /// The last message above the page that is a caution, not a failure.
+    pub caution: Option<&'static str>,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
     /// The page of the last frame.
@@ -291,14 +294,23 @@ pub(super) fn page_bar_back(
         // Each page has a control of its own there, so a double click goes
         // back only once.
         let push = |ui: &mut Ui| {
-            Push::new(Look::Quiet, "Back")
+            Push::new(Look::Quiet, t!("Back"))
                 .icon(Icon::Back)
                 .show(ui)
                 .about(ui, topic)
                 .clicked()
         };
         back = ui.push_id(name, push).inner;
-        titled(ui, name, topic);
+        // Beside long buttons there may be no room for the name. Half of it
+        // would help nobody.
+        let font = semibold(size::TITLE);
+        let width = truncated(ui, name, font, Color32::PLACEHOLDER, f32::INFINITY)
+            .size()
+            .x;
+        let sign = ui.spacing().item_spacing.x + help::SIDE;
+        if width + sign <= ui.available_width() {
+            titled(ui, name, topic);
+        }
     };
     page_bar(ui, edges, left, right);
     back
@@ -408,11 +420,11 @@ impl Item<'_> {
 fn brief(ms: u64, now: u64) -> String {
     let minutes = now.saturating_sub(ms) / 60_000;
     match minutes {
-        0 => "now".into(),
-        1..=59 => format!("{minutes}m"),
-        60..=1439 => format!("{}h", minutes / 60),
-        1440..=525_599 => format!("{}d", minutes / 1440),
-        _ => format!("{}y", minutes / 525_600),
+        0 => t!("now").into(),
+        1..=59 => t!("{minutes}m", minutes),
+        60..=1439 => t!("{hours}h", hours = minutes / 60),
+        1440..=525_599 => t!("{days}d", days = minutes / 1440),
+        _ => t!("{years}y", years = minutes / 525_600),
     }
 }
 
@@ -476,15 +488,18 @@ impl App {
         ui.add_space((ui.available_height() - FOOT).max(0.));
         let manual = Item {
             icon: Icon::Manual,
-            text: "Manual",
+            text: t!("Manual"),
             selected: self.shell.book.is_page(),
             rail,
             note: Some(("F1", c.muted)),
             marked: false,
         };
-        let tip = "Every option explained. F1 opens the page about where you are.";
-        let tip = if rail { "Manual  (F1)" } else { tip };
-        let manual = manual.show(ui, tip).about(ui, Topic::Asking);
+        let tip = if rail {
+            format!("{}  (F1)", t!("Manual"))
+        } else {
+            t!("Reference for every option. F1 opens the section for the current page.").into()
+        };
+        let manual = manual.show(ui, &tip).about(ui, Topic::Asking);
         if manual.clicked() {
             if blocked {
                 // There is no room for a book beside the answers coming in.
@@ -493,10 +508,10 @@ impl App {
                 self.shell.book.toggle_page();
             }
         }
-        let tip = format!("Settings  ({})", keys_label(ui, &SETTINGS));
+        let tip = format!("{}  ({})", t!("Settings"), keys_label(ui, &SETTINGS));
         let settings = Item {
             icon: Icon::Settings,
-            text: "Settings",
+            text: t!("Settings"),
             selected: self.page == Page::Settings && !self.shell.book.is_page(),
             rail,
             note: None,
@@ -508,7 +523,7 @@ impl App {
         }
         let tools = Item {
             icon: Icon::Tools,
-            text: "Tools",
+            text: t!("Tools"),
             selected: false,
             rail,
             note: None,
@@ -527,7 +542,12 @@ impl App {
             logo(ui, 26.);
             if !rail {
                 ui.add_space(1.);
-                ui.label(words("Modelshot", Weight::Semibold, size::HEADING, c.ink));
+                ui.label(words(
+                    same!("Modelshot"),
+                    Weight::Semibold,
+                    size::HEADING,
+                    c.ink,
+                ));
             }
         });
         ui.add_space(space::L);
@@ -536,7 +556,7 @@ impl App {
         let new = if rail {
             let (rect, response) =
                 ui.allocate_exact_size(vec2(ui.available_width(), 34.), Sense::click());
-            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "New snapshot"));
+            response.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("New snapshot")));
             let near = hover_fade(ui, &response);
             ui.painter().rect(
                 rect,
@@ -551,7 +571,7 @@ impl App {
             icons::paint_at(ui.painter(), rect.center(), 16., Icon::Plus, c.accent);
             response
         } else {
-            Push::new(Look::Secondary, "New snapshot")
+            Push::new(Look::Secondary, t!("New snapshot"))
                 .icon(Icon::Plus)
                 .height(34.)
                 .width(ui.available_width())
@@ -559,7 +579,11 @@ impl App {
         };
         if new
             .about(ui, Topic::NewSnapshot)
-            .on_hover_text(format!("New snapshot  ({})", key(ui, &NEW_SNAPSHOT)))
+            .on_hover_text(format!(
+                "{}  ({})",
+                t!("New snapshot"),
+                key(ui, &NEW_SNAPSHOT)
+            ))
             .clicked()
         {
             self.navigate(Page::New);
@@ -569,7 +593,7 @@ impl App {
         let jump = key(ui, &JUMP);
         let search = Item {
             icon: Icon::Search,
-            text: "Search…",
+            text: t!("Search…" as action),
             selected: false,
             rail,
             note: Some((&jump, c.muted)),
@@ -577,7 +601,7 @@ impl App {
         };
         // Beside its name the keys are written out.
         let tip = if rail {
-            format!("Search…  ({jump})")
+            format!("{}  ({jump})", t!("Search…" as action))
         } else {
             String::new()
         };
@@ -588,28 +612,28 @@ impl App {
         for (icon, name, page, shortcut, topic) in [
             (
                 Icon::Snapshots,
-                "Snapshots",
+                t!("Snapshots"),
                 Page::Snapshots,
                 &GO_SNAPSHOTS,
                 Topic::Snapshots,
             ),
             (
                 Icon::Benchmarks,
-                "Benchmarks",
+                t!("Benchmarks"),
                 Page::Library,
                 &GO_BENCHMARKS,
                 Topic::Benchmarks,
             ),
             (
                 Icon::Schedule,
-                "Schedule",
+                t!("Schedule"),
                 Page::Schedule,
                 &GO_SCHEDULE,
                 Topic::Schedule,
             ),
             (
                 Icon::Market,
-                "Marketplace",
+                t!("Marketplace"),
                 Page::Marketplace,
                 &GO_MARKETPLACE,
                 Topic::Marketplace,
@@ -620,15 +644,20 @@ impl App {
             let run = self.job.as_ref().filter(|job| job.scheduled);
             let run = run.filter(|_| page == Page::Schedule).map(|job| {
                 if job.stopping() {
-                    ("Stopping".to_owned(), "Stopping…".to_owned())
+                    (
+                        t!("Stopping" as run).to_owned(),
+                        t!("Stopping…" as run).to_owned(),
+                    )
                 } else {
                     let (done, total) = (job.progress, job.total);
-                    let sentence = format!("Scheduled recheck, {done} of {total} answers");
+                    let sentence = t!("Scheduled recheck, {done} of {total} answers", done, total);
                     (format!("{done}/{total}"), sentence)
                 }
             });
             let active = page == Page::Schedule && (self.timer.is_some() || run.is_some());
-            let state = run.as_ref().map_or("Active", |(short, _)| short);
+            let state = run
+                .as_ref()
+                .map_or(t!("Active" as schedule), |(short, _)| short);
             let mut tip = format!("{name}  ({})", key(ui, shortcut));
             if let Some((_, sentence)) = &run {
                 tip = format!("{tip}\n{sentence}");
@@ -682,7 +711,8 @@ impl App {
         if !rail {
             ui.horizontal(|ui| {
                 ui.add_space(10.);
-                ui.label(words("Recent", Weight::Medium, size::TINY, c.muted));
+                let recent = t!("Recent" as snapshots);
+                ui.label(words(recent, Weight::Medium, size::TINY, c.muted));
             });
         }
         let baseline = self.baseline.as_ref().map(|b| b.entry.id.as_str());
@@ -705,13 +735,15 @@ impl App {
                 note: Some((&age, c.muted)),
                 marked: false,
             };
-            let role = if pinned { "\nBaseline" } else { "" };
-            let tip = format!(
-                "{}\n{}\n{}{role}",
+            let mut tip = format!(
+                "{}\n{}\n{}",
                 model_name(entry),
                 editor::asked(entry),
                 when(entry.time_ms)
             );
+            if pinned {
+                tip = format!("{tip}\n{}", t!("Baseline"));
+            }
             if item.show(ui, &tip).about(ui, Topic::Window).clicked() {
                 opened = Some((is_open, entry.path.clone()));
             }
@@ -739,33 +771,49 @@ impl App {
     fn tools(&mut self, button: &Response) {
         egui::Popup::menu(button).show(|ui| {
             let c = colors(ui);
-            ui.set_width(236.);
+            let names = [
+                t!("Open snapshot…"),
+                t!("Take the tour"),
+                t!("Run offline example"),
+                t!("Rebuild index"),
+                t!("Keyboard shortcuts"),
+                t!("About Modelshot"),
+            ];
+            let widest = names
+                .map(|name| {
+                    truncated(ui, name, medium(size::BODY), c.ink, f32::INFINITY)
+                        .size()
+                        .x
+                })
+                .into_iter()
+                .fold(0., f32::max);
+            // With room for a shortcut beside the longest one.
+            ui.set_width((widest + 84.).max(236.));
+            let [open, tour, example, rebuild, keys, about] = names;
             ui.spacing_mut().item_spacing.y = 1.;
-            let open = keys_label(ui, &OPEN_FILE);
-            if menu_item(ui, "Open snapshot…", &open)
+            if menu_item(ui, open, &keys_label(ui, &OPEN_FILE))
                 .about(ui, Topic::OpenFile)
                 .clicked()
             {
                 ui.close();
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            if menu_item(ui, "Take the tour", "")
-                .about(ui, Topic::Tour)
-                .clicked()
-            {
+            if menu_item(ui, tour, "").about(ui, Topic::Tour).clicked() {
                 ui.close();
                 self.action = Some(Action::Tour);
             }
-            if menu_item(ui, "Run offline example", "")
+            if menu_item(ui, example, "")
                 .about(ui, Topic::Welcome)
                 .clicked()
             {
                 ui.close();
                 self.action = Some(Action::Demo);
             }
-            if menu_item(ui, "Rebuild index", "")
+            if menu_item(ui, rebuild, "")
                 .about(ui, Topic::RebuildIndex)
-                .on_hover_text("Read every snapshot file again and rebuild the history list.")
+                .on_hover_text(t!(
+                    "Read every snapshot file again and rebuild the history list."
+                ))
                 .clicked()
             {
                 ui.close();
@@ -779,7 +827,8 @@ impl App {
             separate(ui);
             line(ui, 24., |ui| {
                 ui.add_space(10.);
-                ui.label(words("Appearance", Weight::Medium, size::TINY, c.muted));
+                let appearance = t!("Appearance");
+                ui.label(words(appearance, Weight::Medium, size::TINY, c.muted));
                 help::sign(ui, Topic::Theme);
             });
             let themes = ui.horizontal(|ui| {
@@ -789,18 +838,14 @@ impl App {
             themes.response.about(ui, Topic::Theme);
             ui.add_space(3.);
             separate(ui);
-            let keys = keys_label(ui, &SHOW_KEYS);
-            if menu_item(ui, "Keyboard shortcuts", &keys)
+            if menu_item(ui, keys, &keys_label(ui, &SHOW_KEYS))
                 .about(ui, Topic::Keys)
                 .clicked()
             {
                 ui.close();
                 self.shell.dialog = Some(Dialog::Keys);
             }
-            if menu_item(ui, "About Modelshot", "")
-                .about(ui, Topic::Tools)
-                .clicked()
-            {
+            if menu_item(ui, about, "").about(ui, Topic::Tools).clicked() {
                 ui.close();
                 self.shell.dialog = Some(Dialog::About);
             }
@@ -838,7 +883,8 @@ impl App {
             });
         });
         if self.part(root.ctx()) != part {
-            root.ctx().request_discard("another page starts at its top");
+            root.ctx()
+                .request_discard(same!("another page starts at its top"));
         }
         self.return_cursor(root.ctx());
     }
@@ -1040,11 +1086,12 @@ impl App {
             .show(ui, |ui| {
                 if self.preferences_issue {
                     let idle = self.job.is_none() && self.timer.is_none();
-                    let note = "Could not read preferences.json. Started with offline defaults.";
+                    let note =
+                        t!("Could not read preferences.json. Started with offline defaults.");
                     let reset = |ui: &mut Ui| {
                         ui.horizontal(|ui| {
                             let reset = ui.add_enabled_ui(idle, |ui| {
-                                secondary(ui, "Keep old file and reset defaults").clicked()
+                                secondary(ui, t!("Keep old file and reset defaults")).clicked()
                             });
                             if reset.inner {
                                 self.action = Some(Action::ResetDefaults);
@@ -1057,8 +1104,7 @@ impl App {
                     });
                 }
                 if error && let Some((text, _)) = &self.status {
-                    // A partial baseline is a caution, not a failure.
-                    let tone = if text.starts_with("PARTIAL") {
+                    let tone = if self.shell.caution == Some(text.as_str()) {
                         Tone::Warn
                     } else {
                         Tone::Bad
@@ -1109,7 +1155,7 @@ impl App {
                                 selectable(ui, |ui| ui.label(galley));
                                 ui.add_space(7.);
                             });
-                            close = icon_button(ui, Icon::Close, "Dismiss")
+                            close = icon_button(ui, Icon::Close, t!("Dismiss"))
                                 .about(ui, Topic::Window)
                                 .clicked();
                         });
@@ -1152,23 +1198,25 @@ impl App {
             progress_grid(ui, done, total);
             ui.add_space(space::S);
             ui.label(words(
-                format!("Answer {} of {total}", (done + 1).min(total.max(1))),
+                t!(
+                    "Answer {number} of {total}",
+                    number = whole((done + 1).min(total.max(1)) as u64),
+                    total = whole(total as u64)
+                ),
                 Weight::Semibold,
                 size::TITLE,
                 c.ink,
             ));
             let seconds = started.elapsed().as_secs();
-            small(
-                ui,
-                format!("{}:{:02} elapsed", seconds / 60, seconds % 60),
-            );
+            let time = format!("{}:{:02}", seconds / 60, seconds % 60);
+            small(ui, t!("{time} elapsed", time));
             ui.add_space(space::M);
             let stopping = job.stopping();
             ui.add_enabled_ui(!stopping, |ui| {
                 let text = if stopping {
-                    "Stopping…"
+                    t!("Stopping…" as run)
                 } else {
-                    "Stop after request"
+                    t!("Stop after request")
                 };
                 if companion(ui, text).about(ui, Topic::Running).clicked() {
                     self.action = Some(Action::Stop);
@@ -1179,11 +1227,17 @@ impl App {
                 hint(
                     ui,
                     if job.provider.remote() {
-                        "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge."
+                        t!(
+                            "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge."
+                        )
                     } else if job.provider.local() {
-                        "Stopping cancels the remaining requests. A request already in flight may still finish."
+                        t!(
+                            "Stopping cancels the remaining requests. A request already in flight may still finish."
+                        )
                     } else {
-                        "Stopping cancels the remaining answers. Nothing is sent and nothing is billed."
+                        t!(
+                            "Stopping cancels the remaining answers. Nothing is sent and nothing is billed."
+                        )
                     },
                 );
             });
@@ -1220,7 +1274,7 @@ pub(super) fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
                     });
                     ui.add_space(5.);
                 });
-                close = icon_button(ui, Icon::Close, "Dismiss")
+                close = icon_button(ui, Icon::Close, t!("Dismiss"))
                     .about(ui, Topic::Window)
                     .clicked();
             });
@@ -1249,7 +1303,7 @@ fn progress_grid(ui: &mut Ui, done: usize, total: usize) {
         WidgetInfo::labeled(
             Role::ProgressIndicator,
             true,
-            format!("{done} of {total} answers"),
+            plural!(total, "{done} of {n} answer", "{done} of {n} answers", done),
         )
     });
     let pulse = if ui.style().animation_time > 0. {

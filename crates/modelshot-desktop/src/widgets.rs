@@ -13,8 +13,9 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
-pub use modelshot_engine::numbers::{decimal, ungrouped};
+pub use modelshot_engine::numbers::ungrouped;
 pub use modelshot_engine::view::Sign;
+use modelshot_lang::{plural, same, t};
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -63,7 +64,7 @@ pub fn focus_ring(painter: &Painter, rect: Rect, radius: u8, c: &Palette) {
 /// showing it, so this scrolls there once, when the focus arrives.
 pub fn follow_focus<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
     let layer = ui.layer_id();
-    let key = ui.scope_id().with("focus inside");
+    let key = ui.scope_id().with(same!("focus inside"));
     // Controls beside the area share its layer. Only later ones belong to it.
     let first = ui
         .ctx()
@@ -303,7 +304,9 @@ pub fn stars(ui: &mut Ui, value: f32) -> Response {
     let c = colors(ui);
     let full = value.round() as usize;
     let (rect, response) = ui.allocate_exact_size(vec2(5. * 15., 16.), Sense::hover());
-    response.widget_info(|| WidgetInfo::labeled(Role::Label, true, format!("{full} of 5 stars")));
+    response.widget_info(|| {
+        WidgetInfo::labeled(Role::Label, true, t!("{stars} of 5 stars", stars = full))
+    });
     for i in 0..5 {
         let (icon, ink) = if i < full {
             (Icon::StarSet, c.accent)
@@ -326,7 +329,7 @@ pub fn choose_stars(ui: &mut Ui, value: &mut u8) {
         let near = found.iter().position(|r| r.hovered() && ui.is_enabled());
         for (i, response) in found.into_iter().enumerate() {
             let stars = i as u8 + 1;
-            let name = counted(stars.into(), "star");
+            let name = plural!(stars, "1 star", "{n} stars");
             let (enabled, chosen) = (ui.is_enabled(), *value == stars);
             response
                 .widget_info(|| WidgetInfo::selected(Role::RadioButton, enabled, chosen, &name));
@@ -346,13 +349,17 @@ pub fn choose_stars(ui: &mut Ui, value: &mut u8) {
     });
 }
 
-/// The width of a tag, for a name that shares its line.
-pub fn tag_width(ui: &Ui, text: &str) -> f32 {
-    let ink = Color32::PLACEHOLDER;
-    truncated(ui, text, medium(size::TINY), ink, f32::INFINITY)
+/// The width of a text on one line, for whatever shares the line or has to
+/// hold it.
+pub fn text_width(ui: &Ui, text: &str, font: egui::FontId) -> f32 {
+    truncated(ui, text, font, Color32::PLACEHOLDER, f32::INFINITY)
         .size()
         .x
-        + 12.
+}
+
+/// The width of a tag, for a name that shares its line.
+pub fn tag_width(ui: &Ui, text: &str) -> f32 {
+    text_width(ui, text, medium(size::TINY)) + 12.
 }
 
 /// A short state label. The word carries the meaning, the tint supports it.
@@ -420,11 +427,11 @@ pub fn tone_icon(tone: Tone) -> Icon {
 }
 
 /// Mutually exclusive views of the same content. The highlight slides to
-/// the chosen option, which shows that both belong to one control.
+/// the chosen option, which shows that both belong to one control. Options
+/// that do not fit beside the others go on another line.
 pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T, String)]) {
     let c = colors(ui);
     const PAD: f32 = 11.;
-    let height = CONTROL;
     let galleys = options
         .iter()
         .map(|(_, label)| {
@@ -432,20 +439,24 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T,
                 .layout_no_wrap(label.clone(), medium(size::BODY), c.secondary)
         })
         .collect::<Vec<_>>();
-    let total: f32 = galleys.iter().map(|g| g.size().x + 2. * PAD).sum::<f32>() + 4.;
-    let (id, bounds) = ui.allocate_space(vec2(total, height));
-    let painter = ui.painter().clone();
-    painter.rect_filled(bounds, RADIUS + 1, c.hover);
-    let mut x = bounds.left() + 2.;
+    let room = ui.available_width() + 0.5;
+    let (mut at, mut end) = (vec2(2., 2.), 0_f32);
     let mut slots = Vec::new();
     for galley in &galleys {
-        let width = galley.size().x + 2. * PAD;
-        slots.push(Rect::from_min_size(
-            pos2(x, bounds.top() + 2.),
-            vec2(width, height - 4.),
-        ));
-        x += width;
+        let size = vec2(galley.size().x + 2. * PAD, CONTROL - 4.);
+        if at.x > 2. && at.x + size.x + 2. > room {
+            at = vec2(2., at.y + size.y);
+        }
+        slots.push(Rect::from_min_size(at.to_pos2(), size));
+        at.x += size.x;
+        end = end.max(at.x);
     }
+    let (id, bounds) = ui.allocate_space(vec2(end + 2., at.y + CONTROL - 2.));
+    for slot in &mut slots {
+        *slot = slot.translate(bounds.min.to_vec2());
+    }
+    let painter = ui.painter().clone();
+    painter.rect_filled(bounds, RADIUS + 1, c.hover);
     if let Some(slot) = options
         .iter()
         .position(|(option, _)| option == value)
@@ -456,11 +467,15 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T,
             ui.ctx()
                 .animate_value_with_time(id.with("left"), slot.left() - bounds.left(), time)
                 + bounds.left();
+        let top = ui
+            .ctx()
+            .animate_value_with_time(id.with("top"), slot.top() - bounds.top(), time)
+            + bounds.top();
         let width = ui
             .ctx()
             .animate_value_with_time(id.with("width"), slot.width(), time);
         painter.rect(
-            Rect::from_min_size(pos2(left, slot.top()), vec2(width, slot.height())),
+            Rect::from_min_size(pos2(left, top), vec2(width, slot.height())),
             RADIUS - 1,
             c.raised,
             Stroke::new(1.0_f32, c.line_strong),
@@ -780,11 +795,17 @@ pub fn disclosure<'a, R>(
     let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
+    // A long name goes on below and leaves the sign its room.
+    let aside = topic.map_or(0., |_| ui.spacing().item_spacing.x + help::SIDE);
+    let room = (ui.available_width() - 26. - aside).max(60.);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
+        .layout(text.to_owned(), medium(size::BODY), c.secondary, room);
     let spot = find::spot(ui, text);
-    let size = vec2(18. + galley.size().x + 8., CONTROL - 2.);
+    let size = vec2(
+        18. + galley.size().x + 8.,
+        (galley.size().y + 10.).max(CONTROL - 2.),
+    );
     let toggle = |ui: &mut Ui| {
         let (_, rect) = ui.allocate_space(size);
         find::reach(ui, spot, rect);
@@ -845,15 +866,15 @@ pub trait Drawn {
 impl Drawn for Sign {
     fn label(self) -> &'static str {
         match self {
-            Self::Lower => "Scored lower",
-            Self::Higher => "Scored higher",
-            Self::Full => "Full credit",
-            Self::Below => "Below full credit",
-            Self::Format => "Format-only",
-            Self::Ungraded => "Ungraded",
-            Self::Lost => "Lost its grade",
-            Self::Gained => "Newly graded",
-            Self::Same => "Unchanged score",
+            Self::Lower => t!("Scored lower" as answer),
+            Self::Higher => t!("Scored higher" as answer),
+            Self::Full => t!("Full credit"),
+            Self::Below => t!("Below full credit"),
+            Self::Format => t!("Format-only" as answer),
+            Self::Ungraded => t!("Ungraded" as answer),
+            Self::Lost => t!("Lost its grade"),
+            Self::Gained => t!("Newly graded" as answer),
+            Self::Same => t!("Unchanged score"),
         }
     }
 
@@ -1246,6 +1267,8 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
+/// A label that needs more room gets it, because on a second line it would
+/// push its control below the others.
 pub fn cell<'a, R>(
     ui: &mut Ui,
     width: f32,
@@ -1253,6 +1276,9 @@ pub fn cell<'a, R>(
     contents: impl FnOnce(&mut Ui) -> R,
 ) -> R {
     let label = label.into();
+    let sign = label.topic.map_or(0., |_| help::SIDE + help::GAP);
+    let needed = text_width(ui, label.text, medium(size::SMALL)).ceil() + sign;
+    let width = width.max(needed.min(ui.available_width()));
     let spot = find::spot(ui, label.text);
     let drawn = ui.allocate_ui_with_layout(
         vec2(width, 52.),
@@ -1344,7 +1370,16 @@ impl Tile<'_> {
                 right -= 17.;
             }
             let room = right - left;
-            let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
+            let mut name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
+            let font = medium(size::SMALL);
+            let fits = |word| text_width(ui, word, font.clone()) <= room;
+            if name.elided && self.detail.is_empty() && self.name.split(' ').all(fits) {
+                // Two lines of small text have room for more of it.
+                let mut job =
+                    egui::text::LayoutJob::simple(self.name.to_owned(), font, c.ink, room);
+                job.wrap.max_rows = 2;
+                name = ui.fonts_mut(|fonts| fonts.layout_job(job));
+            }
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
                 let below = rect.width() - 22.;
@@ -1451,15 +1486,40 @@ pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
     response
 }
 
+/// The width of the keys in a list of facts, the same for all of them. A key
+/// wraps between its words, so the longest word of the list has to fit.
+fn key_column(ui: &Ui, key: &str) -> f32 {
+    let longest = key
+        .split_whitespace()
+        .map(|word| text_width(ui, word, regular(size::BODY)).ceil())
+        .fold(104., f32::max);
+    // The keys below this one are known from the pass before.
+    let id = ui.scope_id().with("key-column");
+    let pass = ui.ctx().cumulative_pass_nr();
+    let (now, before) = ui.data_mut(|data| {
+        let (seen, now, before) = data.get_temp_mut_or(id, (pass, 104_f32, 104_f32));
+        if *seen != pass {
+            (*seen, *before, *now) = (pass, *now, 104.);
+        }
+        *now = now.max(longest);
+        (*now, *before)
+    });
+    if now > before {
+        ui.ctx().request_discard("key-column");
+    }
+    now.max(before)
+}
+
 /// A key and its value on one line, for review sheets and recorded facts.
 pub fn fact(ui: &mut Ui, key: &str, value: impl Into<egui::WidgetText>) {
     let muted = colors(ui).muted;
+    let width = key_column(ui, key);
     ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
-            vec2(104., 18.),
+            vec2(width, 18.),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
-                ui.set_width(104.);
+                ui.set_width(width);
                 ui.label(words(key, Weight::Regular, size::BODY, muted));
             },
         );
@@ -1557,7 +1617,7 @@ impl Dropdown for egui::ComboBox<'_> {
             // The click that opens a list in a panel brings that panel to the
             // front as well, and egui then keeps their older order. Whatever
             // opens later belongs in front of the list.
-            if passes_shown(ui, ui.scope_id().with("in front")) < 3 {
+            if passes_shown(ui, ui.scope_id().with("in-front")) < 3 {
                 ui.ctx().move_to_top(ui.layer_id());
                 ui.ctx().request_repaint();
             }
@@ -1620,7 +1680,7 @@ pub fn number<N: egui::emath::Numeric>(
                     Some(number.map_or(before, |number| number as f64))
                 }),
         )
-        .on_hover_text("Click to type a value, or drag to change it.");
+        .on_hover_text(t!("Click to type a value, or drag to change it."));
     // The arrow keys change the value without a text to read.
     let stepped = !read.get() && value.to_f64() != was;
     let state = if response.has_focus() && !stepped {
@@ -1634,8 +1694,8 @@ pub fn number<N: egui::emath::Numeric>(
     let shape = egui::epaint::RectShape::new(rect, RADIUS, fill, stroke, StrokeKind::Inside);
     middle.painter().set(outline, shape);
     for (name, area, direction) in [
-        ("Decrease", edge(rect.left()), -1.),
-        ("Increase", edge(rect.right() - SIDE), 1.),
+        (t!("Decrease" as action), edge(rect.left()), -1.),
+        (t!("Increase" as action), edge(rect.right() - SIDE), 1.),
     ] {
         let now = value.to_f64();
         // Steps land on round values: 512, 640, 768 and never 513.

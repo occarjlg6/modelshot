@@ -534,7 +534,7 @@ impl Profiles {
                 no_keys([("the new name", &name)])?;
                 let saved = home.saved()?;
                 let old = saved.find_profile(&profile)?;
-                let name = name.unwrap_or_else(|| saved.copy_name(&old.name));
+                let name = name.unwrap_or_else(|| saved.copy_name(&old.name, "copy"));
                 add(
                     out,
                     home,

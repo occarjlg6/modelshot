@@ -19,13 +19,13 @@ last fails when a command or an option named here does not exist. When you add a
 control, add its command and a line here.
 -->
 
-## [Your first five minutes](MANUAL.md#your-first-five-minutes)
+## [Quickstart](MANUAL.md#quickstart)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Run offline example` | `modelshot demo` |
 
-## [The tour](MANUAL.md#the-tour)
+## [Guided tour](MANUAL.md#guided-tour)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -41,20 +41,20 @@ control, add its command and a line here.
 | `Take the tour` | `modelshot demo` |
 | `Write your own questions` | `modelshot benchmark new --out SHEET` |
 
-## [The window](MANUAL.md#the-window)
+## [Interface overview](MANUAL.md#interface-overview)
 
 | In the window | In the terminal |
 | --- | --- |
 | `NAME` | `modelshot history --last 3` |
 | `Dismiss` | Window only: a message in a terminal needs no button. |
 
-## [Find anything](MANUAL.md#find-anything)
+## [Search](MANUAL.md#search)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Search…` `field` | `modelshot find SNAPSHOT WORDS` for answers, `modelshot history --search WORDS` for snapshots, `modelshot benchmark list --search WORDS`, `modelshot manual WORDS`. `modelshot saved model list` and `modelshot saved profile list` show the saved entries |
 
-## [Help beside every option](MANUAL.md#help-beside-every-option)
+## [Contextual help](MANUAL.md#contextual-help)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -144,7 +144,7 @@ control, add its command and a line here.
 | --- | --- |
 | `field` | `modelshot snapshot --model MODEL` |
 
-## [Models of a provider](MANUAL.md#models-of-a-provider)
+## [Model list](MANUAL.md#model-list)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -284,7 +284,7 @@ control, add its command and a line here.
 | --- | --- |
 | `Review questions` `Benchmark details` `Show all N lines` | `modelshot snapshot --dry-run --show-questions` |
 
-## [Where prompts go](MANUAL.md#where-prompts-go)
+## [Data sent to providers](MANUAL.md#data-sent-to-providers)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -304,7 +304,7 @@ control, add its command and a line here.
 | `Prepare answer sheet…` | `modelshot prepare --out FILE` |
 | `Import answers…` | `modelshot import SHEET --model MODEL` |
 
-## [Review before sending](MANUAL.md#review-before-sending)
+## [Review requests](MANUAL.md#review-requests)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -339,7 +339,7 @@ control, add its command and a line here.
 | `I authorize sending these prompts and paying for this run.` `Capture snapshot` | `modelshot snapshot --allow-remote` |
 | `I authorize sending prompts and paying for all runs in this schedule.` `Start schedule` | `modelshot watch SNAPSHOT --every 6h --allow-remote` |
 
-## [A run in progress](MANUAL.md#a-run-in-progress)
+## [Run progress](MANUAL.md#run-progress)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -395,7 +395,7 @@ control, add its command and a line here.
 | `Compare with the baseline` | `modelshot compare baseline SNAPSHOT` |
 | `This snapshot` | `modelshot inspect SNAPSHOT` |
 
-## [How sure a comparison is](MANUAL.md#how-sure-a-comparison-is)
+## [Interpreting score changes](MANUAL.md#interpreting-score-changes)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -407,23 +407,23 @@ control, add its command and a line here.
 | --- | --- |
 | `Answer map` | `modelshot inspect SNAPSHOT --list` |
 
-## [Before you conclude](MANUAL.md#before-you-conclude)
+## [Caveats](MANUAL.md#caveats)
 
 | In the window | In the terminal |
 | --- | --- |
-| `See which` | `modelshot compare BASELINE LATEST` |
+| `View settings` | `modelshot compare BASELINE LATEST` |
 
 ## [Answers](MANUAL.md#answers)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Answers` `All` `Show answers` `Read the answers` `Read N answers` | `modelshot inspect SNAPSHOT --list` |
-| Read the answer, Show less, Show the whole text | `modelshot inspect SNAPSHOT --task ID`, which prints every text whole |
+| `Answers` `All` `View answers` `View N answers` | `modelshot inspect SNAPSHOT --list` |
+| View the answer, Show less, Show the whole text | `modelshot inspect SNAPSHOT --task ID`, which prints every text whole |
 | `Below full credit` | `modelshot inspect SNAPSHOT --only below` |
-| `Ungraded` `See N ungraded answers` | `modelshot inspect SNAPSHOT --only ungraded` |
-| See N ungraded answer | `modelshot inspect SNAPSHOT --only ungraded` |
-| `Changed` `Read N changed answers` | `modelshot compare BASELINE LATEST --only changed` |
-| Read the changed answer | `modelshot compare BASELINE LATEST --only changed` |
+| `Ungraded` `View N ungraded answers` | `modelshot inspect SNAPSHOT --only ungraded` |
+| View N ungraded answer | `modelshot inspect SNAPSHOT --only ungraded` |
+| `Changed` `View N changed answers` | `modelshot compare BASELINE LATEST --only changed` |
+| View the changed answer | `modelshot compare BASELINE LATEST --only changed` |
 | `Judge N answers` | `modelshot review SNAPSHOT` |
 | Judge N answer | `modelshot review SNAPSHOT` |
 | `field` | `modelshot inspect SNAPSHOT --search WORDS` |
@@ -446,7 +446,7 @@ control, add its command and a line here.
 | --- | --- |
 | Why an answer has no grade | `modelshot inspect SNAPSHOT --only ungraded` |
 
-## [How answers are graded](MANUAL.md#how-answers-are-graded)
+## [Grading](MANUAL.md#grading)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -490,7 +490,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| What was requested and reported | `modelshot inspect SNAPSHOT` |
+| Requested and reported | `modelshot inspect SNAPSHOT` |
 
 ## [Changes by task group](MANUAL.md#changes-by-task-group)
 
@@ -593,12 +593,12 @@ control, add its command and a line here.
 | `Clear the filters` | `modelshot marketplace list` |
 | Show N more | `modelshot marketplace list` shows them all |
 
-## [Look at a shared benchmark](MANUAL.md#look-at-a-shared-benchmark)
+## [Benchmark details](MANUAL.md#benchmark-details)
 
 | In the window | In the terminal |
 | --- | --- |
-| `NAME` `Copy first question` | `modelshot marketplace show NAME` |
-| `Read all questions` | `modelshot marketplace show NAME --questions` |
+| `NAME` `Copy sample question` | `modelshot marketplace show NAME` |
+| `View all questions` | `modelshot marketplace show NAME --questions` |
 | `Back` | Window only: it returns to the list. |
 
 ## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)
@@ -633,9 +633,9 @@ control, add its command and a line here.
 | `Your account` `Try again` | `modelshot marketplace account` |
 | `Withdraw…` | `modelshot marketplace withdraw NAME VERSION --yes` |
 | Withdraw it | `modelshot marketplace withdraw NAME VERSION --yes` |
-| `Delete…` `Delete it` `Delete its text…` | `modelshot marketplace unrate NAME`, `modelshot marketplace unreport NUMBER` |
+| `Delete…` `Delete it` `Delete comment…` | `modelshot marketplace unrate NAME`, `modelshot marketplace unreport NUMBER` |
 | `Delete your account` `Delete everything` | `modelshot marketplace delete-account --yes` |
-| Delete my account…, What remains after that | `modelshot marketplace delete-account` says what remains and deletes nothing |
+| Delete my account…, What is kept | `modelshot marketplace delete-account` says what remains and deletes nothing |
 | `Keep it` `Keep my account` | Window only: they answer a question of the window. The command asks for `--yes` instead. |
 | `Back` | Window only: it returns to the list. |
 
@@ -644,9 +644,9 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Publish a benchmark` `list` `field` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --author NAME --topics LIST --language en --terms CC-BY-4.0 --name NAME --version VERSION --out FILE` |
-| `Read all questions` | `modelshot benchmark show BENCHMARK --questions` |
+| `View all questions` | `modelshot benchmark show BENCHMARK --questions` |
 | Publish to the marketplace… | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace publish FILE` |
-| When the file names somebody else: `This is my own work, so leave out its earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE --own-work` |
+| When the file names somebody else: `This is my own work. Do not credit the earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE --own-work` |
 | `Read the terms` | `modelshot marketplace publish FILE` |
 | `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of HOST of DATE.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
 | `Go to Benchmarks` | `modelshot benchmark new --out SHEET` |
@@ -657,6 +657,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | What others say | `modelshot marketplace ratings NAME` |
+| `Try again` | `modelshot marketplace ratings NAME` |
 | `Sign in to rate it` | `modelshot marketplace login` |
 | `star` `stars` `field` `Change my rating` | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
 | Publish my rating | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
@@ -675,9 +676,9 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Moderation` `Refresh` | `modelshot marketplace moderate list` |
-| `Read all questions` | `modelshot marketplace moderate read NAME VERSION` |
+| `View all questions` | `modelshot marketplace moderate read NAME VERSION` |
 | `Approve` | `modelshot marketplace moderate approve NAME VERSION --sha256 DIGEST` |
-| `Refuse…` `Hide it…` `Hide it` `field` | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
+| `Reject…` `Reject` `Hide it…` `Hide it` `field` | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
 | `Hide…` | `modelshot marketplace moderate hide-rating NAME --account NUMBER --note TEXT` |
 | Hide version NAME, Hide every version | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
 | `Close the report` `Close the reports` | `modelshot marketplace moderate close-reports NAME VERSION --report NUMBER` |
@@ -690,10 +691,10 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `New benchmark` `Write your own questions` | `modelshot benchmark new --out SHEET` |
-| `Each question has one short answer` | `modelshot benchmark new --rule short --out SHEET` |
-| `The answer is data in JSON` | `modelshot benchmark new --rule json --out SHEET` |
-| `I will judge the answers myself` | `modelshot benchmark new --rule written --out SHEET` |
-| `Change a finished example` | `modelshot benchmark new --example --out SHEET` |
+| `Short answers` | `modelshot benchmark new --rule short --out SHEET` |
+| `JSON answers` | `modelshot benchmark new --rule json --out SHEET` |
+| `Written answers` | `modelshot benchmark new --rule written --out SHEET` |
+| `Edit an example` | `modelshot benchmark new --example --out SHEET` |
 | `Back` | Window only: it returns to the list. |
 
 ## [Benchmark editor](MANUAL.md#benchmark-editor)
@@ -711,15 +712,15 @@ control, add its command and a line here.
 | --- | --- |
 | `field` | `modelshot benchmark edit`, then fields `question`, `answer` and `explanation` of the sheet |
 
-## [How to check the reply](MANUAL.md#how-to-check-the-reply)
+## [Grading method](MANUAL.md#grading-method)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Short answer` `Exact text` `JSON fields` `I judge it` | `modelshot benchmark new --rule RULE --out SHEET`, or field `rule` of the sheet |
+| `Short answer` `Exact text` `JSON fields` `Written answer` | `modelshot benchmark new --rule RULE --out SHEET`, or field `rule` of the sheet |
 | `Ask the model to end with “The answer is: …”` | `modelshot benchmark new --no-finish --out SHEET` leaves it out |
-| `Add another point` `Remove this point` `field` | `modelshot benchmark edit`, then field `criteria` of the sheet |
+| `Add criterion` `Remove criterion` `field` | `modelshot benchmark edit`, then field `criteria` of the sheet |
 
-## [Try an answer](MANUAL.md#try-an-answer)
+## [Test an answer](MANUAL.md#test-an-answer)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -731,7 +732,7 @@ control, add its command and a line here.
 | --- | --- |
 | `Topic, level and ID` | `modelshot benchmark edit`, then fields `topic`, `skill`, `level` and `id` of the sheet |
 
-## [Questions from a spreadsheet](MANUAL.md#questions-from-a-spreadsheet)
+## [Import from a spreadsheet](MANUAL.md#import-from-a-spreadsheet)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -740,7 +741,7 @@ control, add its command and a line here.
 | `Back` | Window only: it returns to the questions. |
 | `Show` `Discard` | Window only: rows that you pasted and did not add wait there. The terminal reads them once and keeps nothing. |
 
-## [Several versions of a question](MANUAL.md#several-versions-of-a-question)
+## [Question versions](MANUAL.md#question-versions)
 
 | In the window | In the terminal |
 | --- | --- |
@@ -759,7 +760,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Save benchmark` `Save new version` | `modelshot benchmark save SHEET` |
-| `Take me there` | `modelshot benchmark check SHEET` names the place of everything that is missing |
+| `Go to problem` | `modelshot benchmark check SHEET` names the place of everything that is missing |
 | Hide | Window only: it puts the line away that says when nothing is missing any more. |
 | `Discard draft` `Keep editing` | Window only: the sheet is a file of yours. Delete it or keep it. |
 
@@ -768,6 +769,12 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Settings` | Window only: the page is about how the window looks. `modelshot config` holds the defaults of a run and `modelshot paths` shows the data folder. |
+
+## [Language](MANUAL.md#language)
+
+| In the window | In the terminal |
+| --- | --- |
+| `list` `Deutsch` `English` `Español` `Français` `Italiano` `Português (Brasil)` | Window only: the terminal, its reports and its files are always in English, so that a script reads the same words everywhere. |
 
 ## [Text size](MANUAL.md#text-size)
 
@@ -793,17 +800,17 @@ control, add its command and a line here.
 | --- | --- |
 | `Reduce motion` | Window only: nothing moves in the terminal. |
 
-## [First page](MANUAL.md#first-page)
+## [Startup page](MANUAL.md#startup-page)
 
 | In the window | In the terminal |
 | --- | --- |
 | `Snapshots` `New snapshot` `Benchmarks` | Window only: a command goes straight to its result. |
 
-## [Remember the window](MANUAL.md#remember-the-window)
+## [Restore window size](MANUAL.md#restore-window-size)
 
 | In the window | In the terminal |
 | --- | --- |
-| `Remember the window` | Window only: your terminal keeps its own window. |
+| `Restore window size` | Window only: your terminal keeps its own window. |
 
 ## [Restore defaults](MANUAL.md#restore-defaults)
 

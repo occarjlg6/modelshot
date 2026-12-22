@@ -12,6 +12,7 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_engine::diff::Line;
+use modelshot_lang::{Language, current, t};
 use std::ops::Range;
 
 const PREVIEW_LINES: usize = 18;
@@ -23,11 +24,15 @@ const LEADING: f32 = 18.;
 pub fn passage(ui: &mut Ui, id: Id, name: &str, text: &str, marks: Option<&[Line]>) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
-        egui::Sides::new().height(22.).show(
-            ui,
-            |ui| caption(ui, name),
-            |ui| copy_button(ui, id, name, text),
-        );
+        egui::Sides::new()
+            .height(22.)
+            .shrink_left()
+            .truncate()
+            .show(
+                ui,
+                |ui| caption(ui, name),
+                |ui| copy_button(ui, id, name, text),
+            );
         code(ui, id, text, marks);
     });
 }
@@ -35,7 +40,16 @@ pub fn passage(ui: &mut Ui, id: Id, name: &str, text: &str, marks: Option<&[Line
 fn copy_button(ui: &mut Ui, id: Id, name: &str, text: &str) {
     let c = colors(ui);
     let (rect, response) = ui.allocate_exact_size(vec2(24., 22.), Sense::click());
-    let label = format!("Copy {}", name.to_lowercase());
+    let passage = match current() {
+        // Its nouns keep their capital inside a sentence.
+        Language::German => name.to_owned(),
+        _ => {
+            let mut letters = name.chars();
+            let first = letters.next().into_iter().flat_map(char::to_lowercase);
+            first.chain(letters).collect()
+        }
+    };
+    let label = t!("Copy {passage}", passage);
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
     let stamp = id.with("copied");
     let now = ui.input(|i| i.time);
@@ -62,7 +76,11 @@ fn copy_button(ui: &mut Ui, id: Id, name: &str, text: &str) {
         (Icon::Copy, c.muted.lerp_to_gamma(c.ink, near))
     };
     icons::paint_at(painter, rect.center(), 14., icon, ink);
-    response.on_hover_text(if done { "Copied".to_owned() } else { label });
+    response.on_hover_text(if done {
+        t!("Copied" as text).to_owned()
+    } else {
+        label
+    });
 }
 
 /// Lay out the visible text, with the differing words of each line tinted.
@@ -169,7 +187,7 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
             if shown.is_empty() {
-                hint(ui, "Empty text");
+                hint(ui, t!("Empty text"));
                 return;
             }
             let font = egui::TextStyle::Monospace.resolve(ui.style());
@@ -232,14 +250,18 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
                     cut || marks.iter().skip(seen).any(|line| line.changed)
                 });
                 let mut label = if expanded {
-                    "Show less".to_owned()
+                    t!("Show less").to_owned()
                 } else if lines > PREVIEW_LINES {
-                    format!("Show all {lines} lines")
+                    t!(
+                        "Show all {lines} lines",
+                        lines = modelshot_lang::whole(lines as u64)
+                    )
                 } else {
-                    "Show the whole text".to_owned()
+                    t!("Show the whole text").to_owned()
                 };
                 if below {
-                    label.push_str("  ·  more differences below");
+                    label.push_str("  ·  ");
+                    label.push_str(t!("more differences below"));
                 }
                 if ui
                     .link(words(label, Weight::Medium, size::SMALL, c.accent))
@@ -270,7 +292,7 @@ pub fn difference_key(ui: &mut Ui) {
         );
         small(
             ui,
-            "Tinted text differs between the two responses. The comparison is textual and does not affect any score.",
+            t!("Tinted text differs between the two responses. The comparison is textual and does not affect any score."),
         );
     });
 }

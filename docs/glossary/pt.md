@@ -7,16 +7,17 @@ Part of the [glossary of Modelshot](README.md).
 - Buttons, menu entries and links that act use the infinitive without a pronoun: Salvar, Abrir, Criar snapshot. Instructions in a sentence address você in the imperative: Escolha um modelo.
 - Leave out the article in buttons, labels and column titles (Criar snapshot, Exportar relatório). Use it in full sentences (Este snapshot é a referência).
 - Sentence case everywhere, only the first word and names have a capital. Months, languages and days are lower case.
-- Modelshot and the companies take an article in sentences: o Modelshot, a OpenAI, a Anthropic, o Google, o GitHub.
-- Use você only where the sentence needs it, and never tu, o senhor or a gente. Prefer wording without gender for people: quem avalia, sua conta.
+- Modelshot and the companies take an article in sentences: o Modelshot, a OpenAI, a Anthropic, o Google, o GitHub. A short message that begins with a name in braces has none, because the program does not know its gender: {provider} aceitou esta chave. After a preposition write "ao provedor {provider}" or put the name in brackets.
+- Use você only where the sentence needs it, and never tu, o senhor or a gente. Prefer wording without gender for people: quem publica, sua conta. Leave out seu, sua, dele and dela where the article is enough.
 - Name a button inside a sentence with its exact text in curly quotes, because an infinitive without quotes reads as a verb: “Carregar modelos” pede a lista.
-- Keep these apart: avaliar (a person grades an answer), revisar (look over before sending), classificação (stars in the marketplace), nota (points of one answer), pontuação (percentage), verificar (files and automatic checks).
+- Keep these apart: avaliar and avaliação (stars in the marketplace), revisar and revisão (a person grades an answer, or looks over a plan before sending), nota (points of one answer), pontuação (percentage), verificar (files and automatic checks).
+- Say what happens, not what the program feels: o Modelshot never vê, sabe, esquece or desiste. Messages use aguarde, indique and informe, not espere and diga.
 - An answer or a score mudou. Alterado is only for a file that somebody tampered with or a setting that the user edited. The difference in points is variação.
 - Placeholders for names and counts must not force a gender or a number. Write both forms of a phrase for 1 and for more, and never use (s) or (a).
 - Avoid the verb form para (stops) before a noun or at the end of a sentence, it is read as the preposition. Write é encerrada, or use the infinitive parar.
 - Permission and cost sentences keep the force of the English: pode stays pode, nada é enviado stays nada é enviado. Never write that the model changed or that a result is significant.
 - Brazilian, not European: arquivo, tela, baixar, salvar, usuário, configurações, and estar plus gerund (está enviando). Values typed in a field or shown in code keep the decimal point.
-- A no-break space (U+00A0) between a number and its unit: 840 ms, 3 h, −36,0 p.p., 5 USD. None before the percent sign.
+- A no-break space (U+00A0) between a number and its unit: 840 ms, 3 h, −36,0 pp, 5 USD. None before the percent sign.
 
 ## Signs, numbers and dates
 
@@ -28,7 +29,7 @@ Part of the [glossary of Modelshot](README.md).
 - Months: jan., fev., mar., abr., mai., jun., jul., ago., set., out., nov., dez.
 - Time ago: há 3 h, há 2 dias, há 1 dia, há 5 min, Agora mesmo. Lower case inside a sentence. Never add "atrás" after "há".
 - Keys: Ctrl, Shift, Esc, Enter, Tab, Espaço (Brazilian ABNT2 keyboard). Slash is Barra, comma is Vírgula, wheel is roda do mouse.
-- Plural: Singular for 1 and also for 0 when the number is written (0 resposta), as grammar and Unicode CLDR have it and as the code in modelshot-lang does. Because 0 resposta looks odd to many people, prefer a text of its own without the number: Nenhuma resposta. Below 2 also singular: 1,5 ponto. Adjectives and participles agree: 1 resposta salva, 2 respostas salvas. p.p., ms, h and min never change.
+- Plural: Singular for 1 and also for 0 when the number is written (0 resposta), as grammar and Unicode CLDR have it and as the code in modelshot-lang does. Because 0 resposta looks odd to many people, prefer a text of its own without the number: Nenhuma resposta. Below 2 also singular: 1,5 ponto. Adjectives and participles agree: 1 resposta salva, 2 respostas salvas. pp, ms, h and min never change.
 
 ## Terms
 
@@ -40,7 +41,7 @@ Part of the [glossary of Modelshot](README.md).
 | baseline | referência (f) |  | referências | The snapshot that the others are compared with. On first mention in long text say "snapshot de referência", after that "a referência". Because this word is taken, the known right answer is never called "referência", see expected_answer and reference. | baseline, linha de base, base, padrão |
 | pin, unpin | fixar / desafixar |  |  | "Fixar como referência". Say what it is pinned as whenever there is room. For the finished state use "Referência definida" or "fixado como referência". "Fixo" for benchmarks is another idea, see fixed. | prender, afixar, marcar, soltar |
 | latest | mais recente | Recente | mais recentes | The other side of a comparison. As a label "Mais recente", in a sentence "o snapshot mais recente" or "da referência ao mais recente". | último (can mean the final one), atual (that is the open snapshot) |
-| recheck | rechecar / rechecagem (f) |  | rechecagens | Verb on the button, noun for the event: "Agendar rechecagens", "em cada rechecagem". The model is asked again. Never mix it with "recalcular notas" (regrade), which sends nothing, or with "verificar", which is for files and automatic checks. In help texts explain it as "fazer as mesmas perguntas de novo". | verificar novamente, reavaliar, reverificar, repetir (collides with perguntas repetidas), retestar |
+| recheck | testar de novo / novo teste (m) |  | novos testes | The button is "Testar de novo", the kind of a snapshot is "Novo teste". The page that plans them is "Agendar novas execuções", and a scheduled one is an "execução agendada". In sentences "iniciar um novo teste", "a cada teste", "testes posteriores". The model is asked again, which can cost money. Never mix it with "recalcular notas" (regrade), which sends nothing, or with "verificar", which is for files and automatic checks. | rechecar, rechecagem (can mean that a result is only looked at again), verificar novamente, reavaliar, reverificar, repetir (collides with perguntas repetidas), retestar |
 | Replay | Repetidas (f) |  | repetidas | Short label above a percentage, feminine plural because "perguntas" is understood: "Repetidas 66,7%". In a sentence always lower case with the noun: "2 de 6 perguntas repetidas". Seed of this group: "seed das repetidas". The exported data and the command line keep Replay, the manual says so once. | Replay, Repetição, Reprodução, Repetido, Duplicadas |
 | Fresh | Novas (f) |  | novas | Short label above a percentage, pair of "Repetidas": "Novas 83,3%". In a sentence put the adjective after the noun, "perguntas novas" (questions that are new), not "novas perguntas" (further questions). The exported data and the command line keep Fresh. | Fresh, Frescas, Inéditas (promises too much, a long series may repeat older questions), Recentes |
 | track | grupo (m) |  | grupos | Row or column label whose value is Repetidas or Novas. When English says "task group", write "tipo de pergunta", so that "grupo" keeps this one meaning. | trilha, faixa, pista, rastrear |
@@ -66,19 +67,19 @@ Part of the [glossary of Modelshot](README.md).
 | graded coverage | cobertura das notas (f) | cobertura |  | How many planned answers have a grade. "Cobertura parcial. Respostas ausentes podem distorcer a comparação." | abrangência, cobertura avaliada, enviesar (too technical for bias on screen) |
 | partial | parcial |  | parciais | Tag "Parcial". Some planned answers are missing or have no grade. | incompleto, em parte |
 | simulated, simulation | simulado / simulação (f) |  | simulações | As a tag beside a snapshot always write the noun "Simulação": "simulado" alone means a mock exam in Brazil. The adjective is fine next to its noun: "respostas simuladas". | Simulado (alone, as a tag), fictício, mock, demonstração |
-| criterion, criteria | critério / critérios (m) |  | critérios | One rule of a grade, worth one point. "Mais 2 critérios perderam pontos". | regra, item, quesito |
+| criterion, criteria | critério / critérios (m) |  | critérios | One rule of a grade, worth one point. Label "Critérios" (What a good answer must do), buttons "Adicionar critério" and "Remover critério", marks "Atende" and "Não atende". | regra, item, quesito |
 | rubric, written rubric | critérios de avaliação / avaliação por critérios (m) |  |  | The first form is the set of criteria, the second the way of grading (Written review). As an extra task (Written rubric) say "Texto avaliado por critérios". | rubrica (most people read it as initials on a document), rubrica escrita, grade de correção |
 | expected answer | resposta esperada (f) | esperada | respostas esperadas | The known right answer. | gabarito, resposta aguardada, resposta de referência |
 | reference | resposta esperada (f) | esperada | respostas esperadas | Same idea as expected answer, so the same words. "Referência" is taken by the baseline. In "private during evaluation" say "privada durante a execução". | referência, gabarito (in daily speech also the sheet one fills in) |
 | exact match | correspondência exata (f) | exata | correspondências exatas | The answer must equal the expected answer character by character, spaces included. The short form stands beside a label such as "Regras da nota". | combinação exata, coincidência exata, igualdade exata |
 | format-only miss | erro só de formato (m) | só formato | erros só de formato | The content is right, only the form was missed. As a filter: "Só formato". | falha de formatação, erro de formato (hides that the content is right) |
-| regrade (offline) | recalcular notas offline | recalcular notas |  | Works on the saved answers and sends nothing. "Recalcula as notas das respostas salvas". Must stay far from "rechecar", which asks the model again and can cost money. | reavaliar, corrigir de novo, rechecar, reclassificar |
+| regrade (offline) | recalcular notas offline | recalcular notas |  | Works on the saved answers and sends nothing. "Recalcula as notas das respostas salvas". Must stay far from "testar de novo", which asks the model again and can cost money. | reavaliar, corrigir de novo, rechecar, reclassificar |
 | grader | regras da nota (f) |  |  | Row label for the version of the automatic rules. "The grading method changed" becomes "As regras da nota mudaram". It is not a person. | avaliador, corretor, classificador, graduador |
-| AI judge, to judge | modelo juiz / avaliar (m) | Juiz | modelos juízes | The noun only for the other model: "Modelo juiz", row label "Juiz". What a person does is "avaliar": "Avaliar esta resposta", "3 respostas aguardam sua avaliação", status "A avaliar". | juiz de IA (reads as someone who judges AI, like juiz de futebol), julgar, julgamento (sounds like a court), jurado, árbitro |
-| review an answer, human review, reviewer | avaliar resposta / avaliação humana / quem avalia (f) |  | avaliações | A person gives the points and writes why. For the field use "Nome de quem avalia", which has no gender. "Revisar" is only for looking over a plan before sending, and the marketplace uses "classificação". | revisar resposta, revisão humana, revisor, resenha |
-| evidence | justificativa (f) |  | justificativas | The reasons a person writes for a grade: "Justificativa, obrigatória". In the export dialog, Full evidence is "Dados completos", the opposite of "Só dados agregados". Evidence saved in Snapshots is "Dados salvos em Snapshots". | evidências (on a button it sounds like a police case, and every Brazilian thinks of the song), prova, provas |
+| AI judge, to judge | modelo juiz / avaliar (m) | Juiz | modelos juízes | The noun only for the other model: "Modelo juiz", row label "Juiz". What the model does is "avaliar", what a person does is "revisar", see the next row. On the pages of the marketplace say "dar nota", because "avaliar" is the rating there. | juiz de IA (reads as someone who judges AI, like juiz de futebol), julgar, julgamento (sounds like a court), jurado, árbitro |
+| review an answer, human review, reviewer | revisar resposta / revisão humana / revisor (f) |  | revisões | A person gives the points and writes why: "Revisar esta resposta", "3 respostas aguardam sua revisão", status "A revisar", field "Nome do revisor". Looking over a plan before sending is "revisar" too, so name the object: "Revisar resposta" here, "Revisar snapshot" there. | avaliar, avaliação humana, quem avalia (the rating of a benchmark), resenha |
+| evidence | justificativa (f) |  | justificativas | The reasons a person writes for a grade: "Justificativa". The field is "Justificativa (obrigatória)". In the export dialog, Full evidence is "Dados completos", the opposite of "Só dados agregados". Evidence saved in Snapshots is "Dados salvos em Snapshots". | evidências (on a button it sounds like a police case, and every Brazilian thinks of the song), prova, provas |
 | deterministic | determinístico |  | determinísticos | Agrees with its noun. After "Verificação automática" it is "Determinística". Always followed by the plain explanation, as in English. | determinado, definitivo |
-| review (a snapshot or schedule before sending) | revisar |  |  | Look over plan, limits and cost: "Revisar snapshot", "Revisar agendamento", "Revisar perguntas". For "check requests and limits" use "confira". | avaliar, rever, analisar |
+| review (a snapshot or schedule before sending) | revisar |  |  | Look over plan, limits and cost: "Revisar snapshot", "Revisar agendamento", "Revisar perguntas". In the hint before that page: "revise as solicitações e os limites". Never without its object, because a person also revisa an answer. | avaliar, rever, analisar |
 | authorize | autorizar |  |  | "Autorizo o envio destes prompts e o pagamento desta execução." Keep both parts, sending and paying, in the first person and without softening. Button: "Autorizar". | concordo com, permitir, aceitar, aprovar |
 | provider | provedor (m) |  | provedores | "O provedor". Names take an article: a OpenAI, a Anthropic, o Google, o OpenRouter, o Ollama. | fornecedor, prestador |
 | model | modelo (m) |  | modelos | The AI model. A person's model answer is "exemplo de boa resposta", not "resposta modelo". |  |
@@ -113,7 +114,7 @@ Part of the [glossary of Modelshot](README.md).
 | manual import | importação de respostas (f) | importação | importações de respostas | Name of the choice where the user collects the answers. The word "manual" is left out on purpose, since Manual is the handbook. Helper text: "Você coleta as respostas e as importa para receberem nota." | importação manual, importação do manual |
 | answer sheet | folha de respostas (f) | folha | folhas de respostas | The file that the user fills in: "Preparar folha de respostas…", "a folha preenchida". | gabarito (that is the answer key), planilha (used for spreadsheet), cartão-resposta |
 | private companion file | arquivo complementar privado (m) |  | arquivos complementares privados | The second file, with the expected answers, which is why it must stay private. Always keep the word "privado". The manual says once "arquivo complementar privado, com as respostas esperadas". | arquivo companheiro, arquivo acompanhante, gabarito |
-| schedule | agendamento / agendar (m) |  | agendamentos | Noun and verb: "Iniciar agendamento", "Parar agendamento", "Agendar rechecagens". | programação, programar (also computer programming, which is a topic of questions), cronograma, horário |
+| schedule | agendamento / agendar (m) |  | agendamentos | Noun and verb: "Iniciar agendamento", "Parar agendamento", "Agendar novas execuções". | programação, programar (also computer programming, which is a topic of questions), cronograma, horário |
 | interval | intervalo (m) |  | intervalos | Time between scheduled runs. The statistical one always carries its percentage, so the two stay apart. | frequência, período |
 | 95% interval, confidence interval | intervalo de 95% / intervalo de confiança de 95% (m) |  | intervalos de 95% | First form where the English says 95% interval, second one only where it says confidence interval. "Intervalo exploratório de 95%: de −12,0 a 3,5". The percentage keeps it apart from the time between runs. The word "exploratório" must stay. | intervalo de confiança where the English does not say confidence (on screen confiança reads as trust, which is stronger), margem de erro, 95% de certeza |
 | compare, comparison | comparar / comparação (f) |  | comparações | Comparar com, never comparar a, in the interface. | comparativo, confrontar |
@@ -121,31 +122,31 @@ Part of the [glossary of Modelshot](README.md).
 | inconclusive | inconclusivo |  | inconclusivos | Verdict about the result, so masculine: "Inconclusivo". It does not say that the model stayed the same. | não significativo, sem diferença, indefinido |
 | Unlikely if nothing changed | Improvável se nada mudou |  |  | Verdict. Use the plain past "mudou". The form "tivesse mudado" would suggest that something did change. | Significativo, O modelo mudou, Improvável se nada tivesse mudado, Diferença comprovada |
 | chance, by chance alone | acaso / por puro acaso (m) |  |  | "Por puro acaso, uma divisão pelo menos tão desigual quanto esta aparece em 50% das vezes." | chance (means probability or opportunity), sorte, só por acaso (means by any chance) |
-| exact test (McNemar) | teste exato (McNemar) (m) |  | testes exatos | "Teste exato", in full "teste exato de McNemar". | teste preciso, prova exata |
+| exact test (McNemar), How sure is this? | teste exato (McNemar) (m) |  | testes exatos | Heading and column "Teste exato", in full "teste exato de McNemar". | teste preciso, prova exata |
 | 5% threshold | limiar de 5% (m) |  | limiares | Label of a line in a chart. In the manual it may be explained as "nível de significância". | limite de 5%, significativo, corte |
-| pp (percentage points) | p.p. (pontos percentuais) (m) |  |  | Written with dots and a no-break space before: −36,0 p.p. It has no singular and no plural form. | pp, %, pontos |
-| answer map, every answer | mapa de respostas / todas as respostas (m) |  |  | Name first, title of the section second, in the order: answer map, every answer. | mapa da resposta, cada resposta (as a title) |
+| pp (percentage points) | pp (pontos percentuais) (m) |  |  | Written with a no-break space before the sign: −36,0 pp. In sentences: pontos percentuais. | %, pontos |
+| answer map, every answer | mapa de respostas / todas as respostas (m) |  |  | Name first, title of the section second, in the order: answer map, every answer. One selects a symbol to "abrir a resposta". | mapa da resposta, cada resposta (as a title) |
 | skill | habilidade (f) |  | habilidades | "Pontuação por habilidade". | competência, skill, capacidade |
 | category, topic | categoria / assunto (f) |  | categorias | Topic is "assunto", because "tema" is the light or dark appearance. "Qualquer assunto". | tema (for topic), tópico |
 | overview, analysis, details | Visão geral / Análise / Detalhes (f) |  |  | Names of tabs, with a capital only at the start. | Resumo, Panorama |
 | latency | latência (f) |  |  | "Mediana 840 ms, p95 1.204 ms". Where there is room, helper text can say "tempo de resposta". | demora, atraso |
 | report, export | relatório / exportar (m) |  | relatórios | "Exportar relatório", "Relatório do snapshot", "Relatório da comparação". | reporte, informe |
 | aggregate only, aggregate results | só dados agregados / resultados agregados (m) | só agregados |  | Only totals, without prompts, answers or names. Because it is about privacy, helper text says exactly what is left out. | agregado apenas, resumido, anônimo |
-| record | arquivo salvo (m) |  | arquivos salvos | Section title over kind, integrity and path: "Arquivo salvo". Use a v2 record becomes "Use um snapshot da versão 2". | registro (reads as a sign-up, a log or the Windows registry), recorde, gravação, ficha |
+| record | dados do arquivo (m) |  | dados do arquivo | Section title over kind, integrity and path: "Dados do arquivo". Use a v2 record becomes "Use um snapshot da versão 2". | registro (reads as a sign-up, a log or the Windows registry), recorde, gravação, ficha |
 | integrity, SHA-256 verified, checksum | integridade / SHA-256 verificado / soma de verificação (f) |  |  | "Verificar" is for files. A file may have been "alterado", an answer "mudou". | checksum, validado, honestidade |
 | recover offline | recuperar offline |  |  | Saves the answers of an interrupted run. No new request. | restaurar, resgatar |
 | history, index | histórico / índice (m) |  |  | "Incluir histórico", "Reconstruir índice". | história, recompilar índice, indexar de novo |
 | Complete | Completa |  | Completas | Feminine, because it describes "a resposta". The answer arrived in full. | Concluída, Completo |
 | Missing | Ausente |  | Ausentes | No answer was recorded. It must not sound like wrong. In a sentence "respostas ausentes". | Perdida (used for missed runs), Faltante, Em falta, Errada |
 | Timeout | Tempo esgotado (m) |  |  | Status. The setting is "tempo limite". | Timeout, Expirada, Tempo limite |
-| Rate limited | Limite do provedor (m) |  |  | Says whose limit it was. Pair of "Limite da execução". Helper text: "O provedor recusou a solicitação porque houve solicitações demais em pouco tempo." The manual may add once "rate limit". | Limite de taxa (taxa is also a fee in Brazil, misleading in an application about cost), Taxa limitada |
+| Rate limited | Limite do provedor (m) |  |  | Says whose limit it was. Pair of "Limite da execução". Helper text: "O provedor recusou a solicitação por excesso de solicitações em pouco tempo." Never "limite de solicitações" here, that is the cap of the run. The manual may add once "rate limit". | Limite de taxa (taxa is also a fee in Brazil, misleading in an application about cost), Taxa limitada |
 | Transport error | Erro de conexão (m) |  | Erros de conexão | The request failed on the way. Say connection, not transport. | Erro de transporte |
 | Provider error | Erro do provedor (m) |  | Erros do provedor | The provider returned an error. | Erro de provedor, Falha do modelo |
 | Refused | Recusa em responder (f) | Recusa | Recusas em responder | Do not name who refused: the application also uses this status when a filter of the provider blocked the answer. Explanation: “O provedor informou uma recusa”. | Recusada, Rejeitada, Negada, Recusa do modelo |
-| Truncated | Cortada |  | Cortadas | Feminine, because it describes "a resposta". Cut off at the output limit: "A resposta foi cortada no limite de tokens de saída". | Truncada (right, but for specialists), Interrompida, Incompleta |
+| Truncated | Truncada |  | Truncadas | Feminine, because it describes "a resposta". The word that developers use. Cut off at the output limit: "A resposta foi truncada no limite de tokens de saída". | Cortada, Interrompida, Incompleta |
 | Over the limit | Limite da execução (m) |  |  | Not sent, because the run reached its own request or spending limit. Pair of "Limite do provedor". Where the English says spending limit, write "seu limite de solicitações ou sua parada por gasto". | Acima do limite, Excedida |
 | Cancelled | Cancelada |  | Canceladas | Feminine, because it describes "a resposta". The run was stopped before this question. | Anulada |
-| Interrupted | Interrompida |  | Interrompidas | Feminine, because it describes "a resposta". The run ended unexpectedly. Do not use it when a user or a limit stopped the run, that is "encerrada" or "parada". | Suspensa, Cortada |
+| Interrupted | Interrompida |  | Interrompidas | Feminine, because it describes "a resposta". The run ended unexpectedly. Do not use it when a user or a limit stopped the run, that is "encerrada" or "parada". | Suspensa, Truncada |
 | Not sent | Não enviada |  | Não enviadas | Feminine, because it describes "a resposta". Never sent, after an earlier failure. |  |
 | Discarded | Descartada |  | Descartadas | Feminine, because it describes "a resposta". The answer repeated a credential. | Excluída, Rejeitada |
 | Unconfirmed | Não confirmada |  | Não confirmadas | Feminine, because it describes "a resposta". The provider did not confirm that it is complete. | Incerta, Pendente |
@@ -156,27 +157,61 @@ Part of the [glossary of Modelshot](README.md).
 | version (of a benchmark or the app) | versão (f) |  | versões | Only a numbered edition of a benchmark or of the application. A wording of a question is "variante". | edição |
 | draft | rascunho (m) |  | rascunhos | "Descartar rascunho". | esboço, minuta |
 | credits, author, source | créditos / autor / fonte (m) |  |  | Who made it and where it comes from. Not the credits of a provider account, which are "saldo". | crédito (for points), origem |
-| reuse terms, license | termos de reutilização / licença (m) |  |  | "Termos de reutilização", "Licença". | termos de reuso, condições de uso |
+| license, reuse terms | licença / termos de reutilização (f) |  | licenças | The label is always "Licença", the section "Créditos e licença". "Termos de reutilização" only where a sentence says reuse terms. | termos de reuso, condições de uso |
 | validate | validar |  |  | Checks that a benchmark is well formed, not that its answers are right. | avaliar, conferir |
 | preview | prévia / ver prévia (f) |  | prévias | "Validar e ver prévia", "Ver prévia das perguntas selecionadas". | pré-visualização, pré-visualizar, preview |
 | explanation | explicação (f) |  | explicações | Why the answer is right. What a reviewer writes is "justificativa". |  |
 | marketplace | marketplace (m) |  | marketplaces | Masculine loan word: "Explorar o marketplace", "no marketplace". Many people link it to buying, so the first text on the page should say that everything is free. | loja, mercado, feira |
 | download, downloads | baixar / downloads (m) |  | downloads | Verb on the button "Baixar", noun for the count "Downloads". | descarregar, transferir (European Portuguese), download (as a button) |
 | publish, publisher, published by | publicar / quem publica / publicado por |  |  | "Publicado por" works for any name and gender. | editora, editor, publicador |
-| rating, stars, opinion (user review of a benchmark) | classificação / estrelas / opinião (f) |  | classificações | "Classificação", "Ainda sem classificação", "4,5 de 5". The text a person writes about a benchmark is "opinião". "Avaliação" and "nota" belong to answers. | avaliação, nota, resenha, revisão, ranking |
+| rating, stars, opinion (user review of a benchmark) | avaliação / avaliar / estrelas / opinião (f) |  | avaliações | "Sua avaliação", "Ainda não há avaliações", "Entrar para avaliar", "4,5 de 5". The text that a person writes about a benchmark is "comentário", see comment. "Nota" belongs to answers. | classificação, classificar (reads as ranking), nota, resenha, revisão |
 | sign in, sign out, account | entrar / sair da conta / conta |  |  | "Entrar com o GitHub". Sign out is "Sair da conta", since "Sair" alone may close the application. | logar, fazer login, sair (alone), registrar-se |
 | built in | incluído no aplicativo | incluído | incluídos no aplicativo | Agrees with its noun: "benchmark incluído", group title "Incluídos no aplicativo". The short form never beside a list with check boxes, where it reads as selected. | embutido, integrado, nativo, interno |
 | offline | offline |  | offline | Invariable: exemplo offline, notas offline. | desconectado, fora de linha, sem conexão |
 | example | exemplo (m) |  | exemplos | "Executar exemplo offline". Say once that it is a simulation. | amostra, demonstração |
-| tour, first steps | tour / primeiros passos (m) |  | tours | "Fazer o tour", "Primeiros passos". | passeio, turnê, visita guiada |
+| tour, first steps | tour / primeiros passos (m) |  | tours | "Fazer o tour", "Primeiros passos". At its end: "Tour concluído". | passeio, turnê, visita guiada |
 | Tools | Ferramentas (f) |  |  | Name of a menu. |  |
-| Manual | Manual (m) |  | manuais | Only the handbook: "Pesquisar no manual", "Ler o manual inteiro". Never as an adjective on the screens. | guia, manual do usuário (too long) |
+| Manual | Manual (m) |  | manuais | Only the handbook: "Pesquisar no manual", "Ler o manual inteiro". As an adjective only beside a noun that cannot be the handbook: "Seleção ou edição manual". The provider Manual import is "Importação de respostas". | guia, manual do usuário (too long) |
 | sidebar | barra lateral (f) |  | barras laterais | The bar on the left with the pages. | painel lateral (that is the panel on the right) |
 | theme (System, Light, Dark) | tema (Sistema, Claro, Escuro) (m) |  | temas | "Tema claro", "Tema escuro", "Tema do sistema". For the topic of a question use "assunto". | aparência (used for the group title), modo |
 | keyboard shortcuts | atalhos de teclado (m) |  |  | Section and menu title: "Atalhos de teclado". | teclas de atalho |
 | data folder | pasta de dados (f) |  |  | "Pasta", never "diretório". | diretório de dados, pasta de arquivos |
 | private | privado |  | privados | Agrees with its noun: arquivo privado, resposta esperada privada. | particular, confidencial, secreto |
 | dismiss | fechar |  |  | Closes a message, nothing is lost. Close and dismiss share one word. | dispensar, ignorar, descartar (means losing work) |
-| discard | descartar |  |  | Unsaved work is lost: "Descartar rascunho". The question must name the loss: "Sair sem salvar? O que você escreveu será perdido." | excluir (used for saved things), jogar fora, desfazer |
+| discard | descartar |  |  | Unsaved work is lost: "Descartar rascunho". See unsaved changes. | excluir (used for saved things), jogar fora, desfazer |
 | cancel | cancelar |  |  | Leaves a dialog without doing anything. For a running schedule or run the button is "Parar". | anular, abortar |
 | problem (something went wrong) | problema (m) |  | problemas | Something is wrong: "Corrija o problema acima para continuar". Free for this meaning, because questions in the editor are "perguntas". | erro (only for a status), questão |
+| release, releases page | versão / página de versões |  |  |  |  |
+| installer | instalador |  |  |  |  |
+| Interpreting score changes, How sure is this? | Como interpretar as diferenças de pontuação |  |  | Title of the step in the tour and of the section in the manual. The table beside it has the title "Interpretação" (Interpretation, How to read this). | Pode ser acaso?, quanta certeza |
+| report (a benchmark in the marketplace) | denunciar |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | revisão |  |  | With its object where the review of an answer could be meant. |  |
+| Highest rated, Best rated | Mais bem avaliados |  |  | A sort order by the average rating. | Mais bem classificados (reads as a ranking) |
+| build from source | compilar a partir do código-fonte |  |  |  |  |
+| Passwords and Keys | Senhas e chaves |  |  |  |  |
+| checkpoint | arquivo de recuperação (m) |  |  | The file that lets a stopped run go on. |  |
+| sandbox | sandbox (f) |  |  | Where the program of an answer runs. |  |
+| subject | alvo (m) |  |  | What was tested: API, local model, simulation and so on. |  |
+| refresh a list, read again | atualizar / carregando |  |  | "Lista atualizada há 5 min", "Carregando a lista…". | ler de novo, lendo a lista |
+| Requested, Returned: request and response of a snapshot | Solicitação / Resposta |  |  | The pair that developer tools show. | O que foi solicitado, O que foi recebido |
+| running | em execução |  |  | Of a schedule. A single run is "em andamento", because "esta execução em execução" repeats itself. |  |
+| Stop after request | Parar após esta solicitação |  |  | Without «esta» it would mean at the request of somebody. |  |
+| sign (in the answer map) | símbolo (m) |  | símbolos | The marks in the map of the answers: "Selecione um símbolo". Signs inside a text (punctuation) stay "sinais". | sinal (for the marks of the map) |
+| hidden character | caractere invisível |  |  |  | caractere oculto |
+| key of a provider with its name in braces | chave {provider} |  |  | Without a preposition, because the article (da OpenAI, do OpenRouter) follows the name. |  |
+| grading method, How to check the reply | método de avaliação (m) |  | métodos de avaliação | Heading and field in the editor. The row "Grading" and the version of the automatic rules stay "Regras da nota". "Avaliação" alone is the rating in the marketplace. | Como verificar a resposta |
+| Short answer, Exact text, JSON fields, Written answer | Resposta curta / Texto exato / Campos JSON / Texto livre |  |  | The four grading methods. On the page that begins a benchmark: "Respostas curtas", "Respostas em texto livre", "Respostas em JSON". | Eu reviso, respostas escritas |
+| reference answer, A good answer to compare with | exemplo de boa resposta (m) |  | exemplos de boa resposta | Only for answers graded by criteria. Everywhere else the known right answer is "resposta esperada". | resposta de referência, resposta modelo |
+| sample question, First question | exemplo de pergunta (m) |  | exemplos de pergunta | One question of a shared benchmark, shown before the download. | amostra, primeira pergunta |
+| listing, How people find it | informações no marketplace (f) |  |  | Title, description, language and topics of a published benchmark. | listagem |
+| comment on a benchmark | comentário (m) |  | comentários | The optional text of a rating: "Comentário (opcional)", "Excluir comentário…". | opinião, texto da avaliação |
+| moderator | a moderação (f) |  |  | Without gender: "após a revisão pela moderação". | moderador, uma pessoa |
+| caveats, Before you conclude | ressalvas (f) |  | ressalvas | Title over the notes on a comparison. "Limitações desta comparação" is another section. | Antes de tirar conclusões, advertências |
+| Evidence for one answer | Dados de uma resposta |  |  | Question, expected answer, both answers and the reasons for lost points. | evidências |
+| startup page, First page | página inicial (f) |  |  | Setting for the page shown when Modelshot opens. | primeira página |
+| restore window size, Remember the window | restaurar tamanho da janela |  |  | Setting. | lembrar |
+| unsaved changes | alterações não salvas (f) |  | alterações não salvas | "Descartar alterações não salvas?" | Sair sem salvar? |
+| This cannot be undone | Esta ação não pode ser desfeita |  |  | The same sentence after every question before a deletion. | Não pode ser recuperado |
+| view, Read | ver |  |  | Buttons that show something: "Ver respostas", "Ver mudanças", "Ver todas as perguntas". "Ler" is only for the manual and the terms. | ler (for answers and questions) |
+| Import from a spreadsheet | importar de uma planilha |  |  | Page title. The entry that leads there is "Colar perguntas de uma planilha". | Perguntas de uma planilha |
+| cloud provider | provedor na nuvem (m) |  | provedores na nuvem | "Provedores na nuvem exigem uma chave de API". | provedor hospedado |

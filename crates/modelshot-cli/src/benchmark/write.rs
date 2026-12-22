@@ -410,7 +410,7 @@ fn next_free(home: &Home, draft: &Draft) -> Result<String> {
 }
 
 fn incomplete(gaps: usize) -> Box<dyn std::error::Error> {
-    format!("{} left before it can be saved", counted(gaps, "thing")).into()
+    format!("{} to fix before saving", counted(gaps, "problem")).into()
 }
 
 /// Fails while something is missing, after every gap was printed.
@@ -436,11 +436,7 @@ fn write(
     let file = typed_path(path);
     let gaps = draft.gaps().len();
     if gaps > 0 {
-        writeln!(
-            out,
-            "{} left before it can be saved.",
-            counted(gaps, "thing")
-        )?;
+        writeln!(out, "{} to fix before saving.", counted(gaps, "problem"))?;
     }
     writeln!(
         out,
@@ -714,7 +710,7 @@ fn usable(out: &mut impl Write, pack: Pack) -> Result<()> {
     } else {
         writeln!(
             out,
-            "Note · This file has no checksum of its own. Check the author and the terms of reuse."
+            "Note · This file has no checksum of its own. Check the author and the license."
         )?;
     }
     let draft = sheet::finished(pack);
@@ -849,7 +845,7 @@ impl Try {
         match question.try_out() {
             None => Err(format!("the answer of this question is not finished. See what is missing with modelshot benchmark check {name}").into()),
             Some(Ok(())) => {
-                writeln!(out, "Right. It gets full credit.")?;
+                writeln!(out, "Correct. Full credit.")?;
                 Ok(())
             }
             Some(Err(short)) => {

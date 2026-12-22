@@ -508,7 +508,7 @@ impl Show {
             questions(out, &listing.pack)?;
             writeln!(out)?;
         } else {
-            writeln!(out, "\nFirst question\n{}\n", plain(&e.sample))?;
+            writeln!(out, "\nSample question\n{}\n", plain(&e.sample))?;
         }
         writeln!(out, "{TRUST}")?;
         if reading.catalog.accounts {
@@ -738,7 +738,7 @@ pub struct Prepare {
     /// The title in the list, in 3 to 80 characters
     #[arg(long)]
     title: String,
-    /// What it tests, in one or two sentences
+    /// A description in one or two sentences
     #[arg(long)]
     summary: String,
     /// The name shown as author, public. Without it, the author that the benchmark names

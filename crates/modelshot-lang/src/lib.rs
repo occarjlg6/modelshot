@@ -26,8 +26,8 @@ mod figures;
 mod messages;
 mod texts;
 
-pub use figures::{decimal, percent, whole};
-pub use messages::say;
+pub use figures::{decimal, figure, percent, whole};
+pub use messages::{name, say};
 
 use std::{
     cell::Cell,
@@ -81,25 +81,9 @@ impl Language {
         }
     }
 
-    /// The language of a code or of a longer tag, such as `es`, `pt-BR` or
-    /// `de_AT.UTF-8`.
-    pub fn from_tag(tag: &str) -> Option<Self> {
-        let first = tag.split(['-', '_', '.', '@']).next()?;
-        Self::ALL
-            .into_iter()
-            .find(|language| first.eq_ignore_ascii_case(language.code()))
-    }
-
-    /// The first language of the operating system that is one of the six.
-    /// English if there is none.
-    pub fn of_system() -> Self {
-        Self::first_of(sys_locale::get_locales())
-    }
-
-    fn first_of(tags: impl IntoIterator<Item = String>) -> Self {
-        tags.into_iter()
-            .find_map(|tag| Self::from_tag(&tag))
-            .unwrap_or_default()
+    /// The language that a setting names.
+    pub fn from_code(code: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|l| l.code() == code)
     }
 }
 
@@ -157,7 +141,7 @@ macro_rules! t {
 
 /// A text with a count, in the form that the count asks for. Give both
 /// English forms: `plural!(count, "1 run is left.", "{n} runs are left.")`.
-/// The count is `{n}`. Further values follow as in [`t!`].
+/// The count is `{n}`, written as [`whole`] writes it. Further values follow as in [`t!`].
 ///
 /// The translations are found at the second form.
 #[macro_export]
@@ -170,10 +154,10 @@ macro_rules! plural {
                 "the parts in braces and the values differ"
             )
         };
-        let count = $count;
+        let count = $crate::Count::amount(&$count);
         $crate::fill(
-            $crate::counted($crate::Count::amount(&count), $one, $other),
-            &[("n", &count) $(, (stringify!($name), &$crate::value!($name $(, $value)?)))*],
+            $crate::counted(count, $one, $other),
+            &[("n", &$crate::whole(count)) $(, (stringify!($name), &$crate::value!($name $(, $value)?)))*],
         )
     }};
 }
@@ -182,6 +166,17 @@ macro_rules! plural {
 /// that are made before there is a language.
 #[macro_export]
 macro_rules! mark {
+    ($text:literal) => {
+        $text
+    };
+}
+
+/// Say that a text is the same in every language: a name, an address, or
+/// words that are sent, saved or compared with something in English. It does
+/// nothing else. A test wants every text of the desktop to be marked, so that
+/// none is forgotten.
+#[macro_export]
+macro_rules! same {
     ($text:literal) => {
         $text
     };
@@ -199,7 +194,7 @@ macro_rules! value {
 }
 
 /// Whole numbers that things are counted in.
-pub trait Count: Display {
+pub trait Count {
     fn amount(&self) -> u64;
 }
 
@@ -236,6 +231,15 @@ pub fn counted(count: u64, one: &'static str, other: &'static str) -> &'static s
         _ => count == 1,
     };
     if single { &forms.one } else { &forms.other }
+}
+
+/// Every translation of the moment beside the key it is found at. Tests compare
+/// screens with them.
+#[doc(hidden)]
+pub fn translations() -> impl Iterator<Item = (&'static str, &'static str)> {
+    texts::of(current())
+        .into_iter()
+        .flat_map(|texts| texts.all())
 }
 
 /// Put values in the place of their names in braces.
@@ -375,10 +379,17 @@ const fn same(text: &[u8], from: usize, to: usize, value: &[u8]) -> bool {
 
 /// A text with its first letter as at the start of a sentence, and a period.
 pub fn sentence(message: &str) -> String {
-    let said = say(message.trim());
-    let mut letters = said.chars();
+    closed(&say(message.trim()))
+}
+
+fn capital(text: &str) -> String {
+    let mut letters = text.chars();
     let first = letters.next().map(char::to_uppercase);
-    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    first.into_iter().flatten().chain(letters).collect()
+}
+
+fn closed(text: &str) -> String {
+    let mut text = capital(text);
     if !text.ends_with(['.', '!', '?', '…']) {
         text.push('.');
     }

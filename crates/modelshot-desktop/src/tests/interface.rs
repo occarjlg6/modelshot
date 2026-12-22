@@ -2,6 +2,7 @@
 use super::*;
 use egui::{Modifiers, MouseWheelUnit, ViewportCommand, ViewportId};
 use modelshot_engine::interface::{Sidebar, Theme, Window};
+use modelshot_lang::{Language, current, speak_here, t};
 
 /// A window on a display, both in points of the display.
 struct Desk {
@@ -277,6 +278,85 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
     assert!(app.interface.tour_taken, "what happened is not a setting");
 }
 
+#[test]
+fn the_language_is_english_until_somebody_chooses_another() {
+    let w = Workspace::new("language");
+    let ctx = test_context();
+    let mut app = w.app();
+    let mut desk = Desk::new(WINDOW);
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
+    // The first page offers all of them, for somebody who reads no English.
+    let first = visible(&mut app, &ctx);
+    for language in Language::ALL {
+        assert!(first.contains(language.name()), "{first}");
+    }
+    click(&mut app, &ctx, "Deutsch");
+    app.status = Some(("Said in English".into(), false));
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::German);
+    assert!(app.status.is_none());
+    assert_ne!(t!("Take the tour"), "Take the tour");
+    let first = visible(&mut app, &ctx);
+    assert!(first.contains(t!("Take the tour")), "{first}");
+    assert!(!first.contains("Take the tour"), "{first}");
+
+    // The settings change it as well, and it is kept.
+    app.page = Page::Settings;
+    click(&mut app, &ctx, "Deutsch");
+    click(&mut app, &ctx, "Español");
+    desk.closing = true;
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::Spanish);
+    drop(app);
+    speak_here(Language::English);
+    let mut app = w.app();
+    assert_eq!(app.interface.language.as_deref(), Some("es"));
+    let first = visible(&mut app, &ctx);
+    assert!(first.contains(t!("Take the tour")), "{first}");
+    assert_eq!(current(), Language::Spanish, "from the first frame");
+
+    // A language that a later version knows, and one that nobody knows.
+    app.interface.language = Some("tlh".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
+}
+
+#[test]
+fn what_stays_on_screen_follows_the_language() {
+    let w = Workspace::new("language-said");
+    let ctx = test_context();
+    let mut app = w.app();
+    let desk = Desk::new(WINDOW);
+    app.interface.language = Some("es".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    // Why a schedule ended has to be read, however long it takes.
+    app.page = Page::Schedule;
+    app.end_schedule(broken(&modelshot_engine::Error::CheckpointBusy), true);
+    let said = |app: &App| app.schedule_end.as_ref().map(|(why, _)| why());
+    let spanish = said(&app);
+    app.interface.language = Some("de".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    let german = said(&app);
+    assert!(german.is_some() && german != spanish, "{german:?}");
+
+    // The defaults are English, and so is the message about them.
+    app.page = Page::Settings;
+    click(&mut app, &ctx, t!("Restore defaults"));
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
+    let back = "The interface is back to its defaults.";
+    assert_eq!(app.status, Some((back.to_owned(), false)));
+
+    // An English name still finds a setting.
+    app.interface.language = Some("de".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    let seeds = crate::find::PLACES
+        .iter()
+        .filter(|place| place.matches("seed"));
+    assert!(seeds.count() > 0);
+}
+
 /// The least size asked for, in points of the interface.
 fn least(commands: &[ViewportCommand]) -> Option<Vec2> {
     commands.iter().find_map(|c| match c {
@@ -441,7 +521,7 @@ fn another_size_of_text_leaves_the_cursor_and_the_page_in_their_place() {
         (
             |app, ctx| {
                 app.write_benchmark();
-                click(app, ctx, "Each question has one short answer");
+                click(app, ctx, "Short answers");
             },
             |app| app.library.draft.as_ref().unwrap().content.name.clone(),
         ),
@@ -542,7 +622,7 @@ fn a_page_opened_in_a_small_window_starts_at_its_top() {
                 turn_wheel(app, ctx, SMALL, -4000.);
                 press_text(app, ctx, "Paste questions from a spreadsheet");
             },
-            "Questions from a spreadsheet",
+            "Import from a spreadsheet",
         ),
     ];
     for (from, open, first) in ways {

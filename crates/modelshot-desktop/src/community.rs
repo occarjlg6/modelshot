@@ -3,7 +3,7 @@
 //! that someone chose to send leave the computer.
 use super::*;
 use crate::icons::Icon;
-use crate::marketplace::{Answer, SETTLE, WIDTH, finished, rating, work};
+use crate::marketplace::{Answer, SETTLE, WIDTH, finished, language, rating, work};
 use crate::moderation::{Refusal, Target};
 use crate::refusals::told;
 use crate::shell::{Edges, page_bar_back, scroll_page};
@@ -11,8 +11,7 @@ use egui::Ui;
 use library::Origin;
 use modelshot_core::bench::{Manifest, Pack};
 use modelshot_core::listing::{
-    Community, Entry as Item, LICENSES, Listing, Part, Remark, earlier_author, language_name,
-    topics,
+    Community, Entry as Item, LICENSES, Listing, Part, Remark, earlier_author, topics,
 };
 use modelshot_engine::{
     Error,
@@ -33,6 +32,17 @@ const LANGUAGES: [&str; 20] = [
     "en", "es", "ar", "eu", "ca", "zh", "nl", "fr", "gl", "de", "hi", "it", "ja", "ko", "pl", "pt",
     "ru", "tr", "uk", "mul",
 ];
+
+/// The same with their names, in the order of a reader who looks for one: the
+/// language of the window, the others by name and at last more than one.
+fn languages() -> Vec<(&'static str, String)> {
+    let mut named = LANGUAGES.map(|code| (code, language(code))).to_vec();
+    named.sort_by_cached_key(|(code, name)| {
+        let own = *code == modelshot_lang::current().code();
+        (*code == "mul", !own, modelshot_lang::folded(name))
+    });
+    named
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum View {
@@ -113,7 +123,7 @@ pub(super) struct Desk {
     /// What runs, and the session it uses.
     tasks: Vec<(Task, Option<Session>, Answer<Reply>)>,
     /// Why the account or the ratings could not be read.
-    pub problem: Option<String>,
+    pub problem: Option<Error>,
     pub form: Option<Form>,
     /// The forms of other benchmarks, as they were left.
     kept: Vec<Form>,
@@ -177,9 +187,9 @@ struct Complaint {
 pub(super) struct Form {
     /// Whose form it is, once someone has signed in.
     login: String,
-    /// The benchmark as the library keeps it, and its line in the list.
+    /// The benchmark as the library keeps it, and the file it was chosen from.
     pack: Option<Pack>,
-    label: String,
+    file: Option<PathBuf>,
     remarks: Vec<Remark>,
     /// What the author writes, with a pack that has no questions.
     listing: Option<Listing>,
@@ -200,7 +210,8 @@ impl Form {
             schema: 1,
             ..Default::default()
         });
-        if matches!(before.author.trim(), "" | "Local author" | "Unknown") {
+        let nobody = ["", same!("Local author"), same!("Unknown")];
+        if nobody.contains(&before.author.trim()) {
             before.author = login.into();
         }
         let terms = LICENSES.iter().find(|(id, _)| before.license == *id);
@@ -216,13 +227,13 @@ impl Form {
         listing
     }
 
-    pub fn new(pack: Pack, label: String, login: &str) -> Self {
+    pub fn new(pack: Pack, file: Option<PathBuf>, login: &str) -> Self {
         Self {
             login: login.into(),
             listing: Some(Self::blank(&pack, login)),
             remarks: Listing::new(pack.clone()).remarks(),
             pack: Some(pack),
-            label,
+            file,
             ..Default::default()
         }
     }
@@ -308,7 +319,8 @@ impl Form {
         listing.credit(&author)?;
         listing.validate()?;
         if let Some(remark) = listing.remarks().into_iter().find(|r| r.secret) {
-            return Err(t!("{remark}. Remove it before you publish.", remark).into());
+            let finding = sentence(&remark.to_string());
+            return Err(t!("{finding} Remove it before you publish.", finding).into());
         }
         Ok(Some(listing))
     }
@@ -330,7 +342,7 @@ fn earlier_terms(before: &Manifest, listing: &Listing) -> Option<String> {
 }
 
 fn signed_in(session: &Session) -> String {
-    t!("You are signed in as {name}.", name = session.login)
+    t!("You are signed in as {account}.", account = session.login)
 }
 
 /// Whether the answer to a change was lost, which may have been made then.
@@ -377,16 +389,16 @@ impl Desk {
         let written = |c: &Complaint| !c.detail.trim().is_empty();
         let mut facts = Vec::new();
         if self.form.iter().chain(&self.kept).any(Form::begun) {
-            facts.push(t!("A publication you began is not sent yet."));
+            facts.push(t!("You have an unsent publication."));
         }
         if self.opinions.iter().any(Opinion::begun) {
-            facts.push(t!("A rating you began is not sent yet."));
+            facts.push(t!("You have an unsent rating."));
         }
         if self.complaints.values().any(written) {
-            facts.push(t!("A report you began is not sent yet."));
+            facts.push(t!("You have an unsent report."));
         }
         if self.refusals.iter().any(Refusal::begun) {
-            facts.push(t!("A moderation reason you began is not sent yet."));
+            facts.push(t!("You have an unsent moderation reason."));
         }
         facts
     }
@@ -567,7 +579,7 @@ impl Desk {
     }
 
     /// Show the form of a benchmark, as it was left if it was open before.
-    pub fn choose(&mut self, pack: Pack, label: String) {
+    pub fn choose(&mut self, pack: Pack, file: Option<PathBuf>) {
         let same = |f: &Form| f.pack.as_ref() == Some(&pack);
         if self.form.as_ref().is_some_and(same) {
             return;
@@ -575,7 +587,7 @@ impl Desk {
         let known = self.kept.iter().position(same);
         let known = known.map(|i| self.kept.swap_remove(i));
         let login = self.session.as_ref().map_or("", |s| &s.login);
-        let next = known.unwrap_or_else(|| Form::new(pack, label, login));
+        let next = known.unwrap_or_else(|| Form::new(pack, file, login));
         let before = self.form.replace(next);
         self.kept.extend(before.filter(|f| f.pack.is_some()));
     }
@@ -616,6 +628,14 @@ pub(super) fn confirm(
     answer
 }
 
+/// A few words after a button. They move to the next line together, because a
+/// text that breaks inside a row of buttons is drawn over them.
+fn trailing(ui: &mut Ui, text: impl Into<String>) {
+    let muted = colors(ui).muted;
+    let text = words(text, Weight::Regular, size::BODY, muted);
+    ui.add(egui::Label::new(text).extend());
+}
+
 /// The same under a line of the account, about what waits for the answer. The
 /// task itself after a yes.
 fn asked(ui: &mut Ui, sure: &mut Option<Task>, text: &str, answers: (&str, &str)) -> Option<Task> {
@@ -632,14 +652,11 @@ fn delete_question(given: &Given) -> String {
     let name = &given.name;
     if given.hidden {
         t!(
-            "Delete the text of your rating of {name}? It cannot be brought back.",
+            "Delete your comment on {name}? This cannot be undone.",
             name
         )
     } else {
-        t!(
-            "Delete your rating of {name}? It cannot be brought back.",
-            name
-        )
+        t!("Delete your rating of {name}? This cannot be undone.", name)
     }
 }
 
@@ -672,11 +689,11 @@ impl App {
             match result {
                 Ok(reply) => {
                     if let Err(e) = self.desk_received(task, reply) {
-                        self.status = Some((sentence(&say(&e.to_string())), true));
+                        self.status = Some((sentence(&e.to_string()), true));
                     }
                 }
                 Err(Error::SignedOut) => self.desk_ended(used),
-                Err(e) => self.desk_failed(&task, &e),
+                Err(e) => self.desk_failed(&task, e),
             }
         }
     }
@@ -711,17 +728,17 @@ impl App {
         self.status = Some((text.into(), true));
     }
 
-    fn desk_failed(&mut self, task: &Task, error: &Error) {
-        let text = match error {
+    fn desk_failed(&mut self, task: &Task, error: Error) {
+        let text = match &error {
             // Its publisher chooses another title, not the moderator.
             Error::Service(refusal) if *task == Task::Decide && refusal.code == "title-taken" => t!(
-                "Another public benchmark already has this title. Refuse this one and ask for another title."
+                "Another public benchmark already has this title. Reject this one and ask for another title."
             )
             .into(),
-            _ => told(error),
+            _ => told(&error),
         };
         let desk = &mut self.market.desk;
-        let lost = unanswered(error);
+        let lost = unanswered(&error);
         if lost {
             desk.look_again();
             desk.gone |= *task == Task::Leave;
@@ -729,8 +746,8 @@ impl App {
         match task {
             Task::SignOut(false) if matches!(error, Error::Io(_)) => {
                 let text = t!(
-                    "This computer could not delete the session, so you are signed in again when the program starts. {detail}",
-                    detail = text
+                    "This computer could not delete the session, so you are signed in again when the program starts. {reason}",
+                    reason = text
                 );
                 self.status = Some((text, true));
             }
@@ -742,8 +759,8 @@ impl App {
             }
             Task::SignOut(true) if !lost => {
                 let text = t!(
-                    "Your other computers are still signed in. {detail}",
-                    detail = text
+                    "Your other computers are still signed in. {reason}",
+                    reason = text
                 );
                 self.status = Some((text, true));
             }
@@ -755,7 +772,7 @@ impl App {
                     Task::Pending => desk.pending = None,
                     _ => {}
                 }
-                desk.problem = Some(text);
+                desk.problem = Some(error);
             }
             _ => {
                 match task {
@@ -836,10 +853,14 @@ impl App {
                 desk.refresh();
                 changed = state == State::Public;
                 told = Some(match state {
-                    State::Public => t!("{name} {version} is published.", name, version),
+                    State::Public => t!(
+                        "{benchmark} {version} is published.",
+                        benchmark = name,
+                        version
+                    ),
                     _ => t!(
-                        "{name} {version} was sent. It appears once a person has looked at it.",
-                        name,
+                        "{benchmark} {version} was sent. It is published after a moderator approves it.",
+                        benchmark = name,
                         version
                     ),
                 });
@@ -857,14 +878,14 @@ impl App {
                 changed = true;
                 told = Some(if others {
                     t!(
-                        "{name} {version} is no longer in the marketplace. Other versions of it still are.",
-                        name,
+                        "{benchmark} {version} is no longer in the marketplace. Other versions of it still are.",
+                        benchmark = name,
                         version
                     )
                 } else {
                     t!(
-                        "{name} {version} is no longer in the marketplace.",
-                        name,
+                        "{benchmark} {version} is no longer in the marketplace.",
+                        benchmark = name,
                         version
                     )
                 });
@@ -905,13 +926,13 @@ impl App {
                     (Some(_), false) => t!("Your rating is public."),
                     (None, false) => t!("Your rating is deleted."),
                     (Some(_), true) => t!("Your rating stays hidden."),
-                    (None, true) => t!("The text of your rating is deleted."),
+                    (None, true) => t!("Your comment is deleted."),
                 };
                 told = Some(text.into());
             }
             (Task::Report(name), _) => {
                 desk.complaints.remove(&name);
-                told = Some(t!("Thank you. A moderator will look at it.").into());
+                told = Some(t!("Report sent. A moderator will review it.").into());
             }
             (Task::Unreport(_), _) => desk.refresh(),
             (Task::SignOut(true), _) => {
@@ -948,8 +969,7 @@ impl App {
     /// Start publishing a benchmark that someone is reading.
     pub(super) fn publish(&mut self, pack: Pack) {
         let desk = &mut self.market.desk;
-        let label = format!("{} {}", pack.name, pack.version);
-        desk.choose(pack, label);
+        desk.choose(pack, None);
         desk.open(View::Publish, &self.home);
         self.page = Page::Marketplace;
     }
@@ -1027,16 +1047,14 @@ impl App {
                 ui.add_space(space::S);
                 written(
                     ui,
-                    t!(
-                        "GitHub shows the name of the application that asks. Go on only if it is Modelshot Marketplace and it asks for your public data alone."
+                    &t!(
+                        "GitHub shows the name of the application that asks. Go on only if it is {application} and it asks for your public data alone.",
+                        application = same!("Modelshot Marketplace")
                     ),
                 );
                 ui.horizontal(|ui| {
                     ui.add(egui::Spinner::new().size(15.).color(c.accent));
-                    hint(
-                        ui,
-                        t!("This page goes on by itself once you have entered it."),
-                    );
+                    hint(ui, t!("The page continues after you enter the code."));
                 });
                 small(ui, DEVICE_PAGE);
             } else {
@@ -1044,30 +1062,30 @@ impl App {
                 written(
                     ui,
                     t!(
-                        "An account lets you publish your own benchmarks and rate those of others. Finding and downloading them never needs one."
+                        "An account is required to publish and rate benchmarks, but not to find or download them."
                     ),
                 );
                 ui.add_space(space::S);
                 fact(
                     ui,
-                    t!("Sign in"),
+                    t!("Sign in" as label),
                     t!("With your GitHub account. Modelshot never sees your password."),
                 );
                 fact(
                     ui,
-                    t!("It learns"),
+                    t!("Data shared with the marketplace"),
                     t!(
-                        "Your GitHub name and number, and when you joined. It asks for no permission."
+                        "Your GitHub name, account ID and the date you joined. No permissions are requested."
                     ),
                 );
                 fact(
                     ui,
-                    t!("Others see"),
+                    t!("Visible to others"),
                     t!(
                         "Your GitHub name beside what you publish and rate. Moderators also see it beside what you report."
                     ),
                 );
-                fact(ui, t!("Run by"), host);
+                fact(ui, t!("Run by" as marketplace), host);
                 ui.add_space(space::S);
                 ui.horizontal(|ui| {
                     if quiet(ui, t!("Terms")).about(ui, Topic::SignIn).clicked() {
@@ -1102,14 +1120,14 @@ impl App {
     }
 
     /// The account while it is read, or why it could not be. True to retry.
-    pub(super) fn desk_reading(ui: &mut Ui, topic: Topic, problem: Option<&str>) -> bool {
+    pub(super) fn desk_reading(ui: &mut Ui, topic: Topic, problem: Option<&Error>) -> bool {
         match problem {
             Some(problem) => {
                 empty(
                     ui,
                     Icon::Cloud,
                     t!("Your account is not available"),
-                    problem,
+                    &told(problem),
                 );
                 help::about(ui, topic, |ui| way_out(ui, t!("Try again")))
             }
@@ -1164,7 +1182,7 @@ impl App {
         if unsent.is_empty() {
             sure.take_if(|task| matches!(task, Task::SignOut(_)));
         }
-        let question = format!("{unsent} {}", t!("Signing out discards what is not sent."));
+        let question = format!("{unsent} {}", t!("Signing out discards everything unsent."));
         let answers = (t!("Sign out"), t!("Stay signed in"));
         if sign_out && !unsent.is_empty() {
             sign_out = false;
@@ -1179,7 +1197,7 @@ impl App {
                 sign_out = yes;
             }
             let Some(profile) = &desk.profile else {
-                again = Self::desk_reading(ui, Topic::Account, desk.problem.as_deref());
+                again = Self::desk_reading(ui, Topic::Account, desk.problem.as_ref());
                 return;
             };
             selectable(ui, |ui| {
@@ -1189,7 +1207,7 @@ impl App {
                     t!(
                         "GitHub account {number}, created on {date}.",
                         number = profile.id,
-                        date = profile.since
+                        date = day(&profile.since)
                     ),
                 );
                 let terms = profile.listings.first().map(|m| m.terms.as_str());
@@ -1198,7 +1216,7 @@ impl App {
                         ui,
                         t!(
                             "You accepted the terms of {date} when you last published.",
-                            date
+                            date = day(date)
                         ),
                     );
                 }
@@ -1221,10 +1239,12 @@ impl App {
                         }
                         let task = Task::Withdraw(mine.name.clone(), mine.version.clone());
                         let (state, tone) = match mine.state {
-                            State::Waiting => (t!("Waiting for approval"), Tone::Accent),
-                            State::Public => (t!("Public"), Tone::Good),
-                            State::Hidden => (t!("Hidden by a moderator"), Tone::Bad),
-                            State::Withdrawn => (t!("Withdrawn"), Tone::Neutral),
+                            State::Waiting => {
+                                (t!("Waiting for approval" as benchmark), Tone::Accent)
+                            }
+                            State::Public => (t!("Public" as benchmark), Tone::Good),
+                            State::Hidden => (t!("Hidden by a moderator" as benchmark), Tone::Bad),
+                            State::Withdrawn => (t!("Withdrawn" as benchmark), Tone::Neutral),
                         };
                         let detail = format!("{} {}", mine.name, mine.version);
                         let gone = mine.state == State::Withdrawn;
@@ -1242,7 +1262,7 @@ impl App {
                         }
                         if sure.as_ref() == Some(&task) {
                             let text = t!(
-                                "Withdraw version {version} of {title}? Nobody can download this version any longer, but copies that people have stay with them. A version that was public cannot be used again.",
+                                "Withdraw version {version} of {title}? It can no longer be downloaded, but existing copies remain. A published version number cannot be reused.",
                                 version = mine.version,
                                 title = mine.title
                             );
@@ -1269,7 +1289,7 @@ impl App {
                         let (name, text) = (&given.name, &given.text);
                         let label = match (given.hidden, text.is_empty()) {
                             (false, _) => Some(t!("Delete…")),
-                            (true, false) => Some(t!("Delete its text…")),
+                            (true, false) => Some(t!("Delete comment…")),
                             (true, true) => None,
                         };
                         if item(ui, salt, name, text, state, label, ready) {
@@ -1302,8 +1322,8 @@ impl App {
                         let ready = !desk.busy(&task);
                         let name = format!("{} {}", sent.name, sent.version);
                         let state = match sent.closed_ms {
-                            None => (t!("Open" as state), Tone::Accent),
-                            Some(_) => (t!("Closed" as state), Tone::Neutral),
+                            None => (t!("Open" as report), Tone::Accent),
+                            Some(_) => (t!("Closed" as report), Tone::Neutral),
                         };
                         let salt = ("sent", i);
                         let label = Some(t!("Delete…"));
@@ -1376,7 +1396,7 @@ impl App {
                     if delete.inner.about(ui, Topic::Account).clicked() {
                         sure = Some(Task::Leave);
                     }
-                    privacy = quiet(ui, t!("What remains after that"))
+                    privacy = quiet(ui, t!("What is kept"))
                         .about(ui, Topic::Account)
                         .clicked();
                 });
@@ -1481,12 +1501,10 @@ impl App {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                t!(
-                    "Anyone will be able to read, download and rate it. Modelshot sends this benchmark and nothing else."
-                ),
+                t!("Anyone can read, download and rate it. Modelshot sends only this benchmark."),
             );
             if let Some(problem) = &desk.problem {
-                callout_with(ui, Tone::Bad, problem, |ui| {
+                callout_with(ui, Tone::Bad, &told(problem), |ui| {
                     again = secondary(ui, t!("Try again"))
                         .about(ui, Topic::Publish)
                         .clicked();
@@ -1499,14 +1517,16 @@ impl App {
                     t!("Your library has no benchmarks"),
                     t!("Write one, add it to your library and come back."),
                 );
-                create = help::about(ui, Topic::Publish, |ui| way_out(ui, t!("Go to Benchmarks")));
+                let go = t!("Go to {benchmarks}", benchmarks = t!("Benchmarks"));
+                create = help::about(ui, Topic::Publish, |ui| way_out(ui, &go));
                 return;
             }
             let benchmark = |ui: &mut Ui| {
                 field(ui, t!("Benchmark"), |ui| {
-                    let shown = match &form.pack {
-                        Some(_) => form.label.as_str(),
-                        None => t!("Choose one from your library"),
+                    let shown = match (&form.pack, &form.file) {
+                        (Some(_), Some(file)) => told_apart(file, &files),
+                        (Some(pack), None) => format!("{} {}", pack.name, pack.version),
+                        (None, _) => t!("Choose one from your library").into(),
                     };
                     ui.horizontal_wrapped(|ui| {
                         combo("publish-pack")
@@ -1515,17 +1535,17 @@ impl App {
                             .show_list(ui, |ui| {
                                 for path in &files {
                                     let label = told_apart(path, &files);
-                                    if ui.selectable_label(false, &label).clicked() {
-                                        chosen = Some((path.clone(), label));
+                                    if ui.selectable_label(false, label).clicked() {
+                                        chosen = Some(path.clone());
                                         ui.close();
                                     }
                                 }
                                 help::explains(ui, ui.min_rect(), Topic::Publish);
                             });
                         if let Some(pack) = &form.pack {
-                            read = secondary(ui, t!("Read all questions")).clicked();
+                            read = secondary(ui, t!("View all questions")).clicked();
                             let count = pack.families.len();
-                            hint(ui, plural!(count, "1 question", "{n} questions"));
+                            trailing(ui, plural!(count, "1 question", "{n} questions"));
                         }
                     });
                 })
@@ -1545,7 +1565,7 @@ impl App {
                     hint(
                         ui,
                         t!(
-                            "The first benchmark of an account appears once a person has looked at it."
+                            "The first benchmark of each account is published after a moderator approves it."
                         ),
                     );
                 }
@@ -1570,16 +1590,16 @@ impl App {
                         });
                     }
                 }
-                Ok(None) => result = Err(t!("Complete the fields marked in red.").into()),
+                Ok(None) => result = Err(mark!("Complete the fields marked in red.").into()),
                 Err(e) => result = Err(e),
             }
         }
         let shown = form.pack.clone().filter(|_| read);
         let desk = &mut self.market.desk;
         desk.form = Some(form);
-        if let Some((path, label)) = chosen {
+        if let Some(path) = chosen {
             match load_pack(&path) {
-                Ok(pack) => desk.choose(pack, label),
+                Ok(pack) => desk.choose(pack, Some(path)),
                 Err(e) => result = Err(e.into()),
             }
         }
@@ -1651,7 +1671,7 @@ impl App {
             }
             _ => hint(ui, t!("Nobody has rated it yet.")),
         }
-        if let Some(problem) = desk.problem.clone() {
+        if let Some(problem) = desk.problem.as_ref().map(told) {
             callout_with(ui, Tone::Warn, &problem, |ui| {
                 let again = secondary(ui, t!("Try again"));
                 if again.about(ui, Topic::Ratings).clicked() {
@@ -1773,16 +1793,18 @@ pub(super) fn told_apart(path: &std::path::Path, files: &[PathBuf]) -> String {
     }
     let saved = std::fs::metadata(path).and_then(|m| m.modified()).ok();
     let saved = saved.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok());
-    let saved = saved.map_or_else(String::new, |t| when(t.as_millis() as u64));
     let stem = path.file_stem().unwrap_or_default().to_string_lossy();
     let mark: String = stem.chars().rev().take(16).collect();
     let mark: String = mark.chars().rev().take(6).collect();
-    t!(
-        "{name}, saved {time}, file {mark}",
-        name,
-        time = saved,
-        mark
-    )
+    match saved {
+        Some(at) => t!(
+            "{benchmark}, saved {date}, file {code}",
+            benchmark = name,
+            date = when(at.as_millis() as u64),
+            code = mark
+        ),
+        None => t!("{benchmark}, file {code}", benchmark = name, code = mark),
+    }
 }
 
 /// One line of the account: what it is, its state and one thing to do.
@@ -1860,13 +1882,13 @@ impl Form {
                 problem(ui, &say(text));
             }
         };
-        section(ui, t!("How people find it"));
+        section(ui, t!("Listing"));
         field(ui, t!("Title"), |ui| {
             let value = &mut listing.title;
             checked(ui, wrong(Part::Title).is_none(), |ui| ui.add(wide(value)));
             under(ui, Part::Title);
         });
-        field(ui, t!("What it tests, in one or two sentences"), |ui| {
+        field(ui, t!("Description"), |ui| {
             let value = &mut listing.summary;
             checked(ui, wrong(Part::Summary).is_none(), |ui| {
                 // One paragraph that wraps.
@@ -1881,10 +1903,9 @@ impl Form {
             cell(ui, 180., t!("Language of the questions"), |ui| {
                 combo("publish-language")
                     .width(180.)
-                    .selected_text(language_name(&listing.language))
+                    .selected_text(language(&listing.language))
                     .show_list(ui, |ui| {
-                        for code in LANGUAGES {
-                            let name = language_name(code);
+                        for (code, name) in languages() {
                             option(ui, &mut listing.language, code.into(), name);
                         }
                         help::explains(ui, ui.min_rect(), Topic::Publish);
@@ -1909,7 +1930,7 @@ impl Form {
             );
         }
 
-        section(ui, t!("Credits and reuse"));
+        section(ui, t!("Credits and license"));
         if let Some(manifest) = &mut listing.pack.manifest {
             field(ui, t!("Author, shown to everyone"), |ui| {
                 checked(ui, wrong(Part::Author).is_none(), |ui| {
@@ -1923,42 +1944,57 @@ impl Form {
                 ui.checkbox(
                     &mut self.own,
                     t!(
-                        "This is my own work, so leave out its earlier author, {name}.",
-                        name
+                        "This is my own work. Do not credit the earlier author, {author}.",
+                        author = name
                     ),
                 );
                 if !self.own {
                     hint(
                         ui,
-                        t!("The file also names its earlier author, {name}.", name),
+                        t!(
+                            "The file also names its earlier author, {author}.",
+                            author = name
+                        ),
                     );
                 }
             }
             selectable(ui, |ui| {
                 // What the editor writes on its own tells nobody anything.
-                let usual = ["", "Original", "Complete pack", "Manual"];
+                let usual = [
+                    "",
+                    same!("Original"),
+                    same!("Complete pack"),
+                    same!("Manual"),
+                ];
                 for text in [&before.source, &before.selection] {
                     if !usual.contains(&text.as_str()) {
                         hint(
                             ui,
-                            t!("Everyone can also read this in the file: {text}", text),
+                            t!(
+                                "Everyone can also read this in the file: {credit}",
+                                credit = credit(text)
+                            ),
                         );
                     }
                 }
             });
         }
-        field(ui, t!("What others may do with it"), |ui| {
+        field(ui, t!("License"), |ui| {
             let named = |id: &str| {
                 let known = LICENSES.iter().find(|(key, _)| *key == id);
                 known.map_or_else(
                     || id.to_owned(),
-                    |(id, text)| format!("{id}. {}.", say(text)),
+                    |(id, text)| format!("{id}. {}", sentence(text)),
                 )
             };
             combo("publish-terms")
                 .width(ui.available_width().min(520.))
                 .selected_text(named(&listing.license))
                 .show_list(ui, |ui| {
+                    // They are whole sentences, and longer in some languages
+                    // than the smallest window is wide.
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                    ui.set_max_width(ui.available_width());
                     for (id, _) in LICENSES {
                         option(ui, &mut listing.license, id.into(), named(id));
                     }
@@ -2001,41 +2037,39 @@ impl Form {
         remarks.retain(|r| !self.remarks.contains(r));
         remarks.extend(self.remarks.iter().cloned());
         if !remarks.is_empty() {
-            let mut found: Vec<_> = remarks
-                .iter()
-                .take(8)
-                .map(|r| say(&r.to_string()).into_owned())
-                .collect();
+            let mut found = vec![t!("Check the following.").to_owned()];
+            found.extend(remarks.iter().take(8).map(|r| sentence(&r.to_string())));
             if remarks.len() > 8 {
                 let more = remarks.len() - 8;
-                found.push(plural!(more, "And 1 more place", "And {n} more places"));
+                found.push(plural!(more, "And 1 more place.", "And {n} more places."));
             }
-            let text = t!("Look at this first. {list}.", list = found.join(". "));
-            callout(ui, Tone::Warn, &text);
+            callout(ui, Tone::Warn, &found.join(" "));
         }
-        let host = service.map_or("", Service::host);
-        let missing = |ui: &mut Ui, done: bool| {
+        let site = service.map_or("", Service::host);
+        let missing = |ui: &mut Ui, done: bool, wanted: &str| {
             if self.tried && !done {
-                problem(ui, t!("Tick this to publish."));
+                problem(ui, wanted);
             }
         };
         ui.checkbox(
             &mut self.rights,
             t!("I wrote these questions or may share them under these terms, and they hold nothing private."),
         );
-        missing(ui, self.rights);
+        missing(ui, self.rights, t!("Required to publish."));
         let mut read = false;
         ui.horizontal_wrapped(|ui| {
             // New terms need a new answer.
             let mut accepted = terms.is_some() && self.accepted.as_deref() == terms;
-            let date = terms.unwrap_or("…");
-            let text = t!("I accept the terms of {host} of {date}.", host, date);
+            let date = terms.map_or("…".into(), day);
+            let text = t!("I accept the terms of {site} of {date}.", site, date);
             let ready = terms.is_some();
             ui.add_enabled_ui(ready, |ui| ui.checkbox(&mut accepted, text));
             self.accepted = terms.filter(|_| accepted).map(Into::into);
             read = quiet(ui, t!("Read the terms")).clicked();
         });
-        missing(ui, self.accepted.is_some());
+        // A long language puts it below the button.
+        let wanted = t!("Accept the terms to publish.");
+        missing(ui, self.accepted.is_some(), wanted);
         read
     }
 }
@@ -2087,7 +2121,7 @@ impl Desk {
             callout_with(ui, Tone::Neutral, &text, |ui| {
                 if !given.text.is_empty() {
                     let button =
-                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete its text…")));
+                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete comment…")));
                     delete = button.inner.clicked();
                 }
             });
@@ -2116,14 +2150,10 @@ impl Desk {
             if opinion.stars == 0 {
                 return;
             }
-            field(
-                ui,
-                t!("What was good or wrong, if you want to say it"),
-                |ui| {
-                    ui.add(text_area(&mut opinion.text, 2));
-                },
-            );
-            ui.horizontal(|ui| {
+            field(ui, t!("Comment (optional)"), |ui| {
+                ui.add(text_area(&mut opinion.text, 2));
+            });
+            ui.horizontal_wrapped(|ui| {
                 let fresh = given
                     .as_ref()
                     .is_none_or(|g| g.stars != opinion.stars || g.text != opinion.text.trim());
@@ -2139,7 +2169,7 @@ impl Desk {
                     .inner
                     .clicked();
                 delete = given.is_some() && quiet(ui, t!("Delete…")).clicked();
-                hint(ui, t!("Your GitHub name appears beside it."));
+                trailing(ui, t!("Your GitHub name appears beside it."));
             });
         });
         if save {
@@ -2221,7 +2251,7 @@ impl Desk {
                             }
                             help::explains(ui, ui.min_rect(), Topic::Report);
                         });
-                    field(ui, t!("What should the moderators know?"), |ui| {
+                    field(ui, t!("Details for the moderators"), |ui| {
                         ui.add(text_area(detail, 3));
                     });
                     if known {
@@ -2238,7 +2268,10 @@ impl Desk {
                     send = ui
                         .add_enabled_ui(ready, |ui| secondary(ui, text))
                         .inner
-                        .on_disabled_hover_text(t!("Write at least 10 characters."))
+                        .on_disabled_hover_text(t!(
+                            "Write at least {least} characters.",
+                            least = 10
+                        ))
                         .clicked();
                     hint(
                         ui,

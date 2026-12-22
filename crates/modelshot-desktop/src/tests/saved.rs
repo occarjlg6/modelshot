@@ -4,6 +4,7 @@ use crate::brands::Mark;
 use crate::overlay::Dialog;
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::saved::{Profile, SavedModel};
+use modelshot_lang::{Language, speak_here};
 use std::slice;
 
 fn saved(provider: Provider, id: &str, alias: Option<&str>) -> SavedModel {
@@ -481,6 +482,32 @@ fn a_prompt_waits_for_its_provider_and_goes_to_another_only_on_request() {
     app.editor
         .use_model(&saved(Provider::Openai, "example", None));
     assert!(app.editor.system.is_empty() && app.editor.left_behind().is_none());
+}
+
+#[test]
+fn numbers_are_shown_and_read_with_the_decimal_sign_of_the_language() {
+    let w = Workspace::new("decimal-sign");
+    let mut app = w.app();
+    speak_here(Language::Spanish);
+    let editor = &mut app.editor;
+    editor.use_model(&saved(Provider::Openrouter, "example/model", None));
+    (editor.temperature, editor.top_p) = ("0,7".into(), "0.9".into());
+    editor.stop_at = "2,5".into();
+    let model = editor.model().unwrap();
+    assert_eq!((model.temperature, model.top_p), (Some(0.7), Some(0.9)));
+    assert_eq!(model.stop_at_usd.unwrap().to_string(), "2.5");
+
+    // The fields of a repeat show the comma, and mean the same.
+    let plan = Plan::new(Settings::default(), 5, 1).unwrap();
+    let answers = plan.tasks.iter().map(|task| {
+        let response = modelshot_core::study::Response::answer(task.reference.clone());
+        modelshot_core::study::Observation::new(task, 1, response, None).unwrap()
+    });
+    let answers = answers.collect();
+    editor.load_baseline(&Record::new(model, plan, None, answers).unwrap());
+    assert_eq!(editor.temperature, "0,7");
+    assert_eq!(editor.stop_at, "2,5");
+    assert_eq!(editor.model().unwrap().temperature, Some(0.7));
 }
 
 #[test]
@@ -1029,8 +1056,8 @@ fn requested_settings_stand_apart_from_what_came_back() {
         page.find(text)
             .unwrap_or_else(|| panic!("{text} in {page}"))
     };
-    let split = at("What came back");
-    assert!(at("What was requested") < at("Temperature") && at("Temperature") < split);
+    let split = at("Returned");
+    assert!(at("Requested") < at("Temperature") && at("Temperature") < split);
     assert!(at("Not set\ntop p, reasoning effort") < split);
     assert!(split < at("example/model-2026-12-01") && split < at("Not reported"));
     assert!(!page[split..].contains("Temperature"));

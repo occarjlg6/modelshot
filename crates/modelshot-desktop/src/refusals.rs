@@ -1,14 +1,13 @@
 //! What a marketplace refuses, in the language of the reader. The server sends
 //! a code that never changes, the parts of its sentence and the sentence in
 //! English, which is what people see for a code that this version does not know.
-use crate::style::sentence;
 use modelshot_engine::{Error, account::Refusal};
-use modelshot_lang::{say, t};
+use modelshot_lang::{say, sentence, t};
 
 pub fn told(error: &Error) -> String {
     match error {
         Error::Service(refusal) => refused(refusal),
-        _ => sentence(&say(&error.to_string())),
+        _ => sentence(&error.to_string()),
     }
 }
 
@@ -77,7 +76,8 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "unfit" => t!(
             "This benchmark cannot be published: {reason}.",
-            reason = part("reason")
+            // A sentence of its own, inside of another one.
+            reason = say(part("reason")).trim_end_matches('.')
         ),
         "unseen" => t!("The text contains characters that cannot be shown.").into(),
         "version-used" => t!(
@@ -87,7 +87,7 @@ fn refused(refusal: &Refusal) -> String {
         ),
         "withdrawn" => t!("This version was withdrawn.").into(),
         // These never come from the server.
-        "changed" => t!("Its publisher has changed the file. Look at the list again.").into(),
+        "changed" => t!("Its publisher has changed the file. Refresh the list.").into(),
         "stopped" => t!("It stopped. Try again.").into(),
         "unanswered" => t!(
             "The answer did not arrive, so this may have been done. Look at your account before you try again."

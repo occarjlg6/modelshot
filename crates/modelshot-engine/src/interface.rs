@@ -5,7 +5,10 @@
 //! costs a few clicks, so a value that cannot be read falls back to its default
 //! instead of stopping the application. It never holds a key, a permission or
 //! consent.
-use crate::{Error, storage::Home};
+use crate::{
+    Error,
+    storage::{Home, unwritable},
+};
 use modelshot_core::study::{now_ms, read_bounded, write_new};
 use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use std::{fs, path::PathBuf};
@@ -53,6 +56,11 @@ pub struct Window {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Interface {
+    /// The code of the language on the screen, such as `es`. `None` is English,
+    /// and nothing changes it but a person. Files and the command line are in
+    /// English whatever it says.
+    #[serde(deserialize_with = "or_default")]
+    pub language: Option<String>,
     /// The size of text and controls in percent. `None` suits the display.
     #[serde(deserialize_with = "or_default")]
     pub text_size: Option<u16>,
@@ -109,6 +117,7 @@ impl Interface {
             };
         }
         merged!(
+            language,
             text_size,
             theme,
             sidebar,
@@ -176,7 +185,7 @@ impl Home {
             )?;
         }
         let temp = self.0.join(format!("interface-{stamp}.tmp"));
-        write_new(&temp, &serde_json::to_vec_pretty(&merged)?)?;
+        write_new(&temp, &serde_json::to_vec_pretty(&merged)?).map_err(|e| unwritable(&temp, e))?;
         if let Err(error) = fs::rename(&temp, path) {
             let _ = fs::remove_file(temp);
             return Err(error.into());
@@ -200,6 +209,7 @@ mod tests {
         home.init().unwrap();
         assert_eq!(home.interface(), Interface::default());
         let chosen = Interface {
+            language: Some("de".into()),
             text_size: Some(150),
             theme: Theme::Dark,
             sidebar: Sidebar::Compact,
@@ -231,9 +241,11 @@ mod tests {
         }
 
         // A later version may know more themes, sizes and settings.
-        let edited = r#"{"theme":"sepia","text_size":900,"sidebar":"compact","future":[1]}"#;
+        let edited =
+            r#"{"theme":"sepia","language":7,"text_size":900,"sidebar":"compact","future":[1]}"#;
         fs::write(home.interface_path(), edited).unwrap();
         let read = home.interface();
+        assert_eq!(read.language, None);
         assert_eq!(read.theme, Theme::System);
         assert_eq!(read.text_size, Some(200));
         assert_eq!(read.sidebar, Sidebar::Compact);
@@ -253,6 +265,7 @@ mod tests {
 
         let mut reset = chosen.clone();
         reset.reset();
+        assert_eq!(reset.language, None);
         assert_eq!(reset.text_size, None);
         assert_eq!(reset.theme, Theme::System);
         assert_eq!(reset.window, chosen.window);

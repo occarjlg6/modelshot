@@ -5,7 +5,7 @@
 //!
 //! `texts/messages.txt` lists those with parts that change, such as
 //! `could not read "{path}". {detail}`. The rest are found as they are.
-use crate::{Language, Piece, current, fill, pieces, texts};
+use crate::{Language, Piece, capital, closed, current, fill, pieces, texts};
 use std::{borrow::Cow, fmt::Display, sync::LazyLock};
 
 const LIST: &str = include_str!("../texts/messages.txt");
@@ -28,8 +28,40 @@ pub fn say(message: &str) -> Cow<'_, str> {
     let Some(texts) = texts::of(current()) else {
         return message.into();
     };
-    translated(message, &TEMPLATES, &|english| texts.plain(english), 0)
+    // Most are known word for word, and this runs in every frame.
+    if let Some(text) = texts.plain(message) {
+        return text.into();
+    }
+    let find = |message: &str| translated(message, &TEMPLATES, &|english| texts.plain(english), 0);
+    find(message)
+        .or_else(|| unmade(message, &find))
         .map_or(Cow::Borrowed(message), Cow::Owned)
+}
+
+/// An error that its crate made into a sentence, with a capital letter and a
+/// period that the list does not have.
+pub(crate) fn unmade(message: &str, find: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let message = message.strip_suffix('.')?;
+    find(&uncapital(message))
+        .or_else(|| find(message))
+        .map(|text| closed(&text))
+}
+
+/// The same with a small first letter.
+fn uncapital(message: &str) -> String {
+    let mut letters = message.chars();
+    let small = letters.next().map(char::to_lowercase);
+    small.into_iter().flatten().chain(letters).collect()
+}
+
+/// The same for a name that the program gives and a person can give as well,
+/// such as a skill or a tag. Only a whole text counts. A skill that somebody
+/// called "Question answering" is no "Question {number}".
+pub fn name(english: &str) -> Cow<'_, str> {
+    match texts::of(current()).and_then(|texts| texts.plain(english)) {
+        Some(text) if current() != Language::English => text.into(),
+        _ => english.into(),
+    }
 }
 
 /// A message with parts that change.
@@ -113,11 +145,26 @@ pub(crate) fn translated(
     let parts: Vec<(&str, Cow<str>)> = parts
         .into_iter()
         .map(|(name, part)| {
-            // Only a part that is itself a message. A path or the name of a
-            // model may look like one and still is not.
-            let inner = (name == "detail" && depth < DEPTH)
-                .then(|| translated(part, templates, known, depth + 1))
-                .flatten();
+            let inner = match name {
+                // Only a part that is itself a message. A path or the name of
+                // a model may look like one and still is not.
+                name if name.ends_with("detail") && depth < DEPTH => {
+                    translated(part, templates, known, depth + 1)
+                        // After a period it got a capital letter.
+                        .or_else(|| {
+                            let small = uncapital(part);
+                            translated(&small, templates, known, depth + 1)
+                                .map(|text| capital(&text))
+                        })
+                }
+                // Several names from the list.
+                "list" => part
+                    .split(", ")
+                    .map(known)
+                    .collect::<Option<Vec<_>>>()
+                    .map(|names| names.join(", ")),
+                _ => None,
+            };
             (name, inner.map_or(Cow::Borrowed(part), Cow::Owned))
         })
         .collect();

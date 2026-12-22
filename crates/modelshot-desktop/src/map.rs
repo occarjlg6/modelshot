@@ -2,7 +2,7 @@
 //!
 //! It connects the scores to the evidence. A look shows where answers
 //! changed, and a click, or the arrow keys and Enter, opens that answer.
-use crate::answers::noted;
+use crate::answers::{noted, question_name};
 use crate::icons::Icon;
 use crate::style::*;
 use crate::widgets::*;
@@ -15,6 +15,7 @@ use modelshot_core::{
     bench::Track,
 };
 use modelshot_engine::view::{Row, View};
+use modelshot_lang::{plural, t};
 
 /// The score of one category on one track, as text.
 pub type Scores<'a> = Box<dyn Fn(Track, &str) -> Option<(Option<f64>, Option<f64>)> + 'a>;
@@ -111,12 +112,23 @@ pub fn legend(ui: &mut Ui, view: &View) {
         ui.spacing_mut().item_spacing = vec2(14., 2.);
         ui.horizontal_wrapped(|ui| {
             for (sign, count) in present.into_iter().filter(|(_, count)| *count > 0) {
-                let name = match sign {
-                    Sign::Format => "right content, wrong format",
-                    Sign::Lost if count > 1 => "lost their grade",
-                    _ => sign.label(),
+                let text = match sign {
+                    Sign::Lower => plural!(count, "1 scored lower", "{n} scored lower"),
+                    Sign::Higher => plural!(count, "1 scored higher", "{n} scored higher"),
+                    Sign::Lost => plural!(count, "1 lost its grade", "{n} lost their grade"),
+                    Sign::Gained => plural!(count, "1 newly graded", "{n} newly graded"),
+                    Sign::Full => plural!(count, "1 full credit", "{n} full credit"),
+                    Sign::Below => plural!(count, "1 below full credit", "{n} below full credit"),
+                    Sign::Format => plural!(
+                        count,
+                        "1 right content, wrong format",
+                        "{n} right content, wrong format"
+                    ),
+                    Sign::Ungraded => plural!(count, "1 ungraded", "{n} ungraded"),
+                    // Only a group score has this sign.
+                    Sign::Same => continue,
                 };
-                entry(ui, sign, format!("{count} {}", name.to_lowercase()));
+                entry(ui, sign, text);
             }
         });
     });
@@ -163,7 +175,14 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
     let score_font = medium(size::SMALL);
     // Scores stand beside the category they belong to, and the signs after
     // them, so a wide window does not pull the two apart.
-    let score_room = if pair { 112. } else { 46. };
+    let widest = figures(ui, &pct(Some(1.)), &score_font, c.ink).size().x;
+    // The arrow between two scores, from the right edge of the second.
+    let arrow = (widest + 16.).max(56.);
+    let score_room = if pair {
+        (arrow + 9. + widest).max(112.)
+    } else {
+        widest.max(46.)
+    };
     let start = score_room + 16.;
     let gap = 28.;
     let label = categories
@@ -185,9 +204,9 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
     for (i, track) in tracks.iter().enumerate() {
         let left = head.left() + label + i as f32 * (lane + gap);
         let (name, detail) = match (track, pair) {
-            (Track::Replay, _) => ("Replay", ""),
-            (Track::Fresh, true) => ("Fresh", "latest run"),
-            (Track::Fresh, false) => ("Fresh", ""),
+            (Track::Replay, _) => (t!("Replay"), ""),
+            (Track::Fresh, true) => (t!("Fresh"), t!("latest run")),
+            (Track::Fresh, false) => (t!("Fresh"), ""),
         };
         let galley = ui
             .painter()
@@ -245,7 +264,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
     response.widget_info(|| {
         let name = cells
             .get(cursor)
-            .map(|(_, row)| format!("Answer map, {}", describe(row, pair).join(", ")))
+            .map(|(_, row)| format!("{}, {}", t!("Answer map"), describe(row, pair).join(", ")))
             .unwrap_or_default();
         WidgetInfo::labeled(Role::Grid, true, name)
     });
@@ -274,7 +293,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
             let at = pos2(right - galley.size().x, middle - galley.size().y / 2.);
             painter.galley(at, galley, c.ink);
             if pair {
-                let arrow = pos2(right - 56., middle);
+                let arrow = pos2(right - arrow, middle);
                 crate::icons::paint_at(painter, arrow, 11., Icon::Forward, c.muted);
                 let galley = figures(ui, &pct(before), &score_font, c.muted);
                 painter.galley(
@@ -387,14 +406,18 @@ fn describe(row: &Row, pair: bool) -> Vec<String> {
     let mut lines = vec![row.id.clone(), row.sign.label().to_owned()];
     let compared = pair && row.track == Track::Replay;
     lines.push(if compared {
-        format!("{} before, {} after", pct(row.before), pct(row.after))
+        t!(
+            "{before} before, {after} after",
+            before = pct(row.before),
+            after = pct(row.after)
+        )
     } else {
         pct(row.after)
     });
     if let Some(note) = row.note.map(noted)
         && note != row.sign.label()
     {
-        lines.push(note.to_owned());
+        lines.push(note.into_owned());
     }
     lines
 }
@@ -406,9 +429,10 @@ fn card_tip(ui: &mut Ui, row: &Row, lines: &[String]) {
     small(
         ui,
         if row.attempt > 1 {
-            format!("{} · attempt {}", row.title, row.attempt)
+            let attempt = t!("attempt {attempt}", attempt = row.attempt);
+            format!("{} · {attempt}", question_name(row))
         } else {
-            row.title.clone()
+            question_name(row)
         },
     );
     ui.label(words(

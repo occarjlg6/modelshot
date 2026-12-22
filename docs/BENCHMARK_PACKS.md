@@ -2,24 +2,24 @@
 
 ## Desktop library
 
-1. Open **Benchmarks → New benchmark**. The first page asks one thing: how can you tell that an answer is right?
-   - **Each question has one short answer.** Modelshot reads it after “The answer is:” at the end of the reply, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter.
-   - **I will judge the answers myself.** You write what a good answer must do and score each reply afterwards.
-   - **The answer is data in JSON.** Modelshot checks every field.
+1. Open **Benchmarks → New benchmark**. The first page asks how most answers are graded:
+   - **Short answers.** A word, a number or a letter, graded automatically. Modelshot reads it after “The answer is:” at the end of the reply, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter.
+   - **Written answers.** You write the criteria, and you or a judge model score each reply afterwards.
+   - **JSON answers.** Every field is graded automatically.
 
-   You can also change a finished example or paste questions from a spreadsheet.
+   You can also edit an example or import questions from a spreadsheet.
 
-   ![The first page of a new benchmark asks how you can tell that an answer is right and offers five ways to begin](images/new-benchmark.png)
+   ![The first page of a new benchmark asks how answers are graded and offers five ways to begin](images/new-benchmark.png)
 
-2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Try an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Take me there** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
+2. Write the questions. Only a name, each question and its answer, or its criteria, are required. **Test an answer** shows what a reply would score. **Save benchmark** lists what is missing, and **Go to problem** goes to each gap. **Undo** brings back questions that were removed. The name can have spaces and accents, and the page shows the shorter name under which the lists show it.
 
-   ![A benchmark being written, with its name, the first question, how to check the reply, the correct answer and a field to try an answer](images/editor.png)
+   ![A benchmark being written, with its name, the first question, the grading method, the correct answer and a field to test an answer](images/editor.png)
 
-3. **More options** holds the version, the credits and terms of reuse, and **Write several versions of each question**. With several versions, a snapshot repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a benchmark has Replay only. Each question has its own options for topic, skill, difficulty and grading.
+3. **More options** holds the version, the credits and license, and **Write several versions of each question**. With several versions, a snapshot repeats one and also asks another one, which Fresh reports. Prepare at least three equally hard versions of every question. A small number may repeat across a longer history. Without this option a benchmark has Replay only. Each question has its own options for topic, skill, difficulty and grading.
 4. Saving writes an immutable copy to `benchmarks/`. **Edit** starts a new version and leaves the earlier one. Its checkboxes take only some of the questions. **Use in new snapshot** opens the form with the benchmark chosen, and **Your own** in that form lists all of them. Start with **Simulation** and **All correct** to check the workflow without spending money.
 5. **Share a copy → Export benchmark…** saves one file. Deliver it by a channel you choose. On another computer, **Import benchmark…** or dropping the file on the window checks it offline and shows every question before anything is added. A changed copy has another digest and counts as another benchmark.
 
-### Questions from a spreadsheet
+### Import from a spreadsheet
 
 Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer says which column is which, and is left out itself. A first column that only numbers the questions is left out too, and the page and the terminal say so. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
 

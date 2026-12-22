@@ -689,7 +689,8 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
         "Rebuild index",
         "Max requests",
     ] {
-        assert!(!home.contains(text), "{home}");
+        // Sentences may use these words, but no control is named so.
+        assert!(home.lines().all(|line| line != text), "{home}");
     }
     click(&mut app, &ctx, "New snapshot");
     let form = visible(&mut app, &ctx);
@@ -732,7 +733,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let summary = visible(&mut app, &ctx);
     assert!(summary.contains("All 12 answers earned full credit"));
     assert!(!summary.contains("replay-001"));
-    click(&mut app, &ctx, "Show answers");
+    click(&mut app, &ctx, "View answers");
     assert!(visible(&mut app, &ctx).contains("replay-001"));
 }
 
@@ -807,7 +808,7 @@ fn simulated_comparison_starts_on_changes_and_keeps_all_paired_answers_available
         summary.contains("2 of 6 Replay questions scored lower") && summary.contains("Simulated"),
         "{summary}"
     );
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
     let first = visible(&mut app, &ctx);
     assert!(!first.contains("Question details") && !first.contains("Aggregate only"));
@@ -858,7 +859,7 @@ fn lost_grades_are_separate_from_score_losses() {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
     }
     assert!(!screen.contains("scored lower"), "{screen}");
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     let changed = visible(&mut app, &ctx);
     assert_eq!(changed.matches("Newly ungraded").count(), 2, "{changed}");
     // Nothing fell below full credit, so that list is not even offered.
@@ -922,6 +923,18 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     assert_eq!(when(951_782_400_000), "29 Feb 2000, 00:00 UTC");
     assert_eq!(when(1_797_637_789_070), "18 Dec 2026, 23:49 UTC");
     assert_eq!(when_short(1_797_637_789_070), "18 Dec, 23:49 UTC");
+    assert_eq!(exactly(1_797_637_789_070), "18 Dec 2026, 23:49:49 UTC");
+    // A date that comes as text, and texts that are none.
+    assert_eq!(day("2027-03-01"), "1 Mar 2027");
+    assert_eq!(day("2020-01-31T00:00:00Z"), "31 Jan 2020");
+    for text in ["2027", "2027-13-01", "2027-03", "soon", "", "1-2-3"] {
+        assert_eq!(day(text), text);
+    }
+    // French counts the first day of a month.
+    modelshot_lang::speak_here(modelshot_lang::Language::French);
+    assert_eq!(day("2027-03-01"), "1er mars 2027");
+    assert_eq!(day("2027-03-02"), "2 mars 2027");
+    modelshot_lang::speak_here(modelshot_lang::Language::English);
     let exact = to_the_second("18 Dec, 23:49 UTC", 1_797_637_789_070);
     assert_eq!(exact, "18 Dec, 23:49:49 UTC");
     assert_eq!(points(-0.333), "−33.3 pp");
@@ -961,7 +974,10 @@ fn an_interval_reads_as_people_say_it() {
         ("7d", "7 days"),
         ("not one", "not one"),
     ] {
-        assert_eq!(capture::spelled(typed), words, "{typed}");
+        assert_eq!(
+            capture::typed_frequency(typed),
+            format!("one every {words}")
+        );
     }
 }
 
@@ -1120,7 +1136,7 @@ fn comparison_states_reliability_beside_the_observed_change() {
     // The statistical reading sits next to the scores, not behind a menu,
     // and a simulated comparison says so in words.
     for text in [
-        "How sure is this?",
+        "Exact test",
         "Inconclusive",
         // A p value counts splits at least as uneven, not this one alone.
         "2 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 50% of the time (p\u{a0}=\u{a0}0.5000).",

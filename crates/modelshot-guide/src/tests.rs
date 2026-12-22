@@ -37,11 +37,112 @@ fn every_link_leads_somewhere() {
     assert_eq!(manual().broken_link(), None);
 }
 
+/// The original and its translations, with their texts.
+fn languages() -> impl Iterator<Item = (&'static str, &'static Manual)> {
+    let others = TRANSLATIONS.iter().map(|(code, language, source)| {
+        // Also finds a heading that is missing and a link that leads nowhere.
+        if let Err(e) = Manual::translated(source, manual(), language) {
+            panic!("docs/manual/{code}.md: {e}");
+        }
+        (*source, manual_in(code))
+    });
+    std::iter::once((SOURCE, manual())).chain(others)
+}
+
+/// A number without the sign between its thousands, which is a comma, a period
+/// or a space.
+fn whole(text: &str) -> String {
+    let groups: Vec<&str> = text.split([',', '.', ' ']).collect();
+    let digits = groups.iter().all(|g| g.bytes().all(|b| b.is_ascii_digit()));
+    if digits && groups[0] != "0" && groups[1..].iter().all(|g| g.len() == 3) {
+        groups.concat()
+    } else {
+        text.to_owned()
+    }
+}
+
+/// The parts of a block that no language changes: its form, what is typed and
+/// where its links lead.
+fn frame(block: &Block) -> String {
+    let form = match block {
+        Block::Paragraph(_) => "paragraph".to_owned(),
+        Block::Bullets(items) => format!("{} points", items.len()),
+        Block::Steps(items) => format!("{} steps", items.len()),
+        Block::Table { head, rows } => format!("table of {} by {}", rows.len(), head.len()),
+        Block::Warning(_) => "warning".into(),
+        Block::Code(text) => format!("{} lines of code", text.lines().count()),
+    };
+    let mut kept: Vec<String> = Vec::new();
+    for span in block.runs().into_iter().flatten() {
+        match span {
+            Span::Code(text) => kept.push(format!("`{}`", whole(text))),
+            Span::Link { target, .. } => kept.push(target.clone()),
+            Span::Bold(_) => kept.push("**".into()),
+            Span::Text(_) => {}
+        }
+    }
+    // Another order of words is another order of names.
+    kept.sort_unstable();
+    format!("{form} with {}", kept.join(" "))
+}
+
+#[test]
+fn a_translation_has_every_part_of_the_original() {
+    let mut wrong = Vec::new();
+    for (code, ..) in TRANSLATIONS {
+        let other = manual_in(code);
+        assert_ne!(other, manual(), "docs/manual/{code}.md");
+        let (from, to) = (blocks(manual()), blocks(other));
+        for ((place, original), (_, block)) in from.iter().zip(&to) {
+            let (needs, has) = (frame(original), frame(block));
+            if needs != has {
+                wrong.push(format!("{code}, {place}: {has}, not {needs}"));
+                // What follows is only moved.
+                break;
+            }
+        }
+        if from.len() != to.len() {
+            wrong.push(format!("{code}: {} parts, not {}", to.len(), from.len()));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Nobody should read an old sentence about money because another language
+/// was forgotten.
+#[test]
+fn the_translations_follow_the_original() {
+    let follows = include_str!("../../../docs/manual/follows.txt");
+    let known: BTreeSet<_> = follows.lines().collect();
+    let changed = fingerprints()
+        .into_iter()
+        .filter(|(at, sum)| !known.contains(format!("{at} {sum}").as_str()));
+    let changed: Vec<_> = changed.map(|(at, _)| at).collect();
+    assert!(
+        changed.is_empty(),
+        "these parts of docs/MANUAL.md have changed. Translate them in docs/manual/, then run \
+         `cargo run -p modelshot-guide --example follows`:\n{}",
+        changed.join("\n")
+    );
+}
+
 /// The application shows the first paragraph beside the option, before
 /// anything is opened. It has to be short, plain and complete.
 #[test]
 fn every_section_starts_with_its_answer() {
-    for (_, section) in manual().sections() {
+    for (_, manual) in languages() {
+        starts_with_the_answer(manual);
+    }
+}
+
+fn starts_with_the_answer(manual: &Manual) {
+    // Other languages need more letters.
+    let most = if manual.language == &ENGLISH {
+        220
+    } else {
+        300
+    };
+    for (_, section) in manual.sections() {
         let title = &section.title;
         let Some(Block::Paragraph(spans)) = section.blocks.first() else {
             panic!("{title:?} does not start with a paragraph");
@@ -51,15 +152,22 @@ fn every_section_starts_with_its_answer() {
             "{title:?} starts with formatted text"
         );
         let length = section.summary().chars().count();
-        assert!((30..=220).contains(&length), "{title:?} takes {length}");
+        assert!((30..=most).contains(&length), "{title:?} takes {length}");
         assert!(section.summary().ends_with('.'), "{title:?}");
     }
 }
 
 #[test]
 fn the_text_uses_only_what_every_reader_can_show() {
-    for (n, line) in SOURCE.lines().enumerate() {
-        let n = n + 1;
+    for (source, manual) in languages() {
+        can_be_shown(source, manual);
+    }
+}
+
+fn can_be_shown(source: &str, manual: &Manual) {
+    let tag = manual.language.tag;
+    for (n, line) in source.lines().enumerate() {
+        let n = format!("{} of {tag}", n + 1);
         for c in line.chars() {
             assert!(
                 pdf::known(c),
@@ -74,7 +182,7 @@ fn the_text_uses_only_what_every_reader_can_show() {
             "line {n}: a nested list"
         );
     }
-    for (place, block) in blocks(manual()) {
+    for (place, block) in blocks(manual) {
         for span in block.runs().into_iter().flatten() {
             // A mark that is still there had no partner or stood in another.
             let odd = match span {
@@ -133,11 +241,11 @@ fn a_question_finds_its_section() {
     let asked = [
         ("where do I put my api key?", "API key"),
         ("is my data private", "Private information"),
-        ("how do I stop a run", "A run in progress"),
+        ("how do I stop a run", "Run progress"),
         ("what is a replay", "Replay score"),
         ("snapshot I/O failed", "A file does not open"),
         ("docker container", "Code execution"),
-        ("import excel", "Import a benchmark"),
+        ("import excel", "Import from a spreadsheet"),
         ("dark mode", "Theme"),
         ("font size", "Text size"),
         ("make letters bigger", "Text size"),
@@ -147,7 +255,7 @@ fn a_question_finds_its_section() {
         ("backup", "Back up or move your data"),
         ("write my own questions", "New benchmark"),
         ("claude", "Provider"),
-        ("p-value", "How sure a comparison is"),
+        ("p-value", "Interpreting score changes"),
         ("exit code", "Command line basics"),
     ];
     let mut missed = Vec::new();

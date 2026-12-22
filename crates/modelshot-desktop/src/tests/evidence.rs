@@ -153,7 +153,7 @@ fn a_search_never_hides_the_answer_that_a_sign_or_button_names() {
     app.filter = "zzz".into();
     assert!(visible(&mut app, &ctx).contains("No matching answers"));
     app.reading.tab = Tab::Overview;
-    click(&mut app, &ctx, "Read 2 changed answers");
+    click(&mut app, &ctx, "View 2 changed answers");
     assert_eq!(listed(&mut app, &ctx), ["replay-001", "replay-003"]);
 
     app.filter = "zzz".into();
@@ -656,7 +656,7 @@ fn the_review_of_another_answer_starts_at_its_first_line() {
     assert!((again - top).abs() < 60., "{again} after {top}");
     assert!(app.shell.book.is_open());
     let first = |app: &mut App| {
-        let heading = "Start here";
+        let heading = "Get started";
         text_place(&frame(app, &ctx, vec![]), heading).map(|r| r.top())
     };
     let stands = first(&mut app);

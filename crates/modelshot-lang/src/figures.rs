@@ -1,6 +1,5 @@
-//! Numbers as each language writes them, after the Unicode CLDR. Only for
-//! what is read. A number that a person types, that is sent to a provider or
-//! that stands in a file keeps its period in every language.
+//! Numbers as each language writes them, after the Unicode CLDR. A number that
+//! is sent to a provider or stands in a file has a period in every language.
 use crate::{Language, current};
 
 /// Rounded to a number of places: 0.5, or 0,5.
@@ -9,6 +8,15 @@ pub fn decimal(value: f64, places: usize) -> String {
     match current() {
         Language::English => text,
         _ => text.replace('.', ","),
+    }
+}
+
+/// A number that comes as text, such as a cost with all its places, with the
+/// decimal sign of the language.
+pub fn figure(number: &str) -> String {
+    match current() {
+        Language::English => number.into(),
+        _ => number.replace('.', ","),
     }
 }
 

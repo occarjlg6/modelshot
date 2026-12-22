@@ -455,21 +455,19 @@ pub fn compare(
     }
     let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>() - waiting;
     if lost > 0 {
-        let attempts = if lost == 1 {
-            "attempt is"
-        } else {
-            "attempts are"
+        let gone = match lost {
+            1 => "1 previously graded replay attempt is".to_owned(),
+            n => format!("{n} previously graded replay attempts are"),
         };
-        warnings.push(format!("PARTIAL. {lost} previously graded replay {attempts} now ungraded. Inspect availability and grading before interpreting the score."));
+        warnings.push(format!("PARTIAL. {gone} now ungraded. Inspect availability and grading before interpreting the score."));
     }
     if excluded > 0 {
-        let what = if excluded == 1 {
-            "replay pair or fresh response"
-        } else {
-            "replay pairs and/or fresh responses"
+        let left_out = match excluded {
+            1 => "1 unmatched or unscored replay pair or fresh response".to_owned(),
+            n => format!("{n} unmatched or unscored replay pairs and/or fresh responses"),
         };
         warnings.push(format!(
-            "Excluded {excluded} unmatched or unscored {what}. Missing data can bias results."
+            "Excluded {left_out}. Missing data can bias results."
         ));
     }
     let mut groups = by_replay

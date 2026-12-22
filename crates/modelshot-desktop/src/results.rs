@@ -12,8 +12,8 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_core::bench::Plan;
+use modelshot_engine::storage::utc;
 use modelshot_engine::view::{Filter, Row, View};
-use modelshot_engine::{names, storage::utc};
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Tab {
@@ -130,10 +130,15 @@ impl App {
                     empty(
                         ui,
                         Icon::Snapshots,
-                        "No snapshot is open",
-                        "Choose one in Snapshots, or open a snapshot file from Tools.",
+                        t!("No snapshot is open"),
+                        &t!(
+                            "Choose one in {snapshots}, or open a snapshot file from {tools}.",
+                            snapshots = t!("Snapshots"),
+                            tools = t!("Tools")
+                        ),
                     );
-                    if help::about(ui, Topic::Snapshots, |ui| way_out(ui, "Show snapshots")) {
+                    let show = |ui: &mut Ui| way_out(ui, t!("Show snapshots"));
+                    if help::about(ui, Topic::Snapshots, show) {
                         self.navigate(Page::Snapshots);
                     }
                 }
@@ -260,10 +265,14 @@ impl App {
                         } else {
                             Some(view.rows.len())
                         };
-                        let last = if comparing { "Analysis" } else { "Details" };
+                        let last = if comparing {
+                            t!("Analysis")
+                        } else {
+                            t!("Details")
+                        };
                         let choices = [
-                            (Tab::Overview, "Overview", None),
-                            (Tab::Answers, "Answers", listed),
+                            (Tab::Overview, t!("Overview"), None),
+                            (Tab::Answers, t!("Answers"), listed),
                             (Tab::Details, last, None),
                         ];
                         let names = help::about(ui, Topic::Results, |ui| {
@@ -284,8 +293,8 @@ impl App {
                             ui,
                             &mut self.page,
                             &[
-                                (Page::Inspect, "This snapshot".into()),
-                                (Page::Compare, "Compare".into()),
+                                (Page::Inspect, t!("This snapshot").into()),
+                                (Page::Compare, t!("Compare" as action).into()),
                             ],
                         );
                     });
@@ -312,21 +321,23 @@ impl App {
         let entries = [Some(current), pair.as_ref()].into_iter().flatten();
         let mut tags = Vec::new();
         if entries.clone().any(|o| o.entry.simulated) {
-            let meaning = "Scripted answers. They say nothing about a real model.";
-            tags.push(("Simulated", Tone::Neutral, meaning));
+            let meaning = t!("Scripted answers. They do not measure a real model.");
+            tags.push((t!("Simulated" as snapshot), Tone::Neutral, meaning));
         }
         if entries.clone().any(|o| o.entry.gaps()) {
-            let meaning = "Some planned answers are missing or ungraded.";
-            tags.push(("Partial", Tone::Warn, meaning));
+            let meaning = t!("Some planned answers are missing or ungraded.");
+            tags.push((t!("Partial" as snapshot), Tone::Warn, meaning));
         } else if entries.clone().any(|o| o.entry.partial()) {
-            let meaning = "Put together from an interrupted run, with every answer graded. Trends leave it out.";
-            tags.push(("Recovered", Tone::Neutral, meaning));
+            let meaning = t!(
+                "Put together from an interrupted run, with every answer graded. Trends leave it out."
+            );
+            tags.push((t!("Recovered" as snapshot), Tone::Neutral, meaning));
         }
         // The name and the time get all the room the tags leave.
         let gap = ui.spacing().item_spacing.x;
         let taken = tags.iter().map(|(name, ..)| tag_width(ui, name) + gap);
         let room = ui.available_width() - taken.sum::<f32>();
-        let (name, detail) = match &pair {
+        let (name, details) = match &pair {
             Some(base) => {
                 let (a, b) = (&base.entry, &current.entry);
                 let name = if a.model == b.model {
@@ -334,23 +345,36 @@ impl App {
                 } else {
                     format!("{} → {}", model_name(a), model_name(b))
                 };
-                (name, between(a.time_ms, b.time_ms))
+                let latest = |time| format!("→  {time}");
+                let times = [
+                    between(a.time_ms, b.time_ms),
+                    latest(when(b.time_ms)),
+                    latest(when_short(b.time_ms)),
+                ];
+                (name, times)
             }
-            None => (
-                model_name(&current.entry).to_owned(),
-                format!(
-                    "{}  ·  {}",
-                    provider_name(&current.entry.provider),
-                    when(current.entry.time_ms)
-                ),
-            ),
+            None => {
+                let ms = current.entry.time_ms;
+                let provider = provider_name(&current.entry.provider);
+                let name = model_name(&current.entry).to_owned();
+                let full = format!("{provider}  ·  {}", when(ms));
+                (name, [full, when(ms), when_short(ms)])
+            }
         };
+        // Half a time would read as another one, so what stands before it
+        // goes first. The tooltip has all of it.
+        let fits = |detail: &&String| {
+            let font = regular(size::SMALL);
+            let whole = truncated(ui, detail, font, egui::Color32::PLACEHOLDER, f32::INFINITY);
+            whole.size().x <= room
+        };
+        let detail = details.iter().find(fits).unwrap_or(&details[2]);
         let topic = if pair.is_some() {
             Topic::Compare
         } else {
             Topic::Results
         };
-        let response = nameplate(ui, &name, &detail, pair.is_some(), room).about(ui, topic);
+        let response = nameplate(ui, &name, detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
             *title = Some(response.id);
             if response.clicked() {
@@ -384,9 +408,12 @@ impl App {
                     });
                 });
             response.on_hover_text(format!(
-                "Baseline  {}\nLatest  {}\nClick to choose other snapshots.",
+                "{}  {}\n{}  {}\n{}",
+                t!("Baseline"),
                 utc(base.entry.time_ms),
-                utc(current.entry.time_ms)
+                t!("Latest" as snapshot),
+                utc(current.entry.time_ms),
+                t!("Select other snapshots.")
             ));
         } else {
             response.on_hover_text(format!("{name}\n{}", utc(current.entry.time_ms)));
@@ -413,12 +440,12 @@ impl App {
         };
         ui.spacing_mut().item_spacing.x = 7.;
         if current.study().is_some() {
-            let recheck = push("Recheck", Icon::Recheck)
+            let recheck = push(t!("Recheck" as action), Icon::Recheck)
                 .show(ui)
                 .about(ui, Topic::Recheck)
-                .on_hover_text(
-                    "Ask the same questions again and compare the answers with this snapshot.",
-                );
+                .on_hover_text(t!(
+                    "Ask the same questions again and compare the answers with this snapshot."
+                ));
             guide::mark(ui, Anchor::Recheck, recheck.rect);
             if recheck.clicked() {
                 action = Some(Action::Recheck);
@@ -426,13 +453,13 @@ impl App {
         }
         if self.sharable() {
             let share = if room > 640. {
-                push("Share", Icon::Share).show(ui)
+                push(t!("Share"), Icon::Share).show(ui)
             } else {
-                bordered_icon(ui, Icon::Share, "Share")
+                bordered_icon(ui, Icon::Share, t!("Share"))
             };
             let share = share.about(ui, Topic::Share);
             if share
-                .on_hover_text("Make an image of this result for a post.")
+                .on_hover_text(t!("Make an image of this result for a post."))
                 .clicked()
             {
                 action = Some(Action::Share);
@@ -441,7 +468,7 @@ impl App {
         let legacy_pair = self.baseline.as_ref().is_some_and(|o| o.study().is_none())
             && current.study().is_none();
         if self.page == Page::Inspect || self.comparison.is_some() || legacy_pair {
-            let export = push("Export report", Icon::Export)
+            let export = push(t!("Export report"), Icon::Export)
                 .show(ui)
                 .about(ui, Topic::Export);
             // A plain popup, not a menu: menus draw their controls without
@@ -469,11 +496,11 @@ impl App {
             toggle_icon(
                 ui,
                 Icon::BaselineSet,
-                "This snapshot is the baseline. New comparisons start from it.",
+                t!("This snapshot is the baseline. New comparisons start from it."),
                 true,
             )
             .about(ui, Topic::Baseline);
-        } else if icon_button(ui, Icon::Baseline, "Pin this snapshot as the baseline")
+        } else if icon_button(ui, Icon::Baseline, t!("Pin this snapshot as the baseline"))
             .about(ui, Topic::Baseline)
             .clicked()
         {
@@ -487,49 +514,56 @@ impl App {
         let comparison = self.page == Page::Compare;
         ui.spacing_mut().item_spacing.y = 9.;
         let name = if comparison {
-            "Comparison report"
+            t!("Comparison report")
         } else {
-            "Snapshot report"
+            t!("Snapshot report")
         };
         headed(ui, name, Topic::Export);
         segmented(
             ui,
             redact,
             &[
-                (false, "Full evidence".into()),
-                (true, "Aggregate only".into()),
+                (false, t!("Full evidence").into()),
+                (true, t!("Aggregate only").into()),
             ],
         );
         if *redact {
             callout(
                 ui,
                 Tone::Neutral,
-                "Only aggregate results will be exported. Identity, billing and source text are omitted.",
+                t!(
+                    "Only aggregate results will be exported. Identity, billing and source text are omitted."
+                ),
             );
         } else {
             callout(
                 ui,
                 Tone::Warn,
-                "Full reports contain private prompts, responses, settings and review evidence.",
+                t!(
+                    "Full reports contain private prompts, responses, settings and review evidence."
+                ),
             );
             let points = self
                 .current
                 .as_ref()
                 .map_or(0, |o| o.entry.trend(&self.history.entries).count());
-            ui.add_enabled(points > 1, egui::Checkbox::new(history, "Include history"));
+            ui.add_enabled(
+                points > 1,
+                egui::Checkbox::new(history, t!("Include history")),
+            );
             ui.scope(|ui| {
                 ui.spacing_mut().item_spacing.y = 2.;
                 hint(
                     ui,
                     if points > 1 {
-                        "History adds trend values only. It does not add other snapshots’ answers."
+                        t!("History adds trend values only. It does not add other snapshots’ answers.")
                     } else {
-                        "There is no history to add yet. It needs two complete snapshots of the same questions and settings. One with a review does not count."
+                        t!("There is no history to add yet. It needs two complete snapshots of the same questions and settings. One with a review does not count.")
                     },
                 );
             });
         }
-        disclosure(ui, "export-selection", "Selected snapshots", |ui| {
+        disclosure(ui, "export-selection", t!("Selected snapshots"), |ui| {
             let chosen = |ui: &mut Ui, role: &str, opened: &Opened| {
                 let c = colors(ui);
                 let entry = &opened.entry;
@@ -546,17 +580,17 @@ impl App {
             };
             if let Some(current) = &self.current {
                 if comparison && let Some(base) = &self.baseline {
-                    chosen(ui, "Before", base);
-                    chosen(ui, "After", current);
+                    chosen(ui, t!("Before"), base);
+                    chosen(ui, t!("After"), current);
                 } else {
-                    chosen(ui, "Snapshot", current);
+                    chosen(ui, t!("Snapshot"), current);
                 }
             }
         });
         let text = if comparison {
-            "Export comparison HTML…"
+            t!("Export comparison HTML…")
         } else {
-            "Export snapshot HTML…"
+            t!("Export snapshot HTML…")
         };
         let wanted = Push::new(Look::Primary, text)
             .height(CONTROL + 2.)
@@ -575,9 +609,12 @@ impl App {
         let c = colors(ui);
         let mut action = None;
         ui.spacing_mut().item_spacing.y = 6.;
-        for (i, (role, item)) in [("Baseline", &self.baseline), ("Latest", &self.current)]
-            .into_iter()
-            .enumerate()
+        for (i, (role, item)) in [
+            (t!("Baseline"), &self.baseline),
+            (t!("Latest" as snapshot), &self.current),
+        ]
+        .into_iter()
+        .enumerate()
         {
             if i > 0 {
                 ui.add_space(space::S);
@@ -588,11 +625,12 @@ impl App {
                 // time that tells two runs of one model apart always stays.
                 // Only runs of the same questions can be compared.
                 let name = |e: &Entry| match &e.benchmark {
-                    Some(benchmark) => format!("{}  ·  {benchmark}", model_name(e)),
+                    Some(name) => {
+                        format!("{}  ·  {}", model_name(e), editor::benchmark_label(name))
+                    }
                     None => model_name(e).to_owned(),
                 };
                 let moment = |e: &Entry| {
-                    let mark = if e.simulated { "  ·  Simulated" } else { "" };
                     let mut time = when(e.time_ms);
                     if self.history.entries.iter().any(|o| {
                         o.time_ms / 60_000 == e.time_ms / 60_000
@@ -601,7 +639,11 @@ impl App {
                     }) {
                         time = to_the_second(&time, e.time_ms);
                     }
-                    format!("·  {time}{mark}")
+                    if e.simulated {
+                        format!("·  {time}  ·  {}", t!("Simulated" as snapshot))
+                    } else {
+                        format!("·  {time}")
+                    }
                 };
                 let label = |e: &Entry| (name(e), moment(e)).into_atoms();
                 // A picker shortens its text to the room around it, whatever
@@ -614,14 +656,14 @@ impl App {
                         .truncate()
                         .selected_text(
                             item.as_ref()
-                                .map_or("Select a saved snapshot".into_atoms(), |o| {
+                                .map_or(t!("Select a saved snapshot").into_atoms(), |o| {
                                     label(&o.entry)
                                 }),
                         )
                         .show_list(ui, |ui| {
                             let entries = &self.history.entries;
                             if entries.is_empty() {
-                                hint(ui, "No saved snapshots yet.");
+                                hint(ui, t!("No saved snapshots yet."));
                             }
                             // As wide as the longest name while the window has
                             // the room. After that the names are shortened.
@@ -650,8 +692,12 @@ impl App {
                             help::explains(ui, ui.min_rect(), Topic::Compare);
                         });
                 });
-                let name = format!("Choose {} file…", role.to_lowercase());
-                if icon_button(ui, Icon::Folder, &name).clicked() {
+                let name = if i == 0 {
+                    t!("Choose baseline file…")
+                } else {
+                    t!("Choose latest file…")
+                };
+                if icon_button(ui, Icon::Folder, name).clicked() {
                     action = Some(Action::Dialog(if i == 0 {
                         Picker::Pin
                     } else {
@@ -677,12 +723,14 @@ impl App {
     fn choose_page(&mut self, ui: &mut Ui) {
         ui.add_space(space::S);
         line(ui, 32., |ui| {
-            headline(ui, "Compare snapshots");
+            headline(ui, t!("Compare snapshots"));
             help::sign(ui, Topic::Compare);
         });
         hint(
             ui,
-            "Choose two snapshots of the same benchmark. Recheck a saved snapshot to repeat its questions.",
+            t!(
+                "Choose two snapshots of the same benchmark. Recheck a saved snapshot to repeat its questions."
+            ),
         );
         ui.add_space(space::S);
         ui.scope(|ui| {
@@ -699,13 +747,16 @@ impl App {
                 callout(
                     ui,
                     Tone::Neutral,
-                    "Open Export report to compare both legacy examples offline.",
+                    &t!(
+                        "Open {export_report} to compare both legacy examples offline.",
+                        export_report = t!("Export report")
+                    ),
                 );
             } else {
                 callout(
                     ui,
                     Tone::Warn,
-                    "These snapshots cannot be paired, because they did not ask the same questions in the same way.",
+                    t!("These snapshots cannot be paired, because they did not ask the same questions in the same way."),
                 );
                 if let (Some(a), Some(b)) = (a.study(), b.study()) {
                     ui.add_space(space::S);
@@ -728,11 +779,20 @@ impl App {
         ui.spacing_mut().item_spacing.y = 10.;
         headline(
             ui,
-            format!("{earned} of {} answers earned full credit", answers.len()),
+            plural!(
+                earned,
+                "1 of {total} answers earned full credit",
+                "{n} of {total} answers earned full credit",
+                total = answers.len()
+            ),
         );
         hint(
             ui,
-            "Written by the first version of Modelshot. It has no Replay and Fresh scores, and it can be read and exported but not rechecked.",
+            t!(
+                "Written by the first version of Modelshot. It has no {replay} and {fresh} scores, and it can be read and exported but not rechecked.",
+                replay = t!("Replay"),
+                fresh = t!("Fresh")
+            ),
         );
         help::about(ui, Topic::Evidence, |ui| {
             for (i, e) in answers.iter().enumerate() {
@@ -746,11 +806,17 @@ impl App {
                     });
                     let id = Id::unique(("legacy", &row.id, i));
                     let challenge = &e.challenge;
-                    reader::passage(ui, id.with("question"), "Question", &challenge.prompt, None);
+                    reader::passage(
+                        ui,
+                        id.with("question"),
+                        t!("Question"),
+                        &challenge.prompt,
+                        None,
+                    );
                     let wide = ui.available_width() >= 560.;
                     beside(ui, if wide { 2 } else { 1 }, 16., |ui, side| {
                         if side == 0 {
-                            let name = "Expected answer";
+                            let name = t!("Expected answer");
                             reader::passage(
                                 ui,
                                 id.with("expected"),
@@ -760,7 +826,7 @@ impl App {
                             );
                         }
                         if side == 1 || !wide {
-                            let name = "Model response";
+                            let name = t!("Model response");
                             reader::passage(ui, id.with("actual"), name, &e.raw_response, None);
                         }
                     });
@@ -768,13 +834,13 @@ impl App {
                 });
             }
         });
-        section(ui, ("Record", Topic::Record));
+        section(ui, (t!("Record"), Topic::Record));
         stats::facts(
             ui,
             &[
-                ("Kind", stats::kind(&row.kind).to_owned()),
-                ("Integrity", "SHA-256 verified".into()),
-                ("File", row.path.display().to_string()),
+                (t!("Kind"), stats::kind(&row.kind).to_owned()),
+                (t!("Integrity"), t!("SHA-256 verified").into()),
+                (t!("File"), row.path.display().to_string()),
             ],
         );
     }
@@ -786,69 +852,97 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
     let c = colors(ui);
     let (left, right) = (a.run(), b.run());
     let (p, q) = (&left.plan, &right.plan);
-    let origin = |simulated: bool| if simulated { "Simulated" } else { "Real" }.to_owned();
+    let origin = |simulated: bool| {
+        if simulated {
+            t!("Simulated" as answers).to_owned()
+        } else {
+            t!("Real" as answers).to_owned()
+        }
+    };
     let questions = |plan: &Plan| {
-        let level = plan.settings.difficulty;
-        let level = level.map_or(String::new(), |level| format!(", level {level}"));
-        format!(
-            "{}, {}{level}",
-            names::benchmark(plan),
-            counted(plan.tasks.len(), "question")
-        )
+        let benchmark = stats::benchmark(plan);
+        let questions = plan.tasks.len();
+        match plan.settings.difficulty {
+            None => plural!(
+                questions,
+                "{benchmark}, 1 question",
+                "{benchmark}, {n} questions",
+                benchmark
+            ),
+            Some(level) => plural!(
+                questions,
+                "{benchmark}, 1 question, level {level}",
+                "{benchmark}, {n} questions, level {level}",
+                benchmark,
+                level
+            ),
+        }
     };
     let rows = [
         (
-            "Answers",
+            t!("Answers"),
             origin(left.simulated),
             origin(right.simulated),
             left.simulated == right.simulated,
         ),
         (
-            "Benchmark",
+            t!("Benchmark"),
             questions(p),
             questions(q),
             p.settings == q.settings && p.generator == q.generator,
         ),
         (
-            "Replay seed",
+            t!("Replay seed"),
             p.replay_seed.to_string(),
             q.replay_seed.to_string(),
             p.replay_seed == q.replay_seed,
         ),
         (
-            "Attempts",
+            t!("Attempts"),
             p.repeats.to_string(),
             q.repeats.to_string(),
             p.repeats == q.repeats,
         ),
         (
-            "Grader",
+            t!("Grader"),
             left.grader.clone(),
             right.grader.clone(),
             left.grader == right.grader,
         ),
     ];
-    const NAME: f32 = 92.;
-    const RESULT: f32 = 66.;
     let width = ui.available_width();
-    let each = ((width - NAME - RESULT) / 2.).max(80.);
+    let names = rows.iter().map(|(name, ..)| {
+        let font = regular(size::BODY);
+        truncated(ui, name, font, c.ink, f32::INFINITY).size().x + 14.
+    });
+    let names = names.fold(92., f32::max).min(width * 0.42);
+    let verdicts = (tag_width(ui, t!("Differs")) + 10.).max(66.);
+    let each = ((width - names - verdicts) / 2.).max(80.);
     let row = |ui: &mut Ui, height: f32, cells: [(&str, Weight, egui::Color32); 3]| {
         let (row, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         let mut left = row.left();
-        for ((text, weight, color), room) in cells.into_iter().zip([NAME, each, each]) {
+        for ((text, weight, color), room) in cells.into_iter().zip([names, each, each]) {
             let place = egui::Rect::from_min_size(pos2(left, row.top()), vec2(room - 10., height));
             let builder = egui::UiBuilder::new()
                 .max_rect(place)
                 .layout(Layout::left_to_right(Align::Center));
             ui.new_child(builder)
-                .add(egui::Label::new(words(text, weight, size::BODY, color)).truncate());
+                .add(egui::Label::new(words(text, weight, size::BODY, color)).wrap());
             left += room;
         }
         egui::Rect::from_min_max(pos2(left, row.top()), row.right_bottom())
     };
     ui.spacing_mut().item_spacing.y = 0.;
     let role = |text| (text, Weight::Medium, c.secondary);
-    row(ui, 26., [role(""), role("Baseline"), role("Latest")]);
+    row(
+        ui,
+        26.,
+        [
+            role(""),
+            role(t!("Baseline")),
+            role(t!("Latest" as snapshot)),
+        ],
+    );
     for (name, before, after, same) in rows {
         divider(ui);
         let ink = if same { c.muted } else { c.ink };
@@ -857,14 +951,19 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
             (before.as_str(), Weight::Regular, ink),
             (after.as_str(), Weight::Regular, ink),
         ];
+        let height = cells.iter().zip([names, each, each]).map(|(cell, room)| {
+            let (text, font) = (cell.0.to_owned(), regular(size::BODY));
+            ui.painter().layout(text, font, ink, room - 10.).size().y
+        });
+        let height = height.fold(0., f32::max).max(18.) + 14.;
         let verdict = egui::UiBuilder::new()
-            .max_rect(row(ui, 32., cells))
+            .max_rect(row(ui, height, cells))
             .layout(Layout::right_to_left(Align::Center));
         let ui = &mut ui.new_child(verdict);
         if same {
-            small(ui, "Same");
+            small(ui, t!("Same" as setting));
         } else {
-            tag(ui, "Differs", Tone::Warn);
+            tag(ui, t!("Differs"), Tone::Warn);
         }
     }
 }
@@ -882,7 +981,11 @@ fn nameplate(ui: &mut Ui, name: &str, detail: &str, menu: bool, room: f32) -> Re
     let (rect, response) = ui.allocate_exact_size(vec2(width, 40.), sense);
     if menu {
         response.widget_info(|| {
-            WidgetInfo::labeled(Role::Button, true, format!("Change snapshots, {name}"))
+            WidgetInfo::labeled(
+                Role::Button,
+                true,
+                t!("Change snapshots, {model}", model = name),
+            )
         });
     }
     let around = rect.expand2(vec2(7., 2.));

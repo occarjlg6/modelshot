@@ -53,17 +53,14 @@ fn a_benchmark_is_written_in_a_sheet_checked_saved_and_asked() {
     let wrote = dir.cli(&["benchmark", "new", "--out", "quiz"], true);
     holds(
         &wrote,
-        &[
-            "Wrote \"quiz.json\"",
-            "3 things left before it can be saved",
-        ],
+        &["Wrote \"quiz.json\"", "3 problems to fix before saving"],
     );
     let (gaps, error) = refused(&dir, &["benchmark", "check", "quiz.json"]);
     assert_eq!(
         gaps,
         "Name: Give the benchmark a name.\nQuestion 1, question: Write the question.\nQuestion 1, answer: Add the correct answer.\n"
     );
-    holds(&error, &["3 things left before it can be saved"]);
+    holds(&error, &["3 problems to fix before saving"]);
     refused(&dir, &["benchmark", "save", "quiz.json"]);
     assert!(library(&dir).is_empty());
 
@@ -250,7 +247,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         ],
     );
     let one = dir.cli(&["benchmark", "show", "Essays", "--question", "50"], true);
-    holds(&one, &["What a good answer must do\n    • Names 49\n"]);
+    holds(&one, &["Criteria\n    • Names 49\n"]);
 
     // Further rows for a benchmark that exists, in one step.
     let args = ["benchmark", "edit", "Capitals", "--from", "-"];
@@ -526,7 +523,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
     ] {
         holds(
             &dir.cli(&args(question, answer), true),
-            &["Right. It gets full credit."],
+            &["Correct. Full credit."],
         );
     }
     for (question, answer, told) in [
@@ -619,7 +616,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
             ],
             true,
         ),
-        &["Right"],
+        &["Correct"],
     );
 }
 
@@ -871,7 +868,7 @@ fn a_number_that_is_an_id_means_the_same_question_in_every_command() {
     holds(&shown, &["Question 2 · ", "    First\n"]);
     let answer = ["--question", "1", "--answer", "First"];
     let tried = [&["benchmark", "try", "Zero"][..], &answer].concat();
-    holds(&dir.cli(&tried, true), &["Question 2 · First", "Right."]);
+    holds(&dir.cli(&tried, true), &["Question 2 · First", "Correct."]);
     dir.cli(&["snapshot", "--pack", "Zero"], true);
     let read = ["inspect", "latest", "--question", "1", "--field"];
     holds(

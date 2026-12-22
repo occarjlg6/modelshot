@@ -53,6 +53,6 @@ Es gibt kein Arm-Paket. Das Skript installiert das Intel-Paket, das Windows 11 p
 
 ## Nächste Schritte
 
-- [Schnellstart](#your-first-five-minutes)
+- [Schnellstart](#quickstart)
 - [Aktualisieren](page:setup-update) oder [deinstallieren](page:setup-uninstall)
 - [Fehlerbehebung bei der Installation](page:setup-problems)

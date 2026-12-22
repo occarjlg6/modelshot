@@ -24,7 +24,7 @@ fn main() {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let sandbox = Sandbox::detect(true);
     if let Some(why) = sandbox.unready() {
-        return Err(format!("{why} No code ran.").into());
+        return Err(format!("No code ran. {why}").into());
     }
     let plan = Plan::new(
         Settings {

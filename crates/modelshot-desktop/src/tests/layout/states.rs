@@ -694,7 +694,7 @@ fn answers_and_results() -> Vec<Screen> {
             app.share().unwrap();
             crate::tests::share::fail_to_copy(app, ctx);
         }),
-        screen("higher scores", "Read 2 changed answers", |f, app, _| {
+        screen("higher scores", "View 2 changed answers", |f, app, _| {
             let [a, b] = f.pair.clone();
             compare(app, &[b, a]);
         }),
@@ -1012,12 +1012,13 @@ fn forms_and_plans() -> Vec<Screen> {
         }),
         screen("schedule, ended early", "Review schedule", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
-            app.end_schedule("The schedule stopped. A long reason. ".repeat(6), true);
+            let why = || "The schedule stopped. A long reason. ".repeat(6);
+            app.end_schedule(Box::new(why), true);
             app.page = Page::Schedule;
         }),
         screen(
             "schedule, first version pinned",
-            "Which snapshot should it repeat?",
+            "Snapshot to repeat",
             |f, app, _| {
                 app.perform(Action::Pin(f.first_version.clone())).unwrap();
                 app.page = Page::Schedule;
@@ -1057,7 +1058,7 @@ fn lists_and_menus() -> Vec<Screen> {
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
-                for name in ["Exact text", "Judged by a person"] {
+                for name in ["Exact text", "Written answer"] {
                     press(app, ctx, name);
                 }
             },
@@ -1070,29 +1071,34 @@ fn lists_and_menus() -> Vec<Screen> {
                 app.library.preview(pack(), crate::library::Origin::File);
                 press(app, ctx, "Edit");
                 press(app, ctx, "More options");
-                for name in ["Exact text", "JSON fields", "Short answer", "I judge it"] {
+                for name in [
+                    "Exact text",
+                    "JSON fields",
+                    "Short answer",
+                    "Written answer",
+                ] {
                     press(app, ctx, name);
                 }
                 press(app, ctx, "Topic, level and ID");
             },
         ),
-        screen("draft, much is missing", "Take me there", |_, app, ctx| {
+        screen("draft, much is missing", "Go to problem", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "I will judge the answers myself");
-            press(app, ctx, "Add another point");
+            press(app, ctx, "Written answers");
+            press(app, ctx, "Add criterion");
             press(app, ctx, "Add question");
             press(app, ctx, "Save benchmark");
         }),
         screen("draft, an answer tried", "Save benchmark", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             let draft = app.library.draft.as_mut().unwrap();
             draft.content.name = "Preguntas de cada día, para el año que viene".into();
             draft.content.questions[0].trial = "It takes 90 minutes".into();
         }),
         screen("draft, leaving", "Keep editing", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             app.library.draft.as_mut().unwrap().content.name.push('!');
             press(app, ctx, "Back");
         }),
@@ -1120,7 +1126,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("draft, rows waiting", "Discard", |_, app, ctx| {
             app.write_benchmark();
-            press(app, ctx, "Change a finished example");
+            press(app, ctx, "Edit an example");
             app.library.draft.as_mut().unwrap().pasting(false);
             settle(app, ctx, WINDOW);
             let row = Input::Paste("Capital of France?\tParis".into());
@@ -1198,13 +1204,13 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("account, one to delete", "Sign out", |_, app, ctx| {
             community::crowded(app, View::Account);
-            press(app, ctx, "Delete its text…");
+            press(app, ctx, "Delete comment…");
         }),
         screen("account, not available", "Try again", |_, app, _| {
             community::crowded(app, View::Account);
             app.market.desk.profile = None;
-            app.market.desk.problem =
-                Some("Check your internet connection and try again. ".repeat(3));
+            let why = "Check your internet connection and try again. ".repeat(3);
+            app.market.desk.problem = Some(modelshot_engine::account::refused("", &why));
         }),
         screen(
             "publish, nothing to choose",
@@ -1218,12 +1224,12 @@ fn lists_and_menus() -> Vec<Screen> {
         ),
         screen("publish, every problem", "Publish", |_, app, ctx| {
             community::crowded(app, View::Publish);
-            app.market.desk.form = Some(crate::community::Form::new(pack(), String::new(), ""));
+            app.market.desk.form = Some(crate::community::Form::new(pack(), None, ""));
             press(app, ctx, "Publish");
         }),
         screen("moderation", "Refresh", |_, app, ctx| {
             community::crowded(app, View::Moderation);
-            press(app, ctx, "Refuse…");
+            press(app, ctx, "Reject…");
             press(app, ctx, "Close the account…");
         }),
         screen("marketplace, crowded ratings", "Download", |_, app, ctx| {
@@ -1261,18 +1267,20 @@ fn lists_and_menus() -> Vec<Screen> {
             app.market.desk.view = None;
             app.market.desk.session = None;
         }),
-        screen("benchmark without a session", "Download", |_, app, _| {
+        screen("benchmark without a session", "Download", |_, app, ctx| {
             community::crowded(app, View::Account);
             app.market.desk.view = None;
             app.market.desk.session = None;
             app.market.open = Some(app.market.first());
+            // Nobody answers, which moves what stands below the ratings.
+            market::wait(app, ctx);
         }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
             app.review.as_mut().unwrap().marks[0].pass = Some(true);
-            let mut form = crate::community::Form::new(pack(), String::new(), "");
+            let mut form = crate::community::Form::new(pack(), None, "");
             form.entitle("Not sent");
             app.market.desk.form = Some(form);
             app.library.draft = Some(modelshot_engine::draft::Draft::example().into());

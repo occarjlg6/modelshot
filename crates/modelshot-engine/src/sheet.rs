@@ -60,7 +60,7 @@ impl Rule {
             Self::Short => "Short answer",
             Self::Exact => "Exact text",
             Self::Json => "JSON fields",
-            Self::Written => "Judged by a person",
+            Self::Written => "Written answer",
         }
     }
 

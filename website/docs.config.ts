@@ -24,13 +24,13 @@ export interface Chapter {
 export const chapters: Chapter[] = [
   {
     slug: 'start',
-    group: 'Start here',
+    group: 'Get started',
     pages: [
-      { slug: 'overview', from: 'What Modelshot does' },
-      { slug: 'quickstart', from: 'Your first five minutes', title: 'quickstart' },
-      { slug: 'tour', from: 'The tour', title: 'tour' },
-      { slug: 'window', from: 'The window', title: 'window' },
-      { slug: 'words', from: 'Words used in the app' },
+      { slug: 'overview', from: 'Overview' },
+      { slug: 'quickstart', from: 'Quickstart', title: 'quickstart' },
+      { slug: 'tour', from: 'Guided tour', title: 'tour' },
+      { slug: 'window', from: 'Interface overview', title: 'window' },
+      { slug: 'words', from: 'Glossary' },
     ],
   },
   {
@@ -71,9 +71,9 @@ export const chapters: Chapter[] = [
     slug: 'run',
     group: 'Review and run',
     pages: [
-      { slug: 'review', from: 'Review before sending', title: 'review' },
+      { slug: 'review', from: 'Review requests', title: 'review' },
       { slug: 'authorize', from: 'Authorize a run' },
-      { slug: 'in-progress', from: 'A run in progress' },
+      { slug: 'in-progress', from: 'Run progress' },
     ],
   },
   {
@@ -86,12 +86,12 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'results',
-    group: 'Read the results',
+    group: 'Results',
     pages: [
       { slug: 'read', from: 'Results page', title: 'read' },
-      { slug: 'certainty', from: 'How sure a comparison is', title: 'certainty' },
+      { slug: 'certainty', from: 'Interpreting score changes', title: 'certainty' },
       { slug: 'answers', from: 'Answers', title: 'answers' },
-      { slug: 'grading', from: 'How answers are graded', title: 'grading' },
+      { slug: 'grading', from: 'Grading', title: 'grading' },
       { slug: 'analysis', from: 'Scores by skill', title: 'analysis' },
       { slug: 'export', from: 'Export a report' },
       { slug: 'share', from: 'Share an image' },
@@ -127,7 +127,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'write',
-    group: 'Write your own benchmark',
+    group: 'Create a benchmark',
     pages: [
       { slug: 'new-benchmark', from: 'New benchmark' },
       { slug: 'editor', from: 'Benchmark editor' },
@@ -177,7 +177,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'troubleshooting',
-    group: 'When something goes wrong',
+    group: 'Troubleshooting',
     pages: [
       { slug: 'app', from: 'The app does not start' },
       { slug: 'runs', from: 'A run does not start', title: 'runs' },

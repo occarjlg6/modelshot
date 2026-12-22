@@ -46,7 +46,7 @@ pub(super) fn screens() -> Vec<Screen> {
         manual_screen("manual, beside a run", |_, app, _| {
             app.editor.name = LONG_NAME.into();
             job(app, false);
-            app.shell.book.read(place("a-run-in-progress"));
+            app.shell.book.read(place("run-progress"));
         }),
         screen("manual, as a page", "Save as PDF…", |_, app, _| {
             app.shell.book.open_page();
@@ -88,29 +88,35 @@ fn all_controls(ctx: &Context) -> Vec<(LayerId, Rect)> {
 }
 
 /// A sign is whole from side to side and leaves the words around it alone.
-pub(super) fn check_signs(screen: &Screen, size: Vec2, ctx: &Context, output: &FullOutput) {
+/// Says where one does not.
+pub(super) fn signs(
+    screen: &Screen,
+    size: Vec2,
+    ctx: &Context,
+    output: &FullOutput,
+) -> Vec<String> {
     let texts = shown(screen, output, size);
+    let place = format!("{} at {}×{}", screen.name, size.x, size.y);
+    let mut found = Vec::new();
     for sign in crate::help::targets(ctx) {
         let center = sign.rect.center();
         if sign.kind != Kind::Sign || ctx.layer_id_at(center) != Some(sign.layer) {
             continue;
         }
-        let place = format!("{} at {}×{}", screen.name, size.x, size.y);
         let (topic, area) = (sign.topic, sign.rect);
-        assert!(
-            area.width() >= crate::help::SIDE - 0.5,
-            "{place}: the sign of {topic:?} is cut, {area:?}"
-        );
+        if area.width() < crate::help::SIDE - 0.5 {
+            found.push(format!("{place}: the sign of {topic:?} is cut, {area:?}"));
+        }
         for (_, text, clip) in &texts {
             let words = text.visual_bounding_rect().intersect(*clip);
             let common = words.intersect(area);
-            assert!(
-                common.width() < 1. || common.height() < 1.,
-                "{place}: the sign of {topic:?} covers {:?}",
-                text.galley.text()
-            );
+            if common.width() >= 1. && common.height() >= 1. {
+                let words = text.galley.text();
+                found.push(format!("{place}: the sign of {topic:?} covers {words:?}"));
+            }
         }
     }
+    found
 }
 
 /// The section that explains a point, unless only the page answers for it.

@@ -3,11 +3,12 @@
 //! It contacts nobody, and it never brings back a key or a permission.
 use super::*;
 use crate::brands::Mark;
-use crate::editor::{effort, provider_label, setting};
+use crate::editor::{effort, provider_label, setting, shown};
 use crate::icons::{self, Icon};
 use crate::overlay::Dialog;
 use eframe::egui::{self, Align, Id, Layout, Ui};
 use modelshot_core::bench::Plan;
+use modelshot_engine::names;
 use modelshot_engine::saved::{Applied, Profile, Raised, Saved, SavedModel, raised};
 
 /// The order of the provider tiles.
@@ -25,7 +26,8 @@ const PROVIDERS: [Provider; 7] = [
 #[derive(Default)]
 pub(super) struct Shelf {
     pub data: Saved,
-    /// Why the file cannot be used. It stays as it is until it is put aside.
+    /// Why the file cannot be used, in English. It stays as it is until it is
+    /// put aside.
     pub problem: Option<String>,
     model: Option<ModelForm>,
     profile: Option<ProfileForm>,
@@ -78,8 +80,8 @@ impl ProfileForm {
             requests: text(from.max_requests),
             retries: text(from.retries),
             timeout: text(from.timeout_seconds),
-            temperature: text(from.temperature),
-            top_p: text(from.top_p),
+            temperature: from.temperature.map(shown).unwrap_or_default(),
+            top_p: from.top_p.map(shown).unwrap_or_default(),
             effort: from.reasoning_effort.clone().unwrap_or_default(),
             include: from.system_prompt.is_some(),
             system: from.system_prompt.clone().unwrap_or(system),
@@ -92,21 +94,23 @@ impl ProfileForm {
                 "" => Ok(None),
                 text => match text.parse() {
                     Ok(value) => Ok(Some(value)),
-                    Err(_) => Err(format!("{name} is not a number that can be used").into()),
+                    Err(_) => {
+                        Err(t!("{setting} is not a number that can be used", setting = name).into())
+                    }
                 },
             }
         }
         if self.include && self.system.trim().is_empty() {
-            return Err("Write the system prompt or leave it out".into());
+            return Err(t!("Write the system prompt or leave it out").into());
         }
         Ok(Profile {
             name: self.name.trim().into(),
-            max_output_tokens: value(&ungrouped(&self.output), "Output token cap")?,
-            max_requests: value(&ungrouped(&self.requests), "Max requests")?,
-            retries: value(&self.retries, "Retries")?,
-            timeout_seconds: value(&self.timeout, "Timeout")?,
-            temperature: value(&decimal(&self.temperature), "Temperature")?,
-            top_p: value(&decimal(&self.top_p), "Top p")?,
+            max_output_tokens: value(&ungrouped(&self.output), t!("Output token cap"))?,
+            max_requests: value(&ungrouped(&self.requests), t!("Max requests"))?,
+            retries: value(&self.retries, t!("Retries"))?,
+            timeout_seconds: value(&self.timeout, t!("Timeout" as setting))?,
+            temperature: value(&typed(&self.temperature), t!("Temperature"))?,
+            top_p: value(&typed(&self.top_p), t!("Top p"))?,
             reasoning_effort: (!self.effort.is_empty()).then(|| self.effort.clone()),
             system_prompt: self.include.then(|| self.system.clone()),
         })
@@ -145,7 +149,7 @@ impl Shelf {
             }
             Err(e) => {
                 self.data = Saved::default();
-                self.problem = Some(sentence(&e.to_string()));
+                self.problem = Some(e.to_string());
             }
         }
     }
@@ -153,12 +157,12 @@ impl Shelf {
     /// What the open form is for, as the title of its dialog.
     pub fn form_title(&self) -> Option<&'static str> {
         if self.model.is_some() {
-            return Some("Edit saved model");
+            return Some(t!("Edit saved model"));
         }
         let form = self.profile.as_ref()?;
         Some(match form.old {
-            Some(_) => "Edit profile",
-            None => "New profile",
+            Some(_) => t!("Edit profile"),
+            None => t!("New profile"),
         })
     }
 
@@ -202,9 +206,12 @@ impl App {
             callout_with(
                 ui,
                 Tone::Warn,
-                "The saved models and profiles cannot be read.",
+                t!("The saved models and profiles cannot be read."),
                 |ui| {
-                    if quiet(ui, "Details").about(ui, Topic::SavedModels).clicked() {
+                    if quiet(ui, t!("Details"))
+                        .about(ui, Topic::SavedModels)
+                        .clicked()
+                    {
                         self.open_shelf(Dialog::Models);
                     }
                 },
@@ -218,12 +225,15 @@ impl App {
         let known = self.shelf.data.models().iter().find(|m| m.same(&now));
         let shown = match known {
             Some(model) => titled(model),
-            None => "Choose a saved model".into(),
+            None => t!("Choose a saved model").into(),
         };
         let mut chosen = None;
         let mut manage = false;
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 134.).clamp(160., 420.);
+            // The sign and the button stand beside the choice.
+            let button = text_width(ui, t!("Manage…"), medium(size::BODY)) + 18.;
+            let beside = help::SIDE + button + 2. * ui.spacing().item_spacing.x;
+            let room = (ui.available_width() - beside.max(134.)).clamp(160., 420.);
             combo("saved-model")
                 .width(room)
                 .truncate()
@@ -252,7 +262,7 @@ impl App {
                     }
                 });
             help::sign(ui, Topic::SavedModels);
-            manage = quiet(ui, "Manage…").clicked();
+            manage = quiet(ui, t!("Manage…")).clicked();
         })
         .response
         .about(ui, Topic::SavedModels);
@@ -283,19 +293,23 @@ impl App {
                 small(
                     ui,
                     match &model.alias {
-                        Some(alias) => format!("Saved as {alias}"),
-                        None => "Saved on this computer".into(),
+                        Some(alias) => t!("Saved as {alias}" as model, alias),
+                        None => t!("Saved on this computer" as model).into(),
                     },
                 );
-                edit = quiet(ui, "Edit…").clicked();
+                edit = quiet(ui, t!("Edit…")).clicked();
             }
+            // Modelshot never asks a model whose answers are imported.
+            None if now.provider == Provider::Manual => {}
             None => {
                 let named = !now.id.is_empty() && !modelshot_engine::keys::is_key(&now.id);
                 ui.add_enabled_ui(named, |ui| {
-                    save = Push::new(Look::Quiet, "Save this model")
+                    save = Push::new(Look::Quiet, t!("Save this model"))
                         .icon(Icon::Plus)
                         .show(ui)
-                        .on_hover_text("Keep it on this computer for later runs. No key is saved.")
+                        .on_hover_text(t!(
+                            "Keep it on this computer for later runs. No key is saved."
+                        ))
                         .clicked();
                 });
             }
@@ -327,15 +341,15 @@ impl App {
             return;
         };
         let mut bring = false;
-        let text = format!(
-            "The system prompt was for {}. {} does not get it.",
-            editor::tile_label(from).0,
-            editor::tile_label(self.editor.provider).0
+        let text = t!(
+            "The system prompt was for {old_provider}. {new_provider} does not get it.",
+            old_provider = editor::tile_label(from).0,
+            new_provider = editor::tile_label(self.editor.provider).0
         );
         ui.add_space(space::XS);
         help::about(ui, Topic::SystemPrompt, |ui| {
             callout_with(ui, Tone::Neutral, &text, |ui| {
-                bring = secondary(ui, "Send it here too").clicked();
+                bring = secondary(ui, t!("Send it here too")).clicked();
             });
         });
         if bring {
@@ -355,9 +369,9 @@ impl App {
         let follows = self.editor.follows() && self.editor.profile.as_ref().is_none_or(known);
         let shown = match &self.editor.profile {
             Some(profile) if follows => profile.name.clone(),
-            Some(profile) => format!("{}, changed", profile.name),
-            None if self.editor.plain() => "Default settings".into(),
-            None => "Your own settings".into(),
+            Some(profile) => t!("{profile}, changed", profile = profile.name),
+            None if self.editor.plain() => t!("Default settings").into(),
+            None => t!("Your own settings").into(),
         };
         let mut chosen = None;
         let mut keep = false;
@@ -373,7 +387,7 @@ impl App {
                     ui.set_max_width(320.);
                     let named = |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
                     let plain = self.editor.profile.is_none() && self.editor.plain();
-                    if ui.selectable_label(plain, "Default settings").clicked() {
+                    if ui.selectable_label(plain, t!("Default settings")).clicked() {
                         chosen = Some(None);
                     }
                     for profile in self.shelf.data.profiles() {
@@ -388,10 +402,10 @@ impl App {
                         ui.close();
                     }
                 });
-            keep = secondary(ui, "Save as profile…").clicked();
-            manage = quiet(ui, "Manage…").clicked();
+            keep = secondary(ui, t!("Save as profile…")).clicked();
+            manage = quiet(ui, t!("Manage…")).clicked();
         };
-        field(ui, ("Settings profile", Topic::Profiles), |ui| {
+        field(ui, (t!("Settings profile"), Topic::Profiles), |ui| {
             ui.horizontal_wrapped(row)
         });
         if let Some(profile) = chosen {
@@ -400,7 +414,7 @@ impl App {
         }
         let mut notes = Vec::new();
         if let Some(profile) = &self.editor.profile {
-            hint(ui, format!("Sets {}.", summary(profile)));
+            hint(ui, sets(profile));
             let applied = profile.apply(&self.editor.request());
             notes.extend(left_out(&applied, provider));
         }
@@ -438,7 +452,7 @@ impl App {
         }
         hint(
             ui,
-            "Exact identifiers for later runs. Keys and permissions are never saved.",
+            t!("Exact identifiers for later runs. Keys and permissions are never saved."),
         );
         let cursor = std::mem::take(&mut self.shelf.undoing);
         let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
@@ -446,8 +460,12 @@ impl App {
         if self.shelf.problem.is_none() && self.shelf.data.models().is_empty() {
             nothing(
                 ui,
-                "No saved models yet",
-                "Enter a model in New snapshot and choose Save this model.",
+                t!("No saved models yet"),
+                &t!(
+                    "Enter a model in {new_snapshot} and choose {save_this_model}.",
+                    new_snapshot = t!("New snapshot"),
+                    save_this_model = t!("Save this model")
+                ),
             );
         }
         let now = self.editor.as_saved();
@@ -487,7 +505,7 @@ impl App {
         }
         hint(
             ui,
-            "Settings for any model and benchmark. Keys and permissions are never saved.",
+            t!("Settings for any model and benchmark. Keys and permissions are never saved."),
         );
         let cursor = std::mem::take(&mut self.shelf.undoing);
         let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
@@ -495,8 +513,8 @@ impl App {
         if self.shelf.problem.is_none() && self.shelf.data.profiles().is_empty() {
             nothing(
                 ui,
-                "No profiles yet",
-                "A profile keeps limits and generation settings under a name.",
+                t!("No profiles yet"),
+                t!("A profile keeps limits and generation settings under a name."),
             );
         }
         // Shown for the model and the benchmark that stand in the form now.
@@ -527,7 +545,7 @@ impl App {
                             ui.add(egui::Label::new(name).truncate());
                             let muted = colors(ui).muted;
                             let line = words(
-                                sentence(&summary(profile)),
+                                names::sentence(&summary(profile)),
                                 Weight::Regular,
                                 size::SMALL,
                                 muted,
@@ -543,7 +561,8 @@ impl App {
                                     // A copy opens for editing and is not kept
                                     // before it is saved.
                                     Ask::EditProfile(None, copy, system) => {
-                                        let name = data.copy_name(&copy.name);
+                                        let word = t!("copy" as profile);
+                                        let name = data.copy_name(&copy.name, word);
                                         Ask::EditProfile(None, Profile { name, ..copy }, system)
                                     }
                                     asked => asked,
@@ -556,7 +575,7 @@ impl App {
         });
         if self.shelf.problem.is_none() {
             ui.add_space(space::XS);
-            let new = Push::new(Look::Secondary, "New profile").icon(Icon::Plus);
+            let new = Push::new(Look::Secondary, t!("New profile")).icon(Icon::Plus);
             if new.show(ui).about(ui, Topic::Profiles).clicked() {
                 ask = Some(Ask::EditProfile(None, Profile::default(), String::new()));
             }
@@ -569,7 +588,7 @@ impl App {
                 // in a form that was not opened for them.
                 let form = (self.page == Page::Schedule, self.editor.paired);
                 unfold(ui.ctx(), disclosure_id(("advanced-settings", form)));
-                find::point_at(ui.ctx(), "Settings profile");
+                find::point_at(ui.ctx(), t!("Settings profile"));
             }
         }
     }
@@ -579,8 +598,8 @@ impl App {
         let mut ask = None;
         if let Some(problem) = &self.shelf.problem {
             ui.add_space(space::XS);
-            callout_with(ui, Tone::Warn, problem, |ui| {
-                if secondary(ui, "Keep old file and start over").clicked() {
+            callout_with(ui, Tone::Warn, &sentence(problem), |ui| {
+                if secondary(ui, t!("Keep old file and start over")).clicked() {
                     ask = Some(Ask::StartOver);
                 }
             });
@@ -589,12 +608,12 @@ impl App {
             callout(ui, Tone::Bad, error);
         }
         if let Some(deleted) = &self.shelf.deleted {
-            let name = match deleted {
-                Deleted::Model(model) => model.name(),
-                Deleted::Profile(profile) => &profile.name,
+            let text = match deleted {
+                Deleted::Model(model) => t!("Deleted {model}.", model = model.name()),
+                Deleted::Profile(profile) => t!("Deleted {profile}.", profile = profile.name),
             };
-            callout_with(ui, Tone::Neutral, &format!("Deleted {name}."), |ui| {
-                let undo = quiet(ui, "Undo");
+            callout_with(ui, Tone::Neutral, &text, |ui| {
+                let undo = quiet(ui, t!("Undo"));
                 if cursor {
                     undo.request_focus();
                 }
@@ -786,15 +805,15 @@ fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
         ui.add_space(2.);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             ui.add_space(space::XS);
-            if icon_button(ui, Icon::Close, "Delete").clicked() {
+            if icon_button(ui, Icon::Close, t!("Delete")).clicked() {
                 ask = Some(Ask::ChangeModel(model.clone(), None));
             }
-            if quiet(ui, "Edit").clicked() {
+            if quiet(ui, t!("Edit")).clicked() {
                 ask = Some(Ask::EditModel(model.clone()));
             }
             if current {
-                tag(ui, "In the form", Tone::Accent);
-            } else if secondary(ui, "Use").clicked() {
+                tag(ui, t!("In the form"), Tone::Accent);
+            } else if secondary(ui, t!("Use" as action)).clicked() {
                 ask = Some(Ask::UseModel(model.clone()));
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -825,16 +844,23 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
     let provider = form.old.provider;
     let mut ask = None;
     ui.spacing_mut().item_spacing.y = space::S;
-    field(ui, ("Alias (optional)", Topic::SavedModels), |ui| {
-        let alias = input(&mut form.alias).hint_text("A short name of your own");
+    field(ui, (t!("Alias (optional)"), Topic::SavedModels), |ui| {
+        let alias = input(&mut form.alias).hint_text(t!("A short name of your own"));
         ui.add(alias.desired_width(f32::INFINITY));
     });
-    let name = format!("Model identifier at {}", provider_label(provider));
+    let name = if provider == Provider::Compatible {
+        t!("Model identifier on your local server").to_owned()
+    } else {
+        t!(
+            "Model identifier at {provider}",
+            provider = provider_label(provider)
+        )
+    };
     field(ui, (name.as_str(), Topic::Model), |ui| {
         ui.add(input(&mut form.id).desired_width(f32::INFINITY));
     });
     if provider.local() {
-        let name = "Server address on this computer";
+        let name = t!("Server address on this computer");
         field(ui, (name, Topic::ServerAddress), |ui| {
             let address = input(&mut form.endpoint).hint_text(editor::usual_address(provider));
             ui.add(address.desired_width(f32::INFINITY));
@@ -845,7 +871,7 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
     }
     ui.add_space(space::XS);
     ui.horizontal(|ui| {
-        if primary(ui, "Save changes").clicked() {
+        if primary(ui, t!("Save changes")).clicked() {
             let text = |s: &str| Some(s.trim().to_owned()).filter(|s| !s.is_empty());
             let new = SavedModel {
                 alias: text(&form.alias),
@@ -854,7 +880,7 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
             };
             ask = Some(Ask::ChangeModel(form.old.clone(), Some(new)));
         }
-        if companion(ui, "Cancel").clicked() {
+        if companion(ui, t!("Cancel")).clicked() {
             ask = Some(Ask::Cancel);
         }
     })
@@ -875,14 +901,24 @@ fn profile_detail(
     let provider = request.provider;
     let live = provider.remote() || provider.local();
     if live {
-        caption(ui, format!("Requested from {}", provider_label(provider)));
+        caption(
+            ui,
+            if provider == Provider::Compatible {
+                t!("Requested from your local server" as setting).to_owned()
+            } else {
+                t!(
+                    "Requested from {provider}" as setting,
+                    provider = provider_label(provider)
+                )
+            },
+        );
         let (mut rows, unset) = stats::request(&applied.model);
-        rows.retain(|(name, _)| !["Endpoint", "Tools"].contains(name));
+        rows.retain(|(name, _)| ![t!("Endpoint"), t!("Tools" as setting)].contains(name));
         if !unset.is_empty() {
-            rows.push(("Provider default", unset.join(", ").to_lowercase()));
+            rows.push((t!("Provider default"), unset.join(", ")));
         }
         stats::facts(ui, &rows);
-        let mut notes = left_out(applied, provider);
+        let mut notes = Vec::from_iter(left_out(applied, provider));
         notes.extend(lifted(&raised(request, &applied.model)));
         notes.extend(plan.and_then(|plan| uncovered(&applied.model, plan)));
         if !notes.is_empty() {
@@ -890,15 +926,17 @@ fn profile_detail(
         }
         small(
             ui,
-            "A provider can ignore or change a setting. Each snapshot keeps what was requested apart from what the provider reported.",
+            t!(
+                "A provider can ignore or change a setting. Each snapshot keeps what was requested apart from what the provider reported."
+            ),
         );
     } else {
-        hint(ui, sentence(&format!("Sets {}", summary(profile))));
+        hint(ui, sets(profile));
         small(
             ui,
-            format!(
-                "{} sends no requests, so a profile changes nothing there. Choose another provider to use it.",
-                provider_label(provider)
+            t!(
+                "{provider} sends no requests, so a profile changes nothing there. Choose another provider to use it.",
+                provider = provider_label(provider)
             ),
         );
     }
@@ -906,18 +944,18 @@ fn profile_detail(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = space::S;
         ui.add_enabled_ui(live, |ui| {
-            if secondary(ui, "Use this profile").clicked() {
+            if secondary(ui, t!("Use this profile")).clicked() {
                 ask = Some(Ask::UseProfile(profile.clone()));
             }
         });
-        if quiet(ui, "Edit").clicked() {
+        if quiet(ui, t!("Edit")).clicked() {
             let old = Some(profile.clone());
             ask = Some(Ask::EditProfile(old, profile.clone(), String::new()));
         }
-        if quiet(ui, "Duplicate").clicked() {
+        if quiet(ui, t!("Duplicate" as action)).clicked() {
             ask = Some(Ask::EditProfile(None, profile.clone(), String::new()));
         }
-        if quiet(ui, "Delete").clicked() {
+        if quiet(ui, t!("Delete")).clicked() {
             ask = Some(Ask::ChangeProfile(profile.clone(), None));
         }
     });
@@ -935,15 +973,15 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
         .show(ui, |ui| {
             follow_focus(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
-                field(ui, ("Profile name", Topic::Profiles), |ui| {
-                    let name = input(&mut form.name).hint_text("For example Single request");
+                field(ui, (t!("Profile name"), Topic::Profiles), |ui| {
+                    let name = input(&mut form.name).hint_text(t!("For example Single request"));
                     ui.add(name.desired_width(f32::INFINITY));
                 });
-                hint(ui, "An empty field keeps the default shown in it.");
+                hint(ui, t!("An empty field keeps the default shown in it."));
                 let valid = |text: &str, set: fn(&mut Model, f64)| {
                     let mut m = Model::new(Provider::Compatible, "model".into());
                     text.trim().is_empty()
-                        || decimal(text).parse().is_ok_and(|value| {
+                        || typed(text).parse().is_ok_and(|value| {
                             set(&mut m, value);
                             m.validate().is_ok()
                         })
@@ -951,45 +989,53 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = space::M;
                     let ok = number_in(&form.output, 1..=32768);
-                    cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
+                    cell(ui, 140., (t!("Output token cap"), Topic::OutputCap), |ui| {
                         setting(ui, &mut form.output, "512", ok);
                     });
                     let ok = number_in(&form.requests, 1..=u32::MAX);
-                    cell(ui, 140., ("Max requests", Topic::MaxRequests), |ui| {
-                        setting(ui, &mut form.requests, "Full plan", ok);
+                    cell(ui, 140., (t!("Max requests"), Topic::MaxRequests), |ui| {
+                        setting(ui, &mut form.requests, t!("Full plan"), ok);
                     });
                     let ok = number_in(&form.retries, 0..=3);
-                    cell(ui, 140., ("Retries", Topic::Retries), |ui| {
+                    cell(ui, 140., (t!("Retries"), Topic::Retries), |ui| {
                         setting(ui, &mut form.retries, "0", ok);
                     });
                     let ok = number_in(&form.timeout, 1..=900);
-                    cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
+                    cell(ui, 140., (t!("Timeout (s)"), Topic::Timeout), |ui| {
                         setting(ui, &mut form.timeout, "90", ok);
                     });
                     let ok = valid(&form.temperature, |m, v| m.temperature = Some(v));
-                    cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
-                        setting(ui, &mut form.temperature, "Provider default", ok);
+                    cell(ui, 140., (t!("Temperature"), Topic::Temperature), |ui| {
+                        setting(ui, &mut form.temperature, t!("Provider default"), ok);
                     });
                     let ok = valid(&form.top_p, |m, v| m.top_p = Some(v));
-                    cell(ui, 140., ("Top p", Topic::TopP), |ui| {
-                        setting(ui, &mut form.top_p, "Provider default", ok);
+                    cell(ui, 140., (t!("Top p"), Topic::TopP), |ui| {
+                        setting(ui, &mut form.top_p, t!("Provider default"), ok);
                     });
-                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
+                    cell(ui, 140., (t!("Reasoning effort"), Topic::Effort), |ui| {
                         effort(ui, "profile-effort", &mut form.effort);
                     });
                 });
-                small(ui, "Retries count toward Max requests.");
-                tick(ui, &mut form.include, "Include a system prompt")
+                small(
+                    ui,
+                    t!(
+                        "Retries count toward {max_requests}.",
+                        max_requests = t!("Max requests")
+                    ),
+                );
+                tick(ui, &mut form.include, t!("Include a system prompt"))
                     .about(ui, Topic::SystemPrompt);
                 if form.include {
                     ui.add(text_area(&mut form.system, 3))
                         .about(ui, Topic::SystemPrompt);
                     small(
                         ui,
-                        "It is sent with every request that uses this profile and saved in each snapshot. Never put a key in it.",
+                        t!(
+                            "It is sent with every request that uses this profile and saved in each snapshot. Never put a key in it."
+                        ),
                     );
                 } else if !form.system.is_empty() {
-                    small(ui, "The system prompt in the form is left out.");
+                    small(ui, t!("The system prompt in the form is left out."));
                 }
             });
         });
@@ -998,7 +1044,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
     }
     ui.add_space(space::XS);
     let ends = ui.horizontal(|ui| {
-        if primary(ui, "Save profile").clicked() {
+        if primary(ui, t!("Save profile")).clicked() {
             ask = Some(match form.read() {
                 Ok(new) => match form.old.clone() {
                     Some(old) => Ask::ChangeProfile(old, Some(new)),
@@ -1007,7 +1053,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 Err(e) => Ask::Refuse(e.to_string()),
             });
         }
-        if companion(ui, "Cancel").clicked() {
+        if companion(ui, t!("Cancel")).clicked() {
             ask = Some(Ask::Cancel);
         }
     });
@@ -1021,49 +1067,61 @@ fn number_in(text: &str, limits: std::ops::RangeInclusive<u32>) -> bool {
     text.is_empty() || text.parse().is_ok_and(|n| limits.contains(&n))
 }
 
+/// What a profile fixes, as a sentence.
+fn sets(profile: &Profile) -> String {
+    if profile.settings().is_empty() {
+        t!("Sets every setting to its default.").into()
+    } else {
+        t!("Sets {settings}.", settings = summary(profile))
+    }
+}
+
 /// What a profile fixes, in one line.
 fn summary(profile: &Profile) -> String {
     let mut parts = Vec::new();
     if let Some(n) = profile.max_requests {
-        parts.push(format!("at most {}", counted(n as usize, "request")));
+        parts.push(plural!(n, "at most 1 request", "at most {n} requests"));
     }
     if let Some(n) = profile.max_output_tokens {
-        parts.push(format!("{} output tokens", grouped(n)));
-    }
-    if let Some(value) = profile.temperature {
-        parts.push(format!("temperature {value}"));
-    }
-    if let Some(value) = profile.top_p {
-        parts.push(format!("top p {value}"));
-    }
-    if let Some(value) = &profile.reasoning_effort {
-        parts.push(format!("{value} reasoning effort"));
-    }
-    if let Some(n) = profile.timeout_seconds {
-        parts.push(format!("{n} s timeout"));
-    }
-    if let Some(n) = profile.retries {
         parts.push(match n {
-            1 => "1 retry".into(),
-            n => format!("{n} retries"),
+            1 => t!("1 output token").into(),
+            n => t!("{tokens} output tokens", tokens = whole(n)),
         });
     }
+    if let Some(value) = profile.temperature {
+        let value = figure(&value.to_string());
+        parts.push(t!("temperature {value}", value));
+    }
+    if let Some(value) = profile.top_p {
+        let value = figure(&value.to_string());
+        parts.push(t!("top p {value}", value));
+    }
+    if let Some(effort) = &profile.reasoning_effort {
+        parts.push(t!("{effort} reasoning effort", effort));
+    }
+    if let Some(seconds) = profile.timeout_seconds {
+        parts.push(t!("{seconds} s timeout", seconds));
+    }
+    if let Some(n) = profile.retries {
+        parts.push(plural!(n, "1 retry", "{n} retries"));
+    }
     if profile.system_prompt.is_some() {
-        parts.push("a system prompt".into());
+        parts.push(t!("a system prompt").into());
     }
     if parts.is_empty() {
-        return "every setting to its default".into();
+        return t!("every setting to its default").into();
     }
     parts.join(", ")
 }
 
-fn left_out(applied: &Applied, provider: Provider) -> Vec<String> {
-    let names = applied.unsupported.join(", ");
-    let taken = format!(
-        "{} takes no {names}, so it is left out.",
-        provider_label(provider)
-    );
-    (!names.is_empty()).then_some(taken).into_iter().collect()
+fn left_out(applied: &Applied, provider: Provider) -> Option<String> {
+    // Only this setting is refused by a provider that requests are sent to.
+    (!applied.unsupported.is_empty()).then(|| {
+        t!(
+            "{provider} takes no reasoning effort, so it is left out.",
+            provider = provider_label(provider)
+        )
+    })
 }
 
 /// The limits a choice raised, in words. A higher one can cost more.
@@ -1071,20 +1129,29 @@ fn lifted(raised: &[Raised]) -> Vec<String> {
     raised
         .iter()
         .map(|r| {
-            let name = match r.limit {
-                "Request cap" => "request cap",
-                "Output tokens" => "output token cap",
-                "Retries" => "number of retries",
-                _ => "timeout in seconds",
+            let from = whole(r.from.unwrap_or_default());
+            let Some(to) = r.to.map(whole) else {
+                // Only these two limits can be left out.
+                return match r.limit {
+                    same!("Request cap") => t!("Removes the request cap of {limit}.", limit = from),
+                    _ => t!("Removes the output token cap of {limit}.", limit = from),
+                };
             };
-            let number = |n: Option<u32>| grouped(n.unwrap_or_default());
-            match r.to {
-                Some(_) => format!(
-                    "Raises the {name} from {} to {}.",
-                    number(r.from),
-                    number(r.to)
+            match r.limit {
+                same!("Request cap") => t!("Raises the request cap from {from} to {to}.", from, to),
+                same!("Output tokens") => {
+                    t!("Raises the output token cap from {from} to {to}.", from, to)
+                }
+                same!("Retries") => t!(
+                    "Raises the number of retries from {from} to {to}.",
+                    from,
+                    to
                 ),
-                None => format!("Removes the {name} of {}.", number(r.from)),
+                _ => t!(
+                    "Raises the timeout in seconds from {from} to {to}.",
+                    from,
+                    to
+                ),
             }
         })
         .collect()
@@ -1095,10 +1162,10 @@ fn uncovered(request: &Model, plan: &Plan) -> Option<String> {
     let planned = plan.requests() as u64;
     let most = u64::from(request.max_requests?);
     (most < planned).then(|| {
-        format!(
-            "Partial: asks at most {} of the {} planned questions and attempts.",
-            grouped(most),
-            grouped(planned)
+        t!(
+            "Partial: asks at most {requests} of the {planned} planned questions and attempts.",
+            requests = whole(most),
+            planned = whole(planned)
         )
     })
 }

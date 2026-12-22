@@ -8,8 +8,12 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
 };
-pub use modelshot_engine::names::{readable, sentence};
-use std::sync::{Arc, LazyLock};
+use modelshot_engine::names;
+use modelshot_lang::{Language, current, decimal, name, percent, plural, same, t, whole};
+use std::{
+    borrow::Cow,
+    sync::{Arc, LazyLock},
+};
 
 /// The colors of one theme. Names say what a color is for, never its hue.
 ///
@@ -448,117 +452,224 @@ pub fn figures(ui: &Ui, text: &str, font: &FontId, color: Color32) -> Arc<egui::
 }
 
 pub fn pct(score: Option<f64>) -> String {
-    score.map_or_else(|| "—".into(), |x| format!("{:.1}%", x * 100.))
+    score.map_or_else(|| "—".into(), |x| percent(x, 1))
 }
 
 /// A signed change in percentage points with a typographic minus.
 pub fn points(change: f64) -> String {
     let value = change * 100.;
-    if value.abs() < 0.05 {
-        "0.0 pp".into()
-    } else if value < 0. {
-        format!("−{:.1} pp", -value)
-    } else {
-        format!("+{value:.1} pp")
-    }
-}
-
-/// A whole number with its thousands apart, for amounts that are read once.
-pub fn grouped(n: impl Into<u128>) -> String {
-    let digits = n.into().to_string();
-    let mut out = String::new();
-    for (i, digit) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(digit);
-    }
-    out
+    let amount = decimal(value.abs(), 1);
+    let sign = match value {
+        v if v.abs() < 0.05 => "",
+        v if v < 0. => "−",
+        _ => "+",
+    };
+    t!("{points} pp", points = format!("{sign}{amount}"))
 }
 
 /// How much of a score was measured, in sentence case: "Partial, 5/6 graded".
 pub fn graded_of(coverage: modelshot_core::analysis::Coverage) -> String {
-    if coverage.total == 0 {
-        return "N/A".into();
+    let (graded, total) = (coverage.graded, coverage.total);
+    let misses = coverage.format_only;
+    match (coverage.partial(), misses) {
+        _ if total == 0 => t!("N/A").into(),
+        (false, 0) => t!("{graded}/{total} graded", graded, total),
+        (true, 0) => t!("Partial, {graded}/{total} graded", graded, total),
+        (false, _) => plural!(
+            misses,
+            "{graded}/{total} graded, 1 format-only miss",
+            "{graded}/{total} graded, {n} format-only misses",
+            graded,
+            total
+        ),
+        (true, _) => plural!(
+            misses,
+            "Partial, {graded}/{total} graded, 1 format-only miss",
+            "Partial, {graded}/{total} graded, {n} format-only misses",
+            graded,
+            total
+        ),
     }
-    let start = if coverage.partial() { "Partial, " } else { "" };
-    format!(
-        "{start}{}/{} graded{}",
-        coverage.graded,
-        coverage.total,
-        format_only(coverage.format_only)
-    )
 }
 
 /// The answers that lost points for their format alone, to follow a count.
 pub fn format_only(misses: usize) -> String {
     match misses {
         0 => String::new(),
-        1 => ", 1 format-only miss".into(),
-        n => format!(", {n} format-only misses"),
+        n => {
+            let misses = plural!(n, "1 format-only miss", "{n} format-only misses");
+            format!(", {misses}")
+        }
     }
 }
 
-/// A count with its noun: "1 answer", "4 answers".
-pub fn counted(n: usize, noun: &str) -> String {
-    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
+/// The parts of a UTC time as people write it.
+struct Moment {
+    day: String,
+    month: &'static str,
+    year: i64,
+    time: String,
+}
+
+impl Moment {
+    fn at(ms: u64) -> Self {
+        let seconds = ms / 1000;
+        let days = (seconds / 86_400) as i64;
+        let (hour, minute) = ((seconds % 86_400) / 3600, (seconds % 3600) / 60);
+        // Civil date from a day count, after Howard Hinnant's public domain algorithm.
+        let z = days + 719_468;
+        let era = z.div_euclid(146_097);
+        let day_of_era = z.rem_euclid(146_097);
+        let year_of_era =
+            (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+        let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+        // Counted from March, so that a leap day is the last of its year.
+        let shifted_month = (5 * day_of_year + 2) / 153;
+        let month = (shifted_month + 2) % 12 + 1;
+        let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
+        Self {
+            day: day_name(day),
+            month: month_name(month),
+            year: year_of_era + era * 400 + i64::from(month < 3),
+            time: format!("{hour:02}:{minute:02}"),
+        }
+    }
+
+    fn date(&self) -> String {
+        let Self {
+            day, month, year, ..
+        } = self;
+        t!("{day} {month} {year}", day, month, year)
+    }
+}
+
+/// The day of a month. French counts the first one and numbers the others.
+fn day_name(day: i64) -> String {
+    match (current(), day) {
+        (Language::French, 1) => "1er".into(),
+        _ => day.to_string(),
+    }
+}
+
+/// The month with this number, from 1 to 12.
+fn month_name(month: i64) -> &'static str {
+    match month {
+        1 => t!("Jan" as month),
+        2 => t!("Feb" as month),
+        3 => t!("Mar" as month),
+        4 => t!("Apr" as month),
+        5 => t!("May" as month),
+        6 => t!("Jun" as month),
+        7 => t!("Jul" as month),
+        8 => t!("Aug" as month),
+        9 => t!("Sep" as month),
+        10 => t!("Oct" as month),
+        11 => t!("Nov" as month),
+        _ => t!("Dec" as month),
+    }
+}
+
+/// The day of a date that comes as text, such as `2026-12-22` or
+/// `2026-12-22T18:00:00Z`. Any other text stays as it is.
+pub fn day(date: &str) -> String {
+    let read = || {
+        let (day, _) = date.split_once('T').unwrap_or((date, ""));
+        let mut parts = day.split('-').map(str::parse::<i64>);
+        let (year, month, day) = (
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+            parts.next()?.ok()?,
+        );
+        let real = parts.next().is_none()
+            && (1000..=9999).contains(&year)
+            && (1..=12).contains(&month)
+            && (1..=31).contains(&day);
+        real.then(|| {
+            Moment {
+                day: day_name(day),
+                month: month_name(month),
+                year,
+                time: String::new(),
+            }
+            .date()
+        })
+    };
+    read().unwrap_or_else(|| date.to_owned())
+}
+
+/// A UTC time with its seconds, for the record of a snapshot.
+pub fn exactly(ms: u64) -> String {
+    let moment = Moment::at(ms);
+    t!(
+        "{date}, {time} UTC",
+        date = moment.date(),
+        time = format!("{}:{:02}", moment.time, ms / 1000 % 60)
+    )
 }
 
 /// A compact UTC time for lists and headings. Hover text carries the exact
 /// recorded value from the engine.
 pub fn when(ms: u64) -> String {
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
-    let seconds = ms / 1000;
-    let days = (seconds / 86_400) as i64;
-    let (hour, minute) = ((seconds % 86_400) / 3600, (seconds % 3600) / 60);
-    // Civil date from a day count, after Howard Hinnant's public domain algorithm.
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let day_of_era = z.rem_euclid(146_097);
-    let year_of_era =
-        (day_of_era - day_of_era / 1460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let shifted_month = (5 * day_of_year + 2) / 153;
-    let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-    let month = if shifted_month < 10 {
-        shifted_month + 3
-    } else {
-        shifted_month - 9
-    };
-    let year = year_of_era + era * 400 + i64::from(month <= 2);
-    format!(
-        "{day} {} {year}, {hour:02}:{minute:02} UTC",
-        MONTHS[(month - 1) as usize]
+    let moment = Moment::at(ms);
+    t!(
+        "{date}, {time} UTC",
+        date = moment.date(),
+        time = moment.time
     )
 }
 
 /// The same time without its year, for a column too narrow for all of it.
 pub fn when_short(ms: u64) -> String {
-    let full = when(ms);
-    match full.split_once(", ") {
-        Some((date, time)) => {
-            let day = date.rsplit_once(' ').map_or(date, |(day, _)| day);
-            format!("{day}, {time}")
-        }
-        None => full,
-    }
+    let Moment {
+        day, month, time, ..
+    } = Moment::at(ms);
+    t!("{day} {month}, {time} UTC", day, month, time)
 }
 
 /// One of these times with its seconds, for two runs of the same minute.
 pub fn to_the_second(minute: &str, ms: u64) -> String {
-    let minute = minute.trim_end_matches(" UTC");
-    format!("{minute}:{:02} UTC", ms / 1000 % 60)
+    let (utc, second) = (same!(" UTC"), ms / 1000 % 60);
+    format!("{}:{second:02}{utc}", minute.trim_end_matches(utc))
 }
 
 /// Two times on one line. A shared date is written once.
 pub fn between(first: u64, second: u64) -> String {
-    let (first, second) = (when(first), when(second));
-    let start = first.trim_end_matches(" UTC");
-    match (first.split_once(", "), second.split_once(", ")) {
-        (Some((day, _)), Some((other, time))) if day == other => format!("{start}  →  {time}"),
-        _ => format!("{start}  →  {second}"),
+    let (first, second) = (Moment::at(first), Moment::at(second));
+    let (start_date, end_date) = (first.date(), second.date());
+    let (start_time, end_time) = (first.time, second.time);
+    if start_date == end_date {
+        t!(
+            "{date}, {start_time}  →  {end_time} UTC",
+            date = start_date,
+            start_time,
+            end_time
+        )
+    } else {
+        t!(
+            "{start_date}, {start_time}  →  {end_date}, {end_time} UTC",
+            start_date,
+            start_time,
+            end_date,
+            end_time
+        )
+    }
+}
+
+/// A number that may have a decimal sign, as it was typed. What could also be
+/// whole thousands stays as it is and is refused: `1,500` in English, and
+/// `1.500` in the languages that set thousands apart with a period.
+pub fn typed(text: &str) -> Cow<'_, str> {
+    let text = text.trim();
+    if current() == Language::English {
+        return modelshot_engine::numbers::decimal(text);
+    }
+    let thousands = whole(10_000_u32).contains('.');
+    match text.split_once('.') {
+        Some((before, after)) if thousands && before != "0" && after.len() == 3 => {
+            text.replace('.', ",").into()
+        }
+        Some(_) => text.into(),
+        None => text.replacen(',', ".", 1).into(),
     }
 }
 
@@ -569,34 +680,63 @@ pub fn ago(ms: u64, now: u64) -> String {
         return when(ms);
     };
     match minutes {
-        0 => "Just now".into(),
-        1..=59 => format!("{minutes} min ago"),
-        60..=1439 => format!("{} h ago", minutes / 60),
-        1440..=2879 => "1 day ago".into(),
-        2880..=43_199 => format!("{} days ago", minutes / 1440),
-        _ => when(ms).split(',').next().unwrap_or_default().to_owned(),
+        0 => t!("Just now").into(),
+        1..=59 => t!("{minutes} min ago", minutes),
+        60..=1439 => t!("{hours} h ago", hours = minutes / 60),
+        1440..=43_199 => plural!(minutes / 1440, "1 day ago", "{n} days ago"),
+        _ => Moment::at(ms).date(),
     }
 }
 
 /// The provider name people recognize, for a stored provider key.
 pub fn provider_name(key: &str) -> &str {
     match key {
-        "mock" => "Simulation",
-        "manual" => "Manual import",
-        "ollama" => "Ollama",
-        "compatible" => "Local OpenAI-compatible",
-        "openai" => "OpenAI",
-        "openrouter" => "OpenRouter",
-        "anthropic" => "Anthropic",
-        "gemini" => "Google Gemini",
+        "mock" => t!("Simulation"),
+        "manual" => t!("Manual import"),
+        "ollama" => same!("Ollama"),
+        "compatible" => t!("Local OpenAI-compatible"),
+        "openai" => same!("OpenAI"),
+        "openrouter" => same!("OpenRouter"),
+        "anthropic" => same!("Anthropic"),
+        "gemini" => same!("Google Gemini"),
         other => other,
     }
 }
 
 pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
     match track {
-        modelshot_core::bench::Track::Replay => "Replay",
-        modelshot_core::bench::Track::Fresh => "Fresh",
+        modelshot_core::bench::Track::Replay => t!("Replay"),
+        modelshot_core::bench::Track::Fresh => t!("Fresh"),
+    }
+}
+
+/// A category or skill key as words. Those of the built-in benchmarks are
+/// translated. The recorded key stays in tooltips and exports.
+pub fn readable(key: &str) -> String {
+    name(&names::readable(key)).into_owned()
+}
+
+/// A credit of a benchmark. People write them, and the program writes a few
+/// of its own into the file.
+pub fn credit(text: &str) -> Cow<'_, str> {
+    const EDITED: &str = same!("Manual selection or edit from SHA-256 ");
+    match text.strip_prefix(EDITED) {
+        Some(hash) => t!("Manual selection or edit from SHA-256 {hash}", hash).into(),
+        // The word is also the name of the book.
+        None if text == same!("Manual") => t!("Manual" as selection).into(),
+        None if text == same!("Local author") => t!("Local author").into(),
+        None if text == same!("Unknown") => t!("Unknown" as author).into(),
+        None => name(text),
+    }
+}
+
+/// An answer or an explanation of a benchmark. The file has a sentence of the
+/// program where its author left one out.
+pub fn authored(text: &str) -> Cow<'_, str> {
+    use modelshot_engine::draft::{NO_ANSWER, NO_REASON};
+    match text {
+        NO_ANSWER | NO_REASON => name(text),
+        _ => text.into(),
     }
 }
 

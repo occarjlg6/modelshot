@@ -72,6 +72,6 @@ En una versión preliminar, la aplicación se cerraba al cambiar el tamaño de l
 
 ## Siguientes pasos
 
-- [Inicio rápido](#your-first-five-minutes)
+- [Inicio rápido](#quickstart)
 - [Actualizar](page:setup-update) o [desinstalar](page:setup-uninstall)
 - [Problemas de instalación](page:setup-problems)

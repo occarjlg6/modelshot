@@ -76,7 +76,7 @@ pub enum Account {
         name: String,
         /// Its version
         version: String,
-        /// Withdraw it now. A version that was public cannot be used again
+        /// Withdraw it now. The version number of a public benchmark cannot be reused
         #[arg(long)]
         yes: bool,
         #[command(flatten)]
@@ -464,7 +464,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             // The window says the same before anybody starts.
             writeln!(
                 out,
-                "{} learns your GitHub name and number, and when you joined. Others see the name beside what you publish and rate.\nTerms    {}\nPrivacy  {}\n",
+                "{} receives your GitHub name, account ID and the date you joined. Others see the name beside what you publish and rate.\nTerms    {}\nPrivacy  {}\n",
                 service.host(),
                 service.page("terms"),
                 service.page("privacy")
@@ -554,7 +554,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
                 listing.pack.version,
                 match state {
                     State::Public => "is public.",
-                    _ => "was sent. It appears once a person has looked at it.",
+                    _ => "was sent. It is published after a moderator approves it.",
                 }
             )?;
         }
@@ -566,7 +566,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
         } => {
             if !yes {
                 return Err(format!(
-                    "nobody could download {name} {version} any longer, but copies that people have stay with them. A version that was public cannot be used again. Add --yes to withdraw it"
+                    "nobody could download {name} {version} any longer, but copies that people have stay with them. The version number of a public benchmark cannot be reused. Add --yes to withdraw it"
                 )
                 .into());
             }

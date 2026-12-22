@@ -107,16 +107,16 @@ fn the_last_list_answers_when_the_marketplace_does_not() {
     assert!(fresh.contains("read-sql") && quiet.is_empty());
     let (copy, warning) = run(&["list"], true);
     assert_eq!(copy, fresh);
-    assert!(warning.contains("answered with an error"), "{warning}");
+    assert!(warning.contains("returned an error"), "{warning}");
     assert!(warning.contains("This is the last list, read just now."));
     assert!(
         run(&["show", "read-sql"], true)
             .0
-            .contains("First question")
+            .contains("Sample question")
     );
     // Nobody can download from a copy.
     let (_, failed) = run(&["get", "read-sql"], false);
-    assert!(failed.contains("answered with an error"), "{failed}");
+    assert!(failed.contains("returned an error"), "{failed}");
     assert!(library(&dir).is_empty());
 
     let asked = server.requests().len();

@@ -50,6 +50,8 @@ Fresh prompts overlap. Fresh values are descriptive only.
 1/1 lower-scoring replay attempt has matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.
 {format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
+PARTIAL. 1 replay answer that had a grade waits for a judgment now. Judge it before interpreting the score.
+PARTIAL. {count} replay answers that had a grade wait for a judgment now. Judge them before interpreting the score.
 PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availability and grading before interpreting the score.
 PARTIAL. {count} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score.
 Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.
@@ -116,21 +118,21 @@ Use a language code of two or three small letters, such as en or es.
 Add 1 to 5 different topics of 2 to 24 lowercase letters, digits or hyphens.
 Name an author in 2 to 200 characters on one line.
 Name an author without spaces at the ends or invisible characters. Type the name again if you see none.
-Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.
+Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the license.
 Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit. Windows keeps names such as aux and con.
 
 # crates/modelshot-core/src/listing.rs, Listing::validate and Listing::entry: struct Rejected
-its description and its questions name different reuse terms
-the benchmark has no author or terms
+its description and its questions name different licenses
+the benchmark has no author or license
 
-# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the reuse terms and the selection
+# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the license and the selection
 The description contains a private key
 The description contains what looks like an API key
 The description contains an email address
 The description contains a path from a personal computer
 The text about the author
 The text about the source
-The text about the reuse terms
+The text about the license
 The text about the selection
 {detail} contains a private key
 {detail} contains what looks like an API key
@@ -157,13 +159,13 @@ model ID must be 1 to 256 bytes without control characters
 unknown mock model. Use mock:perfect, mock:regressed or mock:flaky
 system prompt exceeds 16 KiB
 temperature must be between 0 and 2
-top-p must be between 0 and 1
+top p must be between 0 and 1
 the output token limit must be between 1 and 32768
 retries must be between 0 and 3
 the timeout must be between 1 and 900 seconds
 tools must be disabled for live models
-reasoning-effort is unsupported by this provider
-reasoning-effort must be minimal, low, medium, high or xhigh
+reasoning effort is unsupported by this provider
+reasoning effort must be minimal, low, medium, high or xhigh
 endpoint is only available for Ollama or compatible local providers
 the request limit must be at least 1
 the stop-at amount must be greater than zero USD
@@ -303,18 +305,19 @@ duplicate prompt, empty or oversized field
 json_fields expects an object with 1 to 12 named fields
 
 # crates/modelshot-engine/src/lib.rs, enum Error
-the snapshot is saved in {path}, but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending
+the snapshot is saved in "{path}", but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending
 the answers in this file cannot be read. It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away
 this is a finished snapshot, so there is nothing to recover. Run modelshot inspect {file} to read it
 this run is still going on. Wait until it ends, or stop it
 files on this disk cannot be locked, so two programs could change one at the same time. Use a folder on a disk of this computer, not on a network disk
+{detail}. The last answer is lost, because the file for the answers did not take it either
+{detail}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money
 incompatible snapshots for a paired report
 local storage error: {detail}
+could not save {what_detail}: {detail}
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
 {detail}. Nothing was sent
 this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
-{detail}. The last answer is lost, because the file for the answers did not take it either
-{detail}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money
 the snapshot could not be saved in the file you named, so it is in your history, at {path}. {detail}
 the snapshot could not be saved, neither in the file you named nor in your history. {detail}. {other_detail}
 the run ended early, because the file for its answers took no more. {detail}. The answers that had arrived are saved in "{path}"
@@ -373,20 +376,34 @@ It was stopped before the request was sent.
 The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
 The answers were cut off at the output token cap. Raise it to give the model room.
 The provider reported a refusal instead of an answer.
-The provider turned the request away because of its rate limit. Wait, or check the quota of the account.
+The provider’s rate limit rejected the request. Wait, or check the quota of the account.
 The model did not answer in time. Check the server, or allow a longer timeout.
 The provider could not be reached. Check the connection.
 The local server did not answer. Check that it is running and its address.
 The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
-The provider wants to be paid first ({code}). Check the credit of the account.
+The provider requires payment ({code}). Check the credit of the account.
 The model or the address was not found ({code}). Check the model identifier.
+The provider refused this question ({code}). It may be too long for the model.
 The provider returned an error ({code}). Try again later.
-The provider returned an error ({code}). Look at what the local server says about it.
+The provider returned an error ({code}). Check the output of the local server.
+The provider returned an error ({code}). Check the model identifier, and leave out the settings that this model does not take.
 The provider returned an error ({code}). Check the settings, because not every model takes all of them.
 The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
 The reply repeated a credential, so it was discarded.
 The provider did not confirm that its answer was complete.
 The reply could not be read as an answer. Check the provider and the address.
+
+# crates/modelshot-engine/src/lib.rs, gave_up: why, how many requests were not sent, and what to check
+{detail}, so 1 of {count} requests was not sent. {other_detail}
+{detail}, so {left} of {count} requests were not sent. {other_detail}
+The run stopped after earlier failures
+The last request failed and its cost is not known, which ends a run with a spending stop
+This model is billed to your own account at its provider. Its cost is not known here, which ends a run with a spending stop
+The provider did not report the whole cost of the last request, which ends a run with a spending stop
+The last request failed and the request limit is used up
+Leave the spending stop out and limit the requests instead.
+Look at your account for the cost. If this happens again, only a run without a spending stop gets to its end.
+{detail} Allow more requests too.
 
 # crates/modelshot-engine/src/account.rs, REASONS
 A question or an answer is wrong
@@ -399,7 +416,7 @@ Something else
 It took too long to answer. Try again.
 Check your internet connection and try again.
 Its answer is damaged. Try later.
-It answered with an error. Try later.
+The marketplace returned an error. Try again later.
 
 # crates/modelshot-engine/src/budget.rs, sendable
 Anthropic accepts a temperature between 0 and 1
@@ -419,8 +436,11 @@ PARTIAL · At most {reachable}/{tasks} tasks ({replay} Replay + {fresh} Fresh), 
 Its list needs a newer version of Modelshot.
 Its list is damaged. Try again later.
 
+# crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Input)
+It holds no index.json, so it is not a marketplace. An address starts with https://
+
 # crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Marketplace)
-Nothing is published at its address yet, or this benchmark was removed.
+This benchmark is not published or was removed.
 It received too many requests. Try again in a few minutes.
 
 # crates/modelshot-engine/src/catalog.rs, Source::download (detail of Error::Listing)
@@ -436,7 +456,7 @@ the file is larger than expected
 The answer arrived in full.
 No answer was recorded.
 The model did not answer in time.
-The provider turned the request away because of its rate limit.
+The provider’s rate limit rejected the request.
 The request failed before an answer arrived.
 The provider returned an error.
 The provider reported a refusal.
@@ -446,7 +466,7 @@ Not sent, because the run reached its request or spending limit, or an earlier c
 The run was stopped before this question.
 The run stopped before this answer was saved. The request may have been billed.
 Not sent
-Not sent, because Modelshot gave up after earlier failures.
+Not sent, because the run stopped after earlier failures.
 Discarded
 Unconfirmed
 The provider did not confirm that the answer is complete.
@@ -466,6 +486,7 @@ Questions
 A benchmark holds up to 50 questions. Remove some.
 Give the benchmark a name.
 Use at least one letter from A to Z or one digit.
+Add a question.
 Select at least one question.
 Write the question.
 Shorten the question to 96 KiB.
@@ -473,10 +494,13 @@ This repeats another version of the same question.
 This asks the same as question {number}.
 Add the correct answer.
 Shorten the answer to 8 KiB.
-This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.
+This cannot be checked as a short answer. Write it on one line.
+Write only the answer, without “The answer is”.
+This cannot be checked as a short answer. Choose Exact text for it.
+The same field stands there twice. Keep one.
 Shorten the explanation to 4 KiB.
 Write 3 to 128 versions of this question.
-Say what a good answer must do.
+Add a criterion.
 Shorten this to 1 KiB.
 Question {number} has the same ID.
 Give it a version, such as 1.
@@ -510,16 +534,16 @@ The reply has to be only the answer, or end with “The answer is: …”.
 
 # crates/modelshot-engine/src/keys.rs, enum Flaw
 This looks like a key for {owner}, not for {provider}.
-This is not a whole key. Copy it again, without spaces.
+The key is incomplete or contains spaces. Copy it again.
 
 # crates/modelshot-engine/src/keys.rs, enum Notice
-No password store answers on this computer, so the key was not saved.
+No password store is available on this computer, so the key was not saved.
 The password store stayed locked, so the key was not saved.
 Your password store has no password, so it would keep the key as readable text. The key was not saved.
 Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring.
 The password store did not accept the key. It was not saved.
 The data folder cannot be written, so the key was not saved.
-Your key is saved, but no password store answers.
+Your key is saved, but the password store is not available.
 The password store stayed locked.
 Your saved key could not be read.
 The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it.
@@ -535,7 +559,6 @@ type at least {count} characters of the ID
 {name} is a folder. Name one snapshot in it
 there is no file "{name}", and no benchmark of your library has that name. Run modelshot benchmark list to see them
 {benchmark} has no version "{version}" in your library. It has {versions}
-"{name}" means {count} different benchmarks of your library. Give the file instead of the name:{files}
 no saved model has the name or ID "{name}". Run modelshot saved model list to see them
 several saved models are called "{name}". Type one of {names}
 no saved profile is called "{name}". Run modelshot saved profile list to see them
@@ -572,7 +595,7 @@ the request for the model list was cancelled
 Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.
 Docker was not found. Install it and start it.
 Docker is set to use another computer. Programs run only with the Docker of this one.
-Docker does not answer. Start it and try again.
+Docker is not responding. Start it and try again.
 Docker works, but it cannot limit a program here. Missing: {list}.
 Docker works, but the Rust image is missing. Get it with docker pull {image}
 No code ran. {detail}
@@ -598,7 +621,7 @@ a simulation needs no saved model. Its three kinds are always there
 a model whose answers you import cannot be saved, because Modelshot never asks it
 this is not a model ID of Google Gemini. Write it without "models/" in front
 this is not a model ID. It has a hidden character
-this holds what looks like a key of a provider, which is never kept here. Take it out
+this holds what looks like an API key, which is never kept here. Take it out
 
 # crates/modelshot-engine/src/saved.rs, named, Error::Saved
 enter a name
@@ -611,7 +634,7 @@ another model of this provider has the same alias
 another profile has the same name
 
 # crates/modelshot-engine/src/saved.rs, change, Error::Saved
-this entry was changed elsewhere in the meantime. Look at the list again
+this entry was changed in another program. Open the list again
 
 # crates/modelshot-engine/src/saved.rs, Home::change_saved, Error::Saved
 delete an entry first. The list is full
@@ -621,8 +644,28 @@ The provider did not report the whole cost of the last run, so the spending stop
 Provider-reported spending reached the session stop threshold.
 Capture failed or stopped early. Check response statuses and the endpoint before restarting.
 
+# crates/modelshot-engine/src/share.rs, enum Refusal
+no answer of this snapshot has a score yet, so an image would show nothing
+both snapshots are the same one. Choose an earlier one to compare with
+both snapshots hold the same answers, graded again. Share one of them on its own
+no question was graded the same way in both snapshots. Share one of them on its own
+a name or a setting in this result looks like an API key, and an image is made to be shared
+these snapshots cannot be compared: {detail}
+
+# crates/modelshot-engine/src/clipboard.rs, struct Refused. What stands in {detail} comes from the crate arboard
+the image could not be copied, because this session has no clipboard that takes images ({detail})
+The clipboard contents were not available in the requested format or the clipboard is empty.
+The selected clipboard is not supported with the current system configuration.
+The native clipboard is not accessible due to being held by another party.
+The image or the text that was about the be transferred to/from the clipboard could not be converted to the appropriate format.
+Unknown error while interacting with the clipboard: {reason}
+
 # crates/modelshot-engine/src/storage.rs, Preferences::validate, study::Error::Settings
 attempts per task must be between 1 and 10
+
+# crates/modelshot-engine/src/storage.rs, Home::replace_own: what could not be saved
+your defaults
+your models and profiles
 
 # crates/modelshot-engine/src/storage.rs, Home::set_aside, inside "local storage error: {detail}"
 "{path}" is not a file

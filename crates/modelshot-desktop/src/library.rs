@@ -80,27 +80,27 @@ impl Library {
 /// it from another one stands first, where a narrow row never cuts it off.
 pub(super) fn detail(saved: &Saved) -> String {
     let Some(n) = saved.questions else {
-        return "This file cannot be read".into();
+        return t!("This file cannot be read").into();
     };
     let detail = format!(
         "{} · {}",
         editor::version_name(&saved.version),
-        counted(n, "question")
+        plural!(n, "1 question", "{n} questions")
     );
     match &saved.apart {
         None => detail,
-        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{} · {detail}", credit(own)),
         Some(Apart::File(mark)) => format!("{} · {detail}", t!("file {mark}", mark)),
     }
 }
 
 fn rubric_name(rubric: &Rubric) -> &'static str {
     match rubric {
-        Rubric::Exact => "Exact text",
-        Rubric::JsonFields => "JSON fields",
-        Rubric::BbehV1 => "Short answer",
-        Rubric::Written { .. } => "Judged by a person",
-        Rubric::Rust { .. } => "Rust submission",
+        Rubric::Exact => t!("Exact text"),
+        Rubric::JsonFields => t!("JSON fields"),
+        Rubric::BbehV1 => t!("Short answer"),
+        Rubric::Written { .. } => t!("Written answer"),
+        Rubric::Rust { .. } => t!("Rust submission"),
     }
 }
 
@@ -139,7 +139,7 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
             fold(
                 ui,
                 row,
-                &format!("Question {}", i + 1),
+                &t!("Question {number}", number = i + 1),
                 false,
                 |ui| {
                     egui::Sides::new().shrink_left().truncate().show(
@@ -164,25 +164,26 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
                         let mut facts = vec![
                             readable(&f.category),
                             readable(&f.skill),
-                            format!("level {}", f.difficulty),
+                            t!("level {level}", level = f.difficulty),
                         ];
                         facts.dedup();
                         facts.extend(id.cloned());
                         small(ui, facts.join(" · "));
                         if let Rubric::Written { criteria } = &f.rubric {
-                            caption(ui, "What a good answer must do");
+                            caption(ui, t!("Criteria"));
                             for c in criteria {
                                 hint(ui, format!("• {c}"));
                             }
                         }
                         for (j, e) in f.variants.iter().enumerate() {
                             if several {
-                                heading(ui, format!("Version {}", j + 1));
+                                heading(ui, t!("Version {number}", number = j + 1));
                             }
-                            passage(ui, row.with(("prompt", j)), "Question", &e.prompt, None);
+                            let id = row.with(("prompt", j));
+                            passage(ui, id, t!("Question"), &e.prompt, None);
                             let id = row.with(("reference", j));
-                            passage(ui, id, "Correct answer", &e.reference, None);
-                            selectable(ui, |ui| hint(ui, &e.rationale));
+                            passage(ui, id, t!("Correct answer"), &authored(&e.reference), None);
+                            selectable(ui, |ui| hint(ui, authored(&e.rationale)));
                         }
                     });
                 },
@@ -192,7 +193,7 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
 }
 
 /// Why a second benchmark cannot begin.
-pub(super) const OPEN_DRAFT: &str = "Finish or discard the open draft first.";
+pub(super) const OPEN_DRAFT: &str = mark!("Finish or discard the open draft first.");
 
 /// The benchmarks that come with the application, by the names of their rows.
 pub(super) fn own_benchmarks() -> [&'static str; 4] {
@@ -207,7 +208,7 @@ pub(super) fn own_benchmarks() -> [&'static str; 4] {
 
 /// Why no file takes the place of the text on the spreadsheet page.
 const TYPED: &str =
-    "Add the questions you pasted or clear their text first. A file would replace them.";
+    mark!("Add the questions you pasted or clear their text first. A file would replace them.");
 
 fn keep_rows(draft: &Writing) -> Result<()> {
     if draft.typed() {
@@ -223,7 +224,7 @@ impl App {
         } else if let Some(draft) = &mut self.library.draft {
             let outcome = draft.show(ui);
             if !draft.typed() {
-                self.status.take_if(|(text, _)| text == TYPED);
+                self.status.take_if(|(text, _)| *text == say(TYPED));
             }
             self.draft_outcome(outcome)
         } else if self.library.beginning {
@@ -246,9 +247,10 @@ impl App {
                 Ok(found) => found,
                 Err(_) => {
                     let folder = self.home.0.join("benchmarks");
-                    let text = format!(
-                        "Your library cannot be read. Check that {} is a folder that you can open, then choose Refresh.",
-                        folder.display()
+                    let text = t!(
+                        "Your library cannot be read. Check that {folder} is a folder that you can open, then choose {refresh}.",
+                        folder = folder.display(),
+                        refresh = t!("Refresh" as action)
                     );
                     self.status = Some((text, true));
                     Vec::new()
@@ -308,7 +310,7 @@ impl App {
                 }
                 if let Some(draft) = &mut self.library.draft {
                     if draft.content.rotating {
-                        return Err("A spreadsheet has one version of each question. Switch off “Write several versions of each question” to add it.".into());
+                        return Err(t!("A spreadsheet has one version of each question. To add it, turn off “Write several versions of each question”.").into());
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
@@ -350,7 +352,11 @@ impl App {
                 let _held = self.home.lock()?;
                 self.library.reread();
                 let saved = taken(&self.home.benchmarks()?);
-                let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
+                let draft = self
+                    .library
+                    .draft
+                    .as_mut()
+                    .ok_or(mark!("Open a draft first."))?;
                 draft.look_again(saved);
                 // What was saved before is no answer to this.
                 self.status = None;
@@ -369,7 +375,10 @@ impl App {
                             // A correction would be missed otherwise.
                             self.editor.use_pack(pack.clone());
                             self.status = Some((
-                                "Saved to your library. New snapshot uses this version now.".into(),
+                                t!(
+                                    "Saved to your library. {new_snapshot} uses this version now.",
+                                    new_snapshot = t!("New snapshot")
+                                ),
                                 false,
                             ));
                         }
@@ -391,7 +400,7 @@ impl App {
         self.guard_pack(pack)?;
         self.home.add_pack(pack)?;
         self.library.reread();
-        self.status = Some(("Saved to your library.".into(), false));
+        self.status = Some((t!("Saved to your library.").into(), false));
         Ok(())
     }
 
@@ -416,104 +425,108 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            ("Benchmark", Topic::Preview),
+            (t!("Benchmark"), Topic::Preview),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                use_pack = primary(ui, "Use in new snapshot")
+                use_pack = primary(ui, t!("Use in new snapshot"))
                     .about(ui, Topic::Preview)
                     .clicked();
                 if !kept {
-                    save = companion(ui, "Add to library")
+                    save = companion(ui, t!("Add to library"))
                         .about(ui, Topic::Library)
-                        .on_hover_text("Keep a copy on this computer.")
+                        .on_hover_text(t!("Keep a copy on this computer."))
                         .clicked();
                 }
-                edit = companion(ui, "Edit")
+                edit = companion(ui, t!("Edit"))
                     .about(ui, Topic::Editor)
-                    .on_hover_text("Change it or take some of its questions. This version stays.")
+                    .on_hover_text(t!(
+                        "Change it or take some of its questions. This version stays."
+                    ))
                     .clicked();
             },
         );
-        scroll_page(
-            ui,
-            ("pack-preview", &pack.name, &pack.version),
-            WIDTH,
-            |ui| {
-                ui.spacing_mut().item_spacing.y = space::S;
-                selectable(ui, |ui| headline(ui, &pack.name));
-                ui.label(words(
-                    format!(
-                        "{} · {}",
-                        editor::version_name(&pack.version),
-                        counted(pack.families.len(), "question")
-                    ),
-                    Weight::Medium,
-                    size::BODY,
-                    c.secondary,
-                ));
-                if let Some(m) = &pack.manifest {
-                    selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
-                }
-                hint(
-                    ui,
-                    if pack.fixed() {
-                        "Each snapshot asks the same questions."
-                    } else {
-                        "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
-                    },
-                );
-                ui.add_space(space::XS);
-                if let Some(m) = &pack.manifest {
-                    let source = ("Source and verification", Topic::Preview);
-                    disclosure(ui, "pack-source", source, |ui| {
-                        selectable(ui, |ui| {
-                            hint(ui, &m.source);
-                            hint(
-                                ui,
-                                format!(
-                                    "{} · Sampling seed {}",
-                                    m.selection,
-                                    m.seed
-                                        .map_or_else(|| "unspecified".into(), |x| x.to_string())
-                                ),
-                            );
-                            ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
-                        });
-                        hint(ui, "Check authorship and redistribution rights separately.");
-                    });
+        let page = ("pack-preview", &pack.name, &pack.version);
+        scroll_page(ui, page, WIDTH, |ui| {
+            ui.spacing_mut().item_spacing.y = space::S;
+            selectable(ui, |ui| headline(ui, &pack.name));
+            ui.label(words(
+                format!(
+                    "{} · {}",
+                    editor::version_name(&pack.version),
+                    plural!(pack.families.len(), "1 question", "{n} questions")
+                ),
+                Weight::Medium,
+                size::BODY,
+                c.secondary,
+            ));
+            if let Some(m) = &pack.manifest {
+                selectable(ui, |ui| {
+                    hint(
+                        ui,
+                        format!("{} · {}", credit(&m.author), credit(&m.license)),
+                    )
+                });
+            }
+            hint(
+                ui,
+                if pack.fixed() {
+                    t!("Each snapshot asks the same questions.")
                 } else {
-                    callout(
-                        ui,
-                        Tone::Warn,
-                        "This file has no checksum of its own. Check the author and the terms of reuse.",
-                    );
+                    t!(
+                        "Each snapshot repeats one version of every question and adds another that changes. All versions should be equally difficult."
+                    )
+                },
+            );
+            ui.add_space(space::XS);
+            if let Some(m) = &pack.manifest {
+                let source = (t!("Source and verification"), Topic::Preview);
+                disclosure(ui, "pack-source", source, |ui| {
                     selectable(ui, |ui| {
-                        ui.label(mono(format!("Calculated SHA-256 · {fingerprint}"), c.ink));
+                        hint(ui, credit(&m.source));
+                        let seed = match m.seed {
+                            Some(seed) => t!("Sampling seed {seed}", seed),
+                            None => t!("Sampling seed unspecified").into(),
+                        };
+                        hint(ui, format!("{} · {seed}", credit(&m.selection)));
+                        let checksum = format!("{} · {}", t!("Verified SHA-256"), m.sha256);
+                        ui.label(mono(checksum, c.ink));
                     });
-                }
-                let copy = ("Share a copy", Topic::ExportPack);
-                disclosure(ui, "pack-share", copy, |ui| {
-                    callout_with(
+                    hint(
                         ui,
-                        Tone::Warn,
-                        "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
-                        |ui| {
-                            ui.horizontal(|ui| {
-                                share = secondary(ui, "Export benchmark…")
-                                    .about(ui, Topic::ExportPack)
-                                    .clicked();
-                                publish = accounts
-                                    && secondary(ui, "Publish to the marketplace…")
-                                        .about(ui, Topic::Publish)
-                                        .clicked();
-                            });
-                        },
+                        t!("Check authorship and redistribution rights separately."),
                     );
                 });
-                section(ui, ("Questions", Topic::Preview));
-                help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
-            },
-        );
+            } else {
+                callout(
+                    ui,
+                    Tone::Warn,
+                    t!("This file has no checksum of its own. Check the author and the license."),
+                );
+            }
+            let copy = (t!("Share a copy"), Topic::ExportPack);
+            disclosure(ui, "pack-share", copy, |ui| {
+                callout_with(
+                    ui,
+                    Tone::Warn,
+                    t!(
+                        "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions."
+                    ),
+                    |ui| {
+                        ui.horizontal(|ui| {
+                            share = secondary(ui, t!("Export benchmark…"))
+                                .about(ui, Topic::ExportPack)
+                                .clicked();
+                            publish = accounts
+                                && secondary(ui, t!("Publish to the marketplace…"))
+                                    .about(ui, Topic::Publish)
+                                    .clicked();
+                        });
+                    },
+                );
+            });
+            section(ui, (t!("Questions"), Topic::Preview));
+            help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
+        });
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
@@ -560,21 +573,23 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| titled(ui, "Benchmarks", Topic::Benchmarks),
+            |ui| titled(ui, t!("Benchmarks"), Topic::Benchmarks),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                create = primary(ui, "New benchmark")
+                create = primary(ui, t!("New benchmark"))
                     .about(ui, Topic::NewBenchmark)
-                    .on_hover_text("Write your own questions, or paste them from a spreadsheet.")
+                    .on_hover_text(t!(
+                        "Write your own questions, or paste them from a spreadsheet."
+                    ))
                     .clicked();
-                import = Push::new(Look::Secondary, "Import benchmark…")
+                import = Push::new(Look::Secondary, t!("Import benchmark…"))
                     .icon(Icon::Folder)
                     .height(CONTROL + 2.)
                     .show(ui)
                     .about(ui, Topic::ImportPack)
-                    .on_hover_text(
-                        "Open a file someone shared, or a CSV file with questions. You see it before anything is added.",
-                    )
+                    .on_hover_text(t!(
+                        "Open a file someone shared, or a CSV file with questions. You see it before anything is added."
+                    ))
                     .clicked();
             },
         );
@@ -596,9 +611,11 @@ impl App {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later.",
+                t!(
+                    "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later."
+                ),
             );
-            section(ui, ("Built in", Topic::BuiltIn));
+            section(ui, (t!("Built in" as benchmark), Topic::BuiltIn));
             let presets = |ui: &mut Ui| {
                 let all = [Preset::Quick, Preset::Standard, Preset::Thorough];
                 for (i, option) in all.into_iter().enumerate() {
@@ -615,19 +632,21 @@ impl App {
             help::about(ui, Topic::BuiltIn, |ui| list(ui, presets));
             hint(
                 ui,
-                "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it.",
+                t!(
+                    "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it."
+                ),
             );
             ui.add_space(space::M);
             egui::Sides::new().height(CONTROL).show(
                 ui,
-                |ui| headed(ui, "Your library", Topic::Library),
+                |ui| headed(ui, t!("Your library"), Topic::Library),
                 |ui| {
-                    browse = secondary(ui, "Browse the marketplace")
+                    browse = secondary(ui, t!("Browse the marketplace"))
                         .about(ui, Topic::Marketplace)
                         .clicked();
-                    refresh = quiet(ui, "Refresh")
+                    refresh = quiet(ui, t!("Refresh" as action))
                         .about(ui, Topic::Library)
-                        .on_hover_text("Read the library folder again.")
+                        .on_hover_text(t!("Read the library folder again."))
                         .clicked();
                 },
             );
@@ -639,14 +658,17 @@ impl App {
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         ui.label(words(
-                            "No benchmarks of your own yet",
+                            t!("No benchmarks of your own yet"),
                             Weight::Medium,
                             size::BODY,
                             c.ink,
                         ));
                         hint(
                             ui,
-                            "Write one with New benchmark, or import a file that someone shared with you.",
+                            t!(
+                                "Write one with {new_benchmark}, or import a file that someone shared with you.",
+                                new_benchmark = t!("New benchmark")
+                            ),
                         );
                     });
                 none.response.about(ui, Topic::Library);
@@ -668,20 +690,22 @@ impl App {
                 };
                 help::about(ui, Topic::Library, |ui| list(ui, rows));
             }
-            section(ui, ("Public example", Topic::PublicExample));
+            section(ui, (t!("Public example"), Topic::PublicExample));
             let public = |ui: &mut Ui| {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
                     EXAMPLE,
-                    "30 questions",
+                    &plural!(30, "1 question", "{n} questions"),
                     "",
                 );
             };
             help::about(ui, Topic::PublicExample, |ui| list(ui, public));
             hint(
                 ui,
-                "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",
+                t!(
+                    "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before."
+                ),
             );
         });
         if refresh || example || open.is_some() {

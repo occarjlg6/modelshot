@@ -12,26 +12,12 @@ fn in_each(check: impl Fn(Language) -> String) -> [String; 6] {
 }
 
 #[test]
-fn tags_of_systems_lead_to_a_language() {
-    for (tag, language) in [
-        ("en-US", Some(Language::English)),
-        ("es", Some(Language::Spanish)),
-        ("es_MX.UTF-8", Some(Language::Spanish)),
-        ("fr-CA", Some(Language::French)),
-        ("de_AT@euro", Some(Language::German)),
-        ("PT-br", Some(Language::Portuguese)),
-        ("it", Some(Language::Italian)),
-        ("ita", None),
-        ("ja-JP", None),
-        ("C", None),
-        ("", None),
-    ] {
-        assert_eq!(Language::from_tag(tag), language, "{tag}");
+fn every_language_is_found_by_its_code() {
+    for language in Language::ALL {
+        assert_eq!(Language::from_code(language.code()), Some(language));
     }
-    let first = |tags: &[&str]| Language::first_of(tags.iter().map(|t| t.to_string()));
-    assert_eq!(first(&["ca-ES", "es-ES", "en"]), Language::Spanish);
-    assert_eq!(first(&["ja-JP", "zh-CN"]), Language::English);
-    assert_eq!(first(&[]), Language::English);
+    assert_eq!(Language::from_code("ja"), None);
+    assert_eq!(current(), Language::English);
 }
 
 #[test]
@@ -115,6 +101,7 @@ fn a_message_is_recognized_by_its_words() {
         r#"could not read "{path}". {detail}"#,
         r#"could not read "{path}". {detail} at line {line}, column {column}"#,
         "input exceeds the {limit} MiB limit",
+        "Missing: {list}.",
     ]
     .into_iter()
     .filter_map(Template::read)
@@ -126,9 +113,12 @@ fn a_message_is_recognized_by_its_words() {
         }
         "input exceeds the {limit} MiB limit" => Some("el archivo supera {limit} MiB"),
         "unknown field" => Some("campo desconocido"),
+        "Missing: {list}." => Some("Falta: {list}."),
+        "a memory limit" => Some("un límite de memoria"),
+        "a swap limit" => Some("un límite de swap"),
         _ => None,
     };
-    let say = |message| translated(message, &templates, &known, 0);
+    let say = |message: &str| translated(message, &templates, &known, 0);
     assert_eq!(
         say(r#"could not read "/a. b/c.json". input exceeds the 4 MiB limit"#).unwrap(),
         "no se pudo leer /a. b/c.json. el archivo supera 4 MiB"
@@ -136,6 +126,19 @@ fn a_message_is_recognized_by_its_words() {
     assert_eq!(
         say(r#"could not read "x". unknown field at line 3, column 14"#).unwrap(),
         "no se pudo leer x, línea 3, columna 14: campo desconocido"
+    );
+    // The program gives a reason a capital letter after a period.
+    assert_eq!(
+        say(r#"could not read "x". Input exceeds the 4 MiB limit"#).unwrap(),
+        "no se pudo leer x. El archivo supera 4 MiB"
+    );
+    assert_eq!(
+        say("Missing: a memory limit, a swap limit.").unwrap(),
+        "Falta: un límite de memoria, un límite de swap."
+    );
+    assert_eq!(
+        say("Missing: a memory limit, something.").unwrap(),
+        "Falta: a memory limit, something."
     );
     // The reason of the operating system stays as the system gave it.
     assert_eq!(
@@ -148,6 +151,13 @@ fn a_message_is_recognized_by_its_words() {
         "no se pudo leer unknown field. nothing"
     );
     assert_eq!(say("something else"), None);
+    // One that its crate made into a sentence.
+    assert_eq!(say("Unknown field."), None);
+    assert_eq!(
+        messages::unmade("Unknown field.", &say).unwrap(),
+        "Campo desconocido."
+    );
+    assert_eq!(messages::unmade("Something else.", &say), None);
 }
 
 #[test]

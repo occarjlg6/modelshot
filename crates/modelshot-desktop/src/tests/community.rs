@@ -294,14 +294,14 @@ fn publishing_needs_every_field_and_both_confirmations() {
         "Give it a title of 3 to 80",
         "Describe what it tests",
         "Add 1 to 5 different topics",
-        "Tick this to publish.",
+        "Required to publish.",
     ] {
         assert!(form.contains(text), "{text}: {form}");
     }
     app.status = None;
     type_under(&mut app, &ctx, "Title", "My SQL questions");
     let summary = "What a query returns, worked out by reading it.";
-    let caption = "What it tests, in one or two sentences";
+    let caption = "Description";
     type_under(&mut app, &ctx, caption, summary);
     type_under(
         &mut app,
@@ -313,7 +313,7 @@ fn publishing_needs_every_field_and_both_confirmations() {
     let form = shown(&mut app);
     assert!(!form.contains("Give it a title"), "{form}");
     assert!(place.asked("POST").is_empty(), "nobody has confirmed it");
-    assert!(form.contains("I accept the terms of 127.0.0.1 of 2026-12-22."));
+    assert!(form.contains("I accept the terms of 127.0.0.1 of 22 Dec 2026."));
     // Whoever accepted earlier terms has not accepted these.
     app.market.desk.form.as_mut().unwrap().confirm("2026-12-01");
     click(&mut app, &ctx, "Publish");
@@ -651,7 +651,7 @@ fn the_page_of_a_benchmark_asks_before_it_deletes_a_rating() {
     let asks = |app: &mut App| {
         frame_at(app, &ctx, tall, vec![]);
         let page = texts(frame_at(app, &ctx, tall, vec![])).join("\n");
-        page.contains("Delete your rating of read-sql? It cannot be brought back.")
+        page.contains("Delete your rating of read-sql? This cannot be undone.")
     };
     // The second click of a double click only asks the same again.
     for _ in 0..2 {
@@ -1015,7 +1015,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     click(&mut app, &ctx, "Approve");
     market::wait(&mut app, &ctx);
     assert!(place.asked("POST").is_empty(), "nobody has read it");
-    click(&mut app, &ctx, "Read all questions");
+    click(&mut app, &ctx, "View all questions");
     market::wait(&mut app, &ctx);
     assert_eq!(app.page, Page::Library, "{:?}", app.status);
     click(&mut app, &ctx, "Back");
@@ -1037,7 +1037,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     market::wait(&mut app, &ctx);
     // A moderator cannot choose another title, but can ask for one.
     let (text, bad) = app.status.clone().unwrap();
-    assert!(bad && text.contains("Refuse this one"), "{text}");
+    assert!(bad && text.contains("Reject this one"), "{text}");
     taken.store(false, Ordering::Relaxed);
     app.market.desk.settle();
     click(&mut app, &ctx, "Approve");
@@ -1169,10 +1169,7 @@ fn a_rating_and_a_report_wait_with_their_benchmark_and_leave_after_a_question() 
     let page = shown(&mut app);
     assert!(page.contains("Half a thought"), "{page}");
     assert!(page.contains("Question 3 has a wrong answer."), "{page}");
-    let facts = [
-        "A rating you began is not sent yet.",
-        "A report you began is not sent yet.",
-    ];
+    let facts = ["You have an unsent rating.", "You have an unsent report."];
     assert_eq!(app.ends_with_window(), facts);
 
     app.navigate(Page::Marketplace);
@@ -1182,7 +1179,7 @@ fn a_rating_and_a_report_wait_with_their_benchmark_and_leave_after_a_question() 
     click(&mut app, &ctx, "Sign out");
     let page = visible(&mut app, &ctx);
     assert!(facts.iter().all(|fact| page.contains(fact)), "{page}");
-    assert!(page.contains("Signing out discards what is not sent."));
+    assert!(page.contains("Signing out discards everything unsent."));
     click(&mut app, &ctx, "Stay signed in");
     assert!(app.market.desk.session.is_some());
     assert_eq!(app.market.desk.unsent(), facts);
@@ -1468,14 +1465,14 @@ fn a_hidden_rating_says_why_and_only_loses_its_text() {
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
     assert!(page.contains("It insults someone."), "{page}");
     assert!(!page.contains("Change my rating") && page.contains("4.5 of 5, 2 ratings"));
-    layout::press(&mut app, &ctx, "Delete its text…");
+    layout::press(&mut app, &ctx, "Delete comment…");
     market::wait(&mut app, &ctx);
     assert!(place.asked("DELETE").is_empty(), "it asks first");
     layout::press(&mut app, &ctx, "Delete it");
     market::wait(&mut app, &ctx);
     assert_eq!(place.asked("DELETE ratings").len(), 1);
     let status = app.status.clone().unwrap().0;
-    assert_eq!(status, "The text of your rating is deleted.");
+    assert_eq!(status, "Your comment is deleted.");
     // It never counted, so the average stays.
     frame_at(&mut app, &ctx, tall, vec![]);
     let page = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
@@ -1590,7 +1587,7 @@ fn hiding_answers_the_reports_with_one_decision() {
     app.market.desk.settle();
     click(&mut app, &ctx, "Moderation");
     market::wait(&mut app, &ctx);
-    layout::press(&mut app, &ctx, "Refuse…");
+    layout::press(&mut app, &ctx, "Reject…");
     let refusal = app.market.desk.refusals.last_mut().unwrap();
     refusal.explain("It is not finished.");
     layout::press(&mut app, &ctx, "Hide it…");
@@ -1616,7 +1613,7 @@ fn hiding_answers_the_reports_with_one_decision() {
     assert!(app.status.is_none(), "{:?}", app.status);
     // The reason for the other one is still there, and not lost in silence.
     assert!(page.contains("It is not finished."), "{page}");
-    let begun = ["A moderation reason you began is not sent yet."];
+    let begun = ["You have an unsent moderation reason."];
     assert_eq!(app.market.desk.unsent(), begun);
     layout::press(&mut app, &ctx, "Cancel");
     assert!(app.market.desk.unsent().is_empty());
@@ -1664,11 +1661,11 @@ fn forms_stay_with_their_benchmark_and_their_author() {
     other.seal().unwrap();
     let desk = &mut app.market.desk;
     // Without an account, the name that everyone sees is still open.
-    desk.choose(pack.clone(), "my-sql 1".into());
+    desk.choose(pack.clone(), None);
     desk.form.as_mut().unwrap().entitle("My questions");
-    desk.choose(other, "other-sql 1".into());
+    desk.choose(other, None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("", ""));
-    desk.choose(pack.clone(), "my-sql 1".into());
+    desk.choose(pack.clone(), None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", ""));
     desk.adopt(session("ada"));
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("My questions", "ada"));
@@ -1677,7 +1674,7 @@ fn forms_stay_with_their_benchmark_and_their_author() {
     assert!(desk.form.is_some());
     desk.adopt(session("bob"));
     assert!(desk.form.is_none());
-    desk.choose(pack, "my-sql 1".into());
+    desk.choose(pack, None);
     assert_eq!(desk.form.as_ref().unwrap().facts(), ("", "bob"));
 }
 

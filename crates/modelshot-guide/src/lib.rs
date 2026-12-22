@@ -11,7 +11,7 @@ mod pdf;
 mod search;
 mod text;
 
-pub use language::{ENGLISH, Language};
+pub use language::{ENGLISH, FRENCH, GERMAN, ITALIAN, Language, PORTUGUESE, SPANISH};
 pub use pdf::pdf;
 pub use search::Hit;
 pub use text::{Block, Span, address, plain};
@@ -24,9 +24,65 @@ pub const SOURCE: &str = include_str!("../../../docs/MANUAL.md");
 
 static MANUAL: LazyLock<Manual> = LazyLock::new(|| Manual::read(SOURCE));
 
-/// The manual of this version of Modelshot.
+/// The manual of this version of Modelshot, in English.
 pub fn manual() -> &'static Manual {
     &MANUAL
+}
+
+/// The translations, by the code of the language. Each one has the headings
+/// of the original in the same order.
+const TRANSLATIONS: [(&str, &Language, &str); 5] = [
+    ("es", &SPANISH, include_str!("../../../docs/manual/es.md")),
+    ("fr", &FRENCH, include_str!("../../../docs/manual/fr.md")),
+    ("de", &GERMAN, include_str!("../../../docs/manual/de.md")),
+    (
+        "pt",
+        &PORTUGUESE,
+        include_str!("../../../docs/manual/pt.md"),
+    ),
+    ("it", &ITALIAN, include_str!("../../../docs/manual/it.md")),
+];
+
+/// The manual in the language with this code. The places are the same in all
+/// of them. A language without a manual reads the original, and so would one
+/// whose text is damaged, which the tests do not let through.
+pub fn manual_in(code: &str) -> &'static Manual {
+    static READ: [OnceLock<Option<Manual>>; TRANSLATIONS.len()] =
+        [const { OnceLock::new() }; TRANSLATIONS.len()];
+    let found = TRANSLATIONS.iter().zip(&READ).find(|(t, _)| t.0 == code);
+    found
+        .and_then(|((_, language, source), read)| {
+            read.get_or_init(|| Manual::translated(source, manual(), language).ok())
+                .as_ref()
+        })
+        .unwrap_or(manual())
+}
+
+/// The address of every part of the original, with a number made from its
+/// text. `docs/manual/follows.txt` keeps the numbers that the translations
+/// were made from, so a test can name each part that has changed since.
+pub fn fingerprints() -> Vec<(String, String)> {
+    let mut found: Vec<(String, u64)> = Vec::new();
+    let mut code = false;
+    for line in SOURCE.lines() {
+        code ^= line.starts_with("```");
+        let heading = ["# ", "## ", "### "]
+            .iter()
+            .find_map(|mark| line.strip_prefix(mark));
+        // In an example the same sign begins a comment.
+        if let Some(title) = heading.filter(|_| !code) {
+            // The start value and the factor of the hash FNV-1a.
+            found.push((address(title.trim()), 0xcbf2_9ce4_8422_2325));
+        }
+        let Some((_, sum)) = found.last_mut() else {
+            continue;
+        };
+        for byte in line.trim_end().bytes().chain(*b"\n") {
+            *sum = (*sum ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    let parts = found.into_iter();
+    parts.map(|(at, sum)| (at, format!("{sum:016x}"))).collect()
 }
 
 #[derive(Debug, PartialEq, Eq)]
