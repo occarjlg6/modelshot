@@ -48,7 +48,7 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 - **Share** on a snapshot or a comparison shows the image as it will be. **Copy image**, **Save image…** and **Copy text** are its three actions, and light or dark is its one setting. `modelshot share` does the same in a terminal.
 - The image holds the scores, their coverage, one sign for every answer, the certainty of a change and how it was measured. It never holds a question or an answer. The name of a benchmark that nobody else can know needs a tick.
 
-**Local verification.** On Linux x86-64 the workspace passed 754 Rust tests including 320 desktop tests. Two more are ignored, because they use the password store and the clipboard of the system. Strict Clippy 1.100.1, formatting, the API documentation and the offline demo passed too. So did the checks of the website, where the section has its own page. The real window was used on X11 to copy, save and compare, and the image that `xclip` pasted had the same pixels as the saved one. The command was also tried on Wayland with `sway`. The checks on GitHub copy an image and paste it with programs of the system. They passed on Linux, macOS and Windows.
+**Local verification.** On Linux x86-64 the workspace passed 814 Rust tests including 349 desktop tests. Two more are ignored, because they use the password store and the clipboard of the system. Strict Clippy 1.100.1, formatting, the API documentation and the offline demo passed too. So did the checks of the website, where the section has its own page. The real window was used on X11 to copy, save and compare, and the image that `xclip` pasted had the same pixels as the saved one. The command was also tried on Wayland with `sway`. The checks on GitHub copy an image and paste it with programs of the system. They passed on Linux, macOS and Windows.
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 
@@ -56,7 +56,7 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
 
-- The manual has 13 chapters with 128 sections, about 55,000 words. It covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
+- The manual covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
 - A "?" stands beside the settings and titles of every page. Clicking it, or clicking any control while Ctrl or Command is held, opens the manual at the section for that control. F1 does the same for the control that has the keyboard. The page, the draft, a typed key and a given permission stay as they were.
 - The manual also opens from the sidebar as a book with contents and search, and from the command line with `modelshot manual`. The search takes a whole question or a copied message, and **Search…** lists sections too. Both programs write the manual as a PDF of 130 pages with links and bookmarks. Packages carry that file as `MANUAL.pdf`.
 
@@ -90,11 +90,11 @@ Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are 
 
 **Not verified.** The X11 tests used a virtual X server and debug builds. A real X server, a graphics driver, Wayland, macOS and Windows were not tried. Neither was a wait that reaches the 120-second limit.
 
-**Open for the owner.** Whether to ask a provider for written permission to show its logo, and [#04](PREVIEW_BACKLOG.md#p4--product-decision). Points #01, #02 and #15 are developed on other branches.
+**Open for the owner.** Whether to ask a provider for written permission to show its logo.
 
 ## What works
 
-- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the seven crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
+- The CLI and native desktop share two domain libraries and one I/O engine. [Architecture](ARCHITECTURE.md) maps the crates. [Decisions](DECISIONS.md) traces the design from the small offline demonstration.
 - The desktop and `modelshot marketplace` list, verify and download [benchmarks that people share](MARKETPLACE.md). `catalog/` holds eight original benchmarks with 145 questions and the BBEH subset. On Linux x86-64 the workspace with the marketplace passed 193 tests, strict Clippy, formatting and the offline demo. The list and the description were also inspected in a window of 1160 × 815 with software rendering.
 - `modelshot demo` reproduces a 12-task benchmark, saves two recheckable schema 2 records and explains two simulated replay losses. `demo --legacy` retains the three-task schema 1 fixture. Both formats verify offline.
 - Schema 2 supports seeded replay and fresh tracks, repetitions, private data packs, Rust reading and repair, math, ordering, constrained JSON, synthetic policy rules, long context, written rubrics and optional sandboxed Rust programs.
@@ -189,7 +189,7 @@ The [owner checklist](RELEASE.md#owner-checklist) covers first launch on persona
 
 ## Known limitations
 
-- The marketplace reads a public list that is available once `catalog/` is on the default branch. Tests use a loopback server and a folder, so the published address has not been read. Accounts, publishing from the application and ratings are not available yet. Digests in the list show damage, not authorship. The behavior on Windows and macOS has not been checked. The level of each starter question has not been calibrated.
+- The marketplace reads `https://api.modelshot.dev/v1/`, which is online since 22 December 2026. Automatic tests use a loopback server and a folder, and never that address. Accounts, publishing, ratings, reports and moderation are in the desktop and in the terminal. Digests in the list show damage, not authorship. The behavior on Windows and macOS has not been checked. The level of each starter question has not been calibrated. The texts of its pages exist in six languages, but the application still speaks English everywhere. Choosing a language comes with the translated manual.
 - API aliases cannot prove model versions. Hosted model support and per-request charge reporting require independent live validation before commercial reliance. A request limit bounds the number of attempts. No adapter guarantees a hard currency budget. [Provider details](PROVIDERS.md) explain unknowns and post-call thresholds.
 - Users must protect plaintext files, backups and exports. A valid content ID cannot prove authorship or provenance. There is no general cross-schema migration. A v1 demo has no fresh tasks to migrate faithfully.
 - Scheduling lasts only while a client remains active. An interrupted or timed-out request may have been billed. Recovery cannot recover an incomplete answer or stand-alone judge call.

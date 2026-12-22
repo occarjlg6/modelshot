@@ -19,7 +19,7 @@ modelshot CLI         modelshot-desktop
 
 Whatever a person can do in the window, they can do in a terminal. [`PARITY.md`](PARITY.md) lists each control of the window with its command, and tests of both clients compare the list with the programs. See [ADR 051](DECISIONS.md#adr-051--every-function-of-the-application-works-in-a-terminal).
 
-Beside this stack, `modelshot-card` draws the [image of a result](DECISIONS.md#adr-056--share-a-result-as-an-image-that-stands-on-its-own). It gets words, numbers and signs, and knows nothing about snapshots, files or the screen. `modelshot-guide` holds the manual that both clients show. It knows nothing about the others either. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
+Beside this stack, `modelshot-card` draws the [image of a result](DECISIONS.md#adr-056--share-a-result-as-an-image-that-stands-on-its-own). It gets words, numbers and signs, and knows nothing about snapshots, files or the screen. `modelshot-guide` holds the manual that both clients show. It knows nothing about the others either. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF. `modelshot-lang` holds the translations, and only the window uses it.
 
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
@@ -46,17 +46,20 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/asking.rs`, `told.rs` | What a run will send, to whom and with which limits, and what a result says in sentences for the terminal |
 | `modelshot-engine/src/view.rs`, `diff.rs`, `search.rs` | A stored grade arranged for reading, the lines that changed between two answers, and the search in the answers |
 | `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
+| `modelshot-engine/src/account.rs` | Accounts of a marketplace: sign-in, session file, publishing, ratings, reports and moderation |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-engine/src/share.rs`, `clipboard.rs` | What an image of a result may say, the same in words, and the clipboard of the system |
 | `modelshot-card/src/lib.rs`, `draw.rs`, `font.rs`, `canvas.rs` | The image: where everything goes, how text is measured and broken, and the drawing. Its fonts serve the window as well |
+| `modelshot-lang/src/lib.rs`, `texts.rs`, `figures.rs`, `messages.rs` | The words of the window in six languages: English in the code, the others in `texts/`, and tests that name a missing or outdated one |
 | `modelshot-guide/src/lib.rs`, `text.rs`, `language.rs`, `search.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer. A translation keeps the addresses |
 | `modelshot-cli/src/main.rs` | The commands, and an output whose reader may leave early |
 | `modelshot-cli/src/capture.rs`, `options.rs`, `stop.rs` | Asking a model once or on a schedule, the options these commands share, and Ctrl+C |
 | `modelshot-cli/src/benchmark.rs`, `key.rs`, `models.rs`, `saved.rs` | Writing a benchmark, keys, the models of a provider, and saved models and settings |
 | `modelshot-cli/src/reading.rs`, `history.rs`, `grading.rs`, `share.rs`, `planning.rs` | One result or two, the history and trends, reviews, reports, and the statistics to plan a comparison |
-| `modelshot-cli/src/setup.rs`, `marketplace.rs`, `reference.rs` | Preparing this computer, shared benchmarks, and the reference of all commands |
+| `modelshot-cli/src/marketplace.rs`, `account.rs` | Shared benchmarks, first without and then with an account. A test in `account.rs` compares it with the desktop |
+| `modelshot-cli/src/setup.rs`, `reference.rs` | Preparing this computer, and the reference of all commands |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
@@ -68,6 +71,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/guide.rs` | The tour and the first steps |
 | `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |
 | `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |
+| `modelshot-desktop/src/community.rs`, `moderation.rs` | What needs an account: sign-in, the account page, the publishing form, ratings, reports and the pages of a moderator |
 | `modelshot-desktop/src/map.rs`, `reader.rs` | Presentation only: the answer map and verbatim text |
 | `modelshot-desktop/src/help.rs`, `book.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `brands.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons, provider signs and charts |

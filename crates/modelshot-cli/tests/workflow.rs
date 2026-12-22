@@ -1399,6 +1399,24 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let ready = prepare(&["--title", "Thirty logic questions"], true);
     assert!(ready.contains("both become public when"));
     assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
+    // The pack names its author, which stays unless it is the same person.
+    let author = "it: the file already names the author “Copyright 2025 Google LLC.";
+    assert!(ready.contains(author), "{ready}");
+    let own = "beside you. If that is you, prepare it again with --own-work.\n";
+    assert!(ready.contains(own), "{ready}");
+    assert!(!ready.contains("already has the terms"), "{ready}");
+    fs::remove_file(dir.0.join("to-send.json")).unwrap();
+    let own = [
+        "--title",
+        "Thirty logic questions",
+        "--own-work",
+        "--name",
+        "logic-30",
+    ];
+    let ready = prepare(&own, true);
+    assert!(!ready.contains("already names the author"), "{ready}");
+    let sent = fs::read_to_string(dir.0.join("to-send.json")).unwrap();
+    assert!(sent.contains(r#""name":"logic-30""#));
 
     let accept = [
         "marketplace",
@@ -1410,7 +1428,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.cli(&accept, true).contains("Published"));
     assert!(dir.cli(&accept, false).contains("needs a new version"));
     let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
-    assert!(dir.cli(&check, true).contains("Verified 1 listing\n"));
+    assert_eq!(dir.cli(&check, true), "Verified 1 listing\n");
 
     let list = |extra: &[&str]| {
         let mut args = vec!["marketplace", "list", "--from", "shelf"];
@@ -1429,10 +1447,14 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let missing = ["marketplace", "show", name, "--version", "7"];
     let missing = dir.cli(&[&missing[..], &from].concat(), false);
     assert!(missing.contains("Available: 1"), "{missing}");
-    assert!(
-        dir.cli(&["marketplace", "show", "none", "--from", "shelf"], false)
-            .contains("none")
-    );
+    for command in ["show", "get"] {
+        let none = dir.cli(
+            &[&["marketplace", command, "none"][..], &from].concat(),
+            false,
+        );
+        let expected = "no benchmark \"none\". Run modelshot marketplace list --from shelf\n";
+        assert!(none.contains(expected), "{none}");
+    }
     let get = dir.cli(&[&["marketplace", "get", name][..], &from].concat(), true);
     assert!(get.contains("Saved Thirty logic questions"));
     let saved = fs::read_dir(dir.0.join("personal/benchmarks"))
@@ -1450,6 +1472,770 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     ];
     dir.cli(&out, true);
     assert!(dir.0.join("copy.json").is_file());
+}
+
+#[test]
+fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
+    let dir = Workspace::new();
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    let pack = r#"{"name":"one-sum","version":"1","families":[{"category":"math","skill":"sums","difficulty":1,"rubric":{"type":"exact"},"variants":[{"prompt":"What is 2 + 2? Ask ana@my-site.net.","reference":"4","rationale":"Two and two."}]}],"manifest":{"schema":1,"fixed":true,"author":"Ana","source":"Original","license":"CC BY-SA 3.0, ask me.","selection":"Complete pack","seed":null,"ids":["question-1"],"sha256":""}}"#;
+    let mut pack: modelshot_core::bench::Pack = serde_json::from_str(pack).unwrap();
+    pack.seal().unwrap();
+    fs::write(dir.0.join("sum.json"), serde_json::to_vec(&pack).unwrap()).unwrap();
+    let prepare = |changes: &[&str], success| {
+        let mut args = vec!["marketplace", "prepare", "sum.json", "--author", "Bob"];
+        // As it comes from the clipboard.
+        args.extend(["--title", " One sum ", "--topics", "math"]);
+        args.extend(["--summary", "A single sum that is not hard.\n"]);
+        args.extend(["--out", "sent.json"]);
+        args.extend(changes);
+        dir.cli(&args, success)
+    };
+    let unknown = prepare(&["--terms", "GPL-3.0"], false);
+    assert!(unknown.contains("Choose CC-BY-4.0, CC0-1.0,"), "{unknown}");
+    let ready = prepare(&["--terms", "CC0-1.0"], true);
+    for line in [
+        "Check before you share it: Question 1 contains an email address.\n",
+        "Terms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n",
+        "Check before you share it: the file already names the author “Ana”, who stays in the credits beside you. If that is you, prepare it again with --own-work.\n",
+        "Check before you share it: the file already has the terms “CC BY-SA 3.0, ask me.”. They still apply, so share it only if they allow that.\n",
+    ] {
+        assert!(ready.contains(line), "{ready}");
+    }
+
+    let market = |args: &[&str]| dir.cli(&[&["marketplace"][..], args].concat(), true);
+    market(&["accept", "sent.json", "--catalog", "shelf"]);
+    let index = market(&["index", "--catalog", "shelf"]);
+    assert_eq!(index, "1 listing. The list was up to date.\n");
+    let show = market(&["show", "one-sum", "--from", "shelf"]);
+    let credits = "\nAuthor       Bob · earlier author: Ana\nTerms        CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\nLanguage     English (en)\n";
+    assert!(show.contains(credits), "{show}");
+    let get = market(&["get", "one-sum", "--from", "shelf"]);
+    assert!(get.contains("(1 question, CC0-1.0)"), "{get}");
+    let credits = "\nEarlier author · Ana\nTerms · CC0-1.0. The earlier terms still apply: CC BY-SA 3.0, ask me.\n";
+    assert!(get.contains(credits), "{get}");
+
+    // The same list from a marketplace with accounts, with one entry that this
+    // version cannot show.
+    let path = dir.0.join("shelf/index.json");
+    let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    list["accounts"] = true.into();
+    list["entries"][0]["community"] =
+        serde_json::json!({ "publisher": "bob", "downloads": 1, "ratings": 1, "stars": 4 });
+    let skip = |n: usize| {
+        let mut list = list.clone();
+        list["entries"]
+            .as_array_mut()
+            .unwrap()
+            .extend((0..n).map(|_| serde_json::json!(7)));
+        fs::write(&path, list.to_string()).unwrap();
+        market(&["list", "--from", "shelf"])
+    };
+    // Short, and without what the file said before.
+    let expected = "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    1 question · English (en) · CC0-1.0 · Bob · 4.0 of 5, 1 rating · 1 download\n1 benchmark\n";
+    let origin = "The list comes from the folder ";
+    for (n, needs) in [
+        (0, ""),
+        (1, "1 more needs a newer version of Modelshot\n"),
+        (2, "2 more need a newer version of Modelshot\n"),
+    ] {
+        let list = skip(n);
+        let start = format!("{expected}{needs}{origin}");
+        assert!(list.starts_with(&start), "{list}");
+    }
+}
+
+/// What a marketplace on this computer was asked: method and path, the session
+/// and the body.
+type Asked = Vec<(String, Option<String>, String)>;
+
+/// A marketplace on this computer that answers what the test tells it to.
+struct Market<'a> {
+    dir: &'a Workspace,
+    place: String,
+    asked: std::sync::Arc<std::sync::Mutex<Asked>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl<'a> Market<'a> {
+    /// No status hangs up without an answer.
+    fn new(
+        dir: &'a Workspace,
+        answers: impl Fn(&str, &str) -> (u16, String) + Send + 'static,
+    ) -> Self {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let place = format!("http://{}/v1", socket.local_addr().unwrap());
+        socket.set_nonblocking(true).unwrap();
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Asked::new()));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (log, done) = (asked.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                let Ok((mut stream, _)) = socket.accept() else {
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    continue;
+                };
+                stream.set_nonblocking(false).unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut head = String::new();
+                while reader.read_line(&mut head).unwrap() > 2 {}
+                let field = |name: &str| {
+                    head.lines().find_map(|l| {
+                        let (key, value) = l.split_once(':')?;
+                        key.eq_ignore_ascii_case(name)
+                            .then(|| value.trim().to_owned())
+                    })
+                };
+                let length = field("content-length").map_or(0, |n| n.parse().unwrap());
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                let body = String::from_utf8(body).unwrap();
+                let what = head.replacen("/v1/", "", 1);
+                let what = what.rsplit_once(" HTTP").unwrap().0.to_owned();
+                let (status, reply) = answers(&what, &body);
+                log.lock()
+                    .unwrap()
+                    .push((what, field("authorization"), body));
+                if status == 0 {
+                    continue;
+                }
+                write!(
+                    stream,
+                    "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                    reply.len()
+                )
+                .unwrap();
+            }
+        });
+        Self {
+            dir,
+            place,
+            asked,
+            stop,
+        }
+    }
+
+    fn run(&self, args: &[&str], success: bool) -> String {
+        let args = [&["marketplace"][..], args, &["--from", &self.place]].concat();
+        let said = self.dir.cli(&args, success);
+        for secret in ["device-canary", "token-canary"] {
+            assert!(!said.contains(secret), "{said}");
+        }
+        assert!(
+            !said.contains('\u{1b}') && !said.contains('\u{202e}'),
+            "{said}"
+        );
+        said
+    }
+
+    /// A command as a message prints it, for this same marketplace.
+    fn command(&self, what: &str) -> String {
+        format!("modelshot marketplace {what} --from {}", self.place)
+    }
+
+    /// What was asked since the last time, without the public list.
+    fn asked(&self) -> Asked {
+        let mut asked = std::mem::take(&mut *self.asked.lock().unwrap());
+        asked.retain(|(what, ..)| what != "GET index.json");
+        asked
+    }
+
+    /// The only change that was asked for since the last time.
+    fn sent(&self) -> (String, serde_json::Value) {
+        let mut asked = self.asked();
+        asked.retain(|(what, ..)| !what.starts_with("GET "));
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        let (what, session, body) = asked.remove(0);
+        assert_eq!(session.as_deref(), Some("Bearer token-canary"), "{what}");
+        (what, serde_json::from_str(&body).unwrap_or_default())
+    }
+}
+
+impl Drop for Market<'_> {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+const READ_SQL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../catalog/listings/read-sql@1.json"
+);
+
+/// How the credits of that file begin in the terminal.
+const CREDITS: &str = "\nCredits in the file\nAuthor       Modelshot\nTerms        CC-BY-4.0\nSource       Original questions, generated by catalog/authoring/read_sql.py\nSelection    Hand-written tables";
+/// The one of its first question, with every question and nothing less.
+const ANSWER: &str = "\n  Correct answer\n    3\n";
+
+/// The public list as a marketplace with accounts gives it.
+fn list_with_accounts() -> serde_json::Value {
+    let list = include_str!("../../../catalog/index.json");
+    let mut list: serde_json::Value = serde_json::from_str(list).unwrap();
+    list["accounts"] = true.into();
+    for entry in list["entries"].as_array_mut().unwrap() {
+        let popular = entry["name"] == "read-sql";
+        entry["community"] = serde_json::json!({
+            "publisher": "someone", "downloads": if popular { 40 } else { 2 },
+            "ratings": 2, "stars": if popular { 9 } else { 4 },
+        });
+    }
+    list
+}
+
+fn account_answers(what: &str) -> (u16, String) {
+    use serde_json::json;
+    let answer = match what {
+        "GET index.json" => list_with_accounts(),
+        "POST login" => {
+            json!({ "code": "device-canary", "user_code": "WDJB-MJHT", "interval": 1, "expires_in": 60 })
+        }
+        "POST session" => json!({ "token": "token-canary", "login": "ada" }),
+        "GET me" => json!({
+            "id": 7, "login": "ada", "since": "2020-01-01T00:00:00Z", "trusted": false,
+            "banned": false, "moderator": true, "terms": "2026-12-22", "sessions": 2,
+            "listings": [
+                { "name": "my-sql", "version": "2", "title": "Mine\u{1b}[2J", "state": "hidden", "note": "It copies a book.", "terms": "2026-12-01" },
+                { "name": "my-sql", "version": "1", "title": "Mine", "state": "public", "note": "", "terms": "2026-12-01" },
+            ],
+            "ratings": [
+                { "name": "read-sql", "stars": 5, "text": "Clear questions.", "hidden": false, "note": "" },
+                { "name": "extract-facts", "stars": 2, "text": "Too easy.", "hidden": true, "note": "It names a person." },
+            ],
+            "reports": [
+                { "id": 12, "name": "read-sql", "version": "1", "reason": "wrong", "detail": "Question 3 is wrong.", "closed_ms": 1_766_400_000_000_u64 },
+            ],
+        }),
+        "POST listings?terms=2026-12-22" => {
+            return (201, json!({ "state": "waiting" }).to_string());
+        }
+        "GET ratings/read-sql" => json!({ "ratings": [
+            { "account": 9, "login": "bob", "stars": 4, "text": "Clear.\u{202e}\nAnd short.", "written_ms": 1_766_400_000_000_u64 },
+        ]}),
+        "GET moderation" => {
+            let list = list_with_accounts();
+            let mut entry = list["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|e| e["name"] == "read-sql")
+                .unwrap()
+                .clone();
+            entry.as_object_mut().unwrap().remove("community");
+            json!({
+                "waiting": [{ "entry": entry, "account": 8, "login": "eve" }],
+                "reports": [{
+                    "id": 5, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.",
+                    "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
+                }],
+            })
+        }
+        "GET listings/read-sql@1.json" => return (200, fs::read_to_string(READ_SQL).unwrap()),
+        _ => json!({}),
+    };
+    (200, answer.to_string())
+}
+
+#[test]
+fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
+    let dir = Workspace::new();
+    let closed = Market::new(&dir, |_, _| (200, r#"{"schema":1,"entries":[]}"#.into()));
+    assert!(closed.run(&["login"], false).contains("has no accounts"));
+
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    let publish = ["publish", READ_SQL];
+    // A command that a message names works where it was asked for.
+    let first = market.run(&publish, false);
+    let expected = format!("sign in first with {}\n", market.command("login"));
+    assert!(first.contains(&expected), "{first}");
+    let login = market.run(&["login"], true);
+    assert!(login.contains("https://github.com/login/device and enter WDJB-MJHT"));
+    // What it learns and both pages come before the code, as in the window.
+    let (before, _) = login.split_once("Open https://github.com").unwrap();
+    for text in ["your GitHub name and number", "/terms\n", "/privacy\n"] {
+        assert!(before.contains(text), "{text}: {login}");
+    }
+    assert!(login.contains("Signed in to 127.0.0.1 as ada"));
+    // Another sign-in would leave this session open without a way to end it.
+    let again = market.run(&["login"], false);
+    let expected = format!("run {} first", market.command("logout"));
+    assert!(
+        again.contains("already signed in to 127.0.0.1 as ada") && again.contains(&expected),
+        "{again}"
+    );
+
+    // The terms are accepted by their date, so nobody accepts later ones unread.
+    market.asked();
+    for old in [
+        &publish[..],
+        &["publish", READ_SQL, "--accept-terms", "2026-12-01"],
+    ] {
+        let terms = market.run(old, false);
+        assert!(
+            terms.contains("/terms and add --accept-terms 2026-12-22"),
+            "{terms}"
+        );
+    }
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+    let publish = ["publish", READ_SQL, "--accept-terms", "2026-12-22"];
+    assert!(
+        market
+            .run(&publish, true)
+            .contains("once a person has looked at it")
+    );
+    let asked = market.asked();
+    let sent = asked.last().unwrap();
+    assert_eq!(sent.1.as_deref(), Some("Bearer token-canary"));
+    assert_eq!(sent.2.as_bytes(), fs::read(READ_SQL).unwrap());
+
+    // What a person should look at stops it until they say so.
+    let mut listing: serde_json::Value =
+        serde_json::from_slice(&fs::read(READ_SQL).unwrap()).unwrap();
+    listing["summary"] =
+        "Questions about SQL. Write to someone@my-site.net if one is wrong.".into();
+    let file = dir.0.join("remark.json");
+    fs::write(&file, serde_json::to_vec(&listing).unwrap()).unwrap();
+    let mut publish = vec!["publish", "remark.json", "--accept-terms", "2026-12-22"];
+    let remarks = market.run(&publish, false);
+    assert!(
+        remarks.contains("The description contains") && remarks.contains("--accept-remarks"),
+        "{remarks}"
+    );
+    assert!(market.asked().is_empty());
+    publish.push("--accept-remarks");
+    market.run(&publish, true);
+    assert_eq!(market.sent().0, "POST listings?terms=2026-12-22");
+
+    assert!(
+        market
+            .run(&["logout"], true)
+            .contains("Signed out of 127.0.0.1")
+    );
+    assert_eq!(market.sent().0, "DELETE session");
+    assert!(
+        market
+            .run(&["logout"], true)
+            .contains("You are not signed in")
+    );
+
+    market.run(&["login"], true);
+    market.asked();
+    let everywhere = market.run(&["logout", "--everywhere"], true);
+    assert!(everywhere.contains("on every computer"));
+    assert_eq!(market.sent().0, "DELETE session?everywhere=1");
+    assert!(market.run(&["account"], false).contains("sign in first"));
+}
+
+#[test]
+fn an_account_rates_reports_and_leaves_from_the_terminal() {
+    use serde_json::json;
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    // Reading and reporting need no account.
+    let ratings = market.run(&["ratings", "read-sql"], true);
+    assert!(ratings.contains("4 of 5  bob  2025-12-22"), "{ratings}");
+    assert!(
+        ratings.contains("      Clear.\n      And short.\n"),
+        "{ratings}"
+    );
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "wrong",
+        "--detail",
+        "Question 3 is wrong.",
+    ];
+    assert!(market.run(&report, true).contains("Sent without a name"));
+    let asked = market.asked();
+    assert!(asked.iter().all(|(_, session, _)| session.is_none()));
+    let body: serde_json::Value = serde_json::from_str(&asked[1].2).unwrap();
+    let expected = json!({ "name": "read-sql", "version": "1", "reason": "wrong", "detail": "Question 3 is wrong." });
+    assert_eq!(body, expected);
+
+    market.run(&["login"], true);
+    market.asked();
+    assert!(market.run(&report, true).contains("with your name, ada"));
+    assert_eq!(market.sent(), ("POST reports".into(), expected));
+    let mut nameless = report.to_vec();
+    nameless.push("--nameless");
+    market.run(&nameless, true);
+    assert_eq!(market.asked()[0].1, None);
+    market.run(&["unreport", "12"], true);
+    assert_eq!(market.sent().0, "DELETE reports/12");
+    // A wrong number must not look as if the report were gone.
+    let other = market.run(&["unreport", "21"], false);
+    let expected = format!(
+        "no report 21. See its number with {}",
+        market.command("account")
+    );
+    assert!(other.contains(&expected), "{other}");
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+
+    let account = market.run(&["account"], true);
+    for text in [
+        "ada in 127.0.0.1",
+        "GitHub account 7, created on 2020-01-01. Signed in on 2 computers.",
+        "terms of 2026-12-01",
+        "my-sql 2  hidden by a moderator\n      Mine[2J\n      It copies a book.",
+        "my-sql 1  public",
+        "extract-facts  2 of 5  hidden by a moderator\n      Too easy.\n      It names a person.",
+        "12  read-sql 1  closed on 2025-12-22\n      Question 3 is wrong.",
+    ] {
+        assert!(account.contains(text), "{text}: {account}");
+    }
+
+    market.asked();
+    let rate = ["rate", "read-sql", "--stars", "4", "--text", "Clear."];
+    assert!(
+        market
+            .run(&rate, true)
+            .contains("is public: 4 of 5, by ada")
+    );
+    let sent = json!({ "stars": 4, "text": "Clear." });
+    assert_eq!(market.sent(), ("PUT ratings/read-sql".into(), sent));
+    // Other stars leave the comment as it is, unless it is taken out.
+    let help = dir.cli(&["marketplace", "rate", "--help"], true);
+    assert!(help.contains("an earlier comment stays, and \"\" deletes it"));
+    for (extra, text) in [(&[][..], "Clear questions."), (&["--text", ""], "")] {
+        let rate = [&["rate", "Read-SQL", "--stars", "3"][..], extra].concat();
+        market.run(&rate, true);
+        let sent = json!({ "stars": 3, "text": text });
+        assert_eq!(market.sent(), ("PUT ratings/Read-SQL".into(), sent));
+    }
+    // `show` prints commands with a version, and a rating is for all of them.
+    market.run(&["rate", "read-sql@1", "--stars", "4"], true);
+    assert_eq!(market.sent().0, "PUT ratings/read-sql");
+    let help = dir.cli(&["marketplace", "rate", "--help"], true);
+    assert!(help.contains("by its https address") && !help.contains("a folder"));
+    let new = ["rate", "text-to-json", "--stars", "3"];
+    market.run(&new, true);
+    assert_eq!(market.sent().1, json!({ "stars": 3, "text": "" }));
+    market.run(&["rate", "read-sql", "--stars", "6"], false);
+    for name in ["extract-facts", "Extract-Facts"] {
+        let hidden = market.run(&["rate", name, "--stars", "5"], false);
+        assert!(hidden.contains("It names a person."), "{hidden}");
+    }
+    market.asked();
+    let deleted = market.run(&["unrate", "Read-SQL"], true);
+    assert_eq!(deleted, "Your rating of read-sql is deleted.\n");
+    assert_eq!(market.sent().0, "DELETE ratings/read-sql");
+    let deleted = market.run(&["unrate", "extract-facts"], true);
+    assert_eq!(
+        deleted,
+        "The text of your rating of extract-facts is deleted.\n"
+    );
+    market.asked();
+    // The last of them would delete the account.
+    for name in ["text-to-json", "../me"] {
+        let none = market.run(&["unrate", name], false);
+        let see = format!("See your ratings with {}", market.command("account"));
+        let expected = format!("you have not rated {name}. {see}");
+        assert!(none.contains(&expected), "{none}");
+    }
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+
+    // What cannot be undone says so first.
+    let withdraw = market.run(&["withdraw", "my-sql", "1"], false);
+    assert!(withdraw.contains("--yes"), "{withdraw}");
+    assert!(
+        market
+            .run(&["delete-account"], false)
+            .contains("/privacy says what remains")
+    );
+    assert!(market.asked().is_empty());
+    market.run(&["withdraw", "my-sql", "1", "--yes"], true);
+    assert_eq!(market.sent().0, "DELETE listings/my-sql@1.json");
+    market.run(&["delete-account", "--yes"], true);
+    assert_eq!(market.sent().0, "DELETE me");
+    assert!(market.run(&["account"], false).contains("sign in first"));
+}
+
+#[test]
+fn a_moderator_decides_from_the_terminal() {
+    use serde_json::json;
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    market.run(&["login"], true);
+    let list = market.run(&["moderate", "list"], true);
+    for text in [
+        "read-sql 1  Reading SQL queries",
+        "sent by eve, account 8",
+        "5  extract-facts 1  It copies work without permission",
+        "Published by eve, account 8 · sent by someone without an account\n      From a book.",
+    ] {
+        assert!(list.contains(text), "{text}: {list}");
+    }
+    let read = market.run(&["moderate", "read", "Read-SQL", "1"], true);
+    assert!(read.contains("\nQuestion 18 · ") && read.contains(ANSWER));
+    // Whoever approves the file publishes its credits too.
+    assert!(read.contains(CREDITS), "{read}");
+    let sha256 = read.split("--sha256 ").nth(1).unwrap();
+    let sha256 = sha256.split(' ').next().unwrap();
+    assert_eq!(sha256.len(), 64);
+    let approve = format!("moderate approve read-sql 1 --sha256 {sha256}");
+    let expected = format!("run\n{}\n", market.command(&approve));
+    assert!(read.ends_with(&expected), "{read}");
+    let ratings = market.run(&["moderate", "ratings", "read-sql"], true);
+    assert!(ratings.contains("bob  2025-12-22  account 9"), "{ratings}");
+    assert!(market.asked().last().unwrap().1.is_some());
+
+    for (args, expected) in [
+        (
+            &["approve", "read-sql", "1", "--sha256", sha256][..],
+            json!({ "action": "approve", "name": "read-sql", "version": "1", "sha256": sha256 }),
+        ),
+        (
+            &[
+                "hide",
+                "my-sql",
+                "--version",
+                "1",
+                "--note",
+                "It is copied.",
+            ],
+            json!({ "action": "hide", "name": "my-sql", "version": "1", "note": "It is copied." }),
+        ),
+        (
+            &[
+                "hide",
+                "my-sql",
+                "--every-version",
+                "--note",
+                "It is copied.",
+            ],
+            json!({ "action": "hide", "name": "my-sql", "note": "It is copied." }),
+        ),
+        (
+            &[
+                "hide-rating",
+                "read-sql",
+                "--account",
+                "9",
+                "--note",
+                "It is spam.",
+            ],
+            json!({ "action": "hide-rating", "name": "read-sql", "account": 9, "note": "It is spam." }),
+        ),
+        (
+            &["close-reports", "extract-facts", "1", "--report", "5"],
+            json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 5 }),
+        ),
+        (
+            &["close-account", "8", "--yes"],
+            json!({ "action": "ban", "account": 8 }),
+        ),
+    ] {
+        let said = market.run(&[&["moderate"][..], args].concat(), true);
+        assert_eq!(market.sent(), ("POST moderation".into(), expected));
+        // These two answer the reports about what they hide as well.
+        if ["hide", "close-account"].contains(&args[0]) {
+            assert!(said.contains("open reports"), "{said}");
+        }
+    }
+    let help = dir.cli(&["marketplace", "moderate", "--help"], true);
+    assert_eq!(
+        help.matches("Modelshot cannot undo it").count(),
+        2,
+        "{help}"
+    );
+    assert!(help.contains("only as a new version from its publisher"));
+    for args in [
+        // Which version has to be said.
+        &["hide", "my-sql", "--note", "It is copied."][..],
+        &["close-account", "8"],
+    ] {
+        market.run(&[&["moderate"][..], args].concat(), false);
+    }
+    let own = market.run(&["moderate", "close-account", "7", "--yes"], false);
+    assert!(own.contains(&market.command("delete-account")), "{own}");
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+}
+
+#[test]
+fn a_moderator_learns_why_something_cannot_be_approved() {
+    let dir = Workspace::new();
+    for (code, error, reason) in [
+        (
+            "title-taken",
+            "Another benchmark already has this title. Choose another one.",
+            "another public benchmark already has this title.",
+        ),
+        (
+            "same-questions",
+            "The same questions are already published under another name.",
+            "another public benchmark already has the same questions.",
+        ),
+        (
+            "decided",
+            "Someone has decided this already. Look at the list again.",
+            "Someone has decided this already. Look at the list again.",
+        ),
+    ] {
+        let refusal = serde_json::json!({ "error": error, "code": code }).to_string();
+        let market = Market::new(&dir, move |what, _| match what {
+            "POST moderation" => (409, refusal.clone()),
+            _ => account_answers(what),
+        });
+        market.run(&["login"], true);
+        let approve = ["moderate", "approve", "read-sql", "1", "--sha256", "ab"];
+        let said = market.run(&approve, false);
+        assert!(said.contains(reason), "{said}");
+        // The publisher has to choose another title, not the moderator.
+        assert!(!said.contains("Choose"), "{said}");
+        let hide = "moderate hide read-sql --version 1 --note REASON";
+        let refuse = said.contains(&format!("To refuse it, run {}\n", market.command(hide)));
+        assert_eq!(refuse, code != "decided", "{said}");
+    }
+}
+
+#[test]
+fn a_session_that_has_ended_is_forgotten_and_a_lost_connection_is_not() {
+    use std::sync::atomic::{AtomicU16, Ordering};
+    let dir = Workspace::new();
+    let status = std::sync::Arc::new(AtomicU16::new(200));
+    let now = status.clone();
+    let market = Market::new(&dir, move |what, _| {
+        let status = now.load(Ordering::Relaxed);
+        let open = ["GET index.json", "POST login", "POST session"].contains(&what);
+        match status {
+            _ if open => account_answers(what),
+            200 => account_answers(what),
+            _ => (
+                status,
+                r#"{"error":"Something went wrong here. Try again later.","code":"failed"}"#.into(),
+            ),
+        }
+    });
+    market.run(&["login"], true);
+    status.store(500, Ordering::Relaxed);
+    for args in [&["account"][..], &["logout", "--everywhere"], &["login"]] {
+        assert!(
+            market.run(args, false).contains("Try again later"),
+            "{args:?}"
+        );
+    }
+    // Here it ends at once, and there after a while.
+    let logout = market.run(&["logout"], true);
+    assert!(logout.contains("signed out on this computer") && logout.contains("90 days"));
+
+    status.store(200, Ordering::Relaxed);
+    market.run(&["login"], true);
+    status.store(401, Ordering::Relaxed);
+    assert!(
+        market
+            .run(&["account"], false)
+            .contains("your session has ended")
+    );
+    assert!(market.run(&["account"], false).contains("sign in first"));
+    status.store(200, Ordering::Relaxed);
+    market.run(&["login"], true);
+    status.store(401, Ordering::Relaxed);
+    // An ended session does not stop a new sign-in.
+    assert!(market.run(&["login"], true).contains("Signed in"));
+
+    // Nobody can delete a report without a name, so it is never sent like that
+    // when the person did not ask for it.
+    market.asked();
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "private",
+        "--detail",
+        "Question 2 names my colleague.",
+    ];
+    let said = market.run(&report, false);
+    let expected = format!(
+        "your session has ended. The report was not sent. Sign in again with {}, or repeat this command to send it without your name\n",
+        market.command("login")
+    );
+    assert!(said.contains(&expected), "{said}");
+    assert_eq!(market.sent().0, "POST reports");
+    market.run(&["login"], true);
+    // Without the numbers of the accounts the list would look complete.
+    let ratings = market.run(&["moderate", "ratings", "read-sql"], false);
+    assert!(ratings.contains("your session has ended"), "{ratings}");
+    market.run(&["login"], true);
+    let leave = market.run(&["delete-account", "--yes"], false);
+    assert!(
+        leave.contains("your session has ended")
+            && leave.contains("signing in would make a new one"),
+        "{leave}"
+    );
+}
+
+#[test]
+fn a_change_whose_answer_is_lost_sends_people_to_their_account() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| match what {
+        "POST login" | "POST session" => account_answers(what),
+        _ if what.starts_with("GET ") => account_answers(what),
+        _ => (0, String::new()),
+    });
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "wrong",
+        "--detail",
+        "Question 3 is wrong.",
+    ];
+    // Nothing shows a report without a name.
+    let nameless = market.run(&report, false);
+    assert!(
+        nameless.contains("may have been done. Trying again does no harm.\n"),
+        "{nameless}"
+    );
+    market.run(&["login"], true);
+    let account = format!("Run {}\n", market.command("account"));
+    for args in [
+        &["publish", READ_SQL, "--accept-terms", "2026-12-22"][..],
+        &["withdraw", "my-sql", "1", "--yes"],
+        &["rate", "read-sql", "--stars", "4"],
+        &report,
+        &["logout", "--everywhere"],
+    ] {
+        let said = market.run(args, false);
+        assert!(
+            said.contains("may have been done. Look at your account before you try again.")
+                && said.ends_with(&account),
+            "{said}"
+        );
+    }
+    let leave = market.run(&["delete-account", "--yes"], false);
+    assert!(
+        leave.contains("signing in would make a new one") && leave.ends_with(&account),
+        "{leave}"
+    );
+    let close = market.run(&["moderate", "close-account", "8", "--yes"], false);
+    assert!(close.contains("Trying again does no harm.\n"), "{close}");
+    // The session is still here to look with.
+    market.run(&["account"], true);
+}
+
+#[test]
+fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    for sort in ["downloads", "rating"] {
+        let list = market.run(&["list", "--sort", sort], true);
+        assert!(list.starts_with("read-sql 1"), "{list}");
+        assert!(list.contains("4.5 of 5, 2 ratings · 40 downloads"));
+    }
+    assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
+    let show = market.run(&["show", "read-sql"], true);
+    assert!(show.contains(
+        "Published by someone on GitHub\nRating       4.5 of 5, 2 ratings\nDownloads    40\n"
+    ));
+    assert!(!show.contains(ANSWER));
+    let report = "modelshot marketplace report read-sql@1 --from ";
+    assert!(show.contains(report), "{show}");
+    let show = market.run(&["show", "read-sql", "--questions"], true);
+    assert!(show.contains("\nQuestion 1 · ") && show.contains(" · late-loans-count\n"));
+    assert!(show.contains(ANSWER));
+    assert!(show.contains(CREDITS), "{show}");
+    assert!(!dir.0.join("personal/benchmarks").exists());
 }
 
 #[test]

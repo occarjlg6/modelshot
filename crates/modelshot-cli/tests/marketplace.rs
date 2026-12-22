@@ -143,10 +143,7 @@ fn a_description_is_explained_in_words() {
     ] {
         assert!(show.contains(text), "{text}: {show}");
     }
-    assert!(
-        !show.contains("Report a problem"),
-        "only the public list has a form"
-    );
+    assert!(!show.contains("moderators"), "a folder has none");
 
     // The public list, as an earlier visit has kept it.
     let index = fs::read_to_string(Path::new(CATALOG).join("index.json")).unwrap();
@@ -158,10 +155,9 @@ fn a_description_is_explained_in_words() {
     )
     .unwrap();
     let show = dir.cli(&["marketplace", "show", "read-sql", "--offline"], true);
-    assert!(show.contains("https://github.com/occarjlg6/modelshot/issues/new?template="));
     assert!(show.ends_with("modelshot marketplace get read-sql@1\n"));
     let list = dir.cli(&["marketplace", "list", "--offline"], true);
-    assert!(list.contains("The list comes from GitHub and was read "));
+    assert!(list.contains("The list comes from https://api.modelshot.dev/v1/ and was read "));
     assert!(list.contains(" days ago, at 2025-12-17 "), "{list}");
 }
 
@@ -221,7 +217,11 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
         assert!(show.contains(text), "{text}: {show}");
     }
     let list = run(&["list"]);
-    assert_eq!(list.matches(" · 4.5 of 5, 12 ratings\n").count(), 1);
+    assert_eq!(
+        list.matches(" · 4.5 of 5, 12 ratings · 1,234 downloads\n")
+            .count(),
+        1
+    );
     assert_eq!(list.matches(" of 5, ").count(), 1, "{list}");
     let other = index["entries"].as_array().unwrap();
     let other = other.iter().find(|e| e["name"] != "read-sql").unwrap();
@@ -263,6 +263,10 @@ fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
     let [path] = library(&dir).try_into().unwrap();
     let whole = fs::read(&path).unwrap();
     fs::write(&path, &whole[..100]).unwrap();
+    // A damaged copy cannot be tried, and `get` is what repairs it.
+    let page = market(&dir, &["show", "read-sql"], true);
+    let repair = "Add it to your library with modelshot marketplace get read-sql@1";
+    assert!(page.contains(repair) && !page.contains("Try it"), "{page}");
     let repaired = get(&[], true);
     assert!(repaired.contains("was damaged") && repaired.contains(".damaged"));
     assert_eq!(fs::read(&path).unwrap(), whole);
@@ -331,8 +335,12 @@ fn earlier_authors_and_terms_are_told_before_and_after_it_is_shared() {
     let free = ["--terms", "CC0-1.0", "--out", "again.json"];
     let told = prepare("sql.modelshot-pack", &free);
     assert!(!told.contains("without conditions"), "{told}");
-    let warning = "Check before you share it: the file already has the terms “CC-BY-4.0” of the author “Modelshot”. They still apply";
-    assert!(told.contains(warning), "{told}");
+    for warning in [
+        "Check before you share it: the file already names the author “Modelshot”, who stays",
+        "Check before you share it: the file already has the terms “CC-BY-4.0”. They still apply",
+    ] {
+        assert!(told.contains(warning), "{told}");
+    }
 
     // A mark that some editors add is no part of the file.
     let text = fs::read_to_string(dir.0.join("again.json")).unwrap();
@@ -506,7 +514,7 @@ fn preparing_says_everything_that_is_missing_and_can_only_check() {
     let unseen = ["--title", "Puzzles\u{200b}", "--topics", "logic"];
     let refused = prepare(&[&unseen[..], &out].concat(), false);
     assert!(
-        refused.contains("--title  The title has a character that nobody can see"),
+        refused.contains("--title  Give it a title without spaces at its ends or invisible"),
         "{refused}"
     );
     let checked = prepare(&[&good[..], &["--dry-run"], &out].concat(), true);

@@ -271,6 +271,24 @@ Addresses and anchors are the English ones in every language, so that a link fro
 
 Deploying is a step of the owner. The workflow uses a token that can only change this one program in Cloudflare, because the same account holds other sites.
 
+## ADR 050 — Give the marketplace accounts, and never ask for one to read
+
+People want to publish and rate from the application, and that needs a server. Run it as a separate program in its own repository. It answers with the list and files of ADR 043 plus one line that says it has accounts. A client that does not know accounts still works, and a folder of files remains a complete marketplace. The desktop shows the buttons only where the list declares accounts. Choosing, reading and downloading never need one.
+
+The server is online at `https://api.modelshot.dev/v1/` since 22 December 2026, and the programs read it unless someone names another place. Two public lists would split benchmarks, ratings and reports, so the folder in the source code no longer is one. It keeps the original benchmarks of the project and serves as an example and a fixture. The report form on GitHub goes with it, because the marketplace takes reports without an account and in private. Every installed copy remembers the address, so it belongs to a domain of the project and names the version of the interface.
+
+Sign in with the device flow of GitHub. The desktop needs no browser of its own, no listening port and no client secret, and it never sees a password. The server asks GitHub for no permission, reads the public profile once and gives the program a session of its own. The address where people enter the code is a constant in the program. Taking it from the server would let a false one lead them elsewhere.
+
+Keep the session in a private file beside the saved list, named after the address that gave it. ADR 034 keeps provider keys out of files because they can spend money and open other services. This session can only publish, rate and report in one marketplace. It ends after 90 days and can be ended from any computer. The desktop and the terminal share it.
+
+Check a publication here with the rules that the server applies, so that people see every problem before they send anything. The form sends nothing until someone confirms the right to share the text and accepts the terms. A scan refuses the provider keys in use and text that looks like one.
+
+A moderator's approval names the digest of the file that they read. Accounts are named by number in a decision, because names on GitHub change hands. Hiding something needs a written reason, and its author can read it.
+
+Whatever the desktop does with an account works in the terminal too. A test reads the source of both and fails when one of them does not use an action of the shared service, so nobody has to remember the rule. The terminal asks for the same consent in its own way. It takes the date of the terms in place of a checkbox, because a bare flag could accept terms that have changed since a script was written. It takes the digest that `moderate read` prints in place of a page that was opened, and `--yes` in place of a second click.
+
+Payments are left out. A snapshot embeds the whole pack, so a result that someone shares would give away a benchmark that others have paid for. Selling also changes the legal duties of whoever runs the server.
+
 ## ADR 051 — Every function of the application works in a terminal
 
 The owner decided to keep the command line, on the condition that every function of the application works in it, now and after each change, and asked how to make sure of that. A review of every screen found 613 functions and pieces of information that make sense in a terminal. It had 165 of them, another 176 in part and 272 not at all, among them the benchmark editor, keys, saved models, the search in the answers and stopping a run in order.

@@ -946,14 +946,16 @@ pub enum Own {
 
 fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     let mut chosen = None;
-    ui.set_width(280.);
+    // Two of the same name need room for what tells them apart.
+    let twins = saved.iter().any(|s| s.apart.is_some());
+    ui.set_width(if twins { 440. } else { 280. });
     ui.spacing_mut().item_spacing.y = 1.;
     if !saved.is_empty() {
         egui::ScrollArea::vertical()
             .max_height(7. * CONTROL)
             .show(ui, |ui| {
                 for one in saved.iter().filter(|s| s.questions.is_some()) {
-                    if menu_item(ui, &one.name, &library::brief(one, saved)).clicked() {
+                    if menu_item(ui, &one.name, &library::detail(one)).clicked() {
                         chosen = Some(Own::Saved(one.path.clone()));
                     }
                 }

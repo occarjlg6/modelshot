@@ -589,7 +589,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot marketplace list --search WORDS` |
-| `list` | `modelshot marketplace list --topic TOPIC --language en` |
+| `list` | `modelshot marketplace list --topic TOPIC --language en`, `modelshot marketplace list --sort rating` |
 | `Clear the filters` | `modelshot marketplace list` |
 | Show N more | `modelshot marketplace list` shows them all |
 
@@ -599,7 +599,6 @@ control, add its command and a line here.
 | --- | --- |
 | `NAME` `Copy first question` | `modelshot marketplace show NAME` |
 | `Read all questions` | `modelshot marketplace show NAME --questions` |
-| Report a problem… | `modelshot marketplace show NAME` prints the address of the form |
 | `Back` | Window only: it returns to the list. |
 
 ## [Download a shared benchmark](MANUAL.md#download-a-shared-benchmark)
@@ -613,7 +612,77 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| A file for a list | `modelshot marketplace prepare BENCHMARK`, `modelshot marketplace accept FILE --catalog FOLDER` |
+| A file for a list | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace accept FILE --catalog FOLDER` |
+
+## [Sign in to a marketplace](MANUAL.md#sign-in-to-a-marketplace)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Sign in` `Continue with GitHub` | `modelshot marketplace login` |
+| Copy the code and open GitHub | `modelshot marketplace login` prints the code and the address |
+| `Sign out` | `modelshot marketplace logout` |
+| `Sign out everywhere` | `modelshot marketplace logout --everywhere` |
+| `Terms` `Privacy` | `modelshot marketplace login` prints both addresses before the code |
+| `Back` | Window only: it returns to the list. |
+
+## [Marketplace account](MANUAL.md#marketplace-account)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Your account` `Try again` | `modelshot marketplace account` |
+| `Withdraw…` | `modelshot marketplace withdraw NAME VERSION --yes` |
+| Withdraw it | `modelshot marketplace withdraw NAME VERSION --yes` |
+| `Delete…` `Delete it` `Delete its text…` | `modelshot marketplace unrate NAME`, `modelshot marketplace unreport NUMBER` |
+| `Delete your account` `Delete everything` | `modelshot marketplace delete-account --yes` |
+| Delete my account…, What remains after that | `modelshot marketplace delete-account` says what remains and deletes nothing |
+| `Keep it` `Keep my account` | Window only: they answer a question of the window. The command asks for `--yes` instead. |
+| `Back` | Window only: it returns to the list. |
+
+## [Publish a benchmark](MANUAL.md#publish-a-benchmark)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Publish a benchmark` `list` `field` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --author NAME --topics LIST --language en --terms CC-BY-4.0 --name NAME --version VERSION --out FILE` |
+| `Read all questions` | `modelshot benchmark show BENCHMARK --questions` |
+| Publish to the marketplace… | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE`, `modelshot marketplace publish FILE` |
+| When the file names somebody else: `This is my own work, so leave out its earlier author, NAME.` | `modelshot marketplace prepare BENCHMARK --title TEXT --summary TEXT --topics LIST --out FILE --own-work` |
+| `Read the terms` | `modelshot marketplace publish FILE` |
+| `I wrote these questions or may share them under these terms, and they hold nothing private.` `I accept the terms of HOST of DATE.` `Publish` | `modelshot marketplace publish FILE --accept-terms DATE --accept-remarks` |
+| `Go to Benchmarks` | `modelshot benchmark new --out SHEET` |
+| `Back` | Window only: it returns to the list. |
+
+## [Rate a shared benchmark](MANUAL.md#rate-a-shared-benchmark)
+
+| In the window | In the terminal |
+| --- | --- |
+| What others say | `modelshot marketplace ratings NAME` |
+| `Sign in to rate it` | `modelshot marketplace login` |
+| `star` `stars` `field` `Change my rating` | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
+| Publish my rating | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
+| `Delete…` `Delete it` | `modelshot marketplace unrate NAME` |
+| `Keep it` | Window only: it answers a question of the window. |
+
+## [Report a shared benchmark](MANUAL.md#report-a-shared-benchmark)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Report a problem` `list` `field` `Send the report` | `modelshot marketplace report NAME --reason wrong --detail TEXT` |
+| `Send it with my GitHub name` | `modelshot marketplace report NAME --reason wrong --detail TEXT --nameless` |
+
+## [Moderation page](MANUAL.md#moderation-page)
+
+| In the window | In the terminal |
+| --- | --- |
+| `Moderation` `Refresh` | `modelshot marketplace moderate list` |
+| `Read all questions` | `modelshot marketplace moderate read NAME VERSION` |
+| `Approve` | `modelshot marketplace moderate approve NAME VERSION --sha256 DIGEST` |
+| `Refuse…` `Hide it…` `Hide it` `field` | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
+| `Hide…` | `modelshot marketplace moderate hide-rating NAME --account NUMBER --note TEXT` |
+| Hide version NAME, Hide every version | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
+| `Close the report` `Close the reports` | `modelshot marketplace moderate close-reports NAME VERSION --report NUMBER` |
+| `Close the account` | `modelshot marketplace moderate close-account NUMBER --yes` |
+| Close the account… | `modelshot marketplace moderate close-account NUMBER` says what would happen and closes nothing |
+| `Back` `Cancel` | Window only: they leave the page or the question without a decision. |
 
 ## [New benchmark](MANUAL.md#new-benchmark)
 

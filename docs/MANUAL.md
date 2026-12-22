@@ -25,7 +25,7 @@ What the results cannot tell you:
 
 You can use the benchmarks that come with the application, [write your own questions](#new-benchmark), or download a benchmark that somebody else shared on the [Marketplace](#marketplace-page).
 
-Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. There is no Modelshot account. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
+Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. It needs no account. Only what you choose to [publish](#publish-a-benchmark) in the marketplace leaves it otherwise. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
 
 This manual describes the desktop application. Everything it does also works as a typed command. A line that begins with "In the terminal" names the command. See [Command line basics](#command-line-basics).
 
@@ -214,7 +214,7 @@ In the terminal, `--help` after a command explains its options, and `modelshot m
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once.
+When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark, a review or a publication you wrote is not saved or sent. Otherwise it closes at once.
 
 The dialog **Close Modelshot?** lists everything that would end or be lost.
 
@@ -233,6 +233,8 @@ If the answers cannot be saved, the window stays open and tells you why.
 **A review you have not saved.** The dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
 
 **A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
+
+**A publication you have not sent.** The dialog says **A publication you began is not sent yet.** To send it, choose **Keep it open** and return to [Publish a benchmark](#publish-a-benchmark), where the form is as you left it. **Close** loses what you wrote there. The benchmark itself stays in your library.
 
 > If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
 
@@ -831,7 +833,7 @@ Choose before your first snapshot. A [recheck](#recheck) keeps the size and the 
 
 **Your own** asks your own questions instead. The tile opens a list:
 
-- Every benchmark in [your library](#your-library), with its version and number of questions. Choose one to use it.
+- Every benchmark in [your library](#your-library), with its version and number of questions. If two would look the same, each one also says what only it has, such as its author or its terms. Choose one to use it.
 - **Write a new benchmark** leads to the Benchmarks page. See [New benchmark](#new-benchmark).
 - **Choose a file…** takes a benchmark file from any folder. Its name ends in `.modelshot-pack`. This does not add it to your library.
 
@@ -1237,7 +1239,7 @@ Each request to a model contains:
 - the output token cap, and temperature, top p or reasoning effort if you set them
 - your [API key](#api-key), for cloud providers only and only for the provider it belongs to
 
-The expected answers, the grading rules, the hidden tests and the seeds are never sent to the model you test. If you start an [AI judge](#ai-judge) later, that second model receives one written answer with its question, expected answer and rules. There is no Modelshot account, and no server of Modelshot receives your questions, answers or keys.
+The expected answers, the grading rules, the hidden tests and the seeds are never sent to the model you test. If you start an [AI judge](#ai-judge) later, that second model receives one written answer with its question, expected answer and rules. No server of Modelshot receives the questions, answers or keys of a run.
 
 Other requests hold no question:
 
@@ -1245,6 +1247,7 @@ Other requests hold no question:
 - For **OpenRouter**, Modelshot may ask a second time for the charge of a request.
 - For **Ollama**, it asks for the list of installed models before and after a question.
 - The [Marketplace](#marketplace-page) loads its public list, and a benchmark when you read or download it there. No key goes with it.
+- With an [account in the marketplace](#marketplace-account), what you publish, rate, write or report goes there when you press the button that sends it. A published benchmark is public with all its questions and answers.
 
 In the terminal, add `--dry-run` to `modelshot snapshot` and read the line that starts with `Goes to`. Nothing is sent.
 
@@ -2429,7 +2432,7 @@ A benchmark gets here in three ways:
 
 Before the first one, the list says **No benchmarks of your own yet**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row. If two different benchmarks have the same name and version, their rows also show the start of their SHA-256. The preview of each has it in full, under **Source and verification** or below the notice about a missing checksum.
+A row shows the name, the version, the number of questions and how long ago the file was written. If two would look the same, each row also says what only that one has: its author, or else its terms, or else a mark of the file, which is the start of its SHA-256. The preview has all of it, under **Source and verification** or below the notice about a missing checksum. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
 
 | Control | What it does |
 | --- | --- |
@@ -2508,7 +2511,7 @@ From top to bottom you see:
 - The author and the terms of reuse.
 - Whether each snapshot asks the same questions, or repeats one version of every question and asks another one that changes. See [Several versions of a question](#several-versions-of-a-question).
 - **Source and verification**, closed at first: where the questions come from, how they were selected, a number called **Sampling seed** and the checksum. The seed is a number that some authors use to pick questions. It is **unspecified** if there is none. **Verified SHA-256** means that the content matches its checksum. It does not prove who wrote it.
-- **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark.
+- **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark, and the one to [publish](#publish-a-benchmark) it. The second one appears after a first visit to the **Marketplace** page.
 - **Questions**: one row for each question, with its first line and how a reply is checked. Choose a row to open it.
 
 An open row shows the topic, the skill, the level and the ID of the question. The skill is left out if it is the same as the topic. Then come the whole question as the model receives it, the correct answer and the explanation. The model receives only the question. A question that a person judges also lists **What a good answer must do**. The two buttons at the right copy the question and the answer. Long text is cut, with a link to show all of it.
@@ -2556,40 +2559,45 @@ A public list of benchmarks that people share. You can read what each one tests 
 
 A benchmark is a set of questions with expected answers. To open the list, choose **Marketplace** in the sidebar or press Ctrl and 4. **Browse the marketplace** on the [Benchmarks](#benchmarks-page) page leads here too.
 
-Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#look-at-a-shared-benchmark).
+Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. In a marketplace with accounts it also has the rating and the number of downloads. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#look-at-a-shared-benchmark).
 
 | Button | What it does |
 | --- | --- |
 | **Refresh** | Reads the public list again at once. It says **Reading…** until the list has arrived. |
 | **Try again** | Appears when the list could not be read, and asks for it once more. |
 | **Show 60 more** | Appears below the rows if more than 60 benchmarks match. The number is smaller near the end. |
+| **Publish a benchmark** | Opens the form to [publish one of yours](#publish-a-benchmark). |
+| **Sign in** or **Your account** | Opens the page to [sign in](#sign-in-to-a-marketplace), or [your account](#marketplace-account). |
 
-Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time.
+A [list of your own](#share-your-own-benchmark) has no accounts, so the last two are missing there.
 
-> The list and the files are ordinary downloads from GitHub, a website that stores public files. GitHub sees your network address and which file you ask for. Modelshot sends no account, key, snapshot or benchmark of yours.
+Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time. If you are signed in to a marketplace, that signs you out on this computer.
+
+> The list, the files and the ratings come from `api.modelshot.dev`, the server of the marketplace. It sees your network address and what you ask for, and it counts how often each benchmark is downloaded, but not by whom. Looking around sends no key, snapshot or benchmark of yours.
 
 | Message | What it means |
 | --- | --- |
 | **The marketplace is not available** | The list could not be read and there is no earlier copy. The text below it gives the reason. |
-| **Check your internet connection and try again.** | The address did not answer. An earlier list stays on the page, with a sentence such as **This list was read 1 day ago.** |
+| **Check your internet connection and try again.** | The address did not answer. An earlier list stays on the page, with a sentence such as **This list was read 1 day ago.** After 30 days it gives the date. |
 | **Nothing is published at its address yet, or this benchmark was removed.** | The address answered, but the file is not there. |
 | **It received too many requests. Try again in a few minutes.** | Wait before you choose the button again. |
 | **3 benchmarks need a newer version of Modelshot.** | These are left out. The others work as usual. |
 | **Nothing here yet** | The list was read, but it has no benchmark that this version can show. |
 
-A team can keep a list of its own. Set the variable `MODELSHOT_MARKETPLACE` to an `https` address or to a folder before you start the application. Instead of **GitHub**, the last line of the page then names the website, or says that the list comes from a folder on this computer. [Share your own benchmark](#share-your-own-benchmark) explains how to make such a folder.
+A team can keep a list of its own. Set the variable `MODELSHOT_MARKETPLACE` to an `https` address or to a folder before you start the application. Instead of **api.modelshot.dev**, the last line of the page then names the website, or says that the list comes from a folder on this computer. [Share your own benchmark](#share-your-own-benchmark) explains how to make such a folder.
 
 In the terminal, `modelshot marketplace list` shows the same list.
 
 ### Find a shared benchmark
 
-A search field and two lists shorten the marketplace to the benchmarks you need. They only filter the list on your computer and send nothing.
+A search field and two lists shorten the marketplace to the benchmarks you need. They only change the list on your computer and send nothing.
 
 | Control | What it does | At first |
 | --- | --- | --- |
 | **Search benchmarks** | Keeps the benchmarks that contain every word you type | Empty |
 | **Any language** | Keeps one language of the questions | All languages |
 | **Any topic** | Keeps one topic, such as **Planning** | All topics |
+| **Newest first** | Changes the order to **Most downloaded** or **Best rated**. It appears only in a marketplace with accounts. | Newest first |
 
 The search reads the title, the description, the author, the language in English, the topics, the skills and the short name of each benchmark. It does not read the questions. The order of the words, capital letters and accents do not matter, and a part of a word is enough. For example, `sql english` finds a benchmark about SQL in English, and `comprension` finds a title with the Spanish word “comprensión”.
 
@@ -2611,7 +2619,7 @@ The page of one shared benchmark says what it tests, how its answers are graded,
 | **Language** | The language of the questions. |
 | **Grading** | How the answers get their points. A benchmark can use more than one way. |
 | **Author** | The name that the author gave. Nobody has checked it. |
-| **Earlier author** | Who wrote the questions before, if the file says it |
+| **Earlier author** | Who wrote the questions before, if the file says it. |
 | **Reuse terms** | What you may do with the text. See [Share your own benchmark](#share-your-own-benchmark). Terms that the questions had before still apply and stand here too. |
 | **Version** | The version, the day it was added to the list and the size of the file. |
 
@@ -2626,16 +2634,14 @@ The ways of grading are the ones that you can choose when you [write a benchmark
 | **Short answer** | Only the last answer counts, so a model can reason first and end with “The answer is:”. |
 | **Judged by a person** | You, or a model you choose, judge each answer by its criteria. |
 
-A list with accounts also shows **Published by**, **Rating** and **Downloads**. The public list has no accounts, so these lines are missing there.
+**Published by** names the person on GitHub who sent the benchmark, and **Downloads** counts how often people have taken it. What they think of it stands below, under **Ratings**. A [list of your own](#share-your-own-benchmark) has no accounts, so all this is missing there. With an account you can also [rate](#rate-a-shared-benchmark) a benchmark on this page.
 
 Below the lines stands **First question**, without its answer. A long question is cut. The button beside the title copies it.
 
 - **Read all questions** opens every question with its expected answer in the [preview](#preview-a-benchmark). If the benchmark is not in your library, Modelshot downloads the file for this and does not keep it. **Back** returns to this page.
 - **Download** adds the benchmark to your library. See [Download a shared benchmark](#download-a-shared-benchmark).
-- **Report a problem…** opens a public form on GitHub in your browser. The title, the name and the version of the benchmark are already filled in. The button appears only for the public list. Use it for a wrong answer, copied text or private data.
+- **Report a problem** tells the moderators about a wrong answer, copied text or private data. See [Report a shared benchmark](#report-a-shared-benchmark). The button is missing in a list of your own.
 - **Back** returns to the list.
-
-> Reports on GitHub are public. If a benchmark contains private data, say in which question it is and do not repeat it.
 
 Modelshot checks that the file is intact. It cannot check that every answer is right, that a question is fair or that the author owns the text. Read the questions before you rely on a score.
 
@@ -2645,7 +2651,7 @@ In the terminal, use `modelshot marketplace show NAME`.
 
 Saves a shared benchmark in your library, after a check that the file is complete and is the one the list describes. It is free and starts no run.
 
-1. Open the benchmark in the marketplace and choose **Download**. The button says **Downloading…** until the file has arrived. You can leave the page in the meantime.
+1. Open the benchmark in the marketplace and choose **Download**. The button says **Downloading…** until the file has arrived. You can leave the page in the meantime. If the download then fails, the message names the benchmark: **Not saved to your library: Reading SQL queries.**
 2. Read the message **is in your library**, which starts with the title of the benchmark.
 3. Choose **Use in new snapshot**, which takes the place of **Download**. It opens [New snapshot](#new-snapshot) with this benchmark selected. It does not choose a model, give a permission or send a question.
 
@@ -2666,7 +2672,7 @@ If the author publishes a new version, the page offers **Download** again. The n
 | Message | What to do |
 | --- | --- |
 | **it differs from the one in the list. Refresh the list and try again.** | Go back, choose **Refresh** and download again. If the message comes back, the file is not the one that the list describes. Do not use it. |
-| **its content differs from its description.** | Do not use it. Report it if it is on the public list. |
+| **its content differs from its description.** | Do not use it, and [report it](#report-a-shared-benchmark). |
 | **the file is larger than expected.** | The same. Nothing was saved. |
 | **it needs a newer version of Modelshot.** | Install a newer version. |
 | **Check your internet connection and try again.** | Nothing was saved. Choose **Download** again later. |
@@ -2681,9 +2687,9 @@ Give a benchmark of your own to other people as a file, or put it in a list that
 
 There are three ways:
 
+- **The marketplace.** Everyone who uses it can find your benchmark, and you publish it from the application. See [Publish a benchmark](#publish-a-benchmark).
 - **A file for people you know.** Open the benchmark in [Your library](#your-library), then choose **Share a copy** and **Export benchmark…**. Send the file as you like. The others open it with **Import benchmark…**. See [Export a benchmark](#export-a-benchmark).
 - **A list of your own.** A folder on a shared disk or on a web server works as a marketplace. The steps are below.
-- **The public list.** It is the folder `catalog` in the [source code of Modelshot](https://github.com/occarjlg6/modelshot) on GitHub. Only people who can change that project can add to it. Neither the application nor the command line can send a benchmark there.
 
 To make a list of your own you need the [command line](#command-line-basics):
 
@@ -2699,13 +2705,13 @@ The terms of reuse tell others what they may do with your text. Choose one of th
 
 | Terms | What they allow |
 | --- | --- |
-| `CC-BY-4.0` | Anyone may use and change it if they credit you. This is the default. |
+| `CC-BY-4.0` | Anyone may use and change it if they credit the author. This is the default. |
 | `CC0-1.0` | Anyone may use and change it without conditions. |
 | `CC-BY-SA-4.0` | As the first, and shared changes need the same terms. |
 | `MIT` | Terms made for software. The copyright notice has to stay. |
 | `Apache-2.0` | Terms made for software, with permission to use patents. |
 
-Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours.
+Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours. **Private** and **Check original terms** are no terms of reuse, so yours take their place.
 
 > Everybody who can read the list can read every question, expected answer, explanation and criterion, and also your author name, the source and the terms. Copies that people have downloaded stay with them when you remove the benchmark.
 
@@ -2716,7 +2722,136 @@ Two things to know before you share:
 - The answers of a public benchmark can end up in the training of a model. The benchmark then measures memory. Do not publish a test that you want to trust for a long time.
 - A different author name or other terms make the shared copy a benchmark of its own. Its snapshots cannot be compared with snapshots of your first file. Download the shared copy and use that one from then on.
 
-In the terminal, `modelshot marketplace prepare BENCHMARK` describes a benchmark and writes the file that a list publishes. `modelshot marketplace accept` adds it to a folder.
+In the terminal, `modelshot marketplace prepare BENCHMARK` describes a benchmark and writes the file that a list publishes. `modelshot marketplace accept` adds it to a folder. `modelshot marketplace publish` sends it to a marketplace with accounts, as the next chapter explains.
+
+## Publish and rate benchmarks
+
+With an account in the marketplace you publish your own benchmarks, rate those of others and see your reports. This chapter follows that from the first sign-in to the work of a moderator. Finding, reading and downloading a benchmark never needs an account.
+
+A [list of your own](#share-your-own-benchmark) has no accounts, so the buttons of this chapter are missing there. You can still find and download its benchmarks.
+
+### Sign in to a marketplace
+
+You sign in with your GitHub account, on the page of GitHub and with a short code. Modelshot never sees your password.
+
+1. On the **Marketplace** page choose **Sign in**, and then **Continue with GitHub**. A code appears.
+2. Choose **Copy the code and open GitHub**. Your browser opens `https://github.com/login/device`. Paste the code there.
+3. GitHub shows which application asks. Go on only if it says **Modelshot Marketplace** and you started this yourself a moment ago. It asks for your public data alone.
+4. Return to Modelshot. The page goes on by itself.
+
+> Never enter a code that somebody sent you. With it, that person would be signed in as you.
+
+The marketplace learns your GitHub name and number, and the date you joined GitHub. Others see your name beside what you publish and rate. If GitHub refuses the code or it has expired, choose **Continue with GitHub** again for a new one.
+
+You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it.
+
+**Sign out** in **Your account** ends it on this computer, even without a connection. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared. If the answer does not arrive, the page says that it may have been done, and reads your account again to show how it is now.
+
+In the terminal: `modelshot marketplace login`, `modelshot marketplace logout` and `modelshot marketplace logout --everywhere`.
+
+### Marketplace account
+
+Your account page shows the benchmarks, ratings and reports that carry your name in the marketplace, and lets you take them back.
+
+Choose **Your account** on the **Marketplace** page. It has up to three lists:
+
+- **Your benchmarks** has every version you sent, with its state. **Waiting for approval** means that a person still has to read it. **Hidden by a moderator** comes with the reason.
+- **Your ratings** has your stars and comments.
+- **Your reports** has the reports you sent with your name, and whether a moderator has closed them.
+
+**Delete…** beside a rating or a report asks once more before it deletes it. For a rating that a moderator has hidden, **Delete its text…** takes its place and leaves the hidden stars.
+
+**Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public stays in your list and cannot be used again, so a correction needs a higher version number, such as 1.1 after 1.0. A rating that a moderator hid also stays in the list after you delete it.
+
+**Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest. If no answer arrives, Modelshot looks at your account again. If it is gone, the page **Sign in** opens and warns that signing in would make a new account.
+
+If a moderator has closed your account, you can still see it and delete what it has. You cannot publish or rate any longer. The page with the terms says how to object.
+
+In the terminal: `modelshot marketplace account`, `modelshot marketplace withdraw NAME VERSION` and `modelshot marketplace delete-account`.
+
+### Publish a benchmark
+
+Publishing puts one of your benchmarks in the marketplace, where everyone can read every question and answer, download it and rate it.
+
+Nothing leaves this computer until you choose **Publish** at the end.
+
+> Copies that others have downloaded stay with them. Read your questions once more before you publish, and look for names, addresses and text that belongs to your employer or clients.
+
+1. Save the benchmark to [your library](#your-library).
+2. On the **Marketplace** page choose **Publish a benchmark**, and pick it from the list. **Publish to the marketplace…** under **Share a copy** of a benchmark leads to the same form.
+3. Describe it. People search in the title, in the sentence about what it tests and in the topics.
+4. Choose what others may do with it, tick both boxes and choose **Publish**.
+
+| Field | What it takes |
+| --- | --- |
+| **Title** | 3 to 80 characters, without spaces at the ends. No other benchmark may have the same one. |
+| **What it tests, in one or two sentences** | 20 to 280 characters |
+| **Topics, separated by commas** | 1 to 5, such as `math, everyday life` |
+| **Language of the questions** | The language they are written in. It starts as English, and people filter by it. |
+| **Author, shown to everyone** | A name of your choice. Your GitHub name appears as the publisher in any case. |
+| **What others may do with it** | The terms of reuse. See [the five you can choose](#share-your-own-benchmark). |
+| **Name** and **Version** | Letters without accents, digits, hyphens, underscores and dots. The name belongs to you once it is published. |
+
+**Look at this first** lists email addresses, personal paths and text that looks like a key. A key stops the publication. So does an API key that you entered since you started Modelshot, whatever it looks like. The rest is for you to judge. No check finds everything.
+
+If the benchmark names another author or other terms, those credits stay in the file, and the form says so. Tick **This is my own work** only if the earlier name is yours too.
+
+Until a person has approved one of your benchmarks, everything you send waits, at most three versions at a time. You find the answer in **Your account**. After that, new ones appear at once, unless a moderator had to hide something of yours or the same questions before.
+
+A published version never changes. To correct it, publish it again under the same name with a higher version number, such as 1.1 after 1.0. One account can publish 10 versions in a day and have 10 MB in all, and a single file can have 1 MB.
+
+In the terminal: `modelshot marketplace prepare` writes the file and `modelshot marketplace publish` sends it. See [Marketplace account commands](#marketplace-account-commands).
+
+### Rate a shared benchmark
+
+Give a benchmark one to five stars, and say in a few words what was good or wrong. Your rating helps others to choose, and it is public with your GitHub name.
+
+Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change it at any time. **Delete…** asks once more before it deletes it.
+
+- Rate only benchmarks that you have used. The stars are about the questions, not about the model that answered them.
+- You cannot rate your own benchmark.
+- Your GitHub account must be at least 30 days old.
+- A moderator can hide a comment that breaks the terms. You see the reason in its place, and in **Your account**.
+
+The list of benchmarks shows a new rating within about ten minutes. **Best rated** also counts how many ratings there are, so one rating of five stars weighs less than many good ones.
+
+Ratings are opinions. Read the questions yourself before you rely on a score.
+
+In the terminal: `modelshot marketplace rate`, `modelshot marketplace unrate` and `modelshot marketplace ratings`.
+
+### Report a shared benchmark
+
+Tell the moderators about a wrong answer, copied work, private data or something harmful. You can do it without an account, and the publisher does not learn who reported it.
+
+Open the benchmark on the **Marketplace** page, choose **Report a problem** at the end, pick the reason and write what is wrong. Name the question, so that it can be found. **Send the report** is ready after 10 characters.
+
+If you are signed in, your report carries your GitHub name, which only moderators see. Clear **Send it with my GitHub name** to leave it out. You can delete a report with your name in **Your account**. One without it cannot be deleted, because nobody can tell that it is yours.
+
+A person reads every report. A report that has been answered is deleted 90 days later.
+
+A list of your own has no such button, so tell the person who keeps it.
+
+In the terminal: `modelshot marketplace report` and `modelshot marketplace unreport`.
+
+### Moderation page
+
+Moderators read new benchmarks before they appear, and answer the reports of others. Nobody else sees this page.
+
+Choose **Moderation** in **Your account**. The page has two lists.
+
+**Waiting for approval** has everything from accounts without an approved benchmark. Later ones of an account wait here only if a moderator had to hide something of it, or the same questions before. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
+
+**Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
+
+Modelshot cannot undo that. A hidden benchmark comes back only if its publisher sends a corrected version and you approve it.
+
+**Hide…** beside a rating in the marketplace hides that one. Modelshot cannot undo that either.
+
+A reason has at least 10 characters, and the person it concerns reads it. Say what is wrong and what would make it right.
+
+**Close the account…** hides everything that an account has published and rated and closes the open reports about it. That person can no longer take part. Modelshot cannot undo this. Use it for repeated or serious abuse. You cannot close your own account here.
+
+In the terminal: `modelshot marketplace moderate`, with `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` and `close-account`.
 
 ## Write your own benchmark
 
@@ -3398,7 +3533,7 @@ On Linux the variable `XDG_DATA_HOME` can move it. On Windows and macOS the fold
 | `exports` | The suggested place for reports and other files that you save. |
 | `examples` | Pairs of simulated snapshots from the tour and from **Run offline example**. You can delete them. |
 | `recovered` | Files of interrupted runs, kept after **Recover offline**. |
-| `marketplace` | The last list of the [Marketplace](#marketplace-page). You can delete it. |
+| `marketplace` | The last list of the [Marketplace](#marketplace-page) and your [sign-in](#sign-in-to-a-marketplace). Deleting it signs you out on this computer. |
 | `preferences.json` | What [Save defaults](#save-defaults) kept for the form of a new snapshot. |
 | `saved.json` | Your [saved models](#saved-models) and [settings profiles](#settings-profiles). |
 | `interface.json` | The choices of the [Settings page](#settings-page) and the size of the window. |
@@ -3451,7 +3586,7 @@ If you want less than everything, choose from this list:
 | `preferences.json` and `saved.json` | Saved defaults, models and settings profiles |
 | `interface.json` | Text size, theme and the other choices in **Settings** |
 
-You never need `history.sqlite3` or `marketplace`, because Modelshot can make both again.
+You never need `history.sqlite3` or `marketplace`. Modelshot makes the first one and the list again, and you can sign in again. Leave `marketplace` out of a copy that others can open, because it holds your [sign-in](#sign-in-to-a-marketplace) for up to 90 days.
 
 API keys are not in the folder. If you [saved a key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
 
@@ -3475,7 +3610,7 @@ Keep the data folder itself on a disk of this computer. A run with a real model 
 
 ### Private information
 
-What stays on this computer, what is sent to others, and what your files can reveal. Modelshot has no account of its own and sends no usage data.
+What stays on this computer, what is sent to others, and what your files can reveal. Modelshot works without an account and sends no usage data.
 
 Something leaves this computer only in these cases:
 
@@ -3485,8 +3620,9 @@ Something leaves this computer only in these cases:
 | A run with a server on this computer | The questions, your system prompt and the settings, to that server. The server may pass them on, and Modelshot cannot see that. |
 | **Load models**, or Enter in the field **API key** | A request for the list of models, to the provider or server you chose. A cloud provider also gets your key. No question is sent. |
 | An AI judge, started in a terminal | The question, the expected answer, the criteria and the answer, to the judge you name |
-| **Marketplace** | A request for the public list or for the file you choose, to GitHub. GitHub sees your network address. |
-| A link such as **Get a key** or **Report a problem…** | Your web browser opens the page. The report form is filled in with the name and version of the benchmark. |
+| **Marketplace** | A request for the list, or for the file and the ratings of the benchmark you choose, to `api.modelshot.dev` or to the list you use instead. It sees your network address. |
+| An account in the marketplace | Your sign-in, and what you publish, rate, write or report when you press the button that sends it, to the same server |
+| A link such as **Get a key** | Your web browser opens the page. |
 
 No question goes to a cloud provider before you allow it. See [Where prompts go](#where-prompts-go), [AI judge](#ai-judge) and [Marketplace page](#marketplace-page). A saved report loads nothing from the network when you open it.
 
@@ -3498,6 +3634,7 @@ The files are not encrypted. Anyone who can open them can read them, also in a b
 | Benchmark | Questions, expected answers and explanations |
 | `saved.json` | Names of your models, server addresses and the system prompts of your profiles |
 | `preferences.json` and the index | File names, times, scores, model names and the server address |
+| Sign-in file in `marketplace` | Your GitHub name. Whoever has the file can use your marketplace account until you sign out, for up to 90 days. |
 | Answer sheet | The questions and the answers you typed |
 | File ending in `.private.json` | The expected answers of an answer sheet |
 | Full report | Nearly everything in the snapshot |
@@ -3640,7 +3777,7 @@ To let a long `watch` go on after you close the terminal, start it with `nohup` 
 | Variable | What it changes |
 | --- | --- |
 | `MODELSHOT_HOME` | The [data folder](#data-folder). It needs a full path. Without it, the usual folder of your system is used. |
-| `MODELSHOT_MARKETPLACE` | The place of the [marketplace](#marketplace-page), an `https` address or a folder. Without it, the public list is used. |
+| `MODELSHOT_MARKETPLACE` | The place of the [marketplace](#marketplace-page), an `https` address or a folder. Without it, Modelshot uses its own at `https://api.modelshot.dev/v1/`. |
 
 The application reads both variables too. Set them before you start it. For example, this command creates a second data folder, apart from your own, on Linux and macOS:
 
@@ -4088,12 +4225,12 @@ modelshot marketplace get read-sql
 ```
 
 - `list` shows the benchmarks on offer, each with its short name, version, title, summary, number of questions, language, terms and author.
-- `show NAME` describes one benchmark, with its author, its versions and its first question. `--questions` prints every question with its answer and saves nothing.
+- `show NAME` describes one benchmark, with its author, its versions and its first question. It names an earlier author or earlier terms when the file has them.
 - `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the application finds it too. Doing it twice changes nothing.
 
 `NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
 
-> These three read the public list from GitHub each time, which sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
+> These three read the list from `api.modelshot.dev` each time, unless you add `--offline` to `list` or `show`. The server sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -4101,12 +4238,14 @@ modelshot marketplace get read-sql
 | `--language NAME` | All | For `list`. Keeps one language, by its code or its English name, such as `es` or `Spanish`. |
 | `--topic NAME` | All | For `list`. Keeps one topic. Repeat it for several at once. |
 | `--topics` | Off | For `list`. Shows the languages and topics with the number of benchmarks. |
+| `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `downloads` or `rating`. |
 | `--json` | Off | For `list`. Prints the list for other programs. |
-| `--questions` | Off | For `show`. Downloads the benchmark, prints all its questions and saves nothing. |
+| `--version V` | The newest | For `show` and `get`. Chooses an earlier version, like `NAME@V`. |
+| `--questions` | Off | For `show`. Downloads the benchmark, prints the credits of the file and every question with its expected answer, and saves nothing. |
 | `--offline` | Off | For `list` and `show`. Reads the copy of the last list and contacts nobody. |
 | `--out FILE` | Your library | For `get`. Writes a new file instead of adding it to the library. |
 | `--keep-both` | Off | For `get`. Adds it although your library has another benchmark with this name and version. Only the path of the file then says which one you mean. |
-| `--from PLACE` | The public list | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
+| `--from PLACE` | The marketplace of Modelshot | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
 
 Try a benchmark with a simulation before you ask a real model:
 
@@ -4138,11 +4277,14 @@ modelshot marketplace list --from my-marketplace
 | `--author NAME` | From the benchmark | The name that everybody sees, 2 to 200 characters |
 | `--topics LIST` | Required | One to five topics with commas between them, each of 2 to 24 letters, digits or hyphens. Capital letters and accents are changed to plain letters, and spaces to hyphens. |
 | `--language CODE` | `en` | The language of the questions, a code of two or three small letters. `mul` means several languages. |
-| `--terms NAME` | `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0` |
+| `--name NAME` | The one in the benchmark | Another short name |
+| `--version V` | The one in the benchmark | Another version |
+| `--own-work` | Off | Leaves out an earlier author that the benchmark names, because it was you |
+| `--terms NAME` | From the benchmark, or `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the benchmark has others, they stay in the file and in the list, except `Private` and `Check original terms`. |
 | `--out FILE` | Required without `--dry-run` | Name of the new file |
 | `--dry-run` | Off | Checks everything and writes nothing |
 
-`prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address, a folder of a personal computer, or terms and an author that the benchmark already had. Earlier terms still apply, so share it only if they allow that. The file is saved all the same. If something is wrong, correct the benchmark and prepare it again under a new name. For a benchmark with an earlier author, `show` names both and the earlier terms.
+`prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer, with the number of the question. It also points out an author and terms that the benchmark already had. Earlier terms still apply, so share it only if they allow that. The file is saved all the same. If something is wrong, correct the benchmark and prepare it again under a new name.
 
 `accept FILE` checks the prepared file again, copies it into the folder and updates the list. `index` writes the list again from the files, for example after you deleted one of them.
 
@@ -4158,6 +4300,51 @@ Both commands keep these rules:
 - Two benchmarks with different short names cannot have the same title, or the same questions and answers in the same order.
 
 > A published file holds every question and expected answer. Removing it from the folder does not reach the copies that people already have.
+
+### Marketplace account commands
+
+These commands do in the terminal what the marketplace pages do with an account. They share the sign-in with the application, so it is enough to sign in once.
+
+```sh
+modelshot marketplace login
+modelshot marketplace prepare my-quiz \
+    --title "Dates and calendars" \
+    --summary "Counts days, finds weekdays and compares time zones." \
+    --author "Your name" --topics "dates, planning" --out dates.json
+modelshot marketplace publish dates.json
+```
+
+The last command publishes nothing yet. It says where to read the terms and which date they have. Repeat it with that date, as in `--accept-terms 2026-12-22`, to accept them and to confirm that you may share the file.
+
+| Command | What it does |
+| --- | --- |
+| `login` | Shows a code to [sign in](#sign-in-to-a-marketplace) and waits |
+| `logout` | Signs out here, or on all your computers with `--everywhere` |
+| `account` | Shows your benchmarks, ratings and reports in [your account](#marketplace-account) |
+| `publish FILE` | [Publishes](#publish-a-benchmark) a file that `prepare` has written |
+| `withdraw NAME VERSION` | Takes back a version, with `--yes` |
+| `ratings NAME` | Shows the ratings of a benchmark |
+| `rate NAME` | [Rates](#rate-a-shared-benchmark) it with `--stars N`, and a comment in `--text`. Without `--text` an earlier comment stays, and `--text ""` deletes it. |
+| `unrate NAME` | Deletes your rating. Only the text goes if a moderator has hidden it. |
+| `report NAME` | [Reports](#report-a-shared-benchmark) a problem with `--reason` and `--detail` |
+| `unreport NUMBER` | Deletes your report. `account` shows its number. |
+| `delete-account` | Deletes the account and what it published, with `--yes` |
+| `moderate` | The work of [moderators](#moderation-page) |
+
+| Option | What it does |
+| --- | --- |
+| `--accept-terms DATE` | Accepts the terms of this date in `publish` |
+| `--accept-remarks` | Publishes with the email addresses or personal paths that were found. A key always stops it. |
+| `--version VERSION` | Reports or hides this version. A report is about the newest one without it. |
+| `--reason NAME` | `wrong`, `copied`, `private`, `harmful` or `other` |
+| `--detail TEXT` | What the moderators should know, at least 10 characters |
+| `--nameless` | Leaves your GitHub name out of the report |
+| `--yes` | Confirms `withdraw`, `delete-account` and `moderate close-account`. Without it they only say what would happen. |
+| `--from ADDRESS` | Uses another marketplace, by its `https` address. The commands that a message suggests then have it too. |
+
+Moderators first use `moderate list`. `moderate read NAME VERSION` prints the credits of the file and every question, and at the end the command that approves exactly that file, with its `--sha256`. `moderate hide NAME` needs `--version` or `--every-version`, and the reason in `--note`. It also closes the open reports about what it hides. `moderate ratings NAME` shows the number of each account, which `moderate hide-rating NAME` takes in `--account`. Modelshot cannot undo hiding, and neither command asks again. `moderate close-reports NAME VERSION` closes the reports up to the number in `--report`. `moderate close-account NUMBER` needs `--yes`.
+
+> If you read **The answer did not arrive, so this may have been done.**, the connection broke after your request had left. Look with `account` before you repeat it. After `delete-account` do not sign in to look, because that would make a new account.
 
 ### Key and model commands
 
@@ -4435,7 +4622,7 @@ If a schedule ends early, the message starts with **The schedule stopped.** The 
 | **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
 | **The provider did not report the whole cost of the last run, so the spending stop cannot work.** | A charge was missing, or another account pays a part of it. Look at your account for the cost before you start again. |
 
-If you read **The marketplace is not available**, the public list of benchmarks could not be read. It comes from GitHub and needs an internet connection. The page gives the reason, such as **Check your internet connection and try again.** or **It received too many requests. Try again in a few minutes.** Choose **Try again** when the cause is gone. Benchmarks that you downloaded before work without a connection. See [Marketplace page](#marketplace-page).
+If you read **The marketplace is not available**, the list of benchmarks could not be read. It comes from `api.modelshot.dev` and needs an internet connection. The page gives the reason, such as **Check your internet connection and try again.** or **It received too many requests. Try again in a few minutes.** Choose **Try again** when the cause is gone. Benchmarks that you downloaded before work without a connection. See [Marketplace page](#marketplace-page).
 
 ### A file does not open
 

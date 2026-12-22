@@ -7,6 +7,7 @@ use std::fs;
 mod benchmarks;
 mod clicks;
 mod closing;
+mod community;
 pub(super) mod connect;
 mod evidence;
 mod find;

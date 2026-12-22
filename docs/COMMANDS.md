@@ -6,7 +6,7 @@ This page lists every command of the terminal program and every option. The manu
 
 - [Set up](#set-up): [init](#modelshot-init), [config](#modelshot-config), [paths](#modelshot-paths), [demo](#modelshot-demo), [manual](#modelshot-manual)
 - [Keys, models and settings](#keys-models-and-settings): [key list](#modelshot-key-list), [key save](#modelshot-key-save), [key check](#modelshot-key-check), [key unlock](#modelshot-key-unlock), [key forget](#modelshot-key-forget), [models](#modelshot-models), [saved model list](#modelshot-saved-model-list), [saved model add](#modelshot-saved-model-add), [saved model edit](#modelshot-saved-model-edit), [saved model delete](#modelshot-saved-model-delete), [saved profile list](#modelshot-saved-profile-list), [saved profile show](#modelshot-saved-profile-show), [saved profile add](#modelshot-saved-profile-add), [saved profile edit](#modelshot-saved-profile-edit), [saved profile copy](#modelshot-saved-profile-copy), [saved profile delete](#modelshot-saved-profile-delete), [saved reset](#modelshot-saved-reset)
-- [Benchmarks](#benchmarks): [benchmark list](#modelshot-benchmark-list), [benchmark show](#modelshot-benchmark-show), [benchmark check](#modelshot-benchmark-check), [benchmark new](#modelshot-benchmark-new), [benchmark edit](#modelshot-benchmark-edit), [benchmark try](#modelshot-benchmark-try), [benchmark save](#modelshot-benchmark-save), [benchmark add](#modelshot-benchmark-add), [benchmark export](#modelshot-benchmark-export), [marketplace list](#modelshot-marketplace-list), [marketplace show](#modelshot-marketplace-show), [marketplace get](#modelshot-marketplace-get), [marketplace prepare](#modelshot-marketplace-prepare), [marketplace accept](#modelshot-marketplace-accept), [marketplace index](#modelshot-marketplace-index)
+- [Benchmarks](#benchmarks): [benchmark list](#modelshot-benchmark-list), [benchmark show](#modelshot-benchmark-show), [benchmark check](#modelshot-benchmark-check), [benchmark new](#modelshot-benchmark-new), [benchmark edit](#modelshot-benchmark-edit), [benchmark try](#modelshot-benchmark-try), [benchmark save](#modelshot-benchmark-save), [benchmark add](#modelshot-benchmark-add), [benchmark export](#modelshot-benchmark-export), [marketplace list](#modelshot-marketplace-list), [marketplace show](#modelshot-marketplace-show), [marketplace get](#modelshot-marketplace-get), [marketplace prepare](#modelshot-marketplace-prepare), [marketplace login](#modelshot-marketplace-login), [marketplace logout](#modelshot-marketplace-logout), [marketplace account](#modelshot-marketplace-account), [marketplace publish](#modelshot-marketplace-publish), [marketplace withdraw](#modelshot-marketplace-withdraw), [marketplace ratings](#modelshot-marketplace-ratings), [marketplace rate](#modelshot-marketplace-rate), [marketplace unrate](#modelshot-marketplace-unrate), [marketplace report](#modelshot-marketplace-report), [marketplace unreport](#modelshot-marketplace-unreport), [marketplace delete-account](#modelshot-marketplace-delete-account), [marketplace moderate list](#modelshot-marketplace-moderate-list), [marketplace moderate read](#modelshot-marketplace-moderate-read), [marketplace moderate approve](#modelshot-marketplace-moderate-approve), [marketplace moderate hide](#modelshot-marketplace-moderate-hide), [marketplace moderate ratings](#modelshot-marketplace-moderate-ratings), [marketplace moderate hide-rating](#modelshot-marketplace-moderate-hide-rating), [marketplace moderate close-reports](#modelshot-marketplace-moderate-close-reports), [marketplace moderate close-account](#modelshot-marketplace-moderate-close-account), [marketplace accept](#modelshot-marketplace-accept), [marketplace index](#modelshot-marketplace-index)
 - [Ask a model](#ask-a-model): [snapshot](#modelshot-snapshot), [recheck](#modelshot-recheck), [watch](#modelshot-watch), [prepare](#modelshot-prepare), [import](#modelshot-import), [recover](#modelshot-recover)
 - [Read and compare results](#read-and-compare-results): [history](#modelshot-history), [baseline](#modelshot-baseline), [trend](#modelshot-trend), [inspect](#modelshot-inspect), [compare](#modelshot-compare), [find](#modelshot-find), [verify](#modelshot-verify)
 - [Grade answers](#grade-answers): [regrade](#modelshot-regrade), [review](#modelshot-review), [judge](#modelshot-judge)
@@ -518,6 +518,7 @@ modelshot marketplace list [OPTIONS]
 | `--language LANGUAGE` |  | Show only one language, by its code or its English name, such as es or Spanish. |
 | `--topic NAME` |  | Show only benchmarks about this topic. Repeat it to ask for several topics at once. |
 | `--topics` | Off | Show the languages and the topics instead, with how many benchmarks each has. |
+| `--sort ORDER` | `newest` | What comes first. Only a marketplace with accounts knows downloads and ratings.<br>`newest`: The latest additions first.<br>`downloads`: The most downloaded first.<br>`rating`: The best rated first. A few ratings count little. |
 | `--offline` | Off | Read the copy of the last list and contact nobody. |
 | `--json` | Off | Write JSON for programs. |
 | `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
@@ -573,8 +574,278 @@ modelshot marketplace prepare [OPTIONS] --title <TITLE> --summary <SUMMARY> --to
 | `--terms TERMS` |  | CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0. Without it, the terms of the benchmark, or CC-BY-4.0 when it has none of these. |
 | `--name NAME` |  | Publish it under this name instead of its own. |
 | `--version VERSION` |  | Publish it as this version, for example for a correction. |
+| `--own-work` | Off | It is your own work, so leave out the earlier author that the benchmark names. |
 | `--out FILE` |  | The new .json file to write. Needed unless you give --dry-run. |
 | `--dry-run` | Off | Check everything and write nothing. |
+
+### modelshot marketplace login
+
+Sign in with GitHub, to publish, rate and see your reports.
+
+```sh
+modelshot marketplace login [OPTIONS]
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace logout
+
+End the session on this computer and in the marketplace.
+
+```sh
+modelshot marketplace logout [OPTIONS]
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--everywhere` | Off | End the sessions on all your computers. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace account
+
+Show everything that the marketplace keeps about your account.
+
+```sh
+modelshot marketplace account [OPTIONS]
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace publish
+
+Publish a prepared file, with every question and answer in it.
+
+```sh
+modelshot marketplace publish [OPTIONS] <FILE>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `FILE` | Required | What `prepare` has written. |
+| `--accept-terms DATE` |  | Accept the terms of this date, and confirm that you may share the file. |
+| `--accept-remarks` | Off | Publish it with the email addresses or personal paths that were found. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace withdraw
+
+Take back a version that you have published.
+
+```sh
+modelshot marketplace withdraw [OPTIONS] <NAME> <VERSION>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `VERSION` | Required | Its version. |
+| `--yes` | Off | Withdraw it now. A version that was public cannot be used again. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace ratings
+
+Read what people say about a benchmark.
+
+```sh
+modelshot marketplace ratings [OPTIONS] <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. Every version has the same ratings. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace rate
+
+Rate a benchmark, or change your rating. Your GitHub name appears beside it.
+
+```sh
+modelshot marketplace rate [OPTIONS] --stars <STARS> <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. A rating is for every version. |
+| `--stars STARS` | Required | From 1 to 5. |
+| `--text TEXT` |  | What was good or wrong. Without this an earlier comment stays, and "" deletes it. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace unrate
+
+Delete your rating of a benchmark.
+
+```sh
+modelshot marketplace unrate [OPTIONS] <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace report
+
+Tell the moderators that something is wrong. It works without an account.
+
+```sh
+modelshot marketplace report [OPTIONS] --reason <REASON> --detail <DETAIL> <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list, or NAME@VERSION. |
+| `--version VERSION` |  | An earlier version instead of the newest one. |
+| `--reason REASON` | Required | What is wrong.<br>`wrong`: A question or an answer is wrong.<br>`copied`: It copies work without permission.<br>`private`: It contains private or personal data.<br>`harmful`: It is harmful, misleading or spam.<br>`other`: Something else. |
+| `--detail DETAIL` | Required | What the moderators should know. |
+| `--nameless` | Off | Send it without your GitHub name. You cannot delete it later. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace unreport
+
+Delete a report that you have sent, by its number.
+
+```sh
+modelshot marketplace unreport [OPTIONS] <NUMBER>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NUMBER` | Required | The number that `account` shows. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace delete-account
+
+Delete your account and everything it has published there.
+
+```sh
+modelshot marketplace delete-account [OPTIONS]
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--yes` | Off | Delete it now. This cannot be undone. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate
+
+Approve, hide and answer reports. Only for moderators.
+
+### modelshot marketplace moderate list
+
+List what waits for approval and what people have reported.
+
+```sh
+modelshot marketplace moderate list [OPTIONS]
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate read
+
+Read every question of a benchmark that waits for approval.
+
+```sh
+modelshot marketplace moderate read [OPTIONS] <NAME> <VERSION>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `VERSION` | Required | Its version. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate approve
+
+Publish exactly the file that you have read.
+
+```sh
+modelshot marketplace moderate approve [OPTIONS] --sha256 <SHA256> <NAME> <VERSION>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `VERSION` | Required | Its version. |
+| `--sha256 SHA256` | Required | The digest that `read` prints at the end. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate hide
+
+Hide or refuse a benchmark and close its open reports. Modelshot cannot undo it. It comes back only as a new version from its publisher.
+
+```sh
+modelshot marketplace moderate hide [OPTIONS] --note <NOTE> <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `--version VERSION` |  | Hide only this version. |
+| `--every-version` | Off | Hide all of them. |
+| `--note NOTE` | Required | The reason. Its publisher reads it. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate ratings
+
+List the ratings of a benchmark with the numbers of their accounts.
+
+```sh
+modelshot marketplace moderate ratings [OPTIONS] <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. Every version has the same ratings. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate hide-rating
+
+Hide one rating. Modelshot cannot undo it.
+
+```sh
+modelshot marketplace moderate hide-rating [OPTIONS] --account <ACCOUNT> --note <NOTE> <NAME>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `--account ACCOUNT` | Required | The number that `ratings` shows. |
+| `--note NOTE` | Required | The reason. Its author reads it. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate close-reports
+
+Close every report about a version, up to the number that you have read.
+
+```sh
+modelshot marketplace moderate close-reports [OPTIONS] --report <REPORT> <NAME> <VERSION>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NAME` | Required | The name in the list. |
+| `VERSION` | Required | Its version. |
+| `--report REPORT` | Required | The highest number that `list` shows for it. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
+
+### modelshot marketplace moderate close-account
+
+Close an account and hide everything it has published and rated.
+
+```sh
+modelshot marketplace moderate close-account [OPTIONS] <NUMBER>
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `NUMBER` | Required | The number that `list` and `ratings` show. |
+| `--yes` | Off | Close it now. |
+| `--from ADDRESS` |  | Another marketplace with accounts, by its https address. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace accept
 

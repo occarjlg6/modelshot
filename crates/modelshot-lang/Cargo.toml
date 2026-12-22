@@ -1,0 +1,20 @@
+[package]
+name = "modelshot-lang"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Asks the operating system for its languages, which takes unsafe calls on
+# Windows and macOS. It brings no further crates to the three desktops.
+sys-locale = "0.3"
+
+[dev-dependencies]
+# Both already build the derive macros of the workspace.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+syn = { version = "2", default-features = false, features = ["parsing"] }
