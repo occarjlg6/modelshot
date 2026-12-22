@@ -827,12 +827,15 @@ pub(crate) fn known(c: char) -> bool {
 
 /// What has to fit on a page before the first of these blocks starts there. A
 /// paragraph before a list, a table or an example introduces it, so it takes
-/// the beginning of that along.
+/// the beginning of that along. One in bold letters is the title of what
+/// follows, whatever that is.
 fn opening(blocks: &[Block]) -> f32 {
     let [Block::Paragraph(spans), next, ..] = blocks else {
         return 0.;
     };
+    let title = matches!(spans.as_slice(), [Span::Bold(_)]);
     let start = match next {
+        Block::Paragraph(_) if title => opening(&blocks[1..]).max(2. * LINE),
         Block::Paragraph(_) => return 0.,
         Block::Code(text) => text.lines().count() as f32 * 12. + 14.,
         _ => 3. * LINE,
