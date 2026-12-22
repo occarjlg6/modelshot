@@ -83,7 +83,7 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
 
     click(&mut app, &ctx, "Reading SQL queries");
     let entry = visible(&mut app, &ctx);
-    for text in ["First question", "CC-BY-4.0", "Final answer", "Download"] {
+    for text in ["First question", "CC-BY-4.0", "Short answer", "Download"] {
         assert!(entry.contains(text), "{text}: {entry}");
     }
 

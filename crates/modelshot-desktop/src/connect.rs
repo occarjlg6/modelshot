@@ -840,7 +840,8 @@ impl Connection {
         } else {
             "Exact model ID"
         };
-        let sound = name.trim().is_empty() || model_list::askable(provider, name.trim());
+        let sound =
+            name.trim().is_empty() || model_list::askable(provider, name.trim()) && !is_key(name);
         let field = checked(ui, sound, |ui| {
             ui.add(
                 input(name)
@@ -1007,6 +1008,13 @@ impl Connection {
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
         let who = who(provider);
         let asking = matches!(self.list, List::Asking { .. });
+        if is_key(name) {
+            problem(
+                ui,
+                "This looks like an API key. Every snapshot shows the name of its model, so type that here and the key in its own field.",
+            );
+            return;
+        }
         if !asking && !name.is_empty() && !model_list::askable(provider, name) {
             let text = if provider == Provider::Gemini {
                 "Not a model identifier of Google Gemini. Write it without \"models/\" in front."
@@ -1246,16 +1254,25 @@ fn key_page(provider: Provider) -> (&'static str, &'static str) {
     (address.trim_start_matches("https://"), address)
 }
 
+/// How the keys of each provider start.
+const MARKS: [(&str, Provider); 4] = [
+    ("sk-ant-", Provider::Anthropic),
+    ("sk-or-", Provider::Openrouter),
+    ("AIza", Provider::Gemini),
+    // Last, because the first two start the same way.
+    ("sk-", Provider::Openai),
+];
+
+/// Whether a key was put where the name of a model belongs. Snapshots and
+/// saved models hold that name, so a key must not get into it.
+pub fn is_key(name: &str) -> bool {
+    let name = name.trim();
+    name.len() >= 16 && MARKS.iter().any(|(mark, _)| name.starts_with(mark))
+}
+
 /// Why a key cannot be used as it was typed. A key that names another provider
 /// is never sent to this one.
 fn flaw(provider: Provider, typed: &str) -> Option<String> {
-    const MARKS: [(&str, Provider); 4] = [
-        ("sk-ant-", Provider::Anthropic),
-        ("sk-or-", Provider::Openrouter),
-        ("AIza", Provider::Gemini),
-        // Last, because the first two start the same way.
-        ("sk-", Provider::Openai),
-    ];
     if typed.is_empty() {
         return None;
     }
