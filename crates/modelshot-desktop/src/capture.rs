@@ -526,21 +526,31 @@ impl App {
                     && self.editor.settings.pack.is_none()
                 {
                     ui.add_space(space::XS);
-                    let row = ui.horizontal(|ui| {
-                        if secondary(ui, t!("Save defaults")).clicked() {
-                            self.action = Some(Action::SaveDefaults);
-                        }
-                        help::sign(ui, Topic::SaveDefaults);
-                        // In its own column, so a second line stays beside the button.
-                        ui.vertical(|ui| {
-                            ui.add_space(6.);
-                            hint(
-                                ui,
-                                t!("Keeps the model, server address, benchmark, extra tasks, attempts and token cap."),
-                            );
+                    let kept = t!(
+                        "Keeps the model, server address, benchmark, extra tasks, attempts and token cap."
+                    );
+                    let part = ui.vertical(|ui| {
+                        let mut beside = false;
+                        ui.horizontal(|ui| {
+                            if secondary(ui, t!("Save defaults")).clicked() {
+                                self.action = Some(Action::SaveDefaults);
+                            }
+                            help::sign(ui, Topic::SaveDefaults);
+                            // In its own column, so a second line stays beside
+                            // the button. A long name leaves no room for one.
+                            beside = ui.available_width() > 240.;
+                            if beside {
+                                ui.vertical(|ui| {
+                                    ui.add_space(6.);
+                                    hint(ui, kept);
+                                });
+                            }
                         });
+                        if !beside {
+                            hint(ui, kept);
+                        }
                     });
-                    row.response.about(ui, Topic::SaveDefaults);
+                    part.response.about(ui, Topic::SaveDefaults);
                 }
             });
         }
