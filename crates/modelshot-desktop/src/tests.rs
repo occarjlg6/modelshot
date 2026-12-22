@@ -67,29 +67,45 @@ fn frame_at(app: &mut App, ctx: &Context, size: Vec2, events: Vec<Input>) -> egu
 }
 
 fn click(app: &mut App, ctx: &Context, title: &str) {
+    let pos = place(app, ctx, title);
+    press_at(app, ctx, WINDOW, pos);
+}
+
+/// Where a button with this text is.
+fn place(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     frame(app, ctx, vec![]);
     let output = frame(app, ctx, vec![]);
-    let pos = output
+    output
         .shapes
         .iter()
         .find_map(|s| match &s.shape {
             Shape::Text(t) if t.galley.text() == title => Some(t.visual_bounding_rect().center()),
             _ => None,
         })
-        .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page));
-    press_at(app, ctx, WINDOW, pos);
+        .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page))
 }
 
+/// A click some time after the last one.
 fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
+    ctx.input_mut(|i| i.time += 0.5);
+    press_again(app, ctx, size, pos);
+}
+
+/// A click right after the last one, as in a double click.
+fn press_again(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
     for pressed in [true, false] {
-        let button = Input::PointerButton {
-            pos,
-            button: PointerButton::Primary,
-            pressed,
-            modifiers: egui::Modifiers::NONE,
-        };
-        frame_at(app, ctx, size, vec![Input::PointerMoved(pos), button]);
+        button_at(app, ctx, size, pos, pressed);
     }
+}
+
+fn button_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2, pressed: bool) {
+    let button = Input::PointerButton {
+        pos,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: egui::Modifiers::NONE,
+    };
+    frame_at(app, ctx, size, vec![Input::PointerMoved(pos), button]);
 }
 
 /// Turn the wheel over the page and wait until it has come to rest. A
@@ -399,41 +415,6 @@ fn local_form_defaults_preserve_endpoint_and_extras_without_permissions() {
     assert!(s.code && s.writing && s.repository);
     assert!(!restored.editor.execute && !restored.editor.consent && restored.timer.is_none());
 }
-#[test]
-fn close_during_capture_requests_stop_and_waits_for_the_worker() {
-    let workspace = Workspace::new("close-during-capture");
-    let mut app = workspace.app();
-    let (_sender, events) = mpsc::channel();
-    let cancel = Arc::new(AtomicBool::new(false));
-    app.job = Some(Job {
-        events,
-        cancel: Arc::clone(&cancel),
-        provider: Provider::Mock,
-        scheduled: false,
-        progress: 1,
-        total: 4,
-        base: None,
-    });
-    let mut input = RawInput::default();
-    input
-        .viewports
-        .get_mut(&egui::ViewportId::ROOT)
-        .unwrap()
-        .events
-        .push(egui::ViewportEvent::Close);
-    let ctx = Context::default();
-    let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
-    output.textures_delta.clear();
-    assert!(cancel.load(Ordering::Acquire));
-    assert!(app.job.is_some());
-    assert!(
-        output.viewport_output[&egui::ViewportId::ROOT]
-            .commands
-            .iter()
-            .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
-    );
-}
-
 #[test]
 fn a_panic_during_capture_waits_for_the_request_in_flight() {
     let workspace = Workspace::new("panic-during-capture");
@@ -947,6 +928,20 @@ fn counts_and_messages_are_whole_sentences() {
         "Top-p must be a number."
     );
     assert_eq!(sentence("Already one."), "Already one.");
+}
+
+#[test]
+fn an_interval_reads_as_people_say_it() {
+    for (typed, words) in [
+        ("24h", "day"),
+        ("1h", "hour"),
+        ("90m", "1 h 30 min"),
+        ("26h", "1 d 2 h"),
+        ("7d", "7 days"),
+        ("not one", "not one"),
+    ] {
+        assert_eq!(capture::spelled(typed), words, "{typed}");
+    }
 }
 
 #[test]

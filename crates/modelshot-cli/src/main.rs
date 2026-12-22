@@ -22,7 +22,7 @@ use options::{
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -693,9 +693,14 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                     timer.count()
                 )?;
                 out.flush()?;
-                std::thread::sleep(wait);
-                if !timer.start(Instant::now()) {
-                    continue;
+                // Short steps, because the computer may sleep in between.
+                loop {
+                    timer.follow(Instant::now(), SystemTime::now());
+                    if timer.start(Instant::now()) {
+                        break;
+                    }
+                    let left = timer.wait(Instant::now()).unwrap_or_default();
+                    std::thread::sleep(left.min(Duration::from_secs(1)));
                 }
                 let plan = last.run().plan.recheck(now_ms()?)?;
                 model.stop_at_usd = timer.remaining();

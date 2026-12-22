@@ -369,8 +369,10 @@ impl App {
                             small(ui, format!("{}  ·  {age}", editor::asked(entry)));
                         },
                         |ui| {
-                            if entry.partial() {
+                            if entry.gaps() {
                                 tag(ui, "Partial", Tone::Warn);
+                            } else if entry.partial() {
+                                tag(ui, "Recovered", Tone::Neutral);
                             }
                             if entry.simulated {
                                 tag(ui, "Simulated", Tone::Neutral);
@@ -479,7 +481,7 @@ impl App {
             match help::about(ui, Topic::BenchmarkSize, choose) {
                 Some(Own::Saved(path)) => {
                     if let Err(e) = self.editor.select_pack(path) {
-                        self.status = Some((e.to_string(), true));
+                        self.fail(&*e);
                     }
                 }
                 Some(Own::Write) => self.write_benchmark(),
@@ -588,7 +590,7 @@ impl App {
         if schedule::interval(&self.every).is_ok() {
             hint(
                 ui,
-                "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped.",
+                "Runs only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed run starts after it wakes up, and the others are skipped.",
             );
         } else {
             problem(
@@ -685,6 +687,13 @@ impl App {
             let typed = self.editor.as_saved();
             self.navigate(Page::New);
             self.editor.use_model(&typed);
+            // So do the questions, or the schedule would repeat other ones.
+            if let Some(base) = self.baseline.as_deref().and_then(Opened::study) {
+                let plan = &base.run().plan;
+                self.editor.settings = plan.settings.clone();
+                self.editor.repeats = plan.repeats;
+                self.editor.seed.clear();
+            }
         }
     }
 
@@ -812,7 +821,8 @@ impl App {
             ui.set_max_width(FORM_WIDTH);
             ui.spacing_mut().item_spacing.y = space::S;
             ui.add_space(space::S);
-            let running = self.job.as_ref().is_some_and(|job| job.scheduled);
+            // Not the last request of a schedule that was stopped.
+            let running = timer.clock.running();
             let next = timer.clock.wait(Instant::now());
             small(ui, if running { "This run" } else { "Next run" });
             ui.label(words(
@@ -827,8 +837,10 @@ impl App {
             ));
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
-            if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
-                small(ui, format!("Answer {} of {}", job.progress, job.total));
+            if let Some(job) = self.job.as_ref().filter(|_| running) {
+                // The answer under way counts, as in a run started by hand.
+                let answer = (job.progress + 1).min(job.total.max(1));
+                small(ui, format!("Answer {answer} of {}", job.total));
             }
             hint(
                 ui,
@@ -852,7 +864,7 @@ impl App {
             fact(
                 ui,
                 "Compared with",
-                if done == 0 {
+                if done == u32::from(running) {
                     format!(
                         "{}, {}",
                         model_name(&timer.previous.entry),
@@ -1298,9 +1310,18 @@ fn span(duration: Duration) -> String {
     }
 }
 
-/// A typed interval in words, such as "6 hours" for "6h".
-fn spelled(every: &str) -> String {
-    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), span)
+/// An interval the way it follows "one every": day, 6 hours, 1 h 30 min.
+fn repeated(every: Duration) -> String {
+    let text = span(every);
+    match text.strip_prefix("1 ") {
+        Some(unit) if !unit.contains(' ') => unit.to_owned(),
+        _ => text,
+    }
+}
+
+/// The same for an interval as it was typed, such as 24h.
+pub(super) fn spelled(every: &str) -> String {
+    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), repeated)
 }
 
 /// When the first and the last run would start.
@@ -1310,7 +1331,7 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
         format!(
             "{}, one every {}",
             counted(runs as usize, "run"),
-            span(every).trim_start_matches("1 ")
+            repeated(every)
         ),
         Weight::Medium,
         size::BODY,
@@ -1573,6 +1594,26 @@ fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
                 &task.prompt,
                 None,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_interval_reads_well_after_one_every() {
+        for (typed, words) in [
+            ("1d", "day"),
+            ("24h", "day"),
+            ("1m", "minute"),
+            ("90m", "1 h 30 min"),
+            ("26h", "1 d 2 h"),
+            ("90s", "1:30 min"),
+            ("6h", "6 hours"),
+        ] {
+            assert_eq!(spelled(typed), words);
         }
     }
 }

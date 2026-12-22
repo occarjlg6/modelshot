@@ -339,6 +339,7 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     // The way out takes along what was typed, and starts nothing.
     app.navigate(Page::Schedule);
     app.edit_recheck(base.study().unwrap());
+    let asked = base.study().unwrap().run().plan.clone();
     app.editor.provider = Provider::Ollama;
     app.editor.name = "my-model".into();
     click(&mut app, &ctx, "Take that snapshot");
@@ -347,6 +348,41 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     assert_eq!(app.editor.name, "my-model");
     assert!(!app.editor.paired && !app.editor.consent && !app.editor.execute);
     assert!(app.job.is_none() && app.timer.is_none());
+    // The questions are the ones of the baseline, not those of another form.
+    assert_eq!(app.editor.settings, asked.settings);
+    assert_eq!(app.editor.repeats, asked.repeats);
+}
+
+#[test]
+fn a_snapshot_to_schedule_asks_the_benchmark_of_the_simulation() {
+    let w = Workspace::new("same-benchmark");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut draft = draft::Draft::example();
+    draft.content.name = "Mine".into();
+    app.editor.use_pack(draft.pack().unwrap());
+    app.editor.repeats = 2;
+    let plan = app.editor.plan(None).unwrap().0;
+    let capture = Capture {
+        model: Model::new(Provider::Mock, "perfect".into()),
+        plan,
+        parent_id: None,
+        answers: None,
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.editor.settings = Default::default();
+    app.editor.repeats = 1;
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    click(&mut app, &ctx, "Schedule");
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "my-model".into();
+    click(&mut app, &ctx, "Take that snapshot");
+    let pack = app.editor.settings.pack.as_ref().unwrap();
+    assert_eq!((pack.name.as_str(), app.editor.repeats), ("Mine", 2));
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Mine"), "{form}");
 }
 
 #[test]

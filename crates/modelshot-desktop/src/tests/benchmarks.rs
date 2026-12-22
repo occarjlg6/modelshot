@@ -30,7 +30,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     );
     assert!(page.contains("Give the benchmark a name."), "{page}");
     type_in(&mut app, &ctx, "Historia de España");
-    assert!(visible(&mut app, &ctx).contains("Its file will be named Historia-de-Espana."));
+    assert!(visible(&mut app, &ctx).contains("It will be shown as “Historia-de-Espana”."));
     for text in ["¿Quién pintó Las meninas?", "Velázquez"] {
         click(&mut app, &ctx, "Take me there");
         frame(&mut app, &ctx, vec![]);
@@ -315,8 +315,8 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     app.dropped(file.clone()).unwrap();
     assert_eq!(app.page, Page::Library);
     assert!(visible(&mut app, &ctx).contains("1 question found"));
-    // Nothing is added before it was seen.
-    assert!(!draft(&app).changed());
+    // Nothing is added before it was seen, and the file keeps its text.
+    assert!(!draft(&app).written() && !draft(&app).changed());
     click(&mut app, &ctx, "Add 1 question");
     assert_eq!(
         draft(&app).content.questions[0].versions[0].reference,
@@ -325,6 +325,11 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
 
     let sheet = w.0.join("capitals.xlsx");
     assert_eq!(draft(&app).content.name, "capitals");
+    // One column of answers cannot fill several versions of a question.
+    app.library.draft.as_mut().unwrap().vary(true);
+    let error = app.dropped(file).unwrap_err().to_string();
+    assert!(error.contains("Write several versions"), "{error}");
+    assert!(!visible(&mut app, &ctx).contains("1 question found"));
     let error = app.dropped(sheet).unwrap_err().to_string();
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
 }
@@ -396,4 +401,62 @@ fn files_are_known_by_their_name_whatever_its_letters() {
     fs::write(&large, vec![b'a'; 1024 * 1024 + 1]).unwrap();
     let advice = app.dropped(large).unwrap_err().to_string();
     assert!(advice.contains("larger than 1 MiB"), "{advice}");
+}
+
+#[test]
+fn a_notice_that_comes_or_goes_does_not_take_the_cursor_away() {
+    let w = Workspace::new("notice-focus");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    let content = &mut app.library.draft.as_mut().unwrap().content;
+    content.questions[0].versions[0].prompt = "Capital of France?".into();
+    content.questions[0].versions[0].reference = "Paris".into();
+    // Only the name is missing, so its first letter ends the notice.
+    click(&mut app, &ctx, "Save benchmark");
+    frame(&mut app, &ctx, vec![]);
+    assert!(visible(&mut app, &ctx).contains("1 thing left before it can be saved"));
+    for letter in ["C", "a", "p"] {
+        type_in(&mut app, &ctx, letter);
+    }
+    assert!(!visible(&mut app, &ctx).contains("left before it can be saved"));
+    assert_eq!(draft(&app).content.name, "Cap");
+    for _ in 0..3 {
+        key(&mut app, &ctx, egui::Key::Backspace);
+    }
+    assert!(visible(&mut app, &ctx).contains("1 thing left before it can be saved"));
+    type_in(&mut app, &ctx, "Capitals");
+    assert_eq!(draft(&app).content.name, "Capitals");
+}
+
+#[test]
+fn a_save_that_fails_forgets_nothing() {
+    let w = Workspace::new("save-fails");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Use in new snapshot");
+    app.write_benchmark();
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Everyday-questions");
+    click(&mut app, &ctx, "Edit");
+    let folder = w.0.join("benchmarks");
+    let aside = w.0.join("aside");
+    fs::rename(&folder, &aside).unwrap();
+    fs::write(&folder, "a file in its place").unwrap();
+    click(&mut app, &ctx, "Save new version");
+    assert!(app.library.draft.is_some());
+    fs::remove_file(&folder).unwrap();
+    fs::rename(&aside, &folder).unwrap();
+    click(&mut app, &ctx, "Save new version");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("New snapshot uses this version now."),
+        "{page}"
+    );
+    let used = app.editor.settings.pack.as_ref().unwrap();
+    assert_eq!(used.version, "2");
 }

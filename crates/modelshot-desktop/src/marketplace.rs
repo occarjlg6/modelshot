@@ -432,7 +432,7 @@ impl App {
                 .map_err(Into::into)
                 .and_then(|l| self.received(l, sha256, keep));
             if let Err(e) = result {
-                self.status = Some((sentence(&e.to_string()), true));
+                self.fail(&*e);
             }
         }
     }
@@ -468,7 +468,7 @@ impl App {
         match self.market.open.clone() {
             Some(entry) => {
                 if let Err(e) = self.market_entry(ui, &entry) {
-                    self.status = Some((e.to_string(), true));
+                    self.fail(&*e);
                 }
             }
             None => self.market_list(ui),

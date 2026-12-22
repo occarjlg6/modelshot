@@ -5,6 +5,7 @@ mod book;
 mod brands;
 mod capture;
 mod charts;
+mod clicks;
 mod community;
 mod connect;
 mod diff;
@@ -52,8 +53,9 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home, downloads, report_name},
+    storage::{Document, Entry, History, Home, downloads, free_name, report_name},
 };
+use shell::{Closing, READ};
 use std::path::PathBuf;
 use std::sync::{
     Arc,
@@ -637,10 +639,12 @@ impl App {
             if let Some(result) = finished
                 && let Some(job) = self.job.take()
             {
-                let scheduled = job.scheduled;
+                // A run started by hand fails alone, and so does the last run
+                // of a schedule that was stopped. The one that is set goes on.
+                let ends = job.scheduled
+                    && (self.timer.as_ref()).is_none_or(|timer| timer.clock.running());
                 if let Err(e) = self.finish(job, result) {
-                    // A run started by hand fails alone. The schedule goes on.
-                    if scheduled {
+                    if ends {
                         let why = format!("The schedule stopped. {}", sentence(&e.to_string()));
                         self.end_schedule(why, true);
                         return Ok(());
@@ -660,6 +664,10 @@ impl App {
     /// because the message above the page goes with the next step.
     fn end_schedule(&mut self, why: String, failed: bool) {
         self.timer = None;
+        if failed {
+            // Nobody would see it in a window that closes.
+            self.shell.closing = None;
+        }
         // Its own page already says it. Said twice it reads as two problems.
         if self.page != Page::Schedule {
             self.status = Some((why.clone(), failed));
@@ -685,8 +693,10 @@ impl App {
         let failed = opened.study().is_some_and(no_completions);
         if scheduled {
             // Advance the watch's private parent only. A scheduled
-            // capture must not steal focus or change an open review.
-            if let Some(timer) = self.timer.as_mut()
+            // capture must not steal focus or change an open review. The last
+            // run of a schedule that was stopped says nothing to the next one.
+            let timer = self.timer.as_mut();
+            if let Some(timer) = timer.filter(|timer| timer.clock.running())
                 && let Some(summary) = &opened.summary
             {
                 timer.clock.finish(Instant::now(), &summary.operations);
@@ -728,10 +738,17 @@ impl App {
             pinned?;
         }
         if stopped {
-            let text = if failed {
-                "Stopped before an answer arrived. The snapshot lists every question as unanswered."
-            } else {
-                "Stopped. The answers that arrived are saved in this snapshot."
+            let text = match (scheduled, failed) {
+                (false, true) => {
+                    "Stopped before an answer arrived. The snapshot lists every question as unanswered."
+                }
+                (false, false) => "Stopped. The answers that arrived are saved in this snapshot.",
+                (true, true) => {
+                    "Schedule stopped. Its last run is saved in Snapshots, but no answer had arrived."
+                }
+                (true, false) => {
+                    "Schedule stopped. The answers of its last run are saved in Snapshots."
+                }
             };
             self.status = Some((text.into(), false));
         } else if let Some(why) = opened.study().and_then(modelshot_engine::failure) {
@@ -767,12 +784,16 @@ impl App {
 
     /// Begin the next run of the schedule when its time has come.
     fn start_due(&mut self, ctx: &egui::Context) -> Result<()> {
+        if let Some(timer) = &mut self.timer {
+            timer
+                .clock
+                .follow(Instant::now(), std::time::SystemTime::now());
+        }
         if self.job.is_none()
             && let Some(timer) = &mut self.timer
         {
-            let now = Instant::now();
             ctx.request_repaint_after(Duration::from_secs(1));
-            if timer.clock.start(now) {
+            if timer.clock.start(Instant::now()) {
                 let last = timer.previous.study().ok_or("Select a v2 baseline.")?;
                 let mut model = timer.model.clone();
                 model.stop_at_usd = timer.clock.remaining();
@@ -852,8 +873,16 @@ impl App {
                     // Every report gets a name of its own, by the time it was
                     // exported. It can be edited, and never replaces a file.
                     Picker::Export => report_name(&destination, now_ms()?)?,
-                    Picker::ExportPack => "benchmark.modelshot-pack".into(),
-                    Picker::Manual => "modelshot-manual.pdf".into(),
+                    Picker::ExportPack => {
+                        let pack = self.library.review.as_ref();
+                        let pack = pack.ok_or("Open a benchmark before exporting it.")?;
+                        free_name(
+                            &destination,
+                            &format!("{}-{}", pack.name, pack.version),
+                            PACK,
+                        )
+                    }
+                    Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -873,6 +902,7 @@ impl App {
             Picker::ExportPack => ending(path, "modelshot-pack"),
             Picker::Export => ending(path, "html"),
             Picker::Prepare => ending(path, "json"),
+            Picker::Manual => ending(path, "pdf"),
             _ => path,
         };
         match picker {
@@ -923,6 +953,9 @@ impl App {
                         ..Default::default()
                     },
                 )?;
+                // A report is made to be shared.
+                let text = String::from_utf8_lossy(&data);
+                self.free_of_keys(|key| key.check(&text))?;
                 write_new(&path, &data).map_err(|e| match e {
                     modelshot_core::study::Error::Io(err)
                         if err.kind() == std::io::ErrorKind::AlreadyExists =>
@@ -1132,10 +1165,8 @@ impl App {
                 let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
                 let example = Arc::new(Opened::load(a)?);
                 self.set_current(Arc::new(Opened::load(b)?));
-                // A pin of your own comes back when the example is left.
-                if let Some(own) = self.baseline.replace(example) {
-                    self.replaced = Some(Some(own));
-                }
+                // It goes with the example. A pin of your own comes back.
+                self.replaced = Some(self.baseline.replace(example));
                 self.update_comparison();
                 self.editor.paired = false;
                 self.editor.clear_permissions();
@@ -1343,18 +1374,27 @@ impl eframe::App for App {
 }
 
 impl App {
-    /// Whether closing the window has to wait for an answer about something
-    /// that ends with it. Closing it once more is an answer too.
-    fn work_holds(&mut self, ctx: &egui::Context) -> bool {
-        let ends = self.timer.is_some()
-            || self.review.as_ref().is_some_and(ReviewForm::begun)
-            || self.market.desk.begun();
-        let held = ends && self.shell.closing != Some(true);
-        if held {
-            self.uncover(ctx);
-            self.shell.closing = Some(false);
+    /// Whether a request to close the window has to wait for an answer about
+    /// what ends with it. Closing it once more, later, is an answer too.
+    fn close_waits(&mut self, ctx: &egui::Context) -> bool {
+        match &mut self.shell.closing {
+            Some(Closing::Sure | Closing::Now) => false,
+            Some(Closing::Asked(seen)) => {
+                let read = seen.is_some_and(|seen| seen.elapsed() >= READ);
+                // Keys that are held down repeat. Only a pause makes the next
+                // request a new one.
+                *seen = seen.map(|_| Instant::now());
+                !read
+            }
+            None => {
+                let ends = !self.ends_with_window().is_empty();
+                if ends {
+                    self.uncover(ctx);
+                    self.shell.closing = Some(Closing::Asked(None));
+                }
+                ends
+            }
         }
-        held
     }
 
     /// Put away what floats above the page, so a question can be answered.
@@ -1374,9 +1414,9 @@ impl App {
         self.market_poll(ctx);
         self.desk_poll(ctx);
         // A close request wins a race against a newly due paid run.
-        if ctx.input(|i| i.viewport().close_requested()) {
-            let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-            if !blocked && (self.draft_holds(ctx) || self.work_holds(ctx)) {
+        let requested = ctx.input(|i| i.viewport().close_requested());
+        if requested {
+            if self.close_waits(ctx) {
                 // The window stays, and with it a schedule. No run starts in
                 // the moment of the question, which has to be seen.
                 for command in [
@@ -1388,16 +1428,26 @@ impl App {
                 }
                 return;
             }
-            self.shell.closing = None;
-            if self.job.is_some() {
+            // One yes is for everything that the question named.
+            if self.job.is_some() && self.shell.closing != Some(Closing::Now) {
+                // The answers that arrived are saved first, and the window
+                // waits for that.
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
+                self.timer = None;
+                self.shell.closing = Some(Closing::Sure);
+            } else {
+                self.timer = None;
+                self.connections.finish();
             }
-            self.timer = None;
-            self.connections.finish();
         }
         if let Err(e) = self.poll(ctx) {
             self.fail(&*e);
+            // Nobody would see it in a window that closes.
+            self.shell.closing = None;
+        }
+        if !requested && self.job.is_none() && self.shell.closing == Some(Closing::Sure) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
     }
 

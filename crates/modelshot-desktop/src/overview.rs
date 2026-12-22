@@ -282,10 +282,13 @@ impl App {
         } else {
             format!("All {} answers earned full credit", coverage.total)
         };
-        let sentence = if waiting > 0 && coverage.graded == 0 {
+        let sentence = if waiting == 1 && coverage.graded == 0 {
+            "Read it and say whether it does what you asked for. Then it has a score.".into()
+        } else if waiting > 0 && coverage.graded == 0 {
             "Read each one and say whether it does what you asked for. Then it has a score.".into()
         } else if waiting > 0 {
-            format!("{judge}. Scores leave them out until then.")
+            let them = if waiting == 1 { "it" } else { "them" };
+            format!("{judge}. Scores leave {them} out until then.")
         } else if ungraded > 0 {
             format!(
                 "{ungraded} of {} {} no grade. Scores exclude missing and ungraded answers.",
@@ -298,15 +301,16 @@ impl App {
         } else {
             "Recheck later to see whether that still holds.".into()
         };
+        // Without a judgment the scores are not final, so it comes first.
         let next = match below {
-            0 if waiting > 0 => format!("Judge {}", counted(waiting, "answer")),
+            _ if waiting > 0 => format!("Judge {}", counted(waiting, "answer")),
             0 if ungraded > 0 => format!("See {}", counted(ungraded, "ungraded answer")),
             0 => "Show answers".into(),
             1 => "Read the answer".into(),
             n => format!("Read {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
-            match view.waiting().next().filter(|_| below == 0) {
+            match view.waiting().next() {
                 Some(row) => {
                     let key = (row.id.clone(), row.attempt);
                     self.read(Some(Filter::Ungraded), Some(key));

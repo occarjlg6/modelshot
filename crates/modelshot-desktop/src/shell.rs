@@ -41,15 +41,29 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
 /// How many recent snapshots the sidebar offers.
 const RECENT: usize = 7;
 
+/// How long a question has to be on the screen before the same request again
+/// can be its answer. The second half of a double click comes sooner, and so
+/// does the first repeat of a key that is held down.
+pub(super) const READ: Duration = Duration::from_millis(2500);
+
+/// The question whether to close the window.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Closing {
+    /// It is asked, on the screen since then.
+    Asked(Option<Instant>),
+    /// The answer was yes. A request in progress may still have to end.
+    Sure,
+    /// Not even for that. The answers before it are in the checkpoint.
+    Now,
+}
+
 /// Presentation state of the window. Nothing here is saved.
 #[derive(Default)]
 pub(super) struct Shell {
     pub jump: Option<Jump>,
     pub dialog: Option<Dialog>,
     pub tour: Option<guide::Tour>,
-    /// The question whether to close the window, and whether it was on the
-    /// screen yet.
-    pub closing: Option<bool>,
+    pub closing: Option<Closing>,
     /// The page of a schedule offers its choice of snapshots again.
     pub choosing: bool,
     /// When the run on screen started, for the elapsed time.
@@ -107,21 +121,25 @@ pub(super) fn scroll_between(
     edges: Edges,
     contents: impl FnOnce(&mut Ui),
 ) {
-    egui::ScrollArea::vertical()
-        .id_salt(("page", salt))
-        .auto_shrink([false, false])
-        .show(ui, |ui| {
-            page_keys(ui);
-            ui.add_space(18.);
-            let mut bounds = ui.available_rect_before_wrap();
-            bounds.min.x += edges.left;
-            bounds.max.x -= edges.right;
-            ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
-                ui.set_min_width(bounds.width());
-                follow_focus(ui, contents);
+    // Named by itself. A notice that comes or goes above it must not take the
+    // cursor out of the field someone writes in.
+    let own = egui::UiBuilder::new().scope_id(Id::unique(("page", salt)));
+    ui.scope_builder(own, |ui| {
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                page_keys(ui);
+                ui.add_space(18.);
+                let mut bounds = ui.available_rect_before_wrap();
+                bounds.min.x += edges.left;
+                bounds.max.x -= edges.right;
+                ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
+                    ui.set_min_width(bounds.width());
+                    follow_focus(ui, contents);
+                });
+                ui.add_space(space::XXL);
             });
-            ui.add_space(space::XXL);
-        });
+    });
 }
 
 /// Scroll the area around `ui` with the keyboard. A text field keeps these
@@ -541,7 +559,7 @@ impl App {
                     ("Stopping".to_owned(), "Stopping…".to_owned())
                 } else {
                     let (done, total) = (job.progress, job.total);
-                    let sentence = format!("Scheduled recheck, answer {done} of {total}");
+                    let sentence = format!("Scheduled recheck, {done} of {total} answers");
                     (format!("{done}/{total}"), sentence)
                 }
             });
@@ -722,22 +740,29 @@ impl App {
 
     pub fn display(&mut self, root: &mut Ui) {
         let room = root.ctx().content_rect().size();
+        // One name in both cases, so a change of the text size takes neither
+        // the cursor out of a field nor the page back to its start.
+        let page = egui::UiBuilder::new().scope_id(Id::unique("window"));
         if room.x >= window::LEAST.x && room.y >= window::LEAST.y {
-            self.window(root);
+            root.scope_builder(page, |ui| self.window(ui));
             return;
         }
         // Very large text on a small display. Every page keeps the size it is
         // made for, and the window shows a part of it.
-        egui::ScrollArea::both()
-            .auto_shrink([false, false])
-            .show(root, |ui| {
-                let size = room.max(window::LEAST);
-                let whole = Rect::from_min_size(ui.cursor().min, size);
-                ui.scope_builder(egui::UiBuilder::new().max_rect(whole), |ui| {
+        let mut area = egui::ScrollArea::both().auto_shrink([false, false]);
+        if self.shell.shown != Some(self.page) {
+            area = area.scroll_offset(egui::Vec2::ZERO);
+        }
+        area.show(root, |ui| {
+            let size = room.max(window::LEAST);
+            let whole = Rect::from_min_size(ui.cursor().min, size);
+            follow_focus(ui, |ui| {
+                ui.scope_builder(page.max_rect(whole), |ui| {
                     ui.set_min_size(size);
                     self.window(ui);
                 });
             });
+        });
     }
 
     fn window(&mut self, root: &mut Ui) {
@@ -831,7 +856,15 @@ impl App {
         self.shell.started = None;
         self.shell.arrive(self.page);
         help::page(ui, ui.max_rect(), self.subject());
-        match self.page {
+        // Controls of two pages never share an identifier. Otherwise a press
+        // that began on one page could end on a button of the next.
+        let part = match self.page {
+            Page::Library | Page::Marketplace => (self.page, Some(self.subject())),
+            // One page with a switch, which keeps the keyboard.
+            Page::Compare => (Page::Inspect, None),
+            page => (page, None),
+        };
+        ui.push_id(part, |ui| match self.page {
             Page::Snapshots => self.snapshots(ui),
             Page::New => self.editor_page(ui, false),
             Page::Schedule => self.editor_page(ui, true),
@@ -840,7 +873,7 @@ impl App {
             Page::Settings => self.settings_page(ui),
             Page::Marketplace => self.market_page(ui),
             Page::Inspect | Page::Compare => self.results(ui),
-        }
+        });
     }
 
     /// The section about the page as a whole.

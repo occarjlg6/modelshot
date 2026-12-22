@@ -247,3 +247,66 @@ fn a_baseline_that_cannot_serve_says_why() {
         "{page}"
     );
 }
+
+/// A schedule for the example, not due yet.
+fn arm(app: &mut App) {
+    let (record, _) = modelshot_engine::example(4).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.edit_recheck(&record);
+    app.perform(Action::Arm).unwrap();
+}
+
+/// A run that the test ends itself.
+fn job(app: &mut App, scheduled: bool) -> mpsc::Sender<Event> {
+    let (sender, events) = mpsc::channel();
+    app.job = Some(Job {
+        events,
+        cancel: Arc::new(false.into()),
+        provider: Provider::Ollama,
+        scheduled,
+        progress: 3,
+        total: 12,
+        base: None,
+    });
+    sender
+}
+
+/// The snapshot that a stopped run leaves.
+fn end(app: &App, sender: &mpsc::Sender<Event>, seed: u64) {
+    let (record, _) = modelshot_engine::example(seed).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    sender.send(Event::Done(Ok(path))).unwrap();
+}
+
+#[test]
+fn the_last_run_of_a_stopped_schedule_leaves_the_next_one_alone() {
+    let w = Workspace::new("stopped-then-armed");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    let sender = job(&mut app, true);
+    app.perform(Action::Stop).unwrap();
+    let base = app.baseline.clone().unwrap();
+    app.edit_recheck(base.study().unwrap());
+    app.perform(Action::Arm).unwrap();
+    let page = visible(&mut app, &ctx);
+    assert!(!page.contains("Running now"), "{page}");
+    end(&app, &sender, 9);
+    app.tick(&ctx);
+    let timer = app.timer.as_ref().expect("the new schedule goes on");
+    assert_eq!(
+        (timer.previous.entry.id.as_str(), timer.clock.count()),
+        (base.entry.id.as_str(), 0)
+    );
+    let (text, failed) = app.status.clone().unwrap();
+    assert!(text.contains("are saved in Snapshots") && !failed, "{text}");
+    // The same when that run could not be saved.
+    let sender = job(&mut app, true);
+    sender
+        .send(Event::Done(Err("no space left on device".into())))
+        .unwrap();
+    app.tick(&ctx);
+    assert!(app.timer.is_some() && app.schedule_end.is_none());
+}
