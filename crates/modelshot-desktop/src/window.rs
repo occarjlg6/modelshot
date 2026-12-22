@@ -223,7 +223,7 @@ impl App {
         ctx.set_zoom_factor(wanted);
         if self.window.fitted.is_none() {
             // The first picture already has the right size.
-            ctx.request_discard("text size");
+            ctx.request_discard(same!("text size"));
         }
         false
     }
@@ -333,9 +333,10 @@ impl App {
         };
         ctx.request_repaint_after(left);
         let reset = ctx.format_shortcut(&kb_shortcuts::ZOOM_RESET);
+        let percent = percent(f64::from(self.text_size()) / 100., 0);
         let text = match self.interface.text_size {
-            Some(size) => format!("Text size {size}%"),
-            None => format!("Text size {}%, automatic", self.text_size()),
+            Some(_) => t!("Text size {percent}", percent),
+            None => t!("Text size {percent}, automatic", percent),
         };
         egui::Area::new(Id::unique("text-size"))
             .order(egui::Order::Tooltip)
@@ -353,7 +354,7 @@ impl App {
                         ui.horizontal(|ui| {
                             ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
                             if self.interface.text_size.is_some() {
-                                small(ui, format!("{reset} for automatic"));
+                                small(ui, t!("{shortcut} for automatic", shortcut = reset));
                             }
                         });
                     });

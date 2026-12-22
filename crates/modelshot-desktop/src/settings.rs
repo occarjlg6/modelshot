@@ -17,9 +17,9 @@ pub(super) fn theme(ui: &mut Ui, value: &mut Theme) {
         ui,
         value,
         &[
-            (Theme::System, "System".into()),
-            (Theme::Light, "Light".into()),
-            (Theme::Dark, "Dark".into()),
+            (Theme::System, t!("System" as theme).into()),
+            (Theme::Light, t!("Light" as theme).into()),
+            (Theme::Dark, t!("Dark" as theme).into()),
         ],
     );
 }
@@ -31,18 +31,18 @@ impl App {
             ui,
             Edges::column(ui, WIDTH),
             |ui| {
-                titled(ui, "Settings", Topic::Settings);
-                small(ui, "Saved as you change them");
+                titled(ui, t!("Settings"), Topic::Settings);
+                small(ui, t!("Saved as you change them"));
             },
             |ui| {
-                reset = secondary(ui, "Restore defaults")
+                reset = secondary(ui, t!("Restore defaults"))
                     .about(ui, Topic::RestoreDefaults)
                     .clicked();
             },
         );
         if reset {
             self.interface.reset();
-            self.status = Some(("The interface is back to its defaults.".into(), false));
+            self.status = Some((t!("The interface is back to its defaults.").into(), false));
         }
         scroll_page(ui, "settings", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -50,8 +50,9 @@ impl App {
                 callout(
                     ui,
                     Tone::Bad,
-                    &format!(
-                        "These settings last until you close Modelshot. They could not be saved: {problem}"
+                    &t!(
+                        "These settings last until you close Modelshot. They could not be saved: {reason}",
+                        reason = say(problem)
                     ),
                 );
             }
@@ -63,35 +64,41 @@ impl App {
     }
 
     fn appearance(&mut self, ui: &mut Ui) {
-        heading(ui, "Appearance");
+        heading(ui, t!("Appearance"));
         let size = self.text_size();
         let interface = &mut self.interface;
         card(ui, |ui| {
             setting(
                 ui,
-                ("Text size", Topic::TextSize),
-                "Or hold Ctrl and turn the mouse wheel, on any page.",
+                (t!("Text size"), Topic::TextSize),
+                t!("Or hold Ctrl and turn the mouse wheel, on any page."),
                 |ui| text_size(ui, &mut interface.text_size, size),
             );
             setting_divider(ui);
             setting(
                 ui,
-                ("Theme", Topic::Theme),
-                "System follows the light or dark setting of your computer.",
+                (t!("Theme"), Topic::Theme),
+                &t!(
+                    "{system} follows the light or dark setting of your computer.",
+                    system = t!("System" as theme)
+                ),
                 |ui| theme(ui, &mut interface.theme),
             );
             setting_divider(ui);
             setting(
                 ui,
-                ("Sidebar", Topic::Sidebar),
-                "Automatic shows the names while the window has room for them.",
+                (t!("Sidebar"), Topic::Sidebar),
+                &t!(
+                    "{automatic} shows the names while the window has room for them.",
+                    automatic = t!("Automatic" as setting)
+                ),
                 |ui| {
                     segmented(
                         ui,
                         &mut interface.sidebar,
                         &[
-                            (Sidebar::Automatic, "Automatic".into()),
-                            (Sidebar::Compact, "Icons only".into()),
+                            (Sidebar::Automatic, t!("Automatic" as setting).into()),
+                            (Sidebar::Compact, t!("Icons only").into()),
                         ],
                     );
                 },
@@ -99,31 +106,31 @@ impl App {
             setting_divider(ui);
             setting(
                 ui,
-                ("Reduce motion", Topic::Motion),
-                "Controls change at once, without fading or sliding.",
+                (t!("Reduce motion"), Topic::Motion),
+                t!("Controls change at once, without fading or sliding."),
                 |ui| {
-                    switch(ui, "Reduce motion", &mut interface.reduce_motion);
+                    switch(ui, t!("Reduce motion"), &mut interface.reduce_motion);
                 },
             );
         });
     }
 
     fn opening(&mut self, ui: &mut Ui) {
-        section(ui, "When Modelshot opens");
+        section(ui, t!("When Modelshot opens"));
         let interface = &mut self.interface;
         card(ui, |ui| {
             setting(
                 ui,
-                ("First page", Topic::FirstPage),
-                "Where you usually start.",
+                (t!("First page"), Topic::FirstPage),
+                t!("Where you usually start."),
                 |ui| {
                     segmented(
                         ui,
                         &mut interface.start,
                         &[
-                            (Start::Snapshots, "Snapshots".into()),
-                            (Start::New, "New snapshot".into()),
-                            (Start::Benchmarks, "Benchmarks".into()),
+                            (Start::Snapshots, t!("Snapshots").into()),
+                            (Start::New, t!("New snapshot").into()),
+                            (Start::Benchmarks, t!("Benchmarks").into()),
                         ],
                     );
                 },
@@ -131,11 +138,11 @@ impl App {
             setting_divider(ui);
             setting(
                 ui,
-                ("Remember the window", Topic::KeepWindow),
-                "Open with the size the window had when you closed it.",
+                (t!("Remember the window"), Topic::KeepWindow),
+                t!("Open with the size the window had when you closed it."),
                 |ui| {
                     let mut remember = !interface.forget_window;
-                    switch(ui, "Remember the window", &mut remember);
+                    switch(ui, t!("Remember the window"), &mut remember);
                     interface.forget_window = !remember;
                 },
             );
@@ -143,24 +150,27 @@ impl App {
     }
 
     fn getting_started(&mut self, ui: &mut Ui) {
-        section(ui, "Getting started");
+        section(ui, t!("Getting started"));
         let mut tour = false;
         let interface = &mut self.interface;
         card(ui, |ui| {
             setting(
                 ui,
-                ("Tour", Topic::Tour),
-                "One minute, on a simulated example.",
-                |ui| tour = secondary(ui, "Take the tour").clicked(),
+                (t!("Tour"), Topic::Tour),
+                t!("One minute, on a simulated example."),
+                |ui| tour = secondary(ui, t!("Take the tour")).clicked(),
             );
             setting_divider(ui);
             setting(
                 ui,
-                ("First steps", Topic::FirstSteps),
-                "A short list on Snapshots, until every step is done.",
+                (t!("First steps"), Topic::FirstSteps),
+                &t!(
+                    "A short list on {snapshots}, until every step is done.",
+                    snapshots = t!("Snapshots")
+                ),
                 |ui| {
                     let mut show = !interface.steps_hidden;
-                    switch(ui, "First steps", &mut show);
+                    switch(ui, t!("First steps"), &mut show);
                     interface.steps_hidden = !show;
                 },
             );
@@ -171,15 +181,15 @@ impl App {
     }
 
     fn files(&self, ui: &mut Ui) {
-        section(ui, "Your files");
+        section(ui, t!("Your files"));
         let folder = self.home.0.display().to_string();
         card(ui, |ui| {
             setting(
                 ui,
-                ("Data folder", Topic::DataFolder),
-                "Snapshots, benchmarks and settings stay here, on this computer.",
+                (t!("Data folder"), Topic::DataFolder),
+                t!("Snapshots, benchmarks and settings stay here, on this computer."),
                 |ui| {
-                    if secondary(ui, "Copy path").clicked() {
+                    if secondary(ui, t!("Copy path")).clicked() {
                         ui.ctx().copy_text(folder.clone());
                     }
                 },
@@ -197,24 +207,25 @@ fn text_size(ui: &mut Ui, chosen: &mut Option<u16>, size: u16) {
     // The controls of a setting are laid out from the right.
     let (least, most) = Interface::TEXT_SIZES.into_inner();
     ui.add_enabled_ui(size < most, |ui| {
-        if bordered_icon(ui, Icon::Plus, "Larger text").clicked() {
+        if bordered_icon(ui, Icon::Plus, t!("Larger text")).clicked() {
             *chosen = Some(window::stepped(size, 1));
         }
     });
-    let label = figures(ui, &format!("{size}%"), &medium(size::BODY), c.ink);
+    let percent = percent(f64::from(size) / 100., 0);
+    let label = figures(ui, &percent, &medium(size::BODY), c.ink);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(48., CONTROL), egui::Sense::hover());
     ui.painter()
         .galley(rect.center() - label.size() / 2., label, c.ink);
     ui.add_enabled_ui(size > least, |ui| {
-        if bordered_icon(ui, Icon::Dash, "Smaller text").clicked() {
+        if bordered_icon(ui, Icon::Dash, t!("Smaller text")).clicked() {
             *chosen = Some(window::stepped(size, -1));
         }
     });
     ui.add_space(space::XS);
     let mut automatic = chosen.is_none();
     if ui
-        .checkbox(&mut automatic, "Automatic")
-        .on_hover_text("Choose the size that suits your display.")
+        .checkbox(&mut automatic, t!("Automatic" as setting))
+        .on_hover_text(t!("Choose the size that suits your display."))
         .changed()
     {
         *chosen = (!automatic).then_some(size);

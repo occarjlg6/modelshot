@@ -299,7 +299,8 @@ impl App {
             Step::Save => self.action = Some(Action::Dialog(Picker::Manual)),
             Step::Copy(address) => {
                 ctx.copy_text(address);
-                self.status = Some(("Address copied. Open it in your browser.".into(), false));
+                let done = t!("Address copied. Open it in your browser.");
+                self.status = Some((done.into(), false));
             }
         }
     }
@@ -378,13 +379,13 @@ impl App {
             edges,
             |ui| back = name_and_back(ui, &book.back),
             |ui| {
-                if icon_button(ui, Icon::Close, "Close the manual").clicked() {
+                if icon_button(ui, Icon::Close, t!("Close the manual")).clicked() {
                     step = Some(Step::Close);
                 }
-                if icon_button(ui, Icon::Narrow, "Read beside the page").clicked() {
+                if icon_button(ui, Icon::Narrow, t!("Read beside the page")).clicked() {
                     step = Some(Step::Narrow);
                 }
-                if Push::new(Look::Secondary, "Save as PDF…")
+                if Push::new(Look::Secondary, t!("Save as PDF…"))
                     .icon(Icon::Export)
                     .show(ui)
                     .clicked()
@@ -463,16 +464,16 @@ impl Book {
             |ui| back = name_and_back(ui, &self.back),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 2.;
-                if icon_button(ui, Icon::Close, "Close the manual").clicked() {
+                if icon_button(ui, Icon::Close, t!("Close the manual")).clicked() {
                     step = Some(Step::Close);
                 }
-                if free && icon_button(ui, Icon::Widen, "Read the whole manual").clicked() {
+                if free && icon_button(ui, Icon::Widen, t!("Read the whole manual")).clicked() {
                     step = Some(Step::Widen);
                 }
-                if free && icon_button(ui, Icon::Export, "Save as PDF…").clicked() {
+                if free && icon_button(ui, Icon::Export, t!("Save as PDF…")).clicked() {
                     step = Some(Step::Save);
                 }
-                if toggle_icon(ui, Icon::Benchmarks, "Contents", self.contents).clicked() {
+                if toggle_icon(ui, Icon::Benchmarks, t!("Contents"), self.contents).clicked() {
                     step = Some(Step::Contents);
                 }
             },
@@ -504,7 +505,7 @@ impl Book {
 
     fn search_field(&mut self, ui: &mut Ui) -> Option<Step> {
         let width = ui.available_width();
-        let field = search(ui, &mut self.query, "Search the manual", width);
+        let field = search(ui, &mut self.query, t!("Search the manual"), width);
         // Enter opens the best match, so a search needs no pointer.
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         if self.found.0 != self.query {
@@ -523,7 +524,7 @@ impl Book {
                 ui.add_space(space::S);
                 ui.horizontal(|ui| {
                     ui.add_space(10.);
-                    hint(ui, "Nothing matches.");
+                    hint(ui, t!("Nothing matches."));
                 });
             }
             for (i, hit) in hits.iter().enumerate() {
@@ -676,8 +677,8 @@ impl Book {
 
 /// The title of the manual and the way back after a link. True to take it.
 fn name_and_back(ui: &mut Ui, back: &[Place]) -> bool {
-    title(ui, "Manual");
-    !back.is_empty() && icon_button(ui, Icon::Back, "Back").clicked()
+    title(ui, t!("Manual"));
+    !back.is_empty() && icon_button(ui, Icon::Back, t!("Back")).clicked()
 }
 
 /// A scrolling list of rows, for the contents and for a search.
@@ -784,14 +785,18 @@ fn turn_page(ui: &mut Ui, manual: &Manual, chapter: usize) -> Option<Step> {
     divider(ui);
     ui.add_space(space::XS);
     let around = [
-        (chapter.checked_sub(1), "Previous", Icon::Back),
-        (Some(chapter + 1), "Next", Icon::Forward),
+        (chapter.checked_sub(1), Icon::Back),
+        (Some(chapter + 1), Icon::Forward),
     ];
-    for (at, way, icon) in around {
+    for (at, icon) in around {
         let Some((chapter, next)) = at.and_then(|i| Some((i, manual.chapters.get(i)?))) else {
             continue;
         };
-        let name = format!("{way}: {}", next.title);
+        let name = if icon == Icon::Back {
+            t!("Previous: {chapter}", chapter = next.title)
+        } else {
+            t!("Next: {chapter}", chapter = next.title)
+        };
         if Push::new(Look::Quiet, &name).icon(icon).show(ui).clicked() {
             step = Some(Step::Go(Place {
                 chapter,
@@ -934,7 +939,7 @@ fn rich(ui: &mut Ui, spans: &[Span], size: f32, ink: egui::Color32) -> Option<St
                 clicked |= part.clicked();
                 part.on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(match target.strip_prefix('#') {
-                        Some(_) => "Go to this section",
+                        Some(_) => t!("Go to this section"),
                         None => target,
                     });
             }

@@ -179,3 +179,11 @@ Part of the [glossary of Modelshot](README.md).
 | discard | supprimer |  |  | Data is lost: 'Supprimer le brouillon'. When leaving an editor: 'Quitter sans enregistrer ?'. | abandonner, ignorer, annuler, écarter |
 | cancel | annuler |  |  | Leaves the dialog, nothing happens. Never beside another 'annuler' with a different meaning: stopping a run is 'arrêter'. 'Undo' after a question was removed is 'Annuler la suppression', never 'Annuler' alone. | abandonner, supprimer, fermer |
 | problem (something went wrong) | problème (m) |  |  | Only for something that went wrong: 'Corrigez le problème ci-dessus pour continuer.' A question of a benchmark is never 'problème'. | souci, question, erreur fatale |
+| release, releases page | version / page des versions |  |  |  |  |
+| installer | programme d’installation |  |  |  |  |
+| How sure you can be | degré de certitude |  |  |  |  |
+| report (a benchmark in the marketplace) | signaler |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | vérification |  |  |  |  |
+| Best rated | Les mieux notés |  |  |  |  |
+| build from source | compiler à partir du code source |  |  |  |  |
+| Passwords and Keys | Mots de passe et clés |  |  |  |  |

@@ -12,6 +12,7 @@ use eframe::egui::{
 };
 use modelshot_core::analysis::Interval;
 use modelshot_engine::storage::Entry;
+use modelshot_lang::{decimal, percent, t};
 
 const MINT: Color32 = Color32::from_rgb(191, 234, 216);
 const DEEP: Color32 = Color32::from_rgb(19, 46, 45);
@@ -71,11 +72,11 @@ pub fn illustration(ui: &mut Ui, width: f32) {
         let at = vec2((i % COLUMNS) as f32, (i / COLUMNS) as f32) * 37. * unit;
         Rect::from_min_size(rect.min + vec2(17., 38.) * unit + at, vec2(30., 30.) * unit)
     };
-    let before = panel(r.min + vec2(4., 6.) * unit, "Before");
+    let before = panel(r.min + vec2(4., 6.) * unit, t!("Before"));
     for i in 0..ANSWERS {
         Sign::Full.paint(&p, slot(before, i), c);
     }
-    let after = panel(r.min + vec2(194., 58.) * unit, "After");
+    let after = panel(r.min + vec2(194., 58.) * unit, t!("After"));
     for i in 0..ANSWERS {
         let sign = if CHANGED.contains(&i) {
             Sign::Lower
@@ -179,14 +180,14 @@ pub fn chance_scale(ui: &mut Ui, p_value: f64) {
     p.text(
         pos2(threshold + 5., label),
         Align2::LEFT_TOP,
-        "5% threshold",
+        t!("5% threshold"),
         regular(size::TINY),
         c.muted,
     );
     p.text(
         pos2(rect.right(), label),
         Align2::RIGHT_TOP,
-        "100%",
+        percent(1., 0),
         regular(size::TINY),
         c.muted,
     );
@@ -230,7 +231,8 @@ impl Axis {
                 "0".to_owned()
             } else {
                 let sign = if value < 0. { "−" } else { "+" };
-                format!("{sign}{:.0} pp", value.abs() * 100.)
+                let amount = decimal(value.abs() * 100., 0);
+                t!("{points} pp", points = format!("{sign}{amount}"))
             };
             let x = match align {
                 Align2::LEFT_CENTER => rect.left(),
@@ -304,13 +306,13 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
     let last = values.len() - 1;
     let x = |i: usize| left + (right - left) * i as f32 / last as f32;
     let y = |score: f64| r.bottom() - 25. - score as f32 * (r.height() - 38.);
-    for tick in [0, 50, 100] {
-        let level = y(f64::from(tick) / 100.);
+    for tick in [0., 0.5, 1.] {
+        let level = y(tick);
         p.hline(left - 6.0..=right + 6., level, Stroke::new(1.0_f32, c.line));
         p.text(
             pos2(left - 13., level),
             Align2::RIGHT_CENTER,
-            format!("{tick}%"),
+            percent(tick, 0),
             regular(size::TINY),
             c.muted,
         );
@@ -380,7 +382,7 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
     }
     // Name both lines at their latest value. Keep the names apart when the
     // values are close, and drop a name whose run has no score.
-    let mut labels: Vec<(f32, String, Color32)> = [(true, "Replay"), (false, "Fresh")]
+    let mut labels: Vec<(f32, String, Color32)> = [(true, t!("Replay")), (false, t!("Fresh"))]
         .into_iter()
         .filter_map(|(replay, name)| {
             let value = score(values[last], replay)?;
@@ -428,8 +430,8 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
                 c.ink,
             ));
             for (name, score, coverage) in [
-                ("Replay", entry.replay, entry.replay_coverage),
-                ("Fresh", entry.fresh, entry.fresh_coverage),
+                (t!("Replay"), entry.replay, entry.replay_coverage),
+                (t!("Fresh"), entry.fresh, entry.fresh_coverage),
             ] {
                 if coverage.total > 0 {
                     small(
@@ -438,6 +440,9 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
                     );
                 }
             }
-            small(ui, format!("{}  ·  Click to open", when(entry.time_ms)));
+            small(
+                ui,
+                format!("{}  ·  {}", when(entry.time_ms), t!("Click to open")),
+            );
         })
 }

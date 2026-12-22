@@ -14,7 +14,8 @@ use modelshot_engine::{
     search::{self, Needle, Part, Quote},
     view::Filter,
 };
-use std::ops::Range;
+use modelshot_lang::folded;
+use std::{borrow::Cow, ops::Range};
 
 /// How long the highlight stays once the place is in view, in seconds.
 pub const HOLD: f64 = 1.;
@@ -230,7 +231,7 @@ pub struct Place {
     pub name: &'static str,
     /// What it is called on its page.
     pub label: &'static str,
-    /// Other words that people look for.
+    /// Other words that people look for. Each language has its own.
     also: &'static str,
 }
 
@@ -255,136 +256,209 @@ const fn labelled(at: At, name: &'static str, label: &'static str, also: &'stati
 pub static PLACES: &[Place] = &[
     labelled(
         At::Model,
-        "Provider",
-        "Model",
-        "model anthropic openai google gemini openrouter ollama local server simulation manual import",
+        mark!("Provider"),
+        mark!("Model"),
+        mark!(
+            "model anthropic openai google gemini openrouter ollama local server simulation manual import"
+        ),
     ),
-    place(At::Model, "Model identifier", "id name list load models"),
     place(
         At::Model,
-        "API key",
-        "password secret token temporary remember environment",
+        mark!("Model identifier"),
+        mark!("id name list load models"),
+    ),
+    place(
+        At::Model,
+        mark!("API key"),
+        mark!("password secret token temporary remember environment"),
     ),
     place(
         At::Benchmark,
-        "Benchmark",
-        "quick standard thorough own file questions preset",
+        mark!("Benchmark"),
+        mark!("quick standard thorough own file questions preset"),
     ),
-    place(At::Extra, "Written rubric", "extra tasks essay writing"),
     place(
         At::Extra,
-        "Rust submission",
-        "extra tasks code program docker sandbox",
+        mark!("Written rubric"),
+        mark!("extra tasks essay writing"),
     ),
-    place(At::Extra, "Multi-file repair", "extra tasks repository"),
-    place(At::Extra, "Difficulty", "level"),
-    place(At::Extra, "Attempts per task", "repeats repetitions"),
-    place(At::Extra, "Seed", "random"),
+    place(
+        At::Extra,
+        mark!("Rust submission"),
+        mark!("extra tasks code program docker sandbox"),
+    ),
+    place(
+        At::Extra,
+        mark!("Multi-file repair"),
+        mark!("extra tasks repository"),
+    ),
+    place(At::Extra, mark!("Difficulty"), mark!("level")),
+    place(
+        At::Extra,
+        mark!("Attempts per task"),
+        mark!("repeats repetitions"),
+    ),
+    place(At::Extra, mark!("Seed"), mark!("random")),
     place(
         At::Request,
-        "Server address on this computer",
-        "endpoint url port host localhost",
+        mark!("Server address on this computer"),
+        mark!("endpoint url port host localhost"),
     ),
-    place(At::Request, "Settings profile", "preset limits"),
-    place(At::Request, "Output token cap", "max maximum length limit"),
-    place(At::Request, "Retries", "again repeat failed"),
-    place(At::Request, "Timeout (s)", "seconds wait limit"),
-    place(At::Request, "Temperature", "sampling random"),
-    place(At::Request, "Top p", "sampling nucleus top-p"),
-    place(At::Request, "Reasoning effort", "thinking"),
+    place(
+        At::Request,
+        mark!("Settings profile"),
+        mark!("preset limits"),
+    ),
+    place(
+        At::Request,
+        mark!("Output token cap"),
+        mark!("max maximum length limit"),
+    ),
+    place(At::Request, mark!("Retries"), mark!("again repeat failed")),
+    place(
+        At::Request,
+        mark!("Timeout (s)"),
+        mark!("seconds wait limit"),
+    ),
+    place(At::Request, mark!("Temperature"), mark!("sampling random")),
+    place(At::Request, mark!("Top p"), mark!("sampling nucleus top-p")),
+    place(At::Request, mark!("Reasoning effort"), mark!("thinking")),
     labelled(
         At::Request,
-        "System prompt",
-        "System prompt (optional, saved with the snapshot)",
-        "instructions",
-    ),
-    place(At::Extra, "Save defaults", "remember preferences"),
-    place(
-        At::Review,
-        "Max requests",
-        "request cap maximum limit spending",
+        mark!("System prompt"),
+        mark!("System prompt (optional, saved with the snapshot)"),
+        mark!("instructions"),
     ),
     place(
+        At::Extra,
+        mark!("Save defaults"),
+        mark!("remember preferences"),
+    ),
+    place(
         At::Review,
-        "Stop after reported USD",
-        "spending budget money cost price limit",
+        mark!("Max requests"),
+        mark!("request cap maximum limit spending"),
+    ),
+    place(
+        At::Review,
+        mark!("Stop after reported USD"),
+        mark!("spending budget money cost price limit"),
     ),
     labelled(
         At::Schedule,
-        "Schedule interval",
-        "Every",
-        "hour day week time",
+        mark!("Schedule interval"),
+        mark!("Every"),
+        mark!("hour day week time"),
     ),
-    labelled(At::Schedule, "Number of runs", "Runs", "schedule count"),
-    place(At::Schedule, "First run", "schedule now"),
+    labelled(
+        At::Schedule,
+        mark!("Number of runs"),
+        mark!("Runs"),
+        mark!("schedule count"),
+    ),
+    place(At::Schedule, mark!("First run"), mark!("schedule now")),
     place(
         At::Library,
-        "New benchmark",
-        "create own problems questions versions csv spreadsheet collection",
+        mark!("New benchmark"),
+        mark!("create own problems questions versions csv spreadsheet collection"),
     ),
     place(
         At::Interface,
-        "Text size",
-        "font zoom larger smaller letters",
+        mark!("Text size"),
+        mark!("font zoom larger smaller letters"),
     ),
-    place(At::Interface, "Theme", "appearance colors"),
-    place(At::Interface, "Sidebar", "compact icons names"),
-    place(At::Interface, "Reduce motion", "animations fade"),
-    place(At::Interface, "First page", "start open"),
-    place(At::Interface, "Remember the window", "size"),
-    place(At::Interface, "Tour", "help learn start example"),
-    place(At::Interface, "First steps", "help learn start"),
+    place(At::Interface, mark!("Theme"), mark!("appearance colors")),
     place(
         At::Interface,
-        "Data folder",
-        "files path location disk privacy",
+        mark!("Sidebar"),
+        mark!("compact icons names"),
     ),
     place(
         At::Interface,
-        "Restore defaults",
-        "reset interface preferences",
+        mark!("Reduce motion"),
+        mark!("animations fade"),
+    ),
+    place(At::Interface, mark!("First page"), mark!("start open")),
+    place(At::Interface, mark!("Remember the window"), mark!("size")),
+    place(
+        At::Interface,
+        mark!("Tour"),
+        mark!("help learn start example"),
+    ),
+    place(
+        At::Interface,
+        mark!("First steps"),
+        mark!("help learn start"),
+    ),
+    place(
+        At::Interface,
+        mark!("Data folder"),
+        mark!("files path location disk privacy"),
+    ),
+    place(
+        At::Interface,
+        mark!("Restore defaults"),
+        mark!("reset interface preferences"),
     ),
     place(
         At::Results,
-        "Export report",
-        "html share save redact aggregate history",
+        mark!("Export report"),
+        mark!("html share save redact aggregate history"),
     ),
-    place(At::Results, "Recheck", "again repeat compare"),
-    place(At::Results, "Overview", "score result"),
-    place(At::Results, "Answers", "evidence responses"),
+    place(At::Results, same!("Recheck"), mark!("again repeat compare")),
+    place(At::Results, mark!("Overview"), mark!("score result")),
+    place(At::Results, mark!("Answers"), mark!("evidence responses")),
     labelled(
         At::Results,
-        "Details",
+        mark!("Details"),
         "",
-        "analysis metadata cost tokens provider",
+        mark!("analysis metadata cost tokens provider"),
     ),
 ];
 
+/// A name or a label of the table as its control says it.
+fn said(english: &'static str) -> Cow<'static, str> {
+    match english {
+        // The button has the verb. Elsewhere the same word is a noun.
+        same!("Recheck") => t!("Recheck" as action).into(),
+        english => say(english),
+    }
+}
+
 impl Place {
+    /// Its name in the language of the moment.
+    pub fn shown(&self) -> Cow<'static, str> {
+        said(self.name)
+    }
+
     pub fn matches(&self, word: &str) -> bool {
-        [self.name, self.also]
+        let word = folded(word);
+        [self.shown(), say(self.also)]
             .iter()
-            .any(|text| text.to_lowercase().contains(word))
+            .any(|text| folded(text).contains(&word))
     }
 
     /// Whether a word of its name starts like this. Those come first.
     pub fn starts(&self, query: &str) -> bool {
-        let name = self.name.to_lowercase();
-        name.match_indices(query)
-            .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(']))
+        let name = folded(&self.shown());
+        name.match_indices(&folded(query))
+            .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(', '\'']))
     }
 
     /// The page and the part of it, as the list shows them.
-    fn location(&self) -> &'static str {
-        match self.at {
-            At::Model | At::Benchmark => "New snapshot",
-            At::Extra | At::Request => "New snapshot, Advanced settings",
-            At::Review => "Review snapshot",
-            At::Schedule => "Schedule",
-            At::Library => "Benchmarks",
-            At::Interface => "Settings",
-            At::Results => "Open snapshot",
-        }
+    fn location(&self) -> String {
+        let page = match self.at {
+            At::Model | At::Benchmark => t!("New snapshot"),
+            At::Extra | At::Request => {
+                return format!("{}, {}", t!("New snapshot"), t!("Advanced settings"));
+            }
+            At::Review => t!("Review snapshot"),
+            At::Schedule => t!("Schedule"),
+            At::Library => t!("Benchmarks"),
+            At::Interface => t!("Settings"),
+            At::Results => t!("Open snapshot" as place),
+        };
+        page.into()
     }
 }
 
@@ -419,11 +493,11 @@ pub struct Hit {
 /// What the found text is, in front of the line that holds it.
 fn part(part: Part) -> &'static str {
     match part {
-        Part::Question => "Question",
-        Part::Expected => "Expected answer",
-        Part::Before => "Before",
-        Part::After => "After",
-        Part::Response => "Response",
+        Part::Question => t!("Question"),
+        Part::Expected => t!("Expected answer"),
+        Part::Before => t!("Before"),
+        Part::After => t!("After"),
+        Part::Response => t!("Response"),
     }
 }
 
@@ -431,11 +505,11 @@ impl Hit {
     fn of(found: search::Hit, repeats: u8) -> Self {
         // Before the skill, which is the part a narrow list cuts off.
         let attempt = if repeats > 1 {
-            format!("  ·  attempt {}", found.attempt)
+            format!("  ·  {}", t!("attempt {attempt}", attempt = found.attempt))
         } else {
             String::new()
         };
-        let name = format!("{}{attempt}  ·  {}", found.id, found.skill);
+        let name = format!("{}{attempt}  ·  {}", found.id, say(&found.skill));
         let (quote, marked, needle) = match found.quote {
             Some(Quote {
                 part: from,
@@ -447,7 +521,7 @@ impl Hit {
                 let marked = start.len() + marked.start..start.len() + marked.end;
                 (start + &text, marked, Some(needle))
             }
-            None => (found.category, 0..0, None),
+            None => (say(&found.category).into_owned(), 0..0, None),
         };
         Self {
             id: found.id,
@@ -539,15 +613,18 @@ impl App {
 
     pub(super) fn schedule_gap(&self) -> Option<Gap> {
         if self.timer.is_some() {
-            gap("Stop the running schedule first.", "Stop schedule")
+            gap(
+                t!("Stop the running schedule first."),
+                mark!("Stop schedule"),
+            )
         } else if self.baseline.as_deref().and_then(Opened::study).is_none() {
             // The page offers the saved snapshots, or a file when there are none.
             let label = if self.history.entries.is_empty() {
-                "Choose a file…"
+                mark!("Choose a file…")
             } else {
-                "Which snapshot should it repeat?"
+                mark!("Which snapshot should it repeat?")
             };
-            gap("Choose a baseline first.", label)
+            gap(t!("Choose a baseline first."), label)
         } else {
             None
         }
@@ -560,71 +637,85 @@ impl App {
         let provider = form.provider;
         let sends = provider.local() || provider.remote();
         let who = editor::provider_label(provider);
-        let unsent = || gap(format!("{who} sends no requests."), "Model");
-        let repeats = "A recheck repeats the questions of its baseline.";
+        let unsent = || {
+            gap(
+                t!("{provider} sends no requests.", provider = who),
+                mark!("Model"),
+            )
+        };
+        let repeats = t!("A recheck repeats the questions of its baseline.");
         let own = form.settings.pack.as_ref();
         let scheduled = page == Page::Confirm { schedule: true };
         let base = self.baseline.as_deref().and_then(Opened::study);
         match (place.at, place.name) {
-            (At::Model, "Model identifier") if provider == Provider::Mock => {
-                gap(format!("{who} needs no model."), "Model")
-            }
-            (At::Model, "API key") if !provider.remote() => {
-                gap(format!("{who} needs no key."), "Model")
-            }
-            (At::Benchmark, _) if form.paired => gap(repeats, "Questions to repeat"),
-            (At::Extra, "Seed") => {
+            (At::Model, same!("Model identifier")) if provider == Provider::Mock => gap(
+                t!("{provider} needs no model.", provider = who),
+                mark!("Model"),
+            ),
+            (At::Model, same!("API key")) if !provider.remote() => gap(
+                t!("{provider} needs no key.", provider = who),
+                mark!("Model"),
+            ),
+            (At::Benchmark, _) if form.paired => gap(repeats, mark!("Questions to repeat")),
+            (At::Extra, same!("Seed")) => {
                 let (pack, label) = if form.paired {
                     let repeated = base.map(|record| &record.run().plan.settings);
                     let pack = repeated.and_then(|settings| settings.pack.as_ref());
-                    (pack, "Questions to repeat")
+                    (pack, mark!("Questions to repeat"))
                 } else {
-                    (own, "Benchmark")
+                    (own, mark!("Benchmark"))
                 };
                 pack.filter(|pack| pack.fixed())
-                    .and_then(|_| gap("Fixed questions use no seed.", label))
+                    .and_then(|_| gap(t!("Fixed questions use no seed."), label))
             }
-            (At::Extra, _) if form.paired => gap(repeats, "Questions to repeat"),
-            (At::Extra, "Attempts per task") => None,
+            (At::Extra, _) if form.paired => gap(repeats, mark!("Questions to repeat")),
+            (At::Extra, same!("Attempts per task")) => None,
             (At::Extra, _) if own.is_some() => {
-                gap("Only for the built-in benchmarks.", "Benchmark")
+                gap(t!("Only for the built-in benchmarks."), mark!("Benchmark"))
             }
-            (At::Extra, "Save defaults") if self.preferences_issue => {
-                gap("Reset the damaged preferences first.", "Model")
+            (At::Extra, same!("Save defaults")) if self.preferences_issue => {
+                gap(t!("Reset the damaged preferences first."), mark!("Model"))
             }
-            (At::Request, "Server address on this computer") if !provider.local() => {
-                gap("Only for a server on this computer.", "Model")
+            (At::Request, same!("Server address on this computer")) if !provider.local() => {
+                gap(t!("Only for a server on this computer."), mark!("Model"))
             }
             (At::Request, _) if !sends => unsent(),
-            (At::Request, "Settings profile") if self.shelf.problem.is_some() => {
-                gap("The saved models and profiles cannot be read.", "Model")
-            }
-            (At::Request, "Reasoning effort") if !provider.reasoning_effort() => {
-                gap(format!("{who} takes no reasoning effort."), "Model")
-            }
+            (At::Request, same!("Settings profile")) if self.shelf.problem.is_some() => gap(
+                t!("The saved models and profiles cannot be read."),
+                mark!("Model"),
+            ),
+            (At::Request, same!("Reasoning effort")) if !provider.reasoning_effort() => gap(
+                t!("{provider} takes no reasoning effort.", provider = who),
+                mark!("Model"),
+            ),
             (At::Review, _) if !sends => unsent(),
-            (At::Review, "Stop after reported USD") if provider != Provider::Openrouter => {
-                gap("Only OpenRouter reports what an answer cost.", "Model")
+            (At::Review, same!("Stop after reported USD")) if provider != Provider::Openrouter => {
+                gap(
+                    t!("Only OpenRouter reports what an answer cost."),
+                    mark!("Model"),
+                )
             }
             (At::Review, _) if scheduled && self.mixed(base) => gap(
-                "Choose a provider of the same kind as the baseline first.",
-                "Model",
+                t!("Choose a provider of the same kind as the baseline first."),
+                mark!("Model"),
             ),
             (At::Review, _) if scheduled && schedule::interval(&self.every).is_err() => {
-                gap("Correct the interval first.", "Every")
+                gap(t!("Correct the interval first."), mark!("Every"))
             }
-            (At::Review, _) if form.name.trim().is_empty() => {
-                gap("Enter a model identifier first.", "Model identifier")
-            }
+            (At::Review, _) if form.name.trim().is_empty() => gap(
+                t!("Enter a model identifier first."),
+                mark!("Model identifier"),
+            ),
             (At::Review, _) if !scheduled && !form.seeded() => {
-                gap("Correct the seed first.", "Seed")
+                gap(t!("Correct the seed first."), mark!("Seed"))
             }
             (At::Review, _) if form.refusal().is_some() => {
-                gap("Correct the settings first.", "Model identifier")
+                gap(t!("Correct the settings first."), mark!("Model identifier"))
             }
             (At::Schedule, _) => self.schedule_gap(),
             (At::Library, _) if let Some(draft) = &self.library.draft => gap(
-                "Finish or discard the open draft first.",
+                t!("Finish or discard the open draft first."),
+                // Translated already, which `said` leaves as it is.
                 draft.save_label(),
             ),
             _ => None,
@@ -640,7 +731,7 @@ impl App {
     pub(super) fn place_note(&self, place: &Place) -> String {
         match self.gap(place) {
             Some(gap) => gap.reason,
-            None => place.location().into(),
+            None => place.location(),
         }
     }
 
@@ -667,34 +758,33 @@ impl App {
         let form = (page == Page::Schedule, self.editor.paired);
         let label = missing.as_ref().map_or(place.label, |gap| gap.label);
         let label = match (label, self.editor.paired) {
-            ("Model", true) => "Model to ask",
-            ("Seed", true) => "Fresh seed",
-            ("Model identifier", _) if self.editor.provider == Provider::Manual => "Model name",
+            (same!("Model"), true) => mark!("Model to ask"),
+            (same!("Seed"), true) => mark!("Fresh seed"),
+            (same!("Model identifier"), _) if self.editor.provider == Provider::Manual => {
+                mark!("Model name")
+            }
             (label, _) => label,
         };
-        if matches!(label, "Model identifier" | "Model name") {
+        if matches!(label, same!("Model identifier") | same!("Model name")) {
             unfold(ctx, disclosure_id(("change-model", form)));
         }
-        let seed = matches!(label, "Seed" | "Fresh seed");
+        let seed = matches!(label, same!("Seed") | same!("Fresh seed"));
         if missing.is_none() && matches!(place.at, At::Extra | At::Request) || seed {
             unfold(ctx, disclosure_id(("advanced-settings", form)));
         }
-        point_at(
-            ctx,
-            if label.is_empty() {
-                self.last_tab()
-            } else {
-                label
-            },
-        );
+        let name = match label {
+            "" => self.last_tab().into(),
+            label => said(label),
+        };
+        point_at(ctx, &name);
     }
 
     /// The last tab has a name of its own in a comparison.
     fn last_tab(&self) -> &'static str {
         if self.page == Page::Compare {
-            "Analysis"
+            t!("Analysis")
         } else {
-            "Details"
+            t!("Details")
         }
     }
 
@@ -710,7 +800,7 @@ impl App {
                 self.navigate(Page::Library);
                 self.library.leave();
                 if self.library.draft.is_some() {
-                    let wait = "Finish or discard the open draft first.";
+                    let wait = t!("Finish or discard the open draft first.");
                     self.status = Some((wait.into(), false));
                 }
                 point_at(ctx, name);

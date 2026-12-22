@@ -14,6 +14,7 @@ use eframe::egui::{
     Color32, Painter, Pos2, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use modelshot_core::study::Provider;
+use modelshot_lang::same;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Mark {
@@ -31,11 +32,11 @@ impl From<Icon> for Mark {
 impl From<Provider> for Mark {
     fn from(provider: Provider) -> Self {
         match provider {
-            Provider::Anthropic => Self::Initials("An"),
-            Provider::Openai => Self::Initials("OA"),
-            Provider::Gemini => Self::Initials("Ge"),
-            Provider::Openrouter => Self::Initials("OR"),
-            Provider::Ollama => Self::Initials("Ol"),
+            Provider::Anthropic => Self::Initials(same!("An")),
+            Provider::Openai => Self::Initials(same!("OA")),
+            Provider::Gemini => Self::Initials(same!("Ge")),
+            Provider::Openrouter => Self::Initials(same!("OR")),
+            Provider::Ollama => Self::Initials(same!("Ol")),
             Provider::Compatible => Self::Icon(Icon::Computer),
             Provider::Mock => Self::Icon(Icon::Simulation),
             Provider::Manual => Self::Icon(Icon::Sheet),

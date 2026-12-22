@@ -7,15 +7,18 @@ use crate::shell::{Edges, page_bar, scroll_page};
 use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
 use modelshot_core::analysis::Coverage;
 use modelshot_engine::storage::utc;
+use modelshot_lang::folded;
 
 const HOUR: u64 = 3_600_000;
 /// Rolling windows, which mean the same in every time zone.
-const AGES: [(&str, u64); 4] = [
-    ("Last 24 hours", 24 * HOUR),
-    ("Last 7 days", 7 * 24 * HOUR),
-    ("Last 30 days", 30 * 24 * HOUR),
-    ("Older", u64::MAX),
-];
+fn ages() -> [(&'static str, u64); 4] {
+    [
+        (t!("Last 24 hours"), 24 * HOUR),
+        (t!("Last 7 days"), 7 * 24 * HOUR),
+        (t!("Last 30 days"), 30 * 24 * HOUR),
+        (t!("Older" as snapshot), u64::MAX),
+    ]
+}
 
 /// Where the values of a history row sit, measured from its right edge.
 struct Columns {
@@ -81,14 +84,14 @@ impl App {
         steps(ui);
         ui.add_space(space::L);
         ui.horizontal(|ui| {
-            if overview::link(ui, "Open a snapshot file…")
+            if overview::link(ui, t!("Open a snapshot file…"))
                 .about(ui, Topic::OpenFile)
                 .clicked()
             {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            small(ui, "or drop one on this window.");
-            if overview::link(ui, "Write your own questions")
+            small(ui, t!("or drop one on this window."));
+            if overview::link(ui, t!("Write your own questions"))
                 .about(ui, Topic::NewBenchmark)
                 .clicked()
             {
@@ -101,14 +104,16 @@ impl App {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = 10.;
         ui.label(words(
-            "See when a model changes",
+            t!("See when a model changes"),
             Weight::Display,
             size::DISPLAY,
             c.ink,
         ));
         ui.label(
             words(
-                "Ask a model the same questions today and later. Modelshot shows which answers changed, and why.",
+                t!(
+                    "Ask a model the same questions today and later. Modelshot shows which answers changed, and why."
+                ),
                 Weight::Regular,
                 size::HEADING,
                 c.secondary,
@@ -119,11 +124,11 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             let taken = self.interface.tour_taken;
             let (tour, new) = if taken {
-                let new = primary(ui, "New snapshot");
-                (companion(ui, "Take the tour again"), new)
+                let new = primary(ui, t!("New snapshot"));
+                (companion(ui, t!("Take the tour again")), new)
             } else {
-                let tour = primary(ui, "Take the tour");
-                (tour, companion(ui, "New snapshot"))
+                let tour = primary(ui, t!("Take the tour"));
+                (tour, companion(ui, t!("New snapshot")))
             };
             if tour.about(ui, Topic::Tour).clicked() {
                 self.action = Some(Action::Tour);
@@ -135,7 +140,7 @@ impl App {
         });
         hint(
             ui,
-            "One minute, on a simulated example. It needs no account, key or network.",
+            t!("One minute, on a simulated example. It needs no account, key or network."),
         );
     }
 
@@ -145,33 +150,35 @@ impl App {
             file_notice(
                 ui,
                 Tone::Warn,
-                "A run was interrupted",
-                "Once it has stopped you can save the answers collected so far. No new requests are sent.",
+                t!("A run was interrupted"),
+                t!(
+                    "Once it has stopped you can save the answers collected so far. No new requests are sent."
+                ),
                 path,
                 |ui| {
-                    if secondary(ui, "Recover offline").clicked() {
+                    if secondary(ui, t!("Recover offline")).clicked() {
                         self.action = Some(Action::Recover(path.clone()));
                     }
                 },
             );
         }
         if !self.history.cache_available {
-            let note = "Index unavailable. Reading local files directly.";
+            let note = t!("Index unavailable. Reading local files directly.");
             help::about(ui, Topic::RebuildIndex, |ui| callout(ui, Tone::Warn, note));
         }
         for path in &self.history.invalid {
             file_notice(
                 ui,
                 Tone::Bad,
-                "Invalid snapshot",
-                "This file could not be verified, so it is left out of the list.",
+                t!("Invalid snapshot"),
+                t!("This file could not be verified, so it is left out of the list."),
                 path,
                 |_| {},
             );
         }
         if !self.history.duplicates.is_empty() {
             let count = self.history.duplicates.len();
-            let name = format!("Duplicate files counted once ({count})");
+            let name = t!("Duplicate files counted once ({count})", count);
             let name = (name.as_str(), Topic::FileProblems);
             disclosure(ui, "duplicate-files", name, |ui| {
                 for path in &self.history.duplicates {
@@ -200,28 +207,34 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                titled(ui, "Snapshots", Topic::Snapshots);
-                small(ui, format!("{count} saved on this computer")).on_hover_text(folder);
+                titled(ui, t!("Snapshots"), Topic::Snapshots);
+                let saved = plural!(
+                    count,
+                    "1 saved on this computer",
+                    "{n} saved on this computer"
+                );
+                small(ui, saved).on_hover_text(folder);
             },
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 // The sidebar names this action when it has the room.
                 if rail {
-                    create = primary(ui, "New snapshot")
+                    create = primary(ui, t!("New snapshot"))
                         .about(ui, Topic::NewSnapshot)
                         .clicked();
                 }
-                compare = Push::new(Look::Secondary, "Compare")
+                compare = Push::new(Look::Secondary, t!("Compare" as action))
                     .icon(Icon::Compare)
                     .show(ui)
                     .about(ui, Topic::Compare)
-                    .on_hover_text("Choose two saved snapshots and compare them.")
+                    .on_hover_text(t!("Choose two saved snapshots and compare them."))
                     .clicked();
-                open = icon_button(ui, Icon::Folder, "Open a snapshot file…")
+                open = icon_button(ui, Icon::Folder, t!("Open a snapshot file…"))
                     .about(ui, Topic::OpenFile)
                     .clicked();
                 let width = if rail { 190. } else { 230. };
-                search(ui, &mut self.search, "Search snapshots", width).about(ui, Topic::Snapshots);
+                search(ui, &mut self.search, t!("Search snapshots"), width)
+                    .about(ui, Topic::Snapshots);
             },
         );
         if create {
@@ -255,7 +268,12 @@ impl App {
         let chart = |ui: &mut Ui| {
             ui.horizontal(|ui| {
                 heading(ui, model_name(last));
-                small(ui, format!("{} comparable snapshots", series.len()));
+                let comparable = plural!(
+                    series.len(),
+                    "1 comparable snapshot",
+                    "{n} comparable snapshots"
+                );
+                small(ui, comparable);
                 help::sign(ui, Topic::ScoreHistory);
             });
             ui.add_space(space::XS);
@@ -270,13 +288,12 @@ impl App {
 
     fn history_list(&mut self, ui: &mut Ui) {
         let now = now_ms().unwrap_or_default();
-        let query = self.search.trim().to_lowercase();
+        let query = folded(self.search.trim());
         let matches = |e: &Entry| {
-            query.is_empty()
-                || [model_name(e), &e.model, &e.provider, &editor::asked(e)]
-                    .join(" ")
-                    .to_lowercase()
-                    .contains(&query)
+            query.is_empty() || {
+                let names = [model_name(e), &e.model, &e.provider, &editor::asked(e)];
+                folded(&names.join(" ")).contains(&query)
+            }
         };
         let baseline = self.baseline.as_ref().map(|b| &b.entry);
         let mut groups: Vec<(&str, Vec<&Entry>)> = Vec::new();
@@ -285,16 +302,16 @@ impl App {
             // a file opened from elsewhere, can be the baseline without being in it.
             let saved = self.history.entries.iter().any(|e| e.id == base.id);
             let name = if saved {
-                "Baseline"
+                t!("Baseline")
             } else if base.path.starts_with(self.home.snapshots()) {
-                "Baseline, its file is no longer here"
+                t!("Baseline, its file is no longer here")
             } else {
-                "Baseline, from another folder"
+                t!("Baseline, from another folder")
             };
             groups.push((name, vec![base]));
         }
         let mut from = 0;
-        for (name, until) in AGES {
+        for (name, until) in ages() {
             let found: Vec<&Entry> = self
                 .history
                 .entries
@@ -312,10 +329,10 @@ impl App {
             empty(
                 ui,
                 Icon::Search,
-                "No matching snapshots",
-                "Search looks at the names of models, providers and benchmarks.",
+                t!("No matching snapshots"),
+                t!("Search looks at the names of models, providers and benchmarks."),
             );
-            if help::about(ui, Topic::Snapshots, |ui| way_out(ui, "Clear search")) {
+            if help::about(ui, Topic::Snapshots, |ui| way_out(ui, t!("Clear search"))) {
                 self.search.clear();
             }
             return;
@@ -342,8 +359,8 @@ impl App {
                 const INSET: f32 = 6.;
                 let columns = Columns::new(head.width() - 2. * INSET);
                 for (track, right, topic) in [
-                    ("Replay", columns.replay, Topic::ReplayScore),
-                    ("Fresh", columns.fresh, Topic::FreshScore),
+                    (t!("Replay"), columns.replay, Topic::ReplayScore),
+                    (t!("Fresh"), columns.fresh, Topic::FreshScore),
                 ] {
                     let name = ui.painter().text(
                         pos2(head.right() - INSET - right, head.center().y),
@@ -389,20 +406,20 @@ fn steps(ui: &mut Ui) {
         for (i, (icon, name, detail, topic)) in [
             (
                 Icon::Snapshots,
-                "Take a snapshot",
-                "Pick a model and a benchmark. Everything is saved on this computer.",
+                t!("Take a snapshot"),
+                t!("Pick a model and a benchmark. Everything is saved on this computer."),
                 Topic::NewSnapshot,
             ),
             (
                 Icon::Recheck,
-                "Recheck later",
-                "The same questions, plus newly generated ones.",
+                t!("Recheck later"),
+                t!("The same questions, plus newly generated ones."),
                 Topic::Recheck,
             ),
             (
                 Icon::Compare,
-                "Read what changed",
-                "Each changed answer beside the original, with the reason.",
+                t!("Read what changed"),
+                t!("Each changed answer beside the original, with the reason."),
                 Topic::Results,
             ),
         ]
@@ -461,12 +478,14 @@ fn history_row(
         WidgetInfo::labeled(
             Role::Button,
             true,
-            format!(
-                "Open {}, {}, {age}, Replay {}, {}",
-                model_name(entry),
-                editor::asked(entry),
-                pct(entry.replay),
-                graded_of(entry.replay_coverage)
+            t!(
+                "Open {model}, {benchmark_and_provider}, {age}, {replay} {score}, {graded}",
+                model = model_name(entry),
+                benchmark_and_provider = editor::asked(entry),
+                age,
+                replay = t!("Replay"),
+                score = pct(entry.replay),
+                graded = graded_of(entry.replay_coverage)
             ),
         )
     });
@@ -491,12 +510,12 @@ fn history_row(
     let (upper, lower) = (rect.top() + 20., rect.top() + 39.);
     let mut tags = Vec::new();
     if entry.simulated {
-        tags.push(("Simulated", Tone::Neutral));
+        tags.push((t!("Simulated" as snapshot), Tone::Neutral));
     }
     if entry.gaps() {
-        tags.push(("Partial", Tone::Warn));
+        tags.push((t!("Partial" as snapshot), Tone::Warn));
     } else if entry.partial() {
-        tags.push(("Recovered", Tone::Neutral));
+        tags.push((t!("Recovered" as snapshot), Tone::Neutral));
     }
     let taken = tags.len() as f32 * 76.;
     let name = truncated(
@@ -559,7 +578,7 @@ fn history_row(
         if inside(
             0.,
             Icon::BaselineSet,
-            "Unpin. New snapshots stop being compared with this one.",
+            t!("Unpin. New snapshots stop being compared with this one."),
             true,
         ) {
             action = Some(Action::Unpin);
@@ -568,12 +587,12 @@ fn history_row(
         if inside(
             0.,
             Icon::Baseline,
-            "Pin as baseline. Later snapshots are compared with it.",
+            t!("Pin as baseline. Later snapshots are compared with it."),
             false,
         ) {
             action = Some(Action::Pin(entry.path.clone()));
         }
-        if comparable && inside(1., Icon::Compare, "Compare with the baseline", false) {
+        if comparable && inside(1., Icon::Compare, t!("Compare with the baseline"), false) {
             action = Some(Action::CompareWith(entry.path.clone()));
         }
     }
@@ -601,18 +620,19 @@ fn track_score(
         );
         return;
     }
+    let (graded, total) = (coverage.graded, coverage.total);
+    let count = t!("{graded}/{total} graded", graded, total);
     if coverage.partial() {
         // The count leads, so that a score on some of the answers is not
         // taken for the score of the run.
-        let count = format!("{}/{} graded", coverage.graded, coverage.total);
         let count = figures(ui, &count, &medium(size::SMALL), c.warn);
         painter.galley(
             pos2(right - count.size().x, upper - count.size().y / 2.),
             count,
             c.warn,
         );
-        let detail = score.map_or("no score yet".into(), |_| {
-            format!("{} of those", pct(score))
+        let detail = score.map_or(t!("no score yet").into(), |_| {
+            t!("{score} of those", score = pct(score))
         });
         let place = pos2(right, lower);
         painter.text(
@@ -642,7 +662,7 @@ fn track_score(
     painter.text(
         pos2(right, lower),
         Align2::RIGHT_CENTER,
-        format!("{}/{} graded", coverage.graded, coverage.total),
+        count,
         regular(size::TINY),
         c.muted,
     );

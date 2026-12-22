@@ -12,9 +12,7 @@ use modelshot_core::{
     study::{Model, Provider, Record, now_ms},
 };
 /// What the forms call these things, the same in the terminal.
-pub use modelshot_engine::names::{
-    provider as provider_label, simulation as profile_label, usual_address, version as version_name,
-};
+pub use modelshot_engine::names::{usual_address, version as version_name};
 use modelshot_engine::{
     ensure_private,
     library::Saved,
@@ -22,8 +20,25 @@ use modelshot_engine::{
     saved::{Applied, Profile, SavedModel},
     storage::{Entry, Preferences},
 };
-use modelshot_lang::sentence;
-use std::collections::BTreeMap;
+use modelshot_lang::{mark, plural, same, say, sentence, t};
+use std::{borrow::Cow, collections::BTreeMap};
+
+/// A name of the engine in the language of the moment. It has no parts that
+/// change, so the text is always one that exists already.
+fn said(name: &str) -> &str {
+    match say(name) {
+        Cow::Borrowed(said) => said,
+        Cow::Owned(_) => name,
+    }
+}
+
+pub fn provider_label(provider: Provider) -> &'static str {
+    said(names::provider(provider))
+}
+
+pub fn profile_label(name: &str) -> &str {
+    said(names::simulation(name))
+}
 
 /// What was typed for one provider. It comes back with that provider.
 struct Typed {
@@ -384,12 +399,12 @@ impl Editor {
             m.timeout_seconds = self.timeout;
             m.temperature = read(
                 &self.temperature,
-                "Temperature must be a number from 0 to 2",
+                mark!("Temperature must be a number from 0 to 2"),
                 &mut problem,
             );
             m.top_p = read(
                 &self.top_p,
-                "Top-p must be a number from 0 to 1",
+                mark!("Top-p must be a number from 0 to 1"),
                 &mut problem,
             );
             m.reasoning_effort = (!self.effort.is_empty() && self.provider.reasoning_effort())
@@ -398,13 +413,13 @@ impl Editor {
             if limits {
                 m.max_requests = read(
                     &self.max_requests,
-                    "Maximum requests must be a positive whole number",
+                    mark!("Maximum requests must be a positive whole number"),
                     &mut problem,
                 );
                 if self.provider == Provider::Openrouter {
                     m.stop_at_usd = read(
                         &self.stop_at,
-                        "Stop threshold must be a positive USD amount",
+                        mark!("Stop threshold must be a positive USD amount"),
                         &mut problem,
                     );
                 }
@@ -475,14 +490,14 @@ impl Editor {
 
     pub fn preview(&mut self, old: Option<&Record>) -> Result<&Plan> {
         self.planned(old)?;
-        Ok(&self.preview.as_ref().ok_or("Missing plan")?.2)
+        Ok(&self.preview.as_ref().ok_or(mark!("Missing plan"))?.2)
     }
 
     /// The questions on screen, and the snapshot they repeat. They stay until
     /// `renew`, so a start that was refused can be tried again as reviewed.
     pub fn plan(&mut self, old: Option<&Record>) -> Result<(Plan, Option<String>)> {
         self.planned(old)?;
-        let (_, parent, plan) = self.preview.clone().ok_or("Missing plan")?;
+        let (_, parent, plan) = self.preview.clone().ok_or(mark!("Missing plan"))?;
         Ok((plan, parent))
     }
 
@@ -497,9 +512,10 @@ impl Editor {
             && let Ok(requested) = self.seed.trim().parse::<u64>()
             && requested != plan.fresh_seed
         {
-            return format!(
-                "Fresh seed {requested} repeated prompts. Used {} instead.",
-                plan.fresh_seed
+            return t!(
+                "Fresh seed {requested} repeated prompts. Used {used} instead.",
+                requested,
+                used = plan.fresh_seed
             );
         }
         String::new()
@@ -511,10 +527,10 @@ impl Editor {
             now_ms()?
         } else {
             seed.parse()
-                .map_err(|_| "Seed must be a whole number from 0 to 18446744073709551615")?
+                .map_err(|_| mark!("Seed must be a whole number from 0 to 18446744073709551615"))?
         };
         if self.paired {
-            let previous = old.ok_or("Choose a baseline first.")?;
+            let previous = old.ok_or(mark!("Choose a baseline first."))?;
             Ok((
                 previous.run().plan.recheck(seed)?,
                 Some(previous.id().to_owned()),
@@ -537,8 +553,8 @@ impl Editor {
         for (icon, place, detail, providers) in [
             (
                 Icon::Cloud,
-                "Cloud",
-                "may charge your account",
+                t!("Cloud"),
+                t!("may charge your account"),
                 [
                     Provider::Anthropic,
                     Provider::Openai,
@@ -548,7 +564,7 @@ impl Editor {
             ),
             (
                 Icon::Computer,
-                "On this computer",
+                t!("On this computer"),
                 "",
                 [
                     Provider::Mock,
@@ -599,7 +615,7 @@ impl Editor {
     /// What names the model where nothing is sent to one.
     pub fn offline_model_ui(&mut self, ui: &mut Ui, chosen: bool) {
         if self.provider == Provider::Mock {
-            field(ui, ("Simulated responses", Topic::Simulated), |ui| {
+            field(ui, (t!("Simulated responses"), Topic::Simulated), |ui| {
                 let mut profile = ["perfect", "regressed", "flaky"]
                     .into_iter()
                     .position(|name| name == self.name);
@@ -620,10 +636,10 @@ impl Editor {
                 }
             });
         } else {
-            field(ui, ("Model name", Topic::Model), |ui| {
+            field(ui, (t!("Model name"), Topic::Model), |ui| {
                 let model = ui.add(
                     input(&mut self.name)
-                        .hint_text("Label for imported answers")
+                        .hint_text(t!("Label for imported answers"))
                         .desired_width(f32::INFINITY),
                 );
                 if chosen {
@@ -658,11 +674,10 @@ impl Editor {
         let width = ui.available_width();
         let columns = if width >= 480. { 4 } else { 2 };
         let widths = shares(width, columns, GAP);
-        let own = self
-            .settings
-            .pack
-            .as_ref()
-            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "question")));
+        let own = self.settings.pack.as_ref().map(|pack| {
+            let detail = plural!(pack.families.len(), "1 question", "{n} questions");
+            (pack.name.clone(), detail)
+        });
         let mut pick = None;
         let mut preset = None;
         let choices = [
@@ -683,7 +698,11 @@ impl Editor {
                                 (selected, name.to_owned(), detail)
                             }
                             (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                            (None, None) => (false, "Your own".into(), "Choose one…".into()),
+                            (None, None) => (
+                                false,
+                                t!("Your own" as benchmark).into(),
+                                t!("Choose one…" as benchmark).into(),
+                            ),
                         };
                         let tile = Tile {
                             width,
@@ -697,7 +716,7 @@ impl Editor {
                             Some(option) if tile.clicked() => preset = Some(option),
                             Some(_) => {}
                             None => {
-                                let tile = tile.on_hover_text("Ask your own questions.");
+                                let tile = tile.on_hover_text(t!("Ask your own questions."));
                                 egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
                             }
                         }
@@ -709,22 +728,28 @@ impl Editor {
             self.use_preset(preset);
         }
         match &self.settings.pack {
-            Some(pack) => hint(
-                ui,
-                format!(
-                    "{} {}{}. Choose a built-in size to stop using it.",
-                    pack.name,
-                    version_name(&pack.version),
+            Some(pack) => {
+                let (benchmark, version) = (&pack.name, version_name(&pack.version));
+                hint(
+                    ui,
                     if pack.fixed() {
-                        ""
+                        t!(
+                            "{benchmark} {version}. Choose a built-in size to stop using it.",
+                            benchmark,
+                            version
+                        )
                     } else {
-                        ", with several versions of each question"
-                    }
-                ),
-            ),
+                        t!(
+                            "{benchmark} {version}, with several versions of each question. Choose a built-in size to stop using it.",
+                            benchmark,
+                            version
+                        )
+                    },
+                );
+            }
             None => hint(
                 ui,
-                "More questions take longer, and make small changes easier to notice.",
+                t!("More questions take longer, and make small changes easier to notice."),
             ),
         }
         pick
@@ -734,29 +759,33 @@ impl Editor {
         ui.spacing_mut().item_spacing.x = space::M;
         if !scheduling {
             if !self.paired && self.settings.pack.is_none() {
-                let name = ("Extra tasks · each adds two questions", Topic::ExtraTasks);
+                let name = (
+                    t!("Extra tasks · each adds two questions"),
+                    Topic::ExtraTasks,
+                );
                 help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
                 let row = ui.horizontal_wrapped(|ui| {
-                    tick(ui, &mut self.settings.writing, "Written rubric");
-                    if tick(ui, &mut self.settings.code, "Rust submission").changed() {
+                    tick(ui, &mut self.settings.writing, t!("Written rubric"));
+                    if tick(ui, &mut self.settings.code, t!("Rust submission")).changed() {
                         self.execute = false;
                     }
-                    tick(ui, &mut self.settings.repository, "Multi-file repair");
+                    tick(ui, &mut self.settings.repository, t!("Multi-file repair"));
                 });
                 row.response.about(ui, Topic::ExtraTasks);
             }
             ui.horizontal_wrapped(|ui| {
                 if !self.paired && self.settings.pack.is_none() {
-                    cell(ui, 140., ("Difficulty", Topic::Difficulty), |ui| {
+                    cell(ui, 140., (t!("Difficulty"), Topic::Difficulty), |ui| {
+                        let mixed = t!("Mixed" as difficulty);
                         combo("level")
                             .width(ui.available_width())
                             .selected_text(
                                 self.settings
                                     .difficulty
-                                    .map_or("Mixed".into(), |x| x.to_string()),
+                                    .map_or(mixed.into(), |x| x.to_string()),
                             )
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut self.settings.difficulty, None, "Mixed");
+                                ui.selectable_value(&mut self.settings.difficulty, None, mixed);
                                 for i in 1..=3 {
                                     ui.selectable_value(
                                         &mut self.settings.difficulty,
@@ -769,15 +798,19 @@ impl Editor {
                     });
                 }
                 if !self.paired {
-                    cell(ui, 140., ("Attempts per task", Topic::Attempts), |ui| {
+                    cell(ui, 140., (t!("Attempts per task"), Topic::Attempts), |ui| {
                         number(ui, &mut self.repeats, 1..=10, 1.);
                     });
                 }
                 if !fixed {
-                    let label = if self.paired { "Fresh seed" } else { "Seed" };
+                    let label = if self.paired {
+                        t!("Fresh seed")
+                    } else {
+                        t!("Seed")
+                    };
                     let valid = self.seeded();
                     cell(ui, 200., (label, Topic::Seed), |ui| {
-                        setting(ui, &mut self.seed, "Automatic", valid);
+                        setting(ui, &mut self.seed, t!("Automatic" as seed), valid);
                     });
                 }
             });
@@ -785,7 +818,7 @@ impl Editor {
         if self.provider.local() {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
-                let address = ("Server address on this computer", Topic::ServerAddress);
+                let address = (t!("Server address on this computer"), Topic::ServerAddress);
                 cell(ui, 300., address, |ui| {
                     let usual = usual_address(self.provider);
                     setting(ui, &mut self.endpoint, usual, valid);
@@ -799,32 +832,32 @@ impl Editor {
         if self.provider.local() || self.provider.remote() {
             ui.spacing_mut().item_spacing.x = space::M;
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
+                cell(ui, 140., (t!("Output token cap"), Topic::OutputCap), |ui| {
                     number(ui, &mut self.max_output, 1..=32768, 128.);
                 });
-                cell(ui, 140., ("Retries", Topic::Retries), |ui| {
+                cell(ui, 140., (t!("Retries"), Topic::Retries), |ui| {
                     number(ui, &mut self.retries, 0..=3, 1.);
                 });
-                cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
+                cell(ui, 140., (t!("Timeout (s)"), Topic::Timeout), |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
                 let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
-                cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
-                    setting(ui, &mut self.temperature, "Default", valid);
+                cell(ui, 140., (t!("Temperature"), Topic::Temperature), |ui| {
+                    setting(ui, &mut self.temperature, t!("Default" as setting), valid);
                 });
                 let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
-                cell(ui, 140., ("Top p", Topic::TopP), |ui| {
-                    setting(ui, &mut self.top_p, "Default", valid);
+                cell(ui, 140., (t!("Top p"), Topic::TopP), |ui| {
+                    setting(ui, &mut self.top_p, t!("Default" as setting), valid);
                 });
                 if self.provider.reasoning_effort() {
-                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
+                    cell(ui, 140., (t!("Reasoning effort"), Topic::Effort), |ui| {
                         effort(ui, "effort", &mut self.effort);
                     });
                 }
             });
             let valid = self.accepts(&self.system, |m, v| m.system_prompt = v);
             let name = (
-                "System prompt (optional, saved with the snapshot)",
+                t!("System prompt (optional, saved with the snapshot)"),
                 Topic::SystemPrompt,
             );
             field(ui, name, |ui| {
@@ -840,8 +873,8 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
             let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
-            cell(ui, 150., ("Max requests", Topic::MaxRequests), |ui| {
-                if setting(ui, &mut self.max_requests, "Full plan", valid) {
+            cell(ui, 150., (t!("Max requests"), Topic::MaxRequests), |ui| {
+                if setting(ui, &mut self.max_requests, t!("Full plan"), valid) {
                     self.clear_permissions();
                 }
             });
@@ -850,9 +883,9 @@ impl Editor {
                 cell(
                     ui,
                     190.,
-                    ("Stop after reported USD", Topic::StopAtUsd),
+                    (t!("Stop after reported USD"), Topic::StopAtUsd),
                     |ui| {
-                        if setting(ui, &mut self.stop_at, "Optional", valid) {
+                        if setting(ui, &mut self.stop_at, t!("Optional" as setting), valid) {
                             self.clear_permissions();
                         }
                     },
@@ -862,12 +895,16 @@ impl Editor {
         if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
             hint(
                 ui,
-                "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried.",
+                t!(
+                    "Checked after each call. The last call may exceed this amount. Missing charges stop the run, and nothing is retried."
+                ),
             );
             if self.paired && self.stop_at == self.inherited {
                 hint(
                     ui,
-                    "This amount comes from the baseline. In a schedule that is the balance left for its last run.",
+                    t!(
+                        "This amount comes from the baseline. In a schedule that is the balance left for its last run."
+                    ),
                 );
             }
         }
@@ -881,9 +918,9 @@ impl Editor {
         }
         match (keyed, self.consent) {
             (true, true) => None,
-            (true, false) => Some("Still needs your authorization."),
-            (false, true) => Some("Still needs an API key."),
-            (false, false) => Some("Still needs an API key and your authorization."),
+            (true, false) => Some(t!("Still needs your authorization.")),
+            (false, true) => Some(t!("Still needs an API key.")),
+            (false, false) => Some(t!("Still needs an API key and your authorization.")),
         }
     }
 
@@ -897,16 +934,16 @@ impl Editor {
         callout(
             ui,
             Tone::Warn,
-            modelshot_engine::billing_note(self.provider),
+            &say(modelshot_engine::billing_note(self.provider)),
         );
         ui.add_space(space::XS);
         // Consent starts unchecked on every visit and is never restored.
         ui.checkbox(
             &mut self.consent,
             if schedule {
-                "I authorize sending prompts and paying for all runs in this schedule."
+                t!("I authorize sending prompts and paying for all runs in this schedule.")
             } else {
-                "I authorize sending these prompts and paying for this run."
+                t!("I authorize sending these prompts and paying for this run.")
             },
         )
         .about(ui, Topic::Authorize);
@@ -936,10 +973,10 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
             });
         setting_divider(ui);
     }
-    if menu_item(ui, "Write a new benchmark", "").clicked() {
+    if menu_item(ui, t!("Write a new benchmark"), "").clicked() {
         chosen = Some(Own::Write);
     }
-    if menu_item(ui, "Choose a file…", "").clicked() {
+    if menu_item(ui, t!("Choose a file…"), "").clicked() {
         chosen = Some(Own::File);
     }
     help::explains(ui, ui.min_rect(), Topic::BenchmarkSize);
@@ -952,7 +989,7 @@ const EFFORTS: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
 /// A choice of reasoning effort. Empty text leaves it to the provider.
 pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
     let shown = match chosen.as_str() {
-        "" => "Default",
+        "" => t!("Default" as setting),
         effort => effort,
     }
     .to_owned();
@@ -960,7 +997,7 @@ pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
         .width(ui.available_width())
         .selected_text(shown)
         .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, String::new(), "Default");
+            ui.selectable_value(chosen, String::new(), t!("Default" as setting));
             for effort in EFFORTS {
                 ui.selectable_value(chosen, effort.into(), effort);
             }
@@ -980,30 +1017,37 @@ pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool 
 fn tile_label(provider: Provider) -> (&'static str, &'static str) {
     match provider {
         Provider::Mock => (
-            "Simulation",
-            "Scripted answers produced on this computer. Nothing is sent and nothing is billed.",
+            t!("Simulation"),
+            t!(
+                "Scripted answers produced on this computer. Nothing is sent and nothing is billed."
+            ),
         ),
         Provider::Manual => (
-            "Manual import",
-            "Collect the answers yourself and import them for grading. Modelshot sends nothing.",
+            t!("Manual import"),
+            t!(
+                "Collect the answers yourself and import them for grading. Modelshot sends nothing."
+            ),
         ),
         Provider::Compatible => (
-            "Local server",
-            "Any server on this computer with an OpenAI-compatible endpoint.",
+            t!("Local server"),
+            t!("Any server on this computer with an OpenAI-compatible endpoint."),
         ),
-        Provider::Ollama => ("Ollama", "The Ollama server on this computer."),
-        Provider::Openai => ("OpenAI", "Prompts are sent to OpenAI with your API key."),
+        Provider::Ollama => (same!("Ollama"), t!("The Ollama server on this computer.")),
+        Provider::Openai => (
+            same!("OpenAI"),
+            t!("Prompts are sent to OpenAI with your API key."),
+        ),
         Provider::Gemini => (
-            "Google Gemini",
-            "Prompts are sent to Google with your API key.",
+            same!("Google Gemini"),
+            t!("Prompts are sent to Google with your API key."),
         ),
         Provider::Openrouter => (
-            "OpenRouter",
-            "Prompts are sent to OpenRouter with your API key.",
+            same!("OpenRouter"),
+            t!("Prompts are sent to OpenRouter with your API key."),
         ),
         Provider::Anthropic => (
-            "Anthropic",
-            "Prompts are sent to Anthropic with your API key.",
+            same!("Anthropic"),
+            t!("Prompts are sent to Anthropic with your API key."),
         ),
     }
 }
@@ -1031,14 +1075,20 @@ pub fn chosen_name(provider: Provider, name: &str) -> &str {
 pub fn asked(entry: &Entry) -> String {
     let provider = provider_name(&entry.provider);
     match &entry.benchmark {
-        Some(name) => format!("{name}  ·  {provider}"),
+        Some(name) => {
+            // One of the built-in sizes is saved by its English name.
+            let sizes = [Preset::Quick, Preset::Standard, Preset::Thorough];
+            let size = sizes.into_iter().map(names::preset).find(|s| s == name);
+            format!("{}  ·  {provider}", size.map_or(name.as_str(), said))
+        }
         None => provider.to_owned(),
     }
 }
 
 pub fn preset_label(preset: Preset, extras: usize) -> (&'static str, String) {
+    let count = preset.per_track() * 2 + extras;
     (
-        names::preset(preset),
-        format!("{} questions", preset.per_track() * 2 + extras),
+        said(names::preset(preset)),
+        plural!(count, "1 question", "{n} questions"),
     )
 }

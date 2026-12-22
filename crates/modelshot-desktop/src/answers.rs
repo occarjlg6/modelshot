@@ -12,15 +12,18 @@ use eframe::egui::{
     Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 use modelshot_core::{
-    bench::Task,
-    study::{Criterion, Diagnostic, Grade, Method, Observation, Status},
+    bench::{Rubric, Task},
+    study::{ChargeSource, Criterion, Diagnostic, Grade, Method, Observation, Response, Status},
 };
 use modelshot_engine::{
     diff::{self, Line},
-    display::{self, outcome},
+    display::outcome,
+    names,
     storage::utc,
     view::{Filter, Note, Row, View},
 };
+use modelshot_lang::folded;
+use std::borrow::Cow;
 
 const ROW: f32 = 50.;
 
@@ -31,7 +34,7 @@ impl App {
             .filter
             .filter(|f| *f == Filter::All || view.count(*f) > 0)
             .unwrap_or_else(|| view.opening());
-        let listed = view.listed(filter, &self.filter);
+        let listed = listed(view, filter, &self.filter);
         let is_selected = |row: &&Row| {
             self.reading
                 .selected
@@ -89,10 +92,10 @@ impl App {
                 empty(
                     ui,
                     Icon::Search,
-                    "No matching answers",
-                    "Search looks at question IDs, categories and skills.",
+                    t!("No matching answers"),
+                    t!("Search looks at question IDs, categories and skills."),
                 );
-                if help::about(ui, Topic::Answers, |ui| way_out(ui, "Clear search")) {
+                if help::about(ui, Topic::Answers, |ui| way_out(ui, t!("Clear search"))) {
                     self.filter.clear();
                 }
             });
@@ -163,7 +166,7 @@ impl App {
         let field = ui.add(
             egui::TextEdit::singleline(&mut self.filter)
                 .id(search)
-                .hint_text("Search answers")
+                .hint_text(t!("Search answers"))
                 .desired_width(f32::INFINITY)
                 .margin(Margin {
                     left: 29,
@@ -182,10 +185,10 @@ impl App {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(5., 5.);
             for (option, name) in [
-                (Filter::Changed, "Changed"),
-                (Filter::Below, "Below full credit"),
-                (Filter::Ungraded, "Ungraded"),
-                (Filter::All, "All"),
+                (Filter::Changed, t!("Changed" as answer)),
+                (Filter::Below, t!("Below full credit")),
+                (Filter::Ungraded, t!("Ungraded" as answer)),
+                (Filter::All, t!("All" as answer)),
             ] {
                 let count = view.count(option);
                 let offered = match option {
@@ -230,7 +233,7 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 2.;
                             ui.add(
                                 egui::Label::new(words(
-                                    &row.title,
+                                    question_name(row),
                                     Weight::Semibold,
                                     size::HEADING,
                                     c.ink,
@@ -246,7 +249,8 @@ impl App {
                             detail.push_str("  ·  ");
                             detail.push_str(&row.id);
                             if view.repeats > 1 {
-                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
+                                detail.push_str("  ·  ");
+                                detail.push_str(&t!("attempt {attempt}", attempt = row.attempt));
                             }
                             ui.add(
                                 egui::Label::new(words(
@@ -272,16 +276,20 @@ impl App {
                             }
                         });
                         ui.add_space(space::XS);
-                        small(ui, format!("{} of {count}", active + 1));
+                        small(
+                            ui,
+                            t!("{answer} of {answers}", answer = active + 1, answers = count),
+                        );
                         if !view.pair() && self.reviewable(row) {
                             ui.add_space(6.);
                             let judge = if row.waiting {
-                                primary(ui, "Judge this answer")
-                                    .on_hover_text("Say whether it meets each criterion, and why.")
+                                primary(ui, t!("Judge this answer")).on_hover_text(t!(
+                                    "Say whether it meets each criterion, and why."
+                                ))
                             } else {
-                                secondary(ui, "Review answer").on_hover_text(
-                                    "Record a human verdict with evidence. The original grade is kept.",
-                                )
+                                secondary(ui, t!("Review answer")).on_hover_text(t!(
+                                    "Record a human verdict with evidence. The original grade is kept."
+                                ))
                             };
                             if judge.about(ui, Topic::HumanReview).clicked() {
                                 self.action =
@@ -335,8 +343,20 @@ impl App {
         let difference = self.difference(row, &view.key, before, after);
         let marks =
             |side: fn(&diff::Diff) -> &Vec<Line>| difference.as_deref().map(|d| side(d).as_slice());
-        let left = Side::new(Some("Before"), &a.entry, task, before, marks(|d| &d.before));
-        let right = Side::new(Some("After"), &b.entry, task, after, marks(|d| &d.after));
+        let left = Side::new(
+            Some(t!("Before")),
+            &a.entry,
+            task,
+            before,
+            marks(|d| &d.before),
+        );
+        let right = Side::new(
+            Some(t!("After")),
+            &b.entry,
+            task,
+            after,
+            marks(|d| &d.after),
+        );
         if width >= 1080. {
             beside(ui, 3, gap, |ui, i| match i {
                 0 => question(ui, id, task),
@@ -363,11 +383,14 @@ impl App {
             } else {
                 hint(
                     ui,
-                    "The words are identical. Only line breaks differ, such as one at the end.",
+                    t!("The words are identical. Only line breaks differ, such as one at the end."),
                 );
             }
         } else if before.response.raw.is_some() && before.response.raw == after.response.raw {
-            hint(ui, "Both responses are identical, character by character.");
+            hint(
+                ui,
+                t!("Both responses are identical, character by character."),
+            );
         }
     }
 
@@ -394,6 +417,33 @@ impl App {
         let difference = Arc::new(diff::compare(left, right));
         self.reading.difference = Some((key, difference.clone()));
         Some(difference)
+    }
+}
+
+/// The answers that the filter and the search leave. The engine searches the
+/// recorded names, which are English. The names on screen count as well.
+fn listed<'a>(view: &'a View, filter: Filter, search: &str) -> Vec<&'a Row> {
+    let found = view.listed(filter, search);
+    if found.len() == view.count(filter) {
+        return found;
+    }
+    let search = folded(search.trim());
+    let shown = |key: &str| folded(&readable(key)).contains(&search);
+    let mut rows = view.listed(filter, "");
+    rows.retain(|row| {
+        let recorded = found.binary_search_by_key(&row.index, |row| row.index);
+        recorded.is_ok() || shown(&row.category) || shown(&row.skill)
+    });
+    rows
+}
+
+/// What names a question in a list. A built-in one is known by its skill,
+/// which has a translation. The first words of the others are a person's own.
+pub(super) fn question_name(row: &Row) -> String {
+    if row.title == names::readable(&row.skill) {
+        readable(&row.skill)
+    } else {
+        row.title.clone()
     }
 }
 
@@ -441,9 +491,9 @@ fn arrow_button(ui: &mut Ui, next: bool) -> egui::Response {
     let c = colors(ui);
     let (rect, response) = ui.allocate_exact_size(vec2(28., 28.), Sense::click());
     let (name, turn) = if next {
-        ("Next answer  (↓ or J)", 1.)
+        (t!("Next answer  (↓ or J)"), 1.)
     } else {
-        ("Previous answer  (↑ or K)", -1.)
+        (t!("Previous answer  (↑ or K)"), -1.)
     };
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
@@ -473,7 +523,7 @@ fn divide(ui: &mut Ui, list: Rect) -> Option<Option<f32>> {
         )
         .on_hover_and_drag_cursor(CursorIcon::ResizeHorizontal);
     let width = list.width();
-    handle.widget_info(|| WidgetInfo::slider(true, width.into(), "Width of the answer list"));
+    handle.widget_info(|| WidgetInfo::slider(true, width.into(), t!("Width of the answer list")));
     let mut wanted = None;
     if handle.has_focus() {
         let sideways = EventFilter {
@@ -527,8 +577,9 @@ fn answer_list(
             }
             let whole = ui.interact(ui.max_rect(), id, Sense::focusable_noninteractive());
             whole.widget_info(|| {
-                let name = listed.get(active).map_or("Answers".to_owned(), |row| {
-                    format!("Answers, {}, {}", row.id, row.sign.label())
+                let list = t!("Answers");
+                let name = listed.get(active).map_or(list.to_owned(), |row| {
+                    format!("{list}, {}, {}", row.id, row.sign.label())
                 });
                 WidgetInfo::labeled(Role::ListBox, true, name)
             });
@@ -565,16 +616,17 @@ fn answer_list(
 }
 
 /// The note beside an answer, in a few words.
-pub(super) fn noted(note: Note) -> &'static str {
+pub(super) fn noted(note: Note) -> Cow<'static, str> {
     match note {
-        Note::Unanswered(status) => outcome(status).0,
-        Note::ToJudge => "To judge",
-        Note::Ungraded => "Ungraded",
-        Note::FormatOnly => "Format-only",
-        Note::NewlyUngraded => "Newly ungraded",
-        Note::NewlyGraded => "Newly graded",
-        Note::MethodChanged => "Grading method changed",
+        Note::Unanswered(status) => return say(outcome(status).0),
+        Note::ToJudge => t!("To judge" as answer),
+        Note::Ungraded => t!("Ungraded" as answer),
+        Note::FormatOnly => t!("Format-only" as answer),
+        Note::NewlyUngraded => t!("Newly ungraded" as answer),
+        Note::NewlyGraded => t!("Newly graded" as answer),
+        Note::MethodChanged => t!("Grading method changed"),
     }
+    .into()
 }
 
 fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
@@ -584,7 +636,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let (upper, lower) = (rect.top() + 16., rect.top() + 33.);
     let right = rect.right() - 10.;
     let score = if row.ungraded {
-        "No grade".to_owned()
+        t!("No grade").to_owned()
     } else {
         pct(row.after)
     };
@@ -593,10 +645,13 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let taken = score.size().x;
     painter.galley(pos2(right - taken, upper - score.size().y / 2.), score, ink);
     let (note, tint) = match row.note {
-        Some(note) if row.ungraded => (noted(note).to_owned(), c.warn),
-        Some(note) => (noted(note).to_owned(), c.muted),
-        None if view.pair() && row.changed => (format!("was {}", pct(row.before)), c.muted),
-        None => (String::new(), c.muted),
+        Some(note) if row.ungraded => (noted(note), c.warn),
+        Some(note) => (noted(note), c.muted),
+        None if view.pair() && row.changed => {
+            let was = t!("was {score}", score = pct(row.before));
+            (was.into(), c.muted)
+        }
+        None => ("".into(), c.muted),
     };
     let note = truncated(ui, &note, regular(size::TINY), tint, rect.width() * 0.46);
     let width = note.size().x;
@@ -604,14 +659,15 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
-        &row.title,
+        &question_name(row),
         medium(size::BODY),
         c.ink,
         right - taken - 10. - left,
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
     let detail = if view.repeats > 1 {
-        format!("{} · attempt {}", row.id, row.attempt)
+        let attempt = t!("attempt {attempt}", attempt = row.attempt);
+        format!("{} · {attempt}", row.id)
     } else {
         row.id.clone()
     };
@@ -628,11 +684,11 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
 fn question(ui: &mut Ui, id: Id, task: &Task) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 10.;
-        passage(ui, id.with("prompt"), "Question", &task.prompt, None);
+        passage(ui, id.with("prompt"), t!("Question"), &task.prompt, None);
         passage(
             ui,
             id.with("reference"),
-            "Expected answer",
+            t!("Expected answer"),
             &task.reference,
             None,
         );
@@ -646,7 +702,8 @@ fn question(ui: &mut Ui, id: Id, task: &Task) {
 pub(super) fn judged(ui: &mut Ui, task: &Task, observation: &Observation) {
     let id = Id::unique(("judged", &task.id, observation.attempt));
     let response = observation.response.raw.as_deref().unwrap_or_default();
-    passage(ui, id.with("response"), "Model response", response, None);
+    let name = t!("Model response");
+    passage(ui, id.with("response"), name, response, None);
     question(ui, id, task);
 }
 
@@ -654,11 +711,11 @@ pub(super) fn judged(ui: &mut Ui, task: &Task, observation: &Observation) {
 fn grader(method: Method) -> (&'static str, &'static str) {
     match method {
         Method::Deterministic => (
-            "Automatic check",
-            "Deterministic. The same answer always gets the same score.",
+            t!("Automatic check"),
+            t!("Deterministic. The same answer always gets the same score."),
         ),
-        Method::Human => ("Human review", "A person judged this answer."),
-        Method::Ai => ("AI judge", "Another model judged this answer."),
+        Method::Human => (t!("Human review"), t!("A person judged this answer.")),
+        Method::Ai => (t!("AI judge"), t!("Another model judged this answer.")),
     }
 }
 
@@ -666,8 +723,9 @@ fn grader(method: Method) -> (&'static str, &'static str) {
 struct Side<'a> {
     role: Option<&'static str>,
     entry: &'a Entry,
+    task: &'a Task,
     observation: &'a Observation,
-    grade: Option<std::borrow::Cow<'a, Grade>>,
+    grade: Option<Cow<'a, Grade>>,
     diagnostic: Option<Diagnostic>,
     marks: Option<&'a [Line]>,
 }
@@ -699,6 +757,7 @@ impl<'a> Side<'a> {
         Self {
             role,
             entry,
+            task,
             observation,
             grade: observation.effective(task, None),
             diagnostic: observation.diagnostic(task, None),
@@ -731,18 +790,21 @@ impl<'a> Side<'a> {
             );
         }
         match self.observation.response.raw.as_deref() {
-            Some(raw) => passage(ui, id.with("response"), "Model response", raw, self.marks),
+            Some(raw) => {
+                let name = t!("Model response");
+                passage(ui, id.with("response"), name, raw, self.marks);
+            }
             None => {
                 ui.vertical(|ui| {
                     // As tall as the row of a passage, so both sides line up.
                     ui.spacing_mut().item_spacing.y = 5.;
                     let status = self.observation.response.status;
                     line(ui, 22., |ui| {
-                        caption(ui, "No response");
-                        small(ui, status.label());
+                        caption(ui, t!("No response"));
+                        small(ui, say(status.label()));
                         help::sign(ui, Topic::Statuses);
                     });
-                    callout(ui, Tone::Neutral, outcome(status).1);
+                    callout(ui, Tone::Neutral, &say(outcome(status).1));
                     help::explains(ui, ui.min_rect(), Topic::Statuses);
                 });
             }
@@ -758,37 +820,37 @@ impl<'a> Side<'a> {
         let shown = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             if g.unscored.is_some() {
-                let name = ("No score", Topic::Grading);
+                let name = (t!("No score"), Topic::Grading);
                 help::named(ui, name.into(), 18., |ui, name| caption(ui, name));
             } else {
                 line(ui, 18., |ui| {
                     let (name, meaning) = grader(g.method);
-                    caption(ui, "Why this score");
+                    caption(ui, t!("Why this score"));
                     small(ui, name).on_hover_text(meaning);
                     help::sign(ui, Topic::Grading);
                 });
             }
             if let Some(d) = &self.diagnostic {
-                ui.label(words(d.label(), Weight::Medium, size::BODY, c.ink));
+                ui.label(words(diagnosis(d), Weight::Medium, size::BODY, c.ink));
             }
             let response = &self.observation.response;
             match self.observation.unscored(g) {
                 None => {}
                 Some(reason) if response.status == Status::Complete => {
-                    callout(ui, Tone::Warn, reason);
+                    callout(ui, Tone::Warn, &say(reason));
                 }
                 // The text of an unfinished answer is shown but never graded.
                 Some(_) if response.raw.is_some() => {
-                    let (_, what) = outcome(response.status);
+                    let reason = say(outcome(response.status).1);
                     callout(
                         ui,
                         Tone::Warn,
-                        &format!("{what} It is left out of the score."),
+                        &t!("{reason} It is left out of the score.", reason),
                     );
                 }
                 Some(_) => hint(
                     ui,
-                    "Left out of the score. A missing answer does not count as wrong.",
+                    t!("Left out of the score. A missing answer does not count as wrong."),
                 ),
             }
             let criterion = |ui: &mut Ui, index: usize| {
@@ -798,7 +860,7 @@ impl<'a> Side<'a> {
                     mark_sized(ui, if full { Sign::Full } else { Sign::Below }, 18.);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 3.;
-                        let (name, explanation) = plain_words(rule);
+                        let (name, explanation) = plain_words(self.task, g.method, rule);
                         ui.label(words(
                             format!("{}/{}  {name}", rule.awarded, rule.maximum),
                             Weight::Medium,
@@ -811,7 +873,11 @@ impl<'a> Side<'a> {
                 if !full {
                     // As wide as the response above it, so short values fit
                     // on one line.
-                    let text = format!("Expected {:?}\nActual   {:?}", rule.expected, rule.actual);
+                    let text = t!(
+                        "Expected {expected}\nActual   {actual}",
+                        expected = format!("{:?}", rule.expected),
+                        actual = format!("{:?}", rule.actual)
+                    );
                     code(ui, id.with(("criterion", index)), &text, None);
                 }
             };
@@ -824,7 +890,11 @@ impl<'a> Side<'a> {
                 criterion(ui, index);
             }
             if first < lost.len() {
-                let more = format!("{} more criteria lost points", lost.len() - first);
+                let more = plural!(
+                    lost.len() - first,
+                    "1 more criterion lost points",
+                    "{n} more criteria lost points"
+                );
                 disclosure(ui, ("lost", id), &more, |ui| {
                     ui.spacing_mut().item_spacing.y = space::S;
                     for &index in &lost[first..] {
@@ -837,7 +907,11 @@ impl<'a> Side<'a> {
                 disclosure(
                     ui,
                     ("kept", id),
-                    &format!("{} criteria earned full points", kept.len()),
+                    &plural!(
+                        kept.len(),
+                        "1 criteria earned full points",
+                        "{n} criteria earned full points"
+                    ),
                     |ui| {
                         for &index in &kept {
                             criterion(ui, index);
@@ -862,24 +936,29 @@ impl<'a> Side<'a> {
             if let Some(exec) = &o.execution {
                 if let Some(ex) = exec.smallest_failure() {
                     let name = if ex.diagnostic {
-                        "Smallest observed failure, diagnostic"
+                        t!("Smallest observed failure, diagnostic")
                     } else {
-                        "Smallest observed failure, scored"
+                        t!("Smallest observed failure, scored")
                     };
-                    let text = format!(
-                        "{:?} -> expected {}, got {:?}",
-                        ex.input, ex.expected, ex.actual
+                    let text = t!(
+                        "{input} -> expected {expected}, got {actual}",
+                        input = format!("{:?}", ex.input),
+                        expected = ex.expected,
+                        actual = format!("{:?}", ex.actual)
                     );
                     passage(ui, id.with("smallest"), name, &text, None);
                 }
-                let name = ("Tests and diagnostics", Topic::CodeExecution);
+                let name = (t!("Tests and diagnostics"), Topic::CodeExecution);
                 disclosure(ui, ("execution", id), name, |ui| {
                     let text = serde_json::to_string_pretty(exec).unwrap_or_default();
                     code(ui, id.with("execution"), &text, None);
                 });
             }
             if !o.failed_judgments.is_empty() {
-                let name = ("Unusable judge responses (grade unchanged)", Topic::AiJudge);
+                let name = (
+                    t!("Unusable judge responses (grade unchanged)"),
+                    Topic::AiJudge,
+                );
                 disclosure(ui, ("judgments", id), name, |ui| {
                     let text =
                         serde_json::to_string_pretty(&o.failed_judgments).unwrap_or_default();
@@ -887,17 +966,17 @@ impl<'a> Side<'a> {
                 });
             }
             if !o.reviews.is_empty() {
-                let name = ("Original and review history", Topic::HumanReview);
+                let name = (t!("Original and review history"), Topic::HumanReview);
                 disclosure(ui, ("reviews", id), name, |ui| {
                     let history = serde_json::json!({"original":o.original,"reviews":o.reviews});
                     let text = serde_json::to_string_pretty(&history).unwrap_or_default();
                     code(ui, id.with("reviews"), &text, None);
                 });
             }
-            let name = ("Response metadata", Topic::Evidence);
+            let name = (t!("Response metadata"), Topic::Evidence);
             disclosure(ui, ("metadata", id), name, |ui| {
                 selectable(ui, |ui| {
-                    for row in display::metadata(&o.response) {
+                    for row in metadata(&o.response) {
                         ui.label(words(row, Weight::Regular, size::BODY, c.secondary));
                     }
                 });
@@ -906,16 +985,106 @@ impl<'a> Side<'a> {
     }
 }
 
-/// The name and the reason of a grade for people. Records keep the wording of
-/// the grader, which names its method.
-fn plain_words(rule: &Criterion) -> (&str, &str) {
-    if rule.name != "BBEH v1 final answer" {
-        return (&rule.name, &rule.explanation);
-    }
-    let reason = if rule.awarded == rule.maximum {
-        "The final answer is the expected one."
-    } else {
-        "The final answer is not the expected one."
+/// What a second look at a missed answer found: the content, its format and
+/// how the two were told apart.
+fn diagnosis(d: &Diagnostic) -> String {
+    let content = match d.content {
+        Some(true) => t!("Content match"),
+        Some(false) => t!("Content mismatch"),
+        None => t!("Content unverified"),
     };
-    ("Final answer", reason)
+    let format = match d.format {
+        Some(true) => t!("Format match"),
+        Some(false) => t!("Format mismatch"),
+        None => t!("Format unverified"),
+    };
+    format!("{content} · {format} · {}", say(d.reason))
+}
+
+/// What came back with an answer, as `modelshot_engine::display::metadata`
+/// says it in English.
+fn metadata(r: &Response) -> Vec<String> {
+    let unknown = || t!("unknown" as value).to_owned();
+    let quoted = |text: &Option<String>| text.as_ref().map_or_else(unknown, |v| format!("{v:?}"));
+    let number = |n: Option<u64>| n.map_or_else(unknown, |n| n.to_string());
+    let line = |facts: [String; 4]| facts.join(" · ");
+    let mut rows = vec![
+        line([
+            say(r.status.label()).into_owned(),
+            t!("returned {model}", model = quoted(&r.returned_model)),
+            t!("version {version}", version = quoted(&r.model_version)),
+            t!("request ID {id}", id = quoted(&r.request_id)),
+        ]),
+        line([
+            t!(
+                "Fingerprint {fingerprint}",
+                fingerprint = quoted(&r.system_fingerprint)
+            ),
+            t!("local digest {digest}", digest = quoted(&r.local_digest)),
+            t!("host {host}", host = quoted(&r.serving_provider)),
+            t!("finish {reason}", reason = quoted(&r.finish_reason)),
+        ]),
+    ];
+    let latency = match r.latency_ms {
+        Some(ms) => t!("Latency {ms} ms", ms),
+        None => t!("Latency unknown").into(),
+    };
+    let tokens = t!(
+        "tokens in {input} · out {output} · reasoning {reasoning}",
+        input = number(r.usage.input),
+        output = number(r.usage.output),
+        reasoning = number(r.usage.reasoning)
+    );
+    rows.push(format!("{latency} · {tokens}"));
+    if !r.prior_failures.is_empty() {
+        let failures = r.prior_failures.iter().map(|status| say(status.label()));
+        let failures = failures.collect::<Vec<_>>().join(", ");
+        rows.push(format!("{} · {failures}", t!("Prior failures")));
+    }
+    if let Some(charge) = r.usage.charge {
+        let source = match charge.source {
+            ChargeSource::OpenRouterUsageCost => same!("OpenRouter usage.cost"),
+            ChargeSource::OpenRouterGenerationTotalCost => {
+                same!("OpenRouter generation total_cost")
+            }
+        };
+        let amount = figure(&charge.usd.to_string());
+        let linked = match charge.upstream_byok {
+            Some(true) => t!("linked upstream account true"),
+            Some(false) => t!("linked upstream account false"),
+            None => t!("linked upstream account unknown"),
+        };
+        rows.push(format!(
+            "{} · {linked}",
+            t!("USD {amount} via {source}", amount, source)
+        ));
+    }
+    rows
+}
+
+/// The name and the reason of a grade for people. Records keep the wording of
+/// the grader, which names its method. What a question or a reviewer says
+/// about a criterion is shown as it was written.
+fn plain_words<'a>(
+    task: &Task,
+    method: Method,
+    rule: &'a Criterion,
+) -> (Cow<'a, str>, Cow<'a, str>) {
+    let automatic = method == Method::Deterministic;
+    if rule.name == same!("BBEH v1 final answer") {
+        let reason = if rule.awarded == rule.maximum {
+            t!("The final answer is the expected one.")
+        } else {
+            t!("The final answer is not the expected one.")
+        };
+        return (t!("Final answer").into(), reason.into());
+    }
+    let own = match task.rubric {
+        Rubric::Written { .. } => true,
+        // The others are named after the fields of the object.
+        Rubric::JsonFields => automatic && rule.name != same!("JSON shape"),
+        _ => false,
+    };
+    let shown = |text: &'a str, own: bool| if own { text.into() } else { say(text) };
+    (shown(&rule.name, own), shown(&rule.explanation, !automatic))
 }

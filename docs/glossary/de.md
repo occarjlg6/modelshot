@@ -179,3 +179,11 @@ Part of the [glossary of Modelshot](README.md).
 | discard | verwerfen |  |  | Unsaved work is lost: Entwurf verwerfen. The question before it says so in words: Ohne Speichern verlassen? Was Sie geschrieben haben, geht verloren. | schließen, abbrechen, ablegen, entsorgen, löschen (saved things) |
 | cancel | abbrechen |  |  | Button of a dialog: Abbrechen. To stop a run or a schedule the verb is stoppen. | stornieren, annullieren, beenden, canceln |
 | problem (something went wrong) | Problem (n) |  | Probleme | Something is wrong: Beheben Sie das Problem oben, um fortzufahren. Free for this sense because the editor says Frage. A wrong value: korrigieren. | Frage, Aufgabe, Störung |
+| release, releases page | Version / Seite mit den Versionen |  |  |  |  |
+| installer | Installationsskript |  |  |  |  |
+| How sure you can be | wie sicher Sie sich sein können |  |  |  |  |
+| report (a benchmark in the marketplace) | melden |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | Prüfung |  |  |  |  |
+| Best rated | Am besten bewertet |  |  |  |  |
+| build from source | aus dem Quellcode kompilieren |  |  |  |  |
+| Passwords and Keys | Passwörter und Schlüssel |  |  |  |  |

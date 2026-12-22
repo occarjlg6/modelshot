@@ -14,6 +14,7 @@ use eframe::egui::{
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
 pub use modelshot_engine::view::Sign;
+use modelshot_lang::{same, t};
 
 /// A semantic tone. Components pair it with an icon or a word.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -62,7 +63,7 @@ pub fn focus_ring(painter: &Painter, rect: Rect, radius: u8, c: &Palette) {
 /// showing it, so this scrolls there once, when the focus arrives.
 pub fn follow_focus<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
     let layer = ui.layer_id();
-    let key = ui.scope_id().with("focus inside");
+    let key = ui.scope_id().with(same!("focus inside"));
     // Controls beside the area share its layer. Only later ones belong to it.
     let first = ui
         .ctx()
@@ -788,15 +789,15 @@ pub trait Drawn {
 impl Drawn for Sign {
     fn label(self) -> &'static str {
         match self {
-            Self::Lower => "Scored lower",
-            Self::Higher => "Scored higher",
-            Self::Full => "Full credit",
-            Self::Below => "Below full credit",
-            Self::Format => "Format-only",
-            Self::Ungraded => "Ungraded",
-            Self::Lost => "Lost its grade",
-            Self::Gained => "Newly graded",
-            Self::Same => "Unchanged score",
+            Self::Lower => t!("Scored lower" as answer),
+            Self::Higher => t!("Scored higher" as answer),
+            Self::Full => t!("Full credit"),
+            Self::Below => t!("Below full credit"),
+            Self::Format => t!("Format-only" as answer),
+            Self::Ungraded => t!("Ungraded" as answer),
+            Self::Lost => t!("Lost its grade"),
+            Self::Gained => t!("Newly graded" as answer),
+            Self::Same => t!("Unchanged score"),
         }
     }
 
@@ -1415,10 +1416,10 @@ pub fn number<N: egui::emath::Numeric>(
     }
     let mut response = middle
         .add(egui::DragValue::new(value).range(range).speed(step / 10.))
-        .on_hover_text("Click to type a value, or drag to change it.");
+        .on_hover_text(t!("Click to type a value, or drag to change it."));
     for (name, area, direction) in [
-        ("Decrease", edge(rect.left()), -1.),
-        ("Increase", edge(rect.right() - SIDE), 1.),
+        (t!("Decrease" as action), edge(rect.left()), -1.),
+        (t!("Increase" as action), edge(rect.right() - SIDE), 1.),
     ] {
         let now = value.to_f64();
         // Steps land on round values: 512, 640, 768 and never 513.

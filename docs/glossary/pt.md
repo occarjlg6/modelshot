@@ -180,3 +180,11 @@ Part of the [glossary of Modelshot](README.md).
 | discard | descartar |  |  | Unsaved work is lost: "Descartar rascunho". The question must name the loss: "Sair sem salvar? O que você escreveu será perdido." | excluir (used for saved things), jogar fora, desfazer |
 | cancel | cancelar |  |  | Leaves a dialog without doing anything. For a running schedule or run the button is "Parar". | anular, abortar |
 | problem (something went wrong) | problema (m) |  | problemas | Something is wrong: "Corrija o problema acima para continuar". Free for this meaning, because questions in the editor are "perguntas". | erro (only for a status), questão |
+| release, releases page | versão / página de versões |  |  |  |  |
+| installer | instalador |  |  |  |  |
+| How sure you can be | quanta certeza você pode ter |  |  |  |  |
+| report (a benchmark in the marketplace) | denunciar |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | revisão |  |  |  |  |
+| Best rated | Classificação |  |  |  |  |
+| build from source | compilar a partir do código-fonte |  |  |  |  |
+| Passwords and Keys | Senhas e chaves |  |  |  |  |

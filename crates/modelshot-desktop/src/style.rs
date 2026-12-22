@@ -496,11 +496,6 @@ pub fn format_only(misses: usize) -> String {
     }
 }
 
-/// A count with its noun: "1 answer", "4 answers".
-pub fn counted(n: usize, noun: &str) -> String {
-    format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
-}
-
 /// The parts of a UTC time as people write it.
 struct Moment {
     day: i64,

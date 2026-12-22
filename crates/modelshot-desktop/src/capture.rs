@@ -14,7 +14,7 @@ use eframe::egui::{
     self, Align2, CornerRadius, Margin, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use modelshot_core::bench::{Plan, Track};
-use modelshot_engine::{display, estimate, storage::utc};
+use modelshot_engine::{estimate, storage::utc};
 
 /// Below this width the panel follows the form instead of standing beside it.
 const BESIDE: f32 = 640.;
@@ -206,7 +206,7 @@ fn summary(
     ui.data_mut(|d| d.insert_temp(measured, heights));
     if fits(before) != fits(heights) {
         ui.ctx()
-            .request_discard("the action moved in the side panel");
+            .request_discard(same!("the action moved in the side panel"));
     }
 }
 
@@ -240,25 +240,25 @@ impl App {
             edges,
             |ui| {
                 let (name, topic) = if scheduling {
-                    ("Schedule rechecks", Topic::Schedule)
+                    (t!("Schedule rechecks"), Topic::Schedule)
                 } else if paired {
-                    ("Recheck snapshot", Topic::Recheck)
+                    (t!("Recheck snapshot"), Topic::Recheck)
                 } else {
-                    ("New snapshot", Topic::NewSnapshot)
+                    (t!("New snapshot"), Topic::NewSnapshot)
                 };
                 titled(ui, name, topic);
             },
             |ui| {
                 if choosing && base.is_some() {
-                    keep = quiet(ui, "Keep the current one")
+                    keep = quiet(ui, t!("Keep the current one" as snapshot))
                         .about(ui, Topic::Baseline)
                         .clicked();
                 } else if paired && !scheduling {
-                    leave = quiet(ui, "Start new instead")
+                    leave = quiet(ui, t!("Start new instead" as snapshot))
                         .about(ui, Topic::NewSnapshot)
-                        .on_hover_text(
-                            "Leave the recheck and return to your own new snapshot form.",
-                        )
+                        .on_hover_text(t!(
+                            "Leave the recheck and return to your own new snapshot form."
+                        ))
                         .clicked();
                 }
             },
@@ -310,16 +310,18 @@ impl App {
             empty(
                 ui,
                 Icon::Schedule,
-                "Take a snapshot first",
-                "A schedule asks the questions of a saved snapshot again, and shows which answers changed.",
+                t!("Take a snapshot first"),
+                t!(
+                    "A schedule asks the questions of a saved snapshot again, and shows which answers changed."
+                ),
             );
             ui.add_space(space::M);
             ui.vertical_centered(|ui| {
-                if primary(ui, "New snapshot").clicked() {
+                if primary(ui, t!("New snapshot")).clicked() {
                     self.navigate(Page::New);
                 }
                 ui.add_space(space::XS);
-                if quiet(ui, "Choose a file…").clicked() {
+                if quiet(ui, t!("Choose a file…")).clicked() {
                     self.action = Some(Action::Dialog(Picker::Pin));
                 }
             });
@@ -330,13 +332,15 @@ impl App {
             callout(
                 ui,
                 Tone::Neutral,
-                "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one.",
+                t!(
+                    "The pinned snapshot comes from the first version of Modelshot, which did not save its questions in a form that can be asked again. Choose a newer one."
+                ),
             );
         }
-        heading(ui, "Which snapshot should it repeat?");
+        heading(ui, t!("Which snapshot should it repeat?"));
         small(
             ui,
-            "Its questions are asked again, and the answers are compared with it.",
+            t!("Its questions are asked again, and the answers are compared with it."),
         );
         ui.add_space(space::XS);
         let now = now_ms().unwrap_or_default();
@@ -349,10 +353,11 @@ impl App {
                 }
                 let age = ago(entry.time_ms, now);
                 let id = egui::Id::unique(("repeat", &entry.id));
-                let name = format!(
-                    "Repeat {}, {}, {age}",
-                    model_name(entry),
-                    editor::asked(entry)
+                let name = t!(
+                    "Repeat {model}, {benchmark}, {age}",
+                    model = model_name(entry),
+                    benchmark = editor::asked(entry),
+                    age
                 );
                 let chosen = row(ui, id, &name, |ui| {
                     if current == Some(&entry.id) {
@@ -370,10 +375,10 @@ impl App {
                         },
                         |ui| {
                             if entry.partial() {
-                                tag(ui, "Partial", Tone::Warn);
+                                tag(ui, t!("Partial" as snapshot), Tone::Warn);
                             }
                             if entry.simulated {
-                                tag(ui, "Simulated", Tone::Neutral);
+                                tag(ui, t!("Simulated" as snapshot), Tone::Neutral);
                             }
                         },
                     );
@@ -384,10 +389,16 @@ impl App {
             }
         });
         if self.history.entries.len() > SHOWN {
-            small(ui, "To repeat an older one, pin it in Snapshots.");
+            small(
+                ui,
+                t!(
+                    "To repeat an older one, pin it in {snapshots}.",
+                    snapshots = t!("Snapshots")
+                ),
+            );
         }
         ui.add_space(space::XS);
-        if secondary(ui, "Choose a file…").clicked() {
+        if secondary(ui, t!("Choose a file…")).clicked() {
             self.action = Some(Action::Dialog(Picker::Pin));
         }
     }
@@ -411,7 +422,7 @@ impl App {
             ui.add_space(space::S);
         }
         if paired && let Some(b) = baseline {
-            headed(ui, "Questions to repeat", Topic::Baseline);
+            headed(ui, t!("Questions to repeat"), Topic::Baseline);
             let choose = |ui: &mut Ui| baseline_card(ui, b, scheduling);
             if help::about(ui, Topic::Baseline, choose) {
                 self.shell.choosing = true;
@@ -425,13 +436,13 @@ impl App {
             // Choosing another provider drops the prompt, which is private.
             let bare = self.editor.system.is_empty()
                 && base.is_some_and(|r| r.run().model.system_prompt.is_some());
-            headed(ui, "Model to ask", Topic::Recheck);
+            headed(ui, t!("Model to ask"), Topic::Recheck);
             ui.label(words(
                 format!(
                     "{}  /  {}",
                     editor::provider_label(self.editor.provider),
                     match self.editor.name.trim() {
-                        "" => "no model yet",
+                        "" => t!("no model yet"),
                         name => editor::chosen_name(self.editor.provider, name),
                     }
                 ),
@@ -442,18 +453,20 @@ impl App {
             hint(
                 ui,
                 if same && bare {
-                    "The same model as the baseline, without its system prompt."
+                    t!("The same model as the baseline, without its system prompt.")
                 } else if same {
-                    "The same model as the baseline."
+                    t!("The same model as the baseline.")
                 } else if self.mixed(base) {
-                    "Not the model of the baseline."
+                    t!("Not the model of the baseline.")
                 } else if bare {
-                    "Not the model of the baseline, and without its system prompt. The result will compare two models."
+                    t!(
+                        "Not the model of the baseline, and without its system prompt. The result will compare two models."
+                    )
                 } else {
-                    "Not the model of the baseline. The result will compare two models."
+                    t!("Not the model of the baseline. The result will compare two models.")
                 },
             );
-            let change = ("Change model", Topic::Provider);
+            let change = (t!("Change model"), Topic::Provider);
             let unfolded = disclosure(ui, ("change-model", form), change, |ui| {
                 self.choose_model(ui);
             });
@@ -462,7 +475,7 @@ impl App {
                 self.key_ui(ui, false);
             }
         } else {
-            headed(ui, "Model", Topic::Provider);
+            headed(ui, t!("Model"), Topic::Provider);
             self.choose_model(ui);
         }
         if provider != self.editor.provider {
@@ -472,14 +485,14 @@ impl App {
         if scheduling {
             self.timing(ui);
         } else if !paired {
-            section(ui, ("Benchmark", Topic::BenchmarkSize));
+            section(ui, (t!("Benchmark"), Topic::BenchmarkSize));
             self.saved_benchmarks();
             let saved = self.library.saved();
             let choose = |ui: &mut Ui| self.editor.benchmark_ui(ui, saved);
             match help::about(ui, Topic::BenchmarkSize, choose) {
                 Some(Own::Saved(path)) => {
                     if let Err(e) = self.editor.select_pack(path) {
-                        self.status = Some((e.to_string(), true));
+                        self.status = Some((say(&e.to_string()).into_owned(), true));
                     }
                 }
                 Some(Own::Write) => self.write_benchmark(),
@@ -497,7 +510,7 @@ impl App {
         // Offer the disclosure only when it has something to show.
         let provider = self.editor.provider;
         if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
-            let advanced = ("Advanced settings", Topic::Advanced);
+            let advanced = (t!("Advanced settings"), Topic::Advanced);
             disclosure(ui, ("advanced-settings", form), advanced, |ui| {
                 self.editor.advanced(ui, scheduling, fixed);
                 self.profile_ui(ui, scheduling, base);
@@ -509,7 +522,7 @@ impl App {
                 {
                     ui.add_space(space::XS);
                     let row = ui.horizontal(|ui| {
-                        if secondary(ui, "Save defaults").clicked() {
+                        if secondary(ui, t!("Save defaults")).clicked() {
                             self.action = Some(Action::SaveDefaults);
                         }
                         help::sign(ui, Topic::SaveDefaults);
@@ -518,7 +531,7 @@ impl App {
                             ui.add_space(6.);
                             hint(
                                 ui,
-                                "Keeps the model, benchmark, extra tasks, attempts and token cap.",
+                                t!("Keeps the model, benchmark, extra tasks, attempts and token cap."),
                             );
                         });
                     });
@@ -548,10 +561,10 @@ impl App {
     }
 
     fn timing(&mut self, ui: &mut Ui) {
-        section(ui, "Timing");
+        section(ui, t!("Timing"));
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(space::M, space::S);
-            field(ui, ("Every", Topic::Interval), |ui| {
+            field(ui, (t!("Every"), Topic::Interval), |ui| {
                 ui.horizontal(|ui| {
                     const COMMON: [&str; 4] = ["1h", "6h", "24h", "7d"];
                     let mut index = COMMON.iter().position(|name| self.every.trim() == *name);
@@ -560,10 +573,10 @@ impl App {
                         ui,
                         &mut index,
                         &[
-                            (Some(0), "Hour".into()),
-                            (Some(1), "6 hours".into()),
-                            (Some(2), "Day".into()),
-                            (Some(3), "Week".into()),
+                            (Some(0), t!("Hour").into()),
+                            (Some(1), t!("6 hours").into()),
+                            (Some(2), t!("Day").into()),
+                            (Some(3), t!("Week").into()),
                         ],
                     );
                     if index != before
@@ -574,26 +587,28 @@ impl App {
                     let valid = schedule::interval(&self.every).is_ok();
                     checked(ui, valid, |ui| {
                         ui.add(input(&mut self.every).desired_width(64.))
-                            .on_hover_text("Any interval, such as 30m, 6h or 7d.");
+                            .on_hover_text(t!("Any interval, such as 30m, 6h or 7d."));
                     });
                 });
             });
-            cell(ui, 104., ("Runs", Topic::Runs), |ui| {
+            cell(ui, 104., (t!("Runs"), Topic::Runs), |ui| {
                 number(ui, &mut self.count, 1..=100_000, 1.);
             });
-            cell(ui, 110., ("First run", Topic::FirstRun), |ui| {
-                ui.checkbox(&mut self.start_now, "Start now");
+            cell(ui, 110., (t!("First run"), Topic::FirstRun), |ui| {
+                ui.checkbox(&mut self.start_now, t!("Start now"));
             });
         });
         if schedule::interval(&self.every).is_ok() {
             hint(
                 ui,
-                "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped.",
+                t!(
+                    "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped."
+                ),
             );
         } else {
             problem(
                 ui,
-                "Enter an interval between 1 second and 365 days, such as 30m.",
+                t!("Enter an interval between 1 second and 365 days, such as 30m."),
             );
         }
     }
@@ -637,19 +652,14 @@ impl App {
             callout(
                 ui,
                 Tone::Warn,
-                "A simulation cannot be compared with a real run.",
+                t!("A simulation cannot be compared with a real run."),
             );
         }
         // An answer sheet has questions of its own, whatever this form says.
         let sheet = provider == Provider::Manual;
         if !scheduling && (sheet || code && provider == Provider::Mock) {
-            let what = if sheet && !code {
-                "An answer sheet can include Rust submissions."
-            } else {
-                RUST_INCLUDED
-            };
             ui.add_space(space::S);
-            sandbox(ui, what, &mut self.editor.execute);
+            sandbox(ui, sheet && !code, &mut self.editor.execute);
         }
     }
 
@@ -662,20 +672,20 @@ impl App {
             return;
         }
         if provider == Provider::Mock {
-            let text = "The baseline has real answers. A simulation cannot repeat it.";
+            let text = t!("The baseline has real answers. A simulation cannot repeat it.");
             callout(ui, Tone::Warn, text);
             return;
         }
-        let name = editor::provider_label(provider);
         let mut go = false;
         callout_with(
             ui,
             Tone::Warn,
-            &format!(
-                "The baseline is a simulation. Take one snapshot with {name} first, then schedule it."
+            &t!(
+                "The baseline is a simulation. Take one snapshot with {provider} first, then schedule it.",
+                provider = editor::provider_label(provider)
             ),
             |ui| {
-                go = secondary(ui, "Take that snapshot")
+                go = secondary(ui, t!("Take that snapshot"))
                     .about(ui, Topic::NewSnapshot)
                     .clicked();
             },
@@ -703,23 +713,25 @@ impl App {
             callout(
                 ui,
                 Tone::Neutral,
-                "Manual imports cannot run on a schedule. Choose another provider.",
+                t!("Manual imports cannot run on a schedule. Choose another provider."),
             );
             return;
         }
         let planned = scheduling || self.editor.preview(base).is_ok();
         let gap = if !planned {
-            Some("Correct the problem above to continue.")
+            Some(t!("Correct the problem above to continue."))
         } else if self.editor.name.trim().is_empty() {
             Some(if manual {
-                "Enter a model name to import answers."
+                t!("Enter a model name to import answers.")
             } else {
-                "Enter a model identifier to continue."
+                t!("Enter a model identifier to continue.")
             })
         } else if scheduling && schedule::interval(&self.every).is_err() {
-            Some("Correct the interval to continue.")
+            Some(t!("Correct the interval to continue."))
         } else if scheduling && self.mixed(base) {
-            Some("The baseline and the model must both be real or both simulated.")
+            Some(t!(
+                "The baseline and the model must both be real or both simulated."
+            ))
         } else {
             None
         };
@@ -743,28 +755,34 @@ impl App {
         let simulated = provider == Provider::Mock;
         let note = if manual {
             let topic = Topic::ManualImport;
-            if step(ui, Look::Secondary, "Prepare answer sheet…", planned, topic) {
+            if step(
+                ui,
+                Look::Secondary,
+                t!("Prepare answer sheet…"),
+                planned,
+                topic,
+            ) {
                 self.action = Some(Action::Dialog(Picker::Prepare));
             }
-            if step(ui, Look::Primary, "Import answers…", ready, topic) {
+            if step(ui, Look::Primary, t!("Import answers…"), ready, topic) {
                 self.action = Some(Action::Dialog(Picker::Import));
             }
-            "Keep the private companion file beside the filled sheet."
+            t!("Keep the private companion file beside the filled sheet.")
         } else if simulated && !scheduling {
             let topic = if self.editor.paired {
                 Topic::Recheck
             } else {
                 Topic::NewSnapshot
             };
-            if step(ui, Look::Primary, "Capture snapshot", ready, topic) {
+            if step(ui, Look::Primary, t!("Capture snapshot"), ready, topic) {
                 self.action = Some(Action::Capture);
             }
             ""
         } else {
             let text = if scheduling {
-                "Review schedule"
+                t!("Review schedule")
             } else {
-                "Review snapshot"
+                t!("Review snapshot")
             };
             if step(ui, Look::Primary, text, ready, Topic::Review) {
                 self.status = None;
@@ -773,9 +791,9 @@ impl App {
                 };
             }
             if simulated {
-                "Next: check the plan. Simulated runs send nothing."
+                t!("Next: check the plan. Simulated runs send nothing.")
             } else {
-                "Next: check requests and limits. No question is sent yet."
+                t!("Next: check requests and limits. No question is sent yet.")
             }
         };
         if let Some(refusal) = refusal {
@@ -794,11 +812,11 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                titled(ui, "Schedule", Topic::ActiveSchedule);
-                tag(ui, "Running", Tone::Accent);
+                titled(ui, t!("Schedule"), Topic::ActiveSchedule);
+                tag(ui, t!("Running" as schedule), Tone::Accent);
             },
             |ui| {
-                stop = Push::new(Look::Secondary, "Stop schedule")
+                stop = Push::new(Look::Secondary, t!("Stop schedule"))
                     .show(ui)
                     .about(ui, Topic::ActiveSchedule)
                     .clicked();
@@ -812,12 +830,19 @@ impl App {
             ui.add_space(space::S);
             let running = self.job.as_ref().is_some_and(|job| job.scheduled);
             let next = timer.clock.wait(Instant::now());
-            small(ui, if running { "This run" } else { "Next run" });
+            small(
+                ui,
+                if running {
+                    t!("This run")
+                } else {
+                    t!("Next run")
+                },
+            );
             ui.label(words(
                 match next {
-                    _ if running => "Running now".to_owned(),
-                    Some(delay) if delay.as_secs() > 0 => format!("in {}", span(delay)),
-                    _ => "Starting".to_owned(),
+                    _ if running => t!("Running now" as run).to_owned(),
+                    Some(delay) if delay.as_secs() > 0 => within(delay),
+                    _ => t!("Starting" as run).to_owned(),
                 },
                 Weight::Display,
                 size::DISPLAY,
@@ -826,13 +851,22 @@ impl App {
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
             if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
-                small(ui, format!("Answer {} of {}", job.progress, job.total));
+                small(
+                    ui,
+                    t!(
+                        "Answer {number} of {total}",
+                        number = job.progress,
+                        total = job.total
+                    ),
+                );
             }
             hint(
                 ui,
-                format!(
-                    "{done} of {planned} runs started, one every {}",
-                    spelled(&self.every)
+                t!(
+                    "{done} of {planned} runs started, {one_every_6_hours}",
+                    done,
+                    planned,
+                    one_every_6_hours = typed_frequency(&self.every)
                 ),
             );
             ui.add_space(space::M);
@@ -840,7 +874,7 @@ impl App {
             ui.add_space(space::M);
             fact(
                 ui,
-                "Model",
+                t!("Model"),
                 format!(
                     "{}  /  {}",
                     editor::provider_label(timer.model.provider),
@@ -849,7 +883,7 @@ impl App {
             );
             fact(
                 ui,
-                "Compared with",
+                t!("Compared with" as run),
                 if done == 0 {
                     format!(
                         "{}, {}",
@@ -858,27 +892,36 @@ impl App {
                     )
                 } else {
                     // Each run repeats the one before it.
-                    format!("The run before, {}", when(timer.previous.entry.time_ms))
+                    t!(
+                        "The run before, {date}",
+                        date = when(timer.previous.entry.time_ms)
+                    )
                 },
             );
             if timer.key.is_some() {
                 fact(
                     ui,
-                    "API key",
-                    "Its own copy, in memory until the schedule stops.",
+                    t!("API key"),
+                    t!("Its own copy, in memory until the schedule stops."),
                 );
             }
             if let Some(remaining) = timer.clock.remaining() {
                 fact(
                     ui,
-                    "Spending stop",
-                    format!("Stop after another USD {remaining} is reported."),
+                    t!("Spending stop"),
+                    t!(
+                        "Stop after another USD {amount} is reported.",
+                        amount = figure(&remaining.to_string())
+                    ),
                 );
             }
             ui.add_space(space::S);
             hint(
                 ui,
-                "Keep Modelshot open, because closing it ends the schedule. Results are saved to Snapshots without changing the page you are on.",
+                t!(
+                    "Keep Modelshot open, because closing it ends the schedule. Results are saved to {snapshots} without changing the page you are on.",
+                    snapshots = t!("Snapshots")
+                ),
             );
         });
         if stop {
@@ -895,10 +938,10 @@ impl App {
     ) -> Result<(Model, &'a Plan)> {
         let model = self.editor.model()?;
         let plan = if schedule {
-            let previous = base.ok_or("Choose a baseline first.")?;
+            let previous = base.ok_or(t!("Choose a baseline first."))?;
             if previous.run().simulated != (model.provider == Provider::Mock) {
                 return Err(
-                    "Choose a provider matching the simulation type of the baseline.".into(),
+                    t!("Choose a provider matching the simulation type of the baseline.").into(),
                 );
             }
             &previous.run().plan
@@ -915,12 +958,12 @@ impl App {
         let baseline = self.baseline.clone();
         let base = baseline.as_deref().and_then(Opened::study);
         let name = if schedule {
-            "Review schedule"
+            t!("Review schedule")
         } else {
-            "Review snapshot"
+            t!("Review snapshot")
         };
         let back = page_bar_back(ui, edges(ui), (name, Topic::Review), |ui| {
-            small(ui, "No question has been sent yet");
+            small(ui, t!("No question has been sent yet"));
         });
         if back {
             self.status = None;
@@ -945,20 +988,20 @@ impl App {
                     return;
                 };
                 if app.editor.provider.remote() {
-                    headed(ui, "Authorize", Topic::Authorize);
+                    headed(ui, t!("Authorize"), Topic::Authorize);
                 } else {
-                    heading(ui, "Ready");
+                    heading(ui, t!("Ready" as run));
                     destination(ui, app.editor.provider);
                     if app.editor.provider.local() {
                         callout(
                             ui,
                             Tone::Warn,
-                            modelshot_engine::billing_note(app.editor.provider),
+                            &say(modelshot_engine::billing_note(app.editor.provider)),
                         );
                     }
                 }
                 if code {
-                    sandbox(ui, RUST_INCLUDED, &mut app.editor.execute);
+                    sandbox(ui, false, &mut app.editor.execute);
                     ui.add_space(space::XS);
                     divider(ui);
                     ui.add_space(space::XS);
@@ -971,7 +1014,7 @@ impl App {
             },
             |app, ui| {
                 if code.is_none() {
-                    small(ui, "Fix the problem beside this panel to continue.");
+                    small(ui, t!("Fix the problem beside this panel to continue."));
                     return;
                 }
                 let keyed = app.connections.ready(app.editor.provider);
@@ -979,9 +1022,9 @@ impl App {
                 let wide = ui.available_width().min(FORM_WIDTH);
                 ui.add_enabled_ui(missing.is_none(), |ui| {
                     let text = if schedule {
-                        "Start schedule"
+                        t!("Start schedule")
                     } else {
-                        "Capture snapshot"
+                        t!("Capture snapshot")
                     };
                     let start = Push::new(Look::Primary, text)
                         .height(36.)
@@ -1032,17 +1075,20 @@ impl App {
             ));
         });
         ui.add_space(space::S);
-        let (every, count, now) = (spelled(&self.every), self.count, self.start_now);
+        let (every, count, now) = (typed_frequency(&self.every), self.count, self.start_now);
         let runs = schedule.then(|| Runs {
             count,
-            when: format!(
-                "one every {every}, {}",
-                if now {
-                    "starting now"
-                } else {
-                    "first after one interval"
-                }
-            ),
+            when: if now {
+                t!(
+                    "{one_every_6_hours}, starting now",
+                    one_every_6_hours = every
+                )
+            } else {
+                t!(
+                    "{one_every_6_hours}, first after one interval",
+                    one_every_6_hours = every
+                )
+            },
         });
         let sends = self.editor.provider.remote() || self.editor.provider.local();
         let shown = self.reviewed(schedule, base).and_then(|(model, plan)| {
@@ -1055,7 +1101,7 @@ impl App {
         }
         // The limits stay in reach of a plan they made impossible.
         if sends {
-            section(ui, ("Limits", Topic::MaxRequests));
+            section(ui, (t!("Limits"), Topic::MaxRequests));
             // A notice above comes and goes with the number being typed. An
             // identity of their own lets the fields keep the keyboard.
             let place = egui::UiBuilder::new().scope_id(egui::Id::unique("review-limits"));
@@ -1063,9 +1109,9 @@ impl App {
             hint(
                 ui,
                 if self.editor.provider.remote() {
-                    "Retries count toward the request limit. Charges can vary."
+                    t!("Retries count toward the request limit. Charges can vary.")
                 } else {
-                    "Retries count toward the request limit."
+                    t!("Retries count toward the request limit.")
                 },
             );
         }
@@ -1116,13 +1162,13 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                 },
                 |ui| {
                     if choose {
-                        change = secondary(ui, "Choose another").clicked();
+                        change = secondary(ui, t!("Choose another" as snapshot)).clicked();
                     }
                     if b.entry.gaps() {
-                        tag(ui, "Partial", Tone::Warn);
+                        tag(ui, t!("Partial" as snapshot), Tone::Warn);
                     }
                     if b.entry.simulated {
-                        tag(ui, "Simulated", Tone::Neutral);
+                        tag(ui, t!("Simulated" as snapshot), Tone::Neutral);
                     }
                 },
             );
@@ -1151,9 +1197,9 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             ui.add_space(15.);
             ui.label(words(
                 if plan.tasks.len() == 1 {
-                    "question"
+                    t!("question" as unit)
                 } else {
-                    "questions"
+                    t!("questions" as unit)
                 },
                 Weight::Medium,
                 size::BODY,
@@ -1165,8 +1211,20 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
     ui.add_space(space::XS);
     // The two kinds of cell, named once in the words of the result pages.
     for (count, solid, text) in [
-        (replay, true, "repeat on every recheck"),
-        (fresh, false, "new on every recheck"),
+        (
+            replay,
+            true,
+            plural!(
+                replay,
+                "1 repeat on every recheck",
+                "{n} repeat on every recheck"
+            ),
+        ),
+        (
+            fresh,
+            false,
+            plural!(fresh, "1 new on every recheck", "{n} new on every recheck"),
+        ),
     ] {
         if count == 0 {
             continue;
@@ -1175,12 +1233,7 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             ui.spacing_mut().item_spacing.x = 7.;
             let (rect, _) = ui.allocate_exact_size(vec2(11., 11.), Sense::hover());
             cell_mark(ui.painter(), rect, solid, c);
-            ui.label(words(
-                format!("{count} {text}"),
-                Weight::Regular,
-                size::BODY,
-                c.secondary,
-            ));
+            ui.label(words(text, Weight::Regular, size::BODY, c.secondary));
             if solid {
                 help::sign(ui, Topic::Questions);
             }
@@ -1189,10 +1242,10 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
     if plan.repeats > 1 {
         small(
             ui,
-            format!(
-                "{} attempts per question, {} in total.",
-                plan.repeats,
-                plan.requests()
+            t!(
+                "{attempts} attempts per question, {total} in total.",
+                attempts = plan.repeats,
+                total = plan.requests()
             ),
         );
     }
@@ -1245,22 +1298,26 @@ fn destination(ui: &mut Ui, provider: Provider) {
     let c = colors(ui);
     let (name, detail) = match provider {
         Provider::Mock => (
-            "Stays on this computer".to_owned(),
-            "Scripted answers. Nothing is sent and nothing is billed.",
+            t!("Stays on this computer").to_owned(),
+            t!("Scripted answers. Nothing is sent and nothing is billed."),
         ),
         Provider::Manual => (
-            "You collect the answers".to_owned(),
-            "Prepare a sheet, fill it in and import it for grading. Modelshot sends nothing.",
+            t!("You collect the answers").to_owned(),
+            t!("Prepare a sheet, fill it in and import it for grading. Modelshot sends nothing."),
         ),
         // The engine only connects to loopback. What the server does next is
         // out of its sight, so the text promises no more than that.
         p if p.local() => (
-            "Goes to a server on this computer".to_owned(),
-            "Modelshot contacts nothing else. The server could pass prompts on, so use one you trust.",
+            t!("Goes to a server on this computer").to_owned(),
+            t!(
+                "Modelshot contacts nothing else. The server could pass prompts on, so use one you trust."
+            ),
         ),
         p => (
-            format!("Goes to {}", editor::provider_label(p)),
-            "The provider may charge your account. You review requests and limits before any question is sent.",
+            t!("Goes to {provider}", provider = editor::provider_label(p)),
+            t!(
+                "The provider may charge your account. You review requests and limits before any question is sent."
+            ),
         ),
     };
     let shown = ui.horizontal_top(|ui| {
@@ -1282,33 +1339,87 @@ fn destination(ui: &mut Ui, provider: Provider) {
 }
 
 /// A duration in its largest exact unit, or as a running clock.
-fn span(duration: Duration) -> String {
-    let seconds = duration.as_secs();
-    let unit = |n: u64, name: &str| format!("{n} {name}{}", if n == 1 { "" } else { "s" });
-    match seconds {
-        s if s >= 86_400 && s.is_multiple_of(86_400) => unit(s / 86_400, "day"),
-        s if s >= 86_400 => format!("{} d {} h", s / 86_400, s % 86_400 / 3600),
-        s if s >= 3600 && s.is_multiple_of(3600) => unit(s / 3600, "hour"),
-        s if s >= 3600 => format!("{} h {:02} min", s / 3600, s % 3600 / 60),
-        s if s >= 60 && s.is_multiple_of(60) => unit(s / 60, "minute"),
-        s if s >= 60 => format!("{}:{:02} min", s / 60, s % 60),
-        s => unit(s, "second"),
+enum Span {
+    Days(u64),
+    Hours(u64),
+    Minutes(u64),
+    Seconds(u64),
+    Clock(String),
+}
+
+impl Span {
+    fn of(duration: Duration) -> Self {
+        match duration.as_secs() {
+            s if s >= 86_400 && s.is_multiple_of(86_400) => Self::Days(s / 86_400),
+            s if s >= 86_400 => Self::Clock(t!(
+                "{days} d {hours} h",
+                days = s / 86_400,
+                hours = s % 86_400 / 3600
+            )),
+            s if s >= 3600 && s.is_multiple_of(3600) => Self::Hours(s / 3600),
+            s if s >= 3600 => Self::Clock(t!(
+                "{hours} h {minutes} min",
+                hours = s / 3600,
+                minutes = format!("{:02}", s % 3600 / 60)
+            )),
+            s if s >= 60 && s.is_multiple_of(60) => Self::Minutes(s / 60),
+            s if s >= 60 => Self::Clock(t!(
+                "{minutes}:{seconds} min",
+                minutes = s / 60,
+                seconds = format!("{:02}", s % 60)
+            )),
+            s => Self::Seconds(s),
+        }
     }
 }
 
-/// A typed interval in words, such as "6 hours" for "6h".
-fn spelled(every: &str) -> String {
-    schedule::interval(every).map_or_else(|_| every.trim().to_owned(), span)
+/// How long until a run starts, such as "in 6 hours".
+fn within(delay: Duration) -> String {
+    match Span::of(delay) {
+        Span::Days(n) => plural!(n, "in 1 day", "in {n} days"),
+        Span::Hours(n) => plural!(n, "in 1 hour", "in {n} hours"),
+        Span::Minutes(n) => plural!(n, "in 1 minute", "in {n} minutes"),
+        Span::Seconds(n) => plural!(n, "in 1 second", "in {n} seconds"),
+        Span::Clock(time) => t!("in {time}", time),
+    }
+}
+
+/// How often runs start, such as "one every 6 hours".
+fn frequency(every: Duration) -> String {
+    match Span::of(every) {
+        Span::Days(n) => plural!(n, "one every day", "one every {n} days"),
+        Span::Hours(n) => plural!(n, "one every hour", "one every {n} hours"),
+        Span::Minutes(n) => plural!(n, "one every minute", "one every {n} minutes"),
+        Span::Seconds(n) => plural!(n, "one every second", "one every {n} seconds"),
+        // "1 h 30 min" loses its 1 here as well, which is a mistake to correct.
+        Span::Clock(time) => t!("one every {time}", time = time.trim_start_matches("1 ")),
+    }
+}
+
+/// The same for a typed interval, such as "6h". It says the 1 as well.
+fn typed_frequency(every: &str) -> String {
+    let Ok(interval) = schedule::interval(every) else {
+        return t!("one every {time}", time = every.trim());
+    };
+    match Span::of(interval) {
+        Span::Days(1) => t!("one every 1 day").into(),
+        Span::Hours(1) => t!("one every 1 hour").into(),
+        Span::Minutes(1) => t!("one every 1 minute").into(),
+        Span::Seconds(1) => t!("one every 1 second").into(),
+        Span::Clock(time) => t!("one every {time}", time),
+        _ => frequency(interval),
+    }
 }
 
 /// When the first and the last run would start.
 fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     let c = colors(ui);
     ui.label(words(
-        format!(
-            "{}, one every {}",
-            counted(runs as usize, "run"),
-            span(every).trim_start_matches("1 ")
+        plural!(
+            runs,
+            "1 run, {one_every_6_hours}",
+            "{n} runs, {one_every_6_hours}",
+            one_every_6_hours = frequency(every)
         ),
         Weight::Medium,
         size::BODY,
@@ -1316,16 +1427,19 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
     ));
     beads(ui, runs, None);
     let steps = if now { runs.saturating_sub(1) } else { runs };
-    let first = if now {
-        "First run now".to_owned()
-    } else {
-        format!("First run in {}", span(every))
-    };
+    let first = within(every);
+    let last = every.checked_mul(steps).filter(|_| runs > 1).map(within);
     small(
         ui,
-        match every.checked_mul(steps) {
-            Some(last) if runs > 1 => format!("{first}, last one in {}.", span(last)),
-            _ => format!("{first}."),
+        match (now, last) {
+            (true, None) => t!("First run now.").to_owned(),
+            (true, Some(last)) => t!("First run now, last one {in_3_days}.", in_3_days = last),
+            (false, None) => t!("First run {in_6_hours}.", in_6_hours = first),
+            (false, Some(last)) => t!(
+                "First run {in_6_hours}, last one {in_3_days}.",
+                in_6_hours = first,
+                in_3_days = last
+            ),
         },
     );
 }
@@ -1364,33 +1478,38 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
     }
 }
 
-const RUST_INCLUDED: &str = "This benchmark includes Rust submissions written by the model.";
-
 /// Code execution is a separate, explicit permission. It is never preselected.
-fn sandbox(ui: &mut Ui, what: &str, allowed: &mut bool) {
+/// Of an answer `sheet` it is not known yet whether it holds any code.
+fn sandbox(ui: &mut Ui, sheet: bool, allowed: &mut bool) {
     help::about(ui, Topic::CodeExecution, |ui| {
-        headed(ui, "Code execution", Topic::CodeExecution);
+        headed(ui, t!("Code execution"), Topic::CodeExecution);
         small(
             ui,
-            format!(
-                "{what} They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
-            ),
+            if sheet {
+                t!(
+                    "An answer sheet can include Rust submissions. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+                )
+            } else {
+                t!(
+                    "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them."
+                )
+            },
         );
         ui.checkbox(
             allowed,
-            "Run Rust submissions only with verified Docker limits",
+            t!("Run Rust submissions only with verified Docker limits"),
         );
     });
 }
 
 /// The numbers this decision rests on, before anything is authorized.
 fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) -> Result<()> {
-    let questions = counted(plan.tasks.len(), "question");
-    let plural = |n: u64, noun: &str| format!("{noun}{}", if n == 1 { "" } else { "s" });
+    // The number stands above its unit in larger letters.
+    let unit = |n: u64, one: &str, other: &str| if n == 1 { one } else { other }.to_owned();
     let every = |runs: &Runs| {
         (
             whole(runs.count),
-            plural(runs.count.into(), "run"),
+            unit(runs.count.into(), t!("run" as unit), t!("runs" as unit)),
             runs.when.clone(),
         )
     };
@@ -1398,24 +1517,29 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         let mut shown: Vec<_> = runs.map(every).into_iter().collect();
         shown.push((
             whole(plan.requests() as u64),
-            plural(plan.requests() as u64, "answer"),
+            unit(
+                plan.requests() as u64,
+                t!("answer" as unit),
+                t!("answers" as unit),
+            ),
             if runs.is_some() {
-                "in every run"
+                t!("in every run")
             } else {
-                "in this run"
+                t!("in this run")
             }
             .into(),
         ));
         shown.push((
             "0".into(),
-            "requests".into(),
-            "simulated on this computer".into(),
+            t!("requests" as unit).into(),
+            t!("simulated on this computer" as run).into(),
         ));
         amounts(ui, &shown);
         return Ok(());
     }
     let e = estimate(model, plan)?;
     let output = whole(e.max_output_tokens);
+    let at_most = |n: u64| unit(n, t!("request at most"), t!("requests at most"));
     let shown = match runs {
         Some(runs) => {
             let requests = e.max_requests * u64::from(runs.count);
@@ -1423,40 +1547,54 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
                 every(runs),
                 (
                     whole(requests),
-                    format!("{} at most", plural(requests, "request")),
-                    format!("{} per run, {questions} each", e.max_requests),
+                    at_most(requests),
+                    plural!(
+                        plan.tasks.len(),
+                        "{requests} per run, 1 question each",
+                        "{requests} per run, {n} questions each",
+                        requests = e.max_requests
+                    ),
                 ),
                 (
                     output,
-                    "output tokens at most".into(),
-                    "in every run".into(),
+                    t!("output tokens at most").into(),
+                    t!("in every run").into(),
                 ),
             ]
         }
         None => [
             (
                 whole(e.max_requests),
-                format!("{} at most", plural(e.max_requests, "request")),
+                at_most(e.max_requests),
                 if plan.repeats > 1 {
-                    format!("{questions}, {} attempts each", plan.repeats)
+                    plural!(
+                        plan.tasks.len(),
+                        "1 question, {attempts} attempts each",
+                        "{n} questions, {attempts} attempts each",
+                        attempts = plan.repeats
+                    )
                 } else {
-                    questions
+                    plural!(plan.tasks.len(), "1 question", "{n} questions")
                 },
             ),
-            (output, "output tokens at most".into(), "in this run".into()),
+            (
+                output,
+                t!("output tokens at most").into(),
+                t!("in this run").into(),
+            ),
             (
                 format!("≈{}", whole(e.estimated_input_tokens)),
-                "input tokens".into(),
-                "estimated from the full plan".into(),
+                t!("input tokens").into(),
+                t!("estimated from the full plan" as tokens).into(),
             ),
         ],
     };
     amounts(ui, &shown);
     if e.max_requests < plan.requests() as u64 {
-        callout(ui, Tone::Bad, &e.coverage(plan));
+        callout(ui, Tone::Bad, &say(&e.coverage(plan)));
     }
     if runs.is_some() && model.stop_at_usd.is_some() {
-        hint(ui, "The USD threshold applies to the whole schedule.");
+        hint(ui, t!("The USD threshold applies to the whole schedule."));
     }
     if model.provider.local() {
         let default = editor::usual_address(model.provider);
@@ -1464,7 +1602,7 @@ fn review_amounts(ui: &mut Ui, plan: &Plan, model: &Model, runs: Option<&Runs>) 
         let ink = colors(ui).ink;
         fact(
             ui,
-            "Destination",
+            t!("Destination"),
             mono(model.endpoint.as_deref().unwrap_or(default), ink),
         );
     }
@@ -1488,7 +1626,7 @@ fn amounts(ui: &mut Ui, shown: &[(String, String, String)]) {
 /// Everything else that travels with the requests, one click away.
 fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
     if let Some(system) = &model.system_prompt {
-        let name = ("System prompt included", Topic::SystemPrompt);
+        let name = (t!("System prompt included"), Topic::SystemPrompt);
         disclosure(ui, "review-system-prompt", name, |ui| {
             code(ui, ui.scope_id().with("system-prompt"), system, None);
         });
@@ -1496,24 +1634,24 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
     disclosure(
         ui,
         "review-request-details",
-        ("Request details and questions", Topic::RequestDetails),
+        (t!("Request details and questions"), Topic::RequestDetails),
         |ui| {
             let mut rows = Vec::new();
             if let Ok(e) = estimate(model, plan) {
                 rows.push((
-                    "Input",
-                    format!(
-                        "about {} tokens at 4 bytes per token, before wrappers",
-                        whole(e.estimated_input_tokens)
+                    t!("Input"),
+                    t!(
+                        "about {tokens} tokens at 4 bytes per token, before wrappers",
+                        tokens = whole(e.estimated_input_tokens)
                     ),
                 ));
             }
             // The destination and the system prompt are already on the page.
             let (request, unset) = stats::request(model);
-            let known = |name: &str| ["Endpoint", "System prompt"].contains(&name);
+            let known = |name: &str| [t!("Endpoint"), t!("System prompt")].contains(&name);
             rows.extend(request.into_iter().filter(|(name, _)| !known(name)));
             if !unset.is_empty() {
-                rows.push(("Not set", unset.join(", ").to_lowercase()));
+                rows.push((t!("Not set" as setting), unset.join(", ")));
             }
             stats::facts(ui, &rows);
             prompts(ui, plan, schedule);
@@ -1523,9 +1661,9 @@ fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
 
 fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
     let name = if schedule {
-        "Benchmark details"
+        t!("Benchmark details")
     } else {
-        "Review questions"
+        t!("Review questions")
     };
     let name = (name, Topic::Questions);
     disclosure(ui, ("plan-prompts", schedule), name, |ui| {
@@ -1536,11 +1674,11 @@ fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
 /// The questions themselves, one after another.
 fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
     let c = colors(ui);
-    hint(ui, display::design(plan));
+    hint(ui, stats::design(plan));
     if schedule {
         hint(
             ui,
-            "Replay questions repeat. Fresh questions are selected at run time.",
+            t!("Replay questions repeat. Fresh questions are selected at run time."),
         );
         if let Some(pack) = &plan.settings.pack {
             let mut n = 0;

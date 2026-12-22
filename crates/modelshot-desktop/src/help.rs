@@ -17,6 +17,7 @@ use eframe::egui::{
     RawInput, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2,
 };
 use modelshot_guide::{Place, manual};
+use modelshot_lang::{same, t};
 
 /// The sections that some part of the application leads to, each with the
 /// address of its heading in `docs/MANUAL.md`. The tests check that all of
@@ -376,7 +377,7 @@ fn spot(ctx: &Context, target: Target, c: &Palette) {
         Stroke::new(1.5_f32, c.accent),
         StrokeKind::Inside,
     );
-    let name = format!("Manual: {}", target.topic.words().0);
+    let name = t!("Manual: {section}", section = target.topic.words().0);
     let top = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("help-name")));
     let galley = top.layout_no_wrap(name, medium(size::SMALL), c.on_primary);
     let window = ctx.content_rect().shrink(4.);
@@ -481,7 +482,9 @@ fn draw(ui: &mut Ui, rect: Rect, topic: Topic, says: Option<&str>) {
     let id = ui.scope_id().with(("help", topic, ui.next_auto_id()));
     let response = ui.interact(rect.expand(4.), id, Sense::CLICK);
     let (name, summary) = topic.words();
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Help: {name}")));
+    response.widget_info(|| {
+        WidgetInfo::labeled(Role::Button, true, t!("Help: {section}", section = name))
+    });
     if ui.is_rect_visible(rect) {
         let time = ui.style().animation_time;
         let near = ui
@@ -513,9 +516,13 @@ fn draw(ui: &mut Ui, rect: Rect, topic: Topic, says: Option<&str>) {
             let text = says.unwrap_or(&summary);
             ui.label(words(text, Weight::Regular, size::BODY, c.secondary));
             let key = ui.ctx().format_modifiers(egui::Modifiers::COMMAND);
+            let key = key.replace(same!("Ctrl"), t!("Ctrl" as key));
             small(
                 ui,
-                format!("Click to read more in the manual. {key} and a click does the same on any option."),
+                t!(
+                    "Click to read more in the manual. {key} and a click does the same on any option.",
+                    key
+                ),
             );
         });
 }

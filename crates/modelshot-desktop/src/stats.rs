@@ -3,8 +3,12 @@
 use super::*;
 use crate::charts::Axis;
 use eframe::egui::{self, Align2, Rect, Sense, Stroke, Ui, pos2, vec2};
-use modelshot_core::{analysis::Delta, bench::Track, study::Subject};
-use modelshot_engine::{billing_note, display, storage::utc};
+use modelshot_core::{
+    analysis::{Delta, Operations},
+    bench::{Plan, Track},
+    study::Subject,
+};
+use modelshot_engine::{billing_note, storage::utc};
 
 impl App {
     /// The last tab: the analysis of a pair, or the facts of one snapshot.
@@ -26,16 +30,16 @@ impl App {
             }
             if i == 1 || !wide {
                 if wide {
-                    headed(ui, "Scores by skill", Topic::Skills);
+                    headed(ui, t!("Scores by skill"), Topic::Skills);
                 } else {
-                    section(ui, ("Scores by skill", Topic::Skills));
+                    section(ui, (t!("Scores by skill"), Topic::Skills));
                 }
                 help::about(ui, Topic::Skills, |ui| {
                     skills(ui, summary, record.run().plan.repeats > 1);
                 });
             }
             if i == 0 {
-                section(ui, ("Model and configuration", Topic::Configuration));
+                section(ui, (t!("Model and configuration"), Topic::Configuration));
                 help::about(ui, Topic::Configuration, |ui| {
                     configuration(ui, record, summary);
                 });
@@ -44,41 +48,42 @@ impl App {
     }
 
     fn record_facts(&mut self, ui: &mut Ui, row: &Entry, record: &Record, summary: &Summary) {
-        headed(ui, "Record", Topic::Record);
+        headed(ui, t!("Record"), Topic::Record);
         let rows = [
-            ("Provider", provider_name(&row.provider).to_owned()),
-            ("Captured", utc(row.time_ms)),
+            (t!("Provider"), provider_name(&row.provider).to_owned()),
+            (t!("Captured" as snapshot), utc(row.time_ms)),
+            (t!("Responses"), statuses(&summary.operations)),
+            (t!("Design"), design(&record.run().plan)),
             (
-                "Responses",
-                // A count stays on the line of its name.
-                display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
-            ),
-            ("Design", display::design(&record.run().plan)),
-            (
-                "Spending",
+                t!("Spending"),
                 if row.simulated {
-                    "None. Simulated answers are never billed.".into()
+                    t!("None. Simulated answers are never billed.").into()
                 } else {
-                    display::amount(&summary.operations)
+                    overview::spending(&summary.operations)
                 },
             ),
-            ("Billing", billing_note(record.run().model.provider).into()),
-            ("Kind", kind(&row.kind).to_owned()),
-            ("Integrity", "SHA-256 verified".into()),
-            ("File", row.path.display().to_string()),
+            (
+                t!("Billing"),
+                say(billing_note(record.run().model.provider)).into_owned(),
+            ),
+            (t!("Kind"), kind(&row.kind).to_owned()),
+            (t!("Integrity"), t!("SHA-256 verified").into()),
+            (t!("File"), row.path.display().to_string()),
         ];
         help::about(ui, Topic::Record, |ui| facts(ui, &rows));
         ui.add_space(space::XS);
         help::about(ui, Topic::Regrade, |ui| {
             ui.horizontal(|ui| {
-                if secondary(ui, "Regrade offline").clicked() {
+                if secondary(ui, t!("Regrade offline")).clicked() {
                     self.action = Some(Action::Regrade);
                 }
                 help::sign(ui, Topic::Regrade);
             });
             hint(
                 ui,
-                "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.",
+                t!(
+                    "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes."
+                ),
             );
         });
         judges(ui, summary);
@@ -99,9 +104,69 @@ pub(super) fn facts(ui: &mut Ui, rows: &[(&str, String)]) {
 /// What made a snapshot, in words. The record keeps the name of the variant.
 pub(super) fn kind(recorded: &str) -> &str {
     match recorded {
-        "FailedJudgment" => "Failed judgment",
+        same!("Baseline") => t!("Baseline" as kind),
+        same!("Recheck") => t!("Recheck" as kind),
+        same!("Regrade") => t!("Regrade" as kind),
+        same!("Review") => t!("Review" as kind),
+        same!("FailedJudgment") => t!("Failed judgment"),
+        same!("Recovery") => t!("Recovery" as kind),
+        same!("Demo") => t!("Demo" as kind),
         other => other,
     }
+}
+
+/// How many answers have each status.
+fn statuses(op: &Operations) -> String {
+    let counts = op.status.iter().map(|(status, count)| {
+        // A count stays on the line of its name.
+        let status = say(status.label());
+        t!("{status}:\u{a0}{count}", status, count)
+    });
+    counts.collect::<Vec<_>>().join(" · ")
+}
+
+/// What was asked, as `modelshot_engine::display::design` says it in English.
+pub(super) fn design(plan: &Plan) -> String {
+    let counts = |track| {
+        let mut levels = [0_usize; 3];
+        let mut tasks = 0_usize;
+        for task in plan.tasks.iter().filter(|task| task.track == track) {
+            if let Some(level) = levels.get_mut(usize::from(task.difficulty.saturating_sub(1))) {
+                *level += 1;
+            }
+            tasks += 1;
+        }
+        (tasks, levels.map(|n| n.to_string()).join("/"))
+    };
+    let (replay, levels) = counts(Track::Replay);
+    let mut facts = vec![
+        plural!(plan.tasks.len(), "1 task", "{n} tasks"),
+        t!("design levels 1/2/3").into(),
+        plural!(
+            replay,
+            "1 Replay ({levels})",
+            "{n} Replay ({levels})",
+            levels
+        ),
+    ];
+    let (fresh, levels) = counts(Track::Fresh);
+    if fresh == 0 {
+        facts.push(t!("Fresh N/A").into());
+        facts.push(t!("fixed collection").into());
+    } else {
+        facts.push(plural!(
+            fresh,
+            "1 Fresh ({levels})",
+            "{n} Fresh ({levels})",
+            levels
+        ));
+    }
+    facts.push(plural!(
+        plan.requests(),
+        "1 planned attempt",
+        "{n} planned attempts"
+    ));
+    facts.join(" · ")
 }
 
 /// The models that graded written answers. Their requests are billed apart
@@ -110,30 +175,39 @@ fn judges(ui: &mut Ui, summary: &Summary) {
     if summary.judging.is_empty() {
         return;
     }
-    section(ui, ("AI judge", Topic::AiJudge));
+    section(ui, (t!("AI judge"), Topic::AiJudge));
     for judge in &summary.judging {
         let op = &judge.operations;
-        let verdicts = match judge.failed_verdicts {
-            0 => String::new(),
-            n => format!(", {n} without a usable verdict"),
+        let responses = match judge.failed_verdicts {
+            0 => plural!(op.responses, "1 response", "{n} responses"),
+            failed => plural!(
+                op.responses,
+                "1 response, {failed} without a usable verdict",
+                "{n} responses, {failed} without a usable verdict",
+                failed
+            ),
         };
-        let spending = match op.known_usd {
-            Some(known) if op.unreported != 0 || op.linked_billing => {
-                format!("Reported USD {known} (partial)")
+        let amount = op.known_usd.map(|usd| figure(&usd.to_string()));
+        let spending = match amount {
+            Some(amount) if op.unreported != 0 || op.linked_billing => {
+                t!("Reported USD {amount} (partial)", amount)
             }
-            Some(known) => format!("Reported USD {known}"),
-            None => "Exact judge spending unavailable".into(),
+            Some(amount) => t!("Reported USD {amount}", amount),
+            None => t!("Exact judge spending unavailable").into(),
         };
         facts(
             ui,
             &[
-                ("Judge", provider_name(judge.provider.name()).to_owned()),
                 (
-                    "Responses",
-                    format!("{}{verdicts}", counted(op.responses, "response")),
+                    t!("Judge" as model),
+                    provider_name(judge.provider.name()).to_owned(),
                 ),
-                ("Spending", spending),
-                ("Billing", billing_note(judge.provider).into()),
+                (t!("Responses"), responses),
+                (t!("Spending"), spending),
+                (
+                    t!("Billing"),
+                    say(billing_note(judge.provider)).into_owned(),
+                ),
             ],
         );
     }
@@ -174,11 +248,11 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     };
     let score = (width * if repeated { 0.6 } else { 0.76 }).min(graded - widest - 24.);
     let columns = [
-        ("Skill", 0., false),
-        ("Track", (width * 0.42).min(score - 116.), false),
-        ("Score", score, true),
-        ("Graded", graded, true),
-        ("Range within task", width, true),
+        (t!("Skill"), 0., false),
+        (t!("Track"), (width * 0.42).min(score - 116.), false),
+        (t!("Score"), score, true),
+        (t!("Graded" as answer), graded, true),
+        (t!("Range within task"), width, true),
     ];
     let columns = &columns[..if repeated { 5 } else { 4 }];
     let line = |ui: &mut Ui, height: f32| {
@@ -227,7 +301,7 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
                 put(ui, rect, x, right, range);
             }
             if let Some(warning) = g.saturation {
-                ui.label(words(warning, Weight::Regular, size::SMALL, c.warn));
+                ui.label(words(say(warning), Weight::Regular, size::SMALL, c.warn));
                 ui.add_space(space::XS);
             }
         }
@@ -235,9 +309,11 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     hint(
         ui,
         if repeated {
-            "Range is the highest minus the lowest graded score per task, averaged over tasks with several grades. Extreme scores may limit sensitivity."
+            t!(
+                "Range is the highest minus the lowest graded score per task, averaged over tasks with several grades. Extreme scores may limit sensitivity."
+            )
         } else {
-            "Extreme scores may limit sensitivity."
+            t!("Extreme scores may limit sensitivity.")
         },
     );
 }
@@ -246,10 +322,10 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
 /// setting, so a requested value is never shown as a confirmed one. What the
 /// provider did not give is listed as not reported, never left out.
 fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
-    caption(ui, "What was requested");
+    caption(ui, t!("What was requested"));
     facts(ui, &requested(record));
     ui.add_space(space::S);
-    caption(ui, "What came back");
+    caption(ui, t!("What came back"));
     facts(ui, &returned(record, summary));
 }
 
@@ -257,27 +333,34 @@ fn requested(record: &Record) -> Vec<(&'static str, String)> {
     let plan = &record.run().plan;
     let model = &record.run().model;
     let mut rows = vec![
-        ("Model", model.requested.clone()),
-        ("Subject", subject(model.subject).to_owned()),
+        (t!("Model"), model.requested.clone()),
+        (t!("Subject"), subject(model.subject).to_owned()),
     ];
     let (request, unset) = request(model);
     rows.extend(request);
     if !unset.is_empty() {
-        rows.push(("Not set", unset.join(", ").to_lowercase()));
+        rows.push((t!("Not set" as setting), unset.join(", ")));
     }
-    rows.push(("Attempts", format!("{} per question", plan.repeats)));
     rows.push((
-        "Seeds",
-        format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
+        t!("Attempts"),
+        t!("{attempts} per question", attempts = plan.repeats),
+    ));
+    rows.push((
+        t!("Seeds"),
+        t!(
+            "Replay {replay_seed}, Fresh {fresh_seed}",
+            replay_seed = plan.replay_seed,
+            fresh_seed = plan.fresh_seed
+        ),
     ));
     if let Some(pack) = &plan.settings.pack {
-        rows.push(("Benchmark", modelshot_engine::names::benchmark(plan)));
+        rows.push((t!("Benchmark"), modelshot_engine::names::benchmark(plan)));
         if let Some(m) = &pack.manifest {
-            rows.push(("Author", m.author.clone()));
-            rows.push(("License", m.license.clone()));
-            rows.push(("Source", m.source.clone()));
-            rows.push(("Selection", m.selection.clone()));
-            rows.push(("SHA-256", m.sha256.clone()));
+            rows.push((t!("Author"), m.author.clone()));
+            rows.push((t!("License"), m.license.clone()));
+            rows.push((t!("Source"), m.source.clone()));
+            rows.push((t!("Selection"), m.selection.clone()));
+            rows.push((same!("SHA-256"), m.sha256.clone()));
         }
     }
     rows
@@ -289,115 +372,131 @@ fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
     let mut rows = Vec::new();
     let mut missing = Vec::new();
     for id in &op.identities {
-        for (name, value) in [
-            ("Model", &id.returned),
-            ("Version", &id.version),
-            ("Host", &id.host),
-            ("Fingerprint", &id.fingerprint),
-            ("Local digest", &id.local_digest),
+        // Each name as a label, and as it stands inside a list.
+        for (name, listed, value) in [
+            (t!("Model"), t!("model"), &id.returned),
+            (t!("Version"), t!("version"), &id.version),
+            (t!("Host"), t!("host"), &id.host),
+            (t!("Fingerprint"), t!("fingerprint"), &id.fingerprint),
+            (t!("Local digest"), t!("local digest"), &id.local_digest),
         ] {
             match value {
                 Some(value) => rows.push((name, value.clone())),
-                None if !missing.contains(&name) => missing.push(name),
+                None if !missing.contains(&listed) => missing.push(listed),
                 None => {}
             }
         }
     }
     match (op.median_ms, op.p95_ms) {
-        (None, None) => missing.push("Latency"),
-        (median, p95) => rows.push((
-            "Latency",
-            format!(
-                "median {} ms, p95 {} ms",
-                display::number(median),
-                display::number(p95)
-            ),
+        (Some(median), Some(p95)) => rows.push((
+            t!("Latency"),
+            t!("median {median} ms, p95 {p95} ms", median, p95),
         )),
+        _ => missing.push(t!("latency")),
     }
     if model.provider.remote() || model.provider.local() {
-        rows.push(("Retries used", op.retries.to_string()));
+        rows.push((t!("Retries used"), op.retries.to_string()));
     }
-    for (name, tokens) in [
-        ("Input tokens", &op.input),
-        ("Output tokens", &op.output),
-        ("Reasoning tokens", &op.reasoning),
+    for (name, listed, tokens) in [
+        (t!("Input tokens"), t!("input tokens"), &op.input),
+        (t!("Output tokens"), t!("output tokens"), &op.output),
+        (
+            t!("Reasoning tokens"),
+            t!("reasoning tokens"),
+            &op.reasoning,
+        ),
     ] {
         if tokens.known > 0 {
             rows.push((
                 name,
-                format!(
-                    "{} from {}/{} responses",
-                    whole(tokens.total),
-                    tokens.known,
-                    op.responses
+                t!(
+                    "{tokens} from {known}/{responses} responses",
+                    tokens = whole(tokens.total),
+                    known = tokens.known,
+                    responses = op.responses
                 ),
             ));
         } else {
-            missing.push(name);
+            missing.push(listed);
         }
     }
     if !missing.is_empty() {
-        rows.push(("Not reported", missing.join(", ").to_lowercase()));
+        rows.push((t!("Not reported" as value), missing.join(", ")));
     }
     rows
 }
 
 /// The settings that travel with every request, and the names of those that
-/// were left out, which the provider decides.
+/// were left out, which the provider decides. Those are spelled for a list.
 pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'static str>) {
     let mut rows = Vec::new();
     let mut unset = Vec::new();
     if let Some(endpoint) = &model.endpoint {
-        rows.push(("Endpoint", endpoint.clone()));
+        rows.push((t!("Endpoint"), endpoint.clone()));
     }
     if model.provider.remote() || model.provider.local() {
-        let limit = match model.max_requests {
-            Some(n) => format!("at most {}", counted(n as usize, "request")),
-            None => "no request limit".into(),
-        };
-        rows.push((
-            "Limits",
-            format!(
-                "{} s timeout, {}, {limit}",
-                model.timeout_seconds,
-                match model.retries {
-                    1 => "1 retry".to_owned(),
-                    n => format!("{n} retries"),
-                }
-            ),
-        ));
+        let limits = [
+            t!("{seconds} s timeout", seconds = model.timeout_seconds),
+            plural!(model.retries, "1 retry", "{n} retries"),
+            match model.max_requests {
+                Some(n) => plural!(n, "at most 1 request", "at most {n} requests"),
+                None => t!("no request limit").into(),
+            },
+        ];
+        rows.push((t!("Limits"), limits.join(", ")));
         if let Some(usd) = model.stop_at_usd {
             rows.push((
-                "Budget",
-                format!("Stop after USD {usd} reported (post-call)"),
+                t!("Budget"),
+                t!(
+                    "Stop after USD {amount} reported (post-call)",
+                    amount = figure(&usd.to_string())
+                ),
             ));
         }
     }
     if model.subject != Subject::Simulation {
-        for (name, value) in [
-            ("Temperature", model.temperature.map(|v| v.to_string())),
-            ("Top-p", model.top_p.map(|v| v.to_string())),
+        for (name, listed, value) in [
             (
-                "Output limit",
+                t!("Temperature"),
+                t!("temperature"),
+                model.temperature.map(|v| figure(&v.to_string())),
+            ),
+            (
+                t!("Top-p"),
+                t!("top-p"),
+                model.top_p.map(|v| figure(&v.to_string())),
+            ),
+            (
+                t!("Output limit"),
+                t!("output limit"),
                 model
                     .max_output_tokens
-                    .map(|n| format!("{} tokens", whole(n))),
+                    .map(|n| t!("{tokens} tokens", tokens = whole(n))),
             ),
-            ("Reasoning effort", model.reasoning_effort.clone()),
             (
-                "Tools",
-                model
-                    .tools_enabled
-                    .map(|on| if on { "Enabled" } else { "Disabled" }.to_owned()),
+                t!("Reasoning effort"),
+                t!("reasoning effort"),
+                model.reasoning_effort.clone(),
+            ),
+            (
+                t!("Tools" as setting),
+                t!("tools" as setting),
+                model.tools_enabled.map(|on| {
+                    if on {
+                        t!("Enabled" as tools).into()
+                    } else {
+                        t!("Disabled" as tools).into()
+                    }
+                }),
             ),
         ] {
             match value {
                 Some(value) => rows.push((name, value)),
-                None => unset.push(name),
+                None => unset.push(listed),
             }
         }
         if let Some(prompt) = &model.system_prompt {
-            rows.push(("System prompt", prompt.clone()));
+            rows.push((t!("System prompt"), prompt.clone()));
         }
     }
     (rows, unset)
@@ -405,12 +504,12 @@ pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'stat
 
 fn subject(subject: Subject) -> &'static str {
     match subject {
-        Subject::Simulation => "Simulation",
-        Subject::Api => "API",
-        Subject::Local => "Local model",
-        Subject::Consumer => "Consumer application",
-        Subject::Agent => "Agent",
-        Subject::Unknown => "Unknown",
+        Subject::Simulation => t!("Simulation"),
+        Subject::Api => same!("API"),
+        Subject::Local => t!("Local model"),
+        Subject::Consumer => t!("Consumer application"),
+        Subject::Agent => t!("Agent"),
+        Subject::Unknown => t!("Unknown" as subject),
     }
 }
 
@@ -421,16 +520,16 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
         let notes = (room * 0.28).clamp(360., 480.);
         arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
             0 => {
-                headed(ui, "Changes by task group", Topic::TaskGroups);
+                headed(ui, t!("Changes by task group"), Topic::TaskGroups);
                 help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
             }
             _ => {
-                headed(ui, "How to read this", Topic::Limits);
+                headed(ui, t!("How to read this"), Topic::Limits);
                 limits(ui, cmp);
             }
         });
     } else {
-        headed(ui, "Changes by task group", Topic::TaskGroups);
+        headed(ui, t!("Changes by task group"), Topic::TaskGroups);
         help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
         limits(ui, cmp);
     }
@@ -441,7 +540,9 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
     let c = colors(ui);
     hint(
         ui,
-        "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
+        t!(
+            "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories."
+        ),
     );
     if cmp
         .groups
@@ -450,49 +551,66 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
     {
         hint(
             ui,
-            "Before and after use only what both runs have graded, so they can differ from the score of each snapshot.",
+            t!(
+                "Before and after use only what both runs have graded, so they can differ from the score of each snapshot."
+            ),
         );
     }
     for d in cmp.groups.iter().filter(|d| d.category.is_none()) {
         if let Some(paired) = d.matched_attempts {
             hint(
                 ui,
-                format!(
-                    "{paired}/{} Replay attempts paired.",
-                    d.before_coverage.total
+                t!(
+                    "{paired}/{total} Replay attempts paired.",
+                    paired,
+                    total = d.before_coverage.total
                 ),
             );
         }
         if let Some(reason) = d.interval_reason {
+            let reason = say(reason);
             hint(
                 ui,
-                format!("{} interval unavailable: {reason}.", track_name(d.track)),
+                match d.track {
+                    Track::Replay => t!("Replay interval unavailable: {reason}.", reason),
+                    Track::Fresh => t!("Fresh interval unavailable: {reason}.", reason),
+                },
             );
         }
     }
     if !cmp.warnings.is_empty() {
-        section(ui, ("Limits of this comparison", Topic::Limits));
+        section(ui, (t!("Limits of this comparison"), Topic::Limits));
         for warning in &cmp.warnings {
-            overview::bullet(ui, warning);
+            overview::bullet(ui, &say(warning));
         }
     }
     if !cmp.configuration_changes.is_empty() {
-        let name = format!("Settings that differ ({})", cmp.configuration_changes.len());
+        let name = t!(
+            "Settings that differ ({count})",
+            count = cmp.configuration_changes.len()
+        );
         section(ui, (name.as_str(), Topic::Limits));
-        let simulated = cmp.warnings.iter().any(|w| w.starts_with("SIMULATED"));
+        let simulated = cmp
+            .warnings
+            .iter()
+            .any(|w| w.starts_with(same!("SIMULATED")));
         selectable(ui, |ui| {
             for change in &cmp.configuration_changes {
                 let text = plainly(change, simulated);
-                ui.label(reader::recorded(text, c.ink));
+                ui.label(reader::recorded(say(&text), c.ink));
             }
         });
     }
     if !cmp.fresh_mix.is_empty() {
-        section(ui, ("Fresh operations by design level", Topic::Operations));
-        hint(ui, "Baseline to latest.");
+        section(
+            ui,
+            (t!("Fresh operations by design level"), Topic::Operations),
+        );
+        hint(ui, t!("Baseline to latest."));
         for (name, (before, after)) in &cmp.fresh_mix {
+            let counts = t!("{before} to {after}", before, after);
             ui.label(reader::recorded(
-                format!("{name}  ·  {before} to {after}"),
+                format!("{}  ·  {counts}", say(name)),
                 c.ink,
             ));
         }
@@ -553,10 +671,16 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
     ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 0.;
         let (head, _) = ui.allocate_exact_size(vec2(width, 30.), Sense::hover());
-        header(ui, head, before, Align2::RIGHT_CENTER, "Before");
-        header(ui, head, after, Align2::RIGHT_CENTER, "After");
-        header(ui, head, change, Align2::RIGHT_CENTER, "Change");
-        header(ui, head, test, Align2::LEFT_CENTER, "Exact test");
+        header(ui, head, before, Align2::RIGHT_CENTER, t!("Before"));
+        header(ui, head, after, Align2::RIGHT_CENTER, t!("After"));
+        header(
+            ui,
+            head,
+            change,
+            Align2::RIGHT_CENTER,
+            t!("Change" as score),
+        );
+        header(ui, head, test, Align2::LEFT_CENTER, t!("Exact test"));
         let lane = |rect: Rect| {
             Rect::from_x_y_ranges(
                 rect.left() + chart.start()..=rect.left() + chart.end(),
@@ -578,8 +702,8 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
             );
             let name = match &d.category {
                 Some(category) => readable(category),
-                None if d.track == Track::Replay => "Replay, all".into(),
-                None => "Fresh, all".into(),
+                None if d.track == Track::Replay => t!("Replay, all").into(),
+                None => t!("Fresh, all").into(),
             };
             let (font, inset) = if whole {
                 (semibold(size::BODY), 0.)
@@ -647,7 +771,11 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
             match (d.exact_p, d.adjusted_p) {
                 (Some(p), Some(adjusted)) => {
                     tested(-8., &overview::p_value(p), c.ink);
-                    tested(9., &format!("Holm {adjusted:.4}"), c.muted);
+                    tested(
+                        9.,
+                        &format!("{} {}", same!("Holm"), decimal(adjusted, 4)),
+                        c.muted,
+                    );
                 }
                 (Some(p), None) => tested(0., &overview::p_value(p), c.ink),
                 _ => tested(0., "—", c.muted),
@@ -664,25 +792,29 @@ fn explain_row(ui: &mut Ui, name: &str, d: &Delta) {
     small(
         ui,
         format!(
-            "Before {} · {}",
-            pct(d.before),
+            "{} · {}",
+            t!("Before {score}", score = pct(d.before)),
             graded_of(d.before_coverage)
         ),
     );
     small(
         ui,
-        format!("After {} · {}", pct(d.after), graded_of(d.after_coverage)),
+        format!(
+            "{} · {}",
+            t!("After {score}", score = pct(d.after)),
+            graded_of(d.after_coverage)
+        ),
     );
     small(
         ui,
         match (d.interval, d.interval_reason) {
-            (Some(i), _) => format!(
-                "95% interval {} to {}, from a task bootstrap",
-                points(i.low),
-                points(i.high)
+            (Some(i), _) => t!(
+                "95% interval {low} to {high}, from a task bootstrap",
+                low = points(i.low),
+                high = points(i.high)
             ),
-            (None, Some(reason)) => format!("No 95% interval: {reason}"),
-            (None, None) => "No 95% interval".into(),
+            (None, Some(reason)) => t!("No 95% interval: {reason}", reason = say(reason)),
+            (None, None) => t!("No 95% interval").into(),
         },
     );
 }

@@ -179,3 +179,11 @@ Part of the [glossary of Modelshot](README.md).
 | discard | elimina |  |  | Throws away work that is not saved, for good: Elimina bozza. In the question before it, say what is lost: Uscire senza salvare? Quello che hai scritto andrà perso. | annulla (this is cancel, and also undo), ignora, scarta (kept for the status Scartata), abbandona |
 | cancel | annulla |  |  | Button that leaves a dialog without doing anything. Undo is also Annulla in Italian, so where both could be seen write Annulla rimozione. To stop a run use Arresta: Interrotta is the status of a run that ended unexpectedly, and what the user stopped is Annullata. | cancella (means delete), elimina, interrompi, disdici |
 | problem (something went wrong) | problema (m) |  | problemi | Something went wrong: Correggi il problema qui sopra per continuare. Never used for a question of the editor. | errore (only when it is a technical error), guaio, domanda |
+| release, releases page | versione / pagina delle versioni |  |  |  |  |
+| installer | programma di installazione |  |  |  |  |
+| How sure you can be | quanto è certo il risultato |  |  |  |  |
+| report (a benchmark in the marketplace) | segnala |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | verifica |  |  |  |  |
+| Best rated | Più votati |  |  |  |  |
+| build from source | compilare dal codice sorgente |  |  |  |  |
+| Passwords and Keys | Password e chiavi |  |  |  |  |

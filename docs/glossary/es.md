@@ -180,3 +180,11 @@ Part of the [glossary of Modelshot](README.md).
 | discard | descartar |  |  | Throws away unsaved work. The text beside it says what is lost: «Se perderá lo que has escrito». | cerrar, desechar, eliminar (saved files) |
 | cancel | cancelar |  |  | Leaves a dialog. To end a run or a schedule use «detener». | anular, salir, abortar |
 | problem (something went wrong) | problema (m) |  | problemas | Something went wrong: «Corrige el problema de arriba para continuar». Questions of the editor are never «problemas». | error (only for technical failures), incidencia, fallo |
+| release, releases page | versión / página de versiones |  |  |  |  |
+| installer | instalador |  |  |  |  |
+| How sure you can be | cuánta certeza puedes tener |  |  |  |  |
+| report (a benchmark in the marketplace) | avisar de un problema |  |  | Never the word for the HTML report. |  |
+| review (the page before sending) | revisión |  |  |  |  |
+| Best rated | Mejor valorados |  |  |  |  |
+| build from source | compilar desde el código fuente |  |  |  |  |
+| Passwords and Keys | Contraseñas y claves |  |  |  |  |

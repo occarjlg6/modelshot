@@ -17,6 +17,7 @@ use modelshot_engine::{
     Error, SessionKey, key_in_environment, key_name,
     keys::{self, Notice, flaw, usable},
     model_list::{self, Catalog, Listed, Trouble},
+    names,
     vault::{self, Found, Store},
 };
 use std::collections::BTreeMap;
@@ -419,7 +420,7 @@ impl Connections {
         let environment = self.environment.contains(&provider);
         let connection = self.of(provider);
         let mut result = Typed::default();
-        let spot = find::spot(ui, "API key");
+        let spot = find::spot(ui, t!("API key"));
         let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
             let address = keys::page(provider);
@@ -427,19 +428,20 @@ impl Connections {
             egui::Sides::new().height(18.).show(
                 ui,
                 |ui| {
-                    let name = ("API key", Topic::ApiKey).into();
+                    let name = (t!("API key"), Topic::ApiKey).into();
                     help::named(ui, name, 16., |ui, text| caption(ui, text));
                 },
                 |ui| {
-                    link(ui, "Get a key", address)
+                    link(ui, t!("Get a key"), address)
                         .about(ui, Topic::ApiKey)
-                        .on_hover_text(format!("Opens {page} in your browser."));
+                        .on_hover_text(t!("Opens {address} in your browser.", address = page));
                 },
             );
             let prompt = if environment {
-                format!("Using {variable} from the environment")
+                t!("Using {variable} from the environment", variable)
             } else {
-                format!("Paste your {} key", editor::provider_label(provider))
+                let name = editor::provider_label(provider);
+                t!("Paste your {provider} key", provider = name)
             };
             let id = key_id(provider);
             let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
@@ -487,7 +489,7 @@ impl Connections {
                     // While a key is being typed it is not wrong yet.
                     let typing = field.response.has_focus() && connection.key.len() < 8;
                     if let Some(flaw) = flaw.filter(|_| !typing) {
-                        problem(ui, &flaw.to_string());
+                        problem(ui, &say(&flaw.to_string()));
                     } else if let List::Failed { key: true, text } = &connection.list {
                         problem(ui, text);
                     } else if matches!(connection.list, List::Known(_)) {
@@ -495,24 +497,27 @@ impl Connections {
                         icons::icon(ui, Icon::Check, 14., c.good);
                         let name = editor::provider_label(provider);
                         ui.label(words(
-                            format!("{name} accepted this key."),
+                            t!("{provider} accepted this key.", provider = name),
                             Weight::Medium,
                             size::SMALL,
                             c.good,
                         ));
                     } else if matches!(connection.kept, Kept::This { .. }) {
-                        small(ui, "Your saved key. It is sent to this provider only.");
+                        small(ui, t!("Your saved key. It is sent to this provider only."));
                     } else if typed || !environment && connection.kept != Kept::Locked {
                         small(
                             ui,
                             if store {
-                                "Kept in memory until you close Modelshot."
+                                t!("Kept in memory until you close Modelshot.")
                             } else {
-                                "Kept in memory until you close Modelshot. Never saved."
+                                t!("Kept in memory until you close Modelshot. Never saved.")
                             },
                         );
                     } else {
-                        small(ui, "Paste another key to use it in this session instead.");
+                        small(
+                            ui,
+                            t!("Paste another key to use it in this session instead."),
+                        );
                     }
                 },
                 |ui| {
@@ -520,10 +525,10 @@ impl Connections {
                         return;
                     }
                     remove = if copied {
-                        action(ui, "Remove and delete")
-                            .on_hover_text("Empties the field and deletes the saved copy.")
+                        action(ui, t!("Remove and delete"))
+                            .on_hover_text(t!("Empties the field and deletes the saved copy."))
                     } else {
-                        action(ui, "Remove key")
+                        action(ui, t!("Remove key"))
                     }
                     .clicked();
                 },
@@ -577,19 +582,19 @@ impl Connections {
             connection.forget_list();
             connection.endpoint = endpoint.to_owned();
         }
-        let spot = find::spot(ui, "Model identifier");
+        let spot = find::spot(ui, t!("Model identifier"));
         let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
-            let label = ("Model identifier", Topic::Model).into();
+            let label = (t!("Model identifier"), Topic::Model).into();
             help::named(ui, label, 16., |ui, text| caption(ui, text));
             ui.horizontal(|ui| {
                 let width = ui.available_width() - ASK - ui.spacing().item_spacing.x;
                 connection.field(ui, provider, name, width, focus);
                 let asking = matches!(connection.list, List::Asking { .. });
                 let text = match &connection.list {
-                    List::Asking { .. } => "Cancel",
-                    List::Known(_) => "Refresh",
-                    _ => "Load models",
+                    List::Asking { .. } => t!("Cancel"),
+                    List::Known(_) => t!("Refresh" as action),
+                    _ => t!("Load models"),
                 };
                 ui.add_enabled_ui(ready || asking, |ui| {
                     let button = Push::new(Look::Secondary, text).width(ASK).show(ui);
@@ -704,9 +709,9 @@ impl Connection {
             line(ui, 18., |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(usable, |ui| {
-                    ui.checkbox(&mut ticked, "Remember this key on this computer");
+                    ui.checkbox(&mut ticked, t!("Remember this key on this computer"));
                 });
-                help::sign_saying(ui, Topic::RememberKey, PROTECTION);
+                help::sign_saying(ui, Topic::RememberKey, &say(PROTECTION));
             });
             if ticked != before {
                 keep = Some(if ticked { Order::Keep } else { Order::Forget });
@@ -720,12 +725,14 @@ impl Connection {
                 small(
                     ui,
                     match work.order {
-                        Order::Keep => "Saving the key. Your system may ask for your password.",
+                        Order::Keep => {
+                            t!("Saving the key. Your system may ask for your password.")
+                        }
                         Order::Open { .. } => {
-                            "Reading your saved key. Your system may ask for your password."
+                            t!("Reading your saved key. Your system may ask for your password.")
                         }
                         Order::Forget => {
-                            "Deleting the saved key. Your system may ask for your password."
+                            t!("Deleting the saved key. Your system may ask for your password.")
                         }
                     },
                 );
@@ -733,57 +740,79 @@ impl Connection {
             return (keep, false);
         }
         if let Some(trouble) = self.trouble.as_ref().filter(|_| !closed) {
-            problem(ui, &trouble.to_string());
+            problem(ui, &say(&trouble.to_string()));
         }
         match self.kept {
             Kept::Nothing | Kept::This { .. } if !offer => {}
             Kept::Nothing | Kept::This { readable: false } if self.trouble.is_some() => {}
             Kept::Nothing if !usable => {
-                small(ui, "Enter your key first. Then you can choose to keep it.");
+                small(
+                    ui,
+                    t!("Enter your key first. Then you can choose to keep it."),
+                );
             }
             Kept::Nothing => {
                 small(
                     ui,
-                    format!("Your choice. If you tick it, {STORE} keeps the key encrypted."),
+                    if cfg!(windows) {
+                        t!(
+                            "Your choice. If you tick it, Windows Credential Manager keeps the key encrypted."
+                        )
+                    } else {
+                        t!(
+                            "Your choice. If you tick it, the password store of your system keeps the key encrypted."
+                        )
+                    },
                 );
             }
             Kept::This { readable: false } => {
-                small(ui, format!("Encrypted in {STORE}. Untick it to delete it."));
+                small(
+                    ui,
+                    if cfg!(windows) {
+                        t!("Encrypted in Windows Credential Manager. Untick it to delete it.")
+                    } else {
+                        t!(
+                            "Encrypted in the password store of your system. Untick it to delete it."
+                        )
+                    },
+                );
             }
             Kept::This { readable: true } => problem(
                 ui,
-                "Your password store has no password any more, so its file shows this key. Untick it to delete it.",
+                t!(
+                    "Your password store has no password any more, so its file shows this key. Untick it to delete it."
+                ),
             ),
             Kept::Earlier | Kept::Locked => {
                 let open = Order::Open { asked: true };
                 egui::Sides::new().height(18.).shrink_left().wrap().show(
                     ui,
                     |ui| match &self.trouble {
-                        Some(trouble) if closed => problem(ui, &trouble.to_string()),
+                        Some(trouble) if closed => problem(ui, &say(&trouble.to_string())),
                         _ => {
                             small(
                                 ui,
                                 if closed {
-                                    "Your key is saved. The password store is locked."
+                                    t!("Your key is saved. The password store is locked.")
                                 } else if !typed {
-                                    "Your saved key is not in use."
+                                    t!("Your saved key is not in use.")
                                 } else if usable && offer {
-                                    "An earlier key is still saved. Tick the box to replace it."
+                                    t!("An earlier key is still saved. Tick the box to replace it.")
                                 } else {
-                                    "An earlier key is still saved."
+                                    t!("An earlier key is still saved.")
                                 },
                             );
                         }
                     },
                     |ui| {
                         if !closed {
-                            press(ui, "Delete it", Order::Forget);
+                            press(ui, t!("Delete it"), Order::Forget);
                             ui.add_space(space::S);
-                            press(ui, "Use it", open);
+                            press(ui, t!("Use it"), open);
                         } else if self.trouble.is_some() {
-                            press(ui, "Try again", open);
+                            press(ui, t!("Try again"), open);
                         } else {
-                            press(ui, "Unlock", open);
+                            press(ui, t!("Unlock"), open);
                         }
                     },
                 );
@@ -816,9 +845,9 @@ impl Connection {
         };
 
         let hint = if known {
-            "Choose a model or type its exact ID"
+            t!("Choose a model or type its exact ID")
         } else {
-            "Exact model ID"
+            t!("Exact model ID")
         };
         let sound = name.trim().is_empty() || model_list::askable(provider, name.trim());
         let field = checked(ui, sound, |ui| {
@@ -872,7 +901,8 @@ impl Connection {
         );
         // Part of the field for the keyboard, which has the arrow keys.
         let toggle = ui.interact(arrow, id.with("arrow"), Sense::CLICK);
-        toggle.widget_info(|| WidgetInfo::selected(Role::Button, true, was_open, "Show models"));
+        toggle
+            .widget_info(|| WidgetInfo::selected(Role::Button, true, was_open, t!("Show models")));
         if toggle.clicked() {
             show(&mut self.open, &mut self.typed, &mut self.index);
             field.request_focus();
@@ -944,7 +974,7 @@ impl Connection {
                         ui.add_space(space::S);
                         hint_line(
                             ui,
-                            "No model in the list matches. What you typed is sent as it is.",
+                            t!("No model in the list matches. What you typed is sent as it is."),
                         );
                     });
                     ui.add_space(space::S);
@@ -985,13 +1015,16 @@ impl Connection {
     /// One line under the identifier: what the button does, how the request
     /// went, or what the provider says about the chosen model.
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
-        let who = who(provider);
+        let who = editor::provider_label(provider);
+        let own = provider == Provider::Compatible;
         let asking = matches!(self.list, List::Asking { .. });
         if !asking && !name.is_empty() && !model_list::askable(provider, name) {
             let text = if provider == Provider::Gemini {
-                "Not a model identifier of Google Gemini. Write it without \"models/\" in front."
+                t!(
+                    "Not a model identifier of Google Gemini. Write it without \"models/\" in front."
+                )
             } else {
-                "Not a model identifier. It is too long or has a hidden character."
+                t!("Not a model identifier. It is too long or has a hidden character.")
             };
             problem(ui, text);
             return;
@@ -1000,83 +1033,154 @@ impl Connection {
             List::Unasked if !ready => {
                 small(
                     ui,
-                    "Add your key to choose from the models of your account, or type the exact ID.",
+                    t!(
+                        "Add your key to choose from the models of your account, or type the exact ID."
+                    ),
                 );
             }
             List::Unasked => {
-                let mut text = if provider.remote() {
-                    format!("Load models sends the key to {who} to get its list.")
+                let load_models = t!("Load models");
+                let text = if own {
+                    t!(
+                        "{load_models} asks your local server for its list. No question is sent.",
+                        load_models
+                    )
+                } else if provider.local() {
+                    t!(
+                        "{load_models} asks {provider} for its list. No question is sent.",
+                        load_models,
+                        provider = who
+                    )
+                } else if self.key.is_empty() {
+                    t!(
+                        "{load_models} sends the key to {provider} to get its list. No question is sent.",
+                        load_models,
+                        provider = who
+                    )
                 } else {
-                    format!("Load models asks {who} for its list.")
+                    t!(
+                        "{load_models} sends the key to {provider} to get its list. No question is sent. Enter in the key field does the same.",
+                        load_models,
+                        provider = who
+                    )
                 };
-                text.push_str(" No question is sent.");
-                if !self.key.is_empty() {
-                    text.push_str(" Enter in the key field does the same.");
-                }
                 small(ui, text);
             }
             List::Asking { .. } => {
                 line(ui, 18., |ui| {
                     ui.spacing_mut().item_spacing.x = 7.;
                     ui.add(egui::Spinner::new().size(13.).color(colors(ui).accent));
-                    small(ui, format!("Asking {who} for its models…"));
+                    small(
+                        ui,
+                        if own {
+                            t!("Asking your local server for its models…").into()
+                        } else {
+                            t!("Asking {provider} for its models…", provider = who)
+                        },
+                    );
                 });
             }
             List::Failed { key: true, .. } => {
-                small(ui, "Load models tries the key again.");
+                small(
+                    ui,
+                    t!(
+                        "{load_models} tries the key again.",
+                        load_models = t!("Load models")
+                    ),
+                );
             }
             List::Failed { text, .. } => problem(ui, text),
             List::Known(catalog) if catalog.models.is_empty() => {
                 small(
                     ui,
-                    format!("The list of {who} is empty. You can still type an exact ID."),
+                    if own {
+                        t!("The list of your local server is empty. You can still type an exact ID.")
+                            .into()
+                    } else {
+                        t!(
+                            "The list of {provider} is empty. You can still type an exact ID.",
+                            provider = who
+                        )
+                    },
                 );
             }
             List::Known(catalog) => {
                 let Some(model) = self.listed(name) else {
-                    let count = counted(catalog.models.len(), "model");
+                    let count = catalog.models.len();
                     small(
                         ui,
                         match (name.is_empty(), catalog.complete) {
-                            (true, true) => format!("{count} to choose from."),
-                            (true, false) => {
-                                format!("The first {count}. Type the exact ID of any other.")
-                            }
-                            (false, _) => {
-                                format!("Not in the list of {who}. It is sent exactly as typed.")
-                            }
+                            (true, true) => plural!(
+                                count,
+                                "1 model to choose from.",
+                                "{n} models to choose from."
+                            ),
+                            (true, false) => plural!(
+                                count,
+                                "The first 1 model. Type the exact ID of any other.",
+                                "The first {n} models. Type the exact ID of any other."
+                            ),
+                            (false, _) if own => t!(
+                                "Not in the list of your local server. It is sent exactly as typed."
+                            )
+                            .into(),
+                            (false, _) => t!(
+                                "Not in the list of {provider}. It is sent exactly as typed.",
+                                provider = who
+                            ),
                         },
                     );
                     return;
                 };
-                let mut facts: Vec<String> = model.name.iter().cloned().collect();
-                if let Some(day) = &model.released {
-                    facts.push(format!("released {day}"));
-                }
-                if let Some(tokens) = model.context {
-                    facts.push(format!("up to {} input tokens", whole(tokens)));
-                }
-                if let Some(end) = ending(model) {
+                let end = match (&model.retires, model.deprecated) {
+                    (Some(date), _) => Some(t!(
+                        "Retires {date}. Later rechecks may not find this model.",
+                        date
+                    )),
+                    (None, true) => {
+                        Some(t!("Deprecated. Later rechecks may not find this model.").into())
+                    }
+                    (None, false) => None,
+                };
+                if let Some(end) = end {
                     let c = colors(ui);
                     line(ui, 18., |ui| {
                         ui.spacing_mut().item_spacing.x = 6.;
                         icons::icon(ui, Icon::Warning, 14., c.warn);
-                        ui.label(words(
-                            format!("{end}. Later rechecks may not find this model."),
-                            Weight::Medium,
-                            size::SMALL,
-                            c.warn,
-                        ));
+                        ui.label(words(end, Weight::Medium, size::SMALL, c.warn));
                     });
                 }
-                small(
-                    ui,
-                    if facts.is_empty() {
-                        format!("In the list of {who}.")
-                    } else {
-                        sentence(&facts.join(", "))
-                    },
-                );
+                let tokens = model.context.map(whole);
+                let facts = match (&model.name, &model.released, tokens) {
+                    (None, None, None) if own => t!("In the list of your local server.").into(),
+                    (None, None, None) => t!("In the list of {provider}.", provider = who),
+                    (None, Some(date), None) => t!("Released {date}.", date),
+                    (None, None, Some(tokens)) => t!("Up to {tokens} input tokens.", tokens),
+                    (None, Some(date), Some(tokens)) => t!(
+                        "Released {date}, up to {tokens} input tokens.",
+                        date,
+                        tokens
+                    ),
+                    (Some(name), None, None) => name.clone(),
+                    (Some(name), Some(date), None) => {
+                        t!("{model}, released {date}.", model = name, date)
+                    }
+                    (Some(name), None, Some(tokens)) => {
+                        t!(
+                            "{model}, up to {tokens} input tokens.",
+                            model = name,
+                            tokens
+                        )
+                    }
+                    (Some(name), Some(date), Some(tokens)) => t!(
+                        "{model}, released {date}, up to {tokens} input tokens.",
+                        model = name,
+                        date,
+                        tokens
+                    ),
+                };
+                // A name can start with a small letter, and has no period.
+                small(ui, names::sentence(&facts));
             }
         }
     }
@@ -1127,7 +1231,7 @@ fn models(
                 ui.painter().text(
                     first.left_center() + vec2(10., 4.),
                     Align2::LEFT_CENTER,
-                    "Other uses, such as images, sound or embeddings",
+                    t!("Other uses, such as images, sound or embeddings"),
                     medium(size::TINY),
                     c.muted,
                 );
@@ -1197,8 +1301,8 @@ fn model_row(ui: &Ui, rect: Rect, model: &Listed, chosen: bool) {
 /// What the provider announced about the end of a model.
 fn ending(model: &Listed) -> Option<String> {
     match (&model.retires, model.deprecated) {
-        (Some(day), _) => Some(format!("Retires {day}")),
-        (None, true) => Some("Deprecated".into()),
+        (Some(date), _) => Some(t!("Retires {date}", date)),
+        (None, true) => Some(t!("Deprecated" as model).into()),
         (None, false) => None,
     }
 }
@@ -1207,76 +1311,99 @@ fn key_id(provider: Provider) -> Id {
     Id::unique(("api key", provider.name()))
 }
 
-/// The provider as the subject of a sentence.
-fn who(provider: Provider) -> &'static str {
-    match provider {
-        Provider::Compatible => "your local server",
-        _ => editor::provider_label(provider),
-    }
-}
-
-/// The place that keeps a key, in the middle of a sentence.
-const STORE: &str = if cfg!(windows) {
-    "Windows Credential Manager"
-} else {
-    "the password store of your system"
-};
-
 /// What keeping a key protects from, and what it does not.
 const PROTECTION: &str = if cfg!(windows) {
-    "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
-     Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
-     your disk or a backup, as long as your Windows account has a password. It does not protect it \
-     from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
-     off on an account you share.\n\nUntick it to delete the saved copy."
+    mark!(
+        "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
+         Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
+         your disk or a backup, as long as your Windows account has a password. It does not protect it \
+         from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
+         off on an account you share.\n\nUntick it to delete the saved copy."
+    )
 } else {
-    "Off until you tick it. GNOME Keyring, the password store of most Linux desktops, then keeps \
-     the key, encrypted with its password. That is usually the one you sign in with. Modelshot \
-     never writes the key to a file of its own. It first tries the store with a made-up value, and \
-     saves nothing unless the file of the store shows that it was encrypted.\n\nThis protects the \
-     key if someone gets your disk or a backup, as well as that password does. It does not protect \
-     it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
-     it off on an account you share.\n\nUntick it to delete the saved copy."
+    mark!(
+        "Off until you tick it. GNOME Keyring, the password store of most Linux desktops, then keeps \
+         the key, encrypted with its password. That is usually the one you sign in with. Modelshot \
+         never writes the key to a file of its own. It first tries the store with a made-up value, and \
+         saves nothing unless the file of the store shows that it was encrypted.\n\nThis protects the \
+         key if someone gets your disk or a backup, as well as that password does. It does not protect \
+         it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
+         it off on an account you share.\n\nUntick it to delete the saved copy."
+    )
 };
 
 /// What went wrong with a list and what to do about it.
 fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
-    let name = match provider {
-        Provider::Compatible => "Your local server",
-        _ => who(provider),
-    };
+    let name = editor::provider_label(provider);
+    let own = provider == Provider::Compatible;
     let Error::ModelList(trouble) = error else {
         return sentence(&error.to_string());
     };
     match trouble {
-        Trouble::Key if provider.local() => {
-            format!("{name} asks for a key, and Modelshot sends none to local servers.")
+        Trouble::Key if own => {
+            t!("Your local server asks for a key, and Modelshot sends none to local servers.")
+                .into()
         }
-        Trouble::Key => {
-            format!("{name} did not accept this key. Copy it again or create a new one.")
+        Trouble::Key if provider.local() => t!(
+            "{provider} asks for a key, and Modelshot sends none to local servers.",
+            provider = name
+        ),
+        Trouble::Key => t!(
+            "{provider} did not accept this key. Copy it again or create a new one.",
+            provider = name
+        ),
+        Trouble::Forbidden if own => t!(
+            "Your local server does not let this key list models. You can still type the exact ID."
+        )
+        .into(),
+        Trouble::Forbidden => t!(
+            "{provider} does not let this key list models. You can still type the exact ID.",
+            provider = name
+        ),
+        Trouble::Limited if own => {
+            t!("Your local server is limiting requests. Wait a moment and try again.").into()
         }
-        Trouble::Forbidden => {
-            format!("{name} does not let this key list models. You can still type the exact ID.")
-        }
-        Trouble::Limited => format!("{name} is limiting requests. Wait a moment and try again."),
+        Trouble::Limited => t!(
+            "{provider} is limiting requests. Wait a moment and try again.",
+            provider = name
+        ),
         Trouble::Unreachable if provider.local() => {
             let usual = editor::usual_address(provider);
-            let at = if endpoint.is_empty() { usual } else { endpoint };
-            format!(
-                "Nothing answers at {at}. Start the server, or change its address in Advanced settings."
+            t!(
+                "Nothing answers at {address}. Start the server, or change its address in {advanced_settings}.",
+                address = if endpoint.is_empty() { usual } else { endpoint },
+                advanced_settings = t!("Advanced settings")
             )
         }
-        Trouble::Unreachable => {
-            format!("Could not reach {name}. Check the internet connection and try again.")
+        Trouble::Unreachable => t!(
+            "Could not reach {provider}. Check the internet connection and try again.",
+            provider = name
+        ),
+        Trouble::Timeout if own => {
+            t!("Your local server did not answer in time. Try again.").into()
         }
-        Trouble::Timeout => format!("{name} did not answer in time. Try again."),
-        Trouble::Status(code) => {
-            format!("{name} answered with an error, HTTP {code}. You can still type the exact ID.")
+        Trouble::Timeout => t!(
+            "{provider} did not answer in time. Try again.",
+            provider = name
+        ),
+        Trouble::Status(code) if own => t!(
+            "Your local server answered with an error, HTTP {code}. You can still type the exact ID.",
+            code
+        ),
+        Trouble::Status(code) => t!(
+            "{provider} answered with an error, HTTP {code}. You can still type the exact ID.",
+            provider = name,
+            code
+        ),
+        Trouble::Unreadable if own => {
+            t!("Your local server sent no readable model list. You can still type the exact ID.")
+                .into()
         }
-        Trouble::Unreadable => {
-            format!("{name} sent no readable model list. You can still type the exact ID.")
-        }
-        Trouble::Cancelled => "Cancelled.".into(),
+        Trouble::Unreadable => t!(
+            "{provider} sent no readable model list. You can still type the exact ID.",
+            provider = name
+        ),
+        Trouble::Cancelled => t!("Cancelled." as request).into(),
     }
 }
 
@@ -1320,7 +1447,9 @@ impl App {
         {
             small(
                 ui,
-                "The running schedule uses its own copy of the key it started with, until you stop it.",
+                t!(
+                    "The running schedule uses its own copy of the key it started with, until you stop it."
+                ),
             );
         }
         typed.entered

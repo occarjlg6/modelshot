@@ -164,6 +164,14 @@ Each language has a page of its own with its rules, the short form for narrow pl
 | discard | descartar | supprimer | verwerfen | descartar | elimina |
 | cancel | cancelar | annuler | abbrechen | cancelar | annulla |
 | problem (something went wrong) | problema | problème | Problem | problema | problema |
+| release, releases page | versión / página de versiones | version / page des versions | Version / Seite mit den Versionen | versão / página de versões | versione / pagina delle versioni |
+| installer | instalador | programme d’installation | Installationsskript | instalador | programma di installazione |
+| How sure you can be | cuánta certeza puedes tener | degré de certitude | wie sicher Sie sich sein können | quanta certeza você pode ter | quanto è certo il risultato |
+| report (a benchmark in the marketplace) | avisar de un problema | signaler | melden | denunciar | segnala |
+| review (the page before sending) | revisión | vérification | Prüfung | revisão | verifica |
+| Best rated | Mejor valorados | Les mieux notés | Am besten bewertet | Classificação | Più votati |
+| build from source | compilar desde el código fuente | compiler à partir du code source | aus dem Quellcode kompilieren | compilar a partir do código-fonte | compilare dal codice sorgente |
+| Passwords and Keys | Contraseñas y claves | Mots de passe et clés | Passwörter und Schlüssel | Senhas e chaves | Password e chiavi |
 
 ## Sentences
 
