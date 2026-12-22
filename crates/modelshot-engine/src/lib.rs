@@ -23,6 +23,7 @@ pub mod saved;
 pub mod schedule;
 pub mod search;
 pub mod storage;
+pub mod told;
 pub mod vault;
 pub mod view;
 

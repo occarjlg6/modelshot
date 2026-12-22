@@ -65,15 +65,20 @@ pub fn settings(m: &Model) -> Vec<String> {
         }
     }
     if m.subject != Subject::Simulation {
+        // Left out on purpose, so the provider decided. That is not the same
+        // as a fact that the provider did not report.
+        fn set(v: Option<impl Display>, unit: &str) -> String {
+            v.map_or_else(|| "not set".into(), |v| format!("{v}{unit}"))
+        }
         rows.push(format!(
-            "Temperature {} · top-p {} · output limit {} tokens",
-            number(m.temperature),
-            number(m.top_p),
-            number(m.max_output_tokens)
+            "Temperature {} · top-p {} · output limit {}",
+            set(m.temperature, ""),
+            set(m.top_p, ""),
+            set(m.max_output_tokens, " tokens")
         ));
         rows.push(format!(
             "Reasoning effort {} · tools {}",
-            value(m.reasoning_effort.as_deref()),
+            set(m.reasoning_effort.as_ref().map(|s| format!("{s:?}")), ""),
             m.tools_enabled
                 .map_or("unknown", |b| if b { "enabled" } else { "disabled" })
         ));
