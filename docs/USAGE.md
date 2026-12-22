@@ -75,6 +75,10 @@ They are saved in `interface.json` in the data folder. Permissions, keys and mod
 - **How sure is this?** places the exact test against the 5% level. It tells how often a split at least this uneven would appear if losses and gains were equally likely. This is not the probability that the model changed. A lower score on one run alone cannot establish lasting degradation.
 - **Recheck** prepares a repeat of the current snapshot. It uses the same Replay questions and draws new Fresh questions where supported. Opening its form does not change your baseline. Only a finished recheck is compared with the snapshot it repeats. To compare two other files, choose the names at the top of a comparison and pick either snapshot from its list, or a file from elsewhere with the folder button. Snapshots that asked different questions cannot be paired, and a table then lists what differs.
 - Missing answers stay outside the scores and are never shown as wrong. An incomplete run leads with its count, such as **4/6 graded**, and gives the score of the graded answers below it. A comparison with gaps leads with the change. Both of its scores use only what the two runs have graded, so the earlier one can differ from the score on its own page, which is then shown too. Every status uses its own shape or a word as well as color. Simulated results carry a **Simulated** tag, and incomplete ones a **Partial** tag with the graded count.
+- **Share** makes an image of the result for a post, from one run or from a comparison. **Copy image** puts it on the clipboard, **Save image…** makes a PNG file and **Copy text** says the same in words. It shows scores, counts and settings. It never shows a question or an answer, and nothing is uploaded. The name of a benchmark that you wrote or changed stays out until you tick a box. On Linux, paste before you close Modelshot.
+
+  ![The dialog Share an image. The preview shows a simulated comparison with the score before and after, one sign for every repeated question, the interval and the version](images/share.png)
+
 - **Export report** includes both runs from Compare or just the current snapshot from This snapshot. **Aggregate only** omits source text, identities, configuration and billing. Optional history adds trend values. The suggested name holds the UTC time to the millisecond, such as `modelshot-2026-12-18T20-57-21.512Z.html`. A second report from the same moment gets `-2` at the end. You can type another name. An existing file is never replaced, whoever chose the name.
 
 ### Saved models and settings profiles
@@ -271,8 +275,12 @@ The JSON output includes each contributing snapshot ID, task ID, graded count an
 ```sh
 modelshot export latest.modelshot --baseline baseline.modelshot --out comparison.html
 modelshot export latest.modelshot --redact --format json --out summary.json
+modelshot share latest.modelshot --baseline baseline.modelshot --out result.png
+modelshot share latest.modelshot --copy
 modelshot history --rebuild
 modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 ```
+
+`share` makes an image for a post, or puts it on the clipboard. It holds scores, counts and settings, without questions and answers. `--text` prints the same in words. See [Share an image](MANUAL.md#share-an-image).
 
 Without `--format` the ending of `--out` decides between HTML and JSON. Full reports contain private data. `--redact` keeps aggregate scores, coverage, counts and statistical warnings. It omits prompts, answers, configuration, identities, per-task records, judge records, costs, token and latency details, history and private pack labels. A distinctive aggregate or small sample may still identify a run. `--with-history` includes matching, fully graded baseline and recheck records through that capture. A partial, recovered, reviewed or regraded record has no trend series. `--method deterministic`, `human` or `ai` selects a grading method on version 2 inspection, comparison or export. Read [the methodology](METHODOLOGY.md) before interpreting effects, confidence intervals, missing data or trends.

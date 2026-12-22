@@ -93,6 +93,7 @@ export const chapters: Chapter[] = [
       { slug: 'grading', from: 'How answers are graded', title: 'grading' },
       { slug: 'analysis', from: 'Scores by skill', title: 'analysis' },
       { slug: 'export', from: 'Export a report' },
+      { slug: 'share', from: 'Share an image' },
     ],
   },
   {

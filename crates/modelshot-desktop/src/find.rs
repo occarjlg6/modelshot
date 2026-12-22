@@ -355,6 +355,11 @@ pub static PLACES: &[Place] = &[
         "html share save redact aggregate history",
     ),
     place(At::Results, "Recheck", "again repeat compare"),
+    place(
+        At::Results,
+        "Share",
+        "image picture post copy clipboard png reddit social",
+    ),
     place(At::Results, "Overview", "score result"),
     place(At::Results, "Answers", "evidence responses"),
     labelled(
