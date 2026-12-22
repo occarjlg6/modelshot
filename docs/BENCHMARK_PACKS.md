@@ -21,7 +21,7 @@
 
 ### Questions from a spreadsheet
 
-Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer is left out, and so is a first column with numbers. The page and the terminal say so when a column is left out. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
+Copy two columns, the question and its correct answer, and paste them, or save the sheet as CSV and import that file. A third column can say why the answer is right. Tabs, semicolons and commas separate the columns. A cell in double quotes can hold any of them and more than one line. A first line with words such as Question and Answer is left out, and so is a first column that only numbers the questions. The page and the terminal say so when a column is left out. The page shows what it understood before you add it, and names the first line that lacks a question or an answer. Leaving the page without adding them keeps your text, and the benchmark is not saved until you add or discard it. It reads UTF-8, UTF-16 and Windows-1252 files of up to 1 MiB. A benchmark holds up to 50 questions.
 
 ### Write one in a terminal
 

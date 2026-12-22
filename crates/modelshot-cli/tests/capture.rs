@@ -850,6 +850,8 @@ fn a_key_in_the_place_of_a_model_is_refused_and_not_repeated() {
         "history --model",
         "history --search",
         "benchmark list --search",
+        "benchmark new --example --name",
+        "benchmark edit example --name",
         "marketplace list --search",
         "marketplace list --language",
         "marketplace list --topic",
