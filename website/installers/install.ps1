@@ -92,12 +92,17 @@ function Install-Modelshot {
             catch { throw "$file could not be downloaded from the release $tag. See $repo/releases" }
         }
         $expected = ((Get-Content (Join-Path $work "$name.zip.sha256") -TotalCount 1) -split '\s+')[0]
-        $actual = (Get-FileHash (Join-Path $work "$name.zip") -Algorithm SHA256).Hash
+        # Through .NET, because Windows PowerShell does not find Get-FileHash and
+        # Expand-Archive when a program started from a newer PowerShell opens it.
+        $stream = [IO.File]::OpenRead((Join-Path $work "$name.zip"))
+        try { $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($stream)).Replace('-', '') }
+        finally { $stream.Dispose() }
         if ($expected -ne $actual) {
             throw "The package differs from its SHA-256, so it was not opened. Expected $expected and received $actual"
         }
         Write-Host 'The SHA-256 matches.'
-        Expand-Archive (Join-Path $work "$name.zip") (Join-Path $work 'open')
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work "$name.zip"), (Join-Path $work 'open'))
         $new = Join-Path $work "open\$name"
         $program = Join-Path $new 'modelshot.exe'
         $window = Join-Path $new 'modelshot-desktop.exe'

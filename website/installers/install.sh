@@ -127,16 +127,17 @@ unpack() {
 
 # Moves a folder into place and brings the old one back if that fails.
 replace() {
-    new=$1 place=$2 old="$2.old"
-    rm -rf "$old"
-    mkdir -p "$(dirname "$place")"
-    if [ -e "$place" ]; then mv "$place" "$old"; fi
-    if ! mv "$new" "$place" 2>/dev/null && ! cp -R "$new" "$place"; then
-        rm -rf "$place"
-        if [ -e "$old" ]; then mv "$old" "$place"; fi
-        fail "The folder $place could not be written."
+    # Names of their own, because the variables of a script are shared.
+    from=$1 to=$2 aside="$2.old"
+    rm -rf "$aside"
+    mkdir -p "$(dirname "$to")"
+    if [ -e "$to" ]; then mv "$to" "$aside"; fi
+    if ! mv "$from" "$to" 2>/dev/null && ! cp -R "$from" "$to"; then
+        rm -rf "$to"
+        if [ -e "$aside" ]; then mv "$aside" "$to"; fi
+        fail "The folder $to could not be written."
     fi
-    rm -rf "$old"
+    rm -rf "$aside"
 }
 
 # Puts a command in ~/.local/bin, unless something else has that name there.
