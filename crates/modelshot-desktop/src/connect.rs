@@ -446,9 +446,13 @@ impl Connections {
             let (page, address) = key_page(provider);
             egui::Sides::new().height(18.).show(
                 ui,
-                |ui| caption(ui, "API key"),
+                |ui| {
+                    let name = ("API key", Topic::ApiKey).into();
+                    help::named(ui, name, 16., |ui, text| caption(ui, text));
+                },
                 |ui| {
                     link(ui, "Get a key", address)
+                        .about(ui, Topic::ApiKey)
                         .on_hover_text(format!("Opens {page} in your browser."));
                 },
             );
@@ -557,7 +561,9 @@ impl Connections {
             if store {
                 let usable = usable(provider, &connection.key);
                 let offer = offer && (typed || !environment || connection.kept != Kept::Nothing);
-                let (wish, gone) = connection.keep_ui(ui, usable, offer);
+                let (wish, gone) = help::about(ui, Topic::RememberKey, |ui| {
+                    connection.keep_ui(ui, usable, offer)
+                });
                 order = order.or(wish.and_then(|wish| connection.want(wish)));
                 if gone {
                     field.response.request_focus();
@@ -565,6 +571,7 @@ impl Connections {
             }
         });
         find::reach(ui, spot, whole.response.rect);
+        help::explains(ui, whole.response.rect, Topic::ApiKey);
         if let Some(order) = order {
             let ctx = ui.ctx().clone();
             self.order(&ctx, provider, order);
@@ -593,7 +600,8 @@ impl Connections {
         let spot = find::spot(ui, "Model identifier");
         let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
-            caption(ui, "Model identifier");
+            let label = ("Model identifier", Topic::Model).into();
+            help::named(ui, label, 16., |ui, text| caption(ui, text));
             ui.horizontal(|ui| {
                 let width = ui.available_width() - ASK - ui.spacing().item_spacing.x;
                 connection.field(ui, provider, name, width, focus);
@@ -605,6 +613,7 @@ impl Connections {
                 };
                 ui.add_enabled_ui(ready || asking, |ui| {
                     let button = Push::new(Look::Secondary, text).width(ASK).show(ui);
+                    help::explains(ui, button.rect, Topic::ModelList);
                     connection.button = Some(button.id);
                     if button.clicked() {
                         if asking {
@@ -615,9 +624,12 @@ impl Connections {
                     }
                 });
             });
-            connection.note(ui, provider, name.trim(), ready);
+            help::about(ui, Topic::ModelList, |ui| {
+                connection.note(ui, provider, name.trim(), ready);
+            });
         });
         find::reach(ui, spot, whole.response.rect);
+        help::explains(ui, whole.response.rect, Topic::Model);
         if ask {
             let ctx = ui.ctx().clone();
             self.ask(&ctx, provider, endpoint);
@@ -714,7 +726,7 @@ impl Connection {
                 ui.add_enabled_ui(usable, |ui| {
                     ui.checkbox(&mut ticked, "Remember this key on this computer");
                 });
-                explain(ui, PROTECTION);
+                help::sign_saying(ui, Topic::RememberKey, PROTECTION);
             });
             if ticked != before {
                 keep = Some(if ticked { Order::Keep } else { Order::Forget });
@@ -964,7 +976,9 @@ impl Connection {
                 } else {
                     index.filter(|_| step != 0)
                 };
-                let clicked = models(ui, id, &matching, index, current, show, room);
+                let clicked = help::about(ui, Topic::ModelList, |ui| {
+                    models(ui, id, &matching, index, current, show, room)
+                });
                 pick = pick.or(clicked);
             });
         if let Some(model) = pick.and_then(|i| matching.get(i)) {

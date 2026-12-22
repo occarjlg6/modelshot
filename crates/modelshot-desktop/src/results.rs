@@ -9,7 +9,8 @@ use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::view::{Filter, View};
 use eframe::egui::{
-    self, Align, Id, IntoAtoms, Layout, Margin, Response, Role, Sense, Ui, WidgetInfo, pos2, vec2,
+    self, Align, Id, IntoAtoms, Layout, Margin, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2,
+    vec2,
 };
 use modelshot_core::bench::Plan;
 use modelshot_engine::storage::utc;
@@ -86,7 +87,7 @@ impl App {
                         "No snapshot is open",
                         "Choose one in Snapshots, or open a snapshot file from Tools.",
                     );
-                    if way_out(ui, "Show snapshots") {
+                    if help::about(ui, Topic::Snapshots, |ui| way_out(ui, "Show snapshots")) {
                         self.navigate(Page::Snapshots);
                     }
                 }
@@ -153,6 +154,7 @@ impl App {
         self.review.is_some()
             || self.picker.is_some()
             || self.shell.covers()
+            || self.book_covers(ctx)
             || egui::Popup::is_any_open(ctx)
     }
 
@@ -205,20 +207,25 @@ impl App {
                             Some(view.rows.len())
                         };
                         let last = if comparing { "Analysis" } else { "Details" };
-                        tabs(
-                            ui,
-                            &mut self.reading.tab,
-                            40.,
-                            &[
-                                (Tab::Overview, "Overview", None),
-                                (Tab::Answers, "Answers", listed),
-                                (Tab::Details, last, None),
-                            ],
-                        );
+                        let choices = [
+                            (Tab::Overview, "Overview", None),
+                            (Tab::Answers, "Answers", listed),
+                            (Tab::Details, last, None),
+                        ];
+                        let names = help::about(ui, Topic::Results, |ui| {
+                            tabs(ui, &mut self.reading.tab, 40., &choices);
+                            ui.min_rect()
+                        });
+                        // Level with the names, which stand lower than the row.
+                        let side = vec2(help::SIDE, help::SIDE);
+                        let (_, mut mark) = ui.allocate_space(side);
+                        mark =
+                            Rect::from_center_size(pos2(mark.center().x, names.center().y), side);
+                        help::sign_in(ui, mark, Topic::Results);
                     }
                 },
                 |ui| {
-                    ui.push_id("scope", |ui| {
+                    let scope = ui.push_id("scope", |ui| {
                         segmented(
                             ui,
                             &mut self.page,
@@ -228,6 +235,7 @@ impl App {
                             ],
                         );
                     });
+                    scope.response.about(ui, Topic::Compare);
                 },
             );
         });
@@ -274,7 +282,12 @@ impl App {
                 ),
             ),
         };
-        let response = nameplate(ui, &name, &detail, pair.is_some(), room);
+        let topic = if pair.is_some() {
+            Topic::Compare
+        } else {
+            Topic::Results
+        };
+        let response = nameplate(ui, &name, &detail, pair.is_some(), room).about(ui, topic);
         if let Some(base) = &pair {
             egui::Popup::from_toggle_button_response(&response)
                 .align(egui::RectAlign::BOTTOM_START)
@@ -285,6 +298,7 @@ impl App {
                         ui.set_width(430.);
                         ui.with_layout(Layout::top_down(Align::Min), |ui| {
                             action = self.choose_pair(ui);
+                            help::explains(ui, ui.min_rect(), Topic::Compare);
                         });
                         if action.is_some() {
                             ui.close();
@@ -300,7 +314,9 @@ impl App {
             response.on_hover_text(format!("{name}\n{}", utc(current.entry.time_ms)));
         }
         for (name, tone, meaning) in tags {
-            tag(ui, name, tone).on_hover_text(meaning);
+            tag(ui, name, tone)
+                .about(ui, Topic::Tags)
+                .on_hover_text(meaning);
         }
         action
     }
@@ -317,6 +333,7 @@ impl App {
             let recheck = Push::new(Look::Secondary, "Recheck")
                 .icon(Icon::Recheck)
                 .show(ui)
+                .about(ui, Topic::Recheck)
                 .on_hover_text(
                     "Ask the same questions again and compare the answers with this snapshot.",
                 );
@@ -330,7 +347,8 @@ impl App {
         if self.page == Page::Inspect || self.comparison.is_some() || legacy_pair {
             let export = Push::new(Look::Secondary, "Export report")
                 .icon(Icon::Export)
-                .show(ui);
+                .show(ui)
+                .about(ui, Topic::Export);
             // A plain popup, not a menu: menus draw their controls without
             // frames, which would hide the checkboxes.
             egui::Popup::from_toggle_button_response(&export)
@@ -358,8 +376,12 @@ impl App {
                 Icon::BaselineSet,
                 "This snapshot is the baseline. New comparisons start from it.",
                 true,
-            );
-        } else if icon_button(ui, Icon::Baseline, "Pin this snapshot as the baseline").clicked() {
+            )
+            .about(ui, Topic::Baseline);
+        } else if icon_button(ui, Icon::Baseline, "Pin this snapshot as the baseline")
+            .about(ui, Topic::Baseline)
+            .clicked()
+        {
             action = Some(Action::Pin(current.entry.path.clone()));
         }
         action
@@ -369,14 +391,12 @@ impl App {
     fn export_controls(&self, ui: &mut Ui, (redact, history): &mut (bool, bool)) -> bool {
         let comparison = self.page == Page::Compare;
         ui.spacing_mut().item_spacing.y = 9.;
-        heading(
-            ui,
-            if comparison {
-                "Comparison report"
-            } else {
-                "Snapshot report"
-            },
-        );
+        let name = if comparison {
+            "Comparison report"
+        } else {
+            "Snapshot report"
+        };
+        headed(ui, name, Topic::Export);
         segmented(
             ui,
             redact,
@@ -440,6 +460,7 @@ impl App {
             .width(ui.available_width())
             .show(ui)
             .clicked();
+        help::explains(ui, ui.min_rect(), Topic::Export);
         if wanted {
             ui.close();
         }
@@ -537,7 +558,10 @@ impl App {
     /// The comparison page before there is a comparison to show.
     fn choose_page(&mut self, ui: &mut Ui) {
         ui.add_space(space::S);
-        headline(ui, "Compare snapshots");
+        line(ui, 32., |ui| {
+            headline(ui, "Compare snapshots");
+            help::sign(ui, Topic::Compare);
+        });
         hint(
             ui,
             "Choose two snapshots of the same benchmark. Recheck a saved snapshot to repeat its questions.",
@@ -545,11 +569,10 @@ impl App {
         ui.add_space(space::S);
         ui.scope(|ui| {
             ui.set_max_width(520_f32.min(ui.available_width()));
-            card(ui, |ui| {
-                if let Some(action) = self.choose_pair(ui) {
-                    self.action = Some(action);
-                }
-            });
+            let choose = |ui: &mut Ui| card(ui, |ui| self.choose_pair(ui));
+            if let Some(action) = help::about(ui, Topic::Compare, choose) {
+                self.action = Some(action);
+            }
             let (Some(a), Some(b)) = (&self.baseline, &self.current) else {
                 return;
             };
@@ -593,33 +616,41 @@ impl App {
             ui,
             "Written by the first version of Modelshot. It has no Replay and Fresh scores, and it can be read and exported but not rechecked.",
         );
-        for (i, e) in answers.iter().enumerate() {
-            card(ui, |ui| {
-                ui.spacing_mut().item_spacing.y = 10.;
-                line(ui, 22., |ui| {
-                    let sign = if full(e) { Sign::Full } else { Sign::Below };
-                    mark_sized(ui, sign, 20.);
-                    ui.label(words(&e.challenge.id, Weight::Semibold, size::BODY, c.ink));
-                    small(ui, format!("{}/{}", e.score.awarded, e.score.maximum));
+        help::about(ui, Topic::Evidence, |ui| {
+            for (i, e) in answers.iter().enumerate() {
+                card(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 10.;
+                    line(ui, 22., |ui| {
+                        let sign = if full(e) { Sign::Full } else { Sign::Below };
+                        mark_sized(ui, sign, 20.);
+                        ui.label(words(&e.challenge.id, Weight::Semibold, size::BODY, c.ink));
+                        small(ui, format!("{}/{}", e.score.awarded, e.score.maximum));
+                    });
+                    let id = Id::unique(("legacy", &row.id, i));
+                    let challenge = &e.challenge;
+                    reader::passage(ui, id.with("question"), "Question", &challenge.prompt, None);
+                    let wide = ui.available_width() >= 560.;
+                    beside(ui, if wide { 2 } else { 1 }, 16., |ui, side| {
+                        if side == 0 {
+                            let name = "Expected answer";
+                            reader::passage(
+                                ui,
+                                id.with("expected"),
+                                name,
+                                &challenge.expected,
+                                None,
+                            );
+                        }
+                        if side == 1 || !wide {
+                            let name = "Model response";
+                            reader::passage(ui, id.with("actual"), name, &e.raw_response, None);
+                        }
+                    });
+                    hint(ui, &challenge.rationale);
                 });
-                let id = Id::unique(("legacy", &row.id, i));
-                let challenge = &e.challenge;
-                reader::passage(ui, id.with("question"), "Question", &challenge.prompt, None);
-                let wide = ui.available_width() >= 560.;
-                beside(ui, if wide { 2 } else { 1 }, 16., |ui, side| {
-                    if side == 0 {
-                        let name = "Expected answer";
-                        reader::passage(ui, id.with("expected"), name, &challenge.expected, None);
-                    }
-                    if side == 1 || !wide {
-                        let name = "Model response";
-                        reader::passage(ui, id.with("actual"), name, &e.raw_response, None);
-                    }
-                });
-                hint(ui, &challenge.rationale);
-            });
-        }
-        section(ui, "Record");
+            }
+        });
+        section(ui, ("Record", Topic::Record));
         stats::facts(
             ui,
             &[

@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod answers;
+mod book;
 mod brands;
 mod capture;
 mod charts;
@@ -10,6 +11,7 @@ mod draft;
 mod editor;
 mod find;
 mod guide;
+mod help;
 mod icons;
 mod library;
 mod map;
@@ -37,6 +39,7 @@ use charts::*;
 use editor::{Editor, model_name};
 use eframe::egui;
 use egui_file_dialog::FileDialog;
+use help::{Explained, Topic};
 use modelshot_core::{
     analysis::{self, Comparison, Summary},
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
@@ -259,6 +262,7 @@ enum Picker {
     ExportPack,
     Prepare,
     Import,
+    Manual,
 }
 
 /// What a reviewer says about one criterion. No verdict is chosen for them.
@@ -486,6 +490,7 @@ impl App {
         self.restore_draft();
         self.current = Some(opened);
         self.page = Page::Inspect;
+        self.shell.book.leave_page();
         self.review = None;
         self.filter.clear();
         self.reading = Default::default();
@@ -664,6 +669,7 @@ impl App {
             Picker::ExportPack => "Export benchmark",
             Picker::Prepare => "Save answer sheet",
             Picker::Import => "Import answer sheet",
+            Picker::Manual => "Save the manual as PDF",
         };
         // Presentation only: a named dialog in the middle of the window.
         self.file_dialog = FileDialog::new()
@@ -701,12 +707,13 @@ impl App {
                 .default_file_filter(name);
         }
         match picker {
-            Picker::Export | Picker::ExportPack | Picker::Prepare => {
+            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Manual => {
                 let name = match picker {
                     // Every report gets a name of its own, by the time it was
                     // exported. It can be edited, and never replaces a file.
                     Picker::Export => report_name(&destination, now_ms()?)?,
                     Picker::ExportPack => "benchmark.modelshot-pack".into(),
+                    Picker::Manual => "modelshot-manual.pdf".into(),
                     _ => "answers.json".into(),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
@@ -801,6 +808,11 @@ impl App {
                     ),
                     false,
                 ));
+            }
+            Picker::Manual => {
+                require_new(&path)?;
+                write_new(&path, &Self::book_pdf())?;
+                self.status = Some((format!("Saved the manual to {}", path.display()), false));
             }
             Picker::Import => {
                 let job = manual::import(&path, self.editor.model()?)?;

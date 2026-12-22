@@ -10,6 +10,7 @@ pub(super) mod connect;
 mod find;
 mod forms;
 mod guide;
+mod help;
 mod interface;
 mod layout;
 mod market;

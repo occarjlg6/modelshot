@@ -202,7 +202,7 @@ impl App {
                 Tone::Warn,
                 "The saved models and profiles cannot be read.",
                 |ui| {
-                    if quiet(ui, "Details").clicked() {
+                    if quiet(ui, "Details").about(ui, Topic::SavedModels).clicked() {
                         self.open_shelf(Dialog::Models);
                     }
                 },
@@ -221,32 +221,37 @@ impl App {
         let mut chosen = None;
         let mut manage = false;
         ui.horizontal(|ui| {
-            let room = (ui.available_width() - 110.).clamp(160., 420.);
+            let room = (ui.available_width() - 134.).clamp(160., 420.);
             combo("saved-model")
                 .width(room)
                 .truncate()
                 .selected_text(shown)
                 .height(320.)
                 .show_ui(ui, |ui| {
-                    ui.set_max_width(room);
-                    for provider in PROVIDERS {
-                        let models = self.shelf.data.models().iter();
-                        let mut models = models.filter(|m| m.provider == provider).peekable();
-                        if models.peek().is_none() {
-                            continue;
-                        }
-                        group(ui, provider);
-                        for model in models {
-                            let on = model.same(&now);
-                            let label = egui::Button::selectable(on, titled(model)).truncate();
-                            if ui.add(label).on_hover_text(&model.id).clicked() {
-                                chosen = Some(model.clone());
+                    help::about(ui, Topic::SavedModels, |ui| {
+                        ui.set_max_width(room);
+                        for provider in PROVIDERS {
+                            let models = self.shelf.data.models().iter();
+                            let mut models = models.filter(|m| m.provider == provider).peekable();
+                            if models.peek().is_none() {
+                                continue;
+                            }
+                            group(ui, provider);
+                            for model in models {
+                                let on = model.same(&now);
+                                let label = egui::Button::selectable(on, titled(model)).truncate();
+                                if ui.add(label).on_hover_text(&model.id).clicked() {
+                                    chosen = Some(model.clone());
+                                }
                             }
                         }
-                    }
+                    })
                 });
+            help::sign(ui, Topic::SavedModels);
             manage = quiet(ui, "Manage…").clicked();
-        });
+        })
+        .response
+        .about(ui, Topic::SavedModels);
         if let Some(model) = chosen {
             self.editor.use_model(&model);
             self.status = None;
@@ -289,7 +294,9 @@ impl App {
                         .clicked();
                 });
             }
-        });
+        })
+        .response
+        .about(ui, Topic::SavedModels);
         if save {
             let result = self
                 .free_of_keys(|key| key.check(&now))
@@ -318,8 +325,10 @@ impl App {
             provider_label(self.editor.provider)
         );
         ui.add_space(space::XS);
-        callout_with(ui, Tone::Neutral, &text, |ui| {
-            bring = secondary(ui, "Send it here too").clicked();
+        help::about(ui, Topic::SystemPrompt, |ui| {
+            callout_with(ui, Tone::Neutral, &text, |ui| {
+                bring = secondary(ui, "Send it here too").clicked();
+            });
         });
         if bring {
             self.editor.bring_along();
@@ -353,24 +362,29 @@ impl App {
                 .selected_text(&shown)
                 .height(320.)
                 .show_ui(ui, |ui| {
-                    ui.set_max_width(320.);
-                    let named = |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
-                    let plain = self.editor.profile.is_none() && self.editor.plain();
-                    if ui.selectable_label(plain, "Default settings").clicked() {
-                        chosen = Some(None);
-                    }
-                    for profile in self.shelf.data.profiles() {
-                        let label =
-                            egui::Button::selectable(named(profile), &profile.name).truncate();
-                        if ui.add(label).on_hover_text(summary(profile)).clicked() {
-                            chosen = Some(Some(profile.clone()));
+                    help::about(ui, Topic::Profiles, |ui| {
+                        ui.set_max_width(320.);
+                        let named =
+                            |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
+                        let plain = self.editor.profile.is_none() && self.editor.plain();
+                        if ui.selectable_label(plain, "Default settings").clicked() {
+                            chosen = Some(None);
                         }
-                    }
+                        for profile in self.shelf.data.profiles() {
+                            let label =
+                                egui::Button::selectable(named(profile), &profile.name).truncate();
+                            if ui.add(label).on_hover_text(summary(profile)).clicked() {
+                                chosen = Some(Some(profile.clone()));
+                            }
+                        }
+                    })
                 });
             keep = secondary(ui, "Save as profile…").clicked();
             manage = quiet(ui, "Manage…").clicked();
         };
-        field(ui, "Settings profile", |ui| ui.horizontal_wrapped(row));
+        field(ui, ("Settings profile", Topic::Profiles), |ui| {
+            ui.horizontal_wrapped(row)
+        });
         if let Some(profile) = chosen {
             self.editor.use_profile(profile.as_ref());
             self.status = None;
@@ -417,7 +431,8 @@ impl App {
             ui,
             "Exact identifiers for later runs. Keys and permissions are never saved.",
         );
-        let mut ask = self.shelf_notices(ui);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let mut ask = help::about(ui, Topic::SavedModels, notices);
         if self.shelf.problem.is_none() && self.shelf.data.models().is_empty() {
             nothing(
                 ui,
@@ -427,7 +442,7 @@ impl App {
         }
         let now = self.editor.as_saved();
         let data = &self.shelf.data;
-        scrolling(ui, |ui| {
+        scrolling(ui, Topic::SavedModels, |ui| {
             let mut first = true;
             for provider in PROVIDERS {
                 for (i, model) in data.models().iter().enumerate() {
@@ -462,7 +477,8 @@ impl App {
             ui,
             "Settings for any model and benchmark. Keys and permissions are never saved.",
         );
-        let mut ask = self.shelf_notices(ui);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let mut ask = help::about(ui, Topic::Profiles, notices);
         if self.shelf.problem.is_none() && self.shelf.data.profiles().is_empty() {
             nothing(
                 ui,
@@ -479,7 +495,7 @@ impl App {
         let applied = profiles.iter().map(|p| self.editor.with_profile(Some(p)));
         let applied: Vec<_> = applied.collect();
         let plan = self.editor.preview(base).ok();
-        scrolling(ui, |ui| {
+        scrolling(ui, Topic::Profiles, |ui| {
             for (i, (profile, applied)) in profiles.iter().zip(&applied).enumerate() {
                 if i > 0 {
                     list_divider(ui);
@@ -528,7 +544,7 @@ impl App {
         if self.shelf.problem.is_none() {
             ui.add_space(space::XS);
             let new = Push::new(Look::Secondary, "New profile").icon(Icon::Plus);
-            if new.show(ui).clicked() {
+            if new.show(ui).about(ui, Topic::Profiles).clicked() {
                 ask = Some(Ask::EditProfile(None, Profile::default(), String::new()));
             }
         }
@@ -718,7 +734,7 @@ fn nothing(ui: &mut Ui, title: &str, detail: &str) {
 }
 
 /// The entries of a dialog, as tall as the window allows.
-fn scrolling(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
+fn scrolling(ui: &mut Ui, topic: Topic, contents: impl FnOnce(&mut Ui)) {
     let room = (ui.ctx().content_rect().height() - 330.).max(200.);
     egui::ScrollArea::vertical()
         .max_height(room)
@@ -726,7 +742,7 @@ fn scrolling(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
         .auto_shrink([false, true])
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.;
-            follow_focus(ui, contents);
+            help::about(ui, topic, |ui| follow_focus(ui, contents));
         });
 }
 
@@ -781,19 +797,17 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
     let provider = form.old.provider;
     let mut ask = None;
     ui.spacing_mut().item_spacing.y = space::S;
-    field(ui, "Alias (optional)", |ui| {
+    field(ui, ("Alias (optional)", Topic::SavedModels), |ui| {
         let alias = input(&mut form.alias).hint_text("A short name of your own");
         ui.add(alias.desired_width(f32::INFINITY));
     });
-    field(
-        ui,
-        &format!("Model identifier at {}", provider_label(provider)),
-        |ui| {
-            ui.add(input(&mut form.id).desired_width(f32::INFINITY));
-        },
-    );
+    let name = format!("Model identifier at {}", provider_label(provider));
+    field(ui, (name.as_str(), Topic::Model), |ui| {
+        ui.add(input(&mut form.id).desired_width(f32::INFINITY));
+    });
     if provider.local() {
-        field(ui, "Server address on this computer", |ui| {
+        let name = "Server address on this computer";
+        field(ui, (name, Topic::ServerAddress), |ui| {
             let address = input(&mut form.endpoint).hint_text(editor::usual_address(provider));
             ui.add(address.desired_width(f32::INFINITY));
         });
@@ -815,7 +829,9 @@ fn model_form(ui: &mut Ui, form: &mut ModelForm, error: Option<&str>) -> Option<
         if companion(ui, "Cancel").clicked() {
             ask = Some(Ask::Cancel);
         }
-    });
+    })
+    .response
+    .about(ui, Topic::SavedModels);
     ask
 }
 
@@ -891,7 +907,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
         .show(ui, |ui| {
             follow_focus(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
-                field(ui, "Profile name", |ui| {
+                field(ui, ("Profile name", Topic::Profiles), |ui| {
                     let name = input(&mut form.name).hint_text("For example Single request");
                     ui.add(name.desired_width(f32::INFINITY));
                 });
@@ -907,37 +923,39 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = space::M;
                     let ok = number_in(&form.output, 1..=32768);
-                    cell(ui, 140., "Output token cap", |ui| {
+                    cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
                         setting(ui, &mut form.output, "512", ok);
                     });
                     let ok = number_in(&form.requests, 1..=u32::MAX);
-                    cell(ui, 140., "Max requests", |ui| {
+                    cell(ui, 140., ("Max requests", Topic::MaxRequests), |ui| {
                         setting(ui, &mut form.requests, "Full plan", ok);
                     });
                     let ok = number_in(&form.retries, 0..=3);
-                    cell(ui, 140., "Retries", |ui| {
+                    cell(ui, 140., ("Retries", Topic::Retries), |ui| {
                         setting(ui, &mut form.retries, "0", ok);
                     });
                     let ok = number_in(&form.timeout, 1..=900);
-                    cell(ui, 140., "Timeout (s)", |ui| {
+                    cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
                         setting(ui, &mut form.timeout, "90", ok);
                     });
                     let ok = valid(&form.temperature, |m, v| m.temperature = Some(v));
-                    cell(ui, 140., "Temperature", |ui| {
+                    cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
                         setting(ui, &mut form.temperature, "Provider default", ok);
                     });
                     let ok = valid(&form.top_p, |m, v| m.top_p = Some(v));
-                    cell(ui, 140., "Top p", |ui| {
+                    cell(ui, 140., ("Top p", Topic::TopP), |ui| {
                         setting(ui, &mut form.top_p, "Provider default", ok);
                     });
-                    cell(ui, 140., "Reasoning effort", |ui| {
+                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
                         effort(ui, "profile-effort", &mut form.effort);
                     });
                 });
                 small(ui, "Retries count toward Max requests.");
-                tick(ui, &mut form.include, "Include a system prompt");
+                tick(ui, &mut form.include, "Include a system prompt")
+                    .about(ui, Topic::SystemPrompt);
                 if form.include {
-                    ui.add(text_area(&mut form.system, 3));
+                    ui.add(text_area(&mut form.system, 3))
+                        .about(ui, Topic::SystemPrompt);
                     small(
                         ui,
                         "It is sent with every request that uses this profile and saved in each snapshot. Never put a key in it.",

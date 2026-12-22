@@ -226,3 +226,17 @@ Leave macOS out for now. The keychain ties an item to the designated requirement
 Say in the form what this does not protect from. A program with the same account can read the store on both systems, by design. The comparison that matters is with what people do otherwise: a key in a shell profile is readable by the same programs and also by anyone who gets the disk.
 
 The Linux side adds `secret-service` with 39 packages, most of them for the D-Bus client, and Windows adds three. Neither CLI nor engine depends on them. The alternatives were `keyring`, which brings 69 packages for the same two stores, and the C library of D-Bus, which would add a build dependency for everyone. Ordinary tests use a stand-in and never open a real store. One ignored test keeps, replaces and deletes a made-up key in the real one. The checks on Linux and Windows run it on their disposable machines, on Linux also with a keyring that has no password.
+
+## ADR 046 — Keep one manual, and give every option an address in it
+
+The owner asked for a complete manual, perhaps as a PDF, and for a click beside each option that opens the exact place that explains it. A PDF alone cannot do the second part. No way to open one at a given page works with the default readers of the three platforms, and a reader in front of the application hides the option the user is asking about. Text in the application alone could not be printed, sent or read on another device.
+
+Write the manual once, as `docs/MANUAL.md`, and build it into both programs. The desktop shows it beside the page, the command line prints a section of it, GitHub renders it, and either program writes the PDF, with links, bookmarks and a named destination for every section. The PDF is made on demand and always describes the version that is running. It takes about 900 lines, no new crate and only fonts that every reader already has. Those fonts limit the text to unaccented Latin letters and common signs, and a test holds the text to that.
+
+A heading is an address, by the same rule GitHub uses. A `Topic` in `help.rs` ties a part of a page to one heading. Tests paint every screen and fail when a control has no topic, when a topic has no heading or is on no screen, when a link leads nowhere, and when the command-line chapter differs from `--help`. This is stricter than a review, because an option without an explanation looks the same as any other.
+
+Ctrl with a click is answered before the control below sees it. It works as a plugin of the toolkit that removes the click from the input, so asking about a permission cannot give it and asking about **Capture snapshot** cannot start a run. The "?" signs are left out of the Tab order, where they would double the stops of a long form, and F1 does their work for the keyboard. Holding Ctrl outlines everything that can be asked about, since nothing else would reveal the gesture.
+
+Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size.
+
+The manual is in English like the interface. A translation would need both. It is long, about 37,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.

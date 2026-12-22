@@ -2,7 +2,9 @@
 //! keyboard shortcuts. The window is the chrome, and the page is one sheet
 //! that stands on it.
 use super::*;
+use crate::book::{Book, Shape};
 use crate::charts::logo;
+use crate::help;
 use crate::icons::{self, Icon};
 use crate::overlay::{Dialog, Jump};
 use eframe::egui::{
@@ -57,6 +59,7 @@ pub(super) struct Shell {
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
+    pub book: Book,
 }
 
 impl Shell {
@@ -171,12 +174,12 @@ pub(super) fn page_bar(
     );
 }
 
-/// The same strip on a page that was opened from another one. True when the
-/// way back was taken.
+/// The same strip on a page that was opened from another one, whose `name` has
+/// a section in the manual. True when the way back was taken.
 pub(super) fn page_bar_back(
     ui: &mut Ui,
     edges: Edges,
-    left: impl FnOnce(&mut Ui),
+    (name, topic): (&str, Topic),
     right: impl FnOnce(&mut Ui),
 ) -> bool {
     let mut back = false;
@@ -192,8 +195,9 @@ pub(super) fn page_bar_back(
             back = Push::new(Look::Quiet, "Back")
                 .icon(Icon::Back)
                 .show(ui)
+                .about(ui, topic)
                 .clicked();
-            left(ui);
+            titled(ui, name, topic);
         },
         right,
     );
@@ -211,6 +215,9 @@ pub(super) fn page_notice(ui: &mut Ui, edges: Edges, contents: impl FnOnce(&mut 
         contents(ui);
     });
 }
+
+/// The height of the three lines at the bottom of the sidebar.
+const FOOT: f32 = 99.;
 
 /// One line of the sidebar.
 struct Item<'a> {
@@ -321,6 +328,7 @@ impl App {
             self.market.open = None;
         }
         self.page = page;
+        self.shell.book.leave_page();
         self.restore_draft();
     }
 
@@ -347,15 +355,72 @@ impl App {
         }
     }
 
-    /// Whether the sidebar shows icons alone.
+    /// Whether the sidebar shows icons alone. Beside the manual the page needs
+    /// the room of the sidebar more.
     pub(super) fn rail(&self, ctx: &egui::Context) -> bool {
-        self.interface.sidebar == Sidebar::Compact || ctx.content_rect().width() < RAIL_BELOW
+        let window = ctx.content_rect().width();
+        let docked = match self.book_shape(window) {
+            Shape::Docked(width) => width + SHEET_MARGIN,
+            _ => 0.,
+        };
+        self.interface.sidebar == Sidebar::Compact || window - docked < RAIL_BELOW
     }
 
-    fn sidebar(&mut self, ui: &mut Ui, rail: bool) {
+    /// While a run is `blocked`ing the rest, the manual can still be read.
+    fn sidebar(&mut self, ui: &mut Ui, rail: bool, blocked: bool) {
+        let c = colors(ui);
+        ui.spacing_mut().item_spacing.y = 2.;
+        ui.add_enabled_ui(!blocked, |ui| self.places(ui, rail));
+        // The last three stay at the bottom, whatever is above.
+        ui.add_space((ui.available_height() - FOOT).max(0.));
+        let manual = Item {
+            icon: Icon::Manual,
+            text: "Manual",
+            selected: self.shell.book.is_page(),
+            rail,
+            note: Some(("F1", c.muted)),
+            marked: false,
+        };
+        let tip = "Every option explained. F1 opens the page about where you are.";
+        let tip = if rail { "Manual  (F1)" } else { tip };
+        let manual = manual.show(ui, tip).about(ui, Topic::Asking);
+        if manual.clicked() {
+            if blocked {
+                // There is no room for a book beside the answers coming in.
+                self.shell.book.toggle_beside();
+            } else {
+                self.shell.book.toggle_page();
+            }
+        }
+        let tip = format!("Settings  ({})", keys_label(ui, &SETTINGS));
+        let settings = Item {
+            icon: Icon::Settings,
+            text: "Settings",
+            selected: self.page == Page::Settings && !self.shell.book.is_page(),
+            rail,
+            note: None,
+            marked: false,
+        };
+        let settings = ui.add_enabled_ui(!blocked, |ui| settings.show(ui, &tip));
+        if settings.inner.about(ui, Topic::Settings).clicked() {
+            self.navigate(Page::Settings);
+        }
+        let tools = Item {
+            icon: Icon::Tools,
+            text: "Tools",
+            selected: false,
+            rail,
+            note: None,
+            marked: false,
+        };
+        let tools = ui.add_enabled_ui(!blocked, |ui| tools.show(ui, "")).inner;
+        self.tools(&tools.about(ui, Topic::Tools));
+    }
+
+    /// The way to every page and to the latest snapshots.
+    fn places(&mut self, ui: &mut Ui, rail: bool) {
         let c = colors(ui);
         let key = keys_label;
-        ui.spacing_mut().item_spacing.y = 2.;
         ui.horizontal(|ui| {
             ui.add_space(if rail { 7. } else { 5. });
             logo(ui, 26.);
@@ -392,6 +457,7 @@ impl App {
                 .show(ui)
         };
         if new
+            .about(ui, Topic::NewSnapshot)
             .on_hover_text(format!("New snapshot  ({})", key(ui, &NEW_SNAPSHOT)))
             .clicked()
         {
@@ -408,23 +474,38 @@ impl App {
             note: Some((&jump, c.muted)),
             marked: false,
         };
-        if search.show(ui, "").clicked() {
+        if search.show(ui, "").about(ui, Topic::Search).clicked() {
             self.shell.jump = Some(Jump::default());
         }
-        for (icon, name, page, shortcut) in [
-            (Icon::Snapshots, "Snapshots", Page::Snapshots, &GO_SNAPSHOTS),
+        let reading = self.shell.book.is_page();
+        for (icon, name, page, shortcut, topic) in [
+            (
+                Icon::Snapshots,
+                "Snapshots",
+                Page::Snapshots,
+                &GO_SNAPSHOTS,
+                Topic::Snapshots,
+            ),
             (
                 Icon::Benchmarks,
                 "Benchmarks",
                 Page::Library,
                 &GO_BENCHMARKS,
+                Topic::Benchmarks,
             ),
-            (Icon::Schedule, "Schedule", Page::Schedule, &GO_SCHEDULE),
+            (
+                Icon::Schedule,
+                "Schedule",
+                Page::Schedule,
+                &GO_SCHEDULE,
+                Topic::Schedule,
+            ),
             (
                 Icon::Market,
                 "Marketplace",
                 Page::Marketplace,
                 &GO_MARKETPLACE,
+                Topic::Marketplace,
             ),
         ] {
             let active = page == Page::Schedule && self.timer.is_some();
@@ -432,50 +513,27 @@ impl App {
             let item = Item {
                 icon,
                 text: name,
-                selected: self.page == page
-                    || page == Page::Schedule && self.page == (Page::Confirm { schedule: true }),
+                selected: !reading
+                    && (self.page == page
+                        || page == Page::Schedule
+                            && self.page == (Page::Confirm { schedule: true })),
                 rail,
                 note: active.then_some(("Active", c.accent)),
                 marked: active,
             }
-            .show(ui, &tip);
+            .show(ui, &tip)
+            .about(ui, topic);
             if item.clicked() {
                 self.navigate(page);
             }
         }
         // Keep the menu at the bottom, and give the list the room between.
-        let foot = 73.;
-        let room = ui.available_height() - foot;
+        let room = ui.available_height() - FOOT - 7.;
         if room > 60. {
             ui.allocate_ui(vec2(ui.available_width(), room), |ui| {
                 self.recent(ui, rail, room);
             });
         }
-        ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-            let tools = Item {
-                icon: Icon::Tools,
-                text: "Tools",
-                selected: false,
-                rail,
-                note: None,
-                marked: false,
-            }
-            .show(ui, "");
-            self.tools(&tools);
-            let tip = format!("Settings  ({})", key(ui, &SETTINGS));
-            let settings = Item {
-                icon: Icon::Settings,
-                text: "Settings",
-                selected: self.page == Page::Settings,
-                rail,
-                note: None,
-                marked: false,
-            }
-            .show(ui, &tip);
-            if settings.clicked() {
-                self.navigate(Page::Settings);
-            }
-        });
     }
 
     /// The open snapshot and the latest saved ones, one click away.
@@ -505,7 +563,8 @@ impl App {
             });
         }
         let baseline = self.baseline.as_ref().map(|b| b.entry.id.as_str());
-        let reading = matches!(self.page, Page::Inspect | Page::Compare);
+        let reading =
+            matches!(self.page, Page::Inspect | Page::Compare) && !self.shell.book.is_page();
         let mut opened = None;
         for entry in entries {
             let is_open = current.as_ref().is_some_and(|o| o.entry.id == entry.id);
@@ -530,7 +589,7 @@ impl App {
                 editor::asked(entry),
                 when(entry.time_ms)
             );
-            if item.show(ui, &tip).clicked() {
+            if item.show(ui, &tip).about(ui, Topic::Window).clicked() {
                 opened = Some((is_open, entry.path.clone()));
             }
         }
@@ -555,19 +614,29 @@ impl App {
             ui.set_width(236.);
             ui.spacing_mut().item_spacing.y = 1.;
             let open = keys_label(ui, &OPEN_FILE);
-            if menu_item(ui, "Open snapshot…", &open).clicked() {
+            if menu_item(ui, "Open snapshot…", &open)
+                .about(ui, Topic::OpenFile)
+                .clicked()
+            {
                 ui.close();
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            if menu_item(ui, "Take the tour", "").clicked() {
+            if menu_item(ui, "Take the tour", "")
+                .about(ui, Topic::Tour)
+                .clicked()
+            {
                 ui.close();
                 self.action = Some(Action::Tour);
             }
-            if menu_item(ui, "Run offline example", "").clicked() {
+            if menu_item(ui, "Run offline example", "")
+                .about(ui, Topic::Welcome)
+                .clicked()
+            {
                 ui.close();
                 self.action = Some(Action::Demo);
             }
             if menu_item(ui, "Rebuild index", "")
+                .about(ui, Topic::RebuildIndex)
                 .on_hover_text("Read every snapshot file again and rebuild the history list.")
                 .clicked()
             {
@@ -583,22 +652,31 @@ impl App {
             line(ui, 24., |ui| {
                 ui.add_space(10.);
                 ui.label(words("Appearance", Weight::Medium, size::TINY, c.muted));
+                help::sign(ui, Topic::Theme);
             });
-            ui.horizontal(|ui| {
+            let themes = ui.horizontal(|ui| {
                 ui.add_space(space::S);
                 settings::theme(ui, &mut self.interface.theme);
             });
+            themes.response.about(ui, Topic::Theme);
             ui.add_space(3.);
             separate(ui);
             let keys = keys_label(ui, &SHOW_KEYS);
-            if menu_item(ui, "Keyboard shortcuts", &keys).clicked() {
+            if menu_item(ui, "Keyboard shortcuts", &keys)
+                .about(ui, Topic::Keys)
+                .clicked()
+            {
                 ui.close();
                 self.shell.dialog = Some(Dialog::Keys);
             }
-            if menu_item(ui, "About Modelshot", "").clicked() {
+            if menu_item(ui, "About Modelshot", "")
+                .about(ui, Topic::Tools)
+                .clicked()
+            {
                 ui.close();
                 self.shell.dialog = Some(Dialog::About);
             }
+            help::page(ui, ui.min_rect(), Topic::Tools);
         });
     }
 
@@ -628,7 +706,11 @@ impl App {
         // While a capture runs the worker owns the reviewed plan, so the
         // rest of the application waits. Scheduled runs stay in the background.
         let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-        if !blocked && !self.reviewing() && self.picker.is_none() && !self.shell.covers() {
+        self.book_keys(&ctx);
+        let book = self.book_shape(ctx.content_rect().width());
+        let floats = matches!(book, Shape::Floating(_));
+        let covered = self.shell.covers() || floats;
+        if !blocked && !self.reviewing() && self.picker.is_none() && !covered {
             self.shortcuts(&ctx);
         }
         let rail = self.rail(&ctx);
@@ -642,8 +724,12 @@ impl App {
                     .inner_margin(Margin::symmetric(10, 14)),
             )
             .show(root, |ui| {
-                ui.add_enabled_ui(!blocked, |ui| self.sidebar(ui, rail));
+                help::page(ui, ui.max_rect(), Topic::Window);
+                self.sidebar(ui, rail, blocked);
             });
+        if let Shape::Docked(width) = book {
+            self.book_beside(root, width);
+        }
         let mut sheet = Rect::NOTHING;
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(c.chrome))
@@ -666,7 +752,11 @@ impl App {
                         ui.spacing_mut().item_spacing.y = space::S;
                         self.notices(ui);
                     });
-                    ui.scope(|ui| self.page(ui, blocked));
+                    if book == Shape::Page {
+                        ui.scope(|ui| self.book_page(ui));
+                    } else {
+                        ui.scope(|ui| self.page(ui, blocked));
+                    }
                 });
             });
         self.toast(&ctx, sheet);
@@ -674,6 +764,12 @@ impl App {
             self.review_dialog(&ctx);
         }
         self.overlays(&ctx);
+        match book {
+            // The file dialog lies below what floats, so the manual waits.
+            Shape::Floating(width) if self.picker.is_none() => self.book_over(&ctx, width),
+            Shape::Closed => help::reading(&ctx, None),
+            _ => {}
+        }
         self.closing_dialog(&ctx);
         self.tour(&ctx);
         self.size_badge(&ctx);
@@ -688,6 +784,7 @@ impl App {
         }
         self.shell.started = None;
         self.shell.arrive(self.page);
+        help::page(ui, ui.max_rect(), self.subject());
         match self.page {
             Page::Snapshots => self.snapshots(ui),
             Page::New => self.editor_page(ui, false),
@@ -697,6 +794,31 @@ impl App {
             Page::Settings => self.settings_page(ui),
             Page::Marketplace => self.market_page(ui),
             Page::Inspect | Page::Compare => self.results(ui),
+        }
+    }
+
+    /// The section about the page as a whole.
+    fn subject(&self) -> Topic {
+        match self.page {
+            Page::Snapshots if self.history.entries.is_empty() => Topic::Welcome,
+            Page::Snapshots => Topic::Snapshots,
+            Page::New if self.editor.paired => Topic::Recheck,
+            Page::New => Topic::NewSnapshot,
+            Page::Schedule if self.timer.is_some() => Topic::ActiveSchedule,
+            Page::Schedule => Topic::Schedule,
+            Page::Confirm { .. } => Topic::Review,
+            Page::Library => self.library.subject(),
+            Page::Settings => Topic::Settings,
+            Page::Marketplace => self.market.subject(),
+            Page::Inspect | Page::Compare if self.current.is_some() => match self.reading.tab {
+                results::Tab::Answers => Topic::Answers,
+                _ if self.page == Page::Compare && self.comparison.is_none() => Topic::Compare,
+                results::Tab::Overview => Topic::Results,
+                results::Tab::Details if self.page == Page::Compare => Topic::TaskGroups,
+                results::Tab::Details => Topic::Record,
+            },
+            Page::Compare => Topic::Compare,
+            Page::Inspect => Topic::Results,
         }
     }
 
@@ -717,19 +839,21 @@ impl App {
             .show(ui, |ui| {
                 if self.preferences_issue {
                     let idle = self.job.is_none() && self.timer.is_none();
-                    callout_with(
-                        ui,
-                        Tone::Warn,
-                        "Could not read preferences.json. Started with offline defaults.",
-                        |ui| {
+                    let note = "Could not read preferences.json. Started with offline defaults.";
+                    let reset = |ui: &mut Ui| {
+                        ui.horizontal(|ui| {
                             let reset = ui.add_enabled_ui(idle, |ui| {
                                 secondary(ui, "Keep old file and reset defaults").clicked()
                             });
                             if reset.inner {
                                 self.action = Some(Action::ResetDefaults);
                             }
-                        },
-                    );
+                            help::sign(ui, Topic::Preferences);
+                        });
+                    };
+                    help::about(ui, Topic::Preferences, |ui| {
+                        callout_with(ui, Tone::Warn, note, reset);
+                    });
                 }
                 if error && let Some((text, _)) = &self.status {
                     // A partial baseline is a caution, not a failure.
@@ -746,7 +870,7 @@ impl App {
                     && job.scheduled
                 {
                     let c = colors(ui);
-                    egui::Frame::new()
+                    let background = egui::Frame::new()
                         .fill(c.sunken)
                         .corner_radius(9)
                         .inner_margin(Margin::symmetric(12, 7))
@@ -765,6 +889,7 @@ impl App {
                                 });
                             });
                         });
+                    background.response.about(ui, Topic::ActiveSchedule);
                 }
             });
     }
@@ -808,7 +933,9 @@ impl App {
                                 selectable(ui, |ui| ui.label(galley));
                                 ui.add_space(7.);
                             });
-                            close = icon_button(ui, Icon::Close, "Dismiss").clicked();
+                            close = icon_button(ui, Icon::Close, "Dismiss")
+                                .about(ui, Topic::Window)
+                                .clicked();
                         });
                     });
             });
@@ -827,8 +954,9 @@ impl App {
         let (done, total) = (job.progress, job.total);
         ui.spacing_mut().item_spacing.y = space::S;
         ui.add_space((ui.available_height() * 0.2).max(20.));
+        help::page(ui, ui.max_rect(), Topic::Running);
         ui.vertical_centered(|ui| {
-            ui.set_max_width(520.);
+            ui.set_max_width(520_f32.min(ui.available_width() - 2. * space::L));
             ui.label(words(
                 editor::provider_label(self.editor.provider),
                 Weight::Medium,
@@ -859,11 +987,14 @@ impl App {
                 format!("{}:{:02} elapsed", seconds / 60, seconds % 60),
             );
             ui.add_space(space::M);
-            if companion(ui, "Stop after request").clicked() {
+            if companion(ui, "Stop after request")
+                .about(ui, Topic::Running)
+                .clicked()
+            {
                 self.action = Some(Action::Stop);
             }
             ui.scope(|ui| {
-                ui.set_max_width(400.);
+                ui.set_max_width(400_f32.min(ui.available_width()));
                 hint(
                     ui,
                     "Stopping cancels the remaining requests. A request already in flight may still finish and can incur a charge.",
@@ -902,7 +1033,9 @@ fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
                     });
                     ui.add_space(5.);
                 });
-                close = icon_button(ui, Icon::Close, "Dismiss").clicked();
+                close = icon_button(ui, Icon::Close, "Dismiss")
+                    .about(ui, Topic::Window)
+                    .clicked();
             });
         });
     close

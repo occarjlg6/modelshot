@@ -6,6 +6,7 @@
 //! Space and Enter like a native one, and shows the same focus ring.
 use crate::brands::Mark;
 use crate::find;
+use crate::help::{self, Label, Topic, named};
 use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
@@ -596,16 +597,25 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
     }
 }
 
-/// A caption stacked above a control.
-pub fn field<R>(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    let spot = find::spot(ui, label);
-    let whole = ui.vertical(|ui| {
+/// A caption stacked above a control. With a topic it gets a "?" that opens
+/// the manual, and the manual answers for the control as well.
+pub fn field<'a, R>(
+    ui: &mut Ui,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let spot = find::spot(ui, label.text);
+    let drawn = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
-        caption(ui, label);
+        named(ui, label, 16., |ui, text| caption(ui, text));
         contents(ui)
     });
-    find::reach(ui, spot, whole.response.rect);
-    whole.inner
+    find::reach(ui, spot, drawn.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
+    }
+    drawn.inner
 }
 
 /// A checkbox with its name beside it.
@@ -614,35 +624,6 @@ pub fn tick(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
     let response = ui.checkbox(on, text);
     find::reach(ui, spot, response.rect);
     response
-}
-
-/// A small circle with an information icon that explains a term on hover, on
-/// a click and on keyboard focus.
-pub fn explain(ui: &mut Ui, text: &str) {
-    let c = colors(ui);
-    let (rect, response) = ui.allocate_exact_size(vec2(16., 16.), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "More information"));
-    if response.clicked() {
-        // A click asks for the same as hovering, and a second one ends it.
-        if response.has_focus() {
-            response.surrender_focus();
-        } else {
-            response.request_focus();
-        }
-    }
-    let near = hover_fade(ui, &response);
-    icons::paint(
-        ui.painter(),
-        rect.shrink(1.),
-        Icon::Info,
-        c.muted.lerp_to_gamma(c.ink, near),
-    );
-    if response.has_focus() {
-        focus_ring(ui.painter(), rect, 8, c);
-        response.show_tooltip_text(text);
-    } else {
-        response.on_hover_text(text);
-    }
 }
 
 /// A full width row that reacts to the pointer and keyboard as one target.
@@ -730,13 +711,14 @@ pub fn disclosure_id(salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
 
 /// A quiet text toggle for optional detail. Closed by default, so the
 /// ordinary path stays short and the advanced path stays one click away.
-pub fn disclosure<R>(
+pub fn disclosure<'a, R>(
     ui: &mut Ui,
     salt: impl std::hash::Hash + std::fmt::Debug,
-    text: &str,
+    label: impl Into<Label<'a>>,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let c = colors(ui);
+    let Label { text, topic } = label.into();
     let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
@@ -744,9 +726,21 @@ pub fn disclosure<R>(
         .painter()
         .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
     let spot = find::spot(ui, text);
-    let (_, rect) = ui.allocate_space(vec2(18. + galley.size().x + 8., CONTROL - 2.));
-    find::reach(ui, spot, rect);
-    let response = ui.interact(rect, id.with("toggle"), Sense::click());
+    let size = vec2(18. + galley.size().x + 8., CONTROL - 2.);
+    let toggle = |ui: &mut Ui| {
+        let (_, rect) = ui.allocate_space(size);
+        find::reach(ui, spot, rect);
+        (rect, ui.interact(rect, id.with("toggle"), Sense::click()))
+    };
+    let (rect, response) = match topic {
+        None => toggle(ui),
+        Some(topic) => line(ui, size.y, |ui| {
+            let toggled = toggle(ui);
+            help::explains(ui, toggled.0, topic);
+            help::sign(ui, topic);
+            toggled
+        }),
+    };
     let open = state.is_open();
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, open, text));
     if response.clicked() {
@@ -1117,26 +1111,46 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
-pub fn cell<R>(ui: &mut Ui, width: f32, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    let spot = find::spot(ui, label);
-    let whole = ui.allocate_ui_with_layout(
+pub fn cell<'a, R>(
+    ui: &mut Ui,
+    width: f32,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let spot = find::spot(ui, label.text);
+    let drawn = ui.allocate_ui_with_layout(
         vec2(width, 52.),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 5.;
-            caption(ui, label);
+            named(ui, label, 16., |ui, text| caption(ui, text));
             contents(ui)
         },
     );
-    find::reach(ui, spot, whole.response.rect);
-    whole.inner
+    find::reach(ui, spot, drawn.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
+    }
+    drawn.inner
+}
+
+/// The title of a page or a dialog, with the "?" for all of it.
+pub fn titled(ui: &mut Ui, text: &str, topic: Topic) {
+    title(ui, text);
+    help::sign(ui, topic);
+}
+
+/// A heading with its "?".
+pub fn headed(ui: &mut Ui, text: &str, topic: Topic) {
+    named(ui, (text, topic).into(), 20., |ui, text| heading(ui, text));
 }
 
 /// The name of a group of controls on a form.
-pub fn section(ui: &mut Ui, text: &str) {
+pub fn section<'a>(ui: &mut Ui, label: impl Into<Label<'a>>) {
     ui.add_space(space::L);
-    heading(ui, text);
+    named(ui, label.into(), 20., |ui, text| heading(ui, text));
     ui.add_space(2.);
 }
 
@@ -1216,8 +1230,15 @@ impl Tile<'_> {
 
 /// One line of a settings page: what it is about at the left, the control at
 /// the right. The control is laid out from the right edge.
-pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut Ui)) {
+pub fn setting<'a>(
+    ui: &mut Ui,
+    label: impl Into<Label<'a>>,
+    detail: &str,
+    control: impl FnOnce(&mut Ui),
+) {
     let c = colors(ui);
+    let label = label.into();
+    let name = label.text;
     let spot = find::spot(ui, name);
     let whole = ui.scope(|ui| {
         egui::Sides::new()
@@ -1230,7 +1251,9 @@ pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut 
                 |ui| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 2.;
-                        ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                        named(ui, label, 18., |ui, name| {
+                            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                        });
                         ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
                     });
                 },
@@ -1238,6 +1261,9 @@ pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut 
             );
     });
     find::reach(ui, spot, whole.response.rect);
+    if let Some(topic) = label.topic {
+        help::explains(ui, whole.response.rect, topic);
+    }
 }
 
 /// The hairline between two settings.

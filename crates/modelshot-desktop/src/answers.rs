@@ -60,6 +60,7 @@ impl App {
                 bottom: 4,
             }))
             .show(ui, |ui| {
+                help::explains(ui, ui.max_rect().expand(10.), Topic::Answers);
                 ui.spacing_mut().item_spacing.y = space::S;
                 let edge = ui.max_rect().right() + 10.;
                 ui.painter().vline(
@@ -88,7 +89,7 @@ impl App {
                     "No matching answers",
                     "Search looks at question IDs, categories and skills.",
                 );
-                if way_out(ui, "Clear search") {
+                if help::about(ui, Topic::Answers, |ui| way_out(ui, "Clear search")) {
                     self.filter.clear();
                 }
             });
@@ -114,7 +115,9 @@ impl App {
                     })
                     .show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = space::M;
-                        follow_focus(ui, |ui| self.evidence(ui, view, row));
+                        follow_focus(ui, |ui| {
+                            help::about(ui, Topic::Evidence, |ui| self.evidence(ui, view, row));
+                        });
                     });
             });
     }
@@ -207,7 +210,7 @@ impl App {
         let mut step = None;
         // A search can end at the name of an answer instead of its text.
         let spot = find::spot(ui, &row.id);
-        let header = egui::Frame::new()
+        let head = egui::Frame::new()
             .inner_margin(Margin {
                 left: 22,
                 right: 14,
@@ -277,7 +280,7 @@ impl App {
                                     "Record a human verdict with evidence. The original grade is kept.",
                                 )
                             };
-                            if judge.clicked() {
+                            if judge.about(ui, Topic::HumanReview).clicked() {
                                 self.action =
                                     Some(Action::PrepareReview(row.id.clone(), row.attempt));
                             }
@@ -285,7 +288,8 @@ impl App {
                     },
                 );
             });
-        find::reach(ui, spot, header.response.rect.shrink(8.));
+        find::reach(ui, spot, head.response.rect.shrink(8.));
+        head.response.about(ui, Topic::Answers);
         divider(ui);
         step
     }
@@ -713,8 +717,10 @@ impl<'a> Side<'a> {
                     line(ui, 22., |ui| {
                         caption(ui, "No response");
                         small(ui, status.label());
+                        help::sign(ui, Topic::Statuses);
                     });
                     callout(ui, Tone::Neutral, outcome(status).1);
+                    help::explains(ui, ui.min_rect(), Topic::Statuses);
                 });
             }
         }
@@ -726,15 +732,17 @@ impl<'a> Side<'a> {
 
     fn scoring(&self, ui: &mut Ui, id: Id, g: &Grade) {
         let c = colors(ui);
-        ui.vertical(|ui| {
+        let shown = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             if g.unscored.is_some() {
-                caption(ui, "No score");
+                let name = ("No score", Topic::Grading);
+                help::named(ui, name.into(), 18., |ui, name| caption(ui, name));
             } else {
                 line(ui, 18., |ui| {
                     let (name, meaning) = grader(g.method);
                     caption(ui, "Why this score");
                     small(ui, name).on_hover_text(meaning);
+                    help::sign(ui, Topic::Grading);
                 });
             }
             if let Some(d) = &self.diagnostic {
@@ -819,6 +827,7 @@ impl<'a> Side<'a> {
                 }
             }
         });
+        shown.response.about(ui, Topic::Grading);
     }
 
     /// Everything else that was recorded, closed by default.
@@ -840,13 +849,14 @@ impl<'a> Side<'a> {
                     );
                     passage(ui, id.with("smallest"), name, &text, None);
                 }
-                disclosure(ui, ("execution", id), "Tests and diagnostics", |ui| {
+                let name = ("Tests and diagnostics", Topic::CodeExecution);
+                disclosure(ui, ("execution", id), name, |ui| {
                     let text = serde_json::to_string_pretty(exec).unwrap_or_default();
                     code(ui, id.with("execution"), &text, None);
                 });
             }
             if !o.failed_judgments.is_empty() {
-                let name = "Unusable judge responses (grade unchanged)";
+                let name = ("Unusable judge responses (grade unchanged)", Topic::AiJudge);
                 disclosure(ui, ("judgments", id), name, |ui| {
                     let text =
                         serde_json::to_string_pretty(&o.failed_judgments).unwrap_or_default();
@@ -854,13 +864,15 @@ impl<'a> Side<'a> {
                 });
             }
             if !o.reviews.is_empty() {
-                disclosure(ui, ("reviews", id), "Original and review history", |ui| {
+                let name = ("Original and review history", Topic::HumanReview);
+                disclosure(ui, ("reviews", id), name, |ui| {
                     let history = serde_json::json!({"original":o.original,"reviews":o.reviews});
                     let text = serde_json::to_string_pretty(&history).unwrap_or_default();
                     code(ui, id.with("reviews"), &text, None);
                 });
             }
-            disclosure(ui, ("metadata", id), "Response metadata", |ui| {
+            let name = ("Response metadata", Topic::Evidence);
+            disclosure(ui, ("metadata", id), name, |ui| {
                 selectable(ui, |ui| {
                     for row in display::metadata(&o.response) {
                         ui.label(words(row, Weight::Regular, size::BODY, c.secondary));

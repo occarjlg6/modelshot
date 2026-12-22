@@ -1,5 +1,11 @@
 use crate::icons::{self, Icon};
-use crate::{Result, library::Saved, style::*, widgets::*};
+use crate::{
+    Result,
+    help::{self, Explained, Topic},
+    library::Saved,
+    style::*,
+    widgets::*,
+};
 use eframe::egui::{self, Ui};
 use modelshot_core::{
     bench::{Plan, Preset, Settings},
@@ -534,13 +540,15 @@ impl Editor {
                 ],
             ),
         ] {
-            line(ui, 20., |ui| {
-                ui.spacing_mut().item_spacing.x = 6.;
-                icons::icon(ui, icon, 14., c.muted);
-                caption(ui, place);
-                if !detail.is_empty() {
-                    small(ui, detail);
-                }
+            help::about(ui, Topic::Destination, |ui| {
+                line(ui, 20., |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.;
+                    icons::icon(ui, icon, 14., c.muted);
+                    caption(ui, place);
+                    if !detail.is_empty() {
+                        small(ui, detail);
+                    }
+                });
             });
             for providers in providers.chunks(columns) {
                 ui.horizontal(|ui| {
@@ -554,7 +562,8 @@ impl Editor {
                             name,
                             detail: "",
                         };
-                        if tile.show(ui).on_hover_text(tip).clicked() && provider != old {
+                        let tile = tile.show(ui).about(ui, Topic::Provider);
+                        if tile.on_hover_text(tip).clicked() && provider != old {
                             self.choose(provider);
                         }
                     }
@@ -568,7 +577,7 @@ impl Editor {
     /// What names the model where nothing is sent to one.
     pub fn offline_model_ui(&mut self, ui: &mut Ui, chosen: bool) {
         if self.provider == Provider::Mock {
-            field(ui, "Simulated responses", |ui| {
+            field(ui, ("Simulated responses", Topic::Simulated), |ui| {
                 let mut profile = ["perfect", "regressed", "flaky"]
                     .into_iter()
                     .position(|name| name == self.name);
@@ -589,7 +598,7 @@ impl Editor {
                 }
             });
         } else {
-            field(ui, "Model name", |ui| {
+            field(ui, ("Model name", Topic::Model), |ui| {
                 let model = ui.add(
                     input(&mut self.name)
                         .hint_text("Label for imported answers")
@@ -701,18 +710,20 @@ impl Editor {
         ui.spacing_mut().item_spacing.x = space::M;
         if !scheduling {
             if !self.paired && self.settings.pack.is_none() {
-                caption(ui, "Extra tasks · each adds two questions");
-                ui.horizontal_wrapped(|ui| {
+                let name = ("Extra tasks · each adds two questions", Topic::ExtraTasks);
+                help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
+                let row = ui.horizontal_wrapped(|ui| {
                     tick(ui, &mut self.settings.writing, "Written rubric");
                     if tick(ui, &mut self.settings.code, "Rust submission").changed() {
                         self.execute = false;
                     }
                     tick(ui, &mut self.settings.repository, "Multi-file repair");
                 });
+                row.response.about(ui, Topic::ExtraTasks);
             }
             ui.horizontal_wrapped(|ui| {
                 if !self.paired && self.settings.pack.is_none() {
-                    cell(ui, 140., "Difficulty", |ui| {
+                    cell(ui, 140., ("Difficulty", Topic::Difficulty), |ui| {
                         combo("level")
                             .width(ui.available_width())
                             .selected_text(
@@ -733,14 +744,14 @@ impl Editor {
                     });
                 }
                 if !self.paired {
-                    cell(ui, 140., "Attempts per task", |ui| {
+                    cell(ui, 140., ("Attempts per task", Topic::Attempts), |ui| {
                         number(ui, &mut self.repeats, 1..=10, 1.);
                     });
                 }
                 if !fixed {
                     let label = if self.paired { "Fresh seed" } else { "Seed" };
                     let valid = self.seeded();
-                    cell(ui, 200., label, |ui| {
+                    cell(ui, 200., (label, Topic::Seed), |ui| {
                         setting(ui, &mut self.seed, "Automatic", valid);
                     });
                 }
@@ -749,7 +760,8 @@ impl Editor {
         if self.provider.local() {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 300., "Server address on this computer", |ui| {
+                let address = ("Server address on this computer", Topic::ServerAddress);
+                cell(ui, 300., address, |ui| {
                     let usual = usual_address(self.provider);
                     setting(ui, &mut self.endpoint, usual, valid);
                 });
@@ -762,39 +774,39 @@ impl Editor {
         if self.provider.local() || self.provider.remote() {
             ui.spacing_mut().item_spacing.x = space::M;
             ui.horizontal_wrapped(|ui| {
-                cell(ui, 140., "Output token cap", |ui| {
+                cell(ui, 140., ("Output token cap", Topic::OutputCap), |ui| {
                     number(ui, &mut self.max_output, 1..=32768, 128.);
                 });
-                cell(ui, 140., "Retries", |ui| {
+                cell(ui, 140., ("Retries", Topic::Retries), |ui| {
                     number(ui, &mut self.retries, 0..=3, 1.);
                 });
-                cell(ui, 140., "Timeout (s)", |ui| {
+                cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
                 let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
-                cell(ui, 140., "Temperature", |ui| {
+                cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
                     setting(ui, &mut self.temperature, "Default", valid);
                 });
                 let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
-                cell(ui, 140., "Top p", |ui| {
+                cell(ui, 140., ("Top p", Topic::TopP), |ui| {
                     setting(ui, &mut self.top_p, "Default", valid);
                 });
                 if self.provider.reasoning_effort() {
-                    cell(ui, 140., "Reasoning effort", |ui| {
+                    cell(ui, 140., ("Reasoning effort", Topic::Effort), |ui| {
                         effort(ui, "effort", &mut self.effort);
                     });
                 }
             });
             let valid = self.accepts(&self.system, |m, v| m.system_prompt = v);
-            field(
-                ui,
+            let name = (
                 "System prompt (optional, saved with the snapshot)",
-                |ui| {
-                    checked(ui, valid, |ui| {
-                        ui.add(text_area(&mut self.system, 2));
-                    });
-                },
+                Topic::SystemPrompt,
             );
+            field(ui, name, |ui| {
+                checked(ui, valid, |ui| {
+                    ui.add(text_area(&mut self.system, 2));
+                });
+            });
         }
     }
 
@@ -803,18 +815,23 @@ impl Editor {
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
             let valid = self.accepts(&self.max_requests, |m, v| m.max_requests = v);
-            cell(ui, 150., "Max requests", |ui| {
+            cell(ui, 150., ("Max requests", Topic::MaxRequests), |ui| {
                 if setting(ui, &mut self.max_requests, "Full plan", valid) {
                     self.clear_permissions();
                 }
             });
             if self.provider == Provider::Openrouter {
                 let valid = self.accepts(&self.stop_at, |m, v| m.stop_at_usd = v);
-                cell(ui, 190., "Stop after reported USD", |ui| {
-                    if setting(ui, &mut self.stop_at, "Optional", valid) {
-                        self.clear_permissions();
-                    }
-                });
+                cell(
+                    ui,
+                    190.,
+                    ("Stop after reported USD", Topic::StopAtUsd),
+                    |ui| {
+                        if setting(ui, &mut self.stop_at, "Optional", valid) {
+                            self.clear_permissions();
+                        }
+                    },
+                );
             }
         });
         if self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
@@ -860,7 +877,8 @@ impl Editor {
             } else {
                 "I authorize sending these prompts and paying for this run."
             },
-        );
+        )
+        .about(ui, Topic::Authorize);
     }
 }
 

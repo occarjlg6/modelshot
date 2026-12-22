@@ -251,6 +251,15 @@ enum Command {
         #[command(subcommand)]
         command: marketplace::Marketplace,
     },
+    /// Read the manual, or save it as a PDF
+    Manual {
+        /// Name of a section, or words to look for (default: the contents)
+        #[arg(conflicts_with = "out")]
+        topic: Vec<String>,
+        /// New PDF file with the whole manual
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
 }
 
 /// Standard output whose reader may leave early, as `head` does. The text that
@@ -441,6 +450,39 @@ fn demo(out: &mut impl Write, seed: u64, directory: Option<PathBuf>) -> Result<(
         out,
         "\nInspect all evidence with modelshot inspect {last:?}\nRepeat the baseline with modelshot recheck {first:?}\nSee statistics with modelshot compare {first:?} {last:?}"
     )?;
+    Ok(())
+}
+
+/// The manual in a terminal: its contents, one section or what matches.
+fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
+    let text = modelshot_guide::manual();
+    if topic.is_empty() {
+        writeln!(out, "{}", text.title)?;
+        for chapter in &text.chapters {
+            writeln!(out, "\n{}", chapter.title)?;
+            for section in &chapter.sections {
+                writeln!(out, "  {}", section.title)?;
+            }
+        }
+        writeln!(out, "\nRead one with modelshot manual NAME")?;
+        return Ok(());
+    }
+    let hits = text.search(topic);
+    let named = text.find(&modelshot_guide::address(topic));
+    // One match needs no choice.
+    let only = hits.first().filter(|_| hits.len() == 1).map(|h| h.place);
+    if let Some(section) = named.or(only).and_then(|place| text.section(place)) {
+        writeln!(out, "{}", section.printed())?;
+        return Ok(());
+    }
+    if hits.is_empty() {
+        return Err(format!("nothing in the manual matches {topic:?}").into());
+    }
+    for hit in &hits {
+        if let Some(section) = text.section(hit.place) {
+            writeln!(out, "{}\n  {}", section.title, hit.excerpt)?;
+        }
+    }
     Ok(())
 }
 
@@ -928,6 +970,16 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 "Docker prerequisites available. Limits will be checked inside each container before compilation."
             )?;
         }
+        Command::Manual { topic, out: file } => match file {
+            Some(path) => {
+                preflight_output(Some(&path))?;
+                let pdf =
+                    modelshot_guide::pdf(modelshot_guide::manual(), env!("CARGO_PKG_VERSION"));
+                study::write_new(&path, &pdf)?;
+                writeln!(out, "Saved {path:?}")?;
+            }
+            None => read_manual(out, topic.join(" ").trim())?,
+        },
     }
     Ok(())
 }

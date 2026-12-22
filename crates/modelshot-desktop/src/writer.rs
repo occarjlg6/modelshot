@@ -3,6 +3,7 @@
 //! missing. Saving and leaving belong to the library.
 use super::*;
 use crate::draft::*;
+use crate::help::Label;
 use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar_back, page_notice, scroll_page};
 use egui::{Id, Role, Ui, WidgetInfo};
@@ -83,7 +84,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
     let back = page_bar_back(
         ui,
         Edges::column(ui, START_WIDTH),
-        |ui| title(ui, "New benchmark"),
+        ("New benchmark", Topic::NewBenchmark),
         |_| {},
     );
     scroll_page(ui, "begin", START_WIDTH, |ui| {
@@ -100,7 +101,11 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
                     if i > 0 {
                         list_divider(ui);
                     }
-                    if option_row(ui, *icon, name, detail) {
+                    let topic = match begin {
+                        Begin::Paste => Topic::Paste,
+                        _ => Topic::NewBenchmark,
+                    };
+                    if option_row(ui, *icon, name, detail, topic) {
                         chosen = Some(*begin);
                     }
                 }
@@ -152,7 +157,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
 }
 
 /// A choice that leads on, with one line about what it means.
-fn option_row(ui: &mut Ui, icon: Icon, name: &str, detail: &str) -> bool {
+fn option_row(ui: &mut Ui, icon: Icon, name: &str, detail: &str, topic: Topic) -> bool {
     let c = colors(ui);
     row(ui, Id::unique(("option", name)), name, |ui| {
         icons::icon(ui, icon, 16., c.secondary);
@@ -170,6 +175,7 @@ fn option_row(ui: &mut Ui, icon: Icon, name: &str, detail: &str) -> bool {
             },
         );
     })
+    .about(ui, topic)
     .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
 }
@@ -186,7 +192,13 @@ impl Guide<'_> {
     }
 
     /// A text control with its name above and its problem below.
-    fn text(&mut self, ui: &mut Ui, place: Place, name: &str, edit: egui::TextEdit) {
+    fn text<'a>(
+        &mut self,
+        ui: &mut Ui,
+        place: Place,
+        name: impl Into<Label<'a>>,
+        edit: egui::TextEdit,
+    ) {
         field(ui, name, |ui| self.control(ui, place, edit));
     }
 
@@ -319,16 +331,11 @@ impl Draft {
             "New benchmark"
         };
         let save = self.save_label();
-        let back = page_bar_back(
-            ui,
-            edges,
-            |ui| title(ui, name),
-            |ui| {
-                if primary(ui, save).clicked() {
-                    outcome = Outcome::Save;
-                }
-            },
-        );
+        let back = page_bar_back(ui, edges, (name, Topic::Editor), |ui| {
+            if primary(ui, save).about(ui, Topic::SavePack).clicked() {
+                outcome = Outcome::Save;
+            }
+        });
         if back {
             if !self.changed() {
                 return Outcome::Leave;
@@ -344,21 +351,20 @@ impl Draft {
         self.view.asked = self.view.leaving;
         if self.view.leaving {
             page_notice(ui, edges, |ui| {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "Leave without saving? What you wrote will be lost.",
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            if secondary(ui, "Discard draft").clicked() {
-                                outcome = Outcome::Leave;
-                            }
-                            if quiet(ui, "Keep editing").clicked() {
-                                self.view.leaving = false;
-                            }
-                        });
-                    },
-                );
+                let text = "Leave without saving? What you wrote will be lost.";
+                let answer = |ui: &mut Ui| {
+                    ui.horizontal(|ui| {
+                        if secondary(ui, "Discard draft").clicked() {
+                            outcome = Outcome::Leave;
+                        }
+                        if quiet(ui, "Keep editing").clicked() {
+                            self.view.leaving = false;
+                        }
+                    });
+                };
+                help::about(ui, Topic::SavePack, |ui| {
+                    callout_with(ui, Tone::Warn, text, answer);
+                });
             });
         } else if let Some(next) = gaps.first() {
             page_notice(ui, edges, |ui| {
@@ -374,7 +380,8 @@ impl Draft {
                         ui,
                         |ui| ui.label(words(text, Weight::Regular, size::BODY, ink)),
                         |ui| {
-                            if secondary(ui, "Take me there").clicked() {
+                            let go = secondary(ui, "Take me there");
+                            if go.about(ui, Topic::SavePack).clicked() {
                                 self.view.go = Some(next.place);
                             }
                         },
@@ -396,7 +403,8 @@ impl Draft {
         let name = input(&mut self.content.name)
             .hint_text("History quiz")
             .desired_width(f32::INFINITY);
-        cell(ui, 360_f32.min(ui.available_width()), "Name", |ui| {
+        let width = 360_f32.min(ui.available_width());
+        cell(ui, width, ("Name", Topic::Editor), |ui| {
             guide.control(ui, Place::Name, name);
         });
         let saved = label(&self.content.name);
@@ -404,7 +412,7 @@ impl Draft {
             small(ui, format!("Its file will be named {saved}."));
         }
 
-        section(ui, "Questions");
+        section(ui, ("Questions", Topic::Editor));
         if guide.heads(|place| place == Place::Questions) {
             ui.scroll_to_cursor(None);
             *guide.go = None;
@@ -436,7 +444,9 @@ impl Draft {
                         }
                     }
                 }
-            });
+            })
+            .response
+            .about(ui, Topic::Editor);
             if (1..count).contains(&chosen) {
                 let left = counted(count - chosen, "question");
                 callout(
@@ -459,7 +469,7 @@ impl Draft {
                 rotating,
                 first_open: !self.existing && !self.view.closed,
             };
-            list(ui, |ui| {
+            let rows = |ui: &mut Ui| {
                 for (i, question) in self.content.questions.iter_mut().enumerate() {
                     if i > 0 {
                         list_divider(ui);
@@ -471,7 +481,8 @@ impl Draft {
                         None => {}
                     }
                 }
-            });
+            };
+            help::about(ui, Topic::Editor, |ui| list(ui, rows));
         }
         if let Some(i) = remove {
             self.remove(i);
@@ -490,7 +501,7 @@ impl Draft {
                         format!("Removed “{name}”.")
                     },
                 );
-                undo = quiet(ui, "Undo").clicked();
+                undo = quiet(ui, "Undo").about(ui, Topic::Editor).clicked();
             });
             if undo && let Some((i, question)) = self.view.removed.pop() {
                 let at = i.min(self.content.questions.len());
@@ -510,7 +521,7 @@ impl Draft {
         }
         ui.horizontal(|ui| {
             let add = Push::new(Look::Secondary, "Add question").icon(Icon::Plus);
-            if add.show(ui).clicked() {
+            if add.show(ui).about(ui, Topic::Editor).clicked() {
                 // Close the others, so the list stays a list.
                 for question in &self.content.questions {
                     fold_away(ui.ctx(), question_id(self.view.token, question.key));
@@ -518,7 +529,11 @@ impl Draft {
                 let key = self.add(self.grading()).key;
                 self.view.go = Some(Place::Question(key, 0, Part::Ask));
             }
-            if !self.content.rotating && quiet(ui, "Paste from a spreadsheet").clicked() {
+            if !self.content.rotating
+                && quiet(ui, "Paste from a spreadsheet")
+                    .about(ui, Topic::Paste)
+                    .clicked()
+            {
                 self.pasting(false);
             }
         });
@@ -534,7 +549,7 @@ impl Draft {
             unfold(ui.ctx(), disclosure_id(salt));
         }
         let mut vary = self.content.rotating;
-        disclosure(ui, salt, "More options", |ui| {
+        disclosure(ui, salt, ("More options", Topic::PackOptions), |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             let version = input(&mut self.content.version).desired_width(120.);
             guide.text(ui, Place::Version, "Version", version);
@@ -543,11 +558,16 @@ impl Draft {
                 small(ui, format!("Written as {saved}."));
             }
             ui.add_space(space::XS);
-            ui.checkbox(&mut vary, "Write several versions of each question");
-            small(
-                ui,
-                "Each snapshot then also asks a version it may not have asked before, which shows whether a model only knows the usual one.",
-            );
+            help::about(ui, Topic::Versions, |ui| {
+                line(ui, 18., |ui| {
+                    ui.checkbox(&mut vary, "Write several versions of each question");
+                    help::sign(ui, Topic::Versions);
+                });
+                small(
+                    ui,
+                    "Each snapshot then also asks a version it may not have asked before, which shows whether a model only knows the usual one.",
+                );
+            });
             ui.add_space(space::S);
             let credits = &mut self.content.credits;
             let first = *guide.go == Some(Place::Credits);
@@ -599,14 +619,14 @@ impl Draft {
         let back = page_bar_back(
             ui,
             edges,
-            |ui| title(ui, "Questions from a spreadsheet"),
+            ("Questions from a spreadsheet", Topic::Paste),
             |ui| {
                 ui.add_enabled_ui(found > 0 && room > 0, |ui| {
                     let name = match found.min(room) {
                         0 => "Add questions".into(),
                         n => format!("Add {}", counted(n, "question")),
                     };
-                    add = primary(ui, &name).clicked();
+                    add = primary(ui, &name).about(ui, Topic::Paste).clicked();
                 });
             },
         );
@@ -625,14 +645,17 @@ impl Draft {
             let area = text_area(&mut paste.text, 8)
                 .id(id)
                 .hint_text("Capital of France?\tParis\nHow many days has a week?\t7");
-            let area = ui.add(area);
+            let area = ui.add(area).about(ui, Topic::Paste);
             if area.changed() {
                 paste.rows = rows::read(&paste.text);
             }
             if paste.text.is_empty() && ui.memory(|m| m.focused().is_none()) {
                 area.request_focus();
             }
-            if secondary(ui, "Choose a CSV file…").clicked() {
+            if secondary(ui, "Choose a CSV file…")
+                .about(ui, Topic::Paste)
+                .clicked()
+            {
                 outcome = Outcome::File;
             }
             ui.add_space(space::XS);
@@ -664,7 +687,8 @@ impl Draft {
                     ui.checkbox(
                         &mut paste.finish,
                         "Ask the model to end with “The answer is: …”",
-                    );
+                    )
+                    .about(ui, Topic::Checking);
                     small(
                         ui,
                         "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
@@ -865,13 +889,17 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             ui.add_space(space::XS);
             ui.horizontal(|ui| {
                 heading(ui, format!("Version {}", j + 1));
-                if q.versions.len() > *VERSIONS.start() && quiet(ui, "Remove version").clicked() {
+                if q.versions.len() > *VERSIONS.start()
+                    && quiet(ui, "Remove version")
+                        .about(ui, Topic::Versions)
+                        .clicked()
+                {
                     delete = Some(j);
                 }
             });
         }
         let ask = text_area(&mut q.versions[j].prompt, 2).hint_text("What the model reads");
-        guide.text(ui, at(j, Part::Ask), "Question", ask);
+        guide.text(ui, at(j, Part::Ask), ("Question", Topic::Question), ask);
         if !several {
             cut |= checking(ui, q, guide);
         }
@@ -882,7 +910,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             Grading::Written => ("A good answer to compare with (optional)", 2, ""),
         };
         let answer = text_area(&mut q.versions[j].reference, rows).hint_text(prompt);
-        guide.text(ui, at(j, Part::Answer), name, answer);
+        guide.text(ui, at(j, Part::Answer), (name, Topic::Question), answer);
         let answer = &q.versions[j].reference;
         if q.grading == Grading::Exact && !answer.is_empty() && answer.trim() != answer {
             problem(
@@ -892,18 +920,24 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         }
         let why = text_area(&mut q.versions[j].rationale, 1)
             .hint_text("A note for you. The model never reads it.");
-        guide.text(ui, at(j, Part::Why), "Why it is right (optional)", why);
+        let name = ("Why it is right (optional)", Topic::Question);
+        guide.text(ui, at(j, Part::Why), name, why);
     }
     if let Some(j) = delete {
         q.versions.remove(j);
         cut = true;
     }
-    if several && q.versions.len() < *VERSIONS.end() && secondary(ui, "Add version").clicked() {
+    if several
+        && q.versions.len() < *VERSIONS.end()
+        && secondary(ui, "Add version")
+            .about(ui, Topic::Versions)
+            .clicked()
+    {
         q.add_version();
         *guide.go = Some(at(q.versions.len() - 1, Part::Ask));
     }
     if q.grading != Grading::Written {
-        field(ui, "Try an answer", |ui| {
+        field(ui, ("Try an answer", Topic::TryAnswer), |ui| {
             let given = input(&mut q.trial)
                 .hint_text("Type what a model could reply")
                 .desired_width(f32::INFINITY);
@@ -923,7 +957,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
     }) {
         unfold(ui.ctx(), disclosure_id(salt));
     }
-    disclosure(ui, salt, "Topic, level and ID", |ui| {
+    disclosure(ui, salt, ("Topic, level and ID", Topic::Labels), |ui| {
         ui.spacing_mut().item_spacing.y = space::S;
         small(
             ui,
@@ -956,7 +990,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
 /// How a reply is checked, with what each way needs beyond the answer. True
 /// when a point was taken out.
 fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) -> bool {
-    field(ui, "How to check the reply", |ui| {
+    field(ui, ("How to check the reply", Topic::Checking), |ui| {
         let all = [
             Grading::Final,
             Grading::Exact,
@@ -972,12 +1006,13 @@ fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) -> bool {
             &mut q.finish,
             "Ask the model to end with “The answer is: …”",
         )
+        .about(ui, Topic::Checking)
         .on_hover_text("This line is added after your question, so the answer is easy to find.");
     }
     if q.grading != Grading::Written {
         return false;
     }
-    field(ui, "What a good answer must do", |ui| {
+    field(ui, ("What a good answer must do", Topic::Checking), |ui| {
         let mut delete = None;
         let count = q.criteria.len();
         for (j, criterion) in q.criteria.iter_mut().enumerate() {

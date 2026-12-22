@@ -22,14 +22,21 @@ These preview builds have no verified publisher signature. Respect
 security warnings. Stop if the checksum differs or the source is unknown.
 Keep Gatekeeper, SmartScreen and antivirus protection enabled.
 
+READ THE MANUAL
+
+MANUAL.pdf in this folder explains every option. The same text is in the
+app. Choose the ? beside an option, or hold Ctrl (Command on a Mac) and
+click the option itself. F1 explains the page. In a terminal, run
+./modelshot manual.
+
 TRY THE EXAMPLE
 
-  1. Choose Run offline example. If you have existing history, open
-     Tools and choose Run offline example.
+  1. Choose Run offline example. If you have saved snapshots, open Tools
+     at the bottom of the sidebar and choose Run offline example.
 
-  2. Compare opens with two simulated snapshots. The same six replay
-     questions score 100.0% and 66.7%. All six received answers.
-     Fresh questions are different and have a separate score.
+  2. Two simulated snapshots open as a comparison. The same six Replay
+     questions scored 100.0% and now score 66.7%. All six received
+     answers. Fresh questions are different and have a separate score.
 
   3. Choose Read 2 changed answers. The Answers tab lists replay-001
      and replay-003. Each lost one point. Select one to read the

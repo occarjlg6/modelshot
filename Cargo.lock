@@ -1981,6 +1981,7 @@ dependencies = [
  "clap",
  "modelshot-core",
  "modelshot-engine",
+ "modelshot-guide",
  "serde_json",
 ]
 
@@ -2015,6 +2016,7 @@ dependencies = [
  "keyring-core",
  "modelshot-core",
  "modelshot-engine",
+ "modelshot-guide",
  "secret-service",
  "serde_json",
  "wgpu",
@@ -2038,6 +2040,13 @@ dependencies = [
  "thiserror 2.0.21",
  "time",
  "zeroize",
+]
+
+[[package]]
+name = "modelshot-guide"
+version = "0.3.0"
+dependencies = [
+ "miniz_oxide 0.8.9",
 ]
 
 [[package]]

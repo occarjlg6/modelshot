@@ -38,6 +38,21 @@ pub(super) enum Origin {
 }
 
 impl Library {
+    /// The section about what the page shows now.
+    pub fn subject(&self) -> Topic {
+        if self.review.is_some() {
+            Topic::Preview
+        } else if self.beginning {
+            Topic::NewBenchmark
+        } else if self.draft.is_some() {
+            Topic::Editor
+        } else {
+            Topic::Benchmarks
+        }
+    }
+}
+
+impl Library {
     /// What `saved_benchmarks` read last.
     pub fn saved(&self) -> &[Saved] {
         self.saved.as_deref().unwrap_or_default()
@@ -461,16 +476,20 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Benchmark"),
+            ("Benchmark", Topic::Preview),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                use_pack = primary(ui, "Use in new snapshot").clicked();
+                use_pack = primary(ui, "Use in new snapshot")
+                    .about(ui, Topic::Preview)
+                    .clicked();
                 if !kept {
                     save = companion(ui, "Add to library")
+                        .about(ui, Topic::Library)
                         .on_hover_text("Keep a copy on this computer.")
                         .clicked();
                 }
                 edit = companion(ui, "Edit")
+                    .about(ui, Topic::Editor)
                     .on_hover_text("Change it or take some of its questions. This version stays.")
                     .clicked();
             },
@@ -501,7 +520,8 @@ impl App {
             );
             ui.add_space(space::XS);
             if let Some(m) = &pack.manifest {
-                disclosure(ui, "pack-source", "Source and verification", |ui| {
+                let source = ("Source and verification", Topic::Preview);
+                disclosure(ui, "pack-source", source, |ui| {
                     selectable(ui, |ui| {
                         hint(ui, &m.source);
                         hint(
@@ -524,16 +544,21 @@ impl App {
                     "This file has no checksum of its own. Check the author and the terms of reuse.",
                 );
             }
-            disclosure(ui, "pack-share", "Share a copy", |ui| {
+            let copy = ("Share a copy", Topic::ExportPack);
+            disclosure(ui, "pack-share", copy, |ui| {
                 callout_with(
                     ui,
                     Tone::Warn,
                     "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
-                    |ui| share = secondary(ui, "Export benchmark…").clicked(),
+                    |ui| {
+                        share = secondary(ui, "Export benchmark…")
+                            .about(ui, Topic::ExportPack)
+                            .clicked();
+                    },
                 );
             });
-            section(ui, "Questions");
-            pack_questions(ui, &pack);
+            section(ui, ("Questions", Topic::Preview));
+            help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
         });
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
@@ -575,16 +600,18 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Benchmarks"),
+            |ui| titled(ui, "Benchmarks", Topic::Benchmarks),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 create = primary(ui, "New benchmark")
+                    .about(ui, Topic::NewBenchmark)
                     .on_hover_text("Write your own questions, or paste them from a spreadsheet.")
                     .clicked();
                 import = Push::new(Look::Secondary, "Import benchmark…")
                     .icon(Icon::Folder)
                     .height(CONTROL + 2.)
                     .show(ui)
+                    .about(ui, Topic::ImportPack)
                     .on_hover_text(
                         "Open a file someone shared, or a CSV file with questions. You see it before anything is added.",
                     )
@@ -611,8 +638,8 @@ impl App {
                 ui,
                 "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later.",
             );
-            section(ui, "Built in");
-            list(ui, |ui| {
+            section(ui, ("Built in", Topic::BuiltIn));
+            let presets = |ui: &mut Ui| {
                 let all = [Preset::Quick, Preset::Standard, Preset::Thorough];
                 for (i, option) in all.into_iter().enumerate() {
                     if i > 0 {
@@ -624,7 +651,8 @@ impl App {
                         preset = Some(option);
                     }
                 }
-            });
+            };
+            help::about(ui, Topic::BuiltIn, |ui| list(ui, presets));
             hint(
                 ui,
                 "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it.",
@@ -632,16 +660,19 @@ impl App {
             ui.add_space(space::M);
             egui::Sides::new().height(CONTROL).show(
                 ui,
-                |ui| heading(ui, "Your library"),
+                |ui| headed(ui, "Your library", Topic::Library),
                 |ui| {
-                    browse = secondary(ui, "Browse the marketplace").clicked();
+                    browse = secondary(ui, "Browse the marketplace")
+                        .about(ui, Topic::Marketplace)
+                        .clicked();
                     refresh = quiet(ui, "Refresh")
+                        .about(ui, Topic::Library)
                         .on_hover_text("Read the library folder again.")
                         .clicked();
                 },
             );
             if saved.is_empty() {
-                egui::Frame::new()
+                let none = egui::Frame::new()
                     .fill(c.sunken)
                     .corner_radius(RADIUS_LARGE)
                     .inner_margin(18)
@@ -658,8 +689,9 @@ impl App {
                             "Write one with New benchmark, or import a file that someone shared with you.",
                         );
                     });
+                none.response.about(ui, Topic::Library);
             } else {
-                list(ui, |ui| {
+                let rows = |ui: &mut Ui| {
                     for (i, saved) in saved.iter().enumerate() {
                         if i > 0 {
                             list_divider(ui);
@@ -673,10 +705,11 @@ impl App {
                             open = Some(saved.path.clone());
                         }
                     }
-                });
+                };
+                help::about(ui, Topic::Library, |ui| list(ui, rows));
             }
-            section(ui, "Public example");
-            list(ui, |ui| {
+            section(ui, ("Public example", Topic::PublicExample));
+            let public = |ui: &mut Ui| {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
@@ -684,7 +717,8 @@ impl App {
                     "30 questions",
                     "",
                 );
-            });
+            };
+            help::about(ui, Topic::PublicExample, |ui| list(ui, public));
             hint(
                 ui,
                 "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",

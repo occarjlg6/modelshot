@@ -1,6 +1,6 @@
 # User guide
 
-[Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new.
+[Install the CLI or desktop](INSTALL.md) first. Commands below use a fresh working directory. Every `--out` path must be new. This guide walks through the main tasks. The [manual](MANUAL.md) explains every single option, and it is part of both programs.
 
 ## Desktop
 
@@ -8,7 +8,7 @@ Start `modelshot-desktop`. Choose **Run offline example** on the welcome screen 
 
 ![Modelshot welcome screen. Run offline example is the main action, New snapshot is beside it and a drawing shows two of fifteen answers changing between two runs](images/desktop.png)
 
-The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
+The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual** and **Tools**. Below a window width of 1000 points it becomes an icon rail with tooltips. [**Search…**](#find-anything) finds pages, settings, snapshots and answers. **Tools → Appearance** follows the system or fixes the light or dark theme until the app closes.
 
 | Keys | Action |
 | --- | --- |
@@ -19,8 +19,16 @@ The sidebar holds **New snapshot**, **Search…**, the four destinations **Snaps
 | **Up** and **Down**, or **K** and **J** | Previous and next answer |
 | Arrow keys, then **Enter** | Move through the answer map and open one answer |
 | Ctrl or Cmd with **/** | Show every shortcut |
+| **F1** | Explain the control in use, or the page |
+| Ctrl or Cmd with a click | Explain what is under the pointer |
 
 Tab moves a visible focus ring between controls. No shortcut grants permission to send requests or run code.
+
+### Ask about an option
+
+Every option leads to the section of the [manual](MANUAL.md) that explains it. Choose the **?** beside its name, or hold Ctrl (Cmd on a Mac) and click the option itself. Holding Ctrl for a moment outlines everything that can be asked about. A click with Ctrl never activates a control, so it is safe on a permission or on the button that starts a run. **F1** does the same for the keyboard.
+
+The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Manual** in the sidebar opens the whole text to read or search. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
 
 ### Take a snapshot
 

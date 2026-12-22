@@ -19,6 +19,18 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 
 **Next review.** Follow the [simplified desktop exercise](QA_REVIEW.md#simplified-desktop-acceptance) on WSLg and native desktops. WSLg previously disconnected during resizing on the original 0.3.0 build. Its cause and behavior with the new interface remain unverified. Mac, Windows and Wayland still need native checks. Measure usability with first-time users before making a quantitative improvement claim.
 
+## Manual and help under review
+
+The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
+
+- The manual has 12 chapters and 120 headings, about 37,000 words. It covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
+- A "?" stands beside the settings and titles of every page. Clicking it, or clicking any control while Ctrl or Command is held, opens the manual at the section for that control. F1 does the same for the control that has the keyboard. The page, the draft, a typed key and a given permission stay as they were.
+- The manual also opens from the sidebar as a book with contents and search, and from the command line with `modelshot manual`. Both programs write it as a PDF of 94 pages with links and bookmarks. Packages carry that file as `MANUAL.pdf`.
+
+**Local verification.** Linux x86-64 passed 187 Rust tests including 80 desktop tests, strict Clippy, formatting and the offline demo. The tests paint every screen and fail when a control leads to no section, when a section that the app points at does not exist, when a link in the manual leads nowhere, and when the command chapter differs from the `--help` of any command. They click with Ctrl on the permission boxes, on **Capture snapshot** and on several choices, and check that nothing is given, started or chosen. The release build was inspected under X11 with Xvfb and software rendering at 880 × 600 and 1366 × 768, with synthetic keys and a loopback test server. A script read the PDF back and checked its 120 bookmarks and 582 links. The Linux package passed its smoke test and the window check.
+
+**Known limits.** The manual is in English like the interface. It was compared with the source code section by section, so it describes what the program does today, including behavior that may change after the end-to-end test. The PDF was opened with Poppler and MuPDF, not with the readers of macOS or Windows. Ctrl with a click on macOS is the secondary click of the system, so Command is the key there, and that has not been tried on a Mac. Nobody new to Modelshot has read it yet.
+
 ## Backlog work under review
 
 Points #03, #11, #12, #13, #14 and #16 of the [backlog](PREVIEW_BACKLOG.md) are implemented in the desktop. The snapshot schemas, the scoring, `preferences.json` and the commands of the CLI are unchanged.

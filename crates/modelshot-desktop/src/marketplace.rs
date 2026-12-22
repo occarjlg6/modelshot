@@ -127,6 +127,14 @@ impl Market {
         self.offer = Some(Offer::new(catalog));
     }
 
+    /// The section about what the page shows now.
+    pub fn subject(&self) -> Topic {
+        match self.open {
+            Some(_) => Topic::MarketEntry,
+            None => Topic::Marketplace,
+        }
+    }
+
     /// Use the public marketplace, or the one that the environment names.
     pub fn connect(&mut self) {
         match Source::discover() {
@@ -252,11 +260,13 @@ fn choose(
         .width(170.)
         .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
         .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, None, any);
-            for (value, count) in options {
-                let label = format!("{} ({count})", name(value));
-                ui.selectable_value(chosen, Some(value.clone()), label);
-            }
+            help::about(ui, Topic::MarketFilters, |ui| {
+                ui.selectable_value(chosen, None, any);
+                for (value, count) in options {
+                    let label = format!("{} ({count})", name(value));
+                    ui.selectable_value(chosen, Some(value.clone()), label);
+                }
+            })
         });
 }
 
@@ -312,6 +322,7 @@ fn entry_row(ui: &mut Ui, entry: &Item, owned: bool) -> bool {
             ui.add_space(3.);
         });
     })
+    .about(ui, Topic::MarketEntry)
     .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
 }
@@ -401,13 +412,14 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Marketplace"),
+            |ui| titled(ui, "Marketplace", Topic::Marketplace),
             |ui| {
                 if self.market.source.is_some() && self.market.offer.is_some() {
                     let text = if busy { "Reading…" } else { "Refresh" };
                     refresh = ui
                         .add_enabled_ui(!busy, |ui| companion(ui, text))
                         .inner
+                        .about(ui, Topic::Marketplace)
                         .on_hover_text("Read the public list again.")
                         .clicked();
                 }
@@ -438,7 +450,10 @@ impl App {
                     let (chosen, options) = (&mut filter.topic, &offer.topics);
                     choose(ui, "market-topic", "Any topic", chosen, options, readable);
                 }
-            });
+                help::sign(ui, Topic::MarketFilters);
+            })
+            .response
+            .about(ui, Topic::MarketFilters);
             // Below the search, which would lose the keyboard if it moved.
             if let Some(problem) = &self.market.problem {
                 let read = ago(offer.fetched_ms, now_ms().unwrap_or_default());
@@ -447,6 +462,7 @@ impl App {
                     refresh |= ui
                         .add_enabled_ui(!busy, |ui| secondary(ui, "Try again"))
                         .inner
+                        .about(ui, Topic::Marketplace)
                         .clicked();
                 });
             }
@@ -464,7 +480,8 @@ impl App {
             if offer.found.is_empty() {
                 let detail = "Try other words, or show every benchmark.";
                 empty(ui, Icon::Search, "Nothing matches", detail);
-                if way_out(ui, "Clear the filters") {
+                let clear = |ui: &mut Ui| way_out(ui, "Clear the filters");
+                if help::about(ui, Topic::MarketFilters, clear) {
                     self.market.filter = Filter::default();
                 }
                 return;
@@ -481,7 +498,8 @@ impl App {
                 }
             });
             let rest = offer.found.len().saturating_sub(offer.rows);
-            if rest > 0 && way_out(ui, &format!("Show {} more", rest.min(ROWS))) {
+            let more = |ui: &mut Ui| way_out(ui, &format!("Show {} more", rest.min(ROWS)));
+            if rest > 0 && help::about(ui, Topic::Marketplace, more) {
                 offer.rows += ROWS;
             }
             if let Some(newer) = newer {
@@ -522,7 +540,8 @@ impl App {
         let problem = self.market.problem.as_deref();
         let detail = problem.unwrap_or("There is no address to read it from.");
         empty(ui, Icon::Market, "The marketplace is not available", detail);
-        self.market.source.is_some() && way_out(ui, "Try again")
+        let again = |ui: &mut Ui| way_out(ui, "Try again");
+        self.market.source.is_some() && help::about(ui, Topic::Marketplace, again)
     }
 
     fn market_entry(&mut self, ui: &mut Ui, entry: &Item) -> Result<()> {
@@ -543,20 +562,23 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Marketplace"),
+            ("Marketplace", Topic::MarketEntry),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(busy.is_none(), |ui| {
                     if owned {
                         // It takes the place of Download, so a second click
                         // there must not press it.
-                        use_it = primary(ui, "Use in new snapshot").clicked() && settling.is_none();
+                        let button = primary(ui, "Use in new snapshot");
+                        let button = button.about(ui, Topic::MarketDownload);
+                        use_it = button.clicked() && settling.is_none();
                     } else {
                         let text = match busy {
                             Some(true) => "Downloading…",
                             _ => "Download",
                         };
                         download = primary(ui, text)
+                            .about(ui, Topic::MarketDownload)
                             .on_hover_text("Verify the file and add it to your library.")
                             .clicked();
                     }
@@ -565,6 +587,7 @@ impl App {
                         _ => "Read all questions",
                     };
                     read_it = companion(ui, text)
+                        .about(ui, Topic::MarketEntry)
                         .on_hover_text("See every question and answer before you decide.")
                         .clicked();
                 });
@@ -590,7 +613,7 @@ impl App {
                 }
             });
             ui.add_space(space::S);
-            selectable(ui, |ui| {
+            let facts = |ui: &mut Ui| {
                 ui.spacing_mut().item_spacing.y = 6.;
                 let mut line = |key, value: String| {
                     let text = words(value, Weight::Regular, size::BODY, c.ink);
@@ -635,15 +658,19 @@ impl App {
                         kilobytes(entry.bytes)
                     ),
                 );
-            });
+            };
+            help::about(ui, Topic::MarketEntry, |ui| selectable(ui, facts));
             ui.add_space(space::S);
             let id = egui::Id::unique(("market-sample", &entry.sha256));
-            passage(ui, id, "First question", &entry.sample, None);
+            help::about(ui, Topic::MarketEntry, |ui| {
+                passage(ui, id, "First question", &entry.sample, None);
+            });
             hint(
                 ui,
                 "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score.",
             );
-            disclosure(ui, "market-file", "Name and verification", |ui| {
+            let file = ("Name and verification", Topic::MarketDownload);
+            disclosure(ui, "market-file", file, |ui| {
                 selectable(ui, |ui| {
                     hint(ui, format!("{}, version {}", entry.name, entry.version));
                     ui.add(
@@ -654,6 +681,7 @@ impl App {
             let official = self.market.source.as_ref().is_some_and(Source::official);
             if official
                 && quiet(ui, "Report a problem…")
+                    .about(ui, Topic::MarketEntry)
                     .on_hover_text("Opens a public form on GitHub in your browser, with the name of this benchmark.")
                     .clicked()
             {

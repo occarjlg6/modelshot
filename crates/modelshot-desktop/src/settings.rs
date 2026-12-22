@@ -31,10 +31,14 @@ impl App {
             ui,
             Edges::column(ui, WIDTH),
             |ui| {
-                title(ui, "Settings");
+                titled(ui, "Settings", Topic::Settings);
                 small(ui, "Saved as you change them");
             },
-            |ui| reset = secondary(ui, "Restore defaults").clicked(),
+            |ui| {
+                reset = secondary(ui, "Restore defaults")
+                    .about(ui, Topic::RestoreDefaults)
+                    .clicked();
+            },
         );
         if reset {
             self.interface.reset();
@@ -65,21 +69,21 @@ impl App {
         card(ui, |ui| {
             setting(
                 ui,
-                "Text size",
+                ("Text size", Topic::TextSize),
                 "Or hold Ctrl and turn the mouse wheel, on any page.",
                 |ui| text_size(ui, &mut interface.text_size, size),
             );
             setting_divider(ui);
             setting(
                 ui,
-                "Theme",
+                ("Theme", Topic::Theme),
                 "System follows the light or dark setting of your computer.",
                 |ui| theme(ui, &mut interface.theme),
             );
             setting_divider(ui);
             setting(
                 ui,
-                "Sidebar",
+                ("Sidebar", Topic::Sidebar),
                 "Automatic shows the names while the window has room for them.",
                 |ui| {
                     segmented(
@@ -95,7 +99,7 @@ impl App {
             setting_divider(ui);
             setting(
                 ui,
-                "Reduce motion",
+                ("Reduce motion", Topic::Motion),
                 "Controls change at once, without fading or sliding.",
                 |ui| {
                     switch(ui, "Reduce motion", &mut interface.reduce_motion);
@@ -108,21 +112,26 @@ impl App {
         section(ui, "When Modelshot opens");
         let interface = &mut self.interface;
         card(ui, |ui| {
-            setting(ui, "First page", "Where you usually start.", |ui| {
-                segmented(
-                    ui,
-                    &mut interface.start,
-                    &[
-                        (Start::Snapshots, "Snapshots".into()),
-                        (Start::New, "New snapshot".into()),
-                        (Start::Benchmarks, "Benchmarks".into()),
-                    ],
-                );
-            });
+            setting(
+                ui,
+                ("First page", Topic::FirstPage),
+                "Where you usually start.",
+                |ui| {
+                    segmented(
+                        ui,
+                        &mut interface.start,
+                        &[
+                            (Start::Snapshots, "Snapshots".into()),
+                            (Start::New, "New snapshot".into()),
+                            (Start::Benchmarks, "Benchmarks".into()),
+                        ],
+                    );
+                },
+            );
             setting_divider(ui);
             setting(
                 ui,
-                "Remember the window",
+                ("Remember the window", Topic::KeepWindow),
                 "Open with the size the window had when you closed it.",
                 |ui| {
                     let mut remember = !interface.forget_window;
@@ -138,13 +147,16 @@ impl App {
         let mut tour = false;
         let interface = &mut self.interface;
         card(ui, |ui| {
-            setting(ui, "Tour", "One minute, on a simulated example.", |ui| {
-                tour = secondary(ui, "Take the tour").clicked()
-            });
+            setting(
+                ui,
+                ("Tour", Topic::Tour),
+                "One minute, on a simulated example.",
+                |ui| tour = secondary(ui, "Take the tour").clicked(),
+            );
             setting_divider(ui);
             setting(
                 ui,
-                "First steps",
+                ("First steps", Topic::FirstSteps),
                 "A short list on Snapshots, until every step is done.",
                 |ui| {
                     let mut show = !interface.steps_hidden;
@@ -164,7 +176,7 @@ impl App {
         card(ui, |ui| {
             setting(
                 ui,
-                "Data folder",
+                ("Data folder", Topic::DataFolder),
                 "Snapshots, benchmarks and settings stay here, on this computer.",
                 |ui| {
                     if secondary(ui, "Copy path").clicked() {

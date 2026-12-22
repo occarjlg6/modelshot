@@ -13,10 +13,6 @@ use modelshot_core::{
 };
 use modelshot_engine::display;
 
-const REPLAY_HELP: &str = "Replay repeats the same questions on every recheck, so each answer can be compared with the earlier answer to the identical question.";
-const FRESH_HELP: &str = "Fresh uses newly generated questions of the same kind on every recheck. Its score compares groups of questions, never individual answers.";
-const TEST_HELP: &str = "McNemar's exact test looks only at answers that moved between full credit and less. It asks how often a split at least this uneven would appear if losses and gains were equally likely. The scores themselves are observed differences between two runs.";
-
 const SIMULATED: &str =
     "Simulated data illustrates the method only. It says nothing about a real model.";
 
@@ -199,7 +195,9 @@ impl App {
             .filter(|_| moves.matched > 0);
         panel(ui, &scores, |ui| {
             if let Some(delta) = replay {
-                certainty(ui, delta, view.repeats);
+                help::about(ui, Topic::Certainty, |ui| {
+                    certainty(ui, delta, view.repeats);
+                });
             }
         });
 
@@ -314,7 +312,9 @@ impl App {
             });
         }
         panel(ui, &scores, |ui| {
-            run_summary(ui, record, summary, row.simulated)
+            help::about(ui, Topic::Record, |ui| {
+                run_summary(ui, record, summary, row.simulated)
+            });
         });
         if let Some(row) = map_card(ui, view, &map::single(summary)) {
             let key = (row.id.clone(), row.attempt);
@@ -340,7 +340,9 @@ fn verdict(ui: &mut Ui, title: &str, sentence: &str, next: &str) -> bool {
                 ui.label(words(sentence, Weight::Regular, size::BODY, c.secondary));
             });
         },
-        |ui| taken = primary(ui, next).clicked(),
+        |ui| {
+            taken = primary(ui, next).about(ui, Topic::Answers).clicked();
+        },
     );
     taken
 }
@@ -355,7 +357,12 @@ fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
         let mut drawn = egui::Rect::NOTHING;
         columns(ui, scores.len() + usize::from(beside), 36., |ui, i| {
             if let Some(score) = scores.get(i) {
-                score_column(ui, score);
+                let topic = if score.track == Track::Replay {
+                    Topic::ReplayScore
+                } else {
+                    Topic::FreshScore
+                };
+                help::about(ui, topic, |ui| score_column(ui, score, topic));
                 drawn |= ui.min_rect();
             } else if let Some(aside) = aside.take() {
                 guide::around(ui, Anchor::Certainty, aside);
@@ -371,19 +378,19 @@ fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
     });
 }
 
-fn score_column(ui: &mut Ui, score: &Score) {
+fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 5.;
-    let (name, detail, help) = if score.track == Track::Replay {
-        ("Replay", "same questions", REPLAY_HELP)
+    let (name, detail) = if score.track == Track::Replay {
+        ("Replay", "same questions")
     } else {
-        ("Fresh", "new questions", FRESH_HELP)
+        ("Fresh", "new questions")
     };
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
         ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
         small(ui, detail);
-        explain(ui, help);
+        help::sign(ui, topic);
     });
     let (value, coverage) = score.now;
     match (&score.earlier, score.partial()) {
@@ -523,16 +530,17 @@ fn known(coverage: Coverage) -> f64 {
 fn graded(ui: &mut Ui, text: &str, partial: bool) {
     let c = colors(ui);
     if !partial {
-        small(ui, text);
+        small(ui, text).about(ui, Topic::Coverage);
         return;
     }
-    ui.horizontal_top(|ui| {
+    let shown = ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 5.;
         // As tall as a line of the text, which can take two in a narrow column.
         let (rect, _) = ui.allocate_exact_size(vec2(13., 15.), egui::Sense::hover());
         icons::paint_at(ui.painter(), rect.center(), 13., Icon::Warning, c.warn);
         ui.add(egui::Label::new(words(text, Weight::Medium, size::SMALL, c.warn)).wrap());
     });
+    shown.response.about(ui, Topic::Coverage);
 }
 
 /// How far the Replay result can be trusted, in plain words. An observed
@@ -548,7 +556,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
             size::BODY,
             c.ink,
         ));
-        explain(ui, TEST_HELP);
+        help::sign(ui, Topic::Certainty);
     });
     let (lost, gained) = (d.newly_failed.unwrap_or(0), d.newly_solved.unwrap_or(0));
     let (verdict, reason) = match d.exact_p {
@@ -655,7 +663,9 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 6.;
     line(ui, 20., |ui| {
+        ui.spacing_mut().item_spacing.x = 6.;
         ui.label(words("This run", Weight::Semibold, size::BODY, c.ink));
+        help::sign(ui, Topic::Record);
     });
     let plan = &record.run().plan;
     let mut rows = vec![
@@ -693,10 +703,11 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
 }
 
 fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
-    card(ui, |ui| {
+    let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
         line(ui, 22., |ui| {
             heading(ui, "Every answer");
+            help::sign(ui, Topic::AnswerMap);
             small(
                 ui,
                 if view.pair() {
@@ -709,7 +720,8 @@ fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a
         map::legend(ui, view);
         ui.add_space(6.);
         map::show(ui, view, scores)
-    })
+    };
+    help::about(ui, Topic::AnswerMap, |ui| card(ui, every))
 }
 
 /// What the numbers above do not show. True to see the settings that differ.
@@ -733,9 +745,9 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
         "One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds."
             .into(),
     );
-    heading(ui, "Before you conclude");
+    headed(ui, "Before you conclude", Topic::Conclude);
     let mut follow = false;
-    ui.scope(|ui| {
+    let shown = ui.scope(|ui| {
         ui.spacing_mut().item_spacing.y = 7.;
         ui.add_space(-6.);
         for note in &notes {
@@ -751,6 +763,7 @@ fn cautions(ui: &mut Ui, cmp: &Comparison, simulated: bool) -> bool {
             follow = link(ui, "See which").clicked();
         });
     });
+    shown.response.about(ui, Topic::Conclude);
     follow
 }
 

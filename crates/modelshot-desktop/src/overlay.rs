@@ -73,6 +73,7 @@ struct Answers {
 
 enum Target {
     Page(Page),
+    Manual,
     Act(Action),
     Dialog(Dialog),
     Theme(Theme),
@@ -118,7 +119,7 @@ pub(super) fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
         .inner_margin(margin)
 }
 
-fn backdrop(ctx: &egui::Context) -> egui::Color32 {
+pub(super) fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     if ctx.global_style().visuals.dark_mode {
         DARK.backdrop
     } else {
@@ -175,12 +176,20 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(dialog.width().min(ctx.content_rect().width() - 80.));
                 let mut close = false;
+                let name = self.shelf.form_title().unwrap_or(dialog.title());
+                let topic = match dialog {
+                    Dialog::Keys => Topic::Keys,
+                    Dialog::About => Topic::Tools,
+                    Dialog::Models => Topic::SavedModels,
+                    Dialog::Profiles => Topic::Profiles,
+                };
                 egui::Sides::new().height(CONTROL).show(
                     ui,
+                    |ui| titled(ui, name, topic),
                     |ui| {
-                        title(ui, self.shelf.form_title().unwrap_or(dialog.title()));
+                        let button = icon_button(ui, Icon::Close, "Close");
+                        close = button.about(ui, topic).clicked();
                     },
-                    |ui| close = icon_button(ui, Icon::Close, "Close").clicked(),
                 );
                 ui.add_space(space::S);
                 match dialog {
@@ -189,6 +198,7 @@ impl App {
                     Dialog::Models => self.models_dialog(ui),
                     Dialog::Profiles => self.profiles_dialog(ui),
                 }
+                help::page(ui, ui.min_rect(), topic);
                 close
             });
         // Escape leaves an entry that is being edited before the dialog.
@@ -255,6 +265,7 @@ impl App {
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
         .collect();
+        found.push(Choice::new("Go to", Icon::Manual, "Manual", Target::Manual));
         if !query.is_empty() {
             let wanted = |place: &&Place| {
                 self.offers(place) && query.split_whitespace().all(|word| place.matches(word))
@@ -363,7 +374,9 @@ impl App {
             marked: Some(hit.marked.clone()),
             ..Choice::new(group, Icon::Sheet, &hit.name, Target::Answer(i))
         }));
-        let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
+        // The keyboard belongs to the manual while it lies over the list.
+        let covered = self.floating(ctx);
+        let pressed = |key| !covered && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let last = choices.len().saturating_sub(1);
         let mut moved = false;
         if pressed(Key::ArrowDown) {
@@ -410,7 +423,10 @@ impl App {
                             bottom: 9,
                         })),
                 );
-                field.request_focus();
+                help::explains(ui, field.rect, Topic::Search);
+                if !covered {
+                    field.request_focus();
+                }
                 if field.changed() {
                     jump.index = 0;
                 }
@@ -476,6 +492,7 @@ impl App {
                             }
                         }
                     });
+                help::page(ui, ui.min_rect(), Topic::Search);
             });
         let Some(index) = chosen.filter(|i| *i < choices.len()) else {
             self.shell.jump = (!modal.should_close()).then_some(jump);
@@ -483,6 +500,7 @@ impl App {
         };
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
+            Target::Manual => self.shell.book.open_page(),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.open_shelf(dialog),
             Target::Theme(theme) => self.interface.theme = theme,
@@ -529,7 +547,7 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(380.);
                 ui.spacing_mut().item_spacing.y = space::S;
-                title(ui, "Close Modelshot?");
+                titled(ui, "Close Modelshot?", Topic::Closing);
                 for fact in facts {
                     ui.label(words(
                         fact,
@@ -543,10 +561,13 @@ impl App {
                     ui,
                     |_| {},
                     |ui| {
-                        stay = primary(ui, "Keep it open").clicked();
-                        close = companion(ui, "Close").clicked();
+                        stay = primary(ui, "Keep it open")
+                            .about(ui, Topic::Closing)
+                            .clicked();
+                        close = companion(ui, "Close").about(ui, Topic::Closing).clicked();
                     },
                 );
+                help::page(ui, ui.min_rect(), Topic::Closing);
             });
         if close {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -587,7 +608,9 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = space::S;
-                title(ui, "Review answer");
+                line(ui, 26., |ui| {
+                    titled(ui, "Review answer", Topic::HumanReview)
+                });
                 hint(ui, format!("{} · attempt {}", form.task, form.attempt));
                 ui.add_space(6.);
                 columns(ui, if beside { 2 } else { 1 }, 40., |ui, i| {
@@ -628,6 +651,8 @@ impl App {
                         close = companion(ui, "Cancel").clicked();
                     },
                 );
+                help::explains(ui, ui.min_rect(), Topic::HumanReview);
+                help::page(ui, ui.min_rect(), Topic::HumanReview);
             });
         if submit {
             self.action = Some(Action::SubmitReview);
@@ -733,6 +758,7 @@ fn keys(ui: &mut Ui) {
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let command = combined(&JUMP).first().cloned().unwrap_or_default();
     let command = command.trim_end_matches('K');
+    let asking = vec![command.to_owned(), "click".into()];
     let groups = [
         (
             "Anywhere",
@@ -771,6 +797,13 @@ fn keys(ui: &mut Ui) {
                 ("Show this list", combined(&SHOW_KEYS)),
             ],
         ),
+        (
+            "Help",
+            vec![
+                ("Help for the control in use, or the page", words("F1")),
+                ("Help for anything on the screen", asking),
+            ],
+        ),
     ];
     let room = (ui.ctx().content_rect().height() - 170.).max(200.);
     let list = egui::ScrollArea::vertical()
@@ -805,7 +838,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
     );
     let mut right = rect.right();
     for key in keys.iter().rev() {
-        let plain = matches!(key.as_str(), "or" | "then");
+        let plain = matches!(key.as_str(), "or" | "then" | "click");
         let (font, ink) = if plain {
             (regular(size::SMALL), c.muted)
         } else {
@@ -850,11 +883,13 @@ fn about(ui: &mut Ui) {
         size::BODY,
         c.secondary,
     ));
-    disclosure(ui, "font-license", "Typeface license", |ui| {
-        let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
-        egui::ScrollArea::vertical()
-            .max_height(room)
-            .min_scrolled_height(room)
-            .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+    help::about(ui, Topic::Tools, |ui| {
+        disclosure(ui, "font-license", "Typeface license", |ui| {
+            let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
+            egui::ScrollArea::vertical()
+                .max_height(room)
+                .min_scrolled_height(room)
+                .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+        });
     });
 }

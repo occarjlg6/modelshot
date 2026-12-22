@@ -1,0 +1,12 @@
+[package]
+name = "modelshot-guide"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Compresses the pages of the PDF. Pure Rust, already in the locked graph.
+miniz_oxide = "0.8"

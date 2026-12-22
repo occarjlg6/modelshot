@@ -245,45 +245,50 @@ impl App {
             // The page is dimmed above, around what the card explains.
             .backdrop_color(egui::Color32::TRANSPARENT)
             .show(ctx, |ui| {
-                ui.set_width(328_f32.min(window.width() - 80.));
-                ui.spacing_mut().item_spacing.y = space::S;
-                let mut go = Go::Stay;
-                egui::Sides::new().height(CONTROL).show(
-                    ui,
-                    |ui| small(ui, format!("{} of {}", index + 1, STEPS.len())),
-                    |ui| {
-                        if icon_button(ui, Icon::Close, "End the tour").clicked() {
-                            go = Go::Leave;
-                        }
-                    },
-                );
-                title(ui, step.title);
-                ui.label(words(
-                    step.text,
-                    Weight::Regular,
-                    size::BODY,
-                    colors(ui).secondary,
-                ));
-                ui.add_space(space::XS);
-                let (previous, next) = egui::Sides::new().height(CONTROL + 2.).show(
-                    ui,
-                    |ui| index > 0 && quiet(ui, "Previous").clicked(),
-                    |ui| {
-                        let next = primary(ui, if last { "Finish" } else { "Next" });
-                        if ahead || arrived {
-                            next.request_focus();
-                        }
-                        next.clicked()
-                    },
-                );
-                if previous {
-                    go = Go::Previous;
-                } else if next {
-                    go = Go::Next;
-                }
-                go
+                help::about(ui, Topic::Tour, |ui| {
+                    ui.set_width(328_f32.min(window.width() - 80.));
+                    ui.spacing_mut().item_spacing.y = space::S;
+                    let mut go = Go::Stay;
+                    egui::Sides::new().height(CONTROL).show(
+                        ui,
+                        |ui| small(ui, format!("{} of {}", index + 1, STEPS.len())),
+                        |ui| {
+                            if icon_button(ui, Icon::Close, "End the tour").clicked() {
+                                go = Go::Leave;
+                            }
+                        },
+                    );
+                    line(ui, 26., |ui| titled(ui, step.title, Topic::Tour));
+                    ui.label(words(
+                        step.text,
+                        Weight::Regular,
+                        size::BODY,
+                        colors(ui).secondary,
+                    ));
+                    ui.add_space(space::XS);
+                    let (previous, next) = egui::Sides::new().height(CONTROL + 2.).show(
+                        ui,
+                        |ui| index > 0 && quiet(ui, "Previous").clicked(),
+                        |ui| {
+                            let next = primary(ui, if last { "Finish" } else { "Next" });
+                            if ahead || arrived {
+                                next.request_focus();
+                            }
+                            next.clicked()
+                        },
+                    );
+                    if previous {
+                        go = Go::Previous;
+                    } else if next {
+                        go = Go::Next;
+                    }
+                    help::page(ui, ui.min_rect(), Topic::Tour);
+                    go
+                })
             });
-        let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
+        // The keys belong to the manual while it lies over the card.
+        let covered = self.floating(ctx);
+        let pressed = |key| !covered && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let go = if pressed(Key::Escape) {
             Go::Leave
         } else if pressed(Key::ArrowRight) {
@@ -376,12 +381,14 @@ impl App {
         egui::Sides::new().height(CONTROL).show(
             ui,
             |ui| {
-                heading(ui, "First steps");
+                headed(ui, "First steps", Topic::FirstSteps);
                 small(ui, format!("{done} of {} done", steps.len()));
             },
-            |ui| hide = quiet(ui, "Hide").clicked(),
+            |ui| {
+                hide = quiet(ui, "Hide").about(ui, Topic::FirstSteps).clicked();
+            },
         );
-        list(ui, |ui| {
+        let rows = |ui: &mut Ui| {
             for (i, (done, name, detail)) in steps.into_iter().enumerate() {
                 if i > 0 {
                     list_divider(ui);
@@ -390,7 +397,8 @@ impl App {
                     chosen = Some(i);
                 }
             }
-        });
+        };
+        help::about(ui, Topic::FirstSteps, |ui| list(ui, rows));
         ui.add_space(space::M);
         if hide {
             self.interface.steps_hidden = true;
