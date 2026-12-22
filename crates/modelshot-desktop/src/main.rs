@@ -251,8 +251,9 @@ struct Job {
     base: Option<Arc<Opened>>,
 }
 
-/// Outlasts one request at the default timeout of 90 seconds.
-const IN_FLIGHT: Duration = Duration::from_secs(120);
+/// Outlasts one request at the default timeout of 90 seconds. The painted tests
+/// have no worker, and one that fails should not wait that long to say so.
+const IN_FLIGHT: Duration = Duration::from_secs(if cfg!(test) { 5 } else { 120 });
 
 // winit panics when its X11 window disappears without a close request, so tick()
 // never stops the run. Save the answer in flight while the panic unwinds. The
@@ -497,10 +498,13 @@ impl App {
                 let Some(mut job) = self.job.take() else {
                     return Ok(());
                 };
+                // Nothing is in flight any more. A panic below must not say so.
+                let (scheduled, base) = (job.scheduled, job.base.take());
+                drop(job);
                 let opened = Arc::new(Opened::load(result?)?);
                 self.history = self.home.history(false)?;
                 let failed = opened.study().is_some_and(no_completions);
-                if job.scheduled {
+                if scheduled {
                     // Advance the watch's private parent only. A scheduled
                     // capture must not steal focus or change an open review.
                     if let Some(timer) = self.timer.as_mut()
@@ -514,8 +518,8 @@ impl App {
                         }
                     }
                 } else {
-                    let recheck = job.base.is_some();
-                    if let Some(base) = job.base.take() {
+                    let recheck = base.is_some();
+                    if let Some(base) = base {
                         self.baseline = Some(base);
                     }
                     self.set_current(opened.clone());
