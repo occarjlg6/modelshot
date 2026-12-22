@@ -1,3 +1,639 @@
-# Messages of the crates that speak only English, with parts that change.
-# Name a part {detail} when it is itself a message. Keep the quotes around a
-# path, because they show where it ends. See src/messages.rs.
+# Messages of the crates that speak only English, exactly as the program makes
+# them. Name a part {detail} when it is itself a message. Keep the quotes around
+# a path, because they show where it ends. See src/messages.rs.
+
+# crates/modelshot-core/src/lib.rs, enum Error (files of the first format)
+snapshot I/O failed: {detail}
+invalid snapshot JSON or unexpected fields
+system clock predates the Unix epoch
+unsupported snapshot schema or evaluation version
+snapshot exceeds the 1 MiB limit
+snapshot SHA-256 mismatch
+inconsistent snapshot metadata, challenges or scoring evidence
+the mock could not uniquely solve the generated puzzle
+cannot pair different benchmarks: check seed, challenges and grader
+
+# crates/modelshot-core/src/snapshot.rs, Snapshot::load, and study/record.rs, read_bounded: the detail of "snapshot I/O failed"
+expected a regular file
+
+# crates/modelshot-core/src/analysis/calibration.rs, enum CalibrationError
+use the same model configuration, generator, pack, grader, repetitions and observed model identity for calibration
+multiple returned model identities in one snapshot prevent calibration
+
+# crates/modelshot-core/src/analysis/compare.rs, struct Incompatible and the reasons that fn compare gives it
+incompatible runs: {detail}
+practical threshold must be in [0, 1]
+simulation and real results cannot be combined
+use recheck to preserve replay seed, suite, repetitions and grader
+replay prompts or scoring conditions differ
+
+# crates/modelshot-core/src/analysis/compare.rs, fn paired_result: why there is no interval. It stands after a colon
+need at least 12 paired, graded tasks
+too little variation in paired differences
+
+# crates/modelshot-core/src/analysis/compare.rs, fn fresh_result: why there is no interval
+fresh prompts overlap
+
+# crates/modelshot-core/src/analysis/compare.rs, fn config: notes that are a sentence. The others, such as "temperature from unset to 0.7", are built by the desktop itself (stats.rs, changed)
+System prompt changed. Inspect each snapshot for details.
+Modelshot application versions differ.
+Returned model identity, version, host, fingerprint or local digest changed. See per-answer metadata.
+
+# crates/modelshot-core/src/analysis/compare.rs, fn compare: warnings
+Fresh operation counts differ within design levels. Inspect the mix before attributing changes to model behavior.
+Self-comparison. Both files contain the same snapshot.
+Reversed lineage. The first snapshot is a child of the second. Swap them for chronological changes.
+The second run is not a direct child of the first.
+SIMULATED. Statistical results illustrate the method only.
+Review history is present. Inspect method, reviewer and rubric changes.
+Fresh prompts overlap. Fresh values are descriptive only.
+1/1 lower-scoring replay attempt has matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
+{format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Strict scores are unchanged.
+{format_only}/{lower} lower-scoring replay attempts have matching content with a format violation. Most replay drops are format-only. Strict scores are unchanged.
+PARTIAL. 1 previously graded replay attempt is now ungraded. Inspect availability and grading before interpreting the score.
+PARTIAL. {count} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score.
+Excluded 1 unmatched or unscored replay pair or fresh response. Missing data can bias results.
+Excluded {count} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results.
+Fresh groups with mixed evaluation methods were excluded. Select one grading method for a comparable analysis.
+Replay and fresh scores diverged further. Investigate sampling and difficulty before inferring contamination.
+
+# crates/modelshot-core/src/analysis/mod.rs, fn summarize: saturation, a warning under a row of the table of skills
+Possible floor · all zero
+Possible ceiling · all perfect
+
+# crates/modelshot-core/src/analysis/stats.rs, fn independent: why there is no interval. It stands after a colon. "The thorough preset" is the size "Thorough"
+no comparable fresh groups
+need at least two graded tasks per side in each category, skill and difficulty group. Try the thorough preset without extra tasks
+need at least 12 graded fresh tasks on each side
+too little variation within fresh groups
+
+# crates/modelshot-core/src/listing.rs, const LICENSES: what each license allows
+Anyone may use and change it if they credit the author
+Anyone may use and change it without conditions
+Anyone may use and change it if they credit the author and share changes under these terms
+Software terms, keep the copyright notice
+Software terms with a patent grant
+
+# crates/modelshot-core/src/listing.rs, readable and Listing::decode: struct Rejected, in words that follow "this benchmark cannot be used: "
+it needs a newer version of Modelshot
+the file is larger than 4 MiB
+it is not a listing, see line {line}, column {column}
+
+# crates/modelshot-core/src/listing.rs, fn language_name
+Arabic
+Catalan
+German
+English
+Spanish
+Basque
+French
+Galician
+Hindi
+Italian
+Japanese
+Korean
+Dutch
+Polish
+Portuguese
+Russian
+Turkish
+Ukrainian
+Chinese
+Several languages
+
+# crates/modelshot-core/src/listing.rs, Listing::credit: the credits that a published benchmark gets
+Original
+Complete pack
+{detail} · earlier author: {author}
+{license} · earlier terms: {terms}
+
+# crates/modelshot-core/src/listing.rs, Listing::problems: what is missing in the form
+Give it a title of 3 to 80 characters on one line.
+Give it a title without spaces at its ends or invisible characters. Type it again if you see none.
+Describe what it tests in 20 to 280 characters on one line.
+Describe what it tests without spaces at the ends of the text or invisible characters. Type it again if you see none.
+Use a language code of two or three small letters, such as en or es.
+Add 1 to 5 different topics of 2 to 24 lowercase letters, digits or hyphens.
+Name an author in 2 to 200 characters on one line.
+Name an author without spaces at the ends or invisible characters. Type the name again if you see none.
+Choose CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0 as the reuse terms.
+Use letters (ASCII), digits, hyphens, underscores or dots for the name and the version, and start both with a letter or digit. Windows keeps names such as aux and con.
+
+# crates/modelshot-core/src/listing.rs, Listing::validate and Listing::entry: struct Rejected
+its description and its questions name different reuse terms
+the benchmark has no author or terms
+
+# crates/modelshot-core/src/listing.rs, struct Remark (Listing::remarks, private_text): text that should not be published. {detail} is one of the four parts about the author, the source, the reuse terms and the selection
+The description contains a private key
+The description contains what looks like an API key
+The description contains an email address
+The description contains a path from a personal computer
+The text about the author
+The text about the source
+The text about the reuse terms
+The text about the selection
+{detail} contains a private key
+{detail} contains what looks like an API key
+{detail} contains an email address
+{detail} contains a path from a personal computer
+Question {number} contains a private key
+Question {number} contains what looks like an API key
+Question {number} contains an email address
+Question {number} contains a path from a personal computer
+
+# crates/modelshot-core/src/study/mod.rs, enum Error
+the server address must be http://, then 127.0.0.1, localhost or [::1], then a port and nothing after it, such as http://127.0.0.1:8080
+unsupported schema or grading version
+invalid snapshot JSON
+system clock cannot provide a Unix timestamp
+snapshot exceeds the 64 MiB limit
+inconsistent evidence, execution cases, configuration or scoring
+invalid review. It needs a complete answer, the name of a reviewer, and one mark with its evidence for each criterion
+unknown task or attempt
+
+# crates/modelshot-core/src/study/model.rs, Model::validate: Error::Settings. The forms call these settings Output token cap, Timeout, Reasoning effort, Max requests, Stop after reported USD and Top p
+subject does not match the provider
+model ID must be 1 to 256 bytes without control characters
+unknown mock model. Use mock:perfect, mock:regressed or mock:flaky
+system prompt exceeds 16 KiB
+temperature must be between 0 and 2
+top-p must be between 0 and 1
+the output token limit must be between 1 and 32768
+retries must be between 0 and 3
+the timeout must be between 1 and 900 seconds
+tools must be disabled for live models
+reasoning-effort is unsupported by this provider
+reasoning-effort must be minimal, low, medium, high or xhigh
+endpoint is only available for Ollama or compatible local providers
+the request limit must be at least 1
+the stop-at amount must be greater than zero USD
+a stop-at amount needs the charge of each request, which only OpenRouter reports
+
+# crates/modelshot-core/src/study/model.rs, Status::label: what became of a request
+Complete
+Missing
+Timeout
+Rate limited
+Transport error
+Provider error
+Refused
+Truncated
+Skipped by request or spending limit
+Cancelled
+Interrupted
+Invalid response
+Unknown finish reason (completion unconfirmed)
+Not sent after earlier failures
+Credential echo blocked (response discarded)
+
+# crates/modelshot-core/src/study/diagnostic.rs, Observation::diagnostic: how content and format were told apart
+No single valid JSON object.
+Compared required field values separately from the top-level keys and wrapper.
+Exact answer.
+Only outer whitespace or a code fence differs.
+Compared the single final u8 vector. The strict answer must contain only the canonical vector.
+Compared a standalone integer and its required representation.
+Compared order and required letters.
+Exact comparison failed. Content and format cannot be isolated reliably.
+
+# crates/modelshot-core/src/study/diagnostic.rs, Observation::unscored: why an answer has no score
+Running code was not allowed for this run, so this program was saved and not run.
+No safe sandbox was available, so this program was not run. The diagnostics say what it needs.
+
+# crates/modelshot-core/src/study/grade.rs, fn excerpt: the end of a long expected or actual value of a criterion
+{text}… [see full response or reference]
+
+# crates/modelshot-core/src/study/grade.rs, fn grade, Rubric::Exact: name and explanation of the criterion
+Exact answer
+Exact match.
+Lost one point because the text differs, including any surrounding whitespace.
+
+# crates/modelshot-core/src/study/grade.rs, fn grade, Rubric::JsonFields: name, expected and actual value, explanations
+JSON shape
+one object with exactly the requested fields
+missing, invalid, duplicate or extra fields
+Required keys only.
+The response must be a single JSON object with the specified keys exactly once.
+<missing>
+Field matches the reference.
+Field is absent or differs in value or JSON type.
+
+# crates/modelshot-core/src/study/grade.rs, fn grade: why an answer has no score
+Awaiting a human or AI rubric review.
+No safe execution backend. See sandbox diagnostics.
+Sandbox deadline exceeded. No correctness score.
+
+# crates/modelshot-core/src/study/grade.rs, fn grade, Rubric::Rust: name, expected and actual value, explanations. The first word of the actual value is the Debug name of ExecutionStatus
+Execution and output shape
+{count} lines, successful exit
+CompileFailed, {count} lines
+RuntimeFailed, {count} lines
+Ran, 1 lines
+Ran, {count} lines
+Program completed and emitted one line per case.
+Compilation, execution or line count failed. See recorded diagnostics.
+<no successful execution>
+
+# crates/modelshot-core/src/study/grade.rs, fn grade: the name of a test case, with the properties of crates/modelshot-bench/src/code.rs, fn cases
+case {number} · boundary
+case {number} · seeded input
+case {number} · permuting elements preserves the pair count
+case {number} · translation preserves differences and run length
+Matches the independent oracle.
+No matching output. The captured input is available in execution cases.
+
+# crates/modelshot-core/src/study/grade.rs, fn review_criteria, and Review::evaluate: expected and actual value of a criterion that a person or a judge marked
+Does the answer fully satisfy the task, including its response format?
+pass
+fail
+
+# crates/modelshot-bench/src/builtin.rs, code.rs and repository.rs: categories of the built-in questions, as names::readable of the engine writes them
+Programming
+Reasoning
+Math
+Instructions
+Context
+Writing
+
+# crates/modelshot-bench/src/builtin.rs, code.rs and repository.rs: skills of the built-in questions, as names::readable of the engine writes them
+Precedence
+Integer reasoning
+Rust iterators
+JSON constraints
+Two hop retrieval
+Fictional policy
+Grounded explanation
+Inventory flow
+Rust stdin
+Rust repository repair
+
+# examples/bbeh-30.modelshot-pack, the public benchmark that comes with the application: its skills, as names::readable of the engine writes them
+Spatial reasoning
+Multistep arithmetic
+Temporal sequence
+
+# crates/modelshot-bench/src/lib.rs, enum Error
+unsupported benchmark version
+invalid benchmark settings, repetitions or difficulty
+invalid benchmark: {detail}
+invalid benchmark: question {number}: {detail}
+cannot generate a distinct challenge. Provide more variants or another seed
+the saved tasks differ from the generator output
+fresh tasks must differ from the preceding run
+
+# crates/modelshot-bench/src/pack.rs, Pack::fingerprint, seal, validate and validate_recorded: Error::Pack. "family", "category", "skill" and "variant" are words of the file format
+cannot encode pack
+pack exceeds 4 MiB
+missing manifest
+invalid JSON reference
+json_fields variants in a family must use the same field names
+supply a name, version and 1 to 50 families
+expected schema 1 and one unique identifier per problem
+provide author, license, source and selection as single lines
+community pack SHA-256 mismatch
+the category needs 1 to 64 letters (ASCII), digits, hyphens, underscores or dots
+the skill needs 1 to 64 letters (ASCII), digits, hyphens, underscores or dots
+the difficulty must be 1, 2 or 3
+a fixed benchmark has exactly 1 variant of each question
+a rotating benchmark has 3 to 128 variants of each question
+BBEH requires a versioned manifest
+executable pack content is unsupported
+written tasks need 1 to 12 explicit criteria
+duplicate prompt, empty or oversized field
+json_fields expects an object with 1 to 12 named fields
+
+# crates/modelshot-engine/src/lib.rs, enum Error
+the snapshot is saved in {path}, but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending
+the answers in this file cannot be read. It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away
+this is a finished snapshot, so there is nothing to recover. Run modelshot inspect {file} to read it
+this run is still going on. Wait until it ends, or stop it
+files on this disk cannot be locked, so two programs could change one at the same time. Use a folder on a disk of this computer, not on a network disk
+incompatible snapshots for a paired report
+local storage error: {detail}
+cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
+{detail}. Nothing was sent
+this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
+{detail}. The last answer is lost, because the file for the answers did not take it either
+{detail}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money
+the snapshot could not be saved in the file you named, so it is in your history, at {path}. {detail}
+the snapshot could not be saved, neither in the file you named nor in your history. {detail}. {other_detail}
+the run ended early, because the file for its answers took no more. {detail}. The answers that had arrived are saved in "{path}"
+MODELSHOT_HOME must be an absolute path
+could not find a user data folder. Set MODELSHOT_HOME
+cannot read preferences.json safely. Check its format and permissions or use modelshot config --reset to put the file aside and restore offline defaults
+cannot read saved.json safely. Your models and profiles are still in that file, and nothing will be written over it. Correct the file, or use modelshot saved reset to put it aside and start with an empty list
+could not write new defaults. Previous preferences are preserved at "{path}"
+a schedule needs at least one run, and a finite number of runs for a hosted provider
+invalid interval. Use a whole number and a unit, such as 30m, 6h or 1d, from 1s to 365d. The units are s, m, h, d and w
+this file uses the first snapshot format. It has one grading method and compares only with files of the same format
+invalid provider model ID. Gemini requires a bare model name using letters, digits, dot, underscore or hyphen without a leading dot. Write it without "models/" in front
+this provider needs a key. Enter or save one, or set {variable} in the environment
+the key in {variable} cannot be used. {detail}
+remote access requires explicit --allow-remote
+could not initialize a verified HTTPS client
+refusing to use or save data containing a provider credential from {variable}
+refusing to use or save data containing a provider credential from this session
+output "{path}" already exists. Choose a new filename to preserve the original
+could not read "{path}". {detail}
+the sheet "{path}" and the private file beside it do not belong together. Use the two files that were saved together
+the sheet "{path}" has {found} entries instead of {expected}. Put back the entries that were removed, or take out those that were added
+manual sheet entry {number} ({task}) has a mismatched task, prompt or attempt, or an answer over 32 KiB
+invalid JSON document
+manual responses do not match the saved plan or exceed the response size limit
+the judge must use a supported API or local model and return a valid rubric verdict
+invalid simulation or provider settings
+Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark.
+This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.
+This file is not plain text. Save the spreadsheet as CSV in UTF-8.
+your library cannot be read. Check that "{path}" is a folder that you can open
+"{path}" holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE
+"{path}" is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name
+"{path}" is a file for a marketplace. Publish it with modelshot marketplace publish FILE, or add it to a folder with modelshot marketplace accept FILE --catalog FOLDER
+"{path}" has the ending of another kind of file. Use a name such as quiz.json
+could not read the marketplace. {detail}
+a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000
+MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #
+sign in to the marketplace again
+this benchmark cannot be used: {detail}
+this benchmark cannot be used: it differs from the one in the list. Refresh the list and try again
+
+# crates/modelshot-engine/src/lib.rs, read_file (detail of Error::Input)
+it is larger than the limit of {limit} MiB
+There is no file with this name. Check the name and the folder
+
+# crates/modelshot-engine/src/lib.rs, read_input (detail of Error::Input)
+unknown field "{field}" at line {line}, column {column}
+missing field "{field}" at line {line}, column {column}
+duplicate field "{field}" at line {line}, column {column}
+invalid JSON or unexpected field type at line {line}, column {column}
+
+# crates/modelshot-engine/src/lib.rs, failure (code is an HTTP status such as HTTP 404)
+No answer could be graded. {detail}
+It was stopped before the request was sent.
+The local server asks for a password or a key ({code}). Modelshot sends none to a server on this computer, so turn that off there.
+The answers were cut off at the output token cap. Raise it to give the model room.
+The provider reported a refusal instead of an answer.
+The provider turned the request away because of its rate limit. Wait, or check the quota of the account.
+The model did not answer in time. Check the server, or allow a longer timeout.
+The provider could not be reached. Check the connection.
+The local server did not answer. Check that it is running and its address.
+The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
+The provider wants to be paid first ({code}). Check the credit of the account.
+The model or the address was not found ({code}). Check the model identifier.
+The provider returned an error ({code}). Try again later.
+The provider returned an error ({code}). Look at what the local server says about it.
+The provider returned an error ({code}). Check the settings, because not every model takes all of them.
+The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
+The reply repeated a credential, so it was discarded.
+The provider did not confirm that its answer was complete.
+The reply could not be read as an answer. Check the provider and the address.
+
+# crates/modelshot-engine/src/account.rs, REASONS
+A question or an answer is wrong
+It copies work without permission
+It contains private or personal data
+It is harmful, misleading or spam
+Something else
+
+# crates/modelshot-engine/src/account.rs, Service and catalog.rs, Source::read (detail of Error::Marketplace)
+It took too long to answer. Try again.
+Check your internet connection and try again.
+Its answer is damaged. Try later.
+It answered with an error. Try later.
+
+# crates/modelshot-engine/src/budget.rs, sendable
+Anthropic accepts a temperature between 0 and 1
+
+# crates/modelshot-engine/src/budget.rs, billing_note
+Simulation only. No inference requests or provider billing.
+OpenRouter reports per-request USD via usage.cost or generation data.total_cost. Missing charges stay unknown. Linked provider accounts may bill separately.
+Exact spending unavailable. Organization billing totals cannot be attributed to individual inference requests.
+Exact spending unavailable. This Gemini endpoint reports usage without a per-request charge.
+Exact spending unavailable. Manual import has no provider billing endpoint.
+Exact spending unavailable. This local protocol has no supported per-request billing endpoint.
+
+# crates/modelshot-engine/src/budget.rs, Estimate::coverage (only shown when the limit is below the plan)
+PARTIAL · At most {reachable}/{tasks} tasks ({replay} Replay + {fresh} Fresh), {calls}/{attempts} attempts. Retries consume requests. A request cap does not cap cost.
+
+# crates/modelshot-engine/src/catalog.rs, Catalog::decode (detail of Error::Marketplace)
+Its list needs a newer version of Modelshot.
+Its list is damaged. Try again later.
+
+# crates/modelshot-engine/src/catalog.rs, Source::read (detail of Error::Marketplace)
+Nothing is published at its address yet, or this benchmark was removed.
+It received too many requests. Try again in a few minutes.
+
+# crates/modelshot-engine/src/catalog.rs, Source::download (detail of Error::Listing)
+its description is not valid
+it differs from the one in the list. Refresh the list and try again
+its content differs from its description
+
+# crates/modelshot-engine/src/catalog.rs, body (details of Error::Marketplace and Error::Listing)
+The connection was interrupted. Try again.
+the file is larger than expected
+
+# crates/modelshot-engine/src/display.rs, outcome (a few words for a list, then a sentence)
+The answer arrived in full.
+No answer was recorded.
+The model did not answer in time.
+The provider turned the request away because of its rate limit.
+The request failed before an answer arrived.
+The provider returned an error.
+The provider reported a refusal.
+The answer was cut off at the output limit.
+Over the limit
+Not sent, because the run reached its request or spending limit, or an earlier charge was not reported.
+The run was stopped before this question.
+The run stopped before this answer was saved. The request may have been billed.
+Not sent
+Not sent, because Modelshot gave up after earlier failures.
+Discarded
+Unconfirmed
+The provider did not confirm that the answer is complete.
+The provider's reply could not be read as an answer.
+
+# crates/modelshot-engine/src/draft.rs, Question::new (first topic and skill, through names::readable)
+General
+
+# crates/modelshot-engine/src/draft.rs, enum Whose
+Benchmark
+Name
+Version
+Credits
+Questions
+
+# crates/modelshot-engine/src/draft.rs, enum Problem
+A benchmark holds up to 50 questions. Remove some.
+Give the benchmark a name.
+Use at least one letter from A to Z or one digit.
+Select at least one question.
+Write the question.
+Shorten the question to 96 KiB.
+This repeats another version of the same question.
+This asks the same as question {number}.
+Add the correct answer.
+Shorten the answer to 8 KiB.
+This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.
+Shorten the explanation to 4 KiB.
+Write 3 to 128 versions of this question.
+Say what a good answer must do.
+Shorten this to 1 KiB.
+Question {number} has the same ID.
+Give it a version, such as 1.
+Your library already has this version. Write another one.
+Fill in the four credits, each on one line.
+Write the answer as JSON, such as {"city": "Paris"}.
+Use 1 to 12 fields.
+Rename the field "{field}". Use letters from A to Z, digits, hyphens, underscores or dots.
+The number in "{field}" is too long to be compared exactly. Put it in quotes.
+Use the same field names in every version.
+
+# crates/modelshot-engine/src/draft.rs, what the file says where its author left an explanation or an answer out
+The author gave no explanation.
+The author gave no model answer. Judge by the criteria.
+
+# crates/modelshot-engine/src/draft.rs, Draft::new and Draft::edit: the credits that a new or an old benchmark gets
+Private
+Manual
+Check original terms
+Legacy private pack
+
+# examples/bbeh-30.modelshot-pack, its selection
+Modelshot subset, unofficial. First 10 per skill by SHA-256 of seed/skill/index (zero-based). Design level 3 assigned locally.
+
+# crates/modelshot-engine/src/draft.rs, enum Lost
+{field} should be {expected}.
+It must be one JSON object with exactly these fields.
+The text differs, spaces and signs included.
+The final answer differs.
+The reply has to be only the answer, or end with “The answer is: …”.
+
+# crates/modelshot-engine/src/keys.rs, enum Flaw
+This looks like a key for {owner}, not for {provider}.
+This is not a whole key. Copy it again, without spaces.
+
+# crates/modelshot-engine/src/keys.rs, enum Notice
+No password store answers on this computer, so the key was not saved.
+The password store stayed locked, so the key was not saved.
+Your password store has no password, so it would keep the key as readable text. The key was not saved.
+Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring.
+The password store did not accept the key. It was not saved.
+The data folder cannot be written, so the key was not saved.
+Your key is saved, but no password store answers.
+The password store stayed locked.
+Your saved key could not be read.
+The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it.
+The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it.
+
+# crates/modelshot-engine/src/lookup.rs, enum Lost
+there are no snapshots yet. Take one with modelshot snapshot
+no baseline is pinned. Choose one with modelshot baseline SNAPSHOT
+the pinned baseline is missing or changed. Choose another with modelshot baseline SNAPSHOT, or pin nothing with modelshot baseline --clear
+there is no file "{name}", and no snapshot has an ID that starts like that. Run modelshot history to see them
+several snapshots have an ID that starts with "{start}". Type more of one of these: {names}
+type at least {count} characters of the ID
+{name} is a folder. Name one snapshot in it
+there is no file "{name}", and no benchmark of your library has that name. Run modelshot benchmark list to see them
+{benchmark} has no version "{version}" in your library. It has {versions}
+"{name}" means {count} different benchmarks of your library. Give the file instead of the name:{files}
+no saved model has the name or ID "{name}". Run modelshot saved model list to see them
+several saved models are called "{name}". Type one of {names}
+no saved profile is called "{name}". Run modelshot saved profile list to see them
+
+# crates/modelshot-engine/src/manual.rs, import (detail of Error::Input)
+it needs the file "{file}" that was made with it. Put both in one folder
+
+# crates/modelshot-engine/src/names.rs, provider
+Simulation (offline)
+Manual import
+Local OpenAI-compatible
+
+# crates/modelshot-engine/src/names.rs, simulation
+All correct
+Some incorrect
+Some unavailable
+
+# crates/modelshot-engine/src/names.rs, preset
+Quick
+Standard
+Thorough
+
+# crates/modelshot-engine/src/model_list.rs, enum Trouble
+the provider did not accept this key
+the provider does not let this key list models
+the provider is limiting requests. Wait before trying again
+the provider did not answer in time
+could not connect to the provider
+the provider answered with HTTP {code}
+the answer of the provider is not a model list
+the request for the model list was cancelled
+
+# crates/modelshot-engine/src/sandbox.rs, enum Unready, the diagnostics of a program that was not run
+Running code was not allowed. Allow it in the form, or with --execute-code on the command line. It needs a supported Docker host.
+Docker was not found. Install it and start it.
+Docker is set to use another computer. Programs run only with the Docker of this one.
+Docker does not answer. Start it and try again.
+Docker works, but it cannot limit a program here. Missing: {list}.
+Docker works, but the Rust image is missing. Get it with docker pull {image}
+No code ran. {detail}
+
+# crates/modelshot-engine/src/sandbox.rs, missing_controls: what stands in {list}
+Linux containers
+cgroup version 2
+a processor limit
+a process limit
+a memory limit
+a swap limit
+the default seccomp profile
+
+# crates/modelshot-engine/src/sandbox.rs, execute, the diagnostics of a program without a result
+Container failed, resource limits could not be verified or output exceeded the limit.
+Sandbox I/O failed. No score.
+
+# crates/modelshot-engine/src/saved.rs, Profile::apply, a setting that a provider does not take
+reasoning effort
+
+# crates/modelshot-engine/src/saved.rs, SavedModel::new and flaw, Error::Saved
+a simulation needs no saved model. Its three kinds are always there
+a model whose answers you import cannot be saved, because Modelshot never asks it
+this is not a model ID of Google Gemini. Write it without "models/" in front
+this is not a model ID. It has a hidden character
+this holds what looks like a key of a provider, which is never kept here. Take it out
+
+# crates/modelshot-engine/src/saved.rs, named, Error::Saved
+enter a name
+use a name of at most 80 characters
+
+# crates/modelshot-engine/src/saved.rs, Saved::validate, Error::Saved
+delete an entry first. 200 can be kept
+this model is already saved
+another model of this provider has the same alias
+another profile has the same name
+
+# crates/modelshot-engine/src/saved.rs, change, Error::Saved
+this entry was changed elsewhere in the meantime. Look at the list again
+
+# crates/modelshot-engine/src/saved.rs, Home::change_saved, Error::Saved
+delete an entry first. The list is full
+
+# crates/modelshot-engine/src/schedule.rs, Schedule::finish, why a schedule stopped
+The provider did not report the whole cost of the last run, so the spending stop cannot work. Look at your account for the cost before you start again.
+Provider-reported spending reached the session stop threshold.
+Capture failed or stopped early. Check response statuses and the endpoint before restarting.
+
+# crates/modelshot-engine/src/storage.rs, Preferences::validate, study::Error::Settings
+attempts per task must be between 1 and 10
+
+# crates/modelshot-engine/src/storage.rs, Home::set_aside, inside "local storage error: {detail}"
+"{path}" is not a file
+
+# What the operating system says about a file, inside "local storage error: {detail}" and "cannot save a file". The number belongs to the system, and people search for it. The first five come from Linux and macOS, the rest from Windows
+No such file or directory (os error {code})
+Permission denied (os error {code})
+Not a directory (os error {code})
+No space left on device (os error {code})
+Read-only file system (os error {code})
+The system cannot find the file specified. (os error {code})
+The system cannot find the path specified. (os error {code})
+Access is denied. (os error {code})
+There is not enough space on the disk. (os error {code})
