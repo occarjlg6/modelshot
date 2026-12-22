@@ -35,6 +35,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/model_list.rs` | The models a provider offers: one bounded listing request per page, on demand |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
+| `modelshot-engine/src/interface.rs` | Settings of the desktop interface, kept apart from the shared preferences |
 | `modelshot-engine/src/saved.rs` | Named models and settings profiles of the desktop, their validation and the file they live in |
 | `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
@@ -48,12 +49,15 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/find.rs` | Quick find: the text match, the table of settings and where they are, and the highlight on arrival |
 | `modelshot-desktop/src/connect.rs`, `vault.rs` | Provider keys of the session, the model list in the form, and the password store of the system |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
-| `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
+| `modelshot-desktop/src/library.rs`, `writer.rs` | The benchmark list, preview, import and export, and the pages that write one |
+| `modelshot-desktop/src/draft.rs`, `rows.rs` | A benchmark being written, what is missing in it, and questions from a spreadsheet. No drawing |
+| `modelshot-desktop/src/guide.rs` | The tour and the first steps |
+| `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |
 | `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
 | `modelshot-desktop/src/help.rs`, `book.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `brands.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons, provider signs and charts |
-| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |
+| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading, forms, benchmarks, settings, the tour and the help beside each option |
 
 ## What happens during capture
 
