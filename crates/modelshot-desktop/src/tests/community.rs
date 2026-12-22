@@ -1587,7 +1587,7 @@ fn hiding_answers_the_reports_with_one_decision() {
     app.market.desk.settle();
     click(&mut app, &ctx, "Moderation");
     market::wait(&mut app, &ctx);
-    layout::press(&mut app, &ctx, "Refuse…");
+    layout::press(&mut app, &ctx, "Reject…");
     let refusal = app.market.desk.refusals.last_mut().unwrap();
     refusal.explain("It is not finished.");
     layout::press(&mut app, &ctx, "Hide it…");

@@ -1267,11 +1267,13 @@ fn lists_and_menus() -> Vec<Screen> {
             app.market.desk.view = None;
             app.market.desk.session = None;
         }),
-        screen("benchmark without a session", "Download", |_, app, _| {
+        screen("benchmark without a session", "Download", |_, app, ctx| {
             community::crowded(app, View::Account);
             app.market.desk.view = None;
             app.market.desk.session = None;
             app.market.open = Some(app.market.first());
+            // Nobody answers, which moves what stands below the ratings.
+            market::wait(app, ctx);
         }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
