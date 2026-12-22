@@ -2570,7 +2570,7 @@ Nothing leaves this computer until you choose **Publish** at the end.
 
 | Field | What it takes |
 | --- | --- |
-| **Title** | 3 to 80 characters. No other benchmark may have the same one. |
+| **Title** | 3 to 80 characters, without spaces at the ends. No other benchmark may have the same one. |
 | **What it tests, in one or two sentences** | 20 to 280 characters |
 | **Topics, separated by commas** | 1 to 5, such as `math, everyday life` |
 | **Author, shown to everyone** | A name of your choice. Your GitHub name appears as the publisher in any case. |
@@ -3778,7 +3778,7 @@ modelshot marketplace get read-sql
 ```
 
 - `list` shows the benchmarks on offer, each with its short name, version, title, summary, number of questions, language, terms and author.
-- `show NAME` describes one benchmark and prints its first question without the answer. It also lists the versions on offer.
+- `show NAME` describes one benchmark and prints its first question without the answer. It also lists the versions on offer, and an earlier author or earlier terms that the file names.
 - `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the application finds it too. Doing it twice changes nothing.
 
 > These three read the list from `api.modelshot.dev` each time, which sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
@@ -3831,7 +3831,7 @@ modelshot marketplace list --from my-marketplace
 | `--terms NAME` | `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the file already has others, they stay in it and in the list. |
 | `--out FILE` | Required | Name of the new file |
 
-`prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer. The file is saved all the same, so correct the benchmark and prepare it again under a new name.
+`prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer, with the number of the question. Other lines name an earlier author and earlier terms that stay in the file. The file is saved all the same, so correct the benchmark and prepare it again under a new name.
 
 `accept FILE` checks the prepared file again, copies it into the folder and updates the list. `index` writes the list again from the files, for example after you deleted one of them.
 

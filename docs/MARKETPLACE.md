@@ -15,7 +15,7 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints the credits of the file and every question and answer, without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer, and names an earlier author or earlier terms when the file has them. `--version` selects one version. `show NAME --questions` prints the credits of the file and every question and answer, without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
 
 ## What is sent and what is kept
 
@@ -57,7 +57,7 @@ modelshot marketplace publish dates.json --accept-terms 2026-12-22
 
 `prepare` writes nothing outside your computer. The first `publish` uploads nothing either. It names the page with the terms and their date. Add that date to say that you accept them and may share the file. When the terms change, the date changes and the command asks again. `--accept-remarks` publishes a file with the email addresses or paths that were pointed out.
 
-If the pack names another author, `prepare` keeps that name beside yours. Add `--own-work` when it is your own work and the name is only an earlier one of yours. `--name` and `--version` publish it under another name or version than the pack has.
+If the pack names another author, `prepare` keeps that name beside yours and says so. It does the same with earlier terms, which can still hold for the questions. Add `--own-work` when it is your own work and the name is only an earlier one of yours. `--name` and `--version` publish it under another name or version than the pack has.
 
 ### Rate and report
 
