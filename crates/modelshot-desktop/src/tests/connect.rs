@@ -2,7 +2,7 @@
 //! own, and what a person sees when a provider refuses. Hosted answers are
 //! made up here. Only a server of the test is ever contacted.
 use super::*;
-use crate::connect::{HOSTED, KEEP, OTHER_USES};
+use crate::connect::{DOTS, HOSTED, Held, KEEP, OTHER_USES};
 use modelshot_engine::{
     Error,
     model_list::{Catalog, Listed, Trouble},
@@ -197,7 +197,7 @@ fn a_new_user_finds_the_key_under_the_provider() {
         for text in [
             "API key",
             &format!("Paste your {tile} key"),
-            "Kept in memory until you close Modelshot.",
+            "No key yet.",
             "Enter your key first. Then you can choose to keep it.",
             "Add your key to choose from the models of your account, or type the exact ID.",
         ] {
@@ -247,10 +247,17 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     assert!(form.contains("OPENAI_API_KEY in the environment holds no key of OpenAI"));
     click(&mut app, &ctx, "Google Gemini");
     let form = visible(&mut app, &ctx);
+    assert!(form.contains("Key ready"), "{form}");
     assert!(form.contains("Using GEMINI_API_KEY from the environment"));
+    // The field looks as full as one with a key in it, and still takes one.
+    assert!(form.contains(DOTS) && !form.contains("Paste"));
+    click(&mut app, &ctx, DOTS);
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Paste your Google Gemini key") && !form.contains(DOTS));
     assert!(form.contains("Load models sends the key to Google Gemini to get its list."));
     assert!(app.connections.ready(Provider::Gemini));
     // A key that cannot be used never falls back to the environment.
+    click(&mut app, &ctx, "Model identifier");
     app.connections.enter(Provider::Gemini, "short");
     assert!(!app.connections.ready(Provider::Gemini));
     assert!(app.connections.key(Provider::Gemini).is_err());
@@ -269,6 +276,109 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     );
     click(&mut app, &ctx, "Remove key");
     assert!(app.connections.ready(Provider::Gemini));
+}
+
+#[test]
+fn a_refused_key_of_the_environment_stays_refused() {
+    let w = Workspace::new("refused-environment");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.connections.environment = vec![Provider::Gemini];
+    app.page = Page::New;
+    app.editor.provider = Provider::Gemini;
+    let held = |app: &App| app.connections.held(Provider::Gemini);
+    let refused = "Google Gemini did not accept this key.";
+    app.connections
+        .answer(Provider::Gemini, Err(Trouble::Key.into()));
+    assert!(visible(&mut app, &ctx).contains(refused));
+    // Another key is judged by itself, and the variable is still the same
+    // afterwards.
+    app.connections.enter(Provider::Gemini, FAKE);
+    assert_eq!(held(&app), Some(Held::Ready));
+    click(&mut app, &ctx, "Remove key");
+    let form = visible(&mut app, &ctx);
+    assert!(
+        form.contains(refused) && !form.contains("Key ready"),
+        "{form}"
+    );
+    assert_eq!(held(&app), None);
+    // Only the provider can take it back.
+    app.connections.sent(Provider::Gemini);
+    app.connections.answered(Provider::Gemini, false);
+    assert_eq!(held(&app), Some(Held::Ready));
+    assert!(visible(&mut app, &ctx).contains("Key ready"));
+}
+
+/// The providers whose tile carries the sign of a key: a ring at the end of
+/// the line of their name.
+fn signed(app: &mut App, ctx: &Context) -> Vec<&'static str> {
+    settled(app, ctx);
+    let shapes = frame(app, ctx, vec![]).shapes;
+    let mut names = vec!["Anthropic", "OpenAI", "Google Gemini", "OpenRouter"];
+    let place = |name: &str| {
+        let texts = shapes.iter().filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == name => Some(t.visual_bounding_rect()),
+            _ => None,
+        });
+        // The lowest one is the tile. The summary has the name in a sentence.
+        texts.max_by(|a, b| a.top().total_cmp(&b.top())).unwrap()
+    };
+    let tiles: Vec<_> = names.iter().map(|name| place(name)).collect();
+    // A ring belongs to the last name before it in its row.
+    let rings: Vec<_> = shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Circle(c) if c.radius == 3. => (0..tiles.len())
+                .filter(|&i| (c.center.y - tiles[i].center().y).abs() < 8.)
+                .filter(|&i| tiles[i].right() < c.center.x)
+                .max_by(|&a, &b| tiles[a].left().total_cmp(&tiles[b].left())),
+            _ => None,
+        })
+        .map(|i| names[i])
+        .collect();
+    names.retain(|name| rings.contains(name));
+    names
+}
+
+#[test]
+fn the_tiles_show_which_providers_have_a_key() {
+    let w = Workspace::new("key-signs");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let mut app = opened(&w, &store);
+    app.page = Page::New;
+    assert!(signed(&mut app, &ctx).is_empty());
+    app.connections.environment = vec![Provider::Gemini];
+    app.connections.enter(Provider::Openai, FAKE);
+    assert_eq!(signed(&mut app, &ctx), ["OpenAI", "Google Gemini"]);
+    // It does not depend on the tile that is chosen.
+    click(&mut app, &ctx, "OpenAI");
+    assert_eq!(signed(&mut app, &ctx), ["OpenAI", "Google Gemini"]);
+    // What no request would use is not a key, even with one in the
+    // environment.
+    app.connections.enter(Provider::Openai, "short");
+    app.connections
+        .enter(Provider::Gemini, "sk-ant-synthetic-000");
+    assert!(signed(&mut app, &ctx).is_empty());
+    app.connections.enter(Provider::Gemini, "");
+    app.connections.enter(Provider::Openai, FAKE);
+    // One that the provider refused is none either, until it changes.
+    let refused = Err(Trouble::Key.into());
+    app.connections.answer(Provider::Openai, refused);
+    assert_eq!(signed(&mut app, &ctx), ["Google Gemini"]);
+    app.connections
+        .enter(Provider::Openai, "another-synthetic-key");
+    assert_eq!(signed(&mut app, &ctx), ["OpenAI", "Google Gemini"]);
+    // One behind a locked store has a sign of its own.
+    app.connections.keep(Provider::Anthropic, State::Locked);
+    assert_eq!(signed(&mut app, &ctx), ["OpenAI", "Google Gemini"]);
+    let held = |provider| app.connections.held(provider);
+    assert_eq!(held(Provider::Anthropic), Some(Held::Shut(None)));
+    assert_eq!(held(Provider::Openai), Some(Held::Ready));
+    assert_eq!(held(Provider::Openrouter), None);
+    assert_ne!(Held::Shut(None).sign(), Held::Ready.sign());
+    // Looking asked nobody, neither a provider nor the password store.
+    assert!(store.calls().is_empty() && !app.home.kept_keys_path().exists());
 }
 
 #[test]
@@ -408,7 +518,7 @@ fn the_list_is_narrowed_and_chosen_with_the_keyboard() {
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     let open = visible(&mut app, &ctx);
     for text in [
-        "Anthropic accepted this key.",
+        "Key accepted",
         "305 models to choose from.",
         "example-one",
         "Example One",
@@ -679,11 +789,11 @@ fn a_refused_key_is_marked_where_it_is_entered() {
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
     app.connections.answered(Provider::Anthropic, true);
-    assert!(visible(&mut app, &ctx).contains("Anthropic accepted this key."));
+    assert!(visible(&mut app, &ctx).contains("Key accepted"));
     app.connections.sent(Provider::Anthropic);
     app.connections.answered(Provider::Anthropic, true);
     let form = visible(&mut app, &ctx);
-    assert!(form.contains(refusal) && !form.contains("accepted this key."));
+    assert!(form.contains(refusal) && !form.contains("Key accepted"));
     // The same key can work again a run later.
     app.connections.sent(Provider::Anthropic);
     app.connections.answered(Provider::Anthropic, false);
@@ -697,12 +807,12 @@ fn a_refused_key_is_marked_where_it_is_entered() {
     app.connections.environment = vec![Provider::Anthropic];
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
-    assert!(visible(&mut app, &ctx).contains("Anthropic accepted this key."));
+    assert!(visible(&mut app, &ctx).contains("Key accepted"));
     for _ in 0..2 {
         app.connections.sent(Provider::Anthropic);
         app.connections.answered(Provider::Anthropic, true);
         let form = visible(&mut app, &ctx);
-        assert!(form.contains(refusal) && !form.contains("accepted this key"));
+        assert!(form.contains(refusal) && !form.contains("Key accepted"));
     }
     // Another key is a new start.
     app.connections
@@ -720,7 +830,7 @@ fn a_refused_key_is_marked_where_it_is_entered() {
         let form = visible(&mut app, &ctx);
         assert!(form.contains(expected), "missing {expected:?} in {form}");
         // None of these says anything about the key.
-        assert!(!form.contains("accepted this key") && !form.contains("did not accept"));
+        assert!(!form.contains("Key accepted") && !form.contains("did not accept"));
     }
     // The identifier can be typed without a list. Whoever asked with Enter is
     // led there, and whoever used the mouse may be somewhere else by now.
@@ -759,7 +869,7 @@ fn keys_and_lists_stay_with_their_provider() {
     // Back at the first one, its list is still there and asks for nothing.
     click(&mut app, &ctx, "Anthropic");
     let back = visible(&mut app, &ctx);
-    assert!(back.contains("Anthropic accepted this key.") && back.contains("Refresh"));
+    assert!(back.contains("Key accepted") && back.contains("Refresh"));
     // The next key may belong to another account with other models.
     click(&mut app, &ctx, "Remove key");
     let without = visible(&mut app, &ctx);
@@ -849,7 +959,7 @@ fn a_recheck_and_a_schedule_ask_for_the_key_in_the_form() {
         click(&mut app, &ctx, "••••••••••••••••••••••••••••••••");
         key(&mut app, &ctx, egui::Key::Enter);
         let form = visible(&mut app, &ctx);
-        assert!(form.contains("Kept in memory until you close Modelshot."));
+        assert!(form.contains("Key ready") && !form.contains("Asking"));
         click(&mut app, &ctx, "Change model");
         let form = settled(&mut app, &ctx);
         assert!(form.contains("Load models sends the key") && !form.contains("Asking"));
@@ -911,16 +1021,11 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
     app.connections.environment = vec![Provider::Anthropic];
     app.page = Page::New;
     click(&mut app, &ctx, "Anthropic");
-    click(
-        &mut app,
-        &ctx,
-        "Using ANTHROPIC_API_KEY from the environment",
-    );
+    click(&mut app, &ctx, "Change");
     key(&mut app, &ctx, egui::Key::Enter);
     assert!(!visible(&mut app, &ctx).contains("Asking"));
     // Half a key stays selected, and the whole one takes its place.
-    let field = "Using ANTHROPIC_API_KEY from the environment";
-    click(&mut app, &ctx, field);
+    click(&mut app, &ctx, "Change");
     type_text(&mut app, &ctx, "half");
     key(&mut app, &ctx, egui::Key::Enter);
     visible(&mut app, &ctx);
@@ -937,11 +1042,7 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
         app.page = Page::New;
         click(&mut app, &ctx, "OpenAI");
         click(&mut app, &ctx, "Anthropic");
-        click(
-            &mut app,
-            &ctx,
-            "Using ANTHROPIC_API_KEY from the environment",
-        );
+        click(&mut app, &ctx, "Change");
         type_text(&mut app, &ctx, FAKE);
         let form = visible(&mut app, &ctx);
         assert!(form.contains("Enter in the key field does the same."));
@@ -1142,7 +1243,8 @@ fn a_key_is_kept_only_after_its_box_is_ticked() {
     click(&mut app, &ctx, BOX);
     hosted(&mut app);
     let form = visible(&mut app, &ctx);
-    assert!(form.contains("Kept in memory until you close Modelshot."));
+    // The line of the box says how long the key stays.
+    assert!(form.contains("Key ready") && !form.contains("Kept in memory"));
     assert!(form.contains("Optional. An unsaved key is lost"), "{form}");
     app.connections
         .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
@@ -1172,11 +1274,7 @@ fn a_key_is_kept_only_after_its_box_is_ticked() {
     let mut app = opened(&w, &store);
     app.page = Page::New;
     app.editor.provider = Provider::Anthropic;
-    until(
-        &mut app,
-        &ctx,
-        "Your saved key. It is sent to this provider only.",
-    );
+    until(&mut app, &ctx, "Clear the box to delete it.");
     assert_eq!(store.calls(), ["find anthropic"]);
     assert!(app.connections.ready(Provider::Anthropic));
     assert!(!app.editor.consent && app.job.is_none());
@@ -1329,6 +1427,7 @@ fn a_saved_key_survives_a_slip_and_a_key_for_one_session() {
     click(&mut app, &ctx, "Remove key");
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Your saved key is not in use."), "{form}");
+    assert!(!form.contains("No key yet."), "{form}");
     assert_eq!(store.keys.lock().unwrap()[&Provider::Anthropic], FAKE);
     store.calls();
     click(&mut app, &ctx, "Use it");
@@ -1594,6 +1693,9 @@ fn a_store_that_fails_keeps_nothing_and_says_so() {
     app.page = Page::New;
     app.editor.provider = Provider::Anthropic;
     until(&mut app, &ctx, "Your saved key could not be read.");
+    // The tile gives the same reason, and not that the store is locked.
+    let held = app.connections.held(Provider::Anthropic).unwrap();
+    assert_eq!(held.sign().1, "Your saved key could not be read.");
     *store.trouble.lock().unwrap() = None;
     click(&mut app, &ctx, "Try again");
     until(&mut app, &ctx, "Clear the box to delete it.");
