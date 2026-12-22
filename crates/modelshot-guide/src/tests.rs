@@ -34,18 +34,7 @@ fn every_heading_has_its_own_address() {
 
 #[test]
 fn every_link_leads_somewhere() {
-    for (place, block) in blocks(manual()) {
-        for span in block.runs().into_iter().flatten() {
-            let Span::Link { text, target } = span else {
-                continue;
-            };
-            let known = match target.strip_prefix('#') {
-                Some(name) => manual().find(name).is_some(),
-                None => target.starts_with("https://"),
-            };
-            assert!(known, "{place}: {text:?} leads to {target:?}");
-        }
-    }
+    assert_eq!(manual().broken_link(), None);
 }
 
 /// The application shows the first paragraph beside the option, before
@@ -224,7 +213,7 @@ fn the_pdf_is_whole_and_always_the_same() {
     }
     assert!(count > manual().sections().count());
     for (_, section) in manual().sections() {
-        let name = format!("({}) [", section.address());
+        let name = format!("({}) [", section.address);
         assert!(text.contains(&name), "{name} has no page");
     }
 }
@@ -242,6 +231,39 @@ fn accents_can_be_printed() {
     let text = String::from_utf8_lossy(&pdf(&own, "1")).into_owned();
     assert!(text.contains("/Title <FEFF0047007500ED0061>"), "the title");
     assert!(text.contains("/Title <FEFF00540061006D006100F1006F0020002800310029>"));
+}
+
+/// Every "?" of the application asks for an address in English, whatever the
+/// language of the reader.
+#[test]
+fn a_translation_keeps_the_addresses() {
+    static SPANISH: Language = Language {
+        tag: "es",
+        contents: "Índice",
+        version: "Versión",
+        of: "de",
+        fillers: &["como", "de", "el", "la", "un"],
+    };
+    let original =
+        Manual::read("# Manual\n\n## Take it\n\n### Seed\n\nA number.\n\n### Retries\n\nAgain.\n");
+    let read = |text: &str| Manual::translated(text, &original, &SPANISH);
+    let own = "# Guía\n\n## Hacer una captura\n\n### Semilla\n\nUn número.\n\n### Reintentos\n\nComo dice [la semilla](#seed), otra vez según el número de la opción.\n";
+    let spanish = read(own).unwrap();
+    let place = spanish.find("retries").unwrap();
+    assert_eq!(spanish.section(place).unwrap().title, "Reintentos");
+    assert!(spanish.find("take-it").is_some() && spanish.find("semilla").is_none());
+    // Accents and small words do not matter, in either text.
+    let hits = spanish.search("según el número de opcion");
+    assert_eq!(hits.len(), 1);
+    assert!(hits[0].whole && hits[0].place == place);
+    let text = String::from_utf8_lossy(&pdf(&spanish, "1")).into_owned();
+    assert!(text.contains("/Lang (es)") && text.contains("(retries) ["));
+
+    let short = own.replace("### Reintentos\n\n", "");
+    assert!(read(&short).unwrap_err().contains("1 sections"));
+    assert_eq!(read("# Guía\n").unwrap_err(), "0 chapters instead of 1");
+    let lost = own.replace("(#seed)", "(#semilla)");
+    assert!(read(&lost).unwrap_err().contains("semilla"));
 }
 
 #[test]

@@ -1,7 +1,7 @@
 //! Reading the Markdown of the manual. It uses a small part of the language,
 //! which every place that shows it can draw. The tests refuse the rest, so
 //! nothing here has to guess and nothing can fail while a user reads.
-use crate::{Chapter, Manual, Section};
+use crate::{Chapter, ENGLISH, Manual, Section};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Block {
@@ -150,6 +150,7 @@ pub fn read(source: &str) -> Manual {
         title: String::new(),
         intro: Vec::new(),
         chapters: Vec::new(),
+        language: &ENGLISH,
         places: Default::default(),
     };
     let mut lines = source.lines().peekable();
@@ -164,6 +165,7 @@ pub fn read(source: &str) -> Manual {
         if let Some(title) = line.strip_prefix("## ") {
             manual.chapters.push(Chapter {
                 title: title.trim().into(),
+                address: address(title.trim()),
                 intro: Vec::new(),
                 sections: Vec::new(),
             });
@@ -174,6 +176,7 @@ pub fn read(source: &str) -> Manual {
         {
             chapter.sections.push(Section {
                 title: title.trim().into(),
+                address: address(title.trim()),
                 blocks: Vec::new(),
             });
             continue;
