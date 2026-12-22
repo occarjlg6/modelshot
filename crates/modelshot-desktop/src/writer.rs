@@ -276,6 +276,18 @@ impl Draft {
         self.view.go.is_none()
     }
 
+    /// Ask before what was written is lost. False when nothing would be, or
+    /// when the question is on screen already.
+    pub fn hold(&mut self) -> bool {
+        let ask = self.changed() && !self.view.leaving;
+        if ask {
+            // A copy of what is in the spreadsheet. The question comes first.
+            self.view.paste = None;
+            self.view.leaving = true;
+        }
+        ask
+    }
+
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
         if self.view.paste.is_some() {
             return self.paste_page(ui);

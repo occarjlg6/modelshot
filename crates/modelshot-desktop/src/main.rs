@@ -1015,6 +1015,8 @@ impl App {
             if self.job.is_some() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
+            } else if self.draft_holds() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             }
         }
         if let Err(e) = self.poll(ctx) {

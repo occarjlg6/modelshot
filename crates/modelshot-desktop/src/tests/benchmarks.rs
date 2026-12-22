@@ -104,6 +104,40 @@ fn leaving_a_draft_asks_only_when_something_would_be_lost() {
     assert!(app.home.library().unwrap().is_empty());
 }
 
+/// Ask the window to close. True when it stays open.
+fn close(app: &mut App, ctx: &Context) -> bool {
+    let mut input = RawInput::default();
+    let window = input.viewports.get_mut(&egui::ViewportId::ROOT).unwrap();
+    window.events.push(egui::ViewportEvent::Close);
+    let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
+    output.textures_delta.clear();
+    output.viewport_output[&egui::ViewportId::ROOT]
+        .commands
+        .iter()
+        .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
+}
+
+#[test]
+fn closing_the_window_does_not_lose_a_draft_in_silence() {
+    let w = Workspace::new("close-draft");
+    let mut app = w.app();
+    let ctx = test_context();
+    assert!(!close(&mut app, &ctx));
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    // The example as it came can be had again.
+    assert!(!close(&mut app, &ctx));
+    app.library.draft.as_mut().unwrap().content.name = "Mine".into();
+    click(&mut app, &ctx, "Snapshots");
+    assert!(close(&mut app, &ctx));
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    // Out of sight the question does not count as answered.
+    click(&mut app, &ctx, "Snapshots");
+    assert!(close(&mut app, &ctx));
+    assert_eq!(app.page, Page::Library);
+    assert!(!close(&mut app, &ctx));
+}
+
 #[test]
 fn a_removed_question_comes_back_where_it_was() {
     let w = Workspace::new("undo-question");

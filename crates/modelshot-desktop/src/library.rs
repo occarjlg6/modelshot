@@ -263,6 +263,21 @@ impl App {
     }
 
     /// Ask how a new benchmark begins. An unfinished one stays.
+    /// Whether closing the window has to wait for an answer about an
+    /// unfinished draft. Closing it once more is an answer too.
+    pub(super) fn draft_holds(&mut self) -> bool {
+        let shown = self.page == Page::Library && self.library.review.is_none();
+        let Some(draft) = &mut self.library.draft else {
+            return false;
+        };
+        let held = draft.hold() || !shown && draft.changed();
+        if held {
+            self.page = Page::Library;
+            self.library.review = None;
+        }
+        held
+    }
+
     pub(super) fn write_benchmark(&mut self) {
         self.page = Page::Library;
         self.library.review = None;
