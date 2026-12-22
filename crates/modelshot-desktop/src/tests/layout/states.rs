@@ -9,6 +9,7 @@ use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
     Review, Status, Verdict, case_seed, judge_prompt,
 };
+use modelshot_engine::saved::{Profile, SavedModel};
 
 use crate::tests::connect::State;
 use modelshot_engine::catalog::Trouble;
@@ -331,14 +332,18 @@ fn pack() -> Pack {
 /// Press what shows this text, in a window tall enough to show all of a page.
 fn press(app: &mut App, ctx: &Context, wanted: &str) {
     const TALL: Vec2 = vec2(1160., 9000.);
-    let output = settle(app, ctx, TALL);
+    press_in(app, ctx, TALL, wanted);
+}
+
+fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
+    let output = settle(app, ctx, size);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
         Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
         _ => None,
     });
     let found = found.unwrap_or_else(|| panic!("no {wanted:?} on {:?}", app.page));
-    press_at(app, ctx, TALL, found.center());
-    frame_at(app, ctx, TALL, vec![Input::PointerGone]);
+    press_at(app, ctx, size, found.center());
+    frame_at(app, ctx, size, vec![Input::PointerGone]);
 }
 
 fn local(app: &mut App) {
@@ -376,7 +381,234 @@ pub fn screens() -> Vec<Screen> {
     let mut all = answers_and_results();
     all.extend(forms_and_plans());
     all.extend(lists_and_menus());
+    all.extend(saved_things());
+    all.extend(searches());
     all
+}
+
+/// Go to a setting, as the search does.
+fn led(app: &mut App, ctx: &Context, name: &str) {
+    let mut places = crate::find::PLACES.iter();
+    let place = places.find(|place| place.name == name).unwrap();
+    app.go_to(ctx, place);
+}
+
+fn searches() -> Vec<Screen> {
+    vec![
+        dialog("search, answers", "", |f, app, _| {
+            open(app, &f.large[0]);
+            app.shell.jump = Some(overlay::Jump::new("the"));
+        }),
+        dialog("search, settings and saved entries", "", |f, app, _| {
+            open(app, &f.rare.written);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("e"));
+        }),
+        dialog("search, one long name", "", |f, app, _| {
+            open(app, &f.named[0]);
+            keep(app);
+            app.shell.jump = Some(overlay::Jump::new("very-long"));
+        }),
+        screen("found, a setting", "Review snapshot", |_, app, ctx| {
+            hosted(app);
+            led(app, ctx, "Reasoning effort");
+        }),
+        screen(
+            "found, what is missing",
+            "Capture snapshot",
+            |_, app, ctx| {
+                led(app, ctx, "Temperature");
+            },
+        ),
+        screen(
+            "found, a schedule without a baseline",
+            "Choose a file…",
+            |_, app, ctx| {
+                led(app, ctx, "First run");
+            },
+        ),
+        screen(
+            "found, on the review page",
+            "Capture snapshot",
+            |_, app, ctx| {
+                hosted(app);
+                led(app, ctx, "Max requests");
+            },
+        ),
+        screen("found, a benchmark", "New benchmark", |_, app, ctx| {
+            app.go_to_entry(ctx, None, "Thorough");
+        }),
+        dialog("found, a saved model", "Saved models", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Models), "Main model");
+            keep(app);
+        }),
+        dialog("found, a profile", "New profile", |_, app, ctx| {
+            app.go_to_entry(ctx, Some(overlay::Dialog::Profiles), "Everything");
+            keep(app);
+        }),
+        screen("found, words in an answer", "", |f, app, ctx| {
+            compare(app, &f.rare.mixed);
+            let needle = crate::find::Needle::new("not sure").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+        screen("found, an answer by its name", "", |f, app, ctx| {
+            open(app, &f.large[0]);
+            let needle = crate::find::Needle::new("replay-030").unwrap();
+            let (hits, _) = app.search_answers(&needle);
+            app.go_to_answer(ctx, &hits[0]);
+        }),
+    ]
+}
+
+/// Models and profiles with the longest names and every setting there is.
+fn keep(app: &mut App) {
+    let shelf = &mut app.shelf.data;
+    for (provider, id, alias) in [
+        (Provider::Anthropic, "example-large", Some("Main model")),
+        (Provider::Openrouter, "example-lab/model", None),
+        (Provider::Openrouter, LONG_NAME, Some(LONG_NAME)),
+        (Provider::Compatible, "local-model", None),
+    ] {
+        let mut model = SavedModel::new(provider, id);
+        model.alias = alias.map(|name| name.chars().take(60).collect());
+        model.endpoint = provider.local().then(|| "http://127.0.0.1:8080".into());
+        shelf.keep_model(model);
+    }
+    shelf.add_profile(Profile {
+        name: "One request".into(),
+        max_requests: Some(1),
+        ..Default::default()
+    });
+    shelf.add_profile(Profile::of(&LONG_NAME[..60], &hosted_model()));
+    shelf.add_profile(Profile {
+        name: "Everything".into(),
+        max_output_tokens: Some(32_768),
+        max_requests: Some(6),
+        temperature: Some(0.2),
+        top_p: Some(0.95),
+        timeout_seconds: Some(900),
+        retries: Some(3),
+        reasoning_effort: Some("minimal".into()),
+        system_prompt: Some("Answer with the result only. ".repeat(12)),
+    });
+}
+
+/// The dialog of saved entries, filled without a file.
+fn shelf(app: &mut App, dialog: overlay::Dialog) {
+    app.page = Page::New;
+    hosted(app);
+    app.open_shelf(dialog);
+    keep(app);
+}
+
+fn follow(app: &mut App, name: &str) {
+    keep(app);
+    let profile = app.shelf.data.profile(name).cloned();
+    app.editor.use_profile(profile.as_ref());
+    assert!(app.editor.profile.is_some());
+}
+
+fn saved_things() -> Vec<Screen> {
+    use overlay::Dialog;
+    vec![
+        screen("new, saved model", "Review snapshot", |_, app, _| {
+            app.page = Page::New;
+            keep(app);
+            hosted(app);
+        }),
+        menu(
+            "new, choice of saved models",
+            "Main model  ·  example-large",
+            |_, app, ctx| {
+                app.page = Page::New;
+                keep(app);
+                press_in(app, ctx, WINDOW, "Choose a saved model");
+            },
+        ),
+        screen(
+            "new, profile that is left out in part",
+            "Review snapshot",
+            |_, app, ctx| {
+                app.page = Page::New;
+                app.editor.provider = Provider::Anthropic;
+                app.editor.name = "example-large".into();
+                follow(app, "Everything");
+                press(app, ctx, "Advanced settings");
+            },
+        ),
+        screen("new, changed profile", "Review snapshot", |_, app, ctx| {
+            app.page = Page::New;
+            hosted(app);
+            follow(app, &LONG_NAME[..60]);
+            app.editor.temperature = "1.5".into();
+            press(app, ctx, "Advanced settings");
+        }),
+        screen("schedule, profile", "Review schedule", |f, app, ctx| {
+            paid_schedule(f, app);
+            app.page = Page::Schedule;
+            settle(app, ctx, WINDOW);
+            follow(app, "Everything");
+            press(app, ctx, "Advanced settings");
+        }),
+        screen("review, profile", "Capture snapshot", |_, app, ctx| {
+            hosted(app);
+            follow(app, "Everything");
+            app.page = Page::Confirm { schedule: false };
+            press(app, ctx, "Request details and questions");
+        }),
+        screen(
+            "new, saved entries that cannot be read",
+            "Capture snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                app.shelf.problem = Some("The file is damaged.".into());
+            },
+        ),
+        dialog("saved models", "Saved models", |_, app, _| {
+            shelf(app, Dialog::Models);
+        }),
+        dialog("saved models, none", "Saved models", |_, app, _| {
+            app.open_shelf(Dialog::Models);
+        }),
+        dialog(
+            "saved models, one being edited",
+            "Save changes",
+            |_, app, ctx| {
+                shelf(app, Dialog::Models);
+                press_in(app, ctx, WINDOW, "Edit");
+            },
+        ),
+        dialog(
+            "saved models, unreadable",
+            "Keep old file and start over",
+            |f, app, _| {
+                app.open_shelf(Dialog::Models);
+                let path = f.home.app().home.saved_path();
+                app.shelf.problem = Some(format!("{} is damaged. {LONG_NAME}", path.display()));
+            },
+        ),
+        dialog("profiles", "New profile", |_, app, _| {
+            shelf(app, Dialog::Profiles);
+        }),
+        dialog("profiles, none", "New profile", |_, app, _| {
+            app.open_shelf(Dialog::Profiles);
+        }),
+        dialog(
+            "profiles, one of them open",
+            "New profile",
+            |_, app, ctx| {
+                shelf(app, Dialog::Profiles);
+                app.editor.provider = Provider::Anthropic;
+                press_in(app, ctx, WINDOW, "Everything");
+            },
+        ),
+        dialog("profile with a problem", "Save profile", |_, app, ctx| {
+            shelf(app, Dialog::Profiles);
+            press_in(app, ctx, WINDOW, "New profile");
+            press_in(app, ctx, WINDOW, "Save profile");
+        }),
+    ]
 }
 
 fn answers_and_results() -> Vec<Screen> {

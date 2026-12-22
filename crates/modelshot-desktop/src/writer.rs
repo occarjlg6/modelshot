@@ -269,6 +269,15 @@ impl Draft {
         self.view.go = Some(Place::Name);
     }
 
+    /// What the button that finishes it says.
+    pub fn save_label(&self) -> &'static str {
+        if self.existing {
+            "Save new version"
+        } else {
+            "Save benchmark"
+        }
+    }
+
     /// Show what is missing and go to the first gap. True if there is none.
     pub fn check(&mut self) -> bool {
         self.view.tried = true;
@@ -282,11 +291,12 @@ impl Draft {
         }
         let mut outcome = Outcome::Stay;
         let edges = Edges::column(ui, WIDTH);
-        let (name, save) = if self.existing {
-            ("Edit benchmark", "Save new version")
+        let name = if self.existing {
+            "Edit benchmark"
         } else {
-            ("New benchmark", "Save benchmark")
+            "New benchmark"
         };
+        let save = self.save_label();
         let back = page_bar_back(
             ui,
             edges,

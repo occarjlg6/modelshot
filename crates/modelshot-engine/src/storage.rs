@@ -177,12 +177,7 @@ impl Home {
             if !valid_id(id) {
                 return Err(Error::Options);
             }
-            private_dir(&self.0)?;
-            let tmp = self
-                .0
-                .join(format!("pin-{}-{}.tmp", std::process::id(), now_ms()?));
-            write_new(&tmp, id.as_bytes())?;
-            fs::rename(tmp, path)?;
+            self.replace(&path, id.as_bytes())?;
         } else if let Err(e) = fs::remove_file(path)
             && e.kind() != std::io::ErrorKind::NotFound
         {
@@ -257,23 +252,7 @@ impl Home {
     /// without parsing or copying its contents. Never follow a link or
     /// overwrite a concurrently created preferences file.
     pub fn reset_settings(&self) -> Result<Option<PathBuf>, Error> {
-        private_dir(&self.0)?;
-        let path = self.preferences_path();
-        let backup = match path.symlink_metadata() {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-            Ok(meta) if meta.is_file() || meta.is_symlink() => {
-                let folder = self.0.join(format!(
-                    "preferences-before-reset-{}-{}",
-                    now_ms()?,
-                    std::process::id()
-                ));
-                private_directory(false).create(&folder)?;
-                let saved = folder.join("preferences.json");
-                fs::rename(path, &saved)?;
-                Some(saved)
-            }
-            _ => return Err(Error::Preferences),
-        };
+        let backup = self.set_aside(&self.preferences_path(), "preferences")?;
         if let Err(e) = self.create_defaults() {
             return Err(match backup {
                 Some(saved) => Error::Reset(saved),
@@ -287,12 +266,18 @@ impl Home {
         prefs.validate()?;
         // Never silently replace unreadable settings after a fallback.
         self.settings()?;
+        self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
+    }
+
+    /// Write a file of this folder in one step, so a reader finds either the
+    /// old content or the new one.
+    pub(crate) fn replace(&self, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         private_dir(&self.0)?;
-        let path = self.preferences_path();
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
         let temp = self
             .0
-            .join(format!("prefs-{}-{}.tmp", std::process::id(), now_ms()?));
-        write_new(&temp, &serde_json::to_vec_pretty(prefs)?)?;
+            .join(format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?));
+        write_new(&temp, bytes)?;
         fs::rename(temp, path)?;
         Ok(())
     }
@@ -310,12 +295,29 @@ impl Home {
     }
 
     pub fn save_kept_keys(&self, providers: &[Provider]) -> Result<(), Error> {
+        self.replace(&self.kept_keys_path(), &serde_json::to_vec(providers)?)
+    }
+
+    /// Move a file of this folder into a fresh private directory. A link is
+    /// moved itself and never followed.
+    pub(crate) fn set_aside(&self, path: &Path, what: &str) -> Result<Option<PathBuf>, Error> {
         private_dir(&self.0)?;
-        let stamp = format!("kept-keys-{}-{}.tmp", std::process::id(), now_ms()?);
-        let temp = self.0.join(stamp);
-        write_new(&temp, &serde_json::to_vec(providers)?)?;
-        fs::rename(temp, self.kept_keys_path())?;
-        Ok(())
+        match path.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Ok(meta) if meta.is_file() || meta.is_symlink() => {
+                let folder = self.0.join(format!(
+                    "{what}-before-reset-{}-{}",
+                    now_ms()?,
+                    std::process::id()
+                ));
+                private_directory(false).create(&folder)?;
+                let kept = folder.join(path.file_name().ok_or(Error::Options)?);
+                fs::rename(path, &kept)?;
+                Ok(Some(kept))
+            }
+            Ok(_) => Err(std::io::Error::other(format!("{path:?} is not a file")).into()),
+            Err(e) => Err(e.into()),
+        }
     }
 
     pub fn save(&self, record: &Record, custom: Option<&Path>) -> Result<PathBuf, Error> {
@@ -650,6 +652,31 @@ pub fn utc(ms: u64) -> String {
                 .ok()
         })
         .unwrap_or_else(|| format!("{ms} ms since Unix epoch"))
+}
+
+/// A name for a report exported at this moment. It sorts by time and is free
+/// in `folder`. The time is UTC, written without the colons Windows refuses.
+pub fn report_name(folder: &Path, ms: u64) -> Result<String, Error> {
+    let time = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .map_err(|_| Error::Options)?;
+    let stem = format!(
+        "modelshot-{:04}-{:02}-{:02}T{:02}-{:02}-{:02}.{:03}Z",
+        time.year(),
+        u8::from(time.month()),
+        time.day(),
+        time.hour(),
+        time.minute(),
+        time.second(),
+        time.millisecond()
+    );
+    let mut name = format!("{stem}.html");
+    let mut next = 2;
+    // A link without a target takes up its name as well.
+    while folder.join(&name).symlink_metadata().is_ok() {
+        name = format!("{stem}-{next}.html");
+        next += 1;
+    }
+    Ok(name)
 }
 
 impl Home {

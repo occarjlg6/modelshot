@@ -4,6 +4,7 @@
 //! Each of them is a form beside a panel. The form holds the choices. The
 //! panel sums up what will happen and keeps the next step in view.
 use super::*;
+use crate::brands::Mark;
 use crate::editor::Own;
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
@@ -335,7 +336,7 @@ impl App {
                 let id = egui::Id::unique(("repeat", &entry.id));
                 let name = format!("Repeat {}, {age}", model_name(entry));
                 let chosen = row(ui, id, &name, |ui| {
-                    icons::icon(ui, pages::origin(entry), 16., colors(ui).secondary);
+                    Mark::recorded(&entry.provider).show(ui, colors(ui).secondary);
                     egui::Sides::new().shrink_left().truncate().show(
                         ui,
                         |ui| {
@@ -414,13 +415,17 @@ impl App {
                 self.key_ui(ui, false);
             }
             disclosure(ui, ("change-model", form), "Change model", |ui| {
+                self.saved_models(ui);
                 let chosen = self.editor.provider_ui(ui);
                 self.identify(ui, chosen);
+                self.keep_model(ui);
             });
         } else {
             heading(ui, "Model");
+            self.saved_models(ui);
             let chosen = self.editor.provider_ui(ui);
             self.model_ui(ui, chosen);
+            self.keep_model(ui);
         }
         if provider != self.editor.provider {
             self.status = None;
@@ -454,6 +459,8 @@ impl App {
         if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
             disclosure(ui, ("advanced-settings", form), "Advanced settings", |ui| {
                 self.editor.advanced(ui, scheduling, fixed);
+                self.profile_ui(ui, scheduling, base);
+                self.editor.request_ui(ui);
                 if !scheduling
                     && !paired
                     && !self.preferences_issue
@@ -579,7 +586,7 @@ impl App {
     }
 
     /// Whether a simulation and a real run would meet in one comparison.
-    fn mixed(&self, base: Option<&Record>) -> bool {
+    pub(super) fn mixed(&self, base: Option<&Record>) -> bool {
         let simulated = self.editor.provider == Provider::Mock;
         self.editor.paired && base.is_some_and(|r| r.run().simulated != simulated)
     }
@@ -886,7 +893,7 @@ impl App {
         ));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.;
-            icons::icon(ui, provider_icon(self.editor.provider), 15., c.secondary);
+            Mark::from(self.editor.provider).show(ui, c.secondary);
             ui.label(words(
                 editor::provider_label(self.editor.provider),
                 Weight::Medium,
@@ -1125,7 +1132,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
         ui.spacing_mut().item_spacing.x = 9.;
         ui.vertical(|ui| {
             ui.add_space(1.);
-            icons::icon(ui, provider_icon(provider), 16., c.secondary);
+            Mark::from(provider).show(ui, c.secondary);
         });
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 3.;
@@ -1133,15 +1140,6 @@ fn destination(ui: &mut Ui, provider: Provider) {
             small(ui, detail);
         });
     });
-}
-
-fn provider_icon(provider: Provider) -> Icon {
-    match provider {
-        p if p.remote() => Icon::Cloud,
-        p if p.local() => Icon::Computer,
-        Provider::Mock => Icon::Simulation,
-        _ => Icon::Sheet,
-    }
 }
 
 /// A duration in its largest exact unit, or as a running clock.

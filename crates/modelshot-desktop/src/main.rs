@@ -1,12 +1,14 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod answers;
+mod brands;
 mod capture;
 mod charts;
 mod connect;
 mod diff;
 mod draft;
 mod editor;
+mod find;
 mod guide;
 mod icons;
 mod library;
@@ -17,6 +19,7 @@ mod pages;
 mod reader;
 mod results;
 mod rows;
+mod saved;
 mod settings;
 mod shell;
 mod stats;
@@ -42,7 +45,7 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home, downloads},
+    storage::{Document, Entry, History, Home, downloads, report_name},
 };
 use std::path::PathBuf;
 use std::sync::{
@@ -284,6 +287,7 @@ struct App {
     history: History,
     editor: Editor,
     connections: connect::Connections,
+    shelf: saved::Shelf,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
     /// The baseline from before a recheck was opened, until it is captured.
@@ -323,6 +327,7 @@ impl App {
         let history = home.history(false)?;
         let interface = home.interface();
         let connections = connect::Connections::new(&home);
+        let shelf = saved::Shelf::load(&home);
         let mut app = Self {
             window_check: None,
             home,
@@ -330,6 +335,7 @@ impl App {
             history,
             editor,
             connections,
+            shelf,
             draft: None,
             aside: None,
             library: Default::default(),
@@ -592,7 +598,7 @@ impl App {
             .title(title)
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
-            .initial_directory(destination)
+            .initial_directory(destination.clone())
             .allow_file_overwrite(false)
             .add_quick_access("Modelshot", |places| {
                 for (name, folder) in [
@@ -618,12 +624,14 @@ impl App {
         }
         match picker {
             Picker::Export | Picker::ExportPack | Picker::Prepare => {
-                self.file_dialog =
-                    std::mem::take(&mut self.file_dialog).default_file_name(match picker {
-                        Picker::Export => "modelshot.html",
-                        Picker::ExportPack => "benchmark.modelshot-pack",
-                        _ => "answers.json",
-                    });
+                let name = match picker {
+                    // Every report gets a name of its own, by the time it was
+                    // exported. It can be edited, and never replaces a file.
+                    Picker::Export => report_name(&destination, now_ms()?)?,
+                    Picker::ExportPack => "benchmark.modelshot-pack".into(),
+                    _ => "answers.json".into(),
+                };
+                self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
                 self.file_dialog.save_file();
             }
             _ => self.file_dialog.pick_file(),

@@ -3,6 +3,7 @@
 //! Every color, type size, radius and spacing step used by the desktop is
 //! defined here, so the look of the whole application changes in one place.
 //! Reusable components built from these tokens live in `widgets`.
+use crate::find;
 use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
@@ -56,6 +57,9 @@ pub struct Palette {
     /// Behind a line, and behind the words of it, that differ between answers.
     pub differs: Color32,
     pub differs_words: Color32,
+    /// Behind a control that a search led to, and behind words in evidence.
+    pub found: Color32,
+    pub found_words: Color32,
 
     pub shadow: Color32,
     pub backdrop: Color32,
@@ -95,6 +99,8 @@ pub static LIGHT: Palette = Palette {
     on_mark: hex(0xFFFFFF),
     differs: hex(0xFBF3DF),
     differs_words: hex(0xF3D48F),
+    found: hex(0xFDEBA8),
+    found_words: hex(0xFFD84D),
     shadow: Color32::from_rgba_premultiplied(3, 5, 4, 38),
     backdrop: Color32::from_rgba_premultiplied(4, 8, 7, 90),
 };
@@ -130,6 +136,8 @@ pub static DARK: Palette = Palette {
     on_mark: hex(0x08110E),
     differs: hex(0x272011),
     differs_words: hex(0x5F4713),
+    found: hex(0x40310D),
+    found_words: hex(0x7A5C00),
     shadow: Color32::from_rgba_premultiplied(0, 0, 0, 120),
     backdrop: Color32::from_rgba_premultiplied(0, 0, 0, 140),
 };
@@ -380,7 +388,10 @@ pub fn headline(ui: &mut Ui, text: impl Into<String>) {
 
 pub fn heading(ui: &mut Ui, text: impl Into<String>) {
     let ink = colors(ui).ink;
-    ui.label(words(text, Weight::Semibold, size::HEADING, ink));
+    let text = text.into();
+    let spot = find::spot(ui, &text);
+    let label = ui.label(words(text, Weight::Semibold, size::HEADING, ink));
+    find::reach(ui, spot, label.rect);
 }
 
 /// Supporting text. Wraps, and never competes with the content it explains.

@@ -67,6 +67,10 @@ Use an empty personal folder and a new process with no provider credentials. Kee
 2. The comparison should show two lower-scoring Replay questions. Choose **Read 2 changed answers** and move between them with the arrow keys, then switch to **All** to see six pairs. Open **Export report** and check the privacy warning before exporting.
 3. Choose Anthropic and a synthetic model ID. Open **Review snapshot**, enter a request cap of one, and look for partial coverage and unavailable exact spending. Use **Back** to cancel. No snapshot or worker should appear.
 4. Capture an offline simulation. Choose **Recheck**, open **Change model** and recheck with **Some unavailable**. Confirm that two previously graded Replay attempts became ungraded and that none of the four matched questions scored lower. Verify that **Schedule** in the sidebar requires a separate review. Leave without starting it.
+5. Under **New snapshot**, choose Anthropic, type a synthetic identifier and choose **Save this model**. Do the same with two more, and give one an alias. Close the application and open it again. Switch between the three and check that the benchmark and the seed stay as they were. No key or permission should come back.
+6. In **Advanced settings**, set **Max requests** to 1 and choose **Save as profile…**. Name it Single request and save it. Go back to **Default settings**, then choose the profile again. The form should say that it asks at most 1 of the 12 planned questions and attempts. Choose **Default settings** once more and check that it names the cap it removed and that the seed is the same.
+7. Press Ctrl+F and type `temperature`. The search should open **Advanced settings** and highlight the field for a second. Open the offline example, press Ctrl+K and type a word from an answer. The answer should open with that word highlighted.
+8. Choose **Export report** twice. Each suggested name should hold the current UTC time. Type the name of the first report by hand and check that the application refuses to replace it.
 
 ## 0.3.0 acceptance from the desktop review
 

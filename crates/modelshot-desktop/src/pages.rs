@@ -1,6 +1,7 @@
 //! The start of the application: the welcome screen of a new installation
 //! and the history of saved snapshots.
 use super::*;
+use crate::brands::Mark;
 use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar, scroll_page};
 use eframe::egui::{self, Align2, Id, Rect, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
@@ -456,7 +457,7 @@ fn history_row(
         (c.hover, c.secondary)
     };
     painter.rect_filled(badge, 9, fill);
-    icons::paint_at(painter, badge.center(), 17., origin(entry), tint);
+    Mark::recorded(&entry.provider).paint_in_badge(painter, badge.center(), tint);
 
     let left = rect.left() + Columns::LEFT;
     let (upper, lower) = (rect.top() + 20., rect.top() + 39.);
@@ -605,16 +606,6 @@ fn track_score(
         regular(size::TINY),
         c.muted,
     );
-}
-
-/// The kind of source an answer came from.
-pub(super) fn origin(entry: &Entry) -> Icon {
-    match entry.provider.as_str() {
-        "openai" | "openrouter" | "anthropic" | "gemini" => Icon::Cloud,
-        "ollama" | "compatible" => Icon::Computer,
-        "mock" => Icon::Simulation,
-        _ => Icon::Sheet,
-    }
 }
 
 /// A problem with one local file: what happened, what helps, and which file.

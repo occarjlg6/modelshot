@@ -6,12 +6,14 @@ use std::fs;
 
 mod benchmarks;
 pub(super) mod connect;
+mod find;
 mod forms;
 mod guide;
 mod interface;
 mod layout;
 mod partial;
 mod reading;
+mod saved;
 
 struct Workspace(PathBuf);
 impl Workspace {
@@ -1008,7 +1010,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     ] {
         assert_eq!(press(y), (name.to_owned(), page));
     }
-    assert_eq!(press(125.).0, "Jump to…");
+    assert_eq!(press(125.).0, "Search…");
     assert!(app.shell.jump.is_some() && app.job.is_none());
 }
 

@@ -211,6 +211,19 @@ fn decode(bytes: &[u8]) -> String {
         })
         .collect()
 }
+/// The benchmark that comes with the application as an example.
+const EXAMPLE: &str = "BIG-Bench Extra Hard";
+
+/// The benchmarks that come with the application, by the names of their rows.
+pub(super) fn own_benchmarks() -> [&'static str; 4] {
+    let built_in = |preset| editor::preset_label(preset, 0).0;
+    [
+        built_in(Preset::Quick),
+        built_in(Preset::Standard),
+        built_in(Preset::Thorough),
+        EXAMPLE,
+    ]
+}
 
 impl App {
     pub(super) fn library_page(&mut self, ui: &mut Ui) {
@@ -585,7 +598,7 @@ impl App {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
-                    "BIG-Bench Extra Hard",
+                    EXAMPLE,
                     "30 questions",
                     "",
                 );

@@ -4,6 +4,8 @@
 //! sizes, radii, states and feedback consistent across the application.
 //! Every custom control reports its role, name and state, reacts to Tab,
 //! Space and Enter like a native one, and shows the same focus ring.
+use crate::brands::Mark;
+use crate::find;
 use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
@@ -157,7 +159,9 @@ impl<'a> Push<'a> {
         let lead = if self.icon.is_some() { 22. } else { 0. };
         let content = lead + galley.size().x;
         let desired = vec2((content + 2. * pad).max(self.width), self.height);
+        let spot = find::spot(ui, self.text);
         let (rect, response) = ui.allocate_exact_size(desired, Sense::click());
+        find::reach(ui, spot, rect);
         response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, self.text));
         if ui.is_rect_visible(rect) {
             let near = hover_fade(ui, &response);
@@ -460,7 +464,9 @@ pub fn tabs<T: Copy + PartialEq>(
             });
             let extra = count_galley.as_ref().map_or(0., |g| g.size().x + 6.);
             let width = name_galley.size().x + extra;
+            let spot = find::spot(ui, name);
             let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::click());
+            find::reach(ui, spot, rect.shrink2(vec2(-3., 9.)));
             response.widget_info(|| WidgetInfo::selected(Role::Tab, enabled, selected, name));
             if response.clicked() {
                 *value = *option;
@@ -592,12 +598,22 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
 
 /// A caption stacked above a control.
 pub fn field<R>(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.vertical(|ui| {
+    let spot = find::spot(ui, label);
+    let whole = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
         caption(ui, label);
         contents(ui)
-    })
-    .inner
+    });
+    find::reach(ui, spot, whole.response.rect);
+    whole.inner
+}
+
+/// A checkbox with its name beside it.
+pub fn tick(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
+    let spot = find::spot(ui, text);
+    let response = ui.checkbox(on, text);
+    find::reach(ui, spot, response.rect);
+    response
 }
 
 /// A small circle with an information icon that explains a term on hover
@@ -625,6 +641,7 @@ pub fn explain(ui: &mut Ui, text: &str) {
 /// Labels inside stay non-selectable so a click anywhere reaches the row.
 pub fn row(ui: &mut Ui, id: Id, name: &str, contents: impl FnOnce(&mut Ui)) -> Response {
     let c = colors(ui);
+    let spot = find::spot(ui, name);
     let background = ui.painter().add(Shape::Noop);
     let response = ui
         .scope_builder(
@@ -642,6 +659,7 @@ pub fn row(ui: &mut Ui, id: Id, name: &str, contents: impl FnOnce(&mut Ui)) -> R
             },
         )
         .response;
+    find::reach(ui, spot, response.rect.shrink(4.));
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
     let near = hover_fade(ui, &response);
@@ -717,7 +735,9 @@ pub fn disclosure<R>(
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
+    let spot = find::spot(ui, text);
     let (_, rect) = ui.allocate_space(vec2(18. + galley.size().x + 8., CONTROL - 2.));
+    find::reach(ui, spot, rect);
     let response = ui.interact(rect, id.with("toggle"), Sense::click());
     let open = state.is_open();
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, open, text));
@@ -1090,7 +1110,8 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
 pub fn cell<R>(ui: &mut Ui, width: f32, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.allocate_ui_with_layout(
+    let spot = find::spot(ui, label);
+    let whole = ui.allocate_ui_with_layout(
         vec2(width, 52.),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
@@ -1099,8 +1120,9 @@ pub fn cell<R>(ui: &mut Ui, width: f32, label: &str, contents: impl FnOnce(&mut 
             caption(ui, label);
             contents(ui)
         },
-    )
-    .inner
+    );
+    find::reach(ui, spot, whole.response.rect);
+    whole.inner
 }
 
 /// The name of a group of controls on a form.
@@ -1116,7 +1138,8 @@ pub fn section(ui: &mut Ui, text: &str) {
 pub struct Tile<'a> {
     pub width: f32,
     pub selected: bool,
-    pub icon: Option<Icon>,
+    /// Whose choice this is. It leaves the check mark to the corner.
+    pub mark: Option<Mark>,
     pub name: &'a str,
     pub detail: &'a str,
 }
@@ -1151,12 +1174,16 @@ impl Tile<'_> {
             }
             let upper = rect.top() + middle;
             let mut left = rect.left() + 12.;
-            if let Some(icon) = self.icon {
+            let mut right = rect.right() - 10.;
+            if let Some(mark) = self.mark {
                 let tint = if self.selected { c.accent } else { c.secondary };
-                icons::paint_at(painter, pos2(left + 8., upper), 16., icon, tint);
-                left += 23.;
+                mark.paint_at(painter, pos2(rect.left() + 18., upper), tint);
+                left = rect.left() + 34.;
+                right = rect.right() - 6.;
+            } else if self.selected {
+                right -= 17.;
             }
-            let room = rect.right() - 10. - left - if self.selected { 17. } else { 0. };
+            let room = right - left;
             let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
@@ -1165,7 +1192,12 @@ impl Tile<'_> {
                 let at = pos2(rect.left() + 12., rect.top() + 40. - detail.size().y / 2.);
                 painter.galley(at, detail, c.muted);
             }
-            if self.selected {
+            if self.selected && self.mark.is_some() {
+                let at = pos2(rect.right() - 4., rect.top() + 4.);
+                painter.circle_filled(at, 8.5, c.sheet);
+                painter.circle_filled(at, 7., c.accent);
+                icons::paint_at(painter, at, 9., Icon::Check, c.sheet);
+            } else if self.selected {
                 let at = pos2(rect.right() - 15., upper);
                 icons::paint_at(painter, at, 13., Icon::Check, c.accent);
             }
@@ -1178,22 +1210,26 @@ impl Tile<'_> {
 /// the right. The control is laid out from the right edge.
 pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut Ui)) {
     let c = colors(ui);
-    egui::Sides::new()
-        .height(CONTROL + 8.)
-        .spacing(space::XXL)
-        .shrink_left()
-        .wrap()
-        .show(
-            ui,
-            |ui| {
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = 2.;
-                    ui.label(words(name, Weight::Medium, size::BODY, c.ink));
-                    ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
-                });
-            },
-            |ui| ui.push_id(name, control),
-        );
+    let spot = find::spot(ui, name);
+    let whole = ui.scope(|ui| {
+        egui::Sides::new()
+            .height(CONTROL + 8.)
+            .spacing(space::XXL)
+            .shrink_left()
+            .wrap()
+            .show(
+                ui,
+                |ui| {
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.;
+                        ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                        ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
+                    });
+                },
+                |ui| ui.push_id(name, control),
+            );
+    });
+    find::reach(ui, spot, whole.response.rect);
 }
 
 /// The hairline between two settings.

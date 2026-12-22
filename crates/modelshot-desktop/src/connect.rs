@@ -395,7 +395,8 @@ impl Connections {
         let environment = self.environment.contains(&provider);
         let connection = self.of(provider);
         let mut result = Typed::default();
-        ui.vertical(|ui| {
+        let spot = find::spot(ui, "API key");
+        let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
             let (page, address) = key_page(provider);
             egui::Sides::new().height(18.).show(
@@ -498,6 +499,7 @@ impl Connections {
                 order = order.or(connection.keep_ui(ui, usable));
             }
         });
+        find::reach(ui, spot, whole.response.rect);
         if let Some(order) = order {
             let ctx = ui.ctx().clone();
             self.order(&ctx, provider, order);
@@ -523,7 +525,8 @@ impl Connections {
             connection.forget_list();
             connection.endpoint = endpoint.to_owned();
         }
-        ui.vertical(|ui| {
+        let spot = find::spot(ui, "Model identifier");
+        let whole = ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 5.;
             caption(ui, "Model identifier");
             ui.horizontal(|ui| {
@@ -548,6 +551,7 @@ impl Connections {
             });
             connection.note(ui, provider, name.trim(), ready);
         });
+        find::reach(ui, spot, whole.response.rect);
         if ask {
             let ctx = ui.ctx().clone();
             self.ask(&ctx, provider, endpoint);

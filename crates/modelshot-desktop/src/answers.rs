@@ -205,7 +205,9 @@ impl App {
     ) -> Option<usize> {
         let c = colors(ui);
         let mut step = None;
-        egui::Frame::new()
+        // A search can end at the name of an answer instead of its text.
+        let spot = find::spot(ui, &row.id);
+        let header = egui::Frame::new()
             .inner_margin(Margin {
                 left: 22,
                 right: 14,
@@ -280,6 +282,7 @@ impl App {
                     },
                 );
             });
+        find::reach(ui, spot, header.response.rect.shrink(8.));
         divider(ui);
         step
     }

@@ -7,6 +7,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     ensure_private,
+    saved::{Profile, SavedModel},
     storage::{Entry, Preferences},
 };
 
@@ -30,6 +31,10 @@ pub struct Editor {
     stop_at: String,
     retries: u8,
     timeout: u32,
+    /// The profile chosen last. The fields above may have changed since.
+    pub profile: Option<Profile>,
+    /// The request before that choice, to tell which limits it raised.
+    before: Option<Model>,
 }
 
 impl Editor {
@@ -60,6 +65,8 @@ impl Editor {
             stop_at: String::new(),
             retries: 0,
             timeout: 90,
+            profile: None,
+            before: None,
         }
     }
 
@@ -94,16 +101,113 @@ impl Editor {
         self.paired = true;
         self.settings.pack = None;
         self.clear_permissions();
-        self.max_output = m.max_output_tokens.unwrap_or(512);
-        self.system = m.system_prompt.clone().unwrap_or_default();
-        self.temperature = m.temperature.map(|v| v.to_string()).unwrap_or_default();
-        self.top_p = m.top_p.map(|v| v.to_string()).unwrap_or_default();
-        self.effort = m.reasoning_effort.clone().unwrap_or_default();
         self.endpoint = m.endpoint.clone().unwrap_or_default();
-        self.retries = m.retries;
-        self.timeout = m.timeout_seconds;
-        self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
         self.stop_at = m.stop_at_usd.map(|v| v.to_string()).unwrap_or_default();
+        self.profile = None;
+        self.before = None;
+        self.fill(m);
+    }
+
+    /// Put the settings a profile can hold into the fields.
+    fn fill(&mut self, m: &Model) {
+        let text = |value: Option<f64>| value.map(|v| v.to_string()).unwrap_or_default();
+        self.max_output = m.max_output_tokens.unwrap_or(512);
+        self.max_requests = m.max_requests.map(|n| n.to_string()).unwrap_or_default();
+        self.temperature = text(m.temperature);
+        self.top_p = text(m.top_p);
+        self.timeout = m.timeout_seconds;
+        self.retries = m.retries;
+        self.effort = m.reasoning_effort.clone().unwrap_or_default();
+        self.system = m.system_prompt.clone().unwrap_or_default();
+    }
+
+    /// Change the provider. What belonged to the last one goes with it: the
+    /// key, the name, the address, the permissions and the private texts.
+    fn choose(&mut self, provider: Provider) {
+        let follows = self.follows();
+        self.provider = provider;
+        self.name = if provider == Provider::Mock {
+            "perfect".into()
+        } else {
+            String::new()
+        };
+        self.clear_permissions();
+        self.endpoint.clear();
+        self.effort.clear();
+        self.stop_at.clear();
+        self.system.clear();
+        // A profile was chosen for every model, so it applies to this one.
+        if follows && let Some(profile) = &self.profile {
+            let applied = profile.apply(&self.request());
+            self.fill(&applied.model);
+        }
+    }
+
+    /// Take a saved model. The benchmark, the seed and the settings stay.
+    pub fn use_model(&mut self, saved: &SavedModel) {
+        if saved.provider != self.provider {
+            self.choose(saved.provider);
+        }
+        self.name.clone_from(&saved.id);
+        self.endpoint = saved.endpoint.clone().unwrap_or_default();
+        self.clear_permissions();
+    }
+
+    /// The model in this form as an entry that can be saved.
+    pub fn as_saved(&self) -> SavedModel {
+        SavedModel {
+            endpoint: (self.provider.local() && !self.endpoint.is_empty())
+                .then(|| self.endpoint.clone()),
+            ..SavedModel::new(self.provider, &self.name)
+        }
+    }
+
+    /// Take the settings of a profile, or go back to the defaults. Nothing
+    /// is sent, and what was authorized before is asked again.
+    pub fn use_profile(&mut self, profile: Option<&Profile>) {
+        let mut before = self.request();
+        self.before = Some(before.clone());
+        // A prompt that came with the last profile leaves with it.
+        if let Some(old) = &self.profile
+            && old.system_prompt.is_some()
+            && old.system_prompt == before.system_prompt
+        {
+            before.system_prompt = None;
+        }
+        let applied = profile.unwrap_or(&Profile::default()).apply(&before);
+        self.fill(&applied.model);
+        self.profile = profile.cloned();
+        self.clear_permissions();
+    }
+
+    /// Whether the fields still hold what the chosen profile put there.
+    pub fn follows(&self) -> bool {
+        let (now, problem) = self.typed(true);
+        let profile = self.profile.as_ref();
+        problem.is_none() && profile.is_none_or(|p| p.apply(&now).model == now)
+    }
+
+    /// Whether these are the settings of a form nobody has changed.
+    pub fn plain(&self) -> bool {
+        let (now, problem) = self.typed(true);
+        problem.is_none()
+            && now.system_prompt.is_none()
+            && Profile::default().apply(&now).model == now
+    }
+
+    /// The request as typed so far. It may still lack a name, and a text that
+    /// is not a number counts as empty.
+    pub fn request(&self) -> Model {
+        self.typed(true).0
+    }
+
+    /// The limits that the last choice of a profile raised and that are still
+    /// above what they were.
+    pub fn raised(&self) -> Vec<modelshot_engine::saved::Raised> {
+        match &self.before {
+            Some(before) => modelshot_engine::saved::raised(before, &self.request()),
+            None => Vec::new(),
+        }
     }
 
     pub fn model(&self) -> Result<Model> {
@@ -118,50 +222,65 @@ impl Editor {
     }
 
     fn described(&self, limits: bool) -> Result<Model> {
+        let (m, problem) = self.typed(limits);
+        if let Some(problem) = problem {
+            return Err(problem.into());
+        }
+        m.validate()?;
+        ensure_private(&m)?;
+        Ok(m)
+    }
+
+    /// The fields as a request, and the first text that is not a number.
+    fn typed(&self, limits: bool) -> (Model, Option<&'static str>) {
+        fn read<T: std::str::FromStr>(
+            text: &str,
+            message: &'static str,
+            problem: &mut Option<&'static str>,
+        ) -> Option<T> {
+            let value = text.parse().ok();
+            if value.is_none() && !text.is_empty() {
+                problem.get_or_insert(message);
+            }
+            value
+        }
         let mut m = Model::new(self.provider, self.name.trim().into());
+        let mut problem = None;
         if self.provider.local() || self.provider.remote() {
             m.max_output_tokens = Some(self.max_output);
             m.system_prompt = (!self.system.is_empty()).then(|| self.system.clone());
             m.retries = self.retries;
             m.timeout_seconds = self.timeout;
-            if !self.temperature.is_empty() {
-                m.temperature = Some(
-                    self.temperature
-                        .parse()
-                        .map_err(|_| "Temperature must be a number from 0 to 2")?,
-                );
-            }
-            if !self.top_p.is_empty() {
-                m.top_p = Some(
-                    self.top_p
-                        .parse()
-                        .map_err(|_| "Top-p must be a number from 0 to 1")?,
-                );
-            }
-            if !self.effort.is_empty() {
-                m.reasoning_effort = Some(self.effort.clone());
-            }
-            if limits && !self.max_requests.is_empty() {
-                m.max_requests = Some(
-                    self.max_requests
-                        .parse()
-                        .map_err(|_| "Maximum requests must be a positive whole number")?,
-                );
-            }
+            m.temperature = read(
+                &self.temperature,
+                "Temperature must be a number from 0 to 2",
+                &mut problem,
+            );
+            m.top_p = read(
+                &self.top_p,
+                "Top-p must be a number from 0 to 1",
+                &mut problem,
+            );
+            m.reasoning_effort = (!self.effort.is_empty()).then(|| self.effort.clone());
             if self.provider.local() && !self.endpoint.is_empty() {
                 m.endpoint = Some(self.endpoint.clone());
             }
-            if limits && self.provider == Provider::Openrouter && !self.stop_at.is_empty() {
-                m.stop_at_usd = Some(
-                    self.stop_at
-                        .parse()
-                        .map_err(|_| "Stop threshold must be a positive USD amount")?,
+            if limits {
+                m.max_requests = read(
+                    &self.max_requests,
+                    "Maximum requests must be a positive whole number",
+                    &mut problem,
                 );
+                if self.provider == Provider::Openrouter {
+                    m.stop_at_usd = read(
+                        &self.stop_at,
+                        "Stop threshold must be a positive USD amount",
+                        &mut problem,
+                    );
+                }
             }
         }
-        m.validate()?;
-        ensure_private(&m)?;
-        Ok(m)
+        (m, problem)
     }
 
     /// Whether the engine takes this text for one setting, whatever the others
@@ -311,12 +430,12 @@ impl Editor {
                         let tile = Tile {
                             width,
                             selected: self.provider == provider,
-                            icon: None,
+                            mark: Some(provider.into()),
                             name,
                             detail: "",
                         };
-                        if tile.show(ui).on_hover_text(tip).clicked() {
-                            self.provider = provider;
+                        if tile.show(ui).on_hover_text(tip).clicked() && provider != old {
+                            self.choose(provider);
                         }
                     }
                 });
@@ -324,18 +443,6 @@ impl Editor {
             ui.add_space(space::XS);
         }
         let chosen = old != self.provider;
-        if chosen {
-            self.name = if self.provider == Provider::Mock {
-                "perfect".into()
-            } else {
-                String::new()
-            };
-            self.clear_permissions();
-            self.endpoint.clear();
-            self.effort.clear();
-            self.stop_at.clear();
-            self.system.clear();
-        }
         chosen
     }
 
@@ -430,7 +537,7 @@ impl Editor {
                     let tile = Tile {
                         width,
                         selected,
-                        icon: None,
+                        mark: None,
                         name: &name,
                         detail: &detail,
                     }
@@ -474,14 +581,11 @@ impl Editor {
             if !self.paired && self.settings.pack.is_none() {
                 caption(ui, "Extra tasks · each adds two questions");
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.settings.writing, "Written rubric");
-                    if ui
-                        .checkbox(&mut self.settings.code, "Rust submission")
-                        .changed()
-                    {
+                    tick(ui, &mut self.settings.writing, "Written rubric");
+                    if tick(ui, &mut self.settings.code, "Rust submission").changed() {
                         self.execute = false;
                     }
-                    ui.checkbox(&mut self.settings.repository, "Multi-file repair");
+                    tick(ui, &mut self.settings.repository, "Multi-file repair");
                 });
             }
             ui.horizontal_wrapped(|ui| {
@@ -524,11 +628,17 @@ impl Editor {
             let valid = self.accepts(&self.endpoint, |m, v| m.endpoint = v);
             ui.horizontal_wrapped(|ui| {
                 cell(ui, 300., "Server address on this computer", |ui| {
-                    setting(ui, &mut self.endpoint, usual_address(self.provider), valid);
+                    let usual = usual_address(self.provider);
+                    setting(ui, &mut self.endpoint, usual, valid);
                 });
             });
         }
+    }
+
+    /// What bounds and shapes every request. A profile fills these fields.
+    pub fn request_ui(&mut self, ui: &mut Ui) {
         if self.provider.local() || self.provider.remote() {
+            ui.spacing_mut().item_spacing.x = space::M;
             ui.horizontal_wrapped(|ui| {
                 cell(ui, 140., "Output token cap", |ui| {
                     number(ui, &mut self.max_output, 1..=32768, 128.);
@@ -547,32 +657,19 @@ impl Editor {
                 cell(ui, 140., "Top p", |ui| {
                     setting(ui, &mut self.top_p, "Default", valid);
                 });
-                if matches!(
-                    self.provider,
-                    Provider::Openai | Provider::Compatible | Provider::Openrouter
-                ) {
+                if self.provider.reasoning_effort() {
                     cell(ui, 140., "Reasoning effort", |ui| {
-                        let chosen = match self.effort.as_str() {
-                            "" => "Default",
-                            effort => effort,
-                        };
-                        combo("effort")
-                            .width(ui.available_width())
-                            .selected_text(chosen)
-                            .show_ui(ui, |ui| {
-                                let mut choose = |effort: &str, name| {
-                                    ui.selectable_value(&mut self.effort, effort.into(), name);
-                                };
-                                choose("", "Default");
-                                for effort in EFFORTS {
-                                    choose(effort, effort);
-                                }
-                            });
+                        effort(ui, "effort", &mut self.effort);
                     });
                 }
             });
-            caption(ui, "System prompt (optional, saved with the snapshot)");
-            ui.add(text_area(&mut self.system, 2));
+            field(
+                ui,
+                "System prompt (optional, saved with the snapshot)",
+                |ui| {
+                    ui.add(text_area(&mut self.system, 2));
+                },
+            );
         }
     }
 
@@ -677,20 +774,37 @@ fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
 /// What the engine accepts as reasoning effort, in the words it records.
 const EFFORTS: [&str; 5] = ["minimal", "low", "medium", "high", "xhigh"];
 
+/// A choice of reasoning effort. Empty text leaves it to the provider.
+pub fn effort(ui: &mut Ui, salt: &str, chosen: &mut String) {
+    let shown = match chosen.as_str() {
+        "" => "Default",
+        effort => effort,
+    }
+    .to_owned();
+    combo(salt)
+        .width(ui.available_width())
+        .selected_text(shown)
+        .show_ui(ui, |ui| {
+            ui.selectable_value(chosen, String::new(), "Default");
+            for effort in EFFORTS {
+                ui.selectable_value(chosen, effort.into(), effort);
+            }
+        });
+}
+
 /// A text field as wide as its cell. True when its text changed.
-fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
+pub fn setting(ui: &mut Ui, text: &mut String, hint: &str, valid: bool) -> bool {
     checked(ui, valid, |ui| {
         let field = input(text).hint_text(hint).desired_width(f32::INFINITY);
         ui.add(field).changed()
     })
 }
 
-/// Where a server on this computer listens when nobody changed it.
+/// Where a server on this computer listens unless it was told otherwise.
 pub fn usual_address(provider: Provider) -> &'static str {
-    if provider == Provider::Ollama {
-        "http://127.0.0.1:11434"
-    } else {
-        "http://127.0.0.1:8080"
+    match provider {
+        Provider::Ollama => "http://127.0.0.1:11434",
+        _ => "http://127.0.0.1:8080",
     }
 }
 

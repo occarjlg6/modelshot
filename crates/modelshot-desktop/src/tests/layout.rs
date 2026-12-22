@@ -583,13 +583,13 @@ fn luminance(color: Color32) -> f32 {
 }
 
 /// The contrast ratio of WCAG 2.
-fn contrast(a: Color32, b: Color32) -> f32 {
+pub fn contrast(a: Color32, b: Color32) -> f32 {
     let (a, b) = (luminance(a), luminance(b));
     (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 /// The colors the letters of a text are painted in.
-fn inks(text: &TextShape) -> Vec<Color32> {
+pub fn inks(text: &TextShape) -> Vec<Color32> {
     let mut found = Vec::new();
     for row in &text.galley.rows {
         let visuals = &row.visuals;

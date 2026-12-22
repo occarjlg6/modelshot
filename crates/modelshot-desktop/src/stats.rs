@@ -235,20 +235,55 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
     );
 }
 
-/// What was asked for, what answered, and what it used. A value the provider
-/// did not give is listed as not reported, never left out.
+/// What was asked for, apart from what came back. A provider can ignore a
+/// setting, so a requested value is never shown as a confirmed one. What the
+/// provider did not give is listed as not reported, never left out.
 fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
-    let op = &summary.operations;
+    caption(ui, "What was requested");
+    facts(ui, &requested(record));
+    ui.add_space(space::S);
+    caption(ui, "What came back");
+    facts(ui, &returned(record, summary));
+}
+
+fn requested(record: &Record) -> Vec<(&'static str, String)> {
     let plan = &record.run().plan;
     let model = &record.run().model;
     let mut rows = vec![
-        ("Requested", model.requested.clone()),
+        ("Model", model.requested.clone()),
         ("Subject", subject(model.subject).to_owned()),
     ];
+    let (request, unset) = request(model);
+    rows.extend(request);
+    if !unset.is_empty() {
+        rows.push(("Not set", unset.join(", ").to_lowercase()));
+    }
+    rows.push(("Attempts", format!("{} per question", plan.repeats)));
+    rows.push((
+        "Seeds",
+        format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
+    ));
+    if let Some(pack) = &plan.settings.pack {
+        rows.push(("Benchmark", overview::benchmark(plan)));
+        if let Some(m) = &pack.manifest {
+            rows.push(("Author", m.author.clone()));
+            rows.push(("License", m.license.clone()));
+            rows.push(("Source", m.source.clone()));
+            rows.push(("Selection", m.selection.clone()));
+            rows.push(("SHA-256", m.sha256.clone()));
+        }
+    }
+    rows
+}
+
+fn returned(record: &Record, summary: &Summary) -> Vec<(&'static str, String)> {
+    let op = &summary.operations;
+    let model = &record.run().model;
+    let mut rows = Vec::new();
     let mut missing = Vec::new();
     for id in &op.identities {
         for (name, value) in [
-            ("Returned", &id.returned),
+            ("Model", &id.returned),
             ("Version", &id.version),
             ("Host", &id.host),
             ("Fingerprint", &id.fingerprint),
@@ -261,10 +296,6 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
             }
         }
     }
-    let live = model.provider.remote() || model.provider.local();
-    let (request, unset) = request(model);
-    rows.extend(request);
-    missing.extend(unset);
     match (op.median_ms, op.p95_ms) {
         (None, None) => missing.push("Latency"),
         (median, p95) => rows.push((
@@ -276,7 +307,7 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
             ),
         )),
     }
-    if live {
+    if model.provider.remote() || model.provider.local() {
         rows.push(("Retries used", op.retries.to_string()));
     }
     for (name, tokens) in [
@@ -301,22 +332,7 @@ fn configuration(ui: &mut Ui, record: &Record, summary: &Summary) {
     if !missing.is_empty() {
         rows.push(("Not reported", missing.join(", ").to_lowercase()));
     }
-    rows.push(("Attempts", format!("{} per question", plan.repeats)));
-    rows.push((
-        "Seeds",
-        format!("Replay {}, Fresh {}", plan.replay_seed, plan.fresh_seed),
-    ));
-    if let Some(pack) = &plan.settings.pack {
-        rows.push(("Benchmark", overview::benchmark(plan)));
-        if let Some(m) = &pack.manifest {
-            rows.push(("Author", m.author.clone()));
-            rows.push(("License", m.license.clone()));
-            rows.push(("Source", m.source.clone()));
-            rows.push(("Selection", m.selection.clone()));
-            rows.push(("SHA-256", m.sha256.clone()));
-        }
-    }
-    facts(ui, &rows);
+    rows
 }
 
 /// The settings that travel with every request, and the names of those that
