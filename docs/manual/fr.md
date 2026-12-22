@@ -52,7 +52,7 @@ Pour prendre et comparer deux instantanés :
 
 Ces chiffres sont simulés et ne mesurent aucun modèle réel.
 
-**Lancer l’exemple hors ligne**, sous **Outils**, ouvre une comparaison semblable sans que vous preniez d’instantanés. Chaque fois, deux petits fichiers sont enregistrés dans le dossier `examples` de votre [dossier de données](#data-folder). Ils ne figurent pas dans **Instantanés**.
+**Lancer l’exemple hors ligne**, sous **Outils**, ouvre une comparaison semblable sans que vous preniez d’instantanés. À chaque lancement, deux petits fichiers sont enregistrés dans le dossier `examples` de votre [dossier de données](#data-folder). Ils ne figurent pas dans **Instantanés**.
 
 Pour tester un modèle réel, choisissez un [Fournisseur](#provider). Avant tout envoi, une page de vérification indique le nombre maximal de requêtes. Les exécutions dans le cloud exigent aussi votre autorisation, car elles peuvent être facturées. Voir [Vérification des requêtes](#review-requests).
 
@@ -127,9 +127,9 @@ La barre latérale contient, de haut en bas :
 | **Paramètres** | La taille du texte, les couleurs et d’autres options. Voir [Page Paramètres](#settings-page). |
 | **Outils** | Un menu pour les fichiers, la visite guidée et d’autres actions. Voir [Menu Outils](#tools-menu). |
 
-Sous **Récents**, choisissez un instantané pour l’ouvrir. Celui qui est ouvert figure en premier s’il est plus ancien ou si son fichier est dans un autre dossier. Un signet marque la [référence](#baseline). À droite figure l’âge de l’instantané, comme **<1m** pour moins d’une minute, **5 min** pour des minutes, **3 h** pour des heures, **2 j** pour des jours ou **1 a** pour des années. Survolez une ligne pour voir son benchmark, son fournisseur et l’heure exacte en UTC.
+Sous **Récents**, choisissez un instantané pour l’ouvrir. Celui qui est ouvert figure en premier s’il est plus ancien ou si son fichier est dans un autre dossier. Un signet marque la [référence](#baseline). À droite figure l’âge de l’instantané, comme **<1 min** pour moins d’une minute, **5 min** pour des minutes, **3 h** pour des heures, **2 j** pour des jours ou **1 a** pour des années. Survolez une ligne pour voir son benchmark, son fournisseur et l’heure exacte en UTC.
 
-Dans une fenêtre étroite, la barre latérale se réduit à une bande d’icônes. C’est le cas quand il reste moins de 940 points à la fenêtre, sans compter ce guide à côté de la page. Le point est une unité qui grandit avec la taille du texte : un texte plus grand demande une fenêtre plus large. Survolez une icône pour lire son nom et son raccourci. Un point de couleur marque une planification active, et seul l’instantané ouvert reste affiché parmi les récents. Vous pouvez aussi choisir cette bande pour toutes les tailles de fenêtre. Voir [Barre latérale](#sidebar).
+Dans une fenêtre étroite, la barre latérale se réduit à une bande d’icônes. C’est le cas quand la fenêtre a moins de 940 points de large, sans compter ce guide s’il est affiché à côté de la page. Le point est une unité qui grandit avec la taille du texte : un texte plus grand demande une fenêtre plus large. Survolez une icône pour lire son nom et son raccourci. Un point de couleur marque une planification active, et seul l’instantané ouvert reste affiché parmi les récents. Vous pouvez aussi choisir cette bande pour toutes les tailles de fenêtre. Voir [Barre latérale](#sidebar).
 
 Pour agrandir ou réduire l’affichage, maintenez Ctrl et appuyez sur `+` ou `-`. Voir [Taille du texte](#text-size). Sur un Mac, appuyez sur Commande partout où ce guide indique Ctrl. Pour les autres touches, voir [Raccourcis clavier](#keyboard-shortcuts).
 
@@ -232,7 +232,7 @@ Si les réponses ne peuvent pas être enregistrées, la fenêtre reste ouverte e
 
 **Un benchmark non enregistré.** La boîte de dialogue le nomme, par exemple **Votre benchmark « Capitales » n’est pas encore enregistré.** Cela comprend le texte de la page [Importer depuis un tableur](#import-from-a-spreadsheet) que vous n’avez pas ajouté. Pour l’enregistrer, choisissez **Laisser ouvert** et ouvrez **Benchmarks**, où votre brouillon est toujours ouvert.
 
-**Une publication non envoyée.** La boîte de dialogue indique **Vous avez une publication non envoyée.** Pour l’envoyer, choisissez **Laisser ouvert** et revenez à [Publier un benchmark](#publish-a-benchmark), où le formulaire est tel que vous l’avez laissé. **Fermer** supprime vos saisies dans ce formulaire. Le benchmark lui-même reste dans votre bibliothèque.
+**Une publication non envoyée.** La boîte de dialogue indique **Votre publication n’est pas encore envoyée.** Pour l’envoyer, choisissez **Laisser ouvert** et revenez à [Publier un benchmark](#publish-a-benchmark), où le formulaire est tel que vous l’avez laissé. **Fermer** supprime vos saisies dans ce formulaire. Le benchmark lui-même reste dans votre bibliothèque.
 
 > Si vous fermez la fenêtre pendant une exécution avec un fournisseur dans le cloud, une requête déjà envoyée peut encore aboutir et entraîner des frais.
 
@@ -255,19 +255,19 @@ Définitions des termes de l’application et de ce guide. Les termes avec un li
 | [Benchmark](#benchmarks-page) | Une série de questions avec leurs réponses attendues. |
 | [Bibliothèque](#your-library) | Les benchmarks enregistrés sur cet ordinateur. |
 | Catégorie, compétence | Des étiquettes qui regroupent les questions dans les résultats. |
-| Critère | Une règle de la note, qui vaut un point. |
+| Critère | Une règle de notation, qui vaut un point. |
 | Dernier | L’instantané comparé à la référence. |
 | [Dossier de données](#data-folder) | Le dossier qui contient tout ce que Modelshot enregistre. |
-| [Effort de raisonnement](#reasoning-effort) | Le temps de réflexion de certains modèles avant de répondre. |
+| [Effort de raisonnement](#reasoning-effort) | Le temps que certains modèles passent à raisonner avant de répondre. |
 | Épingler | Définir un instantané comme référence. |
 | Erreur de forme | Un contenu juste dans un format non respecté. |
 | [Essai](#attempts-per-task) | L’une des réponses à une même question, s’il y en a plusieurs. |
 | [État](#response-statuses) | Le résultat de l’envoi d’une requête. |
 | [Évaluation](#review-an-answer) | Une note donnée par une personne. |
-| Exécution | Un passage par toutes les questions. |
+| Exécution | Un passage sur l’ensemble des questions. |
 | [Famille](#question-versions) | Une question en une ou plusieurs variantes. |
 | Fichier de reprise | Les réponses enregistrées d’une exécution inachevée. |
-| [Fournisseur](#provider) | Le service qui exécute le modèle. |
+| [Fournisseur](#provider) | Le service ou le programme qui exécute le modèle. |
 | [Fréquence](#interval) | Le temps entre deux exécutions planifiées. |
 | [Graine](#seed) | Le nombre qui détermine les questions générées. |
 | [Grille d’évaluation](#grading-method) | Les règles de notation d’une réponse. |
@@ -344,8 +344,8 @@ Ouvre un fichier d’instantané depuis n’importe quel dossier, par exemple un
 
 Pour ouvrir un fichier :
 
-- **Ouvrir un instantané…** sous **Outils**, ou Ctrl et O. Sur un Mac, appuyez sur Commande et O.
-- L’icône de dossier de la [Page Instantanés](#snapshots-page), ou **Ouvrir un fichier d’instantané…** sur la page d’accueil.
+- Choisissez **Ouvrir un instantané…** sous **Outils**, ou appuyez sur Ctrl et O. Sur un Mac, appuyez sur Commande et O.
+- Choisissez l’icône de dossier de la [Page Instantanés](#snapshots-page), ou **Ouvrir un fichier d’instantané…** sur la page d’accueil.
 - Déposez le fichier sur la fenêtre. Si vous en déposez plusieurs, seul le premier s’ouvre.
 - Démarrez l’application avec le chemin du fichier, comme dans cette ligne de commande.
 
@@ -373,23 +373,23 @@ Dans le terminal, `modelshot inspect FILE` affiche un fichier. Les premiers cara
 
 Affiche l’évolution des scores d’instantanés comparables. Le graphique apparaît sur la page Instantanés dès qu’au moins deux instantanés complets peuvent être comparés.
 
-Le titre indique le modèle et un nombre comme **2 instantanés comparables**. La ligne continue à points pleins représente **Répétées**, le score des questions reposées. La ligne en tirets à points creux représente **Nouvelles**, le score des questions nouvelles. La dernière valeur de chacune figure à droite. Un benchmark qui répète toutes ses questions n’a pas de seconde ligne. Quand les deux scores sont presque égaux, le point creux devient un anneau autour du point plein.
+Le titre indique le modèle et un nombre comme **2 instantanés comparables**. La courbe continue à points pleins représente **Répétées**, le score des questions reposées. La courbe en tirets à points creux représente **Nouvelles**, le score des questions nouvelles. La dernière valeur de chacune figure à droite. Un benchmark qui répète toutes ses questions n’a pas de seconde courbe. Quand les deux scores sont presque égaux, le point creux devient un anneau autour du point plein.
 
 L’échelle va de 0 % à 100 %. Les dates en dessous sont celles de la première et de la dernière exécution, en UTC.
 
 Survolez un point pour voir les scores, le nombre de réponses notées et l’heure. Choisissez-le pour ouvrir cet instantané. Un halo pâle marque l’instantané ouvert. Le graphique n’est utilisable qu’avec un pointeur. Au clavier, ouvrez les mêmes instantanés dans la liste en dessous.
 
-Des instantanés sont comparables s’ils ont en commun le fournisseur, le modèle, ses paramètres, le benchmark, les questions répétées, le nombre d’essais et les règles de notation. Changer l’un de ces éléments commence une nouvelle série, y compris le délai d’attente ou la limite de requêtes. Changer **Arrêt après ce coût communiqué (USD)** n’a pas cet effet.
+Des instantanés sont comparables s’ils ont en commun le fournisseur, le modèle, ses paramètres, le benchmark, les questions répétées, le nombre d’essais et les règles de notation. Modifier l’un de ces éléments, y compris le délai d’attente ou la limite de requêtes, commence une nouvelle série. Modifier **Arrêt après ce coût communiqué (USD)** n’a pas cet effet.
 
 Le graphique exclut :
 
-- Les instantanés partiels et récupérés, car des réponses manquantes pourraient déplacer la ligne.
+- Les instantanés partiels et récupérés, car des réponses manquantes pourraient déplacer la courbe.
 - Les instantanés créés par une [évaluation](#review-an-answer), un [juge](#ai-judge) ou une [nouvelle notation](#regrade-offline).
 - Les fichiers de la première version de Modelshot.
 
 Le graphique suit votre instantané non exclu le plus récent. Si celui-ci est le premier de sa série, aucun graphique n’apparaît, même si des instantanés plus anciens sont comparables entre eux. Pour continuer une série, [retestez](#recheck) avec les mêmes paramètres.
 
-Les points sont espacés régulièrement, dans l’ordre des exécutions. La distance entre deux points n’indique pas le temps écoulé. Une ligne qui descend ne prouve pas que le modèle a changé.
+Les points sont espacés régulièrement, dans l’ordre des exécutions. La distance entre deux points n’indique pas le temps écoulé. Une courbe qui descend ne prouve pas que le modèle a changé.
 
 Dans le terminal, `modelshot trend` énumère les exécutions comparables à l’instantané le plus récent, avec les deux scores et les changements d’une exécution à l’autre. `modelshot trend SNAPSHOT` fait de même pour un autre instantané.
 
@@ -397,7 +397,7 @@ Dans le terminal, `modelshot trend` énumère les exécutions comparables à l�
 
 L’instantané auquel les autres sont comparés. Une seule référence est épinglée à la fois, et l’épinglage ne modifie pas le fichier.
 
-Choisissez un instantané complet, sans l’étiquette **Partiel**, du modèle à suivre. Gardez la même référence aussi longtemps que vous voulez mesurer par rapport au même point.
+Choisissez un instantané complet, sans l’étiquette **Partiel**, du modèle à suivre. Gardez la même référence tant que vous voulez mesurer les écarts par rapport au même point.
 
 Définir un instantané comme référence s’appelle l’épingler. Vous pouvez le faire avec :
 
@@ -406,13 +406,13 @@ Définir un instantané comme référence s’appelle l’épingler. Vous pouvez
 - La section **Instantané à retester** de la page [Planification](#schedule). Elle propose les 12 instantanés les plus récents, et **Choisir un fichier…** en ouvre un de n’importe quel dossier. S’il y a déjà une référence, **En choisir un autre** affiche cette liste, et **Garder l’actuel** conserve la référence.
 - Un [nouveau test](#recheck). L’instantané sous **Questions à répéter** devient la référence une fois la nouvelle exécution enregistrée, même si vous l’avez arrêtée avant la fin. Si vous quittez le formulaire sans lancer d’exécution, la référence précédente est rétablie.
 
-Un signet plein marque la référence. Pour la désépingler, choisissez ce signet sur sa ligne dans **Instantanés**. En haut d’un instantané ouvert, le même signe ne fait qu’indiquer l’état.
+Un signet plein marque la référence. Pour la désépingler, choisissez ce signet sur sa ligne dans **Instantanés**. En haut d’un instantané ouvert, le même signet ne fait qu’indiquer l’état.
 
 Rôle de la référence :
 
 - **Comparer** compare l’instantané ouvert à la référence, si les deux ont posé les mêmes questions de la même façon.
-- Une nouvelle planification répète ses questions. Une planification active continue avec l’instantané de son démarrage.
-- Le formulaire d’un nouvel instantané conserve vos saisies. L’autorisation d’exécution que vous y aviez donnée est retirée.
+- Une nouvelle planification répète ses questions. Une planification active continue avec l’instantané choisi à son démarrage.
+- Le formulaire d’un nouvel instantané conserve vos saisies, mais l’autorisation d’exécution que vous y aviez donnée est retirée.
 
 **Lancer l’exemple hors ligne** utilise sa propre référence. Elle disparaît quand vous ouvrez un autre instantané ou une autre page de la barre latérale, et la vôtre est rétablie si vous en aviez une.
 
@@ -643,7 +643,7 @@ Dans le terminal, une exécution utilise la clé de la variable d’environnemen
 
 Enregistre une clé API dans le trousseau de mots de passe du système d’exploitation. La clé n’est enregistrée que si vous cochez cette option, et n’est jamais écrite dans un fichier de Modelshot.
 
-Collez d’abord une clé, puis cochez **Enregistrer cette clé de manière sécurisée dans GNOME Keyring** sous le champ. Sous Windows, la case s’appelle **Enregistrer cette clé de manière sécurisée dans le Gestionnaire d’identification Windows**. Elle est décochée par défaut, et chaque fournisseur a la sienne. La page de vérification affiche la clé sans cette case. Au prochain démarrage, Modelshot lit la clé et la place dans le champ, où elle l’emporte sur une variable d’environnement. Tant qu’aucune case n’est cochée, Modelshot n’ouvre pas le trousseau de mots de passe.
+Collez d’abord une clé, puis cochez **Enregistrer cette clé de manière sécurisée dans GNOME Keyring** sous le champ. Sous Windows, la case s’appelle **Enregistrer cette clé de manière sécurisée dans le Gestionnaire d’identification Windows**. Elle est décochée par défaut, et chaque fournisseur a la sienne. La page de vérification affiche le champ de la clé, mais pas cette case. Au prochain démarrage, Modelshot lit la clé et la place dans le champ, où elle l’emporte sur une variable d’environnement. Tant qu’aucune case n’est cochée, Modelshot n’ouvre pas le trousseau de mots de passe.
 
 | Système | Emplacement de la clé |
 | --- | --- |
@@ -707,7 +707,7 @@ Un nom inutilisable affiche **Identifiant de modèle non valide. Il est trop lon
 
 | Par défaut | Valeurs autorisées | Enregistré par « Définir par défaut » | Enregistré dans l’instantané |
 | --- | --- | --- | --- |
-| Vide | De 1 à 256 octets, soit à peu près autant de lettres | Oui | Oui |
+| Vide | De 1 à 256 octets, soit à peu près autant de caractères | Oui | Oui |
 
 Dans le terminal, indiquez-le après `--model`, comme dans `modelshot snapshot --provider ollama --model llama3.2`.
 
@@ -715,7 +715,7 @@ Dans le terminal, indiquez-le après `--model`, comme dans `modelshot snapshot -
 
 Demande au fournisseur la liste des modèles disponibles. Aucune question de benchmark n’est envoyée.
 
-Choisissez **Charger les modèles** à côté de l’identifiant du modèle. Un fournisseur dans le cloud exige d’abord une [clé API](#api-key), et cette demande lui envoie la clé. Appuyer sur Entrée dans le champ de la clé a le même effet. Modelshot ne demande jamais la liste de lui-même, ni pendant la saisie, ni à l’ouverture d’une page. **Annuler** interrompt l’attente, et **Actualiser** redemande la liste.
+Choisissez **Charger les modèles** à côté de l’identifiant du modèle. Un fournisseur dans le cloud exige d’abord une [clé API](#api-key), et cette requête lui envoie la clé. Appuyer sur Entrée dans le champ de la clé a le même effet. Modelshot ne demande jamais la liste de lui-même, ni pendant la saisie, ni à l’ouverture d’une page. **Annuler** interrompt l’attente, et **Actualiser** redemande la liste.
 
 La liste s’ouvre sous le champ ou au-dessus. Tapez une partie du nom pour la filtrer, déplacez-vous avec les flèches et appuyez sur Entrée, ou cliquez sur une ligne. La flèche à droite du champ la rouvre. Aucun modèle n’est choisi à votre place.
 
@@ -733,7 +733,7 @@ Chaque information n’apparaît que si le fournisseur la communique. Les tokens
 
 Quand le fournisseur donne des dates, les modèles les plus récents viennent en premier. Ceux qui ne répondent probablement pas par du texte à une question isolée figurent à la fin, sous **Autres usages (images, son, lots)**. La liste contient au maximum 5 000 entrées. Si elle est plus longue, vous pouvez toujours saisir le nom exact de tout autre modèle.
 
-Cette demande n’est pas comptée dans la [Limite de requêtes](#max-requests). Les fournisseurs n’indiquent pas si elle est gratuite. La liste reste uniquement en mémoire et ne fait pas partie d’un instantané. Elle est supprimée si vous modifiez la clé ou l’adresse du serveur.
+Cette requête n’est pas comptée dans la [Limite de requêtes](#max-requests). Les fournisseurs n’indiquent pas si elle est gratuite. La liste reste uniquement en mémoire et ne fait pas partie d’un instantané. Elle est supprimée si vous modifiez la clé ou l’adresse du serveur.
 
 En cas d’échec :
 
@@ -783,11 +783,11 @@ Détermine les réponses écrites à l’avance que donne la simulation. Aucun m
 
 - **Toutes correctes** donne la réponse attendue à chaque question.
 - **Certaines incorrectes** donne une réponse fausse à la première et à la troisième question de chaque série de six. Avec **Rapide**, 4 réponses sur 12 sont fausses, et les deux scores sont de 66,7 %.
-- **Réponses manquantes** ne donne aucune réponse aux deux premières questions de chaque série de six. Elles reçoivent les états **Délai dépassé** et **Limite du fournisseur**. Le score des autres réponses reste de 100 %, mais l’instantané est **Partiel** : lisez toujours le nombre de réponses notées à côté d’un score.
+- **Certaines manquantes** ne donne aucune réponse aux deux premières questions de chaque série de six. Elles reçoivent les états **Délai dépassé** et **Limite du fournisseur**. Le score des autres réponses reste de 100 %, mais l’instantané est **Partiel** : lisez toujours le nombre de réponses notées à côté d’un score.
 
 Pour voir une comparaison complète, prenez un instantané avec **Toutes correctes**, choisissez **Retester** dans le résultat, puis prenez-en un second avec **Certaines incorrectes**. Ce choix se trouve sous **Changer de modèle**.
 
-Deux types de [questions supplémentaires](#extra-tasks) n’ont d’abord aucune note, même avec **Toutes correctes** : leur notation demande une personne ou un conteneur.
+Deux types de [questions supplémentaires](#extra-tasks) n’ont d’abord aucune note, même avec **Toutes correctes** : leur notation exige une personne ou un conteneur.
 
 Ces instantanés portent l’étiquette **Simulé** et ne peuvent pas être comparés à un instantané réel. Dans leurs détails, dans leurs rapports et dans la ligne de commande, les trois choix s’appellent `perfect`, `regressed` et `flaky`.
 
@@ -999,7 +999,7 @@ Dans le terminal, utilisez `modelshot snapshot --endpoint URL`.
 
 Le nombre maximal de tokens de sortie par réponse. Une réponse qui atteint la limite est tronquée.
 
-En anglais, un token fait environ quatre lettres : 512 tokens représentent environ 2 000 lettres. La plupart des réponses sont ici bien plus courtes.
+En anglais, un token fait environ quatre caractères : 512 tokens représentent environ 2 000 caractères. La plupart des réponses sont ici bien plus courtes.
 
 Une réponse qui atteint la limite reçoit l’état **Tronquée**. Modelshot conserve le texte, mais ne lui donne pas de note.
 
@@ -1130,7 +1130,7 @@ Laissez ce champ vide pour un test simple du modèle. Remplissez-le si votre app
 
 Une instruction peut faire baisser les scores sans que le modèle soit en cause. Les questions exigent des formats exacts, par exemple un nombre seul. Si votre texte dit « explique toujours ta réponse », des réponses justes peuvent ne pas respecter le format demandé.
 
-Le texte est envoyé avec chaque question et s’ajoute chaque fois aux tokens d’entrée. Une instruction de 400 lettres ajoute environ 100 tokens à chaque requête.
+Le texte est envoyé avec chaque question et s’ajoute à chaque fois aux tokens d’entrée. Une instruction de 400 caractères ajoute environ 100 tokens à chaque requête.
 
 > Le texte complet est enregistré dans chaque instantané, lisible par toute personne qui obtient le fichier. N’y mettez ni mots de passe, ni clés, ni données privées.
 
@@ -1144,7 +1144,7 @@ Un texte trop long affiche **Le prompt système dépasse 16 Kio.**
 
 | Par défaut | Valeurs autorisées | Enregistré par « Définir par défaut » | Enregistré dans l’instantané |
 | --- | --- | --- | --- |
-| Vide | Jusqu’à 16 Kio, environ 16 000 lettres | Non | Oui |
+| Vide | Jusqu’à 16 Kio, environ 16 000 caractères | Non | Oui |
 
 Dans le terminal, utilisez `modelshot snapshot --system TEXT`, ou `--system-file FILE` pour un texte plus long.
 
@@ -1189,7 +1189,7 @@ Les six compétences alternent :
 
 Les nombres, les textes et les règles sont générés : la culture générale n’est d’aucune aide.
 
-Toutes les questions répétées passent d’abord, puis toutes les questions nouvelles. Modelshot envoie une question à la fois et attend la réponse. Chaque requête ne contient qu’une seule question. Le modèle ne voit ni les autres questions, ni ses réponses précédentes.
+Toutes les questions répétées sont posées en premier, puis toutes les questions nouvelles. Modelshot envoie une question à la fois et attend la réponse. Chaque requête ne contient qu’une seule question. Le modèle ne voit ni les autres questions, ni ses réponses précédentes.
 
 **Vérifier les questions** ouvre la liste. Pour un fournisseur dans le cloud ou un serveur local avec un benchmark intégré, elle se trouve sur la page de vérification, sous **Détails des requêtes et questions**. La première ligne résume le plan, par exemple **12 questions · niveaux de difficulté 1/2/3 · 6 répétées (2/2/2) · 6 nouvelles (2/2/2) · 12 essais prévus**. Les nombres entre parenthèses comptent les questions des niveaux 1, 2 et 3.
 
@@ -1223,12 +1223,12 @@ Chaque requête à un modèle contient :
 
 Les réponses attendues, les règles de notation, les tests cachés et les graines ne sont jamais envoyés au modèle testé. Si vous utilisez ensuite un [juge IA](#ai-judge), ce second modèle reçoit une réponse rédigée avec sa question, la réponse attendue et les règles. Aucun serveur de Modelshot ne reçoit les questions, les réponses ou les clés d’une exécution.
 
-D’autres demandes ne contiennent aucune question :
+D’autres requêtes ne contiennent aucune question :
 
 - **Charger les modèles** demande sa liste de modèles à un fournisseur ou à un serveur local. Votre clé est envoyée au fournisseur dans le cloud. Voir [Liste des modèles](#model-list).
-- Pour **OpenRouter**, Modelshot peut envoyer une seconde demande pour connaître le coût d’une requête.
+- Pour **OpenRouter**, Modelshot peut envoyer une seconde requête pour connaître le coût de la première.
 - Pour **Ollama**, il demande la liste des modèles installés avant et après une question.
-- La [Marketplace](#marketplace-page) charge sa liste publique, et un benchmark quand vous le lisez ou le téléchargez. Aucune clé n’accompagne ces demandes.
+- La [Marketplace](#marketplace-page) charge sa liste publique, et un benchmark quand vous le lisez ou le téléchargez. Aucune clé n’accompagne ces requêtes.
 - Avec un [compte dans la marketplace](#marketplace-account), vos publications, notes, avis et signalements y sont envoyés quand vous appuyez sur le bouton d’envoi. Un benchmark publié est public, avec toutes ses questions et toutes ses réponses.
 
 Dans le terminal, ajoutez `--dry-run` à `modelshot snapshot` et lisez la ligne qui commence par `Goes to`. Rien n’est envoyé.
@@ -1241,7 +1241,7 @@ Seule la question supplémentaire **Programme Rust** demande de tels programmes.
 
 La case **N’exécuter les programmes Rust qu’avec des limites Docker vérifiées** est décochée à chaque démarrage. Elle se décoche aussi quand vous quittez la page, changez une limite ou la clé, ou lancez une exécution. Elle n’est jamais enregistrée.
 
-Un programme écrit par un modèle peut contenir n’importe quoi. Modelshot n’en exécute donc jamais un directement sur votre ordinateur : il lui faut Docker, qui exécute des logiciels dans des conteneurs isolés de vos fichiers. Pour le préparer :
+Un programme écrit par un modèle peut contenir n’importe quoi. Modelshot ne l’exécute donc jamais directement sur votre ordinateur : il lui faut Docker, qui exécute des logiciels dans des conteneurs isolés de vos fichiers. Pour le préparer :
 
 1. Installez Docker sur cet ordinateur, avec des conteneurs Linux. Un Docker installé sur un autre ordinateur est refusé.
 2. Téléchargez la seule image de conteneur acceptée par Modelshot. Modelshot ne la télécharge jamais de lui-même.
@@ -1325,11 +1325,11 @@ Trois quantités figurent sous le modèle et son fournisseur. Pour **Rapide** :
 
 - **12 requêtes au maximum** est le nombre de questions multiplié par le nombre d’essais. Chaque nouvelle tentative autorisée ajoute le même nombre, soit 24 avec 1 nouvelle tentative. La [Limite de requêtes](#max-requests) peut réduire ce nombre.
 - **6 144 tokens de sortie au maximum** est ce nombre multiplié par la [limite de tokens de sortie](#output-token-cap). La plupart des réponses sont bien plus courtes.
-- **tokens d’entrée** est une estimation de ce qui est envoyé, avec votre prompt système et toutes les nouvelles tentatives possibles. Elle compte quatre octets de texte, soit environ quatre lettres anglaises, pour un token. Le nombre réel peut être différent, surtout pour du code et pour d’autres langues. Une limite de requêtes ne réduit pas ce nombre.
+- **tokens d’entrée** est une estimation de ce qui est envoyé, avec votre prompt système et toutes les nouvelles tentatives possibles. Elle compte quatre octets de texte, soit environ quatre caractères en anglais, pour un token. Le nombre réel peut être différent, surtout pour du code et pour d’autres langues. Une limite de requêtes ne réduit pas ce nombre.
 
 Une planification affiche le nombre d’exécutions, le total des requêtes de toutes les exécutions et les tokens de sortie d’une exécution. L’entrée estimée d’une exécution se trouve sous **Détails des requêtes et questions**. Une planification simulée affiche **0 requête**, car rien n’est envoyé.
 
-Modelshot n’affiche aucun prix, car il ne connaît pas les tarifs des fournisseurs. Pour estimer le coût maximal, relevez les prix de l’entrée et de la sortie chez votre fournisseur. Multipliez chaque quantité de tokens par son prix et additionnez les deux résultats. Pour une planification, multipliez la somme par le nombre d’exécutions.
+Modelshot n’affiche aucun prix, car il ne connaît pas les tarifs des fournisseurs. Pour une estimation approximative du coût maximal, relevez les prix de l’entrée et de la sortie chez votre fournisseur. Multipliez chaque quantité de tokens par son prix et additionnez les deux résultats. Pour une planification, multipliez la somme par le nombre d’exécutions.
 
 Autres parties de la page :
 
@@ -1354,13 +1354,13 @@ Le nombre maximal de requêtes d’une exécution, nouvelles tentatives comprise
 
 Le champ se trouve sur la page de vérification, sous **Limites**. Laissez-le vide pour poser toutes les questions. Il affiche alors **Plan complet**.
 
-Saisissez un petit nombre pour un premier essai. Avec `2`, Modelshot envoie deux requêtes, qui montrent si la clé, le modèle et les paramètres fonctionnent. Les autres questions ont l’état **Limite atteinte**, et l’instantané reçoit l’étiquette **Partiel**.
+Pour un premier contrôle, saisissez un petit nombre. Avec `2`, Modelshot envoie deux requêtes, qui montrent si la clé, le modèle et les paramètres fonctionnent. Les autres questions ont l’état **Limite atteinte**, et l’instantané reçoit l’étiquette **Partiel**.
 
 Si le nombre est trop petit pour tout le plan, un cadre rouge indique ce qu’il couvre, par exemple **PARTIEL · Au plus 2/12 questions (Répétées : 2, Nouvelles : 0), 2/12 essais. Les nouvelles tentatives consomment des requêtes. Une limite de requêtes ne limite pas le coût.** Vous pouvez tout de même démarrer. Les questions répétées, qui reviennent à chaque nouveau test, sont posées en premier.
 
 Chaque [nouvelle tentative](#retries) compte comme une requête : une exécution peut donc atteindre la limite même sans ce cadre. Dans une planification, le nombre vaut pour chaque exécution et non pour toutes les exécutions réunies.
 
-Un nouveau test et une planification reprennent le nombre de l’instantané qu’ils répètent. Videz donc le champ après un essai. Un [profil de paramètres](#settings-profiles) peut aussi contenir ce nombre. Une modification sur la page de vérification retire votre autorisation.
+Un nouveau test et une planification reprennent le nombre de l’instantané qu’ils répètent. Videz donc le champ après un premier contrôle. Un [profil de paramètres](#settings-profiles) peut aussi contenir ce nombre. Une modification sur la page de vérification retire votre autorisation.
 
 Une saisie incorrecte affiche **La limite de requêtes doit être un nombre entier supérieur à 0.** ou **La limite de requêtes doit être d’au moins 1.**
 
@@ -1386,7 +1386,7 @@ Dans une planification, le montant couvre toutes les exécutions réunies, et la
 
 Un nouveau test reprend le montant de l’instantané qu’il répète. Si celui-ci provient d’une planification, il s’agit du solde avec lequel son exécution a commencé, qui peut être très faible. La page indique alors **Ce montant provient de la référence. Dans une planification, c’est le solde restant pour sa dernière exécution.** Vérifiez le montant avant de démarrer.
 
-> Pour une limite ferme, fixez-en une aussi dans votre compte chez le fournisseur.
+> Pour une limite ferme, fixez aussi une limite de dépenses dans votre compte chez le fournisseur.
 
 Le séparateur décimal est le point ou la virgule, comme dans `0.05`. Un espace pour les milliers n’est pas accepté, comme dans `1 500`. Une saisie incorrecte affiche **Le seuil de dépenses doit être un montant en USD supérieur à 0, par exemple 0,05.** ou **Le seuil de dépenses doit être supérieur à zéro USD.** Une modification retire votre autorisation.
 
@@ -1491,11 +1491,11 @@ Contenu de la page **Retester un instantané** :
 - **Changer de modèle** permet de poser les mêmes questions à un autre modèle. Pour un fournisseur dans le cloud, le champ **Clé API** se trouve en dessous. Si vous choisissez un autre fournisseur, le nom du modèle, l’[adresse du serveur](#server-address) et le [prompt système](#system-prompt) de l’instantané précédent ne sont pas repris. Pour envoyer aussi le prompt à l’autre fournisseur, choisissez **L’envoyer ici aussi**.
 - **Paramètres avancés** reprend les paramètres de l’instantané précédent, y compris son prompt système. Ne changez rien si vous voulez mesurer le modèle et non les paramètres. **Graine des questions nouvelles** détermine les questions nouvelles. Voir [Graine](#seed).
 
-Les limites de l’instantané précédent sont reprises sur la [page de vérification](#review-requests), y compris une [Limite de requêtes](#max-requests) basse fixée pour un essai. Le benchmark, les questions supplémentaires, la difficulté et le nombre d’essais ne sont pas modifiables, car les deux instantanés ne pourraient alors pas être comparés.
+Les limites de l’instantané précédent sont reprises sur la [page de vérification](#review-requests), y compris une [Limite de requêtes](#max-requests) basse, fixée pour un premier contrôle. Le benchmark, les questions supplémentaires, la difficulté et le nombre d’essais ne sont pas modifiables, car les deux instantanés ne pourraient alors pas être comparés.
 
 La référence change à la fin de l’exécution. L’instantané répété est alors épinglé comme [référence](#baseline), même si vous avez arrêté l’exécution avant la fin ou si aucune réponse n’est arrivée en entier. Un exemple ou un fichier d’un autre dossier ne prend cette place que jusqu’à la fermeture de Modelshot. Si vous quittez cette page avant l’exécution, avec **En prendre un nouveau** ou en ouvrant une autre page, votre référence précédente est rétablie. Votre propre formulaire de nouvel instantané reste tel que vous l’avez laissé.
 
-Dans une comparaison, **Retester** répète l’instantané **Dernier**. Pour mesurer chaque fois par rapport à la même référence, ouvrez cet instantané et retestez-le là.
+Dans une comparaison, **Retester** répète l’instantané **Dernier**. Pour mesurer toujours par rapport à la même référence, ouvrez-la et retestez-la.
 
 **Une simulation ne peut pas être comparée à une exécution réelle.** apparaît si vous mélangez les deux. L’exécution reste possible, mais sans comparaison.
 
@@ -1527,7 +1527,7 @@ Chaque exécution pose les questions répétées et tire des questions nouvelles
 
 Une planification ne peut pas mélanger des réponses simulées et des réponses réelles. La page en indique alors la raison :
 
-- **La référence est une simulation. Prenez d’abord un instantané avec « OpenAI », puis planifiez-le.** Le nom est celui de votre fournisseur. **Prendre cet instantané** ouvre le formulaire correspondant, avec le modèle que vous avez choisi.
+- **La référence est une simulation. Prenez d’abord un instantané avec OpenAI, puis planifiez de nouveaux tests.** Le nom est celui de votre fournisseur. **Prendre cet instantané** ouvre le formulaire correspondant, avec le modèle que vous avez choisi.
 - **La référence contient de vraies réponses. Une simulation ne peut pas la répéter.** Choisissez un modèle réel, ou un autre instantané à répéter.
 
 **Les imports manuels ne peuvent pas être planifiés. Choisissez un autre fournisseur.** apparaît pour un [Import manuel](#manual-import).
@@ -1609,7 +1609,7 @@ Dans le terminal, `modelshot watch SNAPSHOT --every 6h --start-now` commence aus
 
 Affiche l’heure de la prochaine exécution et le nombre d’exécutions démarrées. Le reste de l’application est utilisable pendant que la planification est active.
 
-Tant qu’une planification est en place, la page **Planification** porte l’étiquette **En cours** et affiche :
+Tant qu’une planification est en place, la page **Planification** porte l’étiquette **Active** et affiche :
 
 - **Prochaine exécution**, par exemple **dans 5 h 59 min**, ou **En cours** et **Réponse 4 sur 12** pendant une exécution
 - une rangée de points pour les 12 premières exécutions, pleins pour celles qui ont démarré
@@ -1669,7 +1669,7 @@ En dessous se trouvent trois onglets. En dehors d’un champ de saisie, les touc
 - **Réponses** contient le détail des réponses. Le nombre à côté compte toutes les réponses ou, dans une comparaison, celles qui ont changé. Voir [Réponses](#answers).
 - **Détails** contient les données et les paramètres enregistrés. Dans une comparaison, cet onglet s’appelle **Analyse** et contient les chiffres de chaque catégorie.
 
-La première ligne de **Synthèse** est le constat, par exemple **3 réponses sur 12 n’ont pas tous les points** ou **Les 12 réponses ont obtenu tous les points**. Elle ne compte que les réponses qui ont une note. **Aucune réponse n’a encore de score** signifie que rien n’est noté. **2 réponses attendent votre jugement** signifie que des réponses rédigées demandent une [évaluation](#review-an-answer). Le bouton à côté de la ligne, comme **Voir les 3 réponses**, **Voir 2 réponses non notées** ou **Juger 2 réponses**, ouvre celles à lire en premier.
+La première ligne de **Synthèse** est le constat, par exemple **3 réponses sur 12 n’ont pas tous les points** ou **Les 12 réponses ont obtenu tous les points**. Elle ne compte que les réponses qui ont une note. **Aucune réponse n’a encore de score** signifie que rien n’est noté. **2 réponses attendent votre jugement** signifie que des réponses rédigées demandent une [évaluation](#review-an-answer). Le bouton à côté de la ligne, comme **Voir les 3 réponses**, **Voir les 2 réponses non notées** ou **Juger 2 réponses**, ouvre celles à lire en premier.
 
 En dessous figurent les deux scores, [Répétées](#replay-score) et [Nouvelles](#fresh-score), puis **Cette exécution** et la [carte des réponses](#answer-map).
 
@@ -1693,7 +1693,7 @@ Pour comparer des instantanés existants :
 2. Sous **Référence**, ouvrez la liste et choisissez l’instantané le plus ancien. Il est aussi épinglé comme référence.
 3. Sous **Dernier**, choisissez le plus récent.
 
-Chaque liste commence par l’instantané le plus récent. Une ligne indique le modèle, le benchmark et l’heure, car seules deux exécutions des mêmes questions peuvent être comparées. Un champ indique **Sélectionnez un instantané enregistré** tant que rien n’est choisi, et une liste vide indique **Aucun instantané enregistré pour l’instant.** Dès qu’une référence est épinglée, le signe **Comparer à la référence** sur toute autre ligne de la page Instantanés ouvre aussitôt la comparaison.
+Chaque liste commence par l’instantané le plus récent. Une ligne indique le modèle, le benchmark et l’heure, car seules deux exécutions des mêmes questions peuvent être comparées. Un champ indique **Sélectionnez un instantané enregistré** tant que rien n’est choisi, et une liste vide indique **Aucun instantané enregistré pour l’instant.** Dès qu’une référence est épinglée, l’icône **Comparer à la référence** sur toute autre ligne de la page Instantanés ouvre aussitôt la comparaison.
 
 Pour changer ensuite l’un des instantanés, choisissez le titre de la comparaison, marqué d’une petite flèche à côté du nom du modèle. Les deux listes s’ouvrent en dessous. Elles se ferment après votre choix, ou quand vous cliquez ailleurs.
 
@@ -1848,7 +1848,7 @@ La carte s’appelle **Toutes les réponses**. Chaque ligne est une catégorie, 
 
 Avec beaucoup de réponses, les signes rapetissent et perdent leurs icônes. Un triangle vers le bas indique alors un score plus bas, un triangle vers le haut un score plus haut, un cercle plein une note perdue et un anneau une réponse nouvellement notée. Un carré pâle a tous les points, et un carré pâle avec un contour a perdu des points. Un contour avec une ligne à l’intérieur est une erreur de forme, et un contour en tirets une réponse non notée.
 
-La légende au-dessus de la carte explique les signes présents et les compte, par exemple **2 avec un score plus bas** ou **2 notes perdues**. Une erreur de forme s’y appelle **contenu juste, format non respecté**.
+La légende au-dessus de la carte explique les signes présents et les compte, par exemple **2 avec un score plus bas** ou **2 notes perdues**. Une erreur de forme y est indiquée par **au contenu juste, format non respecté**.
 
 Survolez un signe pour lire l’ID de la question, la compétence et le score. Choisissez-le pour lire la réponse. Au clavier, appuyez sur Tab jusqu’à ce qu’un signe de la carte soit entouré, déplacez-vous avec les flèches et appuyez sur Entrée.
 
@@ -1924,7 +1924,7 @@ Les premières lignes indiquent la compétence, la catégorie, l’ID de la ques
 - **Réponse du modèle** est le texte renvoyé, exactement tel qu’il a été enregistré. Les marques de mise en forme utilisées par le modèle pour du gras, des titres ou du code sont affichées telles quelles. Une longue ligne continue sur la suivante si la fenêtre est trop étroite. **Texte vide** signifie que la réponse ne contenait aucun caractère.
 - **Pourquoi ce score** énumère chaque règle avec ses points, comme **1/1 Texte exact**. Pour un point perdu, la valeur attendue et la valeur trouvée sont indiquées.
 
-Vous pouvez sélectionner n’importe quelle partie de ces textes, et un bouton les copie en entier. Un texte de plus de 24 lignes ou d’environ 3 200 lettres est abrégé jusqu’à ce que vous choisissiez **Afficher les 40 lignes** ou **Afficher tout le texte**. **Afficher moins** le replie.
+Vous pouvez sélectionner n’importe quelle partie de ces textes, et un bouton les copie en entier. Un texte de plus de 24 lignes ou d’environ 3 200 caractères est abrégé jusqu’à ce que vous choisissiez **Afficher les 40 lignes** ou **Afficher tout le texte**. **Afficher moins** le replie.
 
 À côté de **Pourquoi ce score** figure l’origine de la note : **Vérification automatique**, **Évaluation humaine** ou **Juge IA**. Voir [Notation](#grading).
 
@@ -1971,7 +1971,7 @@ Le résultat de chaque requête et la raison pour laquelle une réponse peut ne 
 | **Non envoyée** | L’exécution s’est arrêtée après des échecs précédents. | Cherchez la cause dans les réponses précédentes qui ont échoué. |
 | **Supprimée** | La réponse contenait votre clé API et n’a pas été conservée. | Vérifiez le serveur et le prompt système. Envisagez de créer une nouvelle clé. |
 | **Non confirmée** | Un serveur local n’a pas indiqué que la réponse était complète. | Lisez le texte. Il est conservé, mais pas noté. |
-| **Réponse non valide** | La réponse ne contenait aucun texte utilisable ou dépassait 32 Kio, soit environ 32 000 lettres. Ou un fournisseur dans le cloud l’a terminée d’une façon inconnue de Modelshot. | Lisez le texte, s’il y en a un. Vérifiez l’[adresse](#server-address) d’un serveur local. |
+| **Réponse non valide** | La réponse ne contenait aucun texte utilisable ou dépassait 32 Kio, soit environ 32 000 caractères. Ou un fournisseur dans le cloud l’a terminée d’une façon inconnue de Modelshot. | Lisez le texte, s’il y en a un. Vérifiez l’[adresse](#server-address) d’un serveur local. |
 
 Une limite en USD arrête aussi l’exécution après une requête dont le coût n’a pas été communiqué, ou a été facturé à un compte lié. Augmenter la limite n’y change alors rien. Le message affiché à la fin de l’exécution indique lequel des deux cas s’applique. Un compte lié est une clé personnelle que vous avez enregistrée sur le site d’OpenRouter.
 
@@ -1996,8 +1996,8 @@ Chaque question a l’une de ces règles :
 | **Texte exact** | 1 | Les mêmes caractères que la réponse attendue. Un espace ou un mot de trop fait perdre le point. |
 | **Champs JSON** | 1 pour la forme, 1 par champ | Exactement les champs demandés, chacun avec la bonne valeur. |
 | **Réponse courte** | 1 | Le texte après « The answer is: » est juste. Sans ces mots, la première ligne doit être la réponse. Les majuscules et certaines mises en forme ne comptent pas. |
-| **Jugée par une personne** | 1 par critère | Une personne ou un juge indique que le critère est rempli. |
-| **Programme Rust** | 31 | Le programme fonctionne, et chacun des 30 cas de test est juste. |
+| **Réponse rédigée** | 1 par critère | Une personne ou un juge IA indique que le critère est rempli. |
+| **Programme Rust** | 31 | Le programme s’exécute, et chacun des 30 cas de test est juste. |
 
 Un exemple de réponse JSON est `{"total": 7}`. L’[Exemple public](#public-example) et certains benchmarks de la marketplace utilisent **Réponse courte**, également disponible pour [vos propres questions](#grading-method). Un programme Rust qui ne se compile pas, ou qui s’arrête sur une erreur, n’obtient aucun point. Un programme qui n’a pas été exécuté n’a pas de note.
 
@@ -2025,10 +2025,10 @@ Enregistre votre propre jugement sur une réponse. Utile pour les réponses réd
 2. Choisissez **Juger cette réponse** si elle attend une note, ou **Évaluer la réponse** si elle en a déjà une. Seules les réponses à l’état **Complète** ont ce bouton. Dans une fenêtre large, le formulaire affiche à côté la réponse du modèle, la question et la réponse attendue.
 3. Saisissez votre nom ou vos initiales sous **Évaluation faite par**.
 4. Pour chaque critère, choisissez **Non rempli** ou **Rempli**. Rien n’est sélectionné au départ.
-5. Indiquez votre raison dans le champ en dessous, par exemple la phrase qui a été décisive. Elle est obligatoire : le champ indique **Pourquoi ? Obligatoire**.
+5. Indiquez votre raison dans le champ en dessous, par exemple la phrase qui a été décisive. Elle est obligatoire, comme l’indique le champ : **Justification (obligatoire)**.
 6. Choisissez **Enregistrer l’évaluation**.
 
-Une question à réponse rédigée a ses propres critères, qui valent un point chacun. Toute autre question n’en a qu’un : **La réponse fait-elle tout ce que la question demande, format compris ?** Votre verdict donne alors tous les points ou aucun.
+Une question à réponse rédigée a ses propres critères, qui valent un point chacun. Toute autre question n’en a qu’un : **La réponse fait tout ce que la question demande, format compris.** Votre verdict donne alors tous les points ou aucun.
 
 L’enregistrement crée un nouvel instantané et l’ouvre, avec le message **Évaluation enregistrée dans un nouvel instantané. Le précédent reste tel quel.** La note d’origine reste avec la réponse, sous **Original et historique des évaluations**. La liste garde son filtre et sa recherche. Sous **Non notées**, elle passe à la réponse suivante en attente, ce qui permet de juger les réponses à la suite. Chaque évaluation crée un instantané de plus, et le plus récent contient toutes vos évaluations.
 
@@ -2036,7 +2036,7 @@ Votre saisie ne peut pas être perdue par accident. Échap ne ferme le formulair
 
 > Votre nom et vos raisons sont enregistrés dans l’instantané et figurent dans les rapports complets.
 
-S’il manque quelque chose, un message l’indique : **Indiquez qui a fait l’évaluation (256 octets au maximum).**, **Indiquez si la réponse remplit le critère 1.** ou **Justifiez votre choix pour le critère 1 (2 048 octets au maximum).** Un octet correspond à peu près à une lettre.
+S’il manque quelque chose, un message l’indique : **Indiquez qui a fait l’évaluation (256 octets au maximum).**, **Indiquez si la réponse remplit le critère 1.** ou **Justifiez votre choix pour le critère 1 (2 048 octets au maximum).** Un octet correspond à peu près à un caractère.
 
 Une comparaison n’apparie que des réponses notées par la même méthode. Si vous évaluez une réponse dans un instantané, évaluez la même réponse dans l’autre. Les instantanés qui contiennent une évaluation sont exclus de l’[historique des scores](#score-history).
 
@@ -2105,7 +2105,7 @@ Un second modèle qui note les réponses rédigées. L’application affiche ses
 La section n’apparaît dans **Détails** que si un juge a été utilisé. Elle contient ces lignes :
 
 - **Juge** est le fournisseur du juge. Le nom du modèle figure avec la réponse, sous **Original et historique des évaluations**.
-- **Réponses** compte ses réponses, et indique combien sont arrivées **sans verdict utilisable**.
+- **Réponses** compte ses réponses, et indique combien sont arrivées **sans jugement utilisable**.
 - **Dépenses** est le coût communiqué, sous la forme **Coût communiqué** suivie du montant. **(partiel)** signifie qu’une partie est inconnue. **Dépenses exactes du juge indisponibles** signifie que rien n’a été communiqué.
 - **Facturation** indique ce que ce fournisseur communique et ne communique pas.
 
@@ -2144,7 +2144,7 @@ Cette section fait partie de l’onglet **Détails**. Une comparaison affiche à
 
 Le nombre peut être suivi de **1 erreur de forme** : contenu juste, format non respecté.
 
-Pour l’étendue, Modelshot soustrait le score le plus bas du plus haut pour chaque question et fait la moyenne de ces différences. À 0,0 %, chaque question répétée a obtenu le même score à chaque essai. Une étendue élevée signifie qu’une réponse isolée de ce modèle en dit peu. Un tiret signifie qu’aucune question n’a deux réponses notées.
+Pour l’étendue, Modelshot soustrait le score le plus bas du plus haut pour chaque question et fait la moyenne de ces différences. À 0,0 %, chaque question posée plusieurs fois a obtenu le même score à chaque essai. Une étendue élevée signifie qu’une réponse isolée de ce modèle en dit peu. Un tiret signifie qu’aucune question n’a deux réponses notées.
 
 Avec **Rapide**, chaque ligne ne contient qu’une question. Un score bas ou parfait y représente une réponse, pas une compétence. La note **Des scores extrêmes peuvent limiter la sensibilité.** sous le tableau signifie qu’un score de 100 % ne peut pas montrer d’amélioration, et un score de 0 % pas de baisse.
 
@@ -2227,7 +2227,7 @@ Avec plusieurs catégories, l’une d’elles peut passer sous le seuil de 5 %
 
 Exemple tiré d’une exécution simulée avec **Standard** : **Répétées, toutes** a baissé de 36,0 pp avec p = 0,0039. La programmation a perdu ses cinq questions, ce qui donne p = 0,0625 et Holm 0,3125. La baisse globale serait donc rare par le seul fait du hasard, mais cinq questions ne suffisent pas pour conclure sur la programmation seule.
 
-Choisissez votre question avant de regarder les résultats. Retenir le plus grand écart parmi de nombreuses lignes en surestime la portée statistique.
+Décidez de ce que vous cherchez avant de regarder les résultats. Retenir le plus grand écart parmi de nombreuses lignes en surestime la portée statistique.
 
 Dans le terminal, `modelshot compare BASELINE LATEST --skills` affiche les scores de chaque compétence dans les deux instantanés.
 
@@ -2261,7 +2261,7 @@ Une autre ligne compte les scores plus bas pour lesquels seule la forme était i
 
 **Paramètres différents** énumère chaque paramètre avec sa valeur dans les deux exécutions, par exemple une température qui n’était pas définie et qui est maintenant de 0,2. Un paramètre différent peut expliquer un score différent. La liste n’omet que [Arrêt après ce coût communiqué (USD)](#stop-after-reported-usd), affiché sous **Seuil de dépenses** dans chaque instantané s’il a été défini. Un prompt système, une version de l’application ou un nom de modèle renvoyé différents sont seulement mentionnés, sans les valeurs. Si le fournisseur ne communique rien, Modelshot ne peut pas voir un changement de son côté.
 
-**Opérations des questions nouvelles par niveau** termine la liste. Voir [Opérations des questions nouvelles](#fresh-operations).
+**Opérations des questions nouvelles par niveau de difficulté** termine la liste. Voir [Opérations des questions nouvelles](#fresh-operations).
 
 Une liste vide ne garantit pas une comparaison fiable. Les fichiers ne montrent pas tout ce qui peut différer, par exemple la charge du service.
 
@@ -2271,7 +2271,7 @@ Dans le terminal, `modelshot compare BASELINE LATEST --details` les affiche.
 
 Compte les questions nouvelles de chaque type dans les deux exécutions. Une composition différente peut changer le score des questions nouvelles sans changement du modèle.
 
-Une opération est une variété d’un même type de question. Les questions sur les entiers, par exemple, demandent une équation, une médiane ou un nombre de paires. La liste se trouve à la fin de l’onglet **Analyse**, sous **Opérations des questions nouvelles par niveau**, et se présente ainsi :
+Une opération est une variété d’un même type de question. Les questions sur les entiers, par exemple, demandent une équation, une médiane ou un nombre de paires. La liste se trouve à la fin de l’onglet **Analyse**, sous **Opérations des questions nouvelles par niveau de difficulté**, et se présente ainsi :
 
 - **Calcul avec des entiers N1 / médiane · de 1 à 1**
 
@@ -2344,7 +2344,7 @@ Sur des sites comme Reddit, une publication avec image part d’un fichier : en
 
 Le nombre de questions et l’intervalle ne peuvent pas être masqués, car une image est souvent vue sans la publication. Les réponses simulées portent toujours la mention **SIMULATED, NO REAL MODEL** (simulation, aucun modèle réel). Après une évaluation ou une nouvelle notation, la date est celle des nouvelles notes, précédée de **graded** (noté).
 
-L’image ne contient jamais de questions, de réponses, le texte d’un prompt système, d’adresses de serveur, de dossiers, de graines, de coûts, ni le nom d’une personne ayant évalué une réponse ou d’un juge IA. Si un modèle est désigné par son fichier, seul le nom du fichier est affiché. L’image est en anglais dans toutes les langues de Modelshot, comme les rapports.
+L’image ne contient jamais les éléments suivants : questions, réponses, texte d’un prompt système, adresses de serveur, dossiers, graines, coûts, nom d’une personne ayant évalué une réponse ou d’un juge IA. Si un modèle est désigné par son fichier, seul le nom du fichier est affiché. L’image est en anglais dans toutes les langues de Modelshot, comme les rapports.
 
 **Afficher le nom du benchmark** est proposé pour un benchmark issu d’un fichier. L’option est activée pour l’[exemple public](#public-example) et pour les benchmarks de la [marketplace](#find-a-shared-benchmark), si vous avez ouvert la liste de celle-ci sur cet ordinateur. Elle est désactivée pour tout autre benchmark, par exemple un benchmark que vous avez écrit ou modifié, et l’image indique alors **A custom benchmark, name not shown** (benchmark personnalisé, nom non affiché).
 
@@ -2448,7 +2448,7 @@ Ce qui s’ouvre dépend de l’extension du fichier :
 
 La fenêtre n’affiche que les dossiers et les fichiers des deux premiers types. Pour voir tous les fichiers, ouvrez la liste en bas à droite et choisissez **Tous les fichiers**.
 
-Modelshot lit un fichier comme du texte et n’en exécute jamais rien. Un fichier de benchmark peut atteindre 4 Mio, soit environ quatre millions de lettres, et un fichier texte 1 Mio. Un fichier est refusé s’il enfreint une règle, s’il a été modifié après son enregistrement ou s’il contient une clé API que Modelshot connaît dans cette session. [Benchmark refusé](#a-benchmark-is-not-accepted) explique les messages.
+Modelshot lit un fichier comme du texte et n’en exécute jamais rien. Un fichier de benchmark peut atteindre 4 Mio, soit environ quatre millions de caractères, et un fichier texte 1 Mio. Un fichier est refusé s’il enfreint une règle, s’il a été modifié après son enregistrement ou s’il contient une clé API que Modelshot connaît dans cette session. [Benchmark refusé](#a-benchmark-is-not-accepted) explique les messages.
 
 Un fichier de benchmark contient une somme de contrôle, un code court calculé à partir de son contenu. Une somme de contrôle qui correspond montre que le contenu n’a pas changé en route. Elle ne prouve ni qui l’a écrit, ni que les réponses sont justes, ni que vous avez le droit de le transmettre.
 
@@ -2460,11 +2460,11 @@ Un benchmark de 30 questions de raisonnement publiées, fourni avec l’applicat
 
 La ligne s’appelle **BIG-Bench Extra Hard**. La choisir ouvre l’[aperçu](#preview-a-benchmark) et ne télécharge rien. Dans l’aperçu, dans un nouvel instantané et dans les résultats, le benchmark s’appelle `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, ou BBEH, est une collection publique de questions difficiles. Cette sélection en contient 10 sur le calcul en plusieurs étapes, 10 sur les positions dans l’espace et 10 sur l’ordre dans le temps. Toutes sont de niveau 3 et vérifiées comme [Réponse courte](#grading-method). Chaque instantané pose les mêmes 30 questions, et chacune vaut 3,33 points d’un score sur 100.
+BIG-Bench Extra Hard, ou BBEH, est un ensemble public de questions difficiles. Cette sélection en contient 10 sur le calcul en plusieurs étapes, 10 sur les positions dans l’espace et 10 sur l’ordre dans le temps. Toutes sont de niveau 3 et notées selon la méthode [Réponse courte](#grading-method). Chaque instantané pose les mêmes 30 questions, et chacune vaut 3,33 points d’un score sur 100.
 
 Avant de le lancer avec un modèle réel :
 
-- Les questions sont longues. Une exécution envoie environ 27 000 [tokens](#glossary) de texte, avant toute réponse. C’est une estimation, à raison de quatre lettres par token. Un fournisseur payant les facture.
+- Les questions sont longues. Une exécution envoie environ 27 000 [tokens](#glossary) de texte, avant toute réponse. C’est une estimation, à raison de quatre caractères par token. Un fournisseur payant les facture.
 - Un modèle peut avoir besoin d’une longue réponse pour en résoudre une. Une réponse tronquée n’a pas de note. Dans ce cas, augmentez la [limite de sortie](#output-token-cap).
 - Les questions ne demandent pas de ligne contenant `The answer is:`, mais la vérification en cherche une. Sans elle, seule une réponse dont la première ligne est la réponse attendue et rien d’autre peut être juste. Ajoutez `End your reply with one line in this form: The answer is: X` dans le [prompt système](#system-prompt), et gardez-le identique à chaque exécution.
 - Les questions sont publiques. Un modèle les a peut-être vues pendant son entraînement : un score élevé peut donc provenir de sa mémoire.
@@ -2614,7 +2614,7 @@ Les méthodes de notation sont celles que vous pouvez choisir quand vous [écriv
 | **Texte exact** | La réponse entière doit correspondre à la réponse attendue, lettre pour lettre. |
 | **Champs JSON** | La réponse est une liste de valeurs nommées, et chaque valeur compte. |
 | **Réponse courte** | Seule la réponse finale compte : un modèle peut d’abord raisonner et terminer par « The answer is: ». |
-| **Jugée par une personne** | Vous, ou un modèle que vous choisissez, jugez chaque réponse d’après ses critères. |
+| **Réponse rédigée** | Chaque réponse est jugée selon ses critères, par vous ou par un juge IA. |
 
 **Publié par** nomme la personne sur GitHub qui a envoyé le benchmark, et **Téléchargements** compte ses téléchargements. Les opinions des utilisateurs figurent plus bas, sous **Notes**. Votre [propre liste](#share-your-own-benchmark) n’a pas de comptes : tout cela y est donc absent. Avec un compte, vous pouvez aussi [noter](#rate-a-shared-benchmark) un benchmark sur cette page.
 
@@ -2649,7 +2649,7 @@ Avant tout enregistrement, Modelshot compare la somme de contrôle du fichier à
 
 La somme de contrôle révèle un fichier endommagé ou remplacé. Elle ne prouve pas qui a écrit le benchmark.
 
-Si l’auteur publie une nouvelle version, la page propose de nouveau **Télécharger**. La nouvelle version devient une deuxième entrée dans votre bibliothèque, et l’ancienne reste. Deux instantanés ne peuvent être comparés que s’ils utilisent la même version : conservez l’ancienne aussi longtemps que vous voulez la répéter.
+Si l’auteur publie une nouvelle version, la page propose de nouveau **Télécharger**. La nouvelle version devient une deuxième entrée dans votre bibliothèque, et l’ancienne reste. Deux instantanés ne peuvent être comparés que s’ils utilisent la même version : conservez l’ancienne tant que vous voulez la répéter.
 
 | Message | Que faire |
 | --- | --- |
@@ -2723,7 +2723,7 @@ Connexion avec votre compte GitHub, sur la page de GitHub et avec un code court.
 
 > Ne saisissez jamais un code reçu d’une autre personne. Elle serait alors connectée en votre nom.
 
-La marketplace obtient votre nom et votre numéro GitHub, ainsi que la date de votre inscription sur GitHub. Les autres voient votre nom à côté de ce que vous publiez et notez. Si GitHub refuse le code ou si celui-ci a expiré, choisissez de nouveau **Continuer avec GitHub** pour en obtenir un autre.
+La marketplace reçoit votre nom GitHub, ainsi que l’ID et la date de création de votre compte. Les autres voient votre nom à côté de ce que vous publiez et notez. Si GitHub refuse le code ou si celui-ci a expiré, choisissez de nouveau **Continuer avec GitHub** pour en obtenir un autre.
 
 Vous restez connecté pendant 90 jours, y compris dans le terminal du même ordinateur. La connexion est enregistrée dans un fichier privé du dossier `marketplace` de votre [dossier de données](#data-folder), et n’est envoyée qu’à la marketplace qui l’a fournie.
 
@@ -2795,7 +2795,7 @@ Ouvrez un benchmark sur la page **Marketplace** et descendez jusqu’à **Notes*
 - Votre compte GitHub doit avoir au moins 30 jours.
 - Un modérateur peut masquer un avis écrit qui enfreint les conditions. La raison s’affiche à sa place, et dans **Votre compte**.
 
-La liste des benchmarks affiche une nouvelle note au bout de dix minutes environ. **Mieux notés** tient aussi compte du nombre de notes : une seule note de cinq étoiles pèse moins que de nombreuses bonnes notes.
+La liste des benchmarks affiche une nouvelle note dans un délai de dix minutes environ. **Mieux notés** tient aussi compte du nombre de notes : une seule note de cinq étoiles pèse moins que de nombreuses bonnes notes.
 
 Les notes sont des opinions. Lisez vous-même les questions avant de vous fier à un score.
 
@@ -2921,7 +2921,7 @@ Quand vous modifiez un benchmark d’au moins deux questions, chaque ligne a une
 
 Un benchmark contient au maximum 50 questions. À partir de 50, les boutons d’ajout disparaissent.
 
-Pour choisir leur nombre, tenez compte du fait que toutes les questions ont le même poids : avec 2 questions, un échec coûte la moitié du score, et avec 20, il coûte 5 points sur 100. Quand vous [comparez deux instantanés](#interpreting-score-changes), moins de 6 questions ne peuvent jamais montrer qu’un écart est peu probable par le seul fait du hasard. Un intervalle pour l’écart en exige au moins 12. Prévoyez donc 12 questions ou plus.
+Combien de questions faut-il prévoir ? Elles ont toutes le même poids : avec 2 questions, un échec coûte la moitié du score, et avec 20, il coûte 5 points sur 100. Quand vous [comparez deux instantanés](#interpreting-score-changes), moins de 6 questions ne peuvent jamais montrer qu’un écart est peu probable par le seul fait du hasard. Un intervalle pour l’écart en exige au moins 12. Prévoyez donc 12 questions ou plus.
 
 > Un brouillon n’est pas enregistré tant que vous n’avez pas enregistré le benchmark. Il reste en place si vous consultez d’autres pages, mais il est perdu à la fermeture de Modelshot. Si vous choisissez **Retour** avec des modifications non enregistrées, la question **Supprimer les modifications non enregistrées ?** s’affiche. Choisissez **Continuer à écrire** pour poursuivre, ou **Supprimer le brouillon** pour y renoncer. Si vous fermez la fenêtre, Modelshot pose aussi la question. Voir [Fermeture de Modelshot](#closing-modelshot).
 
@@ -2946,17 +2946,17 @@ Le nom du second champ dépend de la [méthode de notation](#grading-method) :
 | Champ | Utilisé avec | Contenu |
 | --- | --- | --- |
 | **Bonne réponse** | **Réponse courte** | Uniquement la réponse, sur une ligne, comme `Wednesday` ou `135` |
-| **Texte exact** | **Texte exact** | La réponse entière, lettre pour lettre |
+| **Réponse exacte** | **Texte exact** | La réponse entière, lettre pour lettre |
 | **Bonne réponse, en JSON** | **Champs JSON** | Un objet JSON, comme `{"city": "Paris"}` |
-| **Exemple de bonne réponse (facultatif)** | **Réponse rédigée** | Un exemple qui aide la personne qui juge |
+| **Exemple de réponse attendue (facultatif)** | **Réponse rédigée** | Un exemple qui aide la personne qui juge |
 
 Modelshot compare chaque réponse à ce texte, sauf dans le dernier cas, où une personne décide. Si le texte est faux, des réponses justes paraissent fausses, et Modelshot ne peut pas le détecter. Refaites le calcul, ou demandez à une autre personne de vérifier.
 
-**Explication (facultatif)** est une remarque, comme `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` Les résultats l’affichent sous la réponse attendue. Des mois plus tard, vous voyez ainsi pourquoi une réponse a échoué sans résoudre de nouveau la question. Si vous laissez ce champ vide, **L’auteur n’a pas donné d’explication.** s’affiche à la place.
+**Explication (facultatif)** indique pourquoi la réponse est juste, comme `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` Les résultats l’affichent sous la réponse attendue. Des mois plus tard, vous voyez ainsi pourquoi une réponse a échoué sans résoudre de nouveau la question. Si vous laissez ce champ vide, **L’auteur n’a pas donné d’explication.** s’affiche à la place.
 
-Une question peut atteindre 96 Kio, une réponse 8 Kio et une remarque 4 Kio. Un Kio vaut 1 024 octets. Une lettre simple occupe un octet et une lettre accentuée deux : 96 Kio font donc environ 98 000 lettres simples. Deux questions d’un benchmark ne peuvent pas être identiques.
+Une question peut atteindre 96 Kio, une réponse 8 Kio et une explication 4 Kio. Un Kio vaut 1 024 octets. Une lettre simple occupe un octet et une lettre accentuée deux : 96 Kio font donc environ 98 000 lettres simples. Deux questions d’un benchmark ne peuvent pas être identiques.
 
-> Quand vous lancez le benchmark, chaque question est envoyée au fournisseur choisi. La réponse et la remarque restent sur votre ordinateur, mais toute personne qui obtient le fichier du benchmark, un instantané pris avec lui ou un rapport complet de cet instantané peut les lire. N’y mettez ni noms, ni mots de passe, ni autres données privées.
+> Quand vous lancez le benchmark, chaque question est envoyée au fournisseur choisi. La réponse et l’explication restent sur votre ordinateur, mais toute personne qui obtient le fichier du benchmark, un instantané pris avec lui ou un rapport complet de cet instantané peut les lire. N’y mettez ni noms, ni mots de passe, ni autres données privées.
 
 Il y a une exception. Le [juge IA](#ai-judge), que vous lancez vous-même depuis la ligne de commande, envoie la question, la réponse du modèle, votre réponse et les critères au modèle qui juge.
 
@@ -3053,7 +3053,7 @@ Ouvrez **Sujet, niveau et ID** à la fin d’une question. Vous pouvez tout lais
 
 | Champ | Utilité | Au départ |
 | --- | --- | --- |
-| **Sujet** | Le thème, comme `history`. Les résultats affichent le score et les écarts de chaque sujet. | `general` |
+| **Sujet** | Le domaine, comme `history`. Les résultats affichent le score et les écarts de chaque sujet. | `general` |
 | **Compétence** | Ce que la question demande au modèle, comme `dates`. [Scores par compétence](#scores-by-skill) affiche une ligne par combinaison de sujet et de compétence. | `general` |
 | **ID** | Le nom de cette question dans le fichier du benchmark et dans l’aperçu. Deux questions ne peuvent pas avoir le même. | `question-1`, `question-2`, etc. |
 | **Niveau** | La difficulté que vous lui attribuez : 1 pour facile, 2 pour moyenne, 3 pour difficile. | 2 |
@@ -3126,7 +3126,7 @@ Cochez-la si vous mesurez souvent le même modèle et voulez savoir si un bon sc
 
 Quand vous cochez la case, votre texte devient **Variante 1**, et chaque question reçoit deux autres variantes vides. **Ajouter une variante** en ajoute une. **Supprimer la variante** en supprime une immédiatement, sans possibilité de la récupérer, et est absent tant qu’une question n’en a que 3. Chaque variante a sa propre question, sa réponse et son explication. La méthode de notation, les critères, le sujet, la compétence, le niveau et l’ID sont communs. Avec **Champs JSON**, toutes les variantes doivent avoir les mêmes noms de champs.
 
-Changez les données et gardez la tâche. Par exemple, pour la question sur le colis qui arrive 3 jours ouvrés plus tard :
+Changez les données et gardez la même consigne. Par exemple, pour la question sur le colis qui arrive 3 jours ouvrés plus tard :
 
 | Variante | Le colis part le | Bonne réponse |
 | --- | --- | --- |
@@ -3165,7 +3165,7 @@ Ils ne changent rien à la façon dont un modèle est testé. Remplissez-les ava
 
 Quand vous modifiez un benchmark, les trois premiers crédits restent. **Méthode de sélection** devient `Manual selection or edit from SHA-256` suivi d’un long code. Ce code est la somme de contrôle de la version de départ, ce qui permet de savoir d’où provient la vôtre. Vous pouvez compléter ce texte ou écrire autre chose.
 
-Aucun des quatre ne peut être vide, et chacun peut atteindre 4 096 octets, soit à peu près autant de lettres. Ils ne contiennent pas de sauts de ligne. Un saut de ligne collé devient un espace. L’[aperçu](#preview-a-benchmark) affiche l’auteur et la licence sous le nom, et les deux autres sous **Source et vérification**.
+Aucun des quatre ne peut être vide, et chacun peut atteindre 4 096 octets, soit à peu près autant de caractères. Ils ne contiennent pas de sauts de ligne. Un saut de ligne collé devient un espace. L’[aperçu](#preview-a-benchmark) affiche l’auteur et la licence sous le nom, et les deux autres sous **Source et vérification**.
 
 Cette partie contient aussi la case pour les [variantes d’une question](#question-versions). Ce sont des variantes d’une même question à l’intérieur du même benchmark, sans rapport avec le numéro de version.
 
@@ -3177,7 +3177,7 @@ Vérifie le benchmark et l’enregistre dans votre bibliothèque. S’il manque 
 
 Le bouton en haut de la page est **Enregistrer le benchmark** pour un nouveau benchmark et **Enregistrer la nouvelle version** pour un benchmark modifié. Si tout est rempli, l’[aperçu](#preview-a-benchmark) du benchmark terminé s’ouvre avec le message **Enregistré dans votre bibliothèque.** Vous pouvez alors l’utiliser dans un nouvel instantané.
 
-S’il manque quelque chose, une ligne en haut donne le nombre de problèmes et nomme le premier. Par exemple : **3 problèmes à corriger avant l’enregistrement. Nom : Donnez un nom au benchmark.** Chaque champ à compléter a un contour rouge avec un message en dessous, et sa question porte un signe d’avertissement dans la liste. Le premier est prêt pour la saisie. Une fois le champ correct, son message disparaît, et **Aller au problème** mène au suivant. Quand la ligne indique **Il ne manque plus rien.**, choisissez de nouveau le bouton.
+S’il manque quelque chose, une ligne en haut donne le nombre de problèmes et nomme le premier. Par exemple : **3 problèmes à corriger avant l’enregistrement. Nom. Donnez un nom au benchmark.** Chaque champ à compléter a un contour rouge avec un message en dessous, et sa question porte un signe d’avertissement dans la liste. Le premier est prêt pour la saisie. Une fois le champ correct, son message disparaît, et **Aller au problème** mène au suivant. Quand la ligne indique **Il ne manque plus rien.**, choisissez de nouveau le bouton.
 
 | Message | Que faire |
 | --- | --- |
@@ -3207,7 +3207,7 @@ S’il manque quelque chose, une ligne en haut donne le nombre de problèmes et 
 | **Remplissez les quatre crédits, chacun sur une seule ligne.** | L’un des [quatre crédits](#version-and-credits) est vide ou dépasse 4 096 octets. |
 | **Raccourcissez** suivi d’une taille | Un texte est trop long. Les tailles maximales sont de 96 Kio pour une question, 8 Kio pour une réponse, 4 Kio pour une explication et 1 Kio pour un critère. |
 
-Deux autres messages peuvent s’afficher en rouge au-dessus de la page. **le fichier de benchmark dépasse 4 Mio** signifie que le benchmark entier contient trop de texte, soit environ quatre millions de lettres : divisez-le en deux. **des données qui contiennent la clé d’un fournisseur** signifie que l’une de vos clés API se trouve dans le texte. Supprimez-la.
+Deux autres messages peuvent s’afficher en rouge au-dessus de la page. **le fichier de benchmark dépasse 4 Mio** signifie que le benchmark entier contient trop de texte, soit environ quatre millions de caractères : divisez-le en deux. **des données qui contiennent la clé d’un fournisseur** signifie que l’une de vos clés API se trouve dans le texte. Supprimez-la.
 
 L’enregistrement écrit un fichier dans le dossier `benchmarks` de votre [dossier de données](#data-folder). Il contient en clair les questions, les réponses, les explications, les critères, les étiquettes et les crédits. Le texte saisi dans [Tester une réponse](#test-an-answer) n’y figure pas, pas plus que les questions décochées. Un point à la fin d’une réponse courte est supprimé, car la vérification l’ignore.
 
@@ -3352,7 +3352,7 @@ Désactive les transitions, comme le glissement des interrupteurs et le fondu de
 
 Activez-la si les mouvements à l’écran vous fatiguent ou vous gênent. Les éléments changent alors d’un coup, et les carrés qui montrent la progression d’une exécution ne clignotent plus.
 
-Rien d’autre ne change. Modelshot ne lit pas l’option équivalente de votre système d’exploitation : activez celle-ci séparément, même si vous utilisez déjà l’autre.
+Rien d’autre ne change. Modelshot ne lit pas l’option équivalente de votre système d’exploitation : activez celle de Modelshot séparément, même si vous utilisez déjà celle du système.
 
 Dans le terminal, rien n’est animé : aucune commande n’existe pour cela.
 
@@ -3436,7 +3436,7 @@ Dans le terminal, chaque élément est une commande distincte, comme `modelshot 
 
 ### Raccourcis clavier
 
-Raccourcis pour ouvrir des pages, parcourir les résultats et changer la taille du texte. Aucun raccourci ne lance une exécution ni ne donne une autorisation.
+Raccourcis pour ouvrir des pages, parcourir les résultats et changer la taille du texte. Aucun raccourci ne lance d’exécution ni ne donne d’autorisation.
 
 Pour afficher la liste dans l’application, choisissez **Outils** et **Raccourcis clavier**, ou appuyez sur Ctrl et `/`. Sur un Mac, appuyez sur Commande au lieu de Ctrl.
 
@@ -3619,9 +3619,9 @@ Des données ne quittent cet ordinateur que dans les cas suivants :
 | --- | --- |
 | Une exécution avec un fournisseur dans le cloud | Les questions, votre prompt système, les paramètres et votre clé API, à ce fournisseur. Modelshot demande aussi à OpenRouter le coût d’une réponse. |
 | Une exécution avec un serveur sur cet ordinateur | Les questions, votre prompt système et les paramètres, à ce serveur. Le serveur peut les transmettre, et Modelshot ne peut pas le voir. |
-| **Charger les modèles**, ou Entrée dans le champ **Clé API** | Une demande de la liste des modèles, au fournisseur ou au serveur choisi. Un fournisseur dans le cloud reçoit aussi votre clé. Aucune question n’est envoyée. |
+| **Charger les modèles**, ou Entrée dans le champ **Clé API** | Une requête pour obtenir la liste des modèles, au fournisseur ou au serveur choisi. Un fournisseur dans le cloud reçoit aussi votre clé. Aucune question n’est envoyée. |
 | Un juge IA, lancé dans un terminal | La question, la réponse attendue, les critères et la réponse, au juge que vous indiquez |
-| **Marketplace** | Une demande de la liste, ou du fichier et des notes du benchmark choisi, à `api.modelshot.dev` ou à la liste que vous utilisez à la place. Votre adresse réseau y est visible. |
+| **Marketplace** | Une requête pour obtenir la liste, ou le fichier et les notes du benchmark choisi, à `api.modelshot.dev` ou à la liste que vous utilisez à la place. Votre adresse réseau y est visible. |
 | Un compte dans la marketplace | Vos données de connexion, et ce que vous publiez, notez, écrivez ou signalez quand vous appuyez sur le bouton d’envoi, au même serveur |
 | Un lien comme **Obtenir une clé** | Votre navigateur web ouvre la page. |
 
@@ -3646,7 +3646,7 @@ Une [clé API](#api-key) n’est jamais écrite dans un fichier de Modelshot. El
 
 Modelshot recherche aussi les clés qu’il connaît dans vos textes et vos fichiers :
 
-- Si une réponse répète votre clé, elle est supprimée.
+- Si une réponse répète votre clé, cette réponse est supprimée.
 - Une exécution dont les questions ou le prompt système contiennent la clé ne démarre pas.
 - Un benchmark, un modèle enregistré, un profil de paramètres ou des valeurs par défaut qui contiennent la clé sont refusés.
 - Un rapport qui contient une clé n’est pas enregistré, que vous ayez saisi cette clé, que Modelshot la conserve ou qu’elle se trouve dans une [variable d’environnement](#api-key).
@@ -3700,7 +3700,7 @@ Dans le terminal, `modelshot config --reset` fait la même chose pour les préf�
 
 L’outil en ligne de commande donne accès aux fonctions de l’application dans un terminal. Il utilise les mêmes fichiers et fonctionne sur les systèmes sans interface graphique.
 
-La commande est fournie avec l’application, dans le même paquet. Dans ce dossier, saisissez `./modelshot` sous Linux et macOS ou `.\modelshot.exe` dans PowerShell à la place de `modelshot`. À partir du code source, lancez `cargo fetch --locked`, puis `cargo install --path crates/modelshot-cli --frozen`.
+La commande est fournie avec l’application, dans le même paquet. Dans le dossier de ce paquet, saisissez `./modelshot` sous Linux et macOS ou `.\modelshot.exe` dans PowerShell à la place de `modelshot`. À partir du code source, lancez `cargo fetch --locked`, puis `cargo install --path crates/modelshot-cli --frozen`.
 
 Pour commencer, saisissez ces commandes. Elles ne demandent pas de clé et n’envoient rien :
 
@@ -3849,7 +3849,7 @@ modelshot config --preset standard --writing true
 
 ### Commandes d’instantané et de nouveau test
 
-Lancent un benchmark, répètent un instantané enregistré une fois, ou le répètent à intervalles réguliers.
+Lancent un benchmark, répètent une fois un instantané enregistré, ou le répètent à intervalles réguliers.
 
 ```sh
 modelshot snapshot --model mock:perfect --seed 42
@@ -3930,7 +3930,7 @@ Une simulation n’accepte aucune des options de `--endpoint` à `--stop-at`, sa
 
 `recheck` affiche aussi une comparaison après l’enregistrement, sauf si un seul des deux instantanés est une simulation. `watch` affiche une ligne de comparaison après chaque exécution.
 
-`watch` fonctionne tant que son terminal est ouvert. Il saute une exécution qui commencerait alors que la précédente n’est pas terminée. Il s’arrête après la dernière exécution, quand le montant de `--stop-at` est atteint, ou quand une exécution échoue ou s’arrête avant la fin.
+`watch` fonctionne tant que son terminal est ouvert. Il ignore une exécution qui commencerait alors que la précédente n’est pas terminée. Il s’arrête après la dernière exécution, quand le montant de `--stop-at` est atteint, ou quand une exécution échoue ou s’arrête avant la fin.
 
 ### Commandes d’import manuel
 
@@ -3981,7 +3981,7 @@ Aucune de ces deux commandes n’envoie quoi que ce soit. Le texte que vous sais
 Affichent un instantané, vérifient son intégrité et comparent deux instantanés. Ces commandes n’envoient aucune requête et ne modifient aucun fichier.
 
 - `inspect` affiche les paramètres, les scores et chaque question avec sa réponse et sa note.
-- `compare` indique ce qui a changé entre deux instantanés et avec quel degré de certitude. Le plus ancien vient en premier. La commande affiche les réponses qui ont changé, et `--details` affiche le reste.
+- `compare` indique ce qui a changé entre deux instantanés et si le hasard peut suffire à l’expliquer. Le plus ancien vient en premier. La commande affiche les réponses qui ont changé, et `--details` affiche le reste.
 - `find` cherche des mots dans les questions et les réponses.
 - `verify` vérifie la somme de contrôle, les questions et les scores automatiques.
 
@@ -4048,7 +4048,7 @@ modelshot review latest --task replay-007 --reviewer "Ana" \
     --mark "fail:Leaves out the limit in R3."
 ```
 
-Une décision se compose de `pass` (rempli) ou `fail` (non rempli), de deux-points et de la raison, qui peut atteindre 2 048 octets, soit environ 2 000 lettres. Une réponse rédigée en demande une par critère, dans le même ordre. Toute autre réponse demande une seule décision au total, qui l’emporte sur la note automatique. La réponse doit être complète.
+Une décision se compose de `pass` (rempli) ou `fail` (non rempli), de deux-points et de la raison, qui peut atteindre 2 048 octets, soit environ 2 000 caractères. Une réponse rédigée en demande une par critère, dans le même ordre. Toute autre réponse demande une seule décision au total, qui l’emporte sur la note automatique. La réponse doit être complète.
 
 | Option | Par défaut | Fonction |
 | --- | --- | --- |
@@ -4132,10 +4132,10 @@ La liste affiche les instantanés de votre dossier `snapshots`, les plus anciens
 `trend` suit les exécutions du même modèle, avec les mêmes paramètres et les mêmes questions, et montre l’évolution du score de l’une à la suivante. Sans nom, il prend l’exécution complète la plus récente. Il accepte les options `--threshold` et `--json`. Il n’explique pas pourquoi un score a varié. À partir de trois exécutions, trois nombres en points de pourcentage figurent sous la liste :
 
 - **change per run** (variation par exécution) est la variation moyenne du score d’une exécution à la suivante, si toutes les exécutions sont représentées par une seule ligne droite.
-- **largest step** (plus grand palier) est la plus grande variation entre deux exécutions consécutives.
+- **largest step** (plus grand saut) est la plus grande variation entre deux exécutions consécutives.
 - **largest fall from an earlier high** (plus grande baisse depuis un maximum) est le plus grand écart entre un score et le meilleur score qui le précède.
 
-Les derniers mots comparent ces nombres à `--threshold`, dans cet ordre. **abrupt change** (changement brusque) signifie que le plus grand palier atteint ce seuil. **gradual change** (changement progressif) signifie qu’aucun palier seul ne l’atteint, mais que la variation par exécution, cumulée de la première à la dernière, l’atteint. **fall from an earlier high** (baisse depuis un maximum) signifie que seule la plus grande baisse l’atteint. Sinon, le résultat est **below threshold** (sous le seuil).
+Les derniers mots comparent ces nombres à `--threshold`, dans cet ordre. **abrupt change** (changement brusque) signifie que le plus grand saut atteint ce seuil. **gradual change** (changement progressif) signifie qu’aucun saut isolé ne l’atteint, mais que la variation par exécution, cumulée de la première à la dernière, l’atteint. **fall from an earlier high** (baisse depuis un maximum) signifie que seule la plus grande baisse l’atteint. Sinon, le résultat est **below threshold** (sous le seuil).
 
 `recover` enregistre les réponses d’une exécution interrompue. Si le programme ou l’ordinateur s’arrête pendant une exécution avec un modèle réel, un fichier qui se termine par `.pending` reste dans le dossier `snapshots`, ou à côté du fichier indiqué avec `--out`. `modelshot recover` énumère ceux de votre dossier. Avec le nom d’un fichier, ou avec le nom donné à `--out`, il en fait un instantané :
 
@@ -4447,7 +4447,7 @@ modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 
 Ici, 30 % des 50 réponses changent, et un sens l’emporte de 15 points de pourcentage. Le résultat est de 40,67 %. Une étude de cette taille manquerait un tel changement plus souvent qu’elle ne le trouverait. Un effet négatif donne le même résultat qu’un effet positif. L’estimation suppose un seul essai par question, juste ou faux, et des questions indépendantes.
 
-`sandbox` n’a pas d’options. Il vérifie si cet ordinateur peut exécuter dans un conteneur isolé des programmes Rust écrits par un modèle, ce qui exige Docker sous Linux. Il affiche le nom de l’image nécessaire, c’est-à-dire le système préparé à l’intérieur du conteneur. Modelshot ne la télécharge jamais de lui-même. S’il manque quelque chose, la commande l’indique et se termine avec le code de sortie 1. Les exécutions sans `--execute-code` n’en ont pas besoin. Voir [Exécution de code](#code-execution).
+`sandbox` n’a pas d’options. Il vérifie si cet ordinateur peut exécuter dans un conteneur isolé des programmes Rust écrits par un modèle, ce qui exige Docker avec des conteneurs Linux. Il affiche le nom de l’image nécessaire, c’est-à-dire le système préparé à l’intérieur du conteneur. Modelshot ne la télécharge jamais de lui-même. S’il manque quelque chose, la commande l’indique et se termine avec le code de sortie 1. Les exécutions sans `--execute-code` n’en ont pas besoin. Voir [Exécution de code](#code-execution).
 
 ## Dépannage
 
@@ -4566,7 +4566,7 @@ Ces messages n’apparaissent que dans un terminal :
 - **this name is taken by** et un fichier qui se termine par `.pending` signifient qu’une exécution précédente avec ce nom a été interrompue, ou est encore en cours. [Récupérez-la](#export-and-history-commands) et supprimez ce fichier, ou choisissez un autre nom.
 - **cannot save a file in the folder** et la raison apparaissent souvent avant la première requête, suivis de **Nothing was sent** (rien n’a été envoyé). Libérez de la place, ou choisissez un autre dossier. Après une requête, le message indique ce qui est conservé et ce qui est perdu.
 - **The judge answered, but its verdict could not be kept.** Aucun fichier n’a pu enregistrer le verdict du juge, et la requête peut avoir entraîné des frais. **The last answer is lost** signale la même chose pour la dernière réponse d’une exécution, et la commande qui suit enregistre les réponses précédentes. **no answer of this run is kept** signifie qu’il ne reste rien à enregistrer.
-- **the output could not be written** et une raison, comme un disque plein, signifient que le texte destiné à l’écran ou à votre fichier a été coupé. Si le message nomme un instantané, celui-ci est enregistré. S’il n’en nomme aucun, aucun instantané n’a été créé.
+- **the output could not be written** et une raison, comme un disque plein, signifient que le texte destiné à l’écran ou à votre fichier a été tronqué. Si le message nomme un instantané, celui-ci est enregistré. S’il n’en nomme aucun, aucun instantané n’a été créé.
 - **the snapshot could not be saved in the file you named, so it is in your history** signifie qu’aucune réponse n’est perdue. Le message nomme le fichier.
 - **the run ended early, because the file for its answers took no more** signifie souvent que le disque est plein. Les réponses reçues sont enregistrées. Libérez de la place et prenez un nouvel instantané.
 - **the snapshot is saved in** un fichier, **but the file with the answers of its run could not be moved away** signifie que rien ne manque. Supprimez le fichier qui se termine par `.pending`.
@@ -4588,7 +4588,7 @@ Si aucune réponse n’est arrivée en entier, le message commence par **Aucune 
 | **Le fournisseur est injoignable.** | Vérifiez votre connexion Internet. |
 | **Le serveur local n’a pas répondu.** | Démarrez le serveur sur cet ordinateur, et comparez son port à celui de l’[adresse du serveur](#server-address). |
 | **Le modèle n’a pas répondu à temps.** | Augmentez le [délai d’attente](#timeout), ou vérifiez que le serveur n’est pas surchargé. |
-| **Les réponses ont été tronquées à la limite de tokens de sortie.** | Augmentez la [limite de tokens de sortie](#output-token-cap). Un modèle qui réfléchit avant de répondre a besoin de plus de place. |
+| **Les réponses ont été tronquées à la limite de tokens de sortie.** | Augmentez la [limite de tokens de sortie](#output-token-cap). Un modèle qui raisonne avant de répondre a besoin de plus de place. |
 | **Le fournisseur a signalé un refus au lieu d’une réponse.** | Le modèle ou un filtre a refusé. Un autre modèle répondra peut-être. |
 | **Le contenu reçu n’a pas pu être interprété comme une réponse.** | Vérifiez que vous avez choisi le bon fournisseur pour ce serveur. |
 | **Le fournisseur n’a pas confirmé que sa réponse était complète.** | Lisez les réponses dans **Réponses**. Le serveur les termine de manière inhabituelle. |
@@ -4637,7 +4637,7 @@ Le message commence par **Impossible d’ouvrir** et le nom du fichier. Dans un 
 | --- | --- |
 | **Ce fichier n’existe pas.** | Il a été déplacé, renommé ou supprimé. S’il figure encore dans la liste, choisissez **Reconstruire l’index** dans **Outils**. |
 | **Le SHA-256 de l’instantané ne correspond pas.** | Le contenu a changé après l’enregistrement, à cause d’une modification ou d’une copie endommagée. Copiez de nouveau le fichier depuis sa source. |
-| **Document JSON non valide.** | Le fichier est coupé, ou ce n’est pas un instantané. |
+| **Document JSON non valide.** | Le fichier est tronqué, ou ce n’est pas un instantané. |
 | **JSON de l’instantané non valide** | Des parties du fichier manquent ou sont inconnues. Il provient peut-être d’une version plus récente de Modelshot. |
 | **Schéma ou version de la notation non pris en charge.** ou **Version de benchmark non prise en charge.** | Une version plus récente l’a écrit. Mettez Modelshot à jour. |
 | **Données enregistrées, cas d’exécution, paramètres ou notation incohérents.** | Les parties du fichier ne concordent pas. Ne vous fiez pas à ses scores. |
@@ -4701,7 +4701,7 @@ Dans un formulaire, avant une exécution, ces messages peuvent s’afficher :
 
 - **Une simulation ne peut pas être comparée à une exécution réelle.** Vous pouvez tout de même prendre cet instantané et le lire, mais pas le comparer à la [référence](#baseline) épinglée.
 - **La référence contient de vraies réponses. Une simulation ne peut pas la répéter.** Choisissez un modèle réel pour cette planification.
-- **La référence est une simulation. Prenez d’abord un instantané avec « OpenAI », puis planifiez-le.** Le message nomme le fournisseur que vous avez choisi. **Prendre cet instantané** ouvre le formulaire avec votre modèle.
+- **La référence est une simulation. Prenez d’abord un instantané avec OpenAI, puis planifiez de nouveaux tests.** Le message nomme le fournisseur que vous avez choisi. **Prendre cet instantané** ouvre le formulaire avec votre modèle.
 
 Ces messages n’apparaissent que dans un terminal :
 
@@ -4738,7 +4738,7 @@ Pour des questions issues d’un tableur :
 
 - **Enregistrez la feuille de calcul au format CSV et choisissez ce fichier, ou copiez ses deux colonnes et collez-les dans un nouveau benchmark.** Modelshot ne lit pas directement le fichier d’un tableur. CSV est un format de texte simple que les tableurs peuvent enregistrer.
 - **Chaque ligne doit contenir une question et sa réponse. Copiez les deux colonnes à la fois.** Aucune des lignes collées ne contient les deux.
-- **Ce fichier dépasse 1 Mio. Un benchmark contient au maximum 50 questions : ne gardez que leurs lignes.**
+- **Ce fichier dépasse 1 Mio. Un benchmark contient au maximum 50 questions : ne gardez que leurs lignes.**
 
 Voir [Importer depuis un tableur](#import-from-a-spreadsheet).
 

@@ -1037,7 +1037,7 @@ fn a_moderator_approves_only_the_file_that_was_read() {
     market::wait(&mut app, &ctx);
     // A moderator cannot choose another title, but can ask for one.
     let (text, bad) = app.status.clone().unwrap();
-    assert!(bad && text.contains("Refuse this one"), "{text}");
+    assert!(bad && text.contains("Reject this one"), "{text}");
     taken.store(false, Ordering::Relaxed);
     app.market.desk.settle();
     click(&mut app, &ctx, "Approve");

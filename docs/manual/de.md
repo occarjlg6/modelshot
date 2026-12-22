@@ -129,7 +129,7 @@ Die Seitenleiste enthält von oben nach unten:
 
 Unter **Zuletzt** öffnen Sie einen Snapshot mit einem Klick. Der geöffnete steht zuerst, wenn er älter ist oder seine Datei in einem anderen Ordner liegt. Ein Lesezeichen kennzeichnet die [Vergleichsbasis](#baseline). Rechts steht das Alter, etwa **jetzt**, **5 min**, **3 h**, **2 d** für Tage oder **1 J** für Jahre. Zeigen Sie mit der Maus auf eine Zeile, um den Benchmark, den Anbieter und den genauen Zeitpunkt in UTC zu sehen.
 
-In einem schmalen Fenster wird die Seitenleiste zu einer Symbolleiste. Das geschieht, wenn für das Fenster weniger als 940 Punkte übrig sind, ohne dieses Handbuch neben der Seite. Ein Punkt ist eine Einheit, die mit der Textgröße wächst, daher braucht größerer Text ein breiteres Fenster. Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen und seine Tasten zu sehen. Ein kleiner Kreis kennzeichnet einen aktiven Zeitplan, und von den letzten Snapshots wird nur der geöffnete angezeigt. Sie können die Symbolleiste auch dauerhaft einstellen. Siehe [Seitenleiste](#sidebar).
+In einem schmalen Fenster wird die Seitenleiste zu einer Symbolleiste. Das geschieht, wenn das Fenster weniger als 940 Punkte breit ist. Steht dieses Handbuch neben der Seite, zählt seine Breite nicht mit. Ein Punkt ist eine Einheit, die mit der Textgröße wächst, daher braucht größerer Text ein breiteres Fenster. Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen und seine Tasten zu sehen. Ein kleiner Kreis kennzeichnet einen aktiven Zeitplan, und von den letzten Snapshots wird nur der geöffnete angezeigt. Sie können die Symbolleiste auch dauerhaft einstellen. Siehe [Seitenleiste](#sidebar).
 
 Um die Oberfläche zu vergrößern oder zu verkleinern, halten Sie Strg gedrückt und drücken Sie `+` oder `-`. Siehe [Textgröße](#text-size). Auf einem Mac verwenden Sie überall die Befehlstaste, wo in diesem Handbuch Strg steht. Weitere Tasten finden Sie unter [Tastenkombinationen](#keyboard-shortcuts).
 
@@ -166,8 +166,8 @@ Geben Sie einen Teil des Namens ein. Bei mehreren Wörtern muss jedes Wort im Na
 Das geschieht, wenn Sie eine Zeile auswählen:
 
 - Eine Seite oder ein Snapshot wird geöffnet. Eine Aktion wird ausgeführt wie bei der Auswahl im Menü.
-- Bei einer Einstellung öffnet sich ihre Seite, scrollt zu ihr und markiert sie kurz. Ihr Wert ändert sich nicht.
-- Eine Einstellung, die gerade nicht gilt, nennt in Grau den Grund, etwa **Simulation (offline) sendet keine Anfragen.** Die Auswahl führt zu der Option, die Sie zuerst ändern müssten.
+- Eine Einstellung wird an ihrer Stelle auf ihrer Seite angezeigt und kurz markiert. Ihr Wert ändert sich nicht.
+- Eine Einstellung, die gerade nicht gilt, nennt in Grau den Grund, etwa **Simulation (offline) sendet keine Anfragen.** Die Auswahl führt zu der Option, die Sie zuerst ändern müssen.
 - Eine Antwort wird geöffnet, und Ihre Suchwörter sind darin markiert.
 
 Die Suche nach Antworten umfasst die Fragen, die erwarteten Antworten und die Antworten des Modells im zuletzt geöffneten Snapshot. In einem Vergleich umfasst sie auch die früheren Antworten auf die Fragen, die in beiden Durchläufen gestellt wurden. Antworten anderer gespeicherter Snapshots durchsucht sie nicht.
@@ -184,7 +184,7 @@ Jedes Bedienelement, das dieses Handbuch dokumentiert, ist mit seinem Abschnitt 
 
 So öffnen Sie die Hilfe:
 
-- Wählen Sie das Fragezeichen neben einer Option oder einem Titel. Der passende Abschnitt öffnet sich. Zeigen Sie nur mit der Maus darauf, erscheint eine Kurzfassung.
+- Wählen Sie das Fragezeichen neben einer Option oder einem Titel. Der passende Abschnitt öffnet sich. Wenn Sie nur mit der Maus darauf zeigen, erscheint eine Kurzfassung.
 - Halten Sie Strg kurz gedrückt, auf einem Mac die Befehlstaste. Alle Elemente mit einem eigenen Abschnitt werden umrandet, und ein Schild wie **Handbuch: Anbieter** nennt den Abschnitt unter dem Mauszeiger. Klicken Sie bei gedrückter Taste, um ihn zu öffnen. Das Bedienelement selbst wird dabei nicht ausgelöst. So können Sie zu **Snapshot erstellen** nachlesen, ohne einen Durchlauf zu starten.
 - Drücken Sie F1. Damit öffnen Sie den Abschnitt zu dem Bedienelement, das den Tastaturfokus hat, oder zur Seite. Die Tabulatortaste bewegt den Fokus zum nächsten Bedienelement, ein Rahmen zeigt ihn an.
 
@@ -219,7 +219,7 @@ Der Dialog **Modelshot schließen?** nennt alles, was enden oder verloren gehen 
 - **Geöffnet lassen** führt zur vorherigen Seite zurück und ändert nichts. Esc bewirkt dasselbe.
 - **Schließen** verwirft, was der Dialog nennt, und schließt das Fenster. Dasselbe geschieht, wenn Sie das Fenster ein zweites Mal schließen, sofern die Frage bereits zweieinhalb Sekunden lang angezeigt wurde. Ein Doppelklick auf das Kreuz und eine gedrückt gehaltene Taste gelten nicht als Antwort.
 
-**Ein aktiver Zeitplan.** Ein Zeitplan läuft nur, solange Modelshot geöffnet ist. Der Dialog nennt, wie viele Durchläufe entfallen, zum Beispiel **Damit endet der Zeitplan. 7 Durchläufe sind noch übrig.** Bereits erstellte Snapshots bleiben gespeichert. Um an einem anderen Tag fortzufahren, richten Sie den [Zeitplan](#schedule) neu ein.
+**Ein aktiver Zeitplan.** Ein Zeitplan läuft nur, solange Modelshot geöffnet ist. Der Dialog gibt an, wie viele Durchläufe entfallen, zum Beispiel **Damit endet der Zeitplan. 7 Durchläufe sind noch übrig.** Bereits erstellte Snapshots bleiben gespeichert. Um an einem anderen Tag fortzufahren, richten Sie den [Zeitplan](#schedule) neu ein.
 
 **Ein laufender Durchlauf.** Der Dialog zeigt **Damit wird der Durchlauf gestoppt. Die eingetroffenen Antworten werden gespeichert.** Bei einem Durchlauf eines Zeitplans zeigt er **Damit enden der Zeitplan und sein laufender Durchlauf.** Nach **Schließen** wechselt der Dialog zu **Modelshot wird geschlossen**, und das Fenster schließt sich, sobald die laufende Anfrage beendet und ihre Antwort gespeichert ist. Bis dahin:
 
@@ -325,7 +325,7 @@ Darunter folgen Hinweise auf [unfertige oder beschädigte Dateien](#interrupted-
 
 Jede Zeile zeigt:
 
-- Ein Zeichen für die Herkunft der Antworten. Zwei Buchstaben stehen für einen Anbieter, etwa **An** für Anthropic oder **Ol** für Ollama. Ein Computer steht für jeden anderen Server auf diesem Computer, ein Laborkolben für eine Simulation und ein Blatt für importierte Antworten.
+- Ein Symbol für die Herkunft der Antworten. Zwei Buchstaben stehen für einen Anbieter, etwa **An** für Anthropic oder **Ol** für Ollama. Ein Computer steht für jeden anderen Server auf diesem Computer, ein Laborkolben für eine Simulation und ein Blatt für importierte Antworten.
 - Den Namen des Modells, gegebenenfalls mit den Kennzeichnungen **Simuliert**, **Unvollständig** oder **Wiederhergestellt**. Siehe [Kennzeichnungen „Simuliert“ und „Unvollständig“](#simulated-and-partial-tags).
 - Den Benchmark, den Anbieter und das Alter, nach 30 Tagen das Datum. Zeigen Sie mit der Maus darauf, um den genauen Zeitpunkt in UTC zu sehen. Er kann von Ihrer Ortszeit abweichen.
 - Die Scores für **Wiederholte Fragen** und **Neue Fragen**. In einem breiten Fenster stellt ein kleiner Balken denselben Score dar. Der Text **6/6 bewertet** zählt die Antworten, auf denen er beruht. Fehlen Antworten, steht die Anzahl zuerst, etwa **4/6 bewertet**, und darunter der Score dieser Antworten. Ein Strich heißt, dass der Snapshot keine solchen Fragen hat.
@@ -363,7 +363,7 @@ Der Snapshot wird unter **Dieser Snapshot** geöffnet. Verwenden Sie den Dialog,
 
 Die Datei bleibt an ihrem Ort und erscheint nicht in der Liste unter **Snapshots**. Um sie aufzunehmen, kopieren Sie sie in den Ordner `snapshots` im [Datenordner](#data-folder), unter einem noch freien Namen mit der Endung `.modelshot`. Wählen Sie dann **Index neu aufbauen** im Menü **Extras**.
 
-Sie können keine Datei auf das Fenster ziehen, während ein von Ihnen gestarteter Durchlauf läuft oder eine [Beurteilung](#review-an-answer) geöffnet ist. Eine Meldung fordert Sie dann auf, die Datei später erneut hierher zu ziehen. Geplante Durchläufe schränken das nicht ein.
+Sie können keine Datei auf das Fenster ziehen, während ein von Ihnen gestarteter Durchlauf läuft oder eine [Beurteilung](#review-an-answer) geöffnet ist. Eine Meldung fordert Sie dann auf, die Datei später erneut auf das Fenster zu ziehen. Geplante Durchläufe schränken das nicht ein.
 
 Dateien aus der ersten Version von Modelshot werden in einer einfacheren Ansicht geöffnet. Sie können sie lesen und exportieren, aber keinen erneuten Test damit starten.
 
@@ -481,7 +481,7 @@ Schlägt das fehl, nennt eine Meldung den Grund:
 
 **Ungültiger Snapshot**
 
-Die Datei konnte nicht geprüft werden. Sie erscheint deshalb nicht in der Liste und bleibt an ihrem Ort. Möglicherweise ist sie abgeschnitten, von Hand bearbeitet, größer als 64 MiB oder von einer neueren Version geschrieben. Modelshot lehnt auch Dateien ab, die einen Anbieterschlüssel aus der Umgebung dieses Computers enthalten, also einen Schlüssel aus den Einstellungen Ihres Systems oder Terminals.
+Die Datei konnte nicht geprüft werden. Sie erscheint deshalb nicht in der Liste und bleibt an ihrem Ort. Möglicherweise ist sie abgeschnitten, von Hand bearbeitet, größer als 64 MiB oder von einer neueren Version geschrieben. Modelshot lehnt auch Dateien ab, die einen Anbieterschlüssel enthalten, der auf diesem Computer in einer Umgebungsvariablen steht, also in den Einstellungen Ihres Systems oder Terminals.
 
 Zeigen Sie mit der Maus auf den Dateinamen, um den vollständigen Pfad zu sehen. [Öffnen Sie die Datei](#open-a-snapshot-file), um den genauen Grund zu erfahren, und ersetzen Sie sie aus einer Sicherung, falls vorhanden.
 
@@ -564,7 +564,7 @@ Anbieter unter **Cloud** sind Online-Dienste. Das Formular kennzeichnet sie mit 
 **Auf diesem Computer** enthält vier Optionen, die keinen API-Schlüssel brauchen:
 
 - **Simulation** erzeugt vorgefertigte Antworten. Es wird kein Modell getestet. Siehe [Simulierte Antworten](#simulated-responses).
-- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren Sie es, laden Sie ein Modell herunter und starten Sie es zuerst. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, wenn Ollama vor und nach einer Antwort denselben meldet.
+- **Ollama** ist ein eigenes Programm, das Modelle auf Ihrem Computer ausführt. Installieren und starten Sie es zuerst und laden Sie ein Modell herunter. Der Snapshot speichert den Digest, einen Fingerabdruck der Modelldatei, wenn Ollama vor und nach einer Antwort denselben meldet.
 - **Lokaler Server** ist jedes andere Programm auf diesem Computer mit einem OpenAI-kompatiblen Endpunkt. Modelshot sendet ihm nie einen Schlüssel. Ein Server, der einen verlangt, lässt sich deshalb nicht verwenden.
 - **Manueller Import** ist für Antworten, die Sie selbst sammeln, zum Beispiel aus einem Chatfenster. Siehe [Manueller Import](#manual-import).
 
@@ -783,7 +783,7 @@ Wählt die vorgefertigten Antworten der Simulation aus. Es wird kein Modell gete
 
 - **Alle richtig** gibt auf jede Frage die erwartete Antwort.
 - **Einige falsch** beantwortet von je sechs Fragen die erste und die dritte falsch. Mit **Schnell** sind 4 von 12 Antworten falsch, und beide Scores liegen bei 66,7 %.
-- **Antworten fehlen** beantwortet die ersten beiden von je sechs Fragen nicht. Sie erhalten die Status **Zeitüberschreitung** und **Ratenlimit**. Der Score der übrigen Antworten beträgt trotzdem 100 %, aber der Snapshot ist **Unvollständig**. Das zeigt, warum die Zahl der bewerteten Antworten neben einem Score wichtig ist.
+- **Einige fehlen** beantwortet die ersten beiden von je sechs Fragen nicht. Sie erhalten die Status **Zeitüberschreitung** und **Ratenlimit**. Der Score der übrigen Antworten beträgt trotzdem 100 %, aber der Snapshot ist **Unvollständig**. Das zeigt, warum die Zahl der bewerteten Antworten neben einem Score wichtig ist.
 
 Um einen vollständigen Vergleich zu sehen, erstellen Sie einen Snapshot mit **Alle richtig**, wählen Sie im Ergebnis **Erneut testen** und erstellen Sie einen weiteren mit **Einige falsch**. Diese Auswahl finden Sie unter **Modell ändern**.
 
@@ -799,7 +799,7 @@ Im Terminal verwenden Sie `modelshot snapshot --model mock:perfect`, `mock:regre
 
 ### Umfang des Benchmarks
 
-Legt die Zahl der Fragen im Durchlauf fest. Umfangreichere Benchmarks dauern länger, können mehr kosten und können kleinere Änderungen erkennen.
+Legt die Zahl der Fragen im Durchlauf fest. Umfangreichere Benchmarks dauern länger und können mehr kosten, aber auch kleinere Änderungen erkennen.
 
 | Auswahl | Fragen | Eingabe, etwa |
 | --- | --- | --- |
@@ -819,7 +819,7 @@ Wählen Sie den Umfang vor Ihrem ersten Snapshot. Ein [erneuter Test](#recheck) 
 - **Neuen Benchmark erstellen** führt zur Seite „Benchmarks“. Siehe [Neuer Benchmark](#new-benchmark).
 - **Datei auswählen…** nimmt eine Benchmark-Datei mit der Endung `.modelshot-pack` aus einem beliebigen Ordner. Sie wird dadurch nicht zu Ihrer Bibliothek hinzugefügt.
 
-Die Kachel zeigt danach den Namen und die Zahl der Fragen. In einer Zeile darunter steht **Um ihn nicht mehr zu verwenden, wählen Sie einen vorgegebenen Umfang.** Hat der Benchmark mehrere Varianten seiner Fragen, steht das ebenfalls dort. Siehe [Varianten einer Frage](#question-versions). [Zusatzaufgaben](#extra-tasks), [Schwierigkeit](#difficulty) und [Als Standard speichern](#save-defaults) gibt es nur für die vorgegebenen Umfänge, daher verschwinden sie. **Fragen ansehen** im Formular zeigt jede Frage der Datei, bei jedem Anbieter.
+Die Kachel zeigt danach den Namen und die Zahl der Fragen. In einer Zeile darunter steht **Wählen Sie einen vorgegebenen Umfang, um diesen Benchmark abzuwählen.** Hat der Benchmark mehrere Varianten seiner Fragen, steht das ebenfalls dort. Siehe [Varianten einer Frage](#question-versions). [Zusatzaufgaben](#extra-tasks), [Schwierigkeit](#difficulty) und [Als Standard speichern](#save-defaults) gibt es nur für die vorgegebenen Umfänge, daher verschwinden sie. **Fragen ansehen** im Formular zeigt jede Frage der Datei, bei jedem Anbieter.
 
 Modelshot liest die Datei beim Auswählen. Wenn Sie sie danach ändern, wählen Sie sie erneut aus.
 
@@ -879,7 +879,7 @@ Im Terminal fügen Sie `modelshot snapshot` die Optionen `--code`, `--writing` o
 
 Legt die Schwierigkeit der Fragen in einem mitgelieferten Benchmark fest, von 1 bis 3. Höhere Stufen verwenden längere Listen, mehr Regeln und längere Dokumente.
 
-- **Gemischt** wechselt zwischen den drei Stufen ab. **Schnell** hat dann von jeder Stufe zwei wiederholte und zwei neue Fragen. Behalten Sie diese Einstellung bei, wenn nichts für eine andere spricht.
+- **Gemischt** wechselt zwischen den drei Stufen. **Schnell** hat dann von jeder Stufe zwei wiederholte und zwei neue Fragen. Behalten Sie diese Einstellung bei, wenn nichts für eine andere spricht.
 - **1** ist kurz. Alle Fragen von **Schnell** umfassen zusammen etwa 1.400 Token.
 - **2** liegt dazwischen, mit etwa 5.900 Token.
 - **3** enthält lange Texte, die durchsucht werden müssen. Alle Fragen von **Schnell** umfassen zusammen etwa 26.000 Token, eine einzelne bis zu 12.000. Das dauert länger, kostet bei einem kostenpflichtigen Anbieter mehr und muss in das Kontextfenster Ihres Modells passen.
@@ -1005,7 +1005,7 @@ Eine Antwort, die das Ausgabelimit erreicht, erhält den Status **Abgeschnitten*
 
 Erhöhen Sie das Limit, wenn dieser Status auftritt. Das kommt oft bei Modellen vor, die vor dem Antworten nachdenken, weil viele Anbieter das verborgene Reasoning als Ausgabe zählen. Ein solches Modell kann das ganze Limit verbrauchen und keinen Text zurückgeben. Versuchen Sie es in diesem Fall mit 4096.
 
-Ein höheres Limit erhöht auch die möglichen Höchstkosten eines Durchlaufs. Die Prüfseite zeigt das Limit, multipliziert mit der Zahl der Anfragen, als **Ausgabe-Token höchstens**.
+Ein höheres Limit erhöht auch die möglichen Höchstkosten eines Durchlaufs. Die Prüfseite zeigt das Limit, multipliziert mit der Zahl der Anfragen, als **max. Ausgabe-Token**.
 
 Die Schaltflächen ändern den Wert in Schritten von 128.
 
@@ -1103,14 +1103,14 @@ Im Terminal verwenden Sie `modelshot snapshot --top-p 0.9`.
 
 ### Reasoning-Aufwand
 
-Legt fest, wie viel Reasoning unterstützte Modelle vor der Antwort ausführen. Höhere Werte dauern länger und verbrauchen meist mehr berechnete Token.
+Legt fest, wie viel Reasoning ein unterstütztes Modell vor der Antwort verwendet. Bei höheren Werten dauert die Antwort länger, und meist werden mehr Token in Rechnung gestellt.
 
 Das Feld erscheint nur bei **OpenAI**, **OpenRouter** und **Lokaler Server**. Bei den anderen Anbietern sendet Modelshot keinen Reasoning-Aufwand, auch wenn noch ein früherer Wert im Formular steht oder ein [Einstellungsprofil](#settings-profiles) einen enthält.
 
 - **Standard** sendet nichts, und der Anbieter entscheidet.
 - **minimal**, **low**, **medium**, **high** und **xhigh** fordern zunehmend mehr Reasoning an.
 
-Nicht jedes Modell unterstützt diese Einstellung oder alle fünf Werte. Andernfalls kann der Anbieter die Anfrage ablehnen oder die Einstellung ignorieren. Modelshot kann nicht feststellen, ob sie ignoriert wurde.
+Nicht jedes Modell unterstützt diese Einstellung oder alle fünf Werte. Fehlt die Unterstützung, kann der Anbieter die Anfrage ablehnen oder die Einstellung ignorieren. Modelshot kann nicht feststellen, ob sie ignoriert wurde.
 
 Das verborgene Reasoning kann zu [Max. Ausgabe-Token](#output-token-cap) zählen. Wenn Sie den Aufwand erhöhen und Antworten den Status **Abgeschnitten** erhalten, erhöhen Sie das Ausgabelimit. Beim Status **Zeitüberschreitung** erhöhen Sie das [Zeitlimit](#timeout).
 
@@ -1221,13 +1221,13 @@ Jede Anfrage an ein Modell enthält:
 - das Ausgabelimit sowie Temperatur, Top-p oder Reasoning-Aufwand, falls festgelegt
 - Ihren [API-Schlüssel](#api-key), nur bei Cloud-Anbietern und nur für den Anbieter, zu dem er gehört
 
-Die erwarteten Antworten, die Bewertungsregeln, die verborgenen Tests und die Seeds werden nie an das getestete Modell gesendet. Wenn Sie später eine [KI-Beurteilung](#ai-judge) starten, erhält dieses zweite Modell eine Freitextantwort mit ihrer Frage, der erwarteten Antwort und den Regeln. Kein Server von Modelshot erhält die Fragen, Antworten oder Schlüssel eines Durchlaufs.
+Die erwarteten Antworten, die Bewertungsregeln, die verborgenen Tests und die Seeds werden nie an das getestete Modell gesendet. Wenn Sie später eine [KI-Beurteilung](#ai-judge) starten, erhält ein zweites Modell eine Freitextantwort mit ihrer Frage, der erwarteten Antwort und den Regeln. Kein Server von Modelshot erhält die Fragen, Antworten oder Schlüssel eines Durchlaufs.
 
 Andere Anfragen enthalten keine Frage:
 
 - **Modelle laden** ruft die Modellliste eines Anbieters oder lokalen Servers ab. An einen Cloud-Anbieter wird dabei Ihr Schlüssel gesendet. Siehe [Modellliste](#model-list).
-- Bei **OpenRouter** sendet Modelshot möglicherweise eine zweite Anfrage, um die Kosten einer Anfrage zu ermitteln.
-- Bei **Ollama** ruft es vor und nach einer Frage die Liste der installierten Modelle ab.
+- Bei **OpenRouter** kann Modelshot eine zweite Anfrage senden, um die Kosten einer Anfrage abzurufen.
+- Bei **Ollama** ruft Modelshot vor und nach einer Frage die Liste der installierten Modelle ab.
 - Der [Marketplace](#marketplace-page) lädt seine öffentliche Liste und einen Benchmark, wenn Sie ihn dort lesen oder herunterladen. Dabei wird kein Schlüssel gesendet.
 - Mit einem [Marketplace-Konto](#marketplace-account) wird das, was Sie veröffentlichen, bewerten, schreiben oder melden, dorthin gesendet, wenn Sie die entsprechende Schaltfläche wählen. Ein veröffentlichter Benchmark ist mit allen Fragen und Antworten öffentlich.
 
@@ -1278,7 +1278,7 @@ Bewertet Antworten, die außerhalb von Modelshot gesammelt wurden, zum Beispiel 
 2. Wählen Sie **Antwortbogen vorbereiten…** und speichern Sie die Datei. Das Fenster öffnet sich im Ordner `exports` und schlägt den Namen `answers.json` vor oder den nächsten freien, etwa `answers-2.json`. Daneben entsteht eine zweite Datei, `answers.json.private.json`.
 3. Öffnen Sie `answers.json` in einem Texteditor. Geben Sie dem Modell immer nur einen `prompt`, am besten jeden in einem neuen Chat, damit frühere Antworten nicht helfen.
 4. Setzen Sie jede Antwort in doppelten Anführungszeichen an die Stelle von `null`. Speichern Sie die Datei.
-5. Kehren Sie zum Formular zurück, wählen Sie **Manueller Import**, geben Sie einen **Modellname** ein und wählen Sie **Antworten importieren…**. Wählen Sie `answers.json` aus.
+5. Kehren Sie zum Formular zurück, wählen Sie **Manueller Import**, geben Sie unter **Modellname** einen Namen ein und wählen Sie **Antworten importieren…**. Wählen Sie `answers.json` aus.
 
 Ein ausgefüllter Eintrag sieht so aus:
 
@@ -1323,8 +1323,8 @@ Zeigt vor einem Durchlauf die Höchstzahl der Anfragen und Token. Es wird keine 
 
 Unter dem Modell und seinem Anbieter stehen drei Mengen. Bei **Schnell** sind es diese:
 
-- **12 Anfragen höchstens** ist die Zahl der Fragen mal die Zahl der Versuche. Jeder Retry, den Sie erlauben, fügt dieselbe Zahl noch einmal hinzu, bei 1 Retry sind es also 24. [Max. Anfragen](#max-requests) kann sie senken.
-- **6.144 Ausgabe-Token höchstens** ist diese Zahl mal das [Ausgabelimit](#output-token-cap). Die meisten Antworten sind viel kürzer.
+- **12 max. Anfragen** ist die Zahl der Fragen mal die Zahl der Versuche. Jeder Retry, den Sie erlauben, fügt dieselbe Zahl noch einmal hinzu, bei 1 Retry sind es also 24. [Max. Anfragen](#max-requests) kann sie senken.
+- **6.144 max. Ausgabe-Token** ist diese Zahl mal das [Ausgabelimit](#output-token-cap). Die meisten Antworten sind viel kürzer.
 - **Eingabe-Token** ist eine Schätzung dessen, was gesendet wird, mit Ihrem System-Prompt und allen möglichen Retries. Sie rechnet vier Byte Text, etwa vier Zeichen im Englischen, als ein Token. Die tatsächliche Zahl kann abweichen, vor allem bei Code und anderen Sprachen. Ein Anfragelimit senkt diese Zahl nicht.
 
 Ein Zeitplan zeigt die Zahl der Durchläufe, die Anfragen aller Durchläufe zusammen und die Ausgabe-Token eines einzelnen Durchlaufs. Die geschätzte Eingabe eines Durchlaufs steht unter **Fragen und Details der Anfrage**. Ein simulierter Zeitplan zeigt **0 Anfragen**, weil nichts gesendet wird.
@@ -1420,7 +1420,7 @@ Im Terminal gibt `modelshot snapshot --dry-run --show-questions` sie aus.
 
 ### Durchlauf autorisieren
 
-Ihre Zustimmung, die Fragen an einen Cloud-Anbieter zu senden und für die Antworten zu bezahlen. Sie ist für jeden Durchlauf oder Zeitplan erforderlich und wird nie gespeichert.
+Ihre Autorisierung, die Fragen an einen Cloud-Anbieter zu senden und für die Antworten zu bezahlen. Sie ist für jeden Durchlauf oder Zeitplan erforderlich und wird nie gespeichert.
 
 Der Bereich **Autorisieren** auf der Prüfseite verlangt zwei Dinge:
 
@@ -1450,13 +1450,13 @@ Zeigt den Fortschritt des laufenden Durchlaufs. Wenn Sie ihn stoppen, bleiben di
 
 Die Seite zeigt den Anbieter, das Modell, eine Zelle pro Antwort, **Antwort 5 von 12** und die verstrichene Zeit. Die Fragen werden einzeln gesendet. Seitenleiste und Tastenkombinationen sind gesperrt, bis der Durchlauf endet, außer **Handbuch** und F1, die dieses Handbuch neben dem Durchlauf öffnen. Das Fenster können Sie minimieren.
 
-**Nach dieser Anfrage stoppen** beendet den Durchlauf. Eine laufende Anfrage kann noch abgeschlossen werden, und ihre Antwort wird gespeichert. Bei einem Cloud-Anbieter kann sie Geld kosten. Wartet Modelshot gerade vor einem weiteren Versuch, endet das Warten sofort, und es wird nichts mehr gesendet. Die nicht gestellten Fragen erhalten den Status **Abgebrochen**, und es erscheint **Gestoppt. Die eingetroffenen Antworten sind in diesem Snapshot gespeichert.** Ist keine eingetroffen, steht dort **Gestoppt, bevor eine Antwort eingetroffen ist. Der Snapshot führt alle Fragen als unbeantwortet auf.**
+**Nach dieser Anfrage stoppen** beendet den Durchlauf. Eine laufende Anfrage kann noch abgeschlossen werden, und ihre Antwort wird gespeichert. Bei einem Cloud-Anbieter kann sie Geld kosten. Wartet Modelshot gerade vor einem Retry, endet das Warten sofort, und es wird nichts mehr gesendet. Die nicht gestellten Fragen erhalten den Status **Abgebrochen**, und es erscheint **Gestoppt. Die eingetroffenen Antworten sind in diesem Snapshot gespeichert.** Ist keine eingetroffen, steht dort **Gestoppt, bevor eine Antwort eingetroffen ist. Der Snapshot führt alle Fragen als unbeantwortet auf.**
 
 Wenn Sie das Fenster schließen, fragt Modelshot zuerst nach. **Schließen** stoppt dann den Durchlauf wie diese Schaltfläche, beendet auch einen aktiven Zeitplan und schließt das Fenster, sobald die Antworten gespeichert sind. Siehe [Modelshot schließen](#closing-modelshot).
 
 Ein Durchlauf endet in diesen Fällen von selbst vorzeitig:
 
-- nach drei gleichen Fehlern in Folge, sofern es **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** ist. Jeder Retry zählt mit.
+- nach drei gleichen Fehlern in Folge, sofern sie den Status **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** oder **Fehler beim Anbieter** haben. Jeder Retry zählt mit.
 - wenn der Anbieter den Schlüssel ablehnt oder eine Antwort ihn enthält
 - wenn der Anbieter eine Pause von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet
 - am Limit aus [Max. Anfragen](#max-requests) oder [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd)
@@ -1609,7 +1609,7 @@ Im Terminal beginnt `modelshot watch SNAPSHOT --every 6h --start-now` sofort.
 
 Zeigt die Startzeit des nächsten Durchlaufs und die Zahl der gestarteten Durchläufe. Den Rest der App können Sie verwenden, während der Zeitplan aktiv ist.
 
-Solange ein Zeitplan besteht, trägt die Seite **Zeitplan** die Kennzeichnung **Läuft** und zeigt:
+Solange ein Zeitplan besteht, trägt die Seite **Zeitplan** die Kennzeichnung **Aktiv** und zeigt:
 
 - **Nächster Durchlauf**, zum Beispiel **5 h 59 min**, oder **Läuft gerade** und **Antwort 4 von 12** während eines Durchlaufs
 - eine Reihe von Punkten für die ersten 12 Durchläufe, ausgefüllt für die bereits gestarteten
@@ -1619,9 +1619,9 @@ Solange ein Zeitplan besteht, trägt die Seite **Zeitplan** die Kennzeichnung **
 - **API-Schlüssel**, wenn der Zeitplan eine Kopie Ihres Schlüssels hat
 - **Kostenstopp**, also den verbleibenden Betrag, wenn Sie [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd) festgelegt haben
 
-In der Seitenleiste nennt das Wort neben **Zeitplan** auf jeder Seite den Stand. **Aktiv** heißt, dass der Zeitplan auf seinen nächsten Durchlauf wartet. Eine Angabe wie **3/12** heißt, dass ein Durchlauf läuft und 3 von 12 Antworten fertig sind. **Stoppt** heißt, dass Sie den Zeitplan gestoppt haben und seine letzte Anfrage noch läuft. Zeigt die Seitenleiste nur Symbole, steht statt des Wortes ein Punkt.
+In der Seitenleiste nennt das Wort neben **Zeitplan** auf jeder Seite den Stand. **Aktiv** heißt, dass der Zeitplan auf seinen nächsten Durchlauf wartet. Eine Angabe wie **3/12** heißt, dass ein Durchlauf läuft und 3 von 12 Antworten fertig sind. **Stoppt** heißt, dass Sie den Zeitplan gestoppt haben und seine letzte Anfrage noch läuft. Zeigt die Seitenleiste nur Symbole, steht statt des Wortes ein kleiner Kreis.
 
-Die Ergebnisse erscheinen unter **Snapshots**, die Seite, auf der Sie sich befinden, ändert sich nicht. Um zu sehen, was sich geändert hat, öffnen Sie ein Ergebnis und wählen Sie **Vergleichen**. Es wird dann mit Ihrer Vergleichsbasis verglichen.
+Die Ergebnisse erscheinen unter **Snapshots**. Die Seite, auf der Sie sich gerade befinden, bleibt unverändert. Um zu sehen, was sich geändert hat, öffnen Sie ein Ergebnis und wählen Sie **Vergleichen**. Es wird dann mit Ihrer Vergleichsbasis verglichen.
 
 **Zeitplan stoppen** beendet ihn jederzeit. Ein laufender Durchlauf endet nach der aktuellen Anfrage, und seine Antworten werden unter **Snapshots** gespeichert. Um an einem Zeitplan etwas zu ändern, stoppen Sie ihn und starten Sie einen neuen. Es kann immer nur einen geben.
 
@@ -1638,7 +1638,7 @@ Der Zeitplan endet auch von selbst. Die Meldung dazu steht auf der Seite **Zeitp
 | --- | --- |
 | **Die vom Anbieter gemeldeten Kosten haben den Kostenstopp der Sitzung erreicht.** | Der Betrag in US-Dollar ist aufgebraucht. |
 | **Der Anbieter hat die Kosten des letzten Durchlaufs nicht vollständig gemeldet, deshalb kann der Kostenstopp nicht funktionieren.** | Eine Kostenangabe hat gefehlt, oder ein anderes Konto bezahlt einen Teil. Prüfen Sie die Kosten in Ihrem Konto, bevor Sie erneut starten. |
-| **Der Durchlauf ist fehlgeschlagen oder endete vorzeitig. Prüfen Sie den Status der Antworten und den Endpunkt, bevor Sie neu starten.** | Keine Antwort ist vollständig eingetroffen, einige Fragen wurden nicht gesendet, oder eine Antwort enthielt Ihren API-Schlüssel und wurde verworfen. |
+| **Der Durchlauf ist fehlgeschlagen oder endete vorzeitig. Prüfen Sie den Status der Antworten und die Serveradresse, bevor Sie neu starten.** | Keine Antwort ist vollständig eingetroffen, einige Fragen wurden nicht gesendet, oder eine Antwort enthielt Ihren API-Schlüssel und wurde verworfen. |
 | **Keine Antwort konnte bewertet werden.** | Der ganze Durchlauf ist fehlgeschlagen. Der Grund steht dahinter, zum Beispiel ein abgelehnter Schlüssel. |
 
 Öffnen Sie nach den beiden letzten den neuesten Snapshot und lesen Sie den [Status der Antworten](#response-statuses). Siehe auch [Anfragen schlagen fehl](#requests-fail). Fragen, die wegen [Max. Anfragen](#max-requests) ausgelassen werden, beenden einen Zeitplan nicht.
@@ -1736,7 +1736,7 @@ Ist ein Durchlauf unvollständig, steht zuerst die Anzahl und dann der Score: in
 Ein Vergleich zweier vollständiger Durchläufe zeigt außerdem:
 
 - die Änderung in Prozentpunkten, geschrieben als **%-Punkte**, mit einem Plus- oder Minuszeichen. Von 100,0 % auf 64,0 % sind es minus 36,0 %-Punkte.
-- ein Zeichen: ein Pfeil nach unten für niedriger, ein Pfeil nach oben für höher, ein Gleichheitszeichen für unverändert
+- ein Symbol: ein Pfeil nach unten für niedriger, ein Pfeil nach oben für höher, ein Gleichheitszeichen für unverändert
 - den früheren Score, etwa **Vorher 100,0 %**, und einen Balken von 0 bis 100 % mit einer Markierung bei diesem Score. Der verlorene Teil ist rot getönt, ein gewonnener grün.
 
 Hat einer der beiden Durchläufe Lücken, steht die Änderung selbst in großer Schrift. Darunter stehen der Score vorher und nachher und die Zahl der Fragen, auf denen beide beruhen, etwa **bei den 5 Fragen, die in beiden Durchläufen bewertet sind**. Fragen, die nur in einem Durchlauf bewertet sind, werden nicht berücksichtigt. Hat jeder Durchlauf für sich einen anderen Score, steht dieser unter **Alle bewerteten Antworten:**. Maßgeblich für den Vergleich ist das erste Paar.
@@ -1812,7 +1812,7 @@ Der exakte Test ist der McNemar-Test. Er zählt die Antworten, die zwischen voll
 
 Die kleinsten Aufteilungen unter der Schwelle sind 6 zu 0, 8 zu 1 und 10 zu 2. Bei sechs wiederholten Fragen müssen also alle sechs in dieselbe Richtung wechseln. Verwenden Sie **Normal** oder **Gründlich**, um kleinere Änderungen zu erkennen.
 
-Das **Explorative 95-%-Intervall** schätzt, wie stark die durchschnittliche Änderung von den ausgewählten Fragen abhängt. Es ist ein Bootstrap-Intervall aus 4.000 Stichproben der verglichenen Fragen. Liegt es ganz unter null, zeigen fast alle Stichproben einen Rückgang. Schließt es die Null ein, ist die Richtung unsicher. **Kein 95-%-Intervall** nennt den Grund: weniger als 12 verglichene Fragen oder zu geringe Schwankungen der Änderungen.
+**Exploratives 95-%-Intervall** schätzt, wie stark die durchschnittliche Änderung von den ausgewählten Fragen abhängt. Es ist ein Bootstrap-Intervall aus 4.000 Stichproben der verglichenen Fragen. Liegt es ganz unter null, zeigen fast alle Stichproben einen Rückgang. Schließt es die Null ein, ist die Richtung unsicher. **Kein 95-%-Intervall** nennt den Grund: weniger als 12 verglichene Fragen oder zu geringe Schwankungen der Änderungen.
 
 **Unwahrscheinlich, falls sich nichts geändert hat** bedeutet nicht:
 
@@ -1830,11 +1830,11 @@ Im Terminal gibt `modelshot compare BASELINE LATEST` dasselbe Ergebnis mit p und
 
 ### Antwortraster
 
-Zeigt jede Antwort als Zeichen, nach Kategorien gruppiert. Wählen Sie ein Zeichen, um die Antwort zu öffnen.
+Zeigt jede Antwort als Symbol, nach Kategorien gruppiert. Wählen Sie ein Symbol aus, um die Antwort zu öffnen.
 
-Der Bereich heißt **Alle Antworten**. Jede Zeile ist eine Kategorie, und die Spalten sind **Wiederholte Fragen** und **Neue Fragen**. Vor den Zeichen steht der Score, in einem Vergleich der frühere und der spätere. Dort weicht ein voll gefärbtes Zeichen von der Vergleichsbasis ab.
+Der Bereich heißt **Alle Antworten**. Jede Zeile ist eine Kategorie, und die Spalten sind **Wiederholte Fragen** und **Neue Fragen**. Vor den Symbolen steht der Score, in einem Vergleich der frühere und der spätere. Dort weicht ein ausgefülltes Symbol von der Vergleichsbasis ab.
 
-| Zeichen | Aussehen | Bedeutung |
+| Symbol | Aussehen | Bedeutung |
 | --- | --- | --- |
 | **Score gesunken** | Voll rot, Pfeil nach unten | Weniger Punkte als in der Vergleichsbasis. |
 | **Score gestiegen** | Voll grün, Pfeil nach oben | Mehr Punkte als in der Vergleichsbasis. |
@@ -1846,16 +1846,16 @@ Der Bereich heißt **Alle Antworten**. Jede Zeile ist eine Kategorie, und die Sp
 | **Nicht bewertet** | Gestrichelter gelber Umriss, Strich | Kein Score. Die Antwort zählt nicht als falsch. Eine Freitextantwort, die auf Ihr [Urteil](#review-an-answer) wartet, sieht ebenso aus, auch wenn sie in der Vergleichsbasis bewertet war. |
 | **Score unverändert** | Grau, Gleichheitszeichen | Steht neben einem Score, nie im Raster. |
 
-Bei vielen Antworten werden die Zeichen kleiner und verlieren ihre Symbole. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
+Bei vielen Antworten werden die Symbole kleiner und einfacher. Ein Dreieck mit der Spitze nach unten steht dann für einen gesunkenen Score, eines mit der Spitze nach oben für einen gestiegenen. Ein gefüllter Kreis ist nicht mehr bewertet, ein Ring ist jetzt bewertet. Ein blasses Quadrat hat die volle Punktzahl, eines mit Umriss nicht alle Punkte. Ein Umriss mit einer Linie darin ist ein reiner Formatfehler, ein gestrichelter Umriss ist nicht bewertet.
 
-Die Zeile über dem Raster erklärt die Zeichen, die vorkommen, und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**.
+Die Zeile über dem Raster erklärt die vorkommenden Symbole und zählt sie, zum Beispiel **2 mit niedrigerem Score** oder **2 nicht mehr bewertet**. Ein reiner Formatfehler heißt dort **nur im Format falsch**.
 
-Zeigen Sie mit der Maus auf ein Zeichen, um die ID der Frage, die Fähigkeit und den Score zu sehen. Wählen Sie es, um die Antwort zu lesen. Mit der Tastatur drücken Sie Tab, bis ein Zeichen im Raster einen Umriss hat, bewegen sich mit den Pfeiltasten und drücken die Eingabetaste.
+Zeigen Sie mit der Maus auf ein Symbol, um die ID der Frage, die Fähigkeit und den Score zu sehen. Wählen Sie es, um die Antwort zu lesen. Mit der Tastatur drücken Sie Tab, bis ein Symbol im Raster umrandet ist, bewegen sich mit den Pfeiltasten und drücken die Eingabetaste.
 
 In einem Vergleich:
 
-- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Zeichen oder eines mit Umriss, das diesen Score zeigt. Sie zählt trotzdem als geändert, wenn die Bewertungsart eine andere ist.
-- Die Spalte für neue Fragen trägt den Hinweis **aktueller Snapshot** und zeigt nur diesen. Ein Zeichen für eine neue Frage öffnet sich unter **Dieser Snapshot**, weil es dazu keine frühere Antwort gibt.
+- Eine Antwort auf eine wiederholte Frage mit unverändertem Score hat ein blasses Symbol oder eines mit Umriss, das diesen Score zeigt. Sie zählt trotzdem als geändert, wenn die Bewertungsart eine andere ist.
+- Die Spalte für neue Fragen trägt den Hinweis **aktueller Snapshot** und zeigt nur diesen. Ein Symbol für eine neue Frage öffnet sich unter **Dieser Snapshot**, weil es dazu keine frühere Antwort gibt.
 - Das Raster zählt Antworten, die erste Zeile der Seite dagegen Fragen. Die Zahlen weichen voneinander ab, wenn Fragen mehrere Versuche haben oder eine Antwort nach einer anderen Methode bewertet wurde als vorher.
 
 Im Terminal gibt `modelshot inspect SNAPSHOT --list` für jede Antwort eine Zeile aus.
@@ -1902,7 +1902,7 @@ Ein Vergleich listet nur Antworten auf wiederholte Fragen auf, weil sich die neu
 
 **Antworten durchsuchen** berücksichtigt IDs, Kategorien und Fähigkeiten der Fragen, nicht den Text einer Antwort. Bei Ihrem eigenen Benchmark findet die Suche auch die ersten Wörter einer Frage, die in der Liste als Name dienen. Ihre Eingabe bleibt, bis Sie sie löschen, einen anderen Snapshot öffnen oder auf der **Übersicht** eine Antwort wählen. Fehlt eine erwartete Antwort in der Liste, prüfen Sie zuerst dieses Feld. Passt nichts, erscheint **Keine passenden Antworten**, und Sie können **Suche löschen** wählen. Verbirgt nur der Filter passende Antworten, erscheint **Keine passenden Antworten in diesem Filter**, und Sie können **In allen Antworten suchen** wählen.
 
-Jede Zeile zeigt das Zeichen, die Fähigkeit, den Score oder **Unbewertet** und die ID der Frage. Wurden Fragen mehrmals gestellt, folgt auf die ID der Versuch, etwa **Versuch 2** oder in einer schmalen Liste **2/3**. Ein kleiner Hinweis nennt Besonderheiten: den alten Score, etwa **vorher 100,0 %**, **Nicht mehr bewertet**, **Jetzt bewertet**, **Bewertungsart geändert**, **Nur Formatfehler**, **Zu beurteilen**, **Nicht bewertet** oder einen [Status](#response-statuses). **Zu beurteilen** kennzeichnet eine Freitextantwort, die auf Ihre [Beurteilung](#review-an-answer) wartet.
+Jede Zeile zeigt das Symbol, die Fähigkeit, den Score oder **Unbewertet** und die ID der Frage. Wurden Fragen mehrmals gestellt, folgt auf die ID der Versuch, etwa **Versuch 2** oder in einer schmalen Liste **2/3**. Ein kleiner Hinweis nennt Besonderheiten: den alten Score, etwa **vorher 100,0 %**, **Nicht mehr bewertet**, **Jetzt bewertet**, **Bewertungsart geändert**, **Nur Formatfehler**, **Zu beurteilen**, **Nicht bewertet** oder einen [Status](#response-statuses). **Zu beurteilen** kennzeichnet eine Freitextantwort, die auf Ihre [Beurteilung](#review-an-answer) wartet.
 
 So bewegen Sie sich durch die Liste:
 
@@ -1926,7 +1926,7 @@ Die ersten Zeilen nennen die Fähigkeit, die Kategorie, die ID der Frage und, we
 
 Sie können jeden Teil dieser Texte markieren, und eine Schaltfläche an jedem Text kopiert ihn vollständig. Ein Text mit mehr als 24 Zeilen oder etwa 3.200 Zeichen wird gekürzt, bis Sie **Alle 40 Zeilen anzeigen** oder **Ganzen Text anzeigen** wählen. **Weniger anzeigen** klappt ihn wieder ein.
 
-Neben **Warum dieser Score** steht, wer bewertet hat: **Automatische Prüfung**, **Menschliche Beurteilung** oder **KI-Beurteilung**. Siehe [Bewertung](#grading).
+Neben **Warum dieser Score** steht, wer bewertet hat: **Automatisch bewertet**, **Menschliche Beurteilung** oder **KI-Beurteilung**. Siehe [Bewertung](#grading).
 
 In einem Vergleich stehen **Vorher** und **Nachher** mit ihren Scores nebeneinander, bei wenig Platz untereinander. Abweichende Zeilen sind getönt und haben links einen Balken, abweichende Wörter sind stärker getönt. Die Tönung hat keinen Einfluss auf den Score. Gibt es keine Abweichung, erscheint **Beide Antworten sind Zeichen für Zeichen identisch.** Für eine nicht sichtbare Änderung gibt es eine eigene Zeile: **Die Wörter sind identisch. Nur Zeilenumbrüche unterscheiden sich, etwa einer am Ende.**
 
@@ -1942,7 +1942,7 @@ Ist nichts eingetroffen, stehen dort **Keine Antwort** und der [Status](#respons
 Einige Teile sind eingeklappt. Wählen Sie eine Zeile, um sie zu öffnen:
 
 - **Bei 28 weiteren Kriterien gingen Punkte verloren** und **3 Kriterien mit voller Punktzahl** verkürzen eine lange Liste von Regeln.
-- **Metadaten der Antwort** enthält den Status, den gemeldeten Modellnamen mit Version und Anfragenummer, die Zeit in Millisekunden, die Token, frühere fehlgeschlagene Versuche und gemeldete Kosten. Token sind die Textstücke, die Anbieter zählen. **unbekannt** heißt, dass der Anbieter dazu nichts gemeldet hat.
+- **Metadaten der Antwort** enthält den Status, den gemeldeten Modellnamen mit Version und Anfragenummer, die Zeit in Millisekunden, die Token, frühere fehlgeschlagene Anfragen und gemeldete Kosten. Token sind die Textstücke, die Anbieter zählen. **unbekannt** heißt, dass der Anbieter dazu nichts gemeldet hat.
 - **Tests und Diagnose** enthält die Testfälle eines Programms. Darüber steht der einfachste fehlgeschlagene Fall, als **Kleinster gefundener Fehler, zählt für den Score** oder **Kleinster gefundener Fehler, nur zur Diagnose**. Diagnosefälle sind zusätzliche Tests, die den Score nie ändern.
 - **Original und Verlauf der Beurteilungen** enthält jede frühere Bewertung.
 - **Unbrauchbare Antworten des Judge-Modells (Bewertung unverändert)** enthält Antworten für eine [KI-Beurteilung](#ai-judge), die nicht verwendet werden konnten.
@@ -1977,7 +1977,7 @@ Ein Kostenstopp beendet den Durchlauf auch nach einer Anfrage, deren Kosten nich
 
 Die einzelne Antwort, **Metadaten der Antwort** und die [Snapshot-Datei](#record) verwenden für vier dieser Status einen längeren Namen: **Wegen Anfragelimit oder Kostenstopp übersprungen**, **Nach früheren Fehlern nicht gesendet**, **Zugangsdaten in der Antwort blockiert (Antwort verworfen)** und **Unbekannter Abschlussgrund (Vollständigkeit nicht bestätigt)**.
 
-Der Durchlauf stoppt nach einem abgelehnten Schlüssel, einer verworfenen Antwort oder drei gleichen Fehlern in Folge. Als solche Fehler zählen nur **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** und **Fehler beim Anbieter**. Nach **Ungültige Antwort**, **Abgeschnitten** oder **Antwort verweigert** folgt die nächste Frage. Er stoppt auch, wenn der Anbieter eine Wartezeit von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet. Die restlichen Fragen erhalten **Nicht gesendet**, auch wenn ein Ratenlimit die Ursache war.
+Der Durchlauf stoppt nach einem abgelehnten Schlüssel, einer verworfenen Antwort oder drei gleichen Fehlern in Folge. Als solche Fehler zählen nur **Zeitüberschreitung**, **Ratenlimit**, **Übertragungsfehler** und **Fehler beim Anbieter**. Nach **Ungültige Antwort**, **Abgeschnitten** oder **Antwort verweigert** folgt die nächste Frage. Der Durchlauf stoppt auch, wenn der Anbieter eine Wartezeit von mehr als 30 Sekunden verlangt oder eine, die Ihr Zeitlimit überschreitet. Die restlichen Fragen erhalten **Nicht gesendet**, auch wenn ein Ratenlimit die Ursache war.
 
 > Eine fehlgeschlagene Anfrage wurde möglicherweise trotzdem in Rechnung gestellt. Das gilt vor allem für **Zeitüberschreitung** und **Unterbrochen**.
 
@@ -1996,7 +1996,7 @@ Für jede Frage gilt eine dieser Regeln:
 | **Exakter Text** | 1 | Dieselben Zeichen wie in der erwarteten Antwort. Ein zusätzliches Leerzeichen oder Wort kostet den Punkt. |
 | **JSON-Felder** | 1 für das Format, 1 pro Feld | Genau die verlangten Felder, jedes mit dem richtigen Wert. |
 | **Kurze Antwort** | 1 | Der Text nach „The answer is:“ ist richtig. Ohne diese Wörter muss die erste Zeile die Antwort sein. Groß- und Kleinschreibung und manche Formatierungen spielen keine Rolle. |
-| **Von Menschen beurteilt** | 1 pro Kriterium | Eine Person oder ein Judge-Modell gibt an, dass es erfüllt ist. |
+| **Freitextantwort** | 1 pro Kriterium | Eine Person oder ein Judge-Modell gibt an, dass es erfüllt ist. |
 | **Rust-Programm** | 31 | Das Programm läuft, und jeder von 30 Testfällen stimmt. |
 
 JSON ist ein strenges Format für benannte Werte, etwa `{"total": 7}`. Das [öffentliche Beispiel](#public-example) und einige Benchmarks im Marketplace verwenden **Kurze Antwort**, und auch [Ihre eigenen Fragen](#grading-method) können das. Rust ist eine Programmiersprache. Ein Programm, das sich nicht kompilieren lässt oder mit einem Fehler abbricht, erhält keine Punkte. Ein Programm, das nicht ausgeführt wurde, hat keine Bewertung.
@@ -2008,7 +2008,7 @@ Im mitgelieferten Benchmark verwenden die Fragen zu JSON und zu Richtlinien **JS
 Eine Antwort kann den richtigen Inhalt haben und trotzdem Punkte für ihr Format verlieren, zum Beispiel eine richtige Zahl zwischen Codezeichen. Die Punkte bleiben verloren, weil die Frage dieses Format verlangt hat. Bei **Exakter Text** und **JSON-Felder** trennt eine Zeile unter **Warum dieser Score** beides, etwa **Inhalt stimmt · Format stimmt nicht**, und nennt den Grund:
 
 - **stimmt** oder **stimmt nicht** nach **Inhalt** gibt an, ob der Inhalt richtig war.
-- Nach **Format** gibt es an, ob das Format richtig war.
+- Nach **Format** geben dieselben Wörter an, ob das Format richtig war.
 - **nicht prüfbar** heißt, dass diese Prüfung es nicht feststellen konnte.
 
 Modelshot kennzeichnet eine Antwort als **Nur Formatfehler**, wenn es feststellen kann, dass der Inhalt richtig ist. Es erkennt nur einfache Fälle. Hat das Modell eine richtige Antwort in ganze Sätze verpackt, kann in der Zeile **nicht prüfbar** stehen, und nur Sie können es erkennen.
@@ -2025,7 +2025,7 @@ Hält Ihr eigenes Urteil über eine Antwort fest. Verwenden Sie es für Freitext
 2. Wählen Sie **Antwort beurteilen**, wenn sie auf eine Bewertung wartet. Hat sie bereits eine, heißt die Schaltfläche ebenfalls **Antwort beurteilen**. Nur Antworten mit dem Status **Vollständig** haben diese Schaltfläche. In einem breiten Fenster zeigt das Formular daneben die Antwort des Modells, die Frage und die erwartete Antwort.
 3. Geben Sie unter **Beurteilt von** Ihren Namen oder Ihre Initialen ein.
 4. Wählen Sie für jedes Kriterium **Nicht erfüllt** oder **Erfüllt**. Anfangs ist nichts ausgewählt.
-5. Schreiben Sie Ihre Begründung in das Feld darunter, zum Beispiel den Satz, der den Ausschlag gegeben hat. Sie ist erforderlich, deshalb steht im Feld **Warum? Erforderlich**.
+5. Geben Sie im Feld **Begründung (erforderlich)** darunter den Grund an, zum Beispiel den Satz, der den Ausschlag gegeben hat.
 6. Wählen Sie **Beurteilung speichern**.
 
 Eine Freitextfrage hat eigene Kriterien, die je einen Punkt wert sind. Jede andere Frage hat nur eines: **Erfüllt die Antwort alles, was die Frage verlangt, auch das geforderte Antwortformat?** Ihr Urteil ergibt dann die volle Punktzahl oder keine Punkte.
@@ -2086,11 +2086,11 @@ Die Schaltfläche steht unter **Details**, unter der [Snapshot-Datei](#record). 
 
 Ein neuer Snapshot wird nur gespeichert, wenn sich ein Score ändert. Das sollte nicht vorkommen, denn Modelshot führt dieselbe Prüfung bei jedem Öffnen einer Datei durch und lehnt eine Datei mit anderen Scores ab.
 
-Nicht Teil der Neubewertung ist:
+Eine Neubewertung führt nicht dazu, dass:
 
-- das Modell erneut zu testen
-- ein gespeichertes Programm noch einmal auszuführen. Verwendet wird die gespeicherte Ausgabe.
-- eine [Beurteilung](#review-an-answer) zu ändern oder eine [KI-Beurteilung](#ai-judge) zu starten
+- das Modell erneut getestet wird
+- ein gespeichertes Programm noch einmal ausgeführt wird. Verwendet wird die gespeicherte Ausgabe.
+- eine [Beurteilung](#review-an-answer) geändert oder eine [KI-Beurteilung](#ai-judge) gestartet wird
 
 Wie Sie eine fehlende Bewertung erhalten, steht unter [Status der Antworten](#response-statuses) und [Antwort beurteilen](#review-an-answer). Eine Neubewertung kann sie nicht liefern.
 
@@ -2126,7 +2126,7 @@ Das Urteil ist die Meinung eines anderen Modells. Es kann falsch sein, und Wört
 
 Kann die Antwort des Judge-Modells nicht verwendet werden, bleibt die alte Bewertung bestehen, und der Befehl endet mit einem Fehler. Die Antwort wird trotzdem bei der beurteilten Antwort gespeichert, unter **Unbrauchbare Antworten des Judge-Modells (Bewertung unverändert)**.
 
-Im Terminal fragt `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` ein Modell. Nur das Terminal kann die KI-Beurteilung starten.
+Im Terminal startet `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` eine KI-Beurteilung. Das ist nur dort möglich.
 
 ### Scores nach Fähigkeit
 
@@ -2261,7 +2261,7 @@ Eine weitere Zeile zählt niedrigere Scores, bei denen nur das Format falsch war
 
 **Abweichende Einstellungen** listet jede Einstellung mit ihrem Wert in beiden Durchläufen auf, zum Beispiel eine Temperatur, die vorher nicht festgelegt war und jetzt 0,2 beträgt. Eine geänderte Einstellung kann einen geänderten Score erklären. In der Liste fehlt nur [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd). Jeder Snapshot zeigt den Betrag unter **Kostenstopp**, wenn einer festgelegt war. Ein anderer System-Prompt, eine andere Version der App oder ein anderer gemeldeter Modellname wird nur erwähnt, ohne die Werte. Meldet der Anbieter nichts, kann Modelshot eine Änderung auf dessen Seite nicht erkennen.
 
-**Operationen der neuen Fragen nach geplanter Stufe** schließt die Liste ab. Siehe [Operationen der neuen Fragen](#fresh-operations).
+**Operationen der neuen Fragen nach Schwierigkeitsstufe** schließt die Liste ab. Siehe [Operationen der neuen Fragen](#fresh-operations).
 
 Eine leere Liste macht einen Vergleich nicht sicher. Die Dateien zeigen nicht alles, was abweichen kann, zum Beispiel die Auslastung des Dienstes.
 
@@ -2271,7 +2271,7 @@ Im Terminal listet `modelshot compare BASELINE LATEST --details` sie auf.
 
 Zählt die neuen Fragen jedes Typs in beiden Durchläufen. Eine andere Mischung kann den Score für neue Fragen ändern, ohne dass sich das Modell geändert hat.
 
-Eine Operation ist eine Variation innerhalb einer Fragenart. Die Fragen mit ganzen Zahlen verlangen zum Beispiel eine Gleichung, einen Median oder eine Anzahl von Paaren. Die Liste steht am Ende des Tabs **Analyse** unter **Operationen der neuen Fragen nach geplanter Stufe** und sieht so aus:
+Eine Operation ist eine Variation innerhalb einer Fragenart. Die Fragen mit ganzen Zahlen verlangen zum Beispiel eine Gleichung, einen Median oder eine Anzahl von Paaren. Die Liste steht am Ende des Tabs **Analyse** unter **Operationen der neuen Fragen nach Schwierigkeitsstufe** und sieht so aus:
 
 - **Rechnen mit ganzen Zahlen S1 / Median · von 1 auf 1**
 
@@ -2280,7 +2280,7 @@ Das heißt: Stufe 1, eine solche Frage in der Vergleichsbasis und eine im aktuel
 Beachten Sie dabei:
 
 - Gleiche Zahlen sind normal. Ein erneuter Test plant dieselben Operationen und ändert darin nur die Zahlen und Wörter.
-- Unterschiedliche Zahlen können bei Snapshots aus einer älteren Version von Modelshot vorkommen. Dann steht auch **Die Zahl der Operationen in den neuen Fragen unterscheidet sich innerhalb der geplanten Stufen** unter den [Grenzen](#limits-of-a-comparison). Verlassen Sie sich in diesem Fall eher auf den Score für wiederholte Fragen.
+- Unterschiedliche Zahlen können bei Snapshots aus einer älteren Version von Modelshot vorkommen. Dann steht auch **Die Zahl der Operationen in den neuen Fragen unterscheidet sich innerhalb der Schwierigkeitsstufen** unter den [Grenzen](#limits-of-a-comparison). Verlassen Sie sich in diesem Fall eher auf den Score für wiederholte Fragen.
 
 Gleiche Zahlen beweisen nicht, dass beide Fragensätze gleich schwer waren. Die Liste umfasst nur mitgelieferte Fragen, zu denen es mehrere Operationen gibt. Bei einem Benchmark aus einer Datei fehlt sie.
 
@@ -2295,7 +2295,7 @@ Speichert einen Snapshot oder Vergleich als eigenständige HTML-Datei. Sie wähl
 3. Öffnen Sie **Ausgewählte Snapshots**, um zu prüfen, was exportiert wird.
 4. Wählen Sie **Snapshot als HTML exportieren…** oder **Vergleich als HTML exportieren…**, dann einen Ordner und einen Namen. Beide sind bereits eingetragen, sodass Sie auch sofort speichern können.
 
-Der Ordner ist `exports` im [Datenordner](#data-folder). Der Name ist der Zeitpunkt des Exports in UTC, zum Beispiel `modelshot-2026-12-22T14-05-09.123Z.html`. So erhält jeder Bericht einen eigenen Namen, und die Namen sortieren sich nach der Zeit. Sie können einen anderen eingeben. `.html` wird ergänzt, wenn Sie es weglassen.
+Der Ordner ist `exports` im [Datenordner](#data-folder). Der Name ist der Zeitpunkt des Exports in UTC, zum Beispiel `modelshot-2026-12-22T14-05-09.123Z.html`. So erhält jeder Bericht einen eigenen Namen, und nach Namen sortiert stehen die Berichte in zeitlicher Reihenfolge. Sie können einen anderen Namen eingeben. `.html` wird ergänzt, wenn Sie es weglassen.
 
 Eine Bestätigung beginnt mit **Bericht gespeichert unter** und nennt die Datei. Eine vorhandene Datei wird nie ersetzt. Geben Sie in diesem Fall einen anderen Namen ein.
 
@@ -2339,7 +2339,7 @@ Bildbeiträge auf Websites wie Reddit beginnen mit einer Datei. Speichern Sie da
 | Satz oben | Wie viele Antworten die volle Punktzahl erreicht haben. Bei einem Vergleich das Ergebnis des Tests. Dort steht **No clear difference** (kein eindeutiger Unterschied), wenn der [exakte Test](#interpreting-score-changes) keinen findet, **Same score** (gleicher Score), wenn keine Frage Punkte verloren oder gewonnen hat, und **not tested** (nicht getestet), wenn jede Frage mehrmals gestellt wurde. |
 | Score | Der Durchschnitt mit der Zahl der bewerteten Antworten. Bei einem einzelnen Snapshot mit nicht bewerteten Antworten ist es ein Bereich, etwa 64 bis 100 %, weil diese richtig oder falsch sein könnten. Ein Vergleich zählt nur die Antworten, die beide Durchläufe auf dieselbe Weise bewertet haben, und nennt deren Zahl, etwa **16 of 25 questions graded alike in both runs**. |
 | Skala | Die Änderung und ihr 95-%-Intervall, bei einem Vergleich mit mindestens 12 verglichenen Fragen, deren Änderungen schwanken. |
-| Quadrate | Eines pro Antwort, mit den Zeichen des [Antwortrasters](#answer-map). Ein Vergleich zeigt nur die wiederholten Fragen, und ein gestricheltes Quadrat ist eine Antwort, die nicht berücksichtigt wurde, weil beide Durchläufe sie nicht auf dieselbe Weise bewertet haben. |
+| Quadrate | Eines pro Antwort, mit den Symbolen des [Antwortrasters](#answer-map). Ein Vergleich zeigt nur die wiederholten Fragen, und ein gestricheltes Quadrat ist eine Antwort, die nicht berücksichtigt wurde, weil beide Durchläufe sie nicht auf dieselbe Weise bewertet haben. |
 | Zeilen unten | Der Benchmark, bei einem einzelnen Snapshot die Zahl der Fragen, die Versuche, ob eine Regel, eine KI-Beurteilung oder eine Person bewertet hat, der Anbieter, die Einstellungen des Modells, die Version von Modelshot und das Datum in UTC. Bei einem Vergleich auch die Scores der neuen Fragen und was sich sonst zwischen den Durchläufen geändert hat, etwa der System-Prompt oder das Judge-Modell. |
 
 Die Zahl der Fragen und das Intervall lassen sich nicht ausblenden, weil ein Bild oft ohne den Beitrag zu sehen ist. Simulierte Antworten tragen immer die Kennzeichnung **SIMULATED, NO REAL MODEL** (simuliert, kein echtes Modell). Nach einer Beurteilung oder Neubewertung eines Snapshots ist das Datum das der neuen Bewertungen, und davor steht **graded** (bewertet).
@@ -2465,9 +2465,9 @@ BIG-Bench Extra Hard, kurz BBEH, ist eine öffentliche Zusammenstellung schwieri
 Beachten Sie Folgendes, bevor Sie ihn mit einem echten Modell verwenden:
 
 - Die Fragen sind lang. Ein Durchlauf sendet etwa 27.000 [Token](#glossary) Text, noch ohne Antworten. Das ist eine Schätzung mit vier Zeichen pro Token. Ein kostenpflichtiger Anbieter stellt sie in Rechnung.
-- Ein Modell braucht möglicherweise eine lange Antwort, um eine Frage zu lösen. Eine abgeschnittene Antwort erhält keine Bewertung. Erhöhen Sie in diesem Fall das [Ausgabelimit](#output-token-cap).
+- Ein Modell kann für eine Frage eine lange Antwort brauchen. Eine abgeschnittene Antwort erhält keine Bewertung. Erhöhen Sie in diesem Fall das [Ausgabelimit](#output-token-cap).
 - Die Fragen verlangen keine Zeile mit `The answer is:`, aber die Prüfung sucht danach. Ohne diese Zeile kann nur eine Antwort richtig sein, deren erste Zeile ausschließlich die Antwort enthält. Schreiben Sie `End your reply with one line in this form: The answer is: X` in den [System-Prompt](#system-prompt) und behalten Sie ihn in jedem Durchlauf bei.
-- Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also Erinnerung sein.
+- Die Fragen sind öffentlich. Ein Modell hat sie möglicherweise im Training gesehen, ein hoher Score kann also auf Erinnerung beruhen.
 - Die Auswahl ist klein und inoffiziell. Vergleichen Sie ihren Score nicht mit veröffentlichten Ergebnissen, und verstehen Sie ihn nicht als Maß für allgemeine Fähigkeiten.
 
 Die Fragen gehören ihren Autoren und werden unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) geteilt. Wenn Sie eine Kopie ändern oder weitergeben, behalten Sie den Autor, die Lizenz und den Text über die Quelle bei. Dieser Text bittet darum, die Fragen aus Trainingsdaten herauszuhalten.
@@ -2577,8 +2577,8 @@ Filtert den Marketplace nach Text, Sprache und Thema. Das Filtern geschieht auf 
 | Bedienelement | Funktion | Anfangswert |
 | --- | --- | --- |
 | **Benchmarks durchsuchen** | Zeigt nur Benchmarks, die alle eingegebenen Wörter enthalten | Leer |
-| **Alle Sprachen** | Zeigt nur eine Sprache der Fragen | Alle Sprachen |
-| **Alle Themen** | Zeigt nur ein Thema, etwa **Planning** | Alle Themen |
+| **Alle Sprachen** | Zeigt nur Benchmarks mit Fragen in der gewählten Sprache | Alle Sprachen |
+| **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planning** | Alle Themen |
 | **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten. | Neueste zuerst |
 
 Die Suche berücksichtigt Titel, Beschreibung, Autor, den englischen Namen der Sprache, Themen, Fähigkeiten und den Kurznamen jedes Benchmarks, nicht aber die Fragen. Reihenfolge, Groß- und Kleinschreibung und Akzente spielen keine Rolle, und ein Teil eines Wortes genügt. `sql english` findet zum Beispiel einen Benchmark über SQL auf Englisch, und `comprension` findet einen Titel mit dem spanischen Wort „comprensión“.
@@ -2614,7 +2614,7 @@ Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#g
 | **Exakter Text** | Der gesamte Antworttext muss Zeichen für Zeichen der erwarteten Antwort entsprechen. |
 | **JSON-Felder** | Die Antwort ist eine Liste benannter Werte, und jeder Wert zählt. |
 | **Kurze Antwort** | Nur die Antwort am Ende zählt. Ein Modell kann also zuerst überlegen und mit „The answer is:“ enden. |
-| **Von Menschen beurteilt** | Sie oder ein Modell Ihrer Wahl beurteilen jede Antwort nach ihren Kriterien. |
+| **Freitextantwort** | Sie oder ein Judge-Modell beurteilen jede Antwort anhand ihrer Kriterien. |
 
 **Veröffentlicht von** nennt die Person auf GitHub, die den Benchmark eingesendet hat, und **Downloads** zählt, wie oft er heruntergeladen wurde. Darunter steht unter **Bewertungen**, was andere davon halten. Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlt dort all das. Mit einem Konto können Sie einen Benchmark auf dieser Seite auch [bewerten](#rate-a-shared-benchmark).
 
@@ -2723,7 +2723,7 @@ Sie melden sich mit Ihrem GitHub-Konto an, auf der Website von GitHub und mit ei
 
 > Geben Sie nie einen Code ein, den Ihnen jemand geschickt hat. Damit wäre diese Person mit Ihrem Konto angemeldet.
 
-Der Marketplace erfährt Ihren GitHub-Namen, Ihre GitHub-Nummer und das Datum, an dem Sie GitHub beigetreten sind. Andere sehen Ihren Namen neben dem, was Sie veröffentlichen und bewerten. Lehnt GitHub den Code ab oder ist er abgelaufen, wählen Sie erneut **Weiter mit GitHub**, um einen neuen zu erhalten.
+Der Marketplace erhält Ihren GitHub-Namen sowie die ID und das Erstellungsdatum Ihres Kontos. Andere sehen Ihren Namen neben dem, was Sie veröffentlichen und bewerten. Lehnt GitHub den Code ab oder ist er abgelaufen, wählen Sie erneut **Weiter mit GitHub**, um einen neuen zu erhalten.
 
 Sie bleiben 90 Tage angemeldet, auch im Terminal auf demselben Computer. Die Anmeldung ist eine private Datei im Ordner `marketplace` in Ihrem [Datenordner](#data-folder). Sie wird nur an den Marketplace gesendet, der sie ausgestellt hat.
 
@@ -2780,7 +2780,7 @@ Nennt der Benchmark einen anderen Autor oder andere Bedingungen, bleiben diese H
 
 Bis eine Person einen Ihrer Benchmarks freigegeben hat, wartet alles, was Sie senden, höchstens drei Versionen gleichzeitig. Die Antwort finden Sie unter **Ihr Konto**. Danach erscheinen neue Benchmarks sofort, außer wenn die Moderation schon einmal etwas von Ihnen oder dieselben Fragen ausblenden musste.
 
-Eine veröffentlichte Version ändert sich nie. Um sie zu korrigieren, veröffentlichen Sie den Benchmark erneut unter demselben Namen mit einer höheren Versionsnummer, etwa 1.1 nach 1.0. Ein Konto kann an einem Tag 10 Versionen veröffentlichen und insgesamt 10 MB belegen. Eine einzelne Datei kann 1 MB groß sein.
+Eine veröffentlichte Version ändert sich nie. Um sie zu korrigieren, veröffentlichen Sie den Benchmark erneut unter demselben Namen mit einer höheren Versionsnummer, etwa 1.1 nach 1.0. Ein Konto kann an einem Tag 10 Versionen veröffentlichen und insgesamt 10 MB belegen. Eine einzelne Datei kann bis zu 1 MB groß sein.
 
 Im Terminal: `modelshot marketplace prepare` schreibt die Datei, und `modelshot marketplace publish` sendet sie. Siehe [Befehle für das Marketplace-Konto](#marketplace-account-commands).
 
@@ -2821,9 +2821,9 @@ Die Moderation liest neue Benchmarks, bevor sie erscheinen, und beantwortet die 
 
 Wählen Sie **Moderation** unter **Ihr Konto**. Die Seite hat zwei Listen.
 
-**Warten auf Freigabe** enthält alles von Konten ohne freigegebenen Benchmark. Spätere Benchmarks eines Kontos warten hier nur, wenn die Moderation schon einmal etwas davon oder dieselben Fragen ausblenden musste. **Alle Fragen ansehen** öffnet einen Benchmark, und erst dann können Sie **Freigeben** wählen. Damit wird genau die Datei veröffentlicht, die Sie gelesen haben. Hat der Herausgeber sie in der Zwischenzeit geändert, weist die Seite darauf hin, und Sie lesen sie erneut. Sie können keinen Benchmark freigeben, dessen Titel oder Fragen ein anderer öffentlicher Benchmark schon hat. **Ablehnen…** fragt nach dem Grund, und Modelshot kann es nicht rückgängig machen.
+**Warten auf Freigabe** enthält alles von Konten ohne freigegebenen Benchmark. Spätere Benchmarks eines Kontos warten hier nur, wenn die Moderation schon einmal etwas von diesem Konto oder dieselben Fragen ausblenden musste. **Alle Fragen ansehen** öffnet einen Benchmark, und erst dann können Sie **Freigeben** wählen. Damit wird genau die Datei veröffentlicht, die Sie gelesen haben. Hat der Herausgeber sie in der Zwischenzeit geändert, weist die Seite darauf hin, und Sie lesen sie erneut. Sie können keinen Benchmark freigeben, dessen Titel oder Fragen ein anderer öffentlicher Benchmark schon hat. **Ablehnen…** fragt nach dem Grund, und Modelshot kann die Ablehnung nicht rückgängig machen.
 
-**Meldungen** enthält die offenen Meldungen. Die zur selben Version sind zusammengefasst. **Ausblenden…** nimmt den Benchmark aus dem Marketplace und schließt die offenen Meldungen zu dem, was es ausblendet. Wählen Sie **Alle Versionen ausblenden**, wenn das Problem in allen steckt. **Meldungen schließen** beantwortet sie und ändert sonst nichts.
+**Meldungen** enthält die offenen Meldungen. Die zur selben Version sind zusammengefasst. **Ausblenden…** nimmt den Benchmark aus dem Marketplace und schließt die offenen Meldungen zu den ausgeblendeten Versionen. Wählen Sie **Alle Versionen ausblenden**, wenn das Problem in allen steckt. **Meldungen schließen** beantwortet sie und ändert sonst nichts.
 
 Modelshot kann das Ausblenden nicht rückgängig machen. Ein ausgeblendeter Benchmark kommt nur zurück, wenn sein Herausgeber eine korrigierte Version sendet und Sie sie freigeben.
 
@@ -2881,9 +2881,9 @@ Gehen Sie diese Schritte einmal mit dem Beispiel durch. Sie kosten nichts.
 1. Wählen Sie auf der Seite **Benchmarks** die Schaltfläche **Neuer Benchmark**, dann **Kurze Antworten**.
 2. Füllen Sie **Name** aus, zum Beispiel mit `Delivery desk`.
 3. Fügen Sie unter **Frage** den ersten Text von unten ein. Geben Sie unter **Richtige Antwort** `Wednesday` ein.
-4. Geben Sie unter **Antwort ausprobieren** `The answer is: wednesday.` ein. Sie lesen **Richtig. Volle Punktzahl.**
+4. Geben Sie unter **Antwort ausprobieren** `The answer is: wednesday.` ein. Dann erscheint **Richtig. Volle Punktzahl.**
 5. Wählen Sie **Frage hinzufügen**. Fügen Sie den zweiten Text von unten ein und geben Sie `135` als richtige Antwort ein.
-6. Wählen Sie **Benchmark speichern**. Fehlt etwas, [sagt die Seite, was, und bringt Sie dorthin](#save-a-benchmark).
+6. Wählen Sie **Benchmark speichern**. Fehlt etwas, [nennt die Seite es und führt Sie dorthin](#save-a-benchmark).
 7. Wählen Sie **In neuem Snapshot verwenden**. Nehmen Sie **Simulation** als Anbieter und **Alle richtig** unter **Simulierte Antworten**. Wählen Sie dann **Snapshot erstellen**. Das ist kostenlos und sendet nichts. Jede Antwort ist richtig, weil die Simulation Ihre kopiert. Das beweist, dass der Benchmark funktioniert, nicht, dass Ihre Antworten richtig sind.
 8. Um ein echtes Modell zu messen, erstellen Sie einen weiteren Snapshot mit einem anderen [Anbieter](#provider). Sie sehen die Fragen, bevor etwas gesendet wird.
 
@@ -2921,7 +2921,7 @@ Bearbeiten Sie einen Benchmark mit zwei oder mehr Fragen, hat jede Zeile ein Kä
 
 Ein Benchmark kann bis zu 50 Fragen haben. Bei 50 verschwinden die Schaltflächen, die weitere hinzufügen.
 
-Wie viele Fragen brauchen Sie? Jede wiegt gleich viel. Bei 2 Fragen kostet ein Fehler also die Hälfte des Scores, bei 20 Fragen 5 Punkte von 100. Wenn Sie [zwei Snapshots vergleichen](#interpreting-score-changes), können weniger als 6 Fragen nie zeigen, dass eine Änderung wahrscheinlich kein Zufall ist. Ein Bereich für die Änderung braucht mindestens 12. Planen Sie also 12 oder mehr.
+Wie viele Fragen brauchen Sie? Jede wiegt gleich viel. Bei 2 Fragen kostet ein Fehler also die Hälfte des Scores, bei 20 Fragen 5 Punkte von 100. Wenn Sie [zwei Snapshots vergleichen](#interpreting-score-changes), können weniger als 6 Fragen nie zeigen, dass eine Änderung durch Zufall unwahrscheinlich ist. Ein Unsicherheitsbereich für die Änderung erfordert mindestens 12 Fragen. Planen Sie also 12 oder mehr.
 
 > Ein Entwurf ist erst gespeichert, wenn Sie den Benchmark speichern. Er bleibt erhalten, wenn Sie andere Seiten öffnen, geht aber verloren, wenn Modelshot geschlossen wird. Wählen Sie mit nicht gespeicherten Änderungen **Zurück**, erscheint **Nicht gespeicherte Änderungen verwerfen?** Mit **Weiter bearbeiten** machen Sie weiter, mit **Entwurf verwerfen** geben Sie ihn auf. Auch wenn Sie das Fenster schließen, fragt Modelshot nach. Siehe [Modelshot schließen](#closing-modelshot).
 
@@ -2950,11 +2950,11 @@ Der Name des zweiten Felds hängt davon ab, [wie die Antwort geprüft wird](#gra
 | **Richtige Antwort, als JSON** | **JSON-Felder** | Ein JSON-Objekt, etwa `{"city": "Paris"}` |
 | **Referenzantwort (optional)** | **Freitextantwort** | Ein Beispiel, das der beurteilenden Person hilft |
 
-Modelshot vergleicht jede Antwort mit diesem Text, außer im letzten Fall, in dem eine Person entscheidet. Ist der Text falsch, sehen richtige Antworten falsch aus, und Modelshot kann das nicht bemerken. Rechnen Sie zweimal nach, oder fragen Sie eine zweite Person.
+Modelshot vergleicht jede Antwort mit diesem Text, außer im letzten Fall, in dem eine Person entscheidet. Ist der Text falsch, sehen richtige Antworten falsch aus, und Modelshot kann das nicht erkennen. Rechnen Sie zweimal nach, oder fragen Sie eine zweite Person.
 
 **Erklärung (optional)** ist eine Notiz, etwa `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` Die Ergebnisse zeigen sie unter der erwarteten Antwort. So sehen Sie noch Monate später, warum eine Antwort falsch war, ohne die Frage erneut zu lösen. Bleibt das Feld leer, steht **Der Autor hat keine Erklärung angegeben.** an dieser Stelle.
 
-Eine Frage kann bis zu 96 KiB haben, eine Antwort bis zu 8 KiB und eine Erklärung bis zu 4 KiB. Ein KiB sind 1.024 Byte. Ein einfacher Buchstabe braucht ein Byte und einer mit Akzent oder ein Umlaut zwei, 96 KiB sind also etwa 98.000 einfache Buchstaben. Keine zwei Fragen eines Benchmarks dürfen gleich sein.
+Eine Frage kann bis zu 96 KiB groß sein, eine Antwort bis zu 8 KiB und eine Erklärung bis zu 4 KiB. Ein KiB sind 1.024 Byte. Ein einfacher Buchstabe braucht ein Byte und einer mit Akzent oder ein Umlaut zwei, 96 KiB sind also etwa 98.000 einfache Buchstaben. Keine zwei Fragen eines Benchmarks dürfen gleich sein.
 
 > Wenn Sie den Benchmark ausführen, geht jede Frage an den Anbieter, den Sie wählen. Die Antwort und die Erklärung bleiben auf Ihrem Computer. Alle, die die Benchmark-Datei, einen damit erstellten Snapshot oder einen Bericht mit allen Inhalten zu diesem Snapshot bekommen, können sie aber lesen. Lassen Sie Namen, Passwörter und andere private Daten weg.
 
@@ -2994,7 +2994,7 @@ Die Punkte einer Frage werden durch die Punkte geteilt, die bei ihr möglich sin
 
 Großschreibung, ein Punkt am Ende, Zeichen für Fettdruck um die Antwort und ein Leerzeichen nach einem Komma spielen keine Rolle. Nur in `The answer is` muss das T großgeschrieben sein. Sagen Sie in Ihrer Frage, welche Einheit, welche Sprache und welches Dezimalzeichen Sie erwarten.
 
-**Modell auffordern, mit „The answer is: …“ zu enden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
+**Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** hängt eine Zeile an Ihre Frage an: `End your reply with one line in this form: The answer is: X`. Das Modell weiß dann, wohin seine Antwort gehört, und kann sich davor erklären. Lassen Sie das Häkchen stehen, außer wenn Ihre Frage das schon verlangt. Die Zeile ist Teil der Frage. Sie wird also gesendet, gespeichert und in der Vorschau angezeigt. Sie ist auf Englisch, auch wenn Ihre Frage es nicht ist. Bei einer neuen Frage ist das Häkchen gesetzt, auch bei einer, die Sie von einer anderen Art auf **Kurze Antwort** umstellen.
 
 **Exakter Text** verlangt dieselben Zeichen und sonst nichts, mit denselben Großbuchstaben, Leerzeichen und Zeilenumbrüchen. Bei `Wednesday` ist die Antwort `Wednesday` richtig. `wednesday`, `Wednesday.`, `"Wednesday"` und `It is Wednesday` erhalten nichts. Beenden Sie Ihre Frage mit einem Satz wie `Reply with the weekday and nothing else.` Beginnt oder endet Ihr Text mit einem Leerzeichen oder einer leeren Zeile, weist eine Meldung darauf hin, weil auch die Antwort sie enthalten muss.
 
@@ -3012,7 +3012,7 @@ Großschreibung, ein Punkt am Ende, Zeichen für Fettdruck um die Antwort und ei
 
 Drei Backticks um das Objekt, die viele Modelle ergänzen, kosten ebenfalls jeden Punkt. Nennen Sie deshalb die Felder in Ihrer Frage und beenden Sie sie mit `Return only the JSON object, without a code block.` Text in einem Wert muss Zeichen für Zeichen übereinstimmen, auch bei der Großschreibung, und die Reihenfolge innerhalb einer Liste zählt. Ihre Antwort braucht 1 bis 12 Felder. Die Namen der Felder können bis zu 64 Zeichen haben: Buchstaben von A bis Z, Ziffern, Bindestriche, Unterstriche und Punkte.
 
-**Freitextantwort** ergibt von selbst keinen Score. Modelshot sammelt die Antworten, und Sie bewerten danach jede einzelne unter [Antwort beurteilen](#review-an-answer) oder mit der [KI-Beurteilung](#ai-judge) in der Befehlszeile. Bis dahin hat die Antwort keine Bewertung und fließt nicht in den Durchschnitt ein. Schreiben Sie unter **Kriterien** in jedes Feld ein Kriterium, etwa `Names the two causes` oder `Has fewer than 100 words`. **Kriterium hinzufügen** fügt ein Feld hinzu, bis zu 12, und das Kreuz entfernt eines. Jedes Kriterium kann bis zu 1 KiB haben. Schreiben Sie Kriterien, die sich mit Ja oder Nein beantworten lassen, damit zwei Personen zum selben Ergebnis kommen.
+**Freitextantwort** ergibt von selbst keinen Score. Modelshot sammelt die Antworten, und Sie bewerten danach jede einzelne unter [Antwort beurteilen](#review-an-answer) oder mit der [KI-Beurteilung](#ai-judge) in der Befehlszeile. Bis dahin hat die Antwort keine Bewertung und fließt nicht in den Durchschnitt ein. Schreiben Sie unter **Kriterien** in jedes Feld ein Kriterium, etwa `Names the two causes` oder `Has fewer than 100 words`. **Kriterium hinzufügen** fügt ein Feld hinzu, bis zu 12, und das Kreuz entfernt eines. Jedes Kriterium kann bis zu 1 KiB groß sein. Schreiben Sie Kriterien, die sich mit Ja oder Nein beantworten lassen, damit zwei Personen zum selben Ergebnis kommen.
 
 Im Terminal legt das Feld `rule` der Fragendatei die Art fest, mit `short`, `exact`, `json` oder `written`. `modelshot benchmark new --rule exact --out quiz.json` schreibt eine Fragendatei mit dieser Regel. Mit `--from FILE` gilt die Regel für alle Fragen der Datei.
 
@@ -3087,14 +3087,14 @@ So werden die Zeilen gelesen:
 - Spalten sind durch Tabulatoren, Kommas oder Semikolons getrennt, mit oder ohne Leerzeichen dahinter. Gibt es einen Tabulator, zählen Tabulatoren, außer wenn ein Komma oder ein Semikolon klar besser passt, zum Beispiel, weil es die Überschriften teilt, oder in einer `.csv`-Datei, weil es jede Zeile teilt und der Tabulator nicht. Ohne Tabulator nimmt Modelshot das Zeichen, das den größten Teil der Zeilen in zwei oder drei Spalten teilt.
 - Eine Zelle, die das Trennzeichen oder einen Zeilenumbruch enthält, muss in doppelten Anführungszeichen stehen. Tabellenprogramme machen das für Sie.
 - Die erste Zeile wird weggelassen, wenn ihre ersten beiden Zellen Überschriften sind, etwa `Question` und `Answer`, `Prompt` und `Expected` oder `Pregunta` und `Respuesta`. Steht in den Überschriften die Antwort zuerst, etwa `Answer` und `Question`, tauschen die beiden Spalten den Platz. Jede andere Überschrift gilt als Frage. Entfernen Sie sie also. Bis zu fünf Zeilen über den Überschriften mit einer einzigen Zelle, etwa ein Titel, werden weggelassen und gezählt. Ein Komma oder Semikolon, das mehr Zellen ergibt, als es Überschriften gibt, gehört zu einem Satz. Eine solche Zeile wird deshalb weggelassen und gezählt.
-- Eine erste Spalte, die die Fragen nur nummeriert, wird weggelassen. Ihre Überschrift ist `No`, `Nr`, `#`, `ID` oder ein ähnliches Wort, oder jede Zelle unter einer anderen Überschrift ist leer oder eine Nummer wie `1` oder `q-1`. Ohne Überschriften muss sie die Zeilen zählen, etwa 1, 2 und 3. Sie lesen dann **Die erste Spalte, „No“, wird weggelassen. Wenn die Fragen ihren Inhalt brauchen, schreiben Sie ihn in die Fragen.**
-- Eine dritte Spalte ist die Erklärung, warum die Antwort richtig ist, gleich welche Überschrift sie hat. Bei einer anderen Überschrift, etwa `Options` oder `Topic`, lesen Sie **Die Spalte „Options“ wird als Erklärung gelesen und nicht an das Modell gesendet. Wenn die Fragen sie brauchen, nehmen Sie den Inhalt in den Fragetext auf.**
+- Eine erste Spalte, die die Fragen nur nummeriert, wird weggelassen. Ihre Überschrift ist `No`, `Nr`, `#`, `ID` oder ein ähnliches Wort, oder jede Zelle unter einer anderen Überschrift ist leer oder eine Nummer wie `1` oder `q-1`. Ohne Überschriften muss sie die Zeilen zählen, etwa 1, 2 und 3. Dann erscheint **Die erste Spalte, „No“, wird weggelassen. Wenn die Fragen ihren Inhalt brauchen, schreiben Sie ihn in die Fragen.**
+- Eine dritte Spalte ist die Erklärung, warum die Antwort richtig ist, gleich welche Überschrift sie hat. Bei einer anderen Überschrift, etwa `Options` oder `Topic`, erscheint **Die Spalte „Options“ wird als Erklärung gelesen und nicht an das Modell gesendet. Wenn die Fragen sie brauchen, nehmen Sie den Inhalt in den Fragetext auf.**
 - Zwei Spalten können die Antwort sein, etwa `Solution` und `Answer`. Dann wird die Spalte mit der Lösung zur Erklärung. Bei `Answer` und `Correct answer` lässt sich das nicht entscheiden, deshalb wird keine Zeile übernommen.
 - Steht vor der Frage oder zwischen der Frage und ihrer Antwort eine Spalte mit einer anderen Überschrift, etwa `Topic` oder `Options`, und enthält sie Texte, wird ebenfalls keine Zeile übernommen. Modelshot kann nicht erkennen, ob die Frage sie braucht. Dasselbe geschieht bei `Input`, `Question` und `Answer`. Schreiben Sie diesen Text in die Fragen und kopieren Sie die Spalten erneut.
 
 Neue Fragen werden wie die letzte Frage Ihres Entwurfs geprüft und, wenn es keine gibt, als **Kurze Antwort**. Bei **JSON-Felder** muss die zweite Spalte JSON-Objekte enthalten. Bei **Freitextantwort** steht in der zweiten Spalte, was eine gute Antwort leisten muss.
 
-Bei kurzen Antworten hängt **Modell auffordern, mit „The answer is: …“ zu enden** an jede Frage eine Zeile an, damit Modelshot die Antwort in einem langen Text findet. Anfangs ist das Häkchen gesetzt. Entfernen Sie das Häkchen, wenn Ihre Fragen das schon verlangen. Siehe [Bewertungsart](#grading-method).
+Bei kurzen Antworten hängt **Modell auffordern, die Antwort mit „The answer is: …“ zu beenden** an jede Frage eine Zeile an, damit Modelshot die Antwort in einem langen Text findet. Anfangs ist das Häkchen gesetzt. Entfernen Sie es, wenn Ihre Fragen das schon verlangen. Siehe [Bewertungsart](#grading-method).
 
 | Meldung | Bedeutung |
 | --- | --- |
@@ -3134,7 +3134,7 @@ Mit dem Häkchen wird Ihr Text zu **Variante 1**, und jede Frage erhält zwei we
 | **Variante 2** | Montag | `Thursday` |
 | **Variante 3** | Donnerstag | `Tuesday` |
 
-Halten Sie die Varianten gleich schwer. Ist eine schwerer, bewegt sich der Score, obwohl sich das Modell nicht geändert hat, und Modelshot kann das nicht bemerken.
+Halten Sie die Varianten gleich schwer. Ist eine schwerer, ändert sich der Score, obwohl sich das Modell nicht geändert hat, und Modelshot kann das nicht erkennen.
 
 Der [Seed](#seed) des ersten Snapshots entscheidet, welche Variante sich wiederholt. Es ist nicht immer **Variante 1**. Ein [erneuter Test](#recheck) stellt sie wieder und wählt eine wechselnde Variante, die der Snapshot davor nicht gestellt hat. Bei 3 Varianten wechselt diese zwischen den anderen beiden hin und her. Schreiben Sie für eine lange Reihe mehr Varianten.
 
@@ -3177,7 +3177,7 @@ Prüft den Benchmark und speichert ihn in Ihrer Bibliothek. Fehlt etwas, nennt M
 
 Die Schaltfläche oben auf der Seite heißt bei einem neuen Benchmark **Benchmark speichern** und beim Bearbeiten **Neue Version speichern**. Ist alles da, öffnet sich die [Vorschau](#preview-a-benchmark) des fertigen Benchmarks mit der Meldung **In Ihrer Bibliothek gespeichert.** Von dort können Sie ihn in einem neuen Snapshot verwenden.
 
-Fehlt etwas, nennt eine Zeile oben die Zahl der Probleme und das erste davon. Zum Beispiel: **Vor dem Speichern sind noch 3 Probleme zu beheben. Name: Geben Sie dem Benchmark einen Namen.** Jedes Feld, bei dem Sie etwas tun müssen, hat einen roten Rand und eine Meldung darunter, und seine Frage hat in der Liste ein Warnzeichen. Beim ersten davon können Sie gleich tippen. Stimmt die Eingabe, verschwindet die Meldung, und **Zum Problem gehen** führt zum nächsten Feld. Sobald Sie **Alles ist vollständig.** lesen, wählen Sie die Schaltfläche erneut.
+Fehlt etwas, nennt eine Zeile oben die Zahl der Probleme und das erste davon. Zum Beispiel: **Vor dem Speichern sind noch 3 Probleme zu beheben. Name: Geben Sie dem Benchmark einen Namen.** Jedes Feld, bei dem Sie etwas tun müssen, hat einen roten Rand und eine Meldung darunter, und seine Frage hat in der Liste ein Warnzeichen. Beim ersten davon können Sie gleich tippen. Stimmt die Eingabe, verschwindet die Meldung, und **Zum Problem gehen** führt zum nächsten Feld. Sobald dort **Alles ist vollständig.** steht, wählen Sie die Schaltfläche erneut.
 
 | Meldung | Lösung |
 | --- | --- |
@@ -3340,7 +3340,7 @@ Solange Sie nur Symbole sehen:
 
 - Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen zu lesen.
 - Die Liste **Zuletzt** mit Ihren neuesten Snapshots zeigt nur den geöffneten Snapshot. Auf der [Seite „Snapshots“](#snapshots-page) stehen weiterhin alle.
-- Ein [aktiver Zeitplan](#active-schedule) erscheint als Punkt auf seinem Symbol.
+- Ein [aktiver Zeitplan](#active-schedule) erscheint als kleiner Kreis auf seinem Symbol.
 
 Wählen Sie **Nur Symbole**, wenn Sie für lange Antworten eine breite Seite wollen und die Symbole schon kennen.
 
@@ -3348,7 +3348,7 @@ Im Terminal gibt es keine Seitenleiste und keinen Befehl dafür.
 
 ### Bewegung reduzieren
 
-Schaltet Übergänge aus, etwa gleitende Schalter und langsam eingeblendete Bereiche. Standardmäßig ist die Einstellung aus.
+Schaltet Übergänge aus, etwa gleitende Schalter und langsam eingeblendete Bereiche. Standardmäßig ausgeschaltet.
 
 Schalten Sie sie ein, wenn Bewegung auf dem Bildschirm Sie ermüdet oder stört. Bedienelemente wechseln dann sofort, und die Quadrate, die den Fortschritt eines Durchlaufs zeigen, pulsieren nicht mehr.
 
@@ -3374,7 +3374,7 @@ Im Terminal führt jeder Befehl direkt zu seinem Ergebnis, deshalb gibt es keine
 
 ### Fenstergröße wiederherstellen
 
-Öffnet das Fenster in der Größe, die es beim Schließen von Modelshot hatte. Standardmäßig ist die Einstellung ein.
+Öffnet das Fenster in der Größe, die es beim Schließen von Modelshot hatte. Standardmäßig eingeschaltet.
 
 Modelshot merkt sich die Breite, die Höhe und ob das Fenster den ganzen Bildschirm gefüllt hat. Die Position merkt es sich nicht, weil Ihr System entscheidet, wo ein Fenster erscheint. Passt die letzte Größe nicht auf den Bildschirm, öffnet sich das Fenster kleiner.
 
@@ -3388,7 +3388,7 @@ Im Terminal bestimmt Ihr Terminal selbst die Größe des Fensters, deshalb gibt 
 
 Setzt die Einstellungen für Aussehen und Start zurück. Snapshots, Benchmarks und API-Schlüssel sind nicht betroffen.
 
-Die Schaltfläche steht oben rechts in den **Einstellungen**. Sie wirkt sofort und ohne Rückfrage. Die Meldung **Die Oberfläche hat wieder die Standardeinstellungen.** bestätigt es. Rückgängig machen lässt sich das nicht mit einer Schaltfläche, aber Sie können jede Einstellung neu wählen.
+Die Schaltfläche steht oben rechts in den **Einstellungen**. Sie wirkt sofort und ohne Rückfrage. Die Meldung **Die Oberfläche hat wieder die Standardeinstellungen.** bestätigt es. Eine Schaltfläche zum Rückgängigmachen gibt es nicht, aber Sie können jede Einstellung neu wählen.
 
 | Wird zurückgesetzt | Wert |
 | --- | --- |
@@ -3436,7 +3436,7 @@ Im Terminal ist jeder Eintrag ein eigener Befehl, etwa `modelshot manual`, `mode
 
 ### Tastenkombinationen
 
-Tastenkombinationen öffnen Seiten, bewegen Sie durch Ergebnisse und ändern die Textgröße. Keine davon startet einen Durchlauf oder erteilt eine Erlaubnis.
+Mit Tastenkombinationen öffnen Sie Seiten, bewegen sich durch Ergebnisse und ändern die Textgröße. Keine davon startet einen Durchlauf oder erteilt eine Erlaubnis.
 
 Um die Liste in der App zu sehen, wählen Sie **Extras** und **Tastenkombinationen**, oder drücken Sie Strg+`/`. Auf einem Mac drücken Sie statt Strg die Befehlstaste.
 
@@ -3479,7 +3479,7 @@ Ein Rahmen markiert das Bedienelement, das den Tastaturfokus hat. Halten Sie Str
 
 Weitere Einzelheiten:
 
-- Die Tasten 1, 2, 3, J und K haben keine Wirkung, während Sie in einem Feld tippen. Die Pfeiltasten nach oben und unten bewegen Sie auch dann durch die Liste der Antworten, wenn Sie darin suchen.
+- Die Tasten 1, 2, 3, J und K haben keine Wirkung, während Sie in einem Feld tippen. Mit den Pfeiltasten nach oben und unten bewegen Sie sich auch dann durch die Liste der Antworten, wenn Sie darin suchen.
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die Anfangsbreite wieder her.
 - Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt.
 - Im [Rundgang](#guided-tour) wechseln Sie mit den Pfeiltasten nach links und rechts den Schritt, und Esc beendet ihn.
@@ -3658,7 +3658,7 @@ Bevor Sie Modelshot von einem Computer entfernen, entfernen Sie bei jedem Anbiet
 
 Eine Prüfsumme in einem Snapshot zeigt, dass die Datei nicht versehentlich geändert wurde. Sie beweist nicht, wer sie geschrieben hat.
 
-Wenn Sie ein Sicherheitsproblem finden, beschreiben Sie es nicht in der öffentlichen Liste der Probleme. Melden Sie es über die [Sicherheitsseite](https://github.com/occarjlg6/modelshot/security).
+Wenn Sie ein Sicherheitsproblem finden, beschreiben Sie es nicht in einem öffentlichen Issue. Melden Sie es über die [Sicherheitsseite](https://github.com/occarjlg6/modelshot/security).
 
 ### Beschädigte Einstellungen
 
@@ -3741,7 +3741,7 @@ Alles, was im Fenster geht, geht auch hier. Die meisten Abschnitte dieses Handbu
 
 **Dateien**
 
-- Ein Ergebnis ersetzt nie eine Datei. Ist der Name schon vergeben, lesen Sie **already exists. Choose a new filename to preserve the original**.
+- Ein Ergebnis ersetzt nie eine Datei. Ist der Name schon vergeben, erscheint **already exists. Choose a new filename to preserve the original**.
 - Den Ordner für ein Ergebnis muss es schon geben. Nur `demo` erstellt seinen Ordner selbst.
 - Ein Name mit der Endung einer anderen Art von Datei wird abgelehnt, etwa `answers.csv` für einen Snapshot oder `quiz.modelshot` für eine Fragendatei. Die Endung `.json` funktioniert für alle, außer für eine Kopie von `benchmark export` und das PDF von `manual`. Ein Name ohne Endung bleibt, wie er ist, oder erhält die übliche, wo dieses Kapitel es sagt.
 - `export` und `benchmark export` nehmen auch einen Ordner an und wählen den Namen selbst. Jeder andere Befehl, der einen Snapshot, eine Fragendatei oder einen Benchmark speichert, meldet mit **is a folder**, dass es ein Ordner ist, und zeigt einen vollständigen Namen.
@@ -3771,7 +3771,7 @@ Strg+C beendet einen Durchlauf nach der laufenden Anfrage und speichert die Antw
 
 Leiten Sie die Ausgabe an ein anderes Programm weiter, etwa `head`, und wird dieses Programm geschlossen, endet der Durchlauf wie nach dem ersten Strg+C. Unter Windows bemerkt ein Durchlauf das nur vor seiner ersten Anfrage.
 
-Damit ein langes `watch` weiterläuft, nachdem Sie das Terminal geschlossen haben, starten Sie es unter Linux und macOS mit `nohup`. Unter Linux stoppen Sie es dann mit dem Befehl `kill` und der Nummer des Prozesses, und es speichert. Unter macOS endet es dabei sofort, und `modelshot recover` speichert die Antworten.
+Damit ein langes `watch` weiterläuft, nachdem Sie das Terminal geschlossen haben, starten Sie es unter Linux und macOS mit `nohup`. Unter Linux stoppen Sie es dann mit dem Befehl `kill` und der Nummer des Prozesses, und die Antworten werden gespeichert. Unter macOS endet es dabei sofort, und `modelshot recover` speichert die Antworten.
 
 **Variablen für die Ordner**
 
@@ -3882,7 +3882,7 @@ Ihre Standardwerte sind die, die `modelshot config` zeigt. Eine wiederholte Frag
 
 **Modell, für alle drei Befehle**
 
-`recheck` und `watch` übernehmen die Werte des Snapshots, den Sie angeben, statt Ihrer Standardwerte. Wenn Sie den Anbieter ändern, geben Sie auch `--model` an. Die Einstellungen und Grenzen werden auf den neuen Anbieter übertragen. Nicht übertragen werden der System-Prompt, der Betrag von `--stop-at` und eine Einstellung, die der neue Anbieter nicht kennt. Das Programm nennt sie.
+`recheck` und `watch` übernehmen die Werte des Snapshots, den Sie angeben, statt Ihrer Standardwerte. Wenn Sie den Anbieter ändern, geben Sie auch `--model` an. Die Einstellungen und Limits werden auf den neuen Anbieter übertragen. Nicht übertragen werden der System-Prompt, der Betrag von `--stop-at` und eine Einstellung, die der neue Anbieter nicht unterstützt. Das Programm nennt sie.
 
 | Option | Standard | Funktion |
 | --- | --- | --- |
@@ -3900,9 +3900,9 @@ Ihre Standardwerte sind die, die `modelshot config` zeigt. Eine wiederholte Frag
 | `--max-output-tokens N` | Ihr eigener | [Max. Ausgabe-Token](#output-token-cap), 1 bis 32768 |
 | `--timeout-seconds N` | 90 | [Zeitlimit](#timeout) für jede Anfrage, 1 bis 900 Sekunden |
 | `--retries N` | 0 | [Retries](#retries) nach einer fehlgeschlagenen Anfrage, 0 bis 3 |
-| `--max-requests N` | Keine Grenze | [Max. Anfragen](#max-requests) für jeden Snapshot, einschließlich Retries |
+| `--max-requests N` | Kein Limit | [Max. Anfragen](#max-requests) für jeden Snapshot, einschließlich Retries |
 | `--stop-at USD` | Keiner | [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd), nur für `openrouter`. Bei `watch` zählen alle Durchläufe zusammen. |
-| `--budget USD` | Keins | Wird immer abgelehnt, weil kein Anbieter eine feste Grenze garantiert. Es wird nichts gesendet. |
+| `--budget USD` | Keins | Wird immer abgelehnt, weil kein Anbieter ein festes Limit garantiert. Es wird nichts gesendet. |
 | `--allow-remote` | Aus | Erlaubt einen Cloud-Anbieter |
 | `--key-from WHERE` | `auto` | [Welcher Schlüssel verwendet wird](#key-and-model-commands): `auto`, `env`, `saved`, `ask` oder `stdin`. Nur für einen Cloud-Anbieter. |
 
@@ -3916,7 +3916,7 @@ Eine Simulation nimmt keine der Optionen von `--endpoint` bis `--stop-at` an, au
 | `--unset NAME` | Keiner | Verzichtet auf eine Einstellung des Snapshots: `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests` oder `stop-at`. Wiederholen Sie die Option für mehrere. Sie hat auch Vorrang vor einem Profil und kann nicht neben der Option stehen, die dasselbe festlegt. |
 | `--fresh-seed N` | Aus der Uhrzeit | Seed der neuen Fragen, für `recheck`. Wiederholt er frühere Fragen, wird ein anderer verwendet und angezeigt. |
 | `--every TIME` | Pflichtangabe | [Intervall](#interval), in dem `watch` wiederholt: eine ganze Zahl mit `s`, `m`, `h`, `d` oder `w`, etwa `30m`. Von `1s` bis `365d`. |
-| `--runs N` | Keine Grenze | [Anzahl der Durchläufe](#number-of-runs) von `watch`. Bei einem Cloud-Anbieter müssen Sie sie angeben. |
+| `--runs N` | Kein Limit | [Anzahl der Durchläufe](#number-of-runs) von `watch`. Bei einem Cloud-Anbieter müssen Sie sie angeben. |
 | `--start-now` | Aus | Startet den ersten Durchlauf von `watch` sofort und nicht erst nach dem ersten Intervall |
 
 **Ausführen und speichern**
@@ -3937,7 +3937,7 @@ Eine Simulation nimmt keine der Optionen von `--endpoint` bis `--stop-at` an, au
 Erstellen Sie einen Antwortbogen für ein Modell, auf das Modelshot nicht zugreifen kann, und importieren Sie den ausgefüllten Bogen zur Bewertung.
 
 1. Schreiben Sie den Antwortbogen. Eine zweite Datei, `sheet.json.private.json`, enthält die erwarteten Antworten. Lassen Sie beide zusammen und zeigen Sie dem Modell die zweite nicht.
-2. Stellen Sie jeden `prompt` in einer neuen Unterhaltung und schreiben Sie die Antwort in das zugehörige `answer`, zwischen Anführungszeichen. Schreiben Sie darin einen Zeilenumbruch als `\n`, ein Anführungszeichen als `\"` und einen umgekehrten Schrägstrich als `\\`. Lassen Sie `null` stehen, wo Sie keine Antwort haben.
+2. Geben Sie jeden `prompt` in einer neuen Unterhaltung ein und schreiben Sie die Antwort in das zugehörige `answer`, zwischen Anführungszeichen. Schreiben Sie darin einen Zeilenumbruch als `\n`, ein Anführungszeichen als `\"` und einen umgekehrten Schrägstrich als `\\`. Lassen Sie `null` stehen, wo Sie keine Antwort haben.
 3. Importieren Sie den Antwortbogen.
 
 ```sh
@@ -4035,7 +4035,7 @@ Diese Befehle bewerten Antworten oder wiederholen eine Bewertung. Das Ergebnis w
 - `review` fügt die Beurteilung einer Person hinzu. Siehe [Antwort beurteilen](#review-an-answer).
 - `judge` sendet eine Freitextantwort zur Beurteilung an ein zweites Modell. Siehe [KI-Beurteilung](#ai-judge).
 
-`review` arbeitet in drei Schritten. Es listet die Antworten auf, die auf eine Person warten, zeigt eine davon mit ihren Kriterien und speichert Ihre Urteile:
+`review` arbeitet in drei Schritten. Der Befehl listet die Antworten auf, die auf eine Person warten, zeigt eine davon mit ihren Kriterien und speichert Ihre Urteile:
 
 ```sh
 modelshot snapshot --model mock:perfect --preset quick \
@@ -4048,7 +4048,7 @@ modelshot review latest --task replay-007 --reviewer "Ana" \
     --mark "fail:Leaves out the limit in R3."
 ```
 
-Ein Urteil besteht aus `pass` (erfüllt) oder `fail` (nicht erfüllt), einem Doppelpunkt und der Begründung, die bis zu 2048 Byte haben kann, etwa 2.000 Zeichen. Eine Freitextantwort braucht eines für jedes Kriterium, in derselben Reihenfolge. Jede andere Antwort braucht insgesamt ein Urteil, das Vorrang vor der automatischen Bewertung hat. Die Antwort muss vollständig sein.
+Ein Urteil besteht aus `pass` (erfüllt) oder `fail` (nicht erfüllt), einem Doppelpunkt und der Begründung, die bis zu 2.048 Byte haben kann, etwa 2.000 Zeichen. Eine Freitextantwort braucht eines für jedes Kriterium, in derselben Reihenfolge. Jede andere Antwort braucht insgesamt ein Urteil, das Vorrang vor der automatischen Bewertung hat. Die Antwort muss vollständig sein.
 
 | Option | Standard | Funktion |
 | --- | --- | --- |
@@ -4120,22 +4120,22 @@ Ohne `--out`, `--copy` und `--text` wird das Bild am selben Ort gespeichert wie 
 | Option von `history` | Standard | Funktion |
 | --- | --- | --- |
 | `--search WORDS` | Alle | Listet die Snapshots auf, deren Modell, Anbieter, Benchmark, Art und Datum alle diese Wörter enthalten |
-| `--model NAME` | Alle Modelle | Listet ein Modell auf. Schreiben Sie den genauen Namen. |
+| `--model NAME` | Alle Modelle | Listet nur die Snapshots eines Modells auf. Schreiben Sie den genauen Namen. |
 | `--since TIME` | Alle | Listet auf, was seitdem gespeichert wurde: ein Alter wie `7d` oder ein Datum wie `2026-12-01` |
 | `--last N` | Alle | Listet nur so viele der neuesten auf |
 | `--json` | Aus | Gibt die Liste für andere Programme aus, mit der ganzen ID und dem Pfad jedes Snapshots |
-| `--threshold N` | 0.05 | Wie weit sich der Score für wiederholte Fragen bewegen muss, damit es als Änderung gilt, 0 bis 1 |
+| `--threshold N` | 0.05 | Um wie viel der Score für wiederholte Fragen steigen oder sinken muss, damit das als Änderung gilt, 0 bis 1 |
 | `--rebuild` | Aus | [Baut den Index](#rebuild-index) zuerst neu auf |
 
 Die Liste zeigt die Snapshots in Ihrem Ordner `snapshots`, die ältesten zuerst. Jeder hat eine Zeile mit dem Anfang seiner ID, der Zeit, den Scores und dem Modell. `inspect` und `--json` zeigen den Pfad einer Datei. Ein Snapshot, den Sie mit `--out` an einem anderen Ort gespeichert haben, fehlt in der Liste. Dateien, die nicht gelesen werden können, Kopien und unterbrochene Durchläufe haben eigene Zeilen.
 
-`trend` verfolgt die Durchläufe mit demselben Modell, denselben Einstellungen und denselben Fragen und zeigt, wie sich der Score von einem zum nächsten bewegt hat. Ohne Angabe nimmt der Befehl den neuesten vollständigen Durchlauf. Er hat die Optionen `--threshold` und `--json`. Warum sich ein Score bewegt hat, erklärt er nicht. Ab drei Durchläufen stehen unter der Liste drei Zahlen in Prozentpunkten:
+`trend` verfolgt die Durchläufe mit demselben Modell, denselben Einstellungen und denselben Fragen und zeigt, wie sich der Score von einem zum nächsten geändert hat. Ohne Angabe nimmt der Befehl den neuesten vollständigen Durchlauf. Er hat die Optionen `--threshold` und `--json`. Warum sich ein Score geändert hat, erklärt er nicht. Ab drei Durchläufen stehen unter der Liste drei Zahlen in Prozentpunkten:
 
-- **change per run** (Änderung pro Durchlauf) ist, wie weit sich der Score im Durchschnitt von einem Durchlauf zum nächsten bewegt, wenn man alle Durchläufe als eine gerade Linie betrachtet.
-- **largest step** (größter Schritt) ist die größte Bewegung zwischen zwei Durchläufen in Folge.
+- **change per run** (Änderung pro Durchlauf) ist, wie stark sich der Score im Durchschnitt von einem Durchlauf zum nächsten ändert, wenn man alle Durchläufe als eine gerade Linie betrachtet.
+- **largest step** (größter Schritt) ist die größte Änderung zwischen zwei aufeinanderfolgenden Durchläufen.
 - **largest fall from an earlier high** (größter Rückgang) ist der größte Abstand, um den ein Score unter dem besten davor lag.
 
-Die letzten Wörter vergleichen diese Zahlen mit `--threshold`, in dieser Reihenfolge. **abrupt change** heißt, dass der größte Schritt den Wert erreicht. **gradual change** heißt, dass kein einzelner Schritt ihn erreicht, wohl aber die Änderung pro Durchlauf, vom ersten bis zum letzten Durchlauf zusammengezählt. **fall from an earlier high** heißt, dass nur der größte Rückgang ihn erreicht. Sonst lesen Sie **below threshold** (unter dem Schwellenwert).
+Die letzten Wörter vergleichen diese Zahlen mit `--threshold`, in dieser Reihenfolge. **abrupt change** heißt, dass der größte Schritt den Wert erreicht. **gradual change** heißt, dass kein einzelner Schritt ihn erreicht, wohl aber die Änderung pro Durchlauf, vom ersten bis zum letzten Durchlauf zusammengezählt. **fall from an earlier high** heißt, dass nur der größte Rückgang ihn erreicht. Sonst steht dort **below threshold** (unter dem Schwellenwert).
 
 `recover` speichert die Antworten eines unterbrochenen Durchlaufs. Wenn das Programm oder der Computer während eines Durchlaufs mit einem echten Modell ausfällt, bleibt eine Datei zurück, die auf `.pending` endet, im Ordner `snapshots` oder neben der Datei, die Sie mit `--out` angegeben haben. `modelshot recover` listet die in Ihrem Ordner auf. Mit dem Namen einer Datei oder mit dem Namen, den Sie `--out` gegeben haben, macht der Befehl einen Snapshot daraus:
 
@@ -4143,7 +4143,7 @@ Die letzten Wörter vergleichen diese Zahlen mit `--threshold`, in dieser Reihen
 modelshot recover capture-1700000000000-4242.pending
 ```
 
-Es wird nichts erneut gesendet. Der neue Snapshot ist unvollständig. Die erste Frage ohne Antwort ist **Unterbrochen**, die übrigen sind **Abgebrochen**. Eine `.pending`-Datei aus Ihrem Ordner `snapshots` kommt in den Ordner `recovered`. Mit `--keep` oder `--out` bleibt sie, wo sie ist, und `modelshot recover` listet sie weiter auf. Eine Datei neben einer Datei von `--out` bleibt dort. Löschen Sie sie, nachdem Sie ihre Antworten gespeichert haben, denn vorher kann kein Durchlauf diesen Namen verwenden. `--out FILE` legt fest, wohin der Snapshot gespeichert wird. Die Anfrage, die am Ende noch offen war, kann trotzdem in Rechnung gestellt werden. Eine beschädigte Datei steht mit dem Grund und ohne Befehl in der Liste. Siehe [Unterbrochene, beschädigte und doppelte Dateien](#interrupted-damaged-and-duplicate-files).
+Es wird nichts erneut gesendet. Der neue Snapshot ist unvollständig. Die erste Frage ohne Antwort ist **Unterbrochen**, die übrigen sind **Abgebrochen**. Eine `.pending`-Datei aus Ihrem Ordner `snapshots` kommt in den Ordner `recovered`. Mit `--keep` oder `--out` bleibt sie, wo sie ist, und `modelshot recover` listet sie weiter auf. Liegt sie neben einer Datei, die Sie mit `--out` angegeben haben, bleibt sie dort. Löschen Sie sie, nachdem Sie ihre Antworten gespeichert haben, denn vorher kann kein Durchlauf diesen Namen verwenden. `--out FILE` legt fest, wohin der Snapshot gespeichert wird. Die Anfrage, die am Ende noch offen war, kann trotzdem in Rechnung gestellt werden. Eine beschädigte Datei steht mit dem Grund und ohne Befehl in der Liste. Siehe [Unterbrochene, beschädigte und doppelte Dateien](#interrupted-damaged-and-duplicate-files).
 
 ### Befehle für Benchmarks
 
@@ -4207,7 +4207,7 @@ modelshot benchmark new --from questions.csv --out my-quiz.json
 | `--only LIST` | Für `edit`. Behält einige Fragen, etwa `1-10,15`. IDs funktionieren auch. |
 | `--fixed` | Für `edit`. Behält nur die erste Variante jeder Frage. |
 
-In `new` und `save` nimmt `--next-version` die nächste freie Version, wenn Ihre Bibliothek diese schon hat. Hat sich seit der neuesten Version nichts geändert, wird nichts gespeichert. Bei `add` fügt `--keep-both` einen Benchmark hinzu, obwohl ein anderer denselben Namen und dieselbe Version hat. Von da an lassen sich die beiden nur über den Pfad der Datei unterscheiden, und der Befehl nennt beide Pfade. Fügen Sie eine höhere Version hinzu, führt der Name allein zu dieser, und der Befehl nennt den Weg zur früheren.
+In `new` und `save` nimmt `--next-version` die nächste freie Version, wenn es die angegebene in Ihrer Bibliothek schon gibt. Hat sich seit der neuesten Version nichts geändert, wird nichts gespeichert. Bei `add` fügt `--keep-both` einen Benchmark hinzu, obwohl ein anderer denselben Namen und dieselbe Version hat. Von da an lassen sich die beiden nur über den Pfad der Datei unterscheiden, und der Befehl nennt beide Pfade. Fügen Sie eine höhere Version hinzu, führt der Name allein zu dieser, und der Befehl nennt den Weg zur früheren.
 
 Ein Benchmark, der wie ein mitgelieferter Umfang `quick`, `standard` oder `thorough` heißt, braucht auch seine Version, etwa `quick@1`.
 
@@ -4235,9 +4235,9 @@ modelshot marketplace get read-sql
 
 | Option | Standard | Funktion |
 | --- | --- | --- |
-| `--search WORDS` | Alle | Für `list`. Behält die Benchmarks, deren Beschreibung jedes Wort enthält. |
-| `--language NAME` | Alle | Für `list`. Behält eine Sprache, nach ihrem Code oder ihrem englischen Namen, etwa `es` oder `Spanish`. |
-| `--topic NAME` | Alle | Für `list`. Behält ein Thema. Wiederholen Sie die Option für mehrere auf einmal. |
+| `--search WORDS` | Alle | Für `list`. Zeigt nur die Benchmarks, deren Beschreibung jedes Wort enthält. |
+| `--language NAME` | Alle | Für `list`. Zeigt nur eine Sprache, nach ihrem Code oder ihrem englischen Namen, etwa `es` oder `Spanish`. |
+| `--topic NAME` | Alle | Für `list`. Zeigt nur ein Thema. Wiederholen Sie die Option für mehrere auf einmal. |
 | `--topics` | Aus | Für `list`. Zeigt die Sprachen und Themen mit der Anzahl der Benchmarks. |
 | `--sort ORDER` | `newest` | Für `list`. Beginnt mit den neuesten (`newest`) oder in einem Marketplace mit Konten mit `downloads` oder `rating`. |
 | `--json` | Aus | Für `list`. Gibt die Liste für andere Programme aus. |
@@ -4315,7 +4315,7 @@ modelshot marketplace prepare my-quiz \
 modelshot marketplace publish dates.json
 ```
 
-Der letzte Befehl veröffentlicht noch nichts. Er nennt den Ort der Nutzungsbedingungen und ihr Datum. Wiederholen Sie ihn mit diesem Datum, wie in `--accept-terms 2026-12-22`, um sie anzunehmen und um zu bestätigen, dass Sie die Datei teilen dürfen.
+Der letzte Befehl veröffentlicht noch nichts. Er nennt, wo die Nutzungsbedingungen stehen und welches Datum sie haben. Wiederholen Sie ihn mit diesem Datum, wie in `--accept-terms 2026-12-22`, um sie anzunehmen und um zu bestätigen, dass Sie die Datei teilen dürfen.
 
 | Befehl | Funktion |
 | --- | --- |
@@ -4345,7 +4345,7 @@ Der letzte Befehl veröffentlicht noch nichts. Er nennt den Ort der Nutzungsbedi
 
 Die Moderation beginnt mit `moderate list`. `moderate read NAME VERSION` gibt die Herkunftsangaben der Datei und jede Frage aus und am Ende den Befehl, der genau diese Datei freigibt, mit ihrem `--sha256`. `moderate hide NAME` braucht `--version` oder `--every-version` und den Grund in `--note`. Der Befehl schließt auch die offenen Meldungen zu dem, was er ausblendet. `moderate ratings NAME` zeigt die Nummer jedes Kontos, die `moderate hide-rating NAME` in `--account` erwartet. Das Ausblenden kann Modelshot nicht rückgängig machen, und keiner der beiden Befehle fragt nach. `moderate close-reports NAME VERSION` schließt die Meldungen bis zu der Nummer in `--report`. `moderate close-account NUMBER` braucht `--yes`.
 
-> Lesen Sie **The answer did not arrive, so this may have been done.**, ist die Verbindung abgebrochen, nachdem Ihre Anfrage gesendet war. Sie wurde also möglicherweise trotzdem ausgeführt. Sehen Sie mit `account` nach, bevor Sie den Befehl wiederholen. Melden Sie sich nach `delete-account` nicht an, um nachzusehen, denn damit würde ein neues Konto entstehen.
+> Erscheint **The answer did not arrive, so this may have been done.**, ist die Verbindung abgebrochen, nachdem Ihre Anfrage gesendet war. Sie wurde also möglicherweise trotzdem ausgeführt. Sehen Sie mit `account` nach, bevor Sie den Befehl wiederholen. Melden Sie sich nach `delete-account` nicht an, um nachzusehen, denn damit würde ein neues Konto entstehen.
 
 ### Befehle für Schlüssel und Modelle
 
@@ -4383,7 +4383,7 @@ Ohne Option nimmt ein Durchlauf den Schlüssel aus der Umgebungsvariablen des An
 modelshot models --provider ollama
 ```
 
-`models` gibt die [Liste](#model-list) aus, die der Anbieter liefert. `--search WORDS` behält einige davon, `--model ID` zeigt, ob eines in der Liste steht, und `--json` gibt sie für andere Programme aus. `key check` und `models` nehmen mit einem Cloud-Anbieter nur mit `--allow-remote` Verbindung auf. Sie senden den Schlüssel und keine Frage.
+`models` gibt die [Liste](#model-list) aus, die der Anbieter liefert. `--search WORDS` zeigt nur die passenden Einträge, `--model ID` zeigt, ob eines in der Liste steht, und `--json` gibt sie für andere Programme aus. `key check` und `models` nehmen mit einem Cloud-Anbieter nur mit `--allow-remote` Verbindung auf. Sie senden den Schlüssel und keine Frage.
 
 **Gespeicherte Modelle**
 
@@ -4414,13 +4414,13 @@ modelshot snapshot --saved-profile careful --dry-run \
 
 `saved profile` hat `list`, `show`, `add`, `edit`, `copy` und `delete`. `add` und `edit` nehmen die Optionen für die Einstellungen eines [Snapshots](#capture-and-repeat-commands) an, von `--system` bis `--max-requests`. `edit` nimmt auch `--name` für einen neuen Namen an und `--unset` für eine Einstellung, die zum Standard zurückkehrt. `add` kann mit `--from SNAPSHOT` von einem Snapshot ausgehen, und `--with-system-prompt` übernimmt auch dessen System-Prompt. `show` zeigt mit `--provider` und `--model` oder mit `--saved-model`, was ein Durchlauf von diesem Modell verlangen würde.
 
-Wenn Sie lesen, dass `saved.json` nicht gelesen werden kann, legt `modelshot saved reset` die Datei beiseite und beginnt eine leere Liste.
+Meldet Modelshot, dass `saved.json` nicht gelesen werden kann, legt `modelshot saved reset` die Datei beiseite und beginnt eine leere Liste.
 
 ### Befehle für die Studienplanung
 
 Diese Befehle prüfen, ob sich die Schwierigkeitsstufen wie vorgesehen verhalten, schätzen die nötige Anzahl der Fragen und testen die Sandbox für die Codeausführung.
 
-`calibrate` zeigt, ob Stufe 3 wirklich schwerer ist als Stufe 1. Der Befehl fasst die Scores der neuen Fragen nach Fähigkeit und Stufe zusammen. Geben Sie mehrere Snapshots desselben Modells mit denselben Einstellungen und derselben Anzahl von Versuchen an. Eine Frage, die zweimal vorkommt, zählt einmal.
+`calibrate` hilft Ihnen zu erkennen, ob Stufe 3 wirklich schwerer ist als Stufe 1. Der Befehl fasst die Scores der neuen Fragen nach Fähigkeit und Stufe zusammen. Geben Sie mehrere Snapshots desselben Modells mit denselben Einstellungen und derselben Anzahl von Versuchen an. Eine Frage, die zweimal vorkommt, zählt einmal.
 
 ```sh
 modelshot calibrate latest
@@ -4431,9 +4431,9 @@ modelshot calibrate latest
 | `--method NAME` | `deterministic` | Welche Bewertungen verwendet werden: `deterministic`, `ai` oder `human` |
 | `--json` | Aus | Gibt den Score jeder Frage für andere Programme aus, ohne ihren Text |
 
-Ein 95-%-Intervall erscheint nur für eine Gruppe mit mindestens 12 bewerteten Fragen, deren Scores nicht alle gleich sind. Sonst lesen Sie **95% interval unavailable** (95-%-Intervall nicht verfügbar). Wenige Snapshots sagen wenig über die Stufen im Allgemeinen. Ein Benchmark mit festen Fragen hat keine neuen Fragen. Dort gibt es also nichts zusammenzufassen.
+Ein 95-%-Intervall erscheint nur für eine Gruppe mit mindestens 12 bewerteten Fragen, deren Scores nicht alle gleich sind. Sonst steht dort **95% interval unavailable** (95-%-Intervall nicht verfügbar). Wenige Snapshots sagen wenig über die Stufen im Allgemeinen. Ein Benchmark mit festen Fragen hat keine neuen Fragen. Dort gibt es also nichts zusammenzufassen.
 
-`power` hilft Ihnen zu entscheiden, wie viele Fragen Sie brauchen. Der Befehl schätzt, wie oft ein Vergleich eine echte Änderung bemerken würde. Sie geben Ihre Annahmen an:
+`power` hilft Ihnen zu entscheiden, wie viele Fragen Sie brauchen. Der Befehl schätzt, wie oft ein Vergleich eine echte Änderung erkennen würde. Sie geben Ihre Annahmen an:
 
 | Option von `power` | Standard | Funktion |
 | --- | --- | --- |
@@ -4447,7 +4447,7 @@ modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 
 Hier ändern sich 30 % von 50 Antworten, und eine Richtung liegt um 15 Prozentpunkte vorn. Das Ergebnis ist 40,67 %. Eine Studie dieser Größe würde eine solche Änderung öfter übersehen als finden. Ein negativer Wert ergibt dasselbe wie ein positiver. Die Schätzung geht von einem Versuch pro Frage aus, der richtig oder falsch ist, und von Fragen, die voneinander unabhängig sind.
 
-`sandbox` hat keine Optionen. Der Befehl prüft, ob dieser Computer Rust-Programme, die ein Modell geschrieben hat, in einem isolierten Container ausführen kann. Dafür ist Docker unter Linux nötig. Er gibt den Namen des nötigen Images aus, also des vorbereiteten Systems im Container. Modelshot lädt es nie von selbst herunter. Fehlt etwas, nennt der Befehl es und endet mit dem Exit-Code 1. Durchläufe ohne `--execute-code` brauchen das nicht. Siehe [Codeausführung](#code-execution).
+`sandbox` hat keine Optionen. Der Befehl prüft, ob dieser Computer Rust-Programme, die ein Modell geschrieben hat, in einem isolierten Container ausführen kann. Dafür ist Docker mit Linux-Containern nötig. Er gibt den Namen des nötigen Images aus, also des vorbereiteten Systems im Container. Modelshot lädt es nie von selbst herunter. Fehlt etwas, nennt der Befehl es und endet mit dem Exit-Code 1. Durchläufe ohne `--execute-code` brauchen das nicht. Siehe [Codeausführung](#code-execution).
 
 ## Fehlerbehebung
 
@@ -4483,7 +4483,7 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
 
 Unter Windows braucht die App Direct3D 12. Erscheint dort kein Fenster, aktualisieren Sie Windows und den Grafiktreiber.
 
-Sagt das System, dass das Programm nicht ausgeführt werden kann, ist das Paket möglicherweise für einen anderen Prozessor oder ein anderes System. Nehmen Sie das für Ihres. Die Pakete sind nicht von einem überprüften Herausgeber signiert, deshalb kann Ihr System Sie warnen. Lassen Sie seinen Schutz eingeschaltet, und übergehen Sie nie eine Warnung, dass die App beschädigt oder schädlich ist. Vergleichen Sie das Paket mit seiner Prüfsumme auf der [Seite mit den Veröffentlichungen](https://github.com/occarjlg6/modelshot/releases), oder erstellen Sie die App aus dem Quellcode.
+Meldet das System, dass das Programm nicht ausgeführt werden kann, ist das Paket möglicherweise für einen anderen Prozessor oder ein anderes System. Nehmen Sie das für Ihres. Die Pakete sind nicht von einem überprüften Herausgeber signiert, deshalb kann Ihr System Sie warnen. Lassen Sie seinen Schutz eingeschaltet, und übergehen Sie nie eine Warnung, dass die App beschädigt oder schädlich ist. Vergleichen Sie das Paket mit seiner Prüfsumme auf der [Seite mit den Versionen](https://github.com/occarjlg6/modelshot/releases), oder kompilieren Sie die App aus dem Quellcode.
 
 Öffnet sich das Fenster, aber mit zu großem oder zu kleinem Text, drücken Sie Strg und `0`. Siehe [Textgröße](#text-size). Um das ganze Aussehen auf die Anfangswerte zurückzusetzen, verwenden Sie [Standard wiederherstellen](#restore-defaults).
 
@@ -4582,7 +4582,7 @@ Ist keine einzige Antwort vollständig eingetroffen, beginnt die Meldung mit **K
 | --- | --- |
 | **Der Anbieter hat den API-Schlüssel nicht akzeptiert (HTTP 401).** | Der Schlüssel ist falsch oder widerrufen oder darf dieses Modell nicht verwenden. HTTP 403 und HTTP 400 API_KEY_INVALID heißen dasselbe. Geben Sie einen anderen [API-Schlüssel](#api-key) ein. |
 | **Der lokale Server verlangt ein Passwort oder einen Schlüssel (HTTP 401).** | Schalten Sie das im Server aus. Modelshot sendet keinen Schlüssel an einen Server auf diesem Computer. |
-| **Der Anbieter hat die Anfrage wegen seines Ratenlimits abgewiesen.** | Das ist HTTP 429. Sie haben in kurzer Zeit zu viele Anfragen gesendet, oder das Kontingent oder Guthaben Ihres Kontos ist aufgebraucht. Warten Sie, oder sehen Sie in Ihrem Konto nach. |
+| **Der Anbieter hat die Anfrage wegen seines Ratenlimits abgelehnt.** | Das ist HTTP 429. Sie haben in kurzer Zeit zu viele Anfragen gesendet, oder das Kontingent oder Guthaben Ihres Kontos ist aufgebraucht. Warten Sie, oder sehen Sie in Ihrem Konto nach. |
 | **Das Modell oder die Adresse wurde nicht gefunden (HTTP 404).** | Prüfen Sie die [Modell-ID](#model-identifier) Zeichen für Zeichen. |
 | **Der Anbieter hat einen Fehler gemeldet (HTTP 500).** | Nummern ab 500 stehen für ein Problem beim Anbieter. Versuchen Sie es später erneut. Ist es ein Server auf diesem Computer, sehen Sie nach, was der Server selbst meldet. 400 heißt, dass es das Modell unter diesem Namen nicht gibt oder dass es eine Option wie [Temperatur](#temperature) oder [Reasoning-Aufwand](#reasoning-effort) nicht unterstützt. Korrigieren Sie die [Modell-ID](#model-identifier), oder lassen Sie die Option leer. |
 | **Der Anbieter war nicht erreichbar.** | Prüfen Sie Ihre Internetverbindung. |
@@ -4598,7 +4598,7 @@ Sind nur einige Anfragen fehlgeschlagen, öffnen Sie den Snapshot und wählen Si
 
 Die HTTP-Nummer ist ein Code in der Antwort des Servers. Sie finden ihn unter **Metadaten der Antwort** unterhalb einer Antwort, hinter dem Wort `finish`, wie in `HTTP 429`.
 
-Der Durchlauf stoppt vorzeitig, wenn weitere Anfragen nur Kosten verursachen würden. Die restlichen Fragen werden dann als **Nicht gesendet** aufgeführt. Waren schon Antworten eingetroffen, beginnt eine Meldung mit **Der Durchlauf wurde nach früheren Fehlern gestoppt**, mit der Zahl der nicht gesendeten Anfragen und dem Grund. Mit einem [Limit in USD](#stop-after-reported-usd) endet ein Durchlauf auch, wenn die Kosten seiner letzten Anfrage nicht bekannt sind. Die Meldung beginnt dann mit **Die letzte Anfrage ist fehlgeschlagen und ihre Kosten sind nicht bekannt** oder **Der Anbieter hat die Kosten der letzten Anfrage nicht vollständig gemeldet**. Der Durchlauf stoppt:
+Der Durchlauf stoppt vorzeitig, wenn weitere Anfragen nur Kosten verursachen würden. Die restlichen Fragen werden dann als **Nicht gesendet** aufgeführt. Waren schon Antworten eingetroffen, beginnt eine Meldung mit **Der Durchlauf wurde nach früheren Fehlern gestoppt**, mit der Zahl der nicht gesendeten Anfragen und dem Grund. Mit einem [Kostenstopp in USD](#stop-after-reported-usd) endet ein Durchlauf auch, wenn die Kosten seiner letzten Anfrage nicht bekannt sind. Die Meldung beginnt dann mit **Die letzte Anfrage ist fehlgeschlagen und ihre Kosten sind nicht bekannt** oder **Der Anbieter hat die Kosten der letzten Anfrage nicht vollständig gemeldet**. Der Durchlauf stoppt:
 
 - nach HTTP 401, 403 oder 400 API_KEY_INVALID
 - nach einer Antwort, die Ihren Schlüssel wiederholt
@@ -4623,7 +4623,7 @@ Endet ein Zeitplan vorzeitig, beginnt die Meldung mit **Der Zeitplan wurde gesto
 | **Die vom Anbieter gemeldeten Kosten haben den Kostenstopp der Sitzung erreicht.** | Der Betrag in [Stopp ab gemeldeten Kosten (USD)](#stop-after-reported-usd) wurde erreicht. |
 | **Der Anbieter hat die Kosten des letzten Durchlaufs nicht vollständig gemeldet, deshalb kann der Kostenstopp nicht funktionieren.** | Ein Betrag fehlte, oder ein anderes Konto bezahlt einen Teil davon. Sehen Sie die Kosten in Ihrem Konto nach, bevor Sie erneut starten. |
 
-Lesen Sie **Marketplace nicht verfügbar**, konnte die Liste der Benchmarks nicht gelesen werden. Sie kommt von `api.modelshot.dev` und braucht eine Internetverbindung. Die Seite nennt den Grund, etwa **Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.** oder **Er hat zu viele Anfragen erhalten. Versuchen Sie es in einigen Minuten erneut.** Wählen Sie **Erneut versuchen**, wenn die Ursache behoben ist. Benchmarks, die Sie schon heruntergeladen haben, funktionieren ohne Verbindung. Siehe [Seite „Marketplace“](#marketplace-page).
+Erscheint **Marketplace nicht verfügbar**, konnte die Liste der Benchmarks nicht gelesen werden. Sie kommt von `api.modelshot.dev` und braucht eine Internetverbindung. Die Seite nennt den Grund, etwa **Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.** oder **Er hat zu viele Anfragen erhalten. Versuchen Sie es in einigen Minuten erneut.** Wählen Sie **Erneut versuchen**, wenn die Ursache behoben ist. Benchmarks, die Sie schon heruntergeladen haben, funktionieren ohne Verbindung. Siehe [Seite „Marketplace“](#marketplace-page).
 
 ### Datei lässt sich nicht öffnen
 
@@ -4697,7 +4697,7 @@ Das Modell und seine Einstellungen dürfen abweichen. Ein Vergleich listet diese
 
 Fehlt die Tabelle, stammt eine der Dateien aus der ersten Version von Modelshot. Bei einer solchen Datei gibt es **Erneut testen** nicht. Erstellen Sie einen neuen Snapshot und verwenden Sie ihn als Vergleichsbasis. Stammen beide Dateien aus der ersten Version, steht auf der Seite **Öffnen Sie „Bericht exportieren“, um die beiden Beispiele im alten Format offline zu vergleichen.** Der Bericht vergleicht die beiden. Siehe [Bericht exportieren](#export-a-report). In einem Terminal vergleicht sie auch `modelshot compare`.
 
-In einem Formular können Sie vor einem Durchlauf lesen:
+In einem Formular können vor einem Durchlauf diese Meldungen stehen:
 
 - **Eine Simulation kann nicht mit einem echten Durchlauf verglichen werden.** Sie können diesen Snapshot trotzdem erstellen und lesen, aber nicht mit der festgelegten [Vergleichsbasis](#baseline) vergleichen.
 - **Die Vergleichsbasis enthält echte Antworten. Eine Simulation kann sie nicht wiederholen.** Wählen Sie für diesen Zeitplan ein echtes Modell.
@@ -4732,7 +4732,7 @@ Während Sie einen Benchmark schreiben, nennt der [Benchmark-Editor](#benchmark-
 | **Ihre Bibliothek enthält diese Version bereits. Geben Sie eine andere an.** | Erhöhen Sie die Nummer. Siehe [Version und Herkunftsangaben](#version-and-credits). |
 | **Füllen Sie die vier Herkunftsangaben aus, jede in einer Zeile.** | Autor, Quelle, Auswahl und Lizenz. |
 
-Ein KiB sind 1024 einfache Buchstaben. Umlaute, Buchstaben mit Akzent und andere Schriften brauchen mehr Platz.
+Ein KiB sind 1.024 einfache Buchstaben. Umlaute, Buchstaben mit Akzent und andere Schriften brauchen mehr Platz.
 
 Bei Fragen aus einer Tabelle:
 

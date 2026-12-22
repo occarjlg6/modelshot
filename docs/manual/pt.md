@@ -217,7 +217,7 @@ O Modelshot pede confirmação se o fechamento for encerrar uma execução ou um
 A caixa de diálogo **Fechar o Modelshot?** lista tudo o que seria encerrado ou perdido.
 
 - **Manter aberto** volta à página em que você estava, sem mudar nada. Esc faz o mesmo.
-- **Fechar** descarta o que a caixa lista e fecha a janela. Fechar a janela uma segunda vez faz o mesmo, depois que a pergunta está na tela há dois segundos e meio. Um clique duplo no X não vale como resposta, nem uma tecla mantida pressionada.
+- **Fechar** descarta o que a caixa lista e fecha a janela. Fechar a janela uma segunda vez faz o mesmo, desde que a pergunta esteja na tela há pelo menos dois segundos e meio. Um clique duplo no X não vale como resposta, nem uma tecla mantida pressionada.
 
 **Um agendamento ativo.** Um agendamento só funciona enquanto o Modelshot está aberto. A caixa informa o que seria encerrado, por exemplo **Isso encerra o agendamento. Restam 7 execuções.** Os snapshots já criados continuam salvos. Para continuar outro dia, configure o [agendamento](#schedule) de novo.
 
@@ -325,7 +325,7 @@ Abaixo ficam os avisos sobre [arquivos incompletos ou danificados](#interrupted-
 
 Cada linha mostra:
 
-- Um símbolo para a origem das respostas. Duas letras representam um provedor, como **An** para Anthropic ou **Ol** para Ollama. Um computador representa qualquer outro servidor local, um frasco, uma simulação, e uma folha, respostas importadas.
+- Um símbolo para a origem das respostas. Duas letras representam um provedor, como **An** para Anthropic ou **Ol** para Ollama. Um computador representa qualquer outro servidor local; um frasco, uma simulação; e uma folha, respostas importadas.
 - O nome do modelo, com as etiquetas **Simulação**, **Parcial** ou **Recuperado** quando se aplicam. Veja [Etiquetas Simulação e Parcial](#simulated-and-partial-tags).
 - O benchmark, o provedor e a idade, ou a data depois de 30 dias. Pare o ponteiro sobre eles para ver a hora exata em UTC, que pode ser diferente da hora local.
 - As pontuações **Repetidas** e **Novas**. Em uma janela larga, uma pequena barra mostra a mesma pontuação. O texto **6/6 com nota** conta as respostas em que ela se baseia. Se faltam respostas, a contagem vem primeiro, como **4/6 com nota**, com a pontuação delas embaixo. Um traço significa que o snapshot não tem perguntas desse tipo.
@@ -444,7 +444,7 @@ As respostas são predefinidas e vêm do provedor **Simulação** ou do exemplo 
 Algumas respostas planejadas estão ausentes ou sem nota. Os motivos mais comuns são:
 
 - Solicitações falharam, esgotaram o tempo limite, foram recusadas ou tiveram a resposta truncada. Veja [Status das respostas](#response-statuses).
-- A execução foi interrompida por você ou atingiu o limite de solicitações ou a parada por gasto.
+- A execução foi encerrada antes do fim ou atingiu o limite de solicitações ou a parada por gasto.
 - Uma resposta importada ficou vazia.
 - Uma resposta em texto livre aguarda uma nota sua ou de um modelo juiz. Veja [Revisar uma resposta](#review-an-answer).
 - Um programa escrito pelo modelo foi salvo sem ser executado ou esgotou o tempo. Veja [Execução de código](#code-execution).
@@ -558,7 +558,7 @@ O serviço ou programa local que executa o modelo. O provedor determina para ond
 
 Os provedores em **Nuvem** são serviços online. O formulário os marca com **pode gerar cobranças na sua conta**. Eles exigem uma conta no provedor e uma [chave de API](#api-key).
 
-- **Anthropic**, conhecida pelo Claude, **OpenAI**, conhecida pelo ChatGPT, e **Google Gemini** executam cada um os modelos da própria empresa.
+- **Anthropic**, conhecida pelo Claude, **OpenAI**, conhecida pelo ChatGPT, e **Google Gemini** executam, cada um, os modelos da própria empresa.
 - **OpenRouter** repassa a solicitação a um de muitos hosts. O snapshot registra qual deles respondeu, se o OpenRouter informar. O OpenRouter é o único provedor que pode informar o custo de cada solicitação, por isso só com ele é possível usar [Parar após gasto informado (USD)](#stop-after-reported-usd).
 
 **Neste computador** reúne quatro opções que não exigem chave de API:
@@ -568,7 +568,7 @@ Os provedores em **Nuvem** são serviços online. O formulário os marca com **p
 - **Servidor local** é qualquer outro programa neste computador com um endpoint compatível com a OpenAI. O Modelshot nunca envia uma chave a ele, por isso um servidor que exige chave não pode ser usado.
 - **Importação de respostas** é para respostas que você coleta por conta própria, por exemplo em um chat. Veja [Importação de respostas](#manual-import).
 
-Pare o ponteiro sobre uma opção para ver o que ela significa. Em um novo teste, em um agendamento e durante uma execução, **Simulação** aparece como **Simulação (offline)**. Fora dessas opções, **Servidor local** aparece como **Local compatível com OpenAI**.
+Pare o ponteiro sobre uma opção para ver o que ela significa. Em um novo teste, em um agendamento e durante uma execução, **Simulação** aparece como **Simulação (offline)**. Fora dessas opções, **Servidor local** aparece como **Servidor local compatível com OpenAI**.
 
 O Modelshot envia somente texto e não ativa nenhuma ferramenta. Assim, um modelo não pode pesquisar na internet nem executar programas por meio dele.
 
@@ -603,7 +603,7 @@ Uso da chave:
 
 | Lugar | O que o Modelshot faz com a chave |
 | --- | --- |
-| Memória do aplicativo | Mantém a chave até você selecionar **Remover chave** ou fechar o Modelshot, também depois de uma execução. |
+| Memória do aplicativo | Mantém a chave até você selecionar **Remover chave** ou fechar o Modelshot, inclusive depois de uma execução. |
 | O provedor a que ela pertence | Envia a chave por uma conexão criptografada com **Carregar modelos**, com Enter no campo da chave do formulário e com cada solicitação de uma execução autorizada por você. Com **OpenRouter**, também para consultar o custo de uma solicitação. |
 | Qualquer outro provedor ou um servidor neste computador | Nunca a envia para lá. |
 | Snapshots, relatórios, preferências, modelos e perfis salvos | Nunca a grava ali. |
@@ -628,7 +628,7 @@ A linha abaixo do campo mostra o estado da chave:
 - **Anthropic aceitou esta chave.** O provedor enviou a lista de modelos. Isso não prova que sua conta tem saldo.
 - **Sua chave salva. Ela é enviada somente a este provedor.** A chave vem do cofre de senhas do sistema.
 - **A chave está incompleta ou contém espaços. Copie-a de novo.** Ela tem menos de 8 caracteres ou contém um espaço.
-- **Isto parece uma chave Anthropic, não OpenAI.** Selecione o outro provedor ou cole a outra chave.
+- **Isto parece uma chave do provedor Anthropic, não do provedor OpenAI.** Selecione o outro provedor ou cole a outra chave.
 - **OpenAI não aceitou esta chave. Copie-a de novo ou crie outra.** O provedor a recusou.
 
 Se o provedor recusar a chave com `HTTP 401` ou `HTTP 403`, a execução é encerrada imediatamente, e as perguntas restantes recebem o status **Não enviada**. `401` costuma indicar uma chave errada ou revogada, e `403`, a falta de uma permissão. O Google responde com `HTTP 400 API_KEY_INVALID`, e a execução também é encerrada. Se um provedor recusar a chave com outro código, a execução é encerrada depois de três falhas.
@@ -715,7 +715,7 @@ No terminal, use `--model`, como em `modelshot snapshot --provider ollama --mode
 
 Solicita ao provedor a lista de modelos disponíveis. Nenhuma pergunta do benchmark é enviada.
 
-Selecione **Carregar modelos** ao lado do identificador do modelo. Com um provedor na nuvem, é necessária antes uma [chave de API](#api-key), e esta solicitação envia a chave a esse provedor. Pressionar Enter no campo da chave faz o mesmo. O Modelshot nunca pede a lista por conta própria, nem enquanto você digita nem ao abrir uma página. **Cancelar** interrompe a espera, e **Atualizar** pede a lista de novo.
+Selecione **Carregar modelos** ao lado do identificador do modelo. Com um provedor na nuvem, você precisa antes de uma [chave de API](#api-key), e esta solicitação envia a chave a esse provedor. Pressionar Enter no campo da chave faz o mesmo. O Modelshot nunca pede a lista por conta própria, nem enquanto você digita nem ao abrir uma página. **Cancelar** interrompe a espera, e **Atualizar** pede a lista de novo.
 
 A lista é aberta abaixo ou acima do campo. Digite uma parte do nome para filtrá-la, percorra-a com as setas e pressione Enter, ou clique em uma linha. A seta à direita do campo a abre de novo. Nenhum modelo é selecionado automaticamente.
 
@@ -783,7 +783,7 @@ Seleciona as respostas predefinidas da simulação. Nenhum modelo é consultado,
 
 - **Todas corretas** dá a resposta esperada a todas as perguntas.
 - **Algumas incorretas** dá uma resposta errada à primeira e à terceira de cada seis perguntas. Com **Rápido**, 4 de 12 respostas ficam erradas, e as duas pontuações são 66,7%.
-- **Faltam respostas** não responde às duas primeiras de cada seis perguntas. Elas recebem os status **Tempo esgotado** e **Limite do provedor**. A pontuação das respostas restantes continua em 100%, mas o snapshot é **Parcial**. Por isso, confira sempre o número de respostas com nota ao lado de uma pontuação.
+- **Algumas ausentes** não responde às duas primeiras de cada seis perguntas. Elas recebem os status **Tempo esgotado** e **Limite do provedor**. A pontuação das respostas restantes continua em 100%, mas o snapshot é **Parcial**. Por isso, confira sempre o número de respostas com nota ao lado de uma pontuação.
 
 Para ver uma comparação completa, crie um snapshot com **Todas corretas**, selecione **Testar de novo** no resultado e crie outro com **Algumas incorretas**. A opção fica em **Trocar modelo**.
 
@@ -879,7 +879,7 @@ No terminal, adicione `--code`, `--writing` ou `--repository` a `modelshot snaps
 
 Define a dificuldade das perguntas de um benchmark incluído no aplicativo, de 1 a 3. Níveis mais altos usam listas mais longas, mais regras e documentos maiores.
 
-- **Mista** alterna os três níveis. **Rápido** tem então duas perguntas de cada nível entre as repetidas e duas entre as novas. É a opção indicada na maioria dos casos.
+- **Mista** alterna os três níveis. **Rápido** tem então duas perguntas de cada nível entre as repetidas e duas entre as novas. Mantenha-a se não tiver um motivo para mudar.
 - **1** é curto. Todas as perguntas de **Rápido** juntas têm cerca de 1.400 tokens.
 - **2** é intermediário, com cerca de 5.900 tokens.
 - **3** contém textos longos para pesquisa. Todas as perguntas de **Rápido** juntas têm cerca de 26.000 tokens, e uma só pode ter 12.000. Isso leva mais tempo, custa mais com um provedor pago e precisa caber na janela de contexto do modelo.
@@ -1128,7 +1128,7 @@ Uma instrução enviada ao modelo com todas as perguntas, como um papel ou uma r
 
 Deixe-o vazio para testar o modelo sem instruções. Preencha-o se a sua aplicação sempre envia a mesma instrução e você quer saber como o modelo se comporta com ela.
 
-Uma instrução pode baixar as pontuações sem que isso seja um erro do modelo. As perguntas pedem formatos exatos, como só um número. Se o texto disser “sempre explique sua resposta”, respostas certas podem não ter o formato exigido.
+Uma instrução pode reduzir as pontuações sem que isso seja um erro do modelo. As perguntas pedem formatos exatos, como só um número. Se o texto disser “sempre explique sua resposta”, respostas certas podem não ter o formato exigido.
 
 O texto é enviado com todas as perguntas e aumenta os tokens de entrada a cada vez. Uma instrução de 400 letras acrescenta cerca de 100 tokens a cada solicitação.
 
@@ -1136,7 +1136,7 @@ O texto é enviado com todas as perguntas e aumenta os tokens de entrada a cada 
 
 A página de revisão o mostra de novo em **Prompt do sistema incluído**.
 
-Um prompt do sistema só é enviado ao provedor para o qual você o digitou. Se você selecionar outro provedor, o texto sai do formulário, e uma linha informa, por exemplo, **O prompt do sistema era para Anthropic. Ele não é enviado para OpenAI.** Selecione **Enviar aqui também** se o outro provedor puder recebê-lo. Se você voltar ao primeiro provedor, o texto reaparece.
+Um prompt do sistema só é enviado ao provedor para o qual você o digitou. Se você selecionar outro provedor, o texto sai do formulário, e uma linha informa, por exemplo, **O prompt do sistema era para o provedor Anthropic. Ele não é enviado ao provedor OpenAI.** Selecione **Enviar aqui também** se o outro provedor puder recebê-lo. Se você voltar ao primeiro provedor, o texto reaparece.
 
 Para usar um prompt do sistema em execuções futuras, inclua-o em um [perfil de configurações](#settings-profiles).
 
@@ -1191,7 +1191,7 @@ Os números, os textos e as regras são gerados, por isso o conhecimento geral d
 
 Primeiro vêm todas as perguntas repetidas, depois todas as novas. O Modelshot envia uma pergunta de cada vez e aguarda a resposta. Cada solicitação contém uma única pergunta. O modelo não vê as outras perguntas nem as respostas anteriores.
 
-**Revisar perguntas** abre a lista. Com um provedor na nuvem ou um servidor local e um benchmark incluído no aplicativo, ela fica na página de revisão, em **Detalhes da solicitação e perguntas**. A primeira linha resume o plano, por exemplo **12 perguntas · níveis do plano 1/2/3 · 6 repetidas (2/2/2) · 6 novas (2/2/2) · 12 tentativas planejadas**. Os números entre parênteses contam as perguntas dos níveis 1, 2 e 3.
+**Revisar perguntas** abre a lista. Com um provedor na nuvem ou um servidor local e um benchmark incluído no aplicativo, ela fica na página de revisão, em **Detalhes da solicitação e perguntas**. A primeira linha resume o plano, por exemplo **12 perguntas · níveis de dificuldade 1/2/3 · 6 repetidas (2/2/2) · 6 novas (2/2/2) · 12 tentativas planejadas**. Os números entre parênteses contam as perguntas dos níveis 1, 2 e 3.
 
 Abaixo aparece cada pergunta com o nome, como `replay-001`, a habilidade e o texto completo. **Mostrar o texto inteiro**, ou um botão com o número de linhas, expande um texto longo, e **Mostrar menos** o recolhe. O texto mostrado é exatamente o que será enviado. Mudar o formulário pode mudar as perguntas. As respostas esperadas não são mostradas.
 
@@ -1212,7 +1212,7 @@ O formulário divide os provedores em dois grupos. Os que estão em **Nuvem** s�
 | **Fica neste computador** | Simulação | Ninguém. As respostas são predefinidas. Nada é enviado e nada é cobrado. |
 | **Você coleta as respostas** | Importação de respostas | Quem você escolher. O Modelshot não envia nada. O que você cola em um chat vai para o serviço por trás dele. |
 | **Vai para um servidor neste computador** | Ollama, Servidor local | Só esse servidor. Ele pode repassar o texto à internet, por exemplo se oferecer modelos na nuvem. O Modelshot não consegue detectar isso, por isso use um servidor em que você confie. |
-| **Vai para Anthropic**, ou o nome de outro provedor na nuvem | Nuvem | Essa empresa, por uma conexão criptografada com o endereço fixo dela. O OpenRouter repassa as perguntas a outro host. |
+| **Vai para o provedor Anthropic**, ou o nome de outro provedor na nuvem | Nuvem | Essa empresa, por uma conexão criptografada com o endereço fixo dela. O OpenRouter repassa as perguntas a outro host. |
 
 Cada solicitação a um modelo contém:
 
@@ -1266,7 +1266,7 @@ Cada programa é executado em um contêiner próprio, sem rede e sem acesso aos 
 
 Decida antes da execução. Um programa salvo sem ser executado não pode ser executado depois, e só uma pessoa ainda pode lhe dar nota. Veja [Revisar uma resposta](#review-an-answer).
 
-> Um contêiner não é uma barreira perfeita. Ele compartilha o núcleo do sistema com outros programas, e esta proteção não tem certificação independente. Na dúvida, deixe a caixa desmarcada.
+> Um contêiner não é uma barreira perfeita. Ele compartilha o kernel do sistema com outros programas, e esta proteção não tem certificação independente. Na dúvida, deixe a caixa desmarcada.
 
 No terminal, `modelshot sandbox` informa se programas podem ser executados neste computador, e `modelshot snapshot --execute-code` os executa para um snapshot.
 
@@ -1307,7 +1307,7 @@ Mensagens possíveis:
 - **JSON inválido ou tipo de campo inesperado** e um número de linha indicam um erro de sintaxe, muitas vezes aspas duplas ausentes ou uma quebra de linha que não está escrita como `\n`.
 - **ele precisa do arquivo** e um nome que termina em `.private.json` significam que o segundo arquivo não está na mesma pasta da folha.
 - **e o arquivo complementar privado que está na mesma pasta não formam um par** significa que os dois arquivos vêm de folhas diferentes. Use os dois que foram salvos juntos.
-- **é 11 em vez de 12**, depois de “o número de entradas da folha”, significa que uma entrada foi removida.
+- **é 11 em vez de 12**, depois de “o número de entradas da folha”, significa que uma entrada foi removida ou adicionada.
 
 O Modelshot não tem como verificar quem deu as respostas. Para repetir um snapshot desses, selecione **Testar de novo** e prepare uma folha ali. Um agendamento não aceita respostas importadas.
 
@@ -1431,7 +1431,7 @@ O botão fica cinza até que as duas existam. A linha abaixo dele informa o que 
 
 A caixa é desmarcada quando você muda um limite ou a chave, ou sai da página. Por isso, marque-a por último.
 
-Uma nota informa o que se sabe sobre o custo:
+Uma observação informa o que se sabe sobre o custo:
 
 - Com Anthropic, OpenAI e Google Gemini, ela começa com **Gasto exato indisponível.** Eles não informam o custo de cada solicitação, por isso consulte a página de cobrança da sua conta.
 - O OpenRouter informa o custo de cada solicitação. Alguns custos podem faltar, e contas vinculadas em outras empresas podem cobrar à parte.
@@ -1532,7 +1532,7 @@ Um agendamento não pode misturar respostas simuladas e reais. Nesse caso, a pá
 
 **Importações de respostas não podem ser agendadas. Escolha outro provedor.** aparece com [Importação de respostas](#manual-import).
 
-> Fechar o aplicativo encerra o agendamento. O Modelshot não instala nada que funcione em segundo plano, não inicia sozinho e não mantém o computador ativo. Desative a suspensão automática se uma execução precisa ser pontual.
+> Fechar o aplicativo encerra o agendamento. O Modelshot não instala nada que funcione em segundo plano, não inicia sozinho e não mantém o computador ativo. Desative a suspensão automática se as execuções precisam começar no horário.
 
 Se um agendamento terminou enquanto você estava em outra página, esta página informa como, até você fechar a mensagem ou iniciar outro. Veja [Agendamento ativo](#active-schedule).
 
@@ -1558,7 +1558,7 @@ Um dia é um bom ponto de partida para um modelo pago. Uma execução por hora e
 
 Se uma execução durar mais que o intervalo, os horários perdidos são pulados e não são compensados. A próxima começa no próximo horário regular. Duas execuções nunca se sobrepõem.
 
-Enquanto o computador está em suspensão, nenhuma execução começa. Se havia uma prevista para esse período, ela começa cerca de meio minuto depois que o computador é reativado. As outras execuções perdidas são puladas, e as seguintes mantêm o horário regular. Uma execução prevista para enquanto outra estava em andamento é pulada, também se o computador entrou em suspensão nesse período. A página [Agendamento](#active-schedule) mostra quando a próxima começa.
+Enquanto o computador está em suspensão, nenhuma execução começa. Se havia uma prevista para esse período, ela começa cerca de meio minuto depois que o computador é reativado. As outras execuções perdidas são puladas, e as seguintes mantêm o horário regular. Uma execução cujo horário cai durante outra execução é pulada, mesmo que o computador tenha entrado em suspensão nesse período. A página [Agendamento](#active-schedule) mostra quando a próxima começa.
 
 Um valor inválido mostra **Digite um intervalo entre 1 segundo e 365 dias, como 30m, 6h ou 7d.** O botão fica cinza, e a linha abaixo dele mostra **Corrija o intervalo para continuar.**
 
@@ -1593,7 +1593,7 @@ No terminal, use `modelshot watch SNAPSHOT --every 6h --runs 7`.
 Inicia a primeira execução imediatamente ou depois de um intervalo. Nos dois casos, ela conta para o número de execuções.
 
 - Com **Iniciar agora** marcado, a primeira execução começa assim que você seleciona **Iniciar agendamento**. Use esta opção se a referência for antiga ou para verificar logo se a conexão funciona.
-- Sem ela, a primeira execução começa depois de um intervalo. Com **Intervalo** em **1 dia**, é amanhã à mesma hora. Use assim se você acabou de criar a referência.
+- Sem essa opção, a primeira execução começa depois de um intervalo. Com **Intervalo** em **1 dia**, é amanhã à mesma hora. Deixe a opção desmarcada se você acabou de criar a referência.
 
 O painel mostra o efeito. Com 7 execuções, uma por dia, o texto é **Primeira execução agora, a última em 6 dias.** ou **Primeira execução em 1 dia, a última em 7 dias.**
 
@@ -1609,13 +1609,13 @@ No terminal, `modelshot watch SNAPSHOT --every 6h --start-now` começa imediatam
 
 Mostra quando começa a próxima execução e quantas já começaram. O resto do aplicativo pode ser usado enquanto o agendamento está ativo.
 
-Enquanto há um agendamento, a página **Agendamento** tem a etiqueta **Em execução** e mostra:
+Enquanto há um agendamento, a página **Agendamento** tem a etiqueta **Ativo** e mostra:
 
 - **Próxima execução**, por exemplo **em 5 h 59 min**, ou **Em andamento** e **Resposta 4 de 12** durante uma execução
 - uma fileira de pontos para as primeiras 12 execuções, preenchidos para as que já começaram
 - a contagem, por exemplo **2 de 7 execuções iniciadas, uma a cada 6 horas**
 - **Modelo**, com o provedor e o modelo
-- **Comparação com**, o snapshot que a execução atual ou a próxima repete: no começo a referência, depois a execução anterior
+- **Comparação**, o snapshot que a execução atual ou a próxima repete: no começo a referência, depois a execução anterior
 - **Chave de API**, se o agendamento guarda uma cópia da chave
 - **Parada por gasto**, o valor que resta, se você definiu [Parar após gasto informado (USD)](#stop-after-reported-usd)
 
@@ -1636,9 +1636,9 @@ O agendamento também termina por conta própria. A mensagem fica na página **A
 
 | Depois de “O agendamento foi encerrado.” | O que significa |
 | --- | --- |
-| **O gasto informado pelo provedor atingiu o valor da parada por gasto da sessão.** | O valor em dólares americanos foi usado. |
+| **O gasto informado pelo provedor atingiu o valor da parada por gasto da sessão.** | O valor em dólares americanos foi atingido. |
 | **O provedor não informou todo o custo da última execução, por isso a parada por gasto não pode funcionar.** | Faltou um custo, ou outra conta paga uma parte. Consulte o custo na sua conta antes de recomeçar. |
-| **A criação do snapshot falhou ou foi encerrada antes do fim. Verifique o status das respostas e o endpoint antes de recomeçar.** | Nenhuma resposta chegou inteira, algumas perguntas não foram enviadas, ou uma resposta continha sua chave de API e foi descartada. |
+| **A criação do snapshot falhou ou foi encerrada antes do fim. Verifique o status das respostas e o endereço do servidor antes de recomeçar.** | Nenhuma resposta chegou inteira, algumas perguntas não foram enviadas, ou uma resposta continha sua chave de API e foi descartada. |
 | **Nenhuma resposta pôde receber nota.** | A execução inteira falhou. O motivo vem em seguida, como uma chave recusada. |
 
 Nos dois últimos casos, abra o snapshot mais novo e confira os [status](#response-statuses). Veja também [As solicitações falham](#requests-fail). Perguntas que ficaram de fora por causa de [Máx. de solicitações](#max-requests) não encerram um agendamento.
@@ -1669,7 +1669,7 @@ Abaixo ficam três abas. Pressione `1`, `2` ou `3` para passar de uma a outra qu
 - **Respostas** traz os dados de cada resposta. O número ao lado conta todas as respostas ou, em uma comparação, as que mudaram. Veja [Respostas](#answers).
 - **Detalhes** traz os fatos e as configurações registrados. Em uma comparação, a aba se chama **Análise** e traz os números de cada tipo de pergunta.
 
-A primeira linha de **Visão geral** é a conclusão, por exemplo **3 de 12 respostas ficaram abaixo da nota máxima** ou **Todas as 12 respostas receberam nota máxima**. Nota máxima significa todos os pontos. A linha só conta respostas que têm nota. **Nenhuma resposta tem nota ainda** significa que nada recebeu nota. **2 respostas aguardam sua revisão** significa que respostas em texto livre precisam de uma [revisão](#review-an-answer). O botão ao lado da linha, como **Ver 3 respostas**, **Ver 2 respostas sem nota** ou **Revisar 2 respostas**, abre as respostas a ler primeiro.
+A primeira linha de **Visão geral** é a conclusão, por exemplo **3 de 12 respostas ficaram abaixo da nota máxima** ou **Todas as 12 respostas receberam nota máxima**. Nota máxima significa todos os pontos. A linha só conta respostas que têm nota. **Nenhuma resposta tem nota ainda** significa que nada recebeu nota. **2 respostas aguardam sua revisão** significa que respostas em texto livre precisam de uma [revisão](#review-an-answer). O botão ao lado da linha, como **Ver 3 respostas**, **Ver 2 respostas sem nota** ou **Revisar 2 respostas**, abre as respostas que convém ler primeiro.
 
 Abaixo ficam as duas pontuações, [Repetidas](#replay-score) e [Novas](#fresh-score), depois **Esta execução** e o [mapa de respostas](#answer-map).
 
@@ -1677,7 +1677,7 @@ Abaixo ficam as duas pontuações, [Repetidas](#replay-score) e [Novas](#fresh-s
 
 Em uma comparação, [Teste exato](#interpreting-score-changes) fica no lugar de **Esta execução**, e a página inclui também as [Ressalvas](#caveats). **Testar de novo** e o marcador passam a usar o snapshot mais recente.
 
-Um snapshot da primeira versão do Modelshot não tem abas. As respostas e a seção **Arquivo salvo** aparecem em uma só página. Você pode lê-lo e exportá-lo, mas não pode repetir as perguntas dele em um novo teste.
+Um snapshot da primeira versão do Modelshot não tem abas. As respostas e a seção **Dados do arquivo** aparecem em uma só página. Você pode lê-lo e exportá-lo, mas não pode repetir as perguntas dele em um novo teste.
 
 No terminal, `modelshot inspect SNAPSHOT` mostra um snapshot, e `modelshot compare BASELINE LATEST` mostra dois.
 
@@ -1685,7 +1685,7 @@ No terminal, `modelshot inspect SNAPSHOT` mostra um snapshot, e `modelshot compa
 
 Compara dois snapshots do mesmo benchmark. A referência serve de base, e o snapshot mais recente é comparado com ela.
 
-A forma mais segura é [Testar de novo](#recheck). O novo teste repete as perguntas repetidas palavra por palavra e acrescenta outras novas. A comparação é aberta quando a execução termina. Se nenhuma resposta chegar inteira, aparece só o novo snapshot.
+A forma mais segura é [Testar de novo](#recheck). O novo teste usa as mesmas perguntas repetidas, palavra por palavra, e acrescenta outras novas. A comparação é aberta quando a execução termina. Se nenhuma resposta chegar inteira, aparece só o novo snapshot.
 
 Para comparar snapshots que você já tem:
 
@@ -1699,7 +1699,7 @@ Para mudar um dos dois snapshots depois, selecione o título da comparação, qu
 
 Os botões de pasta, **Escolher arquivo da referência…** e **Escolher arquivo do mais recente…**, abrem um arquivo de outro local. Como referência, ele fica fixado só até você fechar o aplicativo.
 
-A primeira linha da comparação conta as perguntas repetidas, por exemplo **2 de 6 perguntas repetidas tiveram pontuação menor**. Se alguma pergunta teve pontuação menor, a linha conta essas, mesmo que outras tenham tido pontuação maior. A linha seguinte informa o resto. Ela também informa quantas respostas ficam de fora, porque aguardam sua [revisão](#review-an-answer), perderam a nota ou receberam nota de um modo diferente do anterior. O botão abre as respostas que mudaram. **Sem pontuações comparáveis nas perguntas repetidas** significa que nenhuma pergunta repetida recebeu nota da mesma forma nos dois.
+A primeira linha da comparação conta as perguntas repetidas, por exemplo **2 de 6 perguntas repetidas tiveram pontuação menor**. Se alguma pergunta teve pontuação menor, a linha conta só essas, mesmo que outras tenham tido pontuação maior. A linha seguinte informa o resto. Ela também informa quantas respostas ficam de fora, porque aguardam sua [revisão](#review-an-answer), perderam a nota ou receberam nota de um modo diferente do anterior. O botão abre as respostas que mudaram. **Sem pontuações comparáveis nas perguntas repetidas** significa que nenhuma pergunta repetida recebeu nota da mesma forma nos dois.
 
 Uma caixa âmbar traz um aviso: **As duas seleções são o mesmo snapshot.** ou **Cobertura parcial. As pontuações e as variações usam só as respostas com nota nas duas execuções. Respostas ausentes podem distorcê-las.**
 
@@ -1743,7 +1743,7 @@ Se uma das duas execuções tiver lacunas, a própria variação aparece em letr
 
 Uma resposta que recebeu nota por um método diferente do anterior, por exemplo de uma pessoa em vez da verificação automática, também fica de fora. Se não faltar mais nada, a linha termina com **que receberam nota da mesma forma nas duas execuções**.
 
-Um benchmark pequeno varia em passos grandes. Com seis perguntas repetidas, uma pergunta perdida são cerca de 17 pontos. Leia [Como interpretar as diferenças de pontuação](#interpreting-score-changes) antes de confiar em uma diferença.
+Um benchmark pequeno varia em passos grandes. Com seis perguntas repetidas, uma pergunta perdida equivale a cerca de 17 pontos. Leia [Como interpretar as diferenças de pontuação](#interpreting-score-changes) antes de confiar em uma diferença.
 
 No terminal, `modelshot inspect SNAPSHOT` e `modelshot compare BASELINE LATEST` a mostram, sempre com o número de respostas com nota.
 
@@ -1797,7 +1797,7 @@ No terminal, cada pontuação aparece ao lado do número de respostas com nota e
 
 ### Como interpretar as diferenças de pontuação
 
-Mostra um teste exato e um intervalo de 95% para as perguntas repetidas. Um valor-p pequeno mostra que a divisão é improvável por acaso, não que o modelo mudou.
+Mostra um teste exato e um intervalo de 95% para as perguntas repetidas. Um valor-p pequeno mostra que a divisão entre ganhos e perdas é improvável por acaso, não que o modelo mudou.
 
 Os modelos podem responder de forma diferente com configurações idênticas. A seção **Teste exato** aparece ao lado das pontuações de uma comparação e trata só das repetidas.
 
@@ -1902,7 +1902,7 @@ Uma comparação lista só as respostas repetidas, porque as perguntas novas mud
 
 **Pesquisar respostas** procura em IDs de perguntas, categorias e habilidades, e não no texto das respostas. No seu próprio benchmark, também encontra as primeiras palavras de uma pergunta, que são o nome dela na lista. O texto digitado permanece até você apagá-lo, abrir outro snapshot ou selecionar uma resposta em **Visão geral**. Se uma resposta esperada não estiver na lista, confira primeiro este campo. Quando nada corresponde, aparece **Nenhuma resposta encontrada**, e você pode selecionar **Limpar pesquisa**. Se só o filtro ocultar o que corresponde, aparece **Nenhuma resposta encontrada neste filtro**, e você pode selecionar **Pesquisar em todas as respostas**.
 
-Cada linha mostra o símbolo, a habilidade, a pontuação ou **Sem nota** e o ID da pergunta. Se as perguntas foram feitas várias vezes, a tentativa vem depois do ID, como **tentativa 2** ou, em uma lista estreita, **2/3**. Uma pequena observação indica o que há de especial: a pontuação anterior, como **antes: 100,0%**, **Agora sem nota**, **Agora com nota**, **Regras da nota mudaram**, **Só formato**, **A revisar**, **Sem nota** ou um [status](#response-statuses). **A revisar** indica uma resposta em texto livre que aguarda sua [revisão](#review-an-answer).
+Cada linha mostra o símbolo, a habilidade, a pontuação ou **Sem nota** e o ID da pergunta. Se as perguntas foram feitas várias vezes, a tentativa vem depois do ID, como **tentativa 2** ou, em uma lista estreita, **2/3**. Uma pequena observação indica o que há de especial: a pontuação anterior, como **antes: 100,0%**, **Agora sem nota**, **Agora com nota**, **Método de avaliação mudou**, **Só formato**, **A revisar**, **Sem nota** ou um [status](#response-statuses). **A revisar** indica uma resposta em texto livre que aguarda sua [revisão](#review-an-answer).
 
 Para percorrer a lista:
 
@@ -1960,24 +1960,24 @@ O resultado de cada solicitação e o motivo pelo qual uma resposta pode não te
 | **Completa** | A resposta chegou inteira. | Nada. Se ela não tem nota, veja [Dados de uma resposta](#evidence-for-one-answer). |
 | **Ausente** | A folha de respostas não tinha uma resposta aqui. | Preencha-a e importe de novo. Veja [Importação de respostas](#manual-import). |
 | **Tempo esgotado** | A resposta demorou demais. | Aumente [Tempo limite](#timeout). |
-| **Limite do provedor** | Você enviou solicitações com mais frequência do que o provedor permite. | Espere ou aumente [Reenvios](#retries). |
+| **Limite do provedor** | Você enviou solicitações com mais frequência do que o provedor permite. | Aguarde ou aumente [Reenvios](#retries). |
 | **Erro de conexão** | A solicitação falhou no caminho. | Verifique a rede ou seu servidor local. |
-| **Erro do provedor** | O provedor devolveu um erro. | Leia o código, como `HTTP 500`, em **Metadados da resposta**. |
+| **Erro do provedor** | O provedor retornou um erro. | Leia o código, como `HTTP 500`, em **Metadados da resposta**. |
 | **Recusa em responder** | O provedor informou uma recusa ou um filtro. | Leia o texto, se houver algum. |
 | **Truncada** | A resposta foi truncada no limite de saída ou no tamanho que o modelo suporta. | Aumente [Limite de tokens de saída](#output-token-cap). |
-| **Limite da execução** | Não foi enviada. A execução atingiu um limite que você definiu. | Aumente [Máx. de solicitações](#max-requests) ou o [limite em USD](#stop-after-reported-usd). |
-| **Cancelada** | A execução foi parada antes desta pergunta. | Deixe a próxima execução terminar. |
+| **Limite da execução** | Não foi enviada. A execução atingiu um limite que você definiu. | Aumente [Máx. de solicitações](#max-requests) ou o valor da [parada por gasto](#stop-after-reported-usd). |
+| **Cancelada** | A execução foi cancelada antes desta pergunta. | Deixe a próxima execução terminar. |
 | **Interrompida** | A execução foi encerrada antes de a resposta ser salva. | Execute de novo. |
-| **Não enviada** | A execução parou depois de falhas anteriores. | Procure a causa nas respostas anteriores que falharam. |
+| **Não enviada** | A execução foi encerrada depois de falhas anteriores. | Procure a causa nas respostas anteriores que falharam. |
 | **Descartada** | A resposta continha sua chave de API e não foi guardada. | Verifique o servidor e o prompt do sistema. Considere trocar a chave. |
 | **Não confirmada** | Um servidor local não informou que a resposta estava completa. | Leia o texto. Ele é guardado, mas não recebe nota. |
 | **Resposta inválida** | A resposta não tinha texto utilizável ou tinha mais de 32 KiB, cerca de 32.000 letras. Ou um provedor na nuvem a encerrou de um modo que o Modelshot não conhece. | Leia o texto, se houver algum. Verifique o [endereço](#server-address) de um servidor local. |
 
-Um limite em USD também encerra a execução depois de uma solicitação cujo custo não foi informado ou foi cobrado de uma conta vinculada. Nesse caso, um limite maior não ajuda. A mensagem no fim da execução informa qual dos dois casos ocorreu. Uma conta vinculada é uma chave própria que você informou na página do OpenRouter.
+A parada por gasto também encerra a execução depois de uma solicitação cujo custo não foi informado ou foi cobrado de uma conta vinculada. Nesse caso, um valor maior não ajuda. A mensagem no fim da execução informa qual dos dois casos ocorreu. Uma conta vinculada é uma chave própria que você informou na página do OpenRouter.
 
-Os dados da resposta, os **Metadados da resposta** e o [Arquivo salvo](#record) usam um nome mais longo para quatro deles: **Não enviada por causa do limite de solicitações ou da parada por gasto**, **Não enviada após falhas anteriores**, **Repetição de credencial bloqueada (resposta descartada)** e **Motivo do término desconhecido (conclusão não confirmada)**.
+Os dados da resposta, os **Metadados da resposta** e o [Dados do arquivo](#record) usam um nome mais longo para quatro deles: **Não enviada por causa do limite de solicitações ou da parada por gasto**, **Não enviada após falhas anteriores**, **Repetição de credencial bloqueada (resposta descartada)** e **Motivo do término desconhecido (conclusão não confirmada)**.
 
-A execução para depois de uma chave recusada, de uma resposta descartada ou de três falhas iguais seguidas. Só **Tempo esgotado**, **Limite do provedor**, **Erro de conexão** e **Erro do provedor** contam como essas falhas. Depois de **Resposta inválida**, **Truncada** ou **Recusa em responder**, ela continua com a próxima pergunta. Ela também para quando o provedor pede uma espera de mais de 30 segundos ou maior que o seu tempo limite. As perguntas restantes recebem o status **Não enviada**, mesmo quando a causa foi o limite do provedor.
+A execução é encerrada depois de uma chave recusada, de uma resposta descartada ou de três falhas iguais seguidas. Só **Tempo esgotado**, **Limite do provedor**, **Erro de conexão** e **Erro do provedor** contam como essas falhas. Depois de **Resposta inválida**, **Truncada** ou **Recusa em responder**, ela continua com a próxima pergunta. Ela também é encerrada quando o provedor pede uma espera de mais de 30 segundos ou maior que o seu tempo limite. As perguntas restantes recebem o status **Não enviada**, mesmo quando a causa foi o limite do provedor.
 
 > Uma solicitação que falhou ainda pode ter sido cobrada. Isso vale principalmente para **Tempo esgotado** e **Interrompida**.
 
@@ -1987,7 +1987,7 @@ No terminal, `modelshot inspect SNAPSHOT --only ungraded` mostra o status de cad
 
 ### Regras da nota
 
-Regras fixas dão nota à maioria das respostas, por isso a mesma resposta sempre recebe a mesma pontuação. As respostas em texto livre recebem nota de uma pessoa ou de um modelo juiz.
+Regras fixas dão nota à maioria das respostas, por isso a mesma resposta sempre recebe a mesma nota. As respostas em texto livre recebem nota de uma pessoa ou de um modelo juiz.
 
 Cada pergunta tem uma destas regras:
 
@@ -1996,7 +1996,7 @@ Cada pergunta tem uma destas regras:
 | **Texto exato** | 1 | Os mesmos caracteres da resposta esperada. Um espaço ou uma palavra a mais perde o ponto. |
 | **Campos JSON** | 1 pela forma, 1 por campo | Exatamente os campos pedidos, cada um com o valor certo. |
 | **Resposta curta** | 1 | O texto depois de “The answer is:” está certo. Sem essas palavras, a primeira linha precisa ser a resposta. Maiúsculas e parte da formatação não importam. |
-| **Revisada por uma pessoa** | 1 por critério | Uma pessoa ou um modelo juiz indica que o critério foi atendido. |
+| **Texto livre** | 1 por critério | Uma pessoa ou um modelo juiz indica que o critério foi atendido. |
 | **Programa em Rust** | 31 | O programa é executado, e cada um dos 30 casos de teste está certo. |
 
 JSON é um formato rígido para escrever valores com nome, como `{"total": 7}`. O [Exemplo público](#public-example) e alguns benchmarks do marketplace usam **Resposta curta**, e [suas próprias perguntas](#grading-method) também podem usá-la. Rust é uma linguagem de programação. Um programa que não pode ser compilado ou que termina com um erro não recebe pontos. Um programa que não foi executado não tem nota.
@@ -2019,13 +2019,13 @@ No terminal, `modelshot inspect SNAPSHOT --task ID` mostra cada regra e os ponto
 
 ### Revisar uma resposta
 
-Registra a sua própria avaliação de uma resposta. Use para respostas em texto livre, que não têm nota automática, ou para substituir uma nota automática.
+Registra a nota que você dá a uma resposta. Use a revisão para respostas em texto livre, que não têm nota automática, ou para substituir uma nota automática.
 
 1. Abra o snapshot, selecione **Este snapshot**, depois **Respostas**, e selecione a resposta. Em uma comparação, você também pode revisar uma resposta que aguarda nota. Nesse caso, ao salvar, você sai da comparação e o novo snapshot é aberto.
 2. Selecione **Revisar esta resposta** se ela aguardar uma nota ou **Revisar resposta** se já tiver uma. Só respostas com o status **Completa** têm esse botão. Em uma janela larga, o formulário mostra ao lado a resposta do modelo, a pergunta e a resposta esperada.
 3. Digite seu nome ou suas iniciais em **Nome do revisor**.
 4. Em cada critério, selecione **Não atende** ou **Atende**. No início, nada está selecionado.
-5. Escreva o motivo no campo abaixo, por exemplo a frase que foi decisiva. Ele é obrigatório, por isso o campo mostra **Por quê? Obrigatório**.
+5. Escreva o motivo no campo **Justificativa (obrigatória)** abaixo, por exemplo a frase que foi decisiva.
 6. Selecione **Salvar revisão**.
 
 Uma pergunta que pede texto livre tem critérios próprios, que valem um ponto cada. Qualquer outra pergunta tem só um: **A resposta atende por completo à pergunta, inclusive no formato pedido?** Sua decisão dá então a nota máxima ou nenhum ponto.
@@ -2042,7 +2042,7 @@ Uma comparação só pareia respostas que receberam nota pelo mesmo método. Se 
 
 No terminal, `modelshot review SNAPSHOT` lista as respostas que aguardam sua revisão, e `modelshot review SNAPSHOT --task ID` mostra uma delas e como dar a nota.
 
-### Arquivo salvo
+### Dados do arquivo
 
 Metadados do snapshot: modelo, data, número de solicitações e custo conhecido.
 
@@ -2082,7 +2082,7 @@ No terminal, `modelshot inspect SNAPSHOT` começa com esses dados. `modelshot ve
 
 Dá nota de novo às respostas salvas e compara o resultado com as pontuações salvas. Nenhuma solicitação é enviada.
 
-O botão está em **Detalhes**, abaixo de [Arquivo salvo](#record). O resultado esperado é esta mensagem: **O recálculo offline confirmou todas as notas salvas. Não há mudanças para salvar.** Ela significa que cada nota automática resulta da resposta salva e das regras.
+O botão está em **Detalhes**, abaixo de [Dados do arquivo](#record). O resultado esperado é esta mensagem: **O recálculo offline confirmou todas as notas salvas. Não há mudanças para salvar.** Ela significa que cada nota automática resulta da resposta salva e das regras.
 
 Um novo snapshot só é salvo se uma pontuação mudar. Isso não deveria acontecer, porque o Modelshot faz a mesma verificação cada vez que abre um arquivo e recusa um arquivo com outras pontuações.
 
@@ -2124,7 +2124,7 @@ modelshot judge FILE --task replay-007 \
 
 A avaliação é a opinião de outro modelo. Ela pode estar errada, e palavras na resposta podem induzi-lo ao erro. Leia você mesmo alguns dos motivos. Eles ficam em **Motivo da nota**, com a indicação **Modelo juiz**.
 
-Se a resposta do modelo juiz não puder ser usada, a nota anterior é mantida, e o comando termina com um erro. Mesmo assim, ela é salva junto à resposta avaliada, em **Respostas inutilizáveis do juiz (nota mantida)**.
+Se a resposta do modelo juiz não puder ser usada, a nota anterior é mantida, e o comando termina com um erro. Mesmo assim, a resposta dele é salva junto à resposta avaliada, em **Respostas inutilizáveis do juiz (nota mantida)**.
 
 No terminal, `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` consulta um modelo. Só o terminal pode iniciar isso.
 
@@ -2144,9 +2144,9 @@ Ela faz parte da aba **Detalhes**. Em uma comparação, aparecem no lugar dela a
 
 Depois da contagem pode aparecer **1 erro só de formato**: conteúdo certo no formato errado.
 
-Para a amplitude, o Modelshot subtrai a pontuação mais baixa da mais alta em cada pergunta e calcula a média dessas diferenças. Com 0,0%, cada pergunta repetida teve a mesma pontuação todas as vezes. Uma amplitude alta significa que respostas isoladas deste modelo dizem pouco. Um traço significa que nenhuma pergunta tem duas respostas com nota.
+Para a amplitude, o Modelshot subtrai a pontuação mais baixa da mais alta em cada pergunta e calcula a média dessas diferenças. Com 0,0%, cada pergunta feita várias vezes teve sempre a mesma pontuação. Uma amplitude alta significa que respostas isoladas deste modelo dizem pouco. Um traço significa que nenhuma pergunta tem duas respostas com nota.
 
-Com **Rápido**, cada linha contém uma só pergunta. Uma pontuação baixa ou máxima ali é uma resposta, e não uma habilidade. A observação **Pontuações extremas podem limitar a sensibilidade.** abaixo da tabela significa que uma pontuação de 100% não pode mostrar uma melhora, e uma de 0%, uma piora.
+Com **Rápido**, cada linha contém uma só pergunta. Ali, uma pontuação baixa ou máxima reflete uma só resposta, e não uma habilidade. A observação **Pontuações extremas podem limitar a sensibilidade.** abaixo da tabela significa que uma pontuação de 100% não pode mostrar uma melhora, e uma de 0%, uma piora.
 
 Duas observações podem aparecer abaixo de uma habilidade com pelo menos 12 perguntas em um grupo, todas com nota:
 
@@ -2159,7 +2159,7 @@ No terminal, `modelshot inspect SNAPSHOT --skills` mostra esta tabela.
 
 ### Modelo e configuração
 
-As configurações solicitadas e o modelo e a versão informados pelo provedor. Use para encontrar diferenças de configuração entre duas execuções.
+As configurações solicitadas e o modelo e a versão informados pelo provedor. Use esses dados para encontrar diferenças de configuração entre duas execuções.
 
 Esses dados fazem parte da aba **Detalhes** e têm dois grupos.
 
@@ -2261,7 +2261,7 @@ Outra linha conta as notas menores em que só o formato estava errado, por exemp
 
 **Configurações diferentes** lista cada configuração com o valor nas duas execuções, como uma temperatura que não estava definida e agora é 0,2. Uma configuração alterada pode explicar uma pontuação alterada. A lista só deixa de fora [Parar após gasto informado (USD)](#stop-after-reported-usd), que cada snapshot mostra como **Parada por gasto** se foi definido. Um prompt do sistema, uma versão do aplicativo ou um nome de modelo informado que seja diferente é apenas mencionado, sem os valores. Se o provedor não informar nada, o Modelshot não pode ver uma mudança do lado dele.
 
-**Operações das novas por nível do plano** encerra a lista. Veja [Operações das novas](#fresh-operations).
+**Operações das novas por nível de dificuldade** encerra a lista. Veja [Operações das novas](#fresh-operations).
 
 Uma lista vazia não torna uma comparação segura. Os arquivos não mostram tudo o que pode ser diferente, como a carga do serviço naquele momento.
 
@@ -2271,7 +2271,7 @@ No terminal, `modelshot compare BASELINE LATEST --details` as lista.
 
 Conta as perguntas novas de cada tipo nas duas execuções. Uma composição diferente pode mudar a pontuação das novas sem que o modelo tenha mudado.
 
-Uma operação é uma variedade de um tipo de pergunta. As perguntas com números inteiros, por exemplo, pedem uma equação, uma mediana ou uma quantidade de pares. A lista fica no fim da aba **Análise**, em **Operações das novas por nível do plano**, neste formato:
+Uma operação é uma variedade de um tipo de pergunta. As perguntas com números inteiros, por exemplo, pedem uma equação, uma mediana ou uma quantidade de pares. A lista fica no fim da aba **Análise**, em **Operações das novas por nível de dificuldade**, neste formato:
 
 - **Raciocínio com inteiros N1 / mediana · de 1 para 1**
 
@@ -2280,7 +2280,7 @@ Isso significa: nível 1, uma pergunta assim na referência e uma no mais recent
 Como usar a lista:
 
 - Números iguais são o normal. Um novo teste planeja as mesmas variedades e só muda os números e as palavras delas.
-- Números diferentes podem ocorrer em snapshots de uma versão mais antiga do Modelshot. Nesse caso, **As quantidades de cada operação nas perguntas novas são diferentes dentro dos níveis do plano** também aparece entre as [limitações](#limits-of-a-comparison). Confie então mais na pontuação das repetidas.
+- Números diferentes podem ocorrer em snapshots de uma versão mais antiga do Modelshot. Nesse caso, **As quantidades de cada operação nas perguntas novas são diferentes dentro dos níveis de dificuldade** também aparece entre as [limitações](#limits-of-a-comparison). Confie então mais na pontuação das repetidas.
 
 Números iguais não provam que os dois conjuntos tinham a mesma dificuldade. A lista só cobre as perguntas incluídas no aplicativo que têm variedades. Ela não aparece em um benchmark de arquivo.
 
@@ -2304,13 +2304,13 @@ Uma confirmação começa com **Relatório salvo em** e traz o nome do arquivo. 
 | **Dados completos** | Perguntas, respostas esperadas, respostas do modelo, configurações, custo e revisões. |
 | **Só dados agregados** | Pontuações, cobertura, número de respostas por status e as ressalvas de uma comparação. |
 
-No início, **Dados completos** está selecionado.
+Por padrão, **Dados completos** está selecionado.
 
 > Um relatório completo contém prompts, respostas, configurações e dados de revisões privados. Leia o arquivo você mesmo antes de enviá-lo a alguém.
 
 **Só dados agregados** deixa de fora o modelo, o custo e todos os textos. Em um benchmark de arquivo, traz só os totais, sem os nomes das categorias. As pontuações permanecem, e quem conhece o benchmark ainda pode reconhecer a execução.
 
-**Incluir histórico** aparece com **Dados completos** e está desativado no início. Ele acrescenta as pontuações e as datas de snapshots completos anteriores com o mesmo benchmark, modelo e configurações, mas não as respostas deles. O relatório desenha um gráfico com esses dados. A caixa fica cinza com **Ainda não há histórico para incluir.** se houver menos de dois snapshots assim. Snapshots revisados, com notas recalculadas, recuperados e parciais não têm histórico.
+**Incluir histórico** aparece com **Dados completos** e está desativado por padrão. Ele acrescenta as pontuações e as datas de snapshots completos anteriores com o mesmo benchmark, modelo e configurações, mas não as respostas deles. O relatório desenha um gráfico com esses dados. A caixa fica cinza com **Ainda não há histórico para incluir.** se houver menos de dois snapshots assim. Snapshots revisados, com notas recalculadas, recuperados e parciais não têm histórico.
 
 O relatório é uma só página com as partes **Overview** (visão geral), **Metrics** (métricas) e **Evidence** (dados) e um botão **Print report** (imprimir). Em **Evidence**, você pode pesquisar e filtrar as respostas. Com **Só dados agregados**, essa parte não existe. O relatório não carrega nada da internet, mas precisa do JavaScript, a parte de programa de uma página da web. Sem ele, por exemplo em algumas prévias, aparecem uma linha que pede para ativá-lo e títulos sem resultados. Salve o arquivo e abra-o em um navegador.
 
@@ -2323,7 +2323,7 @@ No terminal, `modelshot export SNAPSHOT` grava o relatório, e `--redact` deixa 
 Cria uma imagem de um resultado para uma postagem. Ela mostra as pontuações e como foram medidas, nunca as perguntas nem as respostas. Nada é enviado.
 
 1. Abra um snapshot ou uma comparação e selecione **Compartilhar**. A prévia é a imagem exata.
-2. Selecione **Claro** ou **Escuro**. No início, a imagem segue o tema da janela.
+2. Selecione **Claro** ou **Escuro**. Por padrão, a imagem segue o tema da janela.
 3. Selecione **Copiar imagem** e cole-a na sua postagem, ou selecione **Salvar imagem…** para obter um arquivo PNG.
 
 **Compartilhar** não aparece enquanto dois snapshots não puderem ser comparados nem para arquivos da primeira versão. Pelo menos uma resposta precisa ter nota. Um snapshot e a cópia dele com notas recalculadas ou revisadas não formam uma comparação para compartilhar, porque o modelo respondeu só uma vez. Para compartilhar uma comparação, abra antes **Comparar**. **Este snapshot** compartilha só o que está aberto.
@@ -2348,7 +2348,7 @@ A imagem nunca contém perguntas, respostas, o texto de um prompt do sistema, en
 
 **Mostrar o nome do benchmark** aparece para um benchmark de arquivo. A opção está ativada para o [exemplo público](#public-example) e para os benchmarks do [marketplace](#find-a-shared-benchmark), se você já abriu a lista dele neste computador. Ela está desativada para qualquer outro, como um que você escreveu ou alterou, e a imagem mostra então **A custom benchmark, name not shown** (benchmark próprio, nome não mostrado).
 
-No terminal, `modelshot share SNAPSHOT` salva a imagem, `--baseline BASELINE` mostra a variação, e `--copy` a põe na área de transferência. `--text` mostra o texto.
+No terminal, `modelshot share SNAPSHOT` salva a imagem, `--baseline BASELINE` mostra a variação, e `--copy` a copia para a área de transferência. `--text` mostra o texto.
 
 ## Benchmarks
 
@@ -2467,7 +2467,7 @@ Saiba isto antes de executá-lo com um modelo real:
 - As perguntas são longas. Uma execução envia cerca de 27.000 [tokens](#glossary) de texto, sem contar as respostas. Essa é uma estimativa com quatro letras por token. Um provedor pago cobra por eles.
 - Um modelo pode precisar de uma resposta longa para resolver uma pergunta. Uma resposta truncada não recebe nota. Se isso acontecer, aumente o [limite de tokens de saída](#output-token-cap).
 - As perguntas não pedem uma linha com `The answer is:`, mas a verificação procura uma. Sem ela, só pode estar certa uma resposta cuja primeira linha é a solução e nada mais. Coloque `End your reply with one line in this form: The answer is: X` no [prompt do sistema](#system-prompt) e mantenha-o igual em todas as execuções.
-- As perguntas são públicas. Um modelo pode tê-las visto no treinamento, por isso uma pontuação alta pode ser memória.
+- As perguntas são públicas. Um modelo pode tê-las visto no treinamento, por isso uma pontuação alta pode ser resultado de memorização.
 - A seleção é pequena e não oficial. Não compare a pontuação dela com resultados publicados nem a interprete como uma medida de capacidade geral.
 
 As perguntas pertencem aos autores delas e são compartilhadas sob a [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se você mudar ou passar adiante uma cópia, mantenha o autor, a licença e o texto sobre a fonte. Esse texto pede que as perguntas fiquem fora dos dados de treinamento.
@@ -2500,7 +2500,7 @@ Uma linha aberta mostra o assunto, a habilidade, o nível e o ID da pergunta. A 
 
 **Este arquivo não tem soma de verificação própria. Confira o autor e a licença.** aparece em um arquivo que outro programa gravou sem créditos. Você pode usá-lo como está. Se você selecionar **Editar** e salvar, ele ganha créditos e uma soma de verificação. Preencha antes os créditos, porque o editor só pode colocar `Unknown` e `Check original terms` ali.
 
-Depois de **Usar em novo snapshot**, o nome do benchmark fica na quarta opção abaixo de **Benchmark** no formulário. [Perguntas extras](#extra-tasks), [Dificuldade](#difficulty) e [Salvar como padrão](#save-defaults) valem só para as perguntas incluídas no aplicativo, por isso ficam ocultas. Para deixar de usar seu benchmark, selecione um dos tamanhos incluídos. O formulário esquece o benchmark quando você fecha o Modelshot, por isso adicione-o à sua biblioteca.
+Depois de **Usar em novo snapshot**, o nome do benchmark fica na quarta opção abaixo de **Benchmark** no formulário. [Perguntas extras](#extra-tasks), [Dificuldade](#difficulty) e [Salvar como padrão](#save-defaults) valem só para as perguntas incluídas no aplicativo, por isso ficam ocultas. Para deixar de usar seu benchmark, selecione um dos tamanhos incluídos. A seleção se perde quando você fecha o Modelshot, por isso adicione o benchmark à sua biblioteca.
 
 Para executar só uma parte de um benchmark grande, selecione **Editar**, desmarque as caixas das perguntas que você não quer e selecione **Salvar nova versão**.
 
@@ -2553,7 +2553,7 @@ Cada linha mostra o título de um benchmark, uma descrição curta, quantas perg
 
 Uma [lista própria](#share-your-own-benchmark) não tem contas, por isso os dois últimos não aparecem ali.
 
-O Modelshot não lê nada do marketplace antes de você abrir esta página. Então ele solicita a lista se não tiver nenhuma ou se a última tiver mais de um dia. Ele guarda a última lista na pasta `marketplace` da sua [pasta de dados](#data-folder), por isso você também pode ler a página sem conexão. Você pode excluir essa pasta a qualquer momento. Se você entrou em um marketplace, isso encerra sua sessão neste computador.
+O Modelshot não lê nada do marketplace antes de você abrir esta página. Então ele solicita a lista se não tiver nenhuma ou se a última tiver mais de um dia. Ele guarda a última lista na pasta `marketplace` da sua [pasta de dados](#data-folder), por isso você também pode ler a página sem conexão. Você pode excluir essa pasta a qualquer momento. Se você entrou em um marketplace, excluir a pasta encerra sua sessão neste computador.
 
 > A lista, os arquivos e as avaliações vêm de `api.modelshot.dev`, o servidor do marketplace. Ele vê seu endereço de rede e o que você solicita, e conta quantas vezes cada benchmark é baixado, mas não por quem. Explorar a lista não envia nenhuma chave, nenhum snapshot e nenhum benchmark seu.
 
@@ -2562,7 +2562,7 @@ O Modelshot não lê nada do marketplace antes de você abrir esta página. Ent�
 | **O marketplace não está disponível** | Não foi possível ler a lista, e não há uma cópia anterior. O texto abaixo traz o motivo. |
 | **Verifique sua conexão com a internet e tente de novo.** | O endereço não respondeu. Uma lista anterior permanece na página, com uma frase como **Lista atualizada há 1 dia.** Depois de 30 dias, ela traz a data. |
 | **Este benchmark não está publicado ou foi removido.** | O endereço respondeu, mas o arquivo não está lá. |
-| **Ele recebeu solicitações demais. Tente de novo em alguns minutos.** | Espere antes de selecionar o botão de novo. |
+| **Ele recebeu solicitações demais. Tente de novo em alguns minutos.** | Aguarde antes de selecionar o botão de novo. |
 | **3 benchmarks exigem uma versão mais nova do Modelshot.** | Estes ficam de fora. Os outros funcionam normalmente. |
 | **Nada aqui ainda** | A lista foi lida, mas não tem nenhum benchmark que esta versão possa mostrar. |
 
@@ -2574,7 +2574,7 @@ No terminal, `modelshot marketplace list` mostra a mesma lista.
 
 Filtra o marketplace por texto, idioma e assunto. O filtro funciona no seu computador e não envia nenhuma solicitação.
 
-| Controle | O que faz | No início |
+| Controle | O que faz | Valor inicial |
 | --- | --- | --- |
 | **Pesquisar benchmarks** | Mostra só os benchmarks que contêm todas as palavras digitadas | Vazio |
 | **Qualquer idioma** | Mostra só um idioma das perguntas | Todos os idiomas |
@@ -2614,9 +2614,9 @@ Os métodos são os mesmos que você pode selecionar ao [escrever um benchmark](
 | **Texto exato** | A resposta inteira precisa ser a resposta esperada, letra por letra. |
 | **Campos JSON** | A resposta é uma lista de valores com nome, e cada valor conta. |
 | **Resposta curta** | Só a solução no fim conta, por isso um modelo pode raciocinar antes e terminar com “The answer is:”. |
-| **Revisada por uma pessoa** | Você, ou um modelo escolhido por você, avalia cada resposta pelos critérios dela. |
+| **Texto livre** | Você ou um modelo juiz avalia cada resposta pelos critérios dela. |
 
-**Publicado por** mostra a pessoa no GitHub que enviou o benchmark, e **Downloads** conta quantas vezes ele foi baixado. As opiniões sobre ele ficam abaixo, em **Avaliações**. Uma [lista própria](#share-your-own-benchmark) não tem contas, por isso nada disso aparece ali. Com uma conta, você também pode [avaliar](#rate-a-shared-benchmark) um benchmark nesta página.
+**Publicado por** mostra a pessoa no GitHub que enviou o benchmark, e **Downloads** conta quantas vezes ele foi baixado. O que as pessoas acham dele aparece abaixo, em **Avaliações**. Uma [lista própria](#share-your-own-benchmark) não tem contas, por isso nada disso aparece ali. Com uma conta, você também pode [avaliar](#rate-a-shared-benchmark) um benchmark nesta página.
 
 Abaixo das linhas fica **Exemplo de pergunta**, sem a resposta. Uma pergunta longa é encurtada. O botão ao lado do título a copia.
 
@@ -2634,7 +2634,7 @@ No terminal, use `modelshot marketplace show NAME`.
 Verifica o arquivo com base na lista do marketplace e adiciona o benchmark à sua biblioteca. O download não inicia nenhuma execução.
 
 1. Abra o benchmark no marketplace e selecione **Baixar**. O botão mostra **Baixando…** até o arquivo chegar. Você pode sair da página enquanto isso. Se depois o download falhar, a mensagem traz o nome do benchmark: **Não foi possível salvar na sua biblioteca: Reading SQL queries.**
-2. Espere a mensagem **está na sua biblioteca**, que começa com o título do benchmark.
+2. Aguarde a mensagem **está na sua biblioteca**, que começa com o título do benchmark.
 3. Selecione **Usar em novo snapshot**, que toma o lugar de **Baixar**. Isso abre [Novo snapshot](#new-snapshot) com este benchmark selecionado. Não seleciona um modelo, não dá uma autorização e não envia nenhuma pergunta.
 
 Depois disso, o benchmark funciona sem conexão. Você também o encontra em [Sua biblioteca](#your-library).
@@ -2699,9 +2699,9 @@ Licencie só um texto que você escreveu ou que tem permissão para passar adian
 
 Seus snapshots, resultados, chaves e outros benchmarks não fazem parte do arquivo. `prepare` recusa um texto que pareça uma chave de API e aponta endereços de e-mail e pastas de um computador pessoal. Ele não consegue encontrar tudo o que é privado, por isso leia o texto você mesmo.
 
-Dois pontos a saber antes de compartilhar:
+Antes de compartilhar, considere dois pontos:
 
-- As respostas de um benchmark público podem acabar no treinamento de um modelo. Nesse caso, o benchmark mede a memória. Não publique um benchmark em que você quer confiar por muito tempo.
+- As respostas de um benchmark público podem acabar no treinamento de um modelo. Nesse caso, o benchmark mede a memorização. Não publique um benchmark em que você quer confiar por muito tempo.
 - Outro nome de autor ou outros termos fazem da cópia compartilhada um benchmark à parte. Os snapshots dela não podem ser comparados com os do seu primeiro arquivo. Baixe a cópia compartilhada e use-a a partir daí.
 
 No terminal, `modelshot marketplace prepare BENCHMARK` descreve um benchmark e grava o arquivo que uma lista publica. `modelshot marketplace accept` o acrescenta a uma pasta. `modelshot marketplace publish` o envia a um marketplace com contas, como explica o próximo capítulo.
@@ -2718,12 +2718,12 @@ Você entra com a sua conta do GitHub, na página do GitHub e com um código cur
 
 1. Na página **Marketplace**, selecione **Entrar** e depois **Continuar com o GitHub**. Aparece um código.
 2. Selecione **Copiar código e abrir o GitHub**. Seu navegador abre `https://github.com/login/device`. Cole o código ali.
-3. O GitHub mostra qual aplicativo pede o acesso. Continue só se aparecer **Modelshot Marketplace** e se você mesmo iniciou este acesso há pouco. O pedido abrange só seus dados públicos.
+3. O GitHub mostra qual aplicativo pede o acesso. Continue só se aparecer **Modelshot Marketplace** e se você mesmo iniciou este acesso há pouco. O acesso abrange só seus dados públicos.
 4. Volte ao Modelshot. A página avança sozinha.
 
 > Nunca digite um código que alguém enviou a você. Com ele, essa pessoa entraria como se fosse você.
 
-O marketplace recebe seu nome e seu número no GitHub e a data em que você entrou no GitHub. Os outros veem seu nome ao lado do que você publica e avalia. Se o GitHub recusar o código ou se ele tiver expirado, selecione **Continuar com o GitHub** de novo para receber outro.
+O marketplace recebe seu nome no GitHub, o ID e a data de criação da sua conta. Os outros veem seu nome ao lado do que você publica e avalia. Se o GitHub recusar o código ou se ele tiver expirado, selecione **Continuar com o GitHub** de novo para receber outro.
 
 A sessão fica aberta por 90 dias, também no terminal do mesmo computador. Os dados da sessão são um arquivo privado na pasta `marketplace` da sua [pasta de dados](#data-folder) e só são enviados ao marketplace que os forneceu.
 
@@ -2743,7 +2743,7 @@ Selecione **Sua conta** na página **Marketplace**. Ela tem até três listas:
 
 **Excluir…** ao lado de uma avaliação ou de uma denúncia pede confirmação antes de excluí-la. Em uma avaliação que um moderador ocultou, **Excluir comentário…** toma o lugar desse botão e mantém as estrelas ocultas.
 
-**Retirar…** recolhe uma versão. Ninguém mais pode baixá-la, mas as cópias que as pessoas têm permanecem com elas. Uma versão que foi pública permanece na sua lista e não pode ser usada de novo, por isso uma correção precisa de um número de versão maior, como 1.1 depois de 1.0. Uma avaliação que um moderador ocultou também permanece na lista depois que você a exclui.
+**Retirar…** tira uma versão do marketplace. Ninguém mais pode baixá-la, mas as cópias que as pessoas têm permanecem com elas. Uma versão que foi pública permanece na sua lista e não pode ser usada de novo, por isso uma correção precisa de um número de versão maior, como 1.1 depois de 1.0. Uma avaliação que um moderador ocultou também permanece na lista depois que você a exclui.
 
 **Excluir sua conta** remove seu nome, suas avaliações e todos os benchmarks que você publicou ali, de imediato e para sempre. Os nomes de benchmarks que foram públicos continuam ocupados, também para você, para que ninguém possa se passar por você. Nada muda neste computador. **Dados mantidos** abre a página do marketplace que lista o resto. Se nenhuma resposta chegar, o Modelshot consulta sua conta de novo. Se ela não existir mais, a página **Entrar** é aberta e avisa que entrar criaria uma conta nova.
 
@@ -2831,7 +2831,7 @@ O Modelshot não pode desfazer isso. Um benchmark oculto só volta se quem o pub
 
 Um motivo tem pelo menos 10 caracteres, e a pessoa afetada o lê. Explique o que está errado e o que resolveria o problema.
 
-**Encerrar conta…** oculta tudo o que uma conta publicou e avaliou e encerra as denúncias abertas sobre ela. Essa pessoa não pode mais participar. O Modelshot não pode desfazer isso. Use para abusos repetidos ou graves. Você não pode encerrar sua própria conta aqui.
+**Encerrar conta…** oculta tudo o que uma conta publicou e avaliou e encerra as denúncias abertas sobre ela. Essa pessoa não pode mais participar. O Modelshot não pode desfazer isso. Use essa opção para abusos repetidos ou graves. Você não pode encerrar sua própria conta aqui.
 
 No terminal: `modelshot marketplace moderate`, com `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` e `close-account`.
 
@@ -2952,11 +2952,11 @@ O nome do segundo campo depende de [como a resposta é verificada](#grading-meth
 
 O Modelshot compara cada resposta com esse texto, exceto no último caso, em que uma pessoa decide. Se o texto estiver errado, respostas certas parecem erradas, e o Modelshot não tem como perceber isso. Resolva a pergunta duas vezes ou peça a outra pessoa.
 
-**Explicação (opcional)** é uma nota, como `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` Os resultados a mostram abaixo da resposta esperada. Assim, meses depois, você vê por que uma resposta falhou sem resolver a pergunta de novo. Se você deixar o campo vazio, **O autor não forneceu uma explicação.** aparece no lugar dela.
+**Explicação (opcional)** é um comentário sobre a resposta, como `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` Os resultados a mostram abaixo da resposta esperada. Assim, meses depois, você vê por que uma resposta falhou sem resolver a pergunta de novo. Se você deixar o campo vazio, **O autor não forneceu uma explicação.** aparece no lugar dela.
 
-Uma pergunta pode ter até 96 KiB, uma resposta até 8 KiB e uma nota até 4 KiB. Um KiB são 1.024 bytes. Uma letra simples ocupa um byte e uma com acento, dois, por isso 96 KiB são cerca de 98.000 letras simples. Duas perguntas de um benchmark não podem ser iguais.
+Uma pergunta pode ter até 96 KiB, uma resposta até 8 KiB e uma explicação até 4 KiB. Um KiB são 1.024 bytes. Uma letra simples ocupa um byte e uma com acento, dois, por isso 96 KiB são cerca de 98.000 letras simples. Duas perguntas de um benchmark não podem ser iguais.
 
-> Quando você executa o benchmark, cada pergunta vai para o provedor que você escolhe. A resposta e a nota ficam no seu computador, mas qualquer pessoa que receba o arquivo do benchmark, um snapshot feito com ele ou um relatório completo desse snapshot pode lê-las. Deixe de fora nomes, senhas e outros dados privados.
+> Quando você executa o benchmark, cada pergunta vai para o provedor que você escolhe. A resposta e a explicação ficam no seu computador, mas qualquer pessoa que receba o arquivo do benchmark, um snapshot feito com ele ou um relatório completo desse snapshot pode lê-las. Deixe de fora nomes, senhas e outros dados privados.
 
 Há uma exceção. O [modelo juiz](#ai-judge), que você mesmo inicia na linha de comando, envia a pergunta, a resposta do modelo, a sua resposta e os critérios de avaliação ao modelo que avalia.
 
@@ -3051,7 +3051,7 @@ Rótulos que agrupam as perguntas nos resultados. Eles não são enviados ao mod
 
 Abra **Assunto, nível e ID** no fim de uma pergunta. Você pode deixar tudo como está. Os rótulos se tornam úteis quando um benchmark tem perguntas de tipos diferentes.
 
-| Campo | Para que serve | No início |
+| Campo | Para que serve | Valor inicial |
 | --- | --- | --- |
 | **Assunto** | O tema, como `history`. Os resultados mostram a pontuação e as variações de cada assunto. | `general` |
 | **Habilidade** | O que a pergunta pede que o modelo faça, como `dates`. [Pontuação por habilidade](#scores-by-skill) mostra uma linha para cada combinação de assunto e habilidade. | `general` |
@@ -3089,12 +3089,12 @@ Como as linhas são lidas:
 - A primeira linha fica de fora se as duas primeiras células dela forem títulos, como `Question` e `Answer`, `Prompt` e `Expected` ou `Pregunta` e `Respuesta`. Se os títulos trouxerem a resposta primeiro, como `Answer` e `Question`, as duas colunas trocam de lugar. Qualquer outro título é lido como uma pergunta, por isso remova-o. Até cinco linhas acima dos títulos com uma só célula, como um título geral, ficam de fora e são contadas. Uma vírgula ou um ponto e vírgula que cria mais células do que há títulos pertence a uma frase, por isso essa linha fica de fora e é contada.
 - Uma primeira coluna que só numera as perguntas fica de fora. O título dela é `No`, `Nr`, `#`, `ID` ou uma palavra parecida, ou cada célula abaixo de outro título está vazia ou é um número como `1` ou `q-1`. Sem títulos, ela precisa contar as linhas, como 1, 2 e 3. Nesse caso, aparece **A primeira coluna, “No”, será ignorada. Se as perguntas dependerem dela, inclua o conteúdo nas próprias perguntas.**
 - Uma terceira coluna é a explicação de por que a resposta está certa, seja qual for o título. Com outro título, como `Options` ou `Topic`, aparece **A coluna “Options” é lida como a explicação e não é enviada ao modelo. Se as perguntas precisarem dela, inclua o conteúdo no texto delas.**
-- Duas colunas podem ser a resposta, como `Solution` e `Answer`. Nesse caso, a solução se torna a explicação. Com `Answer` e `Correct answer`, não é possível saber, por isso nenhuma linha é aceita.
+- Duas colunas podem ser a resposta, como `Solution` e `Answer`. Nesse caso, a solução se torna a explicação. Com `Answer` e `Correct answer`, não é possível saber qual delas é a resposta, por isso nenhuma linha é aceita.
 - Se uma coluna com outro título, como `Topic` ou `Options`, fica antes da pergunta ou entre a pergunta e a resposta e contém textos, também nenhuma linha é aceita. O Modelshot não consegue saber se a pergunta precisa deles. O mesmo acontece com `Input`, `Question` e `Answer`. Inclua esse texto nas perguntas e copie as colunas de novo.
 
 As novas perguntas são verificadas como a última pergunta do seu rascunho ou, se não houver nenhuma, como **Resposta curta**. Com **Campos JSON**, a segunda coluna precisa conter objetos JSON. Com **Texto livre**, a segunda coluna contém os critérios de uma boa resposta.
 
-Para respostas curtas, **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha a cada pergunta, para que o Modelshot encontre a solução em uma resposta longa. A opção está ativada no início. Desative-a se suas perguntas já pedirem isso. Veja [Método de avaliação](#grading-method).
+Para respostas curtas, **Pedir que o modelo termine com “The answer is: …”** acrescenta uma linha a cada pergunta, para que o Modelshot encontre a solução em uma resposta longa. A opção está ativada por padrão. Desative-a se suas perguntas já pedirem isso. Veja [Método de avaliação](#grading-method).
 
 | Mensagem | O que significa |
 | --- | --- |
@@ -3111,7 +3111,7 @@ No terminal, `modelshot benchmark new --from FILE` lê um arquivo CSV, e `models
 
 Define três ou mais variantes de cada pergunta com dados diferentes. Cada snapshot repete uma variante e acrescenta outra que muda.
 
-A caixa **Escrever variantes de cada pergunta** fica em **Mais opções**. Ela está desativada no início e vale para o benchmark inteiro.
+A caixa **Escrever variantes de cada pergunta** fica em **Mais opções**. Ela está desativada por padrão e vale para o benchmark inteiro.
 
 | O que muda | Desativada | Ativada |
 | --- | --- | --- |
@@ -3124,7 +3124,7 @@ Deixe-a desativada no seu primeiro benchmark. Há menos para escrever, a execuç
 
 Ative-a se você mede o mesmo modelo muitas vezes e quer saber se uma boa pontuação também vale para perguntas que ele não acabou de ver. Os resultados mostram então duas pontuações. A [Pontuação das repetidas](#replay-score) é a da variante que se repete, e a [Pontuação das novas](#fresh-score), a da que muda. Em troca, há mais para escrever e o dobro de solicitações: 10 perguntas geram 20 em cada snapshot.
 
-Quando você a ativa, o seu texto se torna **Variante 1**, e cada pergunta ganha mais duas variantes vazias. **Adicionar variante** acrescenta uma. **Remover variante** tira uma imediatamente, sem possibilidade de recuperá-la, e não aparece enquanto uma pergunta só tem 3. Cada variante tem sua própria pergunta, resposta e nota. O método de avaliação, os critérios, o assunto, a habilidade, o nível e o ID são comuns a todas. Com **Campos JSON**, todas as variantes precisam dos mesmos nomes de campo.
+Quando você a ativa, o seu texto se torna **Variante 1**, e cada pergunta ganha mais duas variantes vazias. **Adicionar variante** acrescenta uma. **Remover variante** tira uma imediatamente, sem possibilidade de recuperá-la, e não aparece enquanto uma pergunta só tem 3. Cada variante tem sua própria pergunta, resposta e explicação. O método de avaliação, os critérios, o assunto, a habilidade, o nível e o ID são comuns a todas. Com **Campos JSON**, todas as variantes precisam dos mesmos nomes de campo.
 
 Mude os dados e mantenha a tarefa. Por exemplo, com a pergunta sobre o pacote que chega 3 dias úteis depois:
 
@@ -3150,22 +3150,22 @@ Abra **Mais opções** abaixo das perguntas para vê-los.
 
 **Versão** importa depois de uma mudança. Uma pontuação só tem sentido junto com as perguntas por trás dela, por isso cada mudança salva recebe uma versão própria. Um novo benchmark começa com `1`. Quando você [edita](#preview-a-benchmark) um, o Modelshot preenche a próxima versão livre na sua biblioteca: `2` depois de `1`, `1.10` depois de `1.9` e `beta-2` depois de `beta`. Você pode digitar outra. Ela pode ter até 64 letras de A a Z, dígitos, hifens, sublinhados e pontos. Se precisar ser escrita de outra forma, a linha abaixo começa com **Gravada como** e mostra como.
 
-As quatro notas acompanham o benchmark, também quando você o compartilha:
+Os quatro créditos acompanham o benchmark, também quando você o compartilha:
 
-| Campo | O que escrever | No início |
+| Campo | O que escrever | Valor inicial |
 | --- | --- | --- |
 | **Autor** | Quem escreveu as perguntas. Cite também o primeiro autor se você copiou algo. | `Local author` |
 | **Fonte das perguntas** | Um livro, uma prova ou um endereço da web, ou que você mesmo as escreveu | `Original` |
 | **Licença** | O que os outros podem fazer com elas, como `Private` ou o nome de uma licença como `CC BY 4.0` | `Private` |
 | **Método de seleção** | Por que estas perguntas e não outras, como `The ten we get most often` | `Manual` |
 
-Elas não mudam em nada o teste de um modelo. Preencha-as antes de compartilhar o benchmark e, de preferência, antes do primeiro snapshot. Elas também ajudam você quando abre o arquivo um ano depois.
+Eles não mudam em nada o teste de um modelo. Preencha-os antes de compartilhar o benchmark e, de preferência, antes do primeiro snapshot. Eles também ajudam você quando abre o arquivo um ano depois.
 
-**Licença** é uma nota, e não uma trava. Ela não impede ninguém que tenha o arquivo. O Modelshot não pode saber se você tem o direito de compartilhar um texto, por isso verifique isso você mesmo.
+**Licença** é uma informação, e não uma trava. Ela não impede ninguém que tenha o arquivo de usá-lo. O Modelshot não pode saber se você tem o direito de compartilhar um texto, por isso verifique isso você mesmo.
 
-Quando você edita um benchmark, as três primeiras notas são mantidas. **Método de seleção** muda para `Manual selection or edit from SHA-256` e um código longo. O código é a soma de verificação da versão de que você partiu, para que o leitor veja de onde vem a sua. Você pode acrescentar algo ou escrever outro texto.
+Quando você edita um benchmark, os três primeiros créditos são mantidos. **Método de seleção** muda para `Manual selection or edit from SHA-256` e um código longo. O código é a soma de verificação da versão de que você partiu, para que o leitor veja de onde vem a sua. Você pode acrescentar algo ou escrever outro texto.
 
-Nenhuma das quatro pode ficar vazia, e cada uma pode ter até 4.096 bytes, mais ou menos o mesmo número de letras. Elas não contêm quebras de linha. Uma quebra colada vira um espaço. A [prévia](#preview-a-benchmark) mostra o autor e os termos abaixo do nome, e as outras duas em **Fonte e verificação**.
+Nenhum dos quatro pode ficar vazio, e cada um pode ter até 4.096 bytes, mais ou menos o mesmo número de letras. Eles não contêm quebras de linha. Uma quebra colada vira um espaço. A [prévia](#preview-a-benchmark) mostra o autor e os termos abaixo do nome, e os outros dois em **Fonte e verificação**.
 
 Esta parte também contém a caixa das [variantes de uma pergunta](#question-versions). As variantes pertencem a uma mesma pergunta dentro do mesmo benchmark. Elas não têm relação com o número de versão.
 
@@ -3177,7 +3177,7 @@ Valida o benchmark e o salva na sua biblioteca. Se faltar algo, o Modelshot most
 
 O botão no alto da página é **Salvar benchmark** para um novo e **Salvar nova versão** quando você edita um. Se estiver tudo preenchido, a [prévia](#preview-a-benchmark) do benchmark pronto é aberta com a mensagem **Salvo na sua biblioteca.** De lá, você pode usá-lo em um novo snapshot.
 
-Se faltar algo, uma linha no alto mostra quantos problemas há e cita o primeiro. Por exemplo: **3 problemas a corrigir antes de salvar. Nome: Dê um nome ao benchmark.** Cada campo com um problema tem um contorno vermelho com uma mensagem abaixo, e a pergunta dele tem um símbolo de aviso na lista. O primeiro já está pronto para você digitar. Quando ele está certo, a mensagem desaparece, e **Ir para o problema** leva ao próximo. Quando aparecer **Nada mais está pendente.**, selecione o botão de novo.
+Se faltar algo, uma linha no alto mostra quantos problemas há e cita o primeiro. Por exemplo: **3 problemas a corrigir antes de salvar. Nome. Dê um nome ao benchmark.** Cada campo com um problema tem um contorno vermelho com uma mensagem abaixo, e a pergunta dele tem um símbolo de aviso na lista. O primeiro já está pronto para você digitar. Quando ele está certo, a mensagem desaparece, e **Ir para o problema** leva ao próximo. Quando aparecer **Nada mais está pendente.**, selecione o botão de novo.
 
 | Mensagem | O que fazer |
 | --- | --- |
@@ -3204,12 +3204,12 @@ Se faltar algo, uma linha no alto mostra quantos problemas há e cita o primeiro
 | **Um benchmark pode ter até 50 perguntas. Remova algumas.** | Escreva o resto como um segundo benchmark. |
 | **Informe uma versão, como 1.** | A versão está vazia ou não tem nenhuma letra simples nem dígito. |
 | **Sua biblioteca já tem esta versão. Escreva outra.** | Já existe um benchmark com este nome e esta versão. Mude um dos dois. |
-| **Preencha os quatro créditos, cada um em uma linha.** | Uma das [quatro notas](#version-and-credits) está vazia ou tem mais de 4.096 bytes. |
-| **Encurte** e um tamanho | Um texto é longo demais. Os limites são 96 KiB para uma pergunta, 8 KiB para uma resposta, 4 KiB para uma nota e 1 KiB para um critério. |
+| **Preencha os quatro créditos, cada um em uma linha.** | Um dos [quatro créditos](#version-and-credits) está vazio ou tem mais de 4.096 bytes. |
+| **Encurte** e um tamanho | Um texto é longo demais. Os limites são 96 KiB para uma pergunta, 8 KiB para uma resposta, 4 KiB para uma explicação e 1 KiB para um critério. |
 
 Mais duas mensagens podem aparecer em vermelho acima da página. **o arquivo de benchmark ultrapassa 4 MiB** significa que o benchmark inteiro tem texto demais, cerca de quatro milhões de letras, por isso divida-o em dois. **dados que contêm uma credencial de provedor** significa que uma das suas chaves de API está em algum lugar do texto. Remova-a.
 
-Salvar grava um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). Ele contém as perguntas, as respostas, as notas, os critérios de avaliação, os rótulos e os créditos como texto legível. O que você digitou em [Testar uma resposta](#test-an-answer) não está nele, nem as perguntas desmarcadas. Um ponto no fim de uma resposta curta fica de fora, porque a verificação o ignora.
+Salvar grava um arquivo na pasta `benchmarks` da sua [pasta de dados](#data-folder). Ele contém as perguntas, as respostas, as explicações, os critérios de avaliação, os rótulos e os créditos como texto legível. O que você digitou em [Testar uma resposta](#test-an-answer) não está nele, nem as perguntas desmarcadas. Um ponto no fim de uma resposta curta fica de fora, porque a verificação o ignora.
 
 Uma versão salva nunca muda. **Salvar nova versão** grava um segundo arquivo ao lado do primeiro, mesmo que você não tenha mudado nada. Se o formulário de um novo snapshot estava usando a versão anterior, ele passa para a nova, e a mensagem é **Salvo na sua biblioteca. A página Novo snapshot usa esta versão agora.** Seus snapshots mantêm as perguntas com que foram feitos.
 
@@ -3270,7 +3270,7 @@ No terminal, tudo está em inglês, para que um script leia as mesmas palavras e
 
 ### Tamanho do texto
 
-Ajusta o texto e os controles de 80% a 200%. A opção Automático seleciona um tamanho com base na altura da tela.
+Ajusta o tamanho do texto e dos controles, de 80% a 200%. A opção Automático seleciona um tamanho com base na altura da tela.
 
 Aumente as letras se precisar se inclinar para a frente para lê-las. Todo o resto cresce junto.
 
@@ -3360,11 +3360,11 @@ No terminal, nada se move, por isso não há um comando para isso.
 
 A página que o Modelshot abre ao iniciar.
 
-| Opção | Indicada se você principalmente |
+| Opção | Indicada para quem |
 | --- | --- |
 | **Snapshots** | Lê e compara resultados anteriores. É a opção padrão. |
 | **Novo snapshot** | Quer fazer logo perguntas a um modelo. Só abre o formulário. Nada é enviado antes de você mesmo iniciar uma execução. |
-| **Benchmarks** | Escreve ou edita suas próprias perguntas. |
+| **Benchmarks** | Escreve ou edita as próprias perguntas. |
 
 A opção vale a partir da próxima vez que o Modelshot for iniciado. A página atual permanece aberta.
 
@@ -3428,7 +3428,7 @@ Selecione **Ferramentas** no fim da barra lateral.
 
 Cada exemplo é salvo em uma pasta própria dentro de `examples`, na sua [pasta de dados](#data-folder). Ele não é adicionado aos seus snapshots salvos. Para ver um desses arquivos depois, selecione **Abrir snapshot…**. Você pode excluir essas pastas a qualquer momento.
 
-O exemplo traz sua própria [referência](#baseline). Ela sai quando você vai para outra página da barra lateral ou abre outro snapshot. Se você tinha fixado uma sua, ela volta nesse momento.
+O exemplo traz sua própria [referência](#baseline). Ela deixa de valer quando você vai para outra página da barra lateral ou abre outro snapshot. Se você tinha fixado uma sua, a sua volta nesse momento.
 
 Enquanto uma execução iniciada por você está em andamento, o menu fica indisponível até ela terminar. Uma execução agendada não o bloqueia.
 
@@ -3571,7 +3571,7 @@ Copie a pasta de dados para fazer backup dos seus snapshots ou para movê-los pa
 
 Para fazer um backup:
 
-1. Espere todas as execuções terminarem e feche o aplicativo.
+1. Aguarde o fim de todas as execuções e feche o aplicativo.
 2. Encontre a [pasta de dados](#data-folder). **Copiar caminho** em **Configurações** copia o local dela.
 3. Copie a pasta inteira para um lugar privado, como um disco que só você usa.
 
@@ -3619,10 +3619,10 @@ Algo só sai deste computador nestes casos:
 | --- | --- |
 | Uma execução com um provedor na nuvem | As perguntas, seu prompt do sistema, as configurações e sua chave de API, a esse provedor. O Modelshot também consulta o OpenRouter sobre o custo de uma resposta. |
 | Uma execução com um servidor neste computador | As perguntas, seu prompt do sistema e as configurações, a esse servidor. O servidor pode repassá-los, e o Modelshot não consegue ver isso. |
-| **Carregar modelos**, ou Enter no campo **Chave de API** | Um pedido da lista de modelos, ao provedor ou servidor selecionado. Um provedor na nuvem também recebe sua chave. Nenhuma pergunta é enviada. |
+| **Carregar modelos**, ou Enter no campo **Chave de API** | Uma solicitação da lista de modelos, ao provedor ou servidor selecionado. Um provedor na nuvem também recebe sua chave. Nenhuma pergunta é enviada. |
 | Um modelo juiz, iniciado em um terminal | A pergunta, a resposta esperada, os critérios e a resposta, ao modelo juiz que você indica |
-| **Marketplace** | Um pedido da lista, ou do arquivo e das avaliações do benchmark selecionado, a `api.modelshot.dev` ou à lista que você usa no lugar dele. O servidor vê seu endereço de rede. |
-| Uma conta no marketplace | Os dados da sua sessão e o que você publica, avalia, escreve ou denuncia quando pressiona o botão que envia, ao mesmo servidor |
+| **Marketplace** | Uma solicitação da lista, ou do arquivo e das avaliações do benchmark selecionado, a `api.modelshot.dev` ou à lista que você usa no lugar dele. O servidor vê seu endereço de rede. |
+| Uma conta no marketplace | Os dados da sua sessão e o que você publica, avalia, escreve ou denuncia quando pressiona o botão de envio, ao mesmo servidor |
 | Um link como **Obter chave** | Seu navegador abre a página. |
 
 Nenhuma pergunta vai para um provedor na nuvem antes de você autorizar. Veja [Dados enviados aos provedores](#data-sent-to-providers), [Modelo juiz](#ai-judge) e [Página Marketplace](#marketplace-page). Um relatório salvo não carrega nada da rede quando você o abre.
@@ -3666,7 +3666,7 @@ Não é possível ler o arquivo de preferências, e o Modelshot está usando pad
 
 Esta mensagem fica então acima de todas as páginas: **Não foi possível ler preferences.json. O Modelshot iniciou com as configurações padrão offline.** A causa mais comum é uma alteração manual, um valor fora dos limites, um disco danificado ou um arquivo de uma versão mais nova.
 
-Você pode trabalhar normalmente. O formulário de um novo snapshot começa com uma simulação, por isso nada é enviado por engano. Até você resolver o problema, o formulário não mostra **Salvar como padrão**, e os comandos que usam os padrões, como `modelshot snapshot`, param com **cannot read preferences.json safely.**
+Você pode trabalhar normalmente. O formulário de um novo snapshot começa com uma simulação, por isso nada é enviado por engano. Até você resolver o problema, o formulário não mostra **Salvar como padrão**, e os comandos que usam os padrões, como `modelshot snapshot`, são encerrados com **cannot read preferences.json safely.**
 
 Para resolver:
 
@@ -3819,7 +3819,7 @@ modelshot config --provider ollama --model llama3.2
 modelshot config --preset standard --writing true
 ```
 
-| Opção de `config` | No início | O que faz |
+| Opção de `config` | Valor inicial | O que faz |
 | --- | --- | --- |
 | `--provider NAME` | `mock` | [Provedor](#provider). Informe também `--model` quando ele mudar. |
 | `--model NAME` | `perfect` | [Identificador do modelo](#model-identifier) |
@@ -3981,7 +3981,7 @@ Nenhum dos dois comandos envia nada. O que você digita na página de um modelo 
 Mostram um snapshot, verificam a integridade dele e comparam dois snapshots. Estes comandos não enviam solicitações nem modificam arquivos.
 
 - `inspect` mostra as configurações, as pontuações e cada pergunta com a resposta e a nota.
-- `compare` mostra o que mudou entre dois snapshots e quanta certeza há nisso. O mais antigo vem primeiro. O comando mostra as respostas que mudaram, e `--details` mostra o resto.
+- `compare` mostra o que mudou entre dois snapshots e o resultado do teste exato. O mais antigo vem primeiro. O comando mostra as respostas que mudaram, e `--details` mostra o resto.
 - `find` procura palavras nas perguntas e respostas.
 - `verify` verifica a soma de verificação, as perguntas e as pontuações automáticas.
 
@@ -4135,7 +4135,7 @@ A lista mostra os snapshots da sua pasta `snapshots`, do mais antigo ao mais nov
 - **largest step** é a maior variação entre duas execuções seguidas.
 - **largest fall from an earlier high** é o máximo que uma pontuação ficou abaixo da melhor antes dela.
 
-As últimas palavras comparam esses números com `--threshold`, nesta ordem. **abrupt change** (mudança brusca) significa que o maior passo atinge o limite. **gradual change** (mudança gradual) significa que nenhum passo sozinho o atinge, mas que a variação por execução, somada da primeira à última, sim. **fall from an earlier high** (queda em relação ao máximo anterior) significa que só a maior queda o atinge. Nos demais casos, aparece **below threshold** (abaixo do limite).
+As últimas palavras comparam esses números com `--threshold`, nesta ordem. **abrupt change** (mudança brusca) significa que a maior variação entre duas execuções atinge o limiar. **gradual change** (mudança gradual) significa que nenhuma variação sozinha o atinge, mas que a variação por execução, somada da primeira à última, sim. **fall from an earlier high** (queda em relação ao máximo anterior) significa que só a maior queda o atinge. Nos demais casos, aparece **below threshold** (abaixo do limiar).
 
 `recover` salva as respostas de uma execução interrompida. Se o programa ou o computador parar durante uma execução com um modelo real, um arquivo que termina em `.pending` fica na pasta `snapshots` ou ao lado do arquivo que você indicou com `--out`. `modelshot recover` lista os da sua pasta. Com o nome de um arquivo, ou com o nome que você deu a `--out`, cria um snapshot com ele:
 
@@ -4241,7 +4241,7 @@ modelshot marketplace get read-sql
 | `--topics` | Desativada | Para `list`. Mostra os idiomas e os assuntos com o número de benchmarks. |
 | `--sort ORDER` | `newest` | Para `list`. Começa pelos mais novos com `newest` ou, em um marketplace com contas, segue `downloads` ou `rating`. |
 | `--json` | Desativada | Para `list`. Mostra a lista para outros programas. |
-| `--version V` | A mais nova | Para `show` e `get`. Seleciona uma versão anterior, como `NAME@V`. |
+| `--version V` | A mais nova | Para `show` e `get`. Seleciona uma versão anterior, da mesma forma que `NAME@V`. |
 | `--questions` | Desativada | Para `show`. Baixa o benchmark, mostra os créditos do arquivo e cada pergunta com a resposta esperada e não salva nada. |
 | `--offline` | Desativada | Para `list` e `show`. Lê a cópia da última lista e não entra em contato com ninguém. |
 | `--out FILE` | Sua biblioteca | Para `get`. Grava um arquivo novo em vez de adicionar o benchmark à biblioteca. |
@@ -4447,7 +4447,7 @@ modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 
 Aqui, 30% de 50 respostas mudam, e uma direção tem 15 pontos percentuais a mais que a outra. O resultado é 40,67%. Um estudo desse tamanho deixaria passar uma mudança assim com mais frequência do que a encontraria. Um efeito negativo dá o mesmo resultado que um positivo. A estimativa supõe uma tentativa por pergunta, certa ou errada, e perguntas independentes.
 
-`sandbox` não tem opções. O comando verifica se este computador pode executar em um contêiner isolado programas em Rust escritos por um modelo, o que exige o Docker no Linux. Mostra o nome da imagem necessária, que é o sistema preparado dentro do contêiner. O Modelshot nunca a baixa por conta própria. Se faltar algo, o comando informa o que é e termina com o código de saída 1. Execuções sem `--execute-code` não precisam dele. Veja [Execução de código](#code-execution).
+`sandbox` não tem opções. O comando verifica se este computador pode executar em um contêiner isolado programas em Rust escritos por um modelo, o que exige o Docker com contêineres Linux. Mostra o nome da imagem necessária, que é o sistema preparado dentro do contêiner. O Modelshot nunca a baixa por conta própria. Se faltar algo, o comando informa o que é e termina com o código de saída 1. Execuções sem `--execute-code` não precisam dele. Veja [Execução de código](#code-execution).
 
 ## Solução de problemas
 
@@ -4523,7 +4523,7 @@ Se a mensagem tratar da chave de API:
 
 | Mensagem | O que fazer |
 | --- | --- |
-| **Isto parece uma chave OpenRouter, não OpenAI.** | Escolha o provedor a que a chave pertence. |
+| **Isto parece uma chave do provedor OpenRouter, não do provedor OpenAI.** | Escolha o provedor a que a chave pertence. |
 | **A chave está incompleta ou contém espaços. Copie-a de novo.** | Falta uma parte da chave, ou outra coisa foi copiada com ela. |
 | **OpenAI não aceitou esta chave. Copie-a de novo ou crie outra.** | O provedor recusou a chave. Verifique na sua conta se ela ainda existe. |
 
@@ -4598,7 +4598,7 @@ Se só algumas solicitações falharam, abra o snapshot e selecione **Respostas*
 
 O número HTTP é um código na resposta do servidor. Ele está em **Metadados da resposta**, abaixo de uma resposta, depois da palavra `finish`, como em `HTTP 429`.
 
-A execução é encerrada antes do fim quando mais solicitações só aumentariam o custo. As perguntas restantes aparecem então como **Não enviada**. Se algumas respostas já tinham chegado, uma mensagem começa com **A execução foi encerrada após falhas anteriores** e informa o número de solicitações que não foram enviadas e o motivo. Com um [limite em USD](#stop-after-reported-usd), uma execução também termina quando o custo da última solicitação não é conhecido. A mensagem começa então com **A última solicitação falhou e seu custo não é conhecido** ou **O provedor não informou todo o custo da última solicitação**. A execução é encerrada:
+A execução é encerrada antes do fim quando mais solicitações só aumentariam o custo. As perguntas restantes aparecem então como **Não enviada**. Se algumas respostas já tinham chegado, uma mensagem começa com **A execução foi encerrada após falhas anteriores** e informa o número de solicitações que não foram enviadas e o motivo. Com uma [parada por gasto](#stop-after-reported-usd), uma execução também termina quando o custo da última solicitação não é conhecido. A mensagem começa então com **A última solicitação falhou e seu custo não é conhecido** ou **O provedor não informou todo o custo da última solicitação**. A execução é encerrada:
 
 - depois de HTTP 401, 403 ou 400 API_KEY_INVALID
 - depois de uma resposta que repete sua chave
@@ -4752,7 +4752,7 @@ Para um arquivo de benchmark, a mensagem cita o arquivo, depois **benchmark inv�
 | **prompt duplicado ou campo vazio ou grande demais** | Duas perguntas são iguais, um campo está vazio, ou um texto é longo demais. |
 | **a dificuldade precisa ser 1, 2 ou 3** e mensagens parecidas sobre a categoria, a habilidade ou as variantes | Um rótulo falta ou não é permitido. Use de 1 a 64 letras, dígitos, hifens, sublinhados ou pontos. Ou todas as perguntas têm uma só variante, ou todas têm de 3 a 128. |
 | **o BBEH exige um manifesto com versão** | O arquivo tem uma pergunta que é verificada como [resposta curta](#grading-method), mas não tem créditos. |
-| **textos avaliados por critérios precisam de 1 a 12 critérios explícitos** | Uma pergunta para um avaliador não tem critérios ou tem critérios demais. |
+| **textos avaliados por critérios precisam de 1 a 12 critérios explícitos** | Uma pergunta de texto livre não tem critérios ou tem critérios demais. |
 | **json_fields exige um objeto com 1 a 12 campos nomeados** | A resposta esperada não é uma lista de valores com nome. |
 | **as variantes json_fields de uma mesma pergunta precisam usar os mesmos nomes de campo** | As variantes de uma pergunta têm nomes de campo diferentes nas respostas esperadas. |
 | **um arquivo de benchmark não pode ter conteúdo executável** | Um benchmark só pode conter texto, nunca um programa. |

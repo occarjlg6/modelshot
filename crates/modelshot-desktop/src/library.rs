@@ -99,7 +99,7 @@ fn rubric_name(rubric: &Rubric) -> &'static str {
         Rubric::Exact => t!("Exact text"),
         Rubric::JsonFields => t!("JSON fields"),
         Rubric::BbehV1 => t!("Short answer"),
-        Rubric::Written { .. } => t!("Judged by a person" as answer),
+        Rubric::Written { .. } => t!("Written answer"),
         Rubric::Rust { .. } => t!("Rust submission"),
     }
 }

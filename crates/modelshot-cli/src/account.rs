@@ -464,7 +464,7 @@ pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
             // The window says the same before anybody starts.
             writeln!(
                 out,
-                "{} learns your GitHub name and number, and when you joined. Others see the name beside what you publish and rate.\nTerms    {}\nPrivacy  {}\n",
+                "{} receives your GitHub name, account ID and the date you joined. Others see the name beside what you publish and rate.\nTerms    {}\nPrivacy  {}\n",
                 service.host(),
                 service.page("terms"),
                 service.page("privacy")

@@ -929,6 +929,11 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     for text in ["2027", "2027-13-01", "2027-03", "soon", "", "1-2-3"] {
         assert_eq!(day(text), text);
     }
+    // French counts the first day of a month.
+    modelshot_lang::speak_here(modelshot_lang::Language::French);
+    assert_eq!(day("2027-03-01"), "1er mars 2027");
+    assert_eq!(day("2027-03-02"), "2 mars 2027");
+    modelshot_lang::speak_here(modelshot_lang::Language::English);
     assert_eq!(points(-0.333), "−33.3 pp");
     assert_eq!(points(0.25), "+25.0 pp");
     assert_eq!(points(0.0001), "0.0 pp");

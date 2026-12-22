@@ -129,7 +129,7 @@ La barra laterale contiene, dall’alto verso il basso:
 
 In **Recenti**, scegli uno snapshot per aprirlo. Quello aperto compare per primo se è meno recente o se il suo file è in un’altra cartella. Un segnalibro contrassegna lo [snapshot di riferimento](#baseline). A destra è indicata l’età, per esempio **ora**, **5 min** per i minuti, **3 h** per le ore, **2 g** per i giorni o **1 a** per gli anni. Passa il puntatore su una riga per vedere il benchmark, il provider e l’ora esatta in UTC.
 
-In una finestra stretta la barra laterale si riduce a una striscia di icone. Succede quando per la finestra restano meno di 940 punti, senza contare questa guida accanto alla pagina. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Passa il puntatore su un’icona per leggerne il nome e la scorciatoia. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Puoi anche scegliere la striscia per tutte le finestre. Vedi [Barra laterale](#sidebar).
+In una finestra stretta la barra laterale si riduce a una striscia di icone. Succede quando la finestra, senza contare questa guida accanto alla pagina, è più stretta di 940 punti. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Passa il puntatore su un’icona per leggerne il nome e la scorciatoia. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Puoi anche scegliere la striscia per tutte le finestre. Vedi [Barra laterale](#sidebar).
 
 Per ingrandire o ridurre tutto, tieni premuto Ctrl e premi `+` o `-`. Vedi [Dimensione testo](#text-size). Su un Mac, premi Comando dove questa guida indica Ctrl. Per altri tasti, vedi [Scorciatoie da tastiera](#keyboard-shortcuts).
 
@@ -259,7 +259,7 @@ Definizioni dei termini usati nell’app e in questa guida. I termini con un lin
 | [Dimensione](#benchmark-size) | Una delle dimensioni integrate, come **Rapido**. |
 | Domanda | Un prompt con le sue regole di valutazione. |
 | [Endpoint](#server-address) | L’indirizzo a cui vengono inviate le richieste. |
-| Esecuzione | Un passaggio attraverso tutte le domande. |
+| Esecuzione | Un singolo passaggio su tutte le domande. |
 | [Famiglia](#question-versions) | Una domanda in una o più varianti. |
 | [Giudice](#ai-judge) | Un modello che valuta le risposte a testo libero. |
 | [Giudizio](#review-an-answer) | La valutazione che dai a una risposta. |
@@ -345,7 +345,7 @@ Apre un file di snapshot da qualsiasi cartella, per esempio un backup o il file 
 Per aprire un file:
 
 - Usa **Apri snapshot…** in **Strumenti**, oppure Ctrl e O. Su un Mac, premi Comando e O.
-- Usa l’icona della cartella nella [Pagina Snapshot](#snapshots-page), oppure **Apri un file di snapshot…** nella pagina di benvenuto.
+- Usa l’icona della cartella nella [pagina Snapshot](#snapshots-page), oppure **Apri un file di snapshot…** nella pagina di benvenuto.
 - Trascina il file sulla finestra. Se ne trascini più di uno, si apre solo il primo.
 - Avvia l’app con il percorso del file, come in questa riga per il terminale.
 
@@ -401,7 +401,7 @@ Scegli uno snapshot completo, senza l’etichetta **Incompleto**, del modello ch
 
 Per impostare uno snapshot come riferimento puoi usare:
 
-- Il segnalibro su una riga della [Pagina Snapshot](#snapshots-page), o in alto in uno snapshot aperto.
+- Il segnalibro su una riga della [pagina Snapshot](#snapshots-page), o in alto in uno snapshot aperto.
 - L’elenco **Riferimento** nel titolo di un confronto. Vedi [Confronta due snapshot](#compare-two-snapshots).
 - La sezione **Snapshot da ripetere** nella pagina [Pianificazione](#schedule). Propone i 12 snapshot più recenti, e **Scegli file…** ne prende uno da qualsiasi cartella. Se è già impostato un riferimento, **Scegline un altro** mostra questo elenco, e **Mantieni quello attuale** lo lascia invariato.
 - Un [nuovo test](#recheck). Lo snapshot in **Domande da ripetere** diventa il riferimento quando la nuova esecuzione è salvata, anche se l’hai arrestata in anticipo. Se esci dal modulo senza un’esecuzione, torna il riferimento precedente.
@@ -514,7 +514,7 @@ Parti del modulo:
 
 Il pannello accanto al modulo, o sotto in una finestra stretta, riassume le scelte.
 
-- Il numero grande conta le domande. Una casella piena è una domanda che verrà **ripetuta a ogni nuovo test**. Una casella vuota è una domanda che sarà **nuova a ogni nuovo test**. Le risposte alle domande ripetute si possono confrontare una per una. Le altre mostrano se un risultato vale anche per domande che il modello non aveva ricevuto prima.
+- Il numero grande indica quante sono le domande. Una casella piena è una domanda che verrà **ripetuta a ogni nuovo test**. Una casella vuota è una domanda che sarà **nuova a ogni nuovo test**. Le risposte alle domande ripetute si possono confrontare una per una. Le altre mostrano se un risultato vale anche per domande che il modello non aveva ricevuto prima.
 - Sotto le caselle è indicato chi riceve le domande. Vedi [Dati inviati ai provider](#data-sent-to-providers).
 - Per alcune scelte compare qui la casella di controllo per i programmi scritti dal modello. Vedi [Esecuzione del codice](#code-execution).
 
@@ -607,7 +607,7 @@ Uso della chiave:
 | Il provider a cui appartiene | La invia tramite una connessione cifrata con **Carica modelli**, con Invio nel campo della chiave del modulo e con ogni richiesta di un’esecuzione che hai autorizzato. Con **OpenRouter** anche per chiedere il costo di una richiesta. |
 | Qualsiasi altro provider, o un server su questo computer | Non la invia mai. |
 | Snapshot, report, preferenze, modelli e profili salvati | Non la scrive mai. |
-| Archivio delle password del sistema | Solo se spunti una casella. Vedi [Salvataggio della chiave API](#remember-a-key). |
+| Archivio delle password del sistema | La conserva solo se spunti una casella. Vedi [Salvataggio della chiave API](#remember-a-key). |
 
 Scrivere o incollare una chiave non invia nulla. Se la cambi o la rimuovi, devi dare di nuovo il consenso a un’esecuzione. Una pianificazione prende una propria copia della chiave all’avvio e la tiene in memoria finché non termina, anche se rimuovi la chiave dal campo. Le copie negli appunti sono fuori dal controllo di Modelshot.
 
@@ -729,7 +729,7 @@ Le informazioni in una riga e sotto il campo dipendono dal provider:
 | OpenRouter | Nome, data di rilascio, token di input, data di ritiro |
 | Ollama e Server locale | Solo l’ID |
 
-Ogni dato compare solo se il provider lo comunica. I token di input sono la dimensione della finestra di contesto. **In dismissione** o una data di ritiro significa che il provider intende rimuovere il modello, e allora un nuovo test successivo può non riuscire. Se in una riga non c’è spazio per la data, compare solo **Ritiro**, e la data si vede passando il puntatore. Per seguire un modello a lungo, scegline un altro.
+Ogni dato compare solo se il provider lo comunica. I token di input sono la dimensione della finestra di contesto. **In dismissione** o una data di ritiro significa che il provider intende rimuovere il modello, e allora un nuovo test successivo può non riuscire. Se in una riga non c’è spazio per la data, compare solo **Ritiro previsto**, e la data si vede passando il puntatore. Per seguire un modello a lungo, scegline un altro.
 
 Quando il provider indica le date, i modelli più recenti compaiono per primi. I modelli che probabilmente non rispondono con un testo a una singola domanda sono in fondo, in **Altri usi (immagini, audio, batch)**. L’elenco ha al massimo 5.000 voci. Se è più lungo, puoi comunque scrivere il nome esatto di qualsiasi altro modello.
 
@@ -760,7 +760,7 @@ Con almeno un modello salvato, sopra i provider compare un elenco. Indica il mod
 **Gestisci…** accanto all’elenco apre la finestra **Modelli salvati**. Puoi aprirla anche dalla [ricerca](#search).
 
 - **Usa** inserisce il modello nel modulo. Quello già presente è contrassegnato con **Nel modulo**.
-- **Modifica** apre la voce. **Alias (facoltativo)** è un nome breve scelto da te, di al massimo 80 caratteri, che l’elenco mostra davanti all’ID. Concludi con **Salva modifiche**.
+- **Modifica** apre la voce. **Alias (facoltativo)** è un nome breve scelto da te, lungo al massimo 80 caratteri, che l’elenco mostra davanti all’ID. Concludi con **Salva modifiche**.
 - La X elimina subito la voce, senza chiedere conferma. **Annulla rimozione** la ripristina finché non fai qualcos’altro o non chiudi la finestra.
 
 Puoi salvare fino a 200 modelli. Modificarne o eliminarne uno non cambia nessuno snapshot.
@@ -783,7 +783,7 @@ Seleziona le risposte prestabilite della simulazione. Non viene interrogato ness
 
 - **Tutte corrette** dà la risposta attesa a ogni domanda.
 - **Alcune errate** dà una risposta sbagliata alla prima e alla terza di ogni sei domande. Con **Rapido**, 4 risposte su 12 sono sbagliate, e i due punteggi sono al 66,7%.
-- **Risposte mancanti** non dà nessuna risposta alle prime due di ogni sei domande, che ricevono gli stati **Timeout** e **Limite del provider**. Il punteggio delle altre risposte è comunque del 100%, ma lo snapshot è **Incompleto**. Per questo accanto a un punteggio va letto anche il numero di risposte valutate.
+- **Alcune mancanti** non dà nessuna risposta alle prime due di ogni sei domande, che ricevono gli stati **Timeout** e **Limite del provider**. Il punteggio delle altre risposte è comunque del 100%, ma lo snapshot è **Incompleto**. Per questo accanto a un punteggio va letto anche il numero di risposte valutate.
 
 Per vedere un confronto completo, crea uno snapshot con **Tutte corrette**, scegli **Ripeti il test** nel risultato e creane un altro con **Alcune errate**. L’opzione si trova in **Cambia modello**.
 
@@ -815,7 +815,7 @@ Scegli la dimensione prima del primo snapshot. Un [nuovo test](#recheck) mantien
 
 **I tuoi** usa invece le tue domande. Il riquadro apre un elenco:
 
-- Tutti i benchmark della [tua libreria](#your-library), con la versione e il numero di domande. Se due risulterebbero identici, ognuno indica anche ciò che lo distingue, per esempio l’autore o le condizioni. Scegline uno per usarlo.
+- Tutti i benchmark della [tua libreria](#your-library), con la versione e il numero di domande. Se due risultassero identici, ognuno indica anche ciò che lo distingue, per esempio l’autore o le condizioni. Scegline uno per usarlo.
 - **Scrivi nuovo benchmark** apre la pagina Benchmark. Vedi [Nuovo benchmark](#new-benchmark).
 - **Scegli file…** prende un file di benchmark da qualsiasi cartella. Il nome termina con `.modelshot-pack`. Il benchmark non viene aggiunto alla tua libreria.
 
@@ -879,7 +879,7 @@ Nel terminale, aggiungi `--code`, `--writing` o `--repository` a `modelshot snap
 
 Stabilisce la difficoltà delle domande di un benchmark integrato, da 1 a 3. I livelli più alti usano elenchi più lunghi, più regole e documenti più lunghi.
 
-- **Mista** alterna i tre livelli. **Rapido** contiene in questo caso due domande di ogni livello tra quelle ripetute e due tra le altre. Usala se non hai motivo di sceglierne un’altra.
+- **Mista** alterna i tre livelli. **Rapido** contiene in questo caso due domande di ogni livello tra quelle ripetute e due tra quelle nuove. Usala se non hai motivo di sceglierne un’altra.
 - **1** è breve. Tutte le domande di **Rapido** insieme sono lunghe circa 1.400 token.
 - **2** è intermedio, con circa 5.900 token.
 - **3** contiene testi lunghi in cui cercare. Tutte le domande di **Rapido** insieme sono lunghe circa 26.000 token, e una sola può arrivare a 12.000. Richiede più tempo, costa di più con un provider a pagamento e deve rientrare nella finestra di contesto del modello.
@@ -924,7 +924,7 @@ Scrivi un numero se qualcun altro deve ricevere esattamente le stesse domande, o
 
 Il seed non viene mai inviato al modello e non rende ripetibili le risposte.
 
-In un nuovo test il campo si chiama **Seed domande nuove**. Sceglie solo le domande nuove, perché quelle ripetute restano invariate. Se il seed ripeterebbe una domanda precedente, Modelshot ne usa un altro, e un messaggio li indica entrambi.
+In un nuovo test il campo si chiama **Seed domande nuove**. Sceglie solo le domande nuove, perché quelle ripetute restano invariate. Se con quel seed si ripetesse una domanda precedente, Modelshot ne usa un altro, e un messaggio li indica entrambi.
 
 Un tuo benchmark le cui domande hanno una sola variante non ha un seed. Lo snapshot riporta i suoi seed in [Modello e configurazione](#model-and-configuration).
 
@@ -948,7 +948,7 @@ Un profilo contiene questi valori:
 
 Non contiene il modello, l’indirizzo del server, il benchmark, le prove, il seed, la soglia di spesa, chiavi o autorizzazioni.
 
-Per crearne uno, imposta i valori nel modulo e scegli **Salva come profilo…** in **Impostazioni avanzate**. La finestra si apre con i valori del modulo. Inserisci un **Nome del profilo** di al massimo 80 caratteri, verifica i valori e scegli **Salva profilo**. Un campo svuotato usa il valore predefinito che mostra. **Includi un prompt di sistema** è inizialmente disattivato. Se lo attivi, il testo viene inviato con ogni richiesta che usa il profilo e salvato in ogni snapshot, quindi non inserirvi mai una chiave.
+Per crearne uno, imposta i valori nel modulo e scegli **Salva come profilo…** in **Impostazioni avanzate**. La finestra si apre con i valori del modulo. Inserisci un **Nome del profilo** lungo al massimo 80 caratteri, verifica i valori e scegli **Salva profilo**. Un campo svuotato usa il valore predefinito che mostra. **Includi un prompt di sistema** è inizialmente disattivato. Se lo attivi, il testo viene inviato con ogni richiesta che usa il profilo e salvato in ogni snapshot, quindi non inserirvi mai una chiave.
 
 Per usarne uno, sceglilo nell’elenco **Profilo di impostazioni**. Vengono impostati tutti i valori del profilo, e ciò che il profilo non contiene torna al valore predefinito. Ci sono due eccezioni. Un prompt di sistema scritto da te resta, a meno che il profilo ne abbia uno proprio, e resta anche [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd). Il consenso viene rimosso, e non viene inviato nulla.
 
@@ -1244,7 +1244,7 @@ La casella **Esegui i programmi in Rust solo con limiti Docker verificati** è v
 Un programma scritto da un modello può contenere qualsiasi cosa, quindi Modelshot non ne esegue mai uno direttamente sul computer. Richiede Docker, un programma separato che esegue software in container isolati dai tuoi file. Per prepararlo:
 
 1. Installa Docker su questo computer, con i container Linux. Un Docker su un altro computer viene rifiutato.
-2. Scarica l’unica immagine accettata da Modelshot. Modelshot non la scarica mai da solo.
+2. Scarica l’unica immagine accettata da Modelshot. Un’immagine è il contenuto già pronto di un container. Modelshot non la scarica mai da solo.
 3. Verifica il risultato con `modelshot sandbox`. Il comando indica l’immagine e poi `Docker prerequisites available`, oppure `sandbox unavailable` con un elenco dei requisiti.
 
 ```sh
@@ -1260,7 +1260,7 @@ Ogni programma ha il proprio container, senza rete e senza accesso ai tuoi file.
 - Un programma che non si compila, o che termina con un errore, non ottiene punti.
 - Un programma che supera il tempo massimo non riceve una valutazione. La risposta mostra **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.**
 - Se la casella era vuota, il programma viene salvato senza una valutazione. La risposta mostra **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.**
-- Anche se Docker non era pronto manca una valutazione. La risposta mostra **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.**
+- Se Docker non era pronto, manca ugualmente una valutazione. La risposta mostra **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.**
 
 **Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca i requisiti mancanti. Per un programma eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio.
 
@@ -1509,9 +1509,9 @@ Nel terminale, `modelshot recheck SNAPSHOT` ripete uno snapshot. Sono validi anc
 
 Ripete uno snapshot a intervalli regolari, per esempio una volta al giorno per una settimana. Modelshot deve restare aperto finché la pianificazione è attiva.
 
-Una pianificazione è utile per sorvegliare un modello da cui dipendi. Apri **Pianificazione** nella barra laterale, oppure premi Ctrl e 3.
+Una pianificazione è utile per un modello da cui dipendi, perché rileva una variazione senza che tu debba ricordarti di controllare. Apri **Pianificazione** nella barra laterale, oppure premi Ctrl e 3.
 
-Se non è impostato un riferimento, la pagina mostra **Snapshot da ripetere**. Scegline uno dall’elenco, che contiene i 12 snapshot più recenti. Lo snapshot scelto viene impostato come [riferimento](#baseline). Per uno meno recente, impostalo prima come riferimento nella [Pagina Snapshot](#snapshots-page). **Scegli file…** prende uno snapshot da un’altra cartella, che fa da riferimento finché non chiudi Modelshot. La stessa sezione compare se lo snapshot di riferimento proviene dalla prima versione di Modelshot, perché non si può ripetere. Senza snapshot salvati compare **Crea prima uno snapshot**.
+Se non è impostato un riferimento, la pagina mostra **Snapshot da ripetere**. Scegline uno dall’elenco, che contiene i 12 snapshot più recenti. Lo snapshot scelto viene impostato come [riferimento](#baseline). Per uno meno recente, impostalo prima come riferimento nella [pagina Snapshot](#snapshots-page). **Scegli file…** prende uno snapshot da un’altra cartella, che fa da riferimento finché non chiudi Modelshot. La stessa sezione compare se lo snapshot di riferimento proviene dalla prima versione di Modelshot, perché non si può ripetere. Senza snapshot salvati compare **Crea prima uno snapshot**.
 
 Poi compila **Pianifica nuovi test** dall’alto verso il basso:
 
@@ -1609,7 +1609,7 @@ Nel terminale, `modelshot watch SNAPSHOT --every 6h --start-now` comincia subito
 
 Mostra l’ora di inizio della prossima esecuzione e il numero di esecuzioni avviate. Mentre la pianificazione è attiva puoi usare il resto dell’app.
 
-Mentre è impostata una pianificazione, la pagina **Pianificazione** ha l’etichetta **In corso** e mostra:
+Mentre è impostata una pianificazione, la pagina **Pianificazione** ha l’etichetta **Attiva** e mostra:
 
 - **Prossima esecuzione**, per esempio **tra 5 h 59 min**, oppure **In corso** e **Risposta 4 di 12** durante un’esecuzione
 - una fila di punti per le prime 12 esecuzioni, pieni per quelle già avviate
@@ -1634,11 +1634,11 @@ La pianificazione può anche terminare da sola. Il messaggio compare nella pagin
 - **Pianificazione completata. Le 7 esecuzioni sono salvate in Snapshot.** Tutte le esecuzioni sono state effettuate.
 - **La pianificazione si è arrestata.** Si è verificato un problema, descritto dal resto del messaggio.
 
-| Dopo La pianificazione si è arrestata | Significato |
+| Dopo “La pianificazione si è arrestata” | Significato |
 | --- | --- |
 | **I costi comunicati dal provider hanno raggiunto la soglia di spesa della sessione.** | L’importo in dollari USA è esaurito. |
 | **Il provider non ha comunicato l’intero costo dell’ultima esecuzione, quindi la soglia di spesa non può funzionare.** | Mancava un costo, oppure un altro account ne paga una parte. Controlla il costo nell’account prima di ricominciare. |
-| **La creazione dello snapshot non è riuscita o si è fermata prima del previsto. Verifica gli stati delle risposte e l’endpoint prima di ricominciare.** | Nessuna risposta è arrivata completa, alcune domande non sono state inviate, oppure una risposta conteneva la chiave API ed è stata scartata. |
+| **La creazione dello snapshot non è riuscita o si è arrestata in anticipo. Verifica gli stati delle risposte e l’indirizzo del server prima di ricominciare.** | Nessuna risposta è arrivata completa, alcune domande non sono state inviate, oppure una risposta conteneva la chiave API ed è stata scartata. |
 | **Non è stato possibile valutare nessuna risposta.** | L’intera esecuzione non è riuscita. Segue il motivo, per esempio una chiave respinta. |
 
 Dopo gli ultimi due messaggi, apri lo snapshot più recente e controlla gli [stati](#response-statuses) delle risposte. Vedi anche [Richieste non riuscite](#requests-fail). Le domande escluse a causa di [Max richieste](#max-requests) non terminano una pianificazione.
@@ -1660,7 +1660,7 @@ In alto nella pagina:
 - **Ripeti il test** apre il modulo per porre di nuovo le stesse domande. Vedi [Ripeti il test](#recheck).
 - **Condividi** crea un’immagine per un post. Vedi [Condividi un’immagine](#share-an-image).
 - **Esporta report** salva il risultato in un unico file. Vedi [Esporta report](#export-a-report).
-- Il segnalibro imposta questo snapshot come [riferimento](#baseline). Se lo è già, sceglierlo non cambia nulla. Il riferimento si rimuove nella [Pagina Snapshot](#snapshots-page).
+- Il segnalibro imposta questo snapshot come [riferimento](#baseline). Se lo è già, sceglierlo non cambia nulla. Il riferimento si rimuove nella [pagina Snapshot](#snapshots-page).
 - **Questo snapshot** e **Confronta** passano da uno a due snapshot e viceversa. Vedi [Confronta due snapshot](#compare-two-snapshots).
 
 Sotto ci sono tre schede. Quando non stai scrivendo, premi `1`, `2` o `3` per passare dall’una all’altra.
@@ -1689,7 +1689,7 @@ Il modo più sicuro è [ripetere il test](#recheck). Le domande ripetute vengono
 
 Per confrontare due snapshot già salvati:
 
-1. Scegli **Confronta** nella [Pagina Snapshot](#snapshots-page), oppure il selettore **Confronta** in un risultato aperto.
+1. Scegli **Confronta** nella [pagina Snapshot](#snapshots-page), oppure il selettore **Confronta** in un risultato aperto.
 2. In **Riferimento**, apri l’elenco e scegli lo snapshot precedente. Questo lo imposta anche come riferimento.
 3. In **Ultimo**, scegli quello più recente.
 
@@ -1759,7 +1759,7 @@ Le domande nuove di due esecuzioni sono di norma diverse, quindi per nessuna ris
 
 Tieni presente che:
 
-- Per le domande nuove non esiste un test esatto, e spesso manca l’intervallo di incertezza. Richiede almeno 12 domande valutate da ogni parte e due in ogni gruppo. **Rapido** non ne ha mai così tante, e **Standard** solo con un [livello](#difficulty) fisso. Una [domanda aggiuntiva](#extra-tasks) valutata elimina l’intervallo con qualsiasi dimensione, perché è un gruppo di una sola domanda.
+- Per le domande nuove non esiste un test esatto, e spesso manca l’intervallo di incertezza. Per calcolarlo servono almeno 12 domande valutate da ogni parte e due in ogni gruppo. **Rapido** non ne ha mai così tante, e **Standard** solo con un [livello](#difficulty) fisso. Una [domanda aggiuntiva](#extra-tasks) valutata elimina l’intervallo con qualsiasi dimensione, perché è un gruppo di una sola domanda.
 - Se i due snapshot hanno per caso alcune domande nuove in comune, i valori descrivono le esecuzioni e nient’altro.
 - Un benchmark con domande fisse non ha domande nuove, quindi questo punteggio manca.
 
@@ -1797,11 +1797,11 @@ Nel terminale, accanto a ogni punteggio c’è il numero di risposte valutate e 
 
 ### Come interpretare le differenze di punteggio
 
-Riporta un test esatto e un intervallo al 95% per le domande ripetute. Un valore p piccolo indica che una divisione simile è improbabile per solo effetto del caso, non che il modello sia cambiato.
+Riporta un test esatto e un intervallo al 95% per le domande ripetute. Un valore p piccolo indica che uno squilibrio simile è improbabile per solo effetto del caso, non che il modello sia cambiato.
 
 I modelli possono rispondere in modo diverso anche con impostazioni identiche. La sezione **Test esatto** si trova accanto ai punteggi di un confronto e riguarda solo le domande ripetute.
 
-Il test esatto è il test di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa e calcola p: la probabilità di una divisione almeno altrettanto squilibrata, in una direzione o nell’altra, se perdite e guadagni fossero ugualmente probabili. Con nove perse e nessuna guadagnata p è 0,0039 e compare come **0,39% (p = 0,0039).** Con due perse e nessuna guadagnata p è 0,5. Il punto sulla scala indica p.
+Il test esatto è il test di McNemar. Conta le risposte passate dal punteggio pieno a uno inferiore o viceversa e calcola p: la probabilità di uno squilibrio almeno pari a quello osservato, in una direzione o nell’altra, se perdite e guadagni fossero ugualmente probabili. Con nove perse e nessuna guadagnata p è 0,0039 e compare come **0,39% (p = 0,0039).** Con due perse e nessuna guadagnata p è 0,5. Il punto sulla scala indica p.
 
 | Esito | Significato |
 | --- | --- |
@@ -1810,7 +1810,7 @@ Il test esatto è il test di McNemar. Conta le risposte passate dal punteggio pi
 | **Nulla da verificare** | Nessuna risposta è passata dal punteggio pieno a uno inferiore o viceversa. |
 | **Nessun test esatto** | Ogni domanda è stata posta più volte, oppure nessuna è stata valutata allo stesso modo in entrambe le esecuzioni. |
 
-Le divisioni più piccole sotto la soglia sono 6 a 0, 8 a 1 e 10 a 2. Con sei domande ripetute devono quindi cambiare tutte e sei nella stessa direzione. Usa **Standard** o **Approfondito** per rilevare variazioni più piccole.
+Gli squilibri più piccoli sotto la soglia sono 6 a 0, 8 a 1 e 10 a 2. Con sei domande ripetute devono quindi cambiare tutte e sei nella stessa direzione. Usa **Standard** o **Approfondito** per rilevare variazioni più piccole.
 
 L’**Intervallo di confidenza esplorativo al 95%** stima quanto la variazione media dipende dalle domande scelte. È un intervallo bootstrap basato su 4.000 ricampionamenti delle domande confrontate. Se l’intervallo è interamente sotto lo zero, quasi tutti i ricampionamenti mostrano un calo. Se include lo zero, la direzione è incerta. **Nessun intervallo di confidenza al 95%** indica il motivo: meno di 12 domande confrontate, oppure variazioni troppo simili tra loro.
 
@@ -1960,11 +1960,11 @@ L’esito di ogni richiesta e il motivo per cui una risposta può non avere una 
 | **Completa** | La risposta è arrivata per intero. | Nulla. Se non ha una valutazione, vedi [Una risposta nel dettaglio](#evidence-for-one-answer). |
 | **Mancante** | Nel foglio risposte mancava questa risposta. | Compilalo e importalo di nuovo. Vedi [Importazione manuale](#manual-import). |
 | **Timeout** | La risposta ha impiegato troppo tempo. | Aumenta il [Timeout](#timeout). |
-| **Limite del provider** | Hai inviato più richieste di quante il provider ne consenta in quel tempo. | Aspetta, oppure aumenta [Nuovi tentativi](#retries). |
-| **Errore di rete** | La richiesta non è arrivata a destinazione. | Verifica la rete o il server locale. |
+| **Limite del provider** | Hai inviato più richieste di quante il provider ne consenta in un certo periodo. | Aspetta, oppure aumenta [Nuovi tentativi](#retries). |
+| **Errore di rete** | La richiesta non è riuscita per un problema di trasmissione. | Verifica la rete o il server locale. |
 | **Errore del provider** | Il provider ha restituito un errore. | Leggi il codice, per esempio `HTTP 500`, in **Metadati della risposta**. |
 | **Rifiuto di rispondere** | Il provider ha segnalato un rifiuto o un filtro. | Leggi il testo, se c’è. |
-| **Troncata** | Tagliata al limite di output, o alla dimensione che il modello può gestire. | Aumenta [Max token di output](#output-token-cap). |
+| **Troncata** | Tagliata al raggiungimento del limite di output, o della dimensione che il modello può gestire. | Aumenta [Max token di output](#output-token-cap). |
 | **Limite raggiunto** | Non inviata. L’esecuzione ha raggiunto un limite che hai impostato. | Aumenta [Max richieste](#max-requests) o il [limite in USD](#stop-after-reported-usd). |
 | **Annullata** | L’esecuzione è stata arrestata prima di questa domanda. | Lascia terminare la prossima esecuzione. |
 | **Interrotta** | L’esecuzione è terminata prima che la risposta fosse salvata. | Esegui di nuovo. |
@@ -1996,10 +1996,10 @@ Ogni domanda ha una di queste regole:
 | **Testo identico** | 1 | Gli stessi caratteri della risposta attesa. Uno spazio o una parola in più fa perdere il punto. |
 | **Campi JSON** | 1 per la forma, 1 per ogni campo | Esattamente i campi richiesti, ognuno con il valore giusto. |
 | **Risposta breve** | 1 | Il testo dopo “The answer is:” è giusto. Se queste parole mancano, la risposta deve essere nella prima riga. Le maiuscole e una parte della formattazione non contano. |
-| **Giudicata da una persona** | 1 per ogni criterio | Una persona o un giudice stabilisce che il criterio è soddisfatto. |
-| **Programma in Rust** | 31 | Il programma funziona, e ognuno dei 30 test dà il risultato giusto. |
+| **Testo libero** | 1 per ogni criterio | Una persona o un modello giudice stabilisce che il criterio è soddisfatto. |
+| **Programma in Rust** | 31 | Il programma viene eseguito, e ognuno dei 30 test dà il risultato giusto. |
 
-JSON è un formato rigoroso per scrivere valori con un nome, per esempio `{"total": 7}`. L’[Esempio pubblico](#public-example) e alcuni benchmark del marketplace usano **Risposta breve**, disponibile anche per [le tue domande](#grading-method). Rust è un linguaggio di programmazione. Un programma che non si compila, o che termina con un errore, non ottiene punti. Un programma che non è stato eseguito non ha una valutazione.
+JSON è un formato rigoroso per scrivere valori con un nome, per esempio `{"total": 7}`. L’[esempio pubblico](#public-example) e alcuni benchmark del marketplace usano **Risposta breve**, disponibile anche per [le tue domande](#grading-method). Rust è un linguaggio di programmazione. Un programma che non si compila, o che termina con un errore, non ottiene punti. Un programma che non è stato eseguito non ha una valutazione.
 
 **Nessun punteggio** al posto dei punti significa che non c’era nulla da valutare, o che nessuno ha ancora giudicato la risposta. In questi casi la risposta è esclusa dalla media. Vedi [Risposte valutate](#graded-coverage).
 
@@ -2025,7 +2025,7 @@ Registra il tuo giudizio su una risposta. Usa questa funzione per le risposte a 
 2. Scegli **Giudica questa risposta** se attende una valutazione, oppure **Valuta la risposta** se ne ha già una. Solo le risposte con lo stato **Completa** hanno questo pulsante. In una finestra larga il modulo mostra accanto la risposta del modello, la domanda e la risposta attesa.
 3. Scrivi il tuo nome o le tue iniziali in **Nome del valutatore**.
 4. Per ogni criterio scegli **Non soddisfatto** o **Soddisfatto**. All’inizio non è selezionato nulla.
-5. Scrivi il motivo nel campo sotto, per esempio la frase decisiva. È obbligatorio, quindi il campo dice **Motivazione (obbligatoria)**.
+5. Scrivi il motivo nel campo sotto, **Motivazione (obbligatoria)**, per esempio la frase decisiva.
 6. Scegli **Salva valutazione**.
 
 Una domanda a testo libero ha i propri criteri, che valgono un punto ciascuno. Qualsiasi altra domanda ne ha uno solo: **La risposta soddisfa completamente la domanda, compreso il formato richiesto?** Il tuo giudizio assegna allora il punteggio pieno o nessun punto.
@@ -2138,7 +2138,7 @@ Fa parte della scheda **Dettagli**. In un confronto, al suo posto ci sono le [Va
 | --- | --- |
 | **Abilità** | La categoria e l’abilità, per esempio Ragionamento / Precedenze. |
 | **Gruppo** | **Ripetute** o **Nuove**. |
-| **Punteggio** | La media delle domande valutate. Un trattino significa nessuna. |
+| **Punteggio** | La media delle domande valutate. Un trattino significa che non ce ne sono. |
 | **Valutate** | Risposte valutate e previste. In ambra se ne manca qualcuna. |
 | **Scarto per domanda** | Solo con più prove: quanto differiscono i punteggi di una stessa domanda. |
 
@@ -2225,7 +2225,7 @@ Il test esatto e l’intervallo sono spiegati in [Come interpretare le differenz
 
 Con più categorie, una può finire per caso sotto la soglia del 5%. **Holm** è p dopo una correzione per questo effetto, che porta il nome del suo autore. Non è mai più piccolo di p. Per una categoria, leggi **Holm**. Per **Ripetute, tutte**, leggi p.
 
-Un esempio da un’esecuzione simulata con **Standard**: **Ripetute, tutte** è sceso di 36,0 pp con p = 0,0039. In Programmazione sono state perse tutte e cinque le domande, il che dà p = 0,0625 e Holm 0,3125. Il calo complessivo sarebbe quindi raro per effetto del caso, ma cinque domande sono troppo poche per una certezza sulla sola programmazione.
+Un esempio da un’esecuzione simulata con **Standard**: **Ripetute, tutte** è sceso di 36,0 pp con p = 0,0039. In Programmazione sono state perse tutte e cinque le domande, il che dà p = 0,0625 e Holm 0,3125. Il calo complessivo sarebbe quindi raro per effetto del caso, ma cinque domande sono troppo poche per dire qualcosa di certo sulla sola programmazione.
 
 Decidi che cosa vuoi verificare prima di guardare i dati. Se scegli la variazione più grande tra molte righe, le attribuisci più peso statistico di quanto ne abbia.
 
@@ -2235,7 +2235,7 @@ Nel terminale, `modelshot compare BASELINE LATEST --skills` stampa i punteggi di
 
 Elenca le condizioni nei due file che possono falsare il confronto. Verificale una per una prima di interpretare una differenza.
 
-Si trova nella scheda **Analisi** sotto **Interpretazione**, accanto alla tabella o, in una finestra non larga, sotto. Prima è indicato quante risposte sono state abbinate, per esempio **25/25 prove delle domande ripetute abbinate.**, e perché manca un intervallo. I motivi più comuni sono troppo poche domande, o risposte quasi tutte uguali. Una [dimensione](#benchmark-size) maggiore come **Approfondito** può fornire abbastanza domande. Non aiuta se sono valutate [domande aggiuntive](#extra-tasks), perché ognuna è un gruppo di domande nuove con una sola domanda.
+Si trova nella scheda **Analisi** sotto **Interpretazione**, accanto alla tabella o, in una finestra non larga, sotto. All’inizio è indicato quante risposte sono state abbinate, per esempio **25/25 prove delle domande ripetute abbinate.**, e perché manca un intervallo. I motivi più comuni sono troppo poche domande, o risposte quasi tutte uguali. Una [dimensione](#benchmark-size) maggiore come **Approfondito** può fornire abbastanza domande. Non aiuta se sono valutate [domande aggiuntive](#extra-tasks), perché ognuna è un gruppo di domande nuove con una sola domanda.
 
 Poi **Limiti di questo confronto** elenca le condizioni rilevate:
 
@@ -2261,7 +2261,7 @@ Un’altra riga conta i punteggi più bassi in cui era sbagliata solo la forma, 
 
 **Impostazioni diverse** elenca ogni impostazione con il suo valore nelle due esecuzioni, per esempio una temperatura che non era impostata e ora è 0,2. Un’impostazione cambiata può spiegare un punteggio cambiato. L’elenco esclude solo [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd), che ogni snapshot mostra come **Soglia di spesa** se era impostato. Se sono diversi il prompt di sistema, la versione dell’app o il nome del modello restituito, l’elenco lo segnala senza indicare i valori. Se il provider non comunica nulla, Modelshot non può rilevare un cambiamento da parte sua.
 
-**Operazioni delle domande nuove per livello** chiude l’elenco. Vedi [Operazioni delle domande nuove](#fresh-operations).
+**Operazioni delle domande nuove per livello di difficoltà** chiude l’elenco. Vedi [Operazioni delle domande nuove](#fresh-operations).
 
 Un elenco vuoto non garantisce che il confronto sia attendibile. I file non mostrano tutto ciò che può essere diverso, per esempio il carico del servizio.
 
@@ -2271,7 +2271,7 @@ Nel terminale, `modelshot compare BASELINE LATEST --details` li elenca.
 
 Conta le domande nuove di ogni tipo in entrambe le esecuzioni. Una composizione diversa può cambiare il punteggio delle domande nuove senza un cambiamento del modello.
 
-Un’operazione è una varietà all’interno di un tipo di domanda. Le domande con numeri interi, per esempio, chiedono un’equazione, una mediana o un numero di coppie. L’elenco si trova in fondo alla scheda **Analisi**, sotto **Operazioni delle domande nuove per livello**, e si presenta così:
+Un’operazione è una varietà all’interno di un tipo di domanda. Le domande con numeri interi, per esempio, chiedono un’equazione, una mediana o un numero di coppie. L’elenco si trova in fondo alla scheda **Analisi**, sotto **Operazioni delle domande nuove per livello di difficoltà**, e si presenta così:
 
 - **Ragionamento con interi L1 / mediana · da 1 a 1**
 
@@ -2614,7 +2614,7 @@ I metodi di valutazione sono quelli disponibili quando [scrivi un benchmark](#gr
 | **Testo identico** | L’intera risposta deve coincidere lettera per lettera con quella attesa. |
 | **Campi JSON** | La risposta è un elenco di valori con un nome, e ogni valore conta. |
 | **Risposta breve** | Conta solo la risposta finale, quindi un modello può prima ragionare e poi concludere con “The answer is:”. |
-| **Giudicata da una persona** | Giudichi tu ogni risposta in base ai criteri, oppure lo fa un modello che scegli. |
+| **Testo libero** | Ogni risposta viene giudicata in base ai suoi criteri, da te o da un modello giudice. |
 
 **Pubblicato da** indica l’account GitHub di chi ha inviato il benchmark, e **Download** quante volte è stato scaricato. Le opinioni degli altri si trovano sotto, in **Valutazioni**. Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì tutto questo manca. Con un account, in questa pagina puoi anche [valutare](#rate-a-shared-benchmark) un benchmark.
 
@@ -2723,7 +2723,7 @@ Accedi con il tuo account GitHub, nella pagina di GitHub e con un breve codice. 
 
 > Non inserire mai un codice che ti è stato inviato da qualcuno. Quella persona otterrebbe l’accesso a tuo nome.
 
-Il marketplace riceve il tuo nome e il tuo numero GitHub, e la data in cui ti sei iscritto a GitHub. Gli altri vedono il tuo nome accanto a ciò che pubblichi e valuti. Se GitHub rifiuta il codice, o se il codice è scaduto, scegli di nuovo **Continua con GitHub** per ottenerne un altro.
+Il marketplace riceve il tuo nome GitHub, l’ID e la data di creazione del tuo account. Gli altri vedono il tuo nome accanto a ciò che pubblichi e valuti. Se GitHub rifiuta il codice, o se il codice è scaduto, scegli di nuovo **Continua con GitHub** per ottenerne un altro.
 
 L’accesso resta attivo per 90 giorni, anche nel terminale sullo stesso computer. È conservato in un file privato nella sottocartella `marketplace` della [cartella dei dati](#data-folder), e viene inviato solo al marketplace che lo ha rilasciato.
 
@@ -2845,7 +2845,7 @@ Bastano una domanda e la risposta. Tutto il resto ha un valore predefinito utili
 
 Seleziona il metodo di valutazione adatto alla maggior parte delle domande, importa domande da un foglio di calcolo o parti da un esempio.
 
-La pagina si apre con **Nuovo benchmark** nella pagina [Benchmark](#benchmarks-page). Puoi aprirla anche in altri tre modi: con **Scrivi nuovo benchmark** in **I tuoi** in un nuovo snapshot, con **Scrivi le tue domande** in una pagina **Snapshot** vuota o tra i [Primi passi](#first-steps) aperti, e con **Nuovo benchmark** nella [ricerca](#search).
+La pagina si apre con **Nuovo benchmark** nella pagina [Benchmark](#benchmarks-page). Puoi aprirla anche in altri tre modi: con **Scrivi nuovo benchmark** in **I tuoi** in un nuovo snapshot, con **Scrivi le tue domande** nella pagina **Snapshot**, se è vuota, o nei [Primi passi](#first-steps), se sono aperti, e con **Nuovo benchmark** nella [ricerca](#search).
 
 In **Metodo di valutazione** ci sono tre scelte:
 
@@ -2855,7 +2855,7 @@ In **Metodo di valutazione** ci sono tre scelte:
 | **Risposte a testo libero** | Chiedi un tema, un riassunto, una traduzione o un’email | **Testo libero** |
 | **Risposte JSON** | La risposta verrà letta da un altro programma, o vuoi più valori insieme | **Campi JSON** |
 
-La prima opzione è adatta alla maggior parte delle domande. Richiede meno lavoro, perché Modelshot valuta ogni risposta al posto tuo.
+La prima opzione è adatta alla maggior parte delle domande. È quella che richiede meno lavoro, perché Modelshot valuta ogni risposta al posto tuo.
 
 La scelta determina solo come viene valutata la prima domanda. Puoi cambiare metodo per ogni domanda con [Metodo di valutazione](#grading-method), che offre anche **Testo identico**.
 
@@ -2884,7 +2884,7 @@ Segui una volta questi passaggi con l’esempio. Non hanno alcun costo.
 4. In **Prova una risposta**, scrivi `The answer is: wednesday.` Compare **Corretta. Punteggio pieno.**
 5. Scegli **Aggiungi domanda**. Incolla il secondo testo riportato sotto, e scrivi `135` come risposta corretta.
 6. Scegli **Salva benchmark**. Se manca qualcosa, la pagina [indica che cosa e ti porta lì](#save-a-benchmark).
-7. Scegli **Usa in nuovo snapshot**. Seleziona **Simulazione** come provider e **Tutte corrette** in **Risposte simulate**. Poi scegli **Crea snapshot**. È gratuito e non invia nulla. Tutte le risposte sono giuste, perché la simulazione copia le tue. Questo prova che il benchmark funziona, non che le tue risposte sono giuste.
+7. Scegli **Usa in nuovo snapshot**. Seleziona **Simulazione** come provider e **Tutte corrette** in **Risposte simulate**. Poi scegli **Crea snapshot**. È gratuito e non invia nulla. Tutte le risposte sono giuste, perché la simulazione copia le tue. Questo prova che il benchmark funziona, non che le tue risposte siano giuste.
 8. Per misurare un modello reale, crea un altro snapshot con un [provider](#provider) diverso. Vedi le domande prima che venga inviato qualcosa.
 
 La prima domanda:
@@ -2921,7 +2921,7 @@ Quando modifichi un benchmark con due o più domande, ogni riga ha una casella. 
 
 Un benchmark può contenere fino a 50 domande. A quel punto i pulsanti che ne aggiungono altre non compaiono più.
 
-Quante domande servono? Ogni domanda ha lo stesso peso, quindi con 2 domande un errore costa metà del punteggio, e con 20 costa 5 punti su 100. Quando [confronti due snapshot](#interpreting-score-changes), con meno di 6 domande non può mai risultare improbabile che una variazione sia dovuta al caso. Per un intervallo della variazione ne servono almeno 12. Prevedine quindi 12 o più.
+Quante domande servono? Ogni domanda ha lo stesso peso, quindi con 2 domande un errore costa metà del punteggio, e con 20 costa 5 punti su 100. Quando [confronti due snapshot](#interpreting-score-changes), meno di 6 domande non bastano mai a mostrare che una variazione è improbabile per solo effetto del caso. Per un intervallo di confidenza della variazione ne servono almeno 12. Prevedine quindi 12 o più.
 
 > Una bozza non è salvata finché non salvi il benchmark. Se visiti altre pagine la bozza resta, ma va persa alla chiusura di Modelshot. Se scegli **Indietro** con modifiche non salvate, compare **Eliminare le modifiche non salvate?** Scegli **Continua a modificare** per proseguire, o **Elimina bozza** per rinunciarvi. Anche se chiudi la finestra, Modelshot chiede conferma. Vedi [Chiusura di Modelshot](#closing-modelshot).
 
@@ -2937,7 +2937,7 @@ Ogni domanda ha un prompt, una risposta attesa e una spiegazione facoltativa. Al
 - Ha una sola risposta giusta, che hai verificato di persona.
 - Indica come arrotondare, che cosa fare in caso di parità e in quale forma scrivere la risposta.
 - Somiglia al lavoro che vuoi affidare al modello.
-- È abbastanza difficile da mettere in difficoltà alcuni modelli. Se tutte le risposte sono giuste, un modello migliore non può distinguersi.
+- È abbastanza difficile da far sbagliare alcuni modelli. Se tutte le risposte sono giuste, un modello migliore non può distinguersi.
 
 Per esempio, `When does the parcel arrive?` è debole, perché il modello non sa quando il pacco è partito. `A parcel leaves on Friday and arrives 3 working days later. On which weekday does it arrive?` contiene invece ciò che serve per rispondere.
 
@@ -3177,7 +3177,7 @@ Verifica il benchmark e lo salva nella tua libreria. Se manca qualcosa, Modelsho
 
 Il pulsante in alto nella pagina è **Salva benchmark** per un benchmark nuovo e **Salva nuova versione** quando ne modifichi uno. Se non manca nulla, si apre l’[anteprima](#preview-a-benchmark) del benchmark completo con il messaggio **Salvato nella tua libreria.** Da lì puoi usarlo in un nuovo snapshot.
 
-Se manca qualcosa, una riga in alto indica quanti problemi ci sono e qual è il primo. Per esempio: **3 problemi da correggere prima di salvare. Nome: Dai un nome al benchmark.** Ogni campo da correggere ha un contorno rosso con un messaggio sotto, e la domanda corrispondente ha un segnale di avviso nell’elenco. Nel primo campo puoi scrivere subito. Quando è corretto, il messaggio scompare, e **Vai al problema** porta al successivo. Quando compare **Non manca più nulla.**, scegli di nuovo il pulsante.
+Se manca qualcosa, una riga in alto indica quanti problemi ci sono e qual è il primo. Per esempio: **3 problemi da correggere prima di salvare. Nome. Dai un nome al benchmark.** Ogni campo da correggere ha un contorno rosso con un messaggio sotto, e la domanda corrispondente ha un segnale di avviso nell’elenco. Nel primo campo puoi scrivere subito. Quando è corretto, il messaggio scompare, e **Vai al problema** porta al successivo. Quando compare **Non manca più nulla.**, scegli di nuovo il pulsante.
 
 | Messaggio | Che cosa fare |
 | --- | --- |
@@ -3339,7 +3339,7 @@ Con **Automatica**, occupano spazio anche una [dimensione del testo](#text-size)
 Quando ci sono solo le icone:
 
 - Passa il puntatore su un’icona per leggerne il nome.
-- L’elenco **Recenti** degli ultimi snapshot si riduce a quello aperto. La [Pagina Snapshot](#snapshots-page) li contiene sempre tutti.
+- L’elenco **Recenti** degli ultimi snapshot si riduce a quello aperto. La [pagina Snapshot](#snapshots-page) li contiene sempre tutti.
 - Una [pianificazione](#active-schedule) attiva è indicata da un punto sull’icona.
 
 Scegli **Solo icone** se vuoi una pagina larga per le risposte lunghe e conosci già le icone.
@@ -3537,7 +3537,7 @@ In Linux la variabile `XDG_DATA_HOME` può spostarla. In Windows e macOS, se esi
 | `marketplace` | L’ultimo elenco del [marketplace](#marketplace-page) e il tuo [accesso](#sign-in-to-a-marketplace). L’eliminazione ti disconnette su questo computer. |
 | `preferences.json` | I valori che [Ricorda scelte](#save-defaults) ha conservato per il modulo di un nuovo snapshot. |
 | `saved.json` | I [modelli salvati](#saved-models) e i [profili di impostazioni](#settings-profiles). |
-| `interface.json` | Le scelte della [Pagina Impostazioni](#settings-page) e le dimensioni della finestra. |
+| `interface.json` | Le scelte della [pagina Impostazioni](#settings-page) e le dimensioni della finestra. |
 | `kept-keys.json` | I nomi dei provider di cui il sistema conserva la chiave. Non contiene mai una chiave. |
 | `baseline.id` | Quale snapshot è impostato come [riferimento](#baseline). |
 | `history.sqlite3` | L’[indice](#rebuild-index), un elenco che si può ricreare. |
@@ -3545,7 +3545,7 @@ In Linux la variabile `XDG_DATA_HOME` può spostarla. In Windows e macOS, se esi
 
 Cartelle e file vengono creati quando servono per la prima volta, quindi alcuni possono mancare.
 
-I nomi che cominciano con `preferences-before-reset`, `saved-before-reset`, `interface-damaged` o `history-damaged` sono vecchi file che non è stato possibile leggere. Modelshot li conserva invece di eliminarli. Lo stesso vale per un file in `benchmarks` che termina con `.damaged`. Puoi eliminarli quando il contenuto non ti serve più.
+I file con un nome che comincia con `preferences-before-reset`, `saved-before-reset`, `interface-damaged` o `history-damaged` sono vecchie versioni che non è stato possibile leggere. Modelshot li conserva invece di eliminarli. Lo stesso vale per un file in `benchmarks` che termina con `.damaged`. Puoi eliminarli quando il contenuto non ti serve più.
 
 In Linux e macOS, Modelshot crea le cartelle e i file in modo che solo il tuo account utente possa leggerli. In Windows valgono i permessi della cartella superiore.
 
@@ -3928,7 +3928,7 @@ Una simulazione non accetta nessuna delle opzioni da `--endpoint` a `--stop-at`,
 | `--execute-code` | Disattivata | [Esegue i programmi in Rust ricevuti](#code-execution) in un container isolato |
 | `--out FILE` | Cartella `snapshots` | Dove salvare. Non per `watch`, che usa sempre quella cartella. |
 
-Dopo il salvataggio `recheck` stampa anche un confronto, a meno che solo uno dei due snapshot sia una simulazione. `watch` stampa una riga di confronto dopo ogni esecuzione.
+Dopo il salvataggio `recheck` stampa anche un confronto, tranne quando solo uno dei due snapshot è una simulazione. `watch` stampa una riga di confronto dopo ogni esecuzione.
 
 `watch` funziona finché il terminale è aperto. Salta un’esecuzione che partirebbe mentre la precedente è ancora in corso. Termina dopo l’ultima esecuzione, quando viene raggiunto l’importo di `--stop-at`, o quando un’esecuzione non riesce o si arresta in anticipo.
 
@@ -4017,7 +4017,7 @@ Se le domande di un tuo benchmark cambiano, ognuna ha una variante ripetuta e un
 | `--threshold N` | 0.05 | La variazione più piccola che per te conta, da 0 a 1. Il valore 0.05 corrisponde a 5 punti percentuali. |
 | `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha ottenuto un punteggio più basso, o se non se ne può confrontare nessuna |
 
-`--fail-on-regression` serve per gli script. Basta una sola risposta peggiorata per attivarla, e questo può dipendere anche solo dal caso. Non prova che il modello sia cambiato. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes). Senza questa opzione, anche un risultato negativo termina con 0.
+`--fail-on-regression` serve per gli script. Basta una sola risposta con un punteggio più basso per attivarla, e questo può dipendere anche solo dal caso. Non prova che il modello sia cambiato. Vedi [Come interpretare le differenze di punteggio](#interpreting-score-changes). Senza questa opzione, anche un risultato negativo termina con 0.
 
 `find` mostra le risposte che contengono tutte le parole, senza distinguere tra maiuscole e minuscole né tra lettere con e senza accento. Cerca anche nella domanda e nel suo nome, e basta una parte di una parola più lunga. Con `--baseline SNAPSHOT` cerca anche nelle risposte di uno snapshot precedente. `--limit N` cambia il numero di risposte mostrate, che è 50.
 
@@ -4439,7 +4439,7 @@ Un intervallo di confidenza al 95% compare solo per un gruppo con almeno 12 doma
 | --- | --- | --- |
 | `--pairs N` | Obbligatoria | Numero di domande ripetute, da 1 a 256 |
 | `--discordance N` | Obbligatoria | Quota di domande che cambiano in una direzione o nell’altra, maggiore di 0 e fino a 1 |
-| `--effect N` | Obbligatoria | Quota di domande peggiorate meno quota di domande migliorate, o il contrario. Non può superare la quota di domande che cambiano. |
+| `--effect N` | Obbligatoria | Quota di domande perse meno quota di domande guadagnate, o il contrario. Non può superare la quota di domande che cambiano. |
 
 ```sh
 modelshot power --pairs 50 --discordance 0.30 --effect 0.15
@@ -4447,7 +4447,7 @@ modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 
 Qui cambia il 30% di 50 risposte, e una direzione prevale di 15 punti percentuali. Il risultato è 40,67%. A uno studio di queste dimensioni una variazione simile sfuggirebbe più spesso di quanto verrebbe rilevata. Un effetto negativo dà lo stesso risultato di uno positivo. La stima presuppone una sola prova per domanda, giusta o sbagliata, e domande indipendenti.
 
-`sandbox` non ha opzioni. Verifica se questo computer può eseguire in un container isolato i programmi in Rust scritti da un modello. Per questo serve Docker in Linux. Stampa il nome dell’immagine richiesta, cioè il sistema preparato all’interno del container. Modelshot non la scarica mai automaticamente. Se manca qualcosa, il comando lo indica e termina con il codice di uscita 1. Le esecuzioni senza `--execute-code` non ne hanno bisogno. Vedi [Esecuzione del codice](#code-execution).
+`sandbox` non ha opzioni. Verifica se questo computer può eseguire in un container isolato i programmi in Rust scritti da un modello. Per questo serve Docker con container Linux. Stampa il nome dell’immagine richiesta, cioè il sistema preparato all’interno del container. Modelshot non la scarica mai automaticamente. Se manca qualcosa, il comando lo indica e termina con il codice di uscita 1. Le esecuzioni senza `--execute-code` non ne hanno bisogno. Vedi [Esecuzione del codice](#code-execution).
 
 ## Risoluzione dei problemi
 
@@ -4619,7 +4619,7 @@ Se una pianificazione termina in anticipo, il messaggio comincia con **La pianif
 | Motivo | Significato |
 | --- | --- |
 | **Non è stato possibile valutare nessuna risposta.** | Nell’ultima esecuzione nessuna risposta è arrivata completa. Subito dopo è indicato il motivo, spiegato nella tabella precedente. Risolvi il problema, poi avvia di nuovo la [pianificazione](#schedule). |
-| **L’esecuzione si è arrestata dopo errori precedenti** o **La creazione dello snapshot non è riuscita o si è fermata prima del previsto.** | Nell’ultima esecuzione sono arrivate alcune risposte, ma l’esecuzione si è arrestata prima della fine. Apri il suo snapshot, risolvi il problema, poi avvia di nuovo la pianificazione. |
+| **L’esecuzione si è arrestata dopo errori precedenti** o **La creazione dello snapshot non è riuscita o si è arrestata in anticipo.** | Nell’ultima esecuzione sono arrivate alcune risposte, ma l’esecuzione si è arrestata prima della fine. Apri il suo snapshot, risolvi il problema, poi avvia di nuovo la pianificazione. |
 | **I costi comunicati dal provider hanno raggiunto la soglia di spesa della sessione.** | È stato raggiunto l’importo in [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd). |
 | **Il provider non ha comunicato l’intero costo dell’ultima esecuzione, quindi la soglia di spesa non può funzionare.** | Mancava un costo, oppure un altro account ne paga una parte. Controlla il costo nel tuo account prima di ricominciare. |
 

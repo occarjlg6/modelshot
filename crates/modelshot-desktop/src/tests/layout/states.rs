@@ -1058,7 +1058,7 @@ fn lists_and_menus() -> Vec<Screen> {
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
-                for name in ["Exact text", "Judged by a person"] {
+                for name in ["Exact text", "Written answer"] {
                     press(app, ctx, name);
                 }
             },
@@ -1229,7 +1229,7 @@ fn lists_and_menus() -> Vec<Screen> {
         }),
         screen("moderation", "Refresh", |_, app, ctx| {
             community::crowded(app, View::Moderation);
-            press(app, ctx, "Refuse…");
+            press(app, ctx, "Reject…");
             press(app, ctx, "Close the account…");
         }),
         screen("marketplace, crowded ratings", "Download", |_, app, ctx| {

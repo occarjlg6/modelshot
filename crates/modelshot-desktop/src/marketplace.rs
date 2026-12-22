@@ -324,7 +324,7 @@ pub(super) fn grading_name(key: &str) -> String {
         "exact" => t!("Exact text"),
         "json-fields" => t!("JSON fields"),
         "final-answer" => t!("Short answer"),
-        "written" => t!("Judged by a person" as answer),
+        "written" => t!("Written answer"),
         "rust" => t!("Rust submission"),
         other => return readable(other),
     };
@@ -339,7 +339,7 @@ pub(super) fn grading_detail(key: &str) -> &'static str {
         "final-answer" => {
             t!("Only the text after “The answer is:” counts, so a model can reason first.")
         }
-        "written" => t!("You, or a model you choose, judge each answer by its criteria."),
+        "written" => t!("You or a judge model grade each answer by its criteria."),
         _ => t!("This kind of grading has its own rules."),
     }
 }

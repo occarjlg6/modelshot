@@ -872,7 +872,7 @@ impl App {
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
                 titled(ui, t!("Schedule"), Topic::ActiveSchedule);
-                tag(ui, t!("Running" as schedule), Tone::Accent);
+                tag(ui, t!("Active" as schedule), Tone::Accent);
             },
             |ui| {
                 stop = Push::new(Look::Secondary, t!("Stop schedule"))

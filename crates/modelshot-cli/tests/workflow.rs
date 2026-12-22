@@ -1752,7 +1752,7 @@ fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
     assert!(login.contains("https://github.com/login/device and enter WDJB-MJHT"));
     // What it learns and both pages come before the code, as in the window.
     let (before, _) = login.split_once("Open https://github.com").unwrap();
-    for text in ["your GitHub name and number", "/terms\n", "/privacy\n"] {
+    for text in ["your GitHub name, account ID", "/terms\n", "/privacy\n"] {
         assert!(before.contains(text), "{text}: {login}");
     }
     assert!(login.contains("Signed in to 127.0.0.1 as ada"));

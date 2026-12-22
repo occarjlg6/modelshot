@@ -676,7 +676,7 @@ control, add its command and a line here.
 | `Moderation` `Refresh` | `modelshot marketplace moderate list` |
 | `View all questions` | `modelshot marketplace moderate read NAME VERSION` |
 | `Approve` | `modelshot marketplace moderate approve NAME VERSION --sha256 DIGEST` |
-| `Refuse…` `Hide it…` `Hide it` `field` | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
+| `Reject…` `Reject` `Hide it…` `Hide it` `field` | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
 | `Hide…` | `modelshot marketplace moderate hide-rating NAME --account NUMBER --note TEXT` |
 | Hide version NAME, Hide every version | `modelshot marketplace moderate hide NAME --version VERSION --note TEXT`, `modelshot marketplace moderate hide NAME --every-version --note TEXT` |
 | `Close the report` `Close the reports` | `modelshot marketplace moderate close-reports NAME VERSION --report NUMBER` |

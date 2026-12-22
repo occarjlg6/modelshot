@@ -267,7 +267,8 @@ impl App {
                             // because a narrow window cuts off the end.
                             let mut detail = row.id.clone();
                             if view.repeats > 1 {
-                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
+                                detail.push_str("  ·  ");
+                                detail.push_str(&t!("attempt {attempt}", attempt = row.attempt));
                             }
                             detail.push_str("  ·  ");
                             detail.push_str(&readable(&row.category));

@@ -1609,7 +1609,7 @@ In the terminal, `modelshot watch SNAPSHOT --every 6h --start-now` begins at onc
 
 Shows the start time of the next run and the number of runs started. You can use the rest of the app while the schedule is active.
 
-While a schedule is set, the page **Schedule** has the tag **Running** and shows:
+While a schedule is set, the page **Schedule** has the tag **Active** and shows:
 
 - **Next run**, for example **in 5 h 59 min**, or **Running now** and **Answer 4 of 12** while a run is under way
 - a row of dots for the first 12 runs, filled for those that have started
@@ -1996,7 +1996,7 @@ Each question has one of these rules:
 | **Exact text** | 1 | The same characters as the expected answer. An extra space or word loses the point. |
 | **JSON fields** | 1 for the form, 1 per field | Exactly the fields that were asked for, each with the right value. |
 | **Short answer** | 1 | The text after “The answer is:” is right. Without these words, the first line has to be the answer. Capitals and some formatting do not matter. |
-| **Judged by a person** | 1 per criterion | A person or a judge says that it passed. |
+| **Written answer** | 1 per criterion | A person or a judge model says that it passed. |
 | **Rust program** | 31 | The program runs, and each of 30 test cases is right. |
 
 JSON is a strict way to write named values, such as `{"total": 7}`. The [Public example](#public-example) and some benchmarks of the marketplace use **Short answer**, and so can [your own questions](#grading-method). Rust is a programming language. A program that cannot be built, or that stops with an error, earns nothing. A program that was not run has no grade.
@@ -2025,7 +2025,7 @@ Records your own judgment of an answer. Use it for written answers, which have n
 2. Choose **Judge this answer** if it waits for a grade, or **Review answer** if it already has one. Only answers with the status **Complete** have this button. In a wide window the form shows the response, the question and the expected answer beside it.
 3. Type your name or initials under **Reviewer name**.
 4. For each criterion choose **Did not pass** or **Passed**. Nothing is selected at first.
-5. Write your reason in the field below it, for example the sentence that decided it. It is required, so the field says **Why? Required**.
+5. Write the reason in the field **Reason (required)** below it, for example the sentence that decided it.
 6. Choose **Save review**.
 
 A written question has its own criteria, worth one point each. Any other question has only one: **Does the answer fully satisfy the task, including its response format?** Your verdict then gives full credit or none.
@@ -2614,7 +2614,7 @@ The ways of grading are the ones that you can choose when you [write a benchmark
 | **Exact text** | The whole reply has to be the expected answer, letter by letter. |
 | **JSON fields** | The answer is a list of named values, and every value counts. |
 | **Short answer** | Only the last answer counts, so a model can reason first and end with “The answer is:”. |
-| **Judged by a person** | You, or a model you choose, judge each answer by its criteria. |
+| **Written answer** | You or a judge model grade each answer by its criteria. |
 
 **Published by** names the person on GitHub who sent the benchmark, and **Downloads** counts how often people have taken it. What they think of it stands below, under **Ratings**. A [list of your own](#share-your-own-benchmark) has no accounts, so all this is missing there. With an account you can also [rate](#rate-a-shared-benchmark) a benchmark on this page.
 
@@ -2723,7 +2723,7 @@ You sign in with your GitHub account, on the page of GitHub and with a short cod
 
 > Never enter a code that somebody sent you. With it, that person would be signed in as you.
 
-The marketplace learns your GitHub name and number, and the date you joined GitHub. Others see your name beside what you publish and rate. If GitHub refuses the code or it has expired, choose **Continue with GitHub** again for a new one.
+The marketplace receives your GitHub name, your account ID and the date you joined GitHub. Others see your name beside what you publish and rate. If GitHub refuses the code or it has expired, choose **Continue with GitHub** again for a new one.
 
 You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it.
 
@@ -2821,7 +2821,7 @@ Moderators read new benchmarks before they appear, and answer the reports of oth
 
 Choose **Moderation** in **Your account**. The page has two lists.
 
-**Waiting for approval** has everything from accounts without an approved benchmark. Later ones of an account wait here only if a moderator had to hide something of it, or the same questions before. **View all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
+**Waiting for approval** has everything from accounts without an approved benchmark. Later ones of an account wait here only if a moderator had to hide something of it, or the same questions before. **View all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Reject…** asks for the reason, and Modelshot cannot undo it.
 
 **Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
 
@@ -4447,7 +4447,7 @@ modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 
 Here 30% of 50 answers change, and one direction leads by 15 percentage points. The result is 40.67%. A study of this size would miss such a change more often than find it. A negative effect gives the same result as a positive one. The estimate assumes one attempt per question, right or wrong, and independent questions.
 
-`sandbox` has no options. It checks whether this computer can run Rust programs written by a model in an isolated container, which needs Docker on Linux. It prints the name of the required image, which is the prepared system inside the container. Modelshot never downloads it by itself. If something is missing, the command names it and ends with exit code 1. Runs without `--execute-code` do not need it. See [Code execution](#code-execution).
+`sandbox` has no options. It checks whether this computer can run Rust programs written by a model in an isolated container, which needs Docker with Linux containers. It prints the name of the required image, which is the prepared system inside the container. Modelshot never downloads it by itself. If something is missing, the command names it and ends with exit code 1. Runs without `--execute-code` do not need it. See [Code execution](#code-execution).
 
 ## Troubleshooting
 

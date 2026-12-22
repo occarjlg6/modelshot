@@ -58,8 +58,8 @@ impl Refusal {
         ui.add_space(space::XS);
         help::about(ui, Topic::Moderation, |ui| {
             let label = match this.login.as_str() {
-                "" => t!("Why?").into(),
-                account => t!("Why? {account} reads this", account),
+                "" => t!("Reason").into(),
+                account => t!("Reason, shown to {account}", account),
             };
             field(ui, &label, |ui| ui.add(text_area(&mut this.note, 2)));
             hint(
@@ -91,7 +91,7 @@ impl Refusal {
                         press(ui, &t!("Hide version {version}", version)),
                         press(ui, t!("Hide every version")),
                     ),
-                    Target::Version { .. } => (press(ui, t!("Hide it" as benchmark)), false),
+                    Target::Version { .. } => (press(ui, t!("Reject" as benchmark)), false),
                     Target::Rating { .. } => (press(ui, t!("Hide it" as rating)), false),
                 };
                 if one || all {
@@ -222,7 +222,7 @@ impl Pressed {
                     sha256: e.sha256.clone(),
                 });
             }
-            if quiet(ui, t!("Refuse…")).clicked() {
+            if quiet(ui, t!("Reject…")).clicked() {
                 self.refusal = Some(Refusal::new(target.clone(), &new.login));
             }
         });

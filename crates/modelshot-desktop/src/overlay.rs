@@ -876,7 +876,7 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm, written: bool) {
             if mark.pass != before {
                 form.error = None;
             }
-            let evidence = text_area(&mut mark.evidence, 2).hint_text(t!("Why? Required"));
+            let evidence = text_area(&mut mark.evidence, 2).hint_text(t!("Reason (required)"));
             if ui.add(evidence).changed() {
                 form.error = None;
             }

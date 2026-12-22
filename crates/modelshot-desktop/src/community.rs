@@ -644,7 +644,7 @@ impl App {
         let text = match &error {
             // Its publisher chooses another title, not the moderator.
             Error::Service(refusal) if *task == Task::Decide && refusal.code == "title-taken" => t!(
-                "Another public benchmark already has this title. Refuse this one and ask for another title."
+                "Another public benchmark already has this title. Reject this one and ask for another title."
             )
             .into(),
             _ => told(&error),
@@ -982,14 +982,14 @@ impl App {
                 ui.add_space(space::S);
                 fact(
                     ui,
-                    t!("Sign in"),
+                    t!("Sign in" as label),
                     t!("With your GitHub account. Modelshot never sees your password."),
                 );
                 fact(
                     ui,
                     t!("Data shared with the marketplace"),
                     t!(
-                        "Your GitHub name and number, and when you joined. It asks for no permission."
+                        "Your GitHub name, account ID and the date you joined. No permissions are requested."
                     ),
                 );
                 fact(

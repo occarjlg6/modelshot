@@ -505,7 +505,7 @@ pub fn format_only(misses: usize) -> String {
 
 /// The parts of a UTC time as people write it.
 struct Moment {
-    day: i64,
+    day: String,
     month: &'static str,
     year: i64,
     time: String,
@@ -526,8 +526,9 @@ impl Moment {
         // Counted from March, so that a leap day is the last of its year.
         let shifted_month = (5 * day_of_year + 2) / 153;
         let month = (shifted_month + 2) % 12 + 1;
+        let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
         Self {
-            day: day_of_year - (153 * shifted_month + 2) / 5 + 1,
+            day: day_name(day),
             month: month_name(month),
             year: year_of_era + era * 400 + i64::from(month < 3),
             time: format!("{hour:02}:{minute:02}"),
@@ -539,6 +540,14 @@ impl Moment {
             day, month, year, ..
         } = self;
         t!("{day} {month} {year}", day, month, year)
+    }
+}
+
+/// The day of a month. French counts the first one and numbers the others.
+fn day_name(day: i64) -> String {
+    match (current(), day) {
+        (Language::French, 1) => "1er".into(),
+        _ => day.to_string(),
     }
 }
 
@@ -577,7 +586,7 @@ pub fn day(date: &str) -> String {
             && (1..=31).contains(&day);
         real.then(|| {
             Moment {
-                day,
+                day: day_name(day),
                 month: month_name(month),
                 year,
                 time: String::new(),
