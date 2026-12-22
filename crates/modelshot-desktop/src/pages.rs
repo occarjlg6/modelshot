@@ -201,7 +201,11 @@ impl App {
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
                 titled(ui, "Snapshots", Topic::Snapshots);
-                small(ui, format!("{count} saved on this computer")).on_hover_text(folder);
+                let line = format!("{count} saved on this computer");
+                let text = words(&line, Weight::Regular, size::SMALL, colors(ui).muted);
+                // One tip says it all, also where the line is cut short.
+                ui.add(egui::Label::new(text).show_tooltip_when_elided(false))
+                    .on_hover_text(format!("{line}\n{folder}"));
             },
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;

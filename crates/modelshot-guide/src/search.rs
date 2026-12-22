@@ -55,10 +55,13 @@ fn telling(text: &str, fillers: &[&str]) -> Vec<String> {
 
 /// What to look for. The plural finds the singular as well.
 fn wanted(query: &str, fillers: &[&str]) -> Vec<String> {
-    let mut wanted = telling(query, fillers);
-    for word in &mut wanted {
+    let mut wanted: Vec<String> = Vec::new();
+    for mut word in telling(query, fillers) {
         if word.chars().count() > 3 && word.ends_with('s') {
             word.pop();
+        }
+        if wanted.len() < MOST && !wanted.contains(&word) {
+            wanted.push(word);
         }
     }
     wanted
@@ -86,35 +89,86 @@ fn says(text: &[String], phrase: &[String]) -> bool {
             .any(|part| part.iter().zip(phrase).all(|(a, b)| matches(a, b)))
 }
 
+/// So many telling words in a row are no chance. Somebody copied them. With
+/// fewer it has to be the whole message, because "set API key" is a question.
+const MESSAGE: usize = 4;
+
+/// More words than this say nothing new about what somebody looks for.
+const MOST: usize = 40;
+
+/// The words of a section, taken apart once for all searches.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Indexed {
+    place: Place,
+    title: Vec<String>,
+    chapter: Vec<String>,
+    summary: Vec<String>,
+    /// The telling words of the title.
+    name: Vec<String>,
+    lines: Vec<String>,
+    /// The telling words of each line.
+    read: Vec<Vec<String>>,
+    /// The words of every message between quotation marks.
+    quoted: Vec<Vec<String>>,
+}
+
 impl Manual {
+    fn indexed(&self) -> &[Indexed] {
+        self.indexed.get_or_init(|| {
+            let fillers = self.language.fillers;
+            let sections = self.sections().map(|(place, section)| {
+                let mut lines = Vec::new();
+                for block in &section.blocks {
+                    block.lines(&mut lines);
+                }
+                Indexed {
+                    place,
+                    title: words(&section.title),
+                    chapter: words(&self.chapters[place.chapter].title),
+                    summary: words(&section.summary()),
+                    name: telling(&section.title, fillers),
+                    read: lines.iter().map(|line| telling(line, fillers)).collect(),
+                    quoted: lines
+                        .iter()
+                        .flat_map(|line| line.split('"').skip(1).step_by(2).map(words))
+                        .collect(),
+                    lines,
+                }
+            });
+            sections.collect()
+        })
+    }
+
     /// The sections that hold the most words of a search. A word in the title
     /// counts most, then one in the name of the chapter, in the first
-    /// paragraph and anywhere else. The words in the same order, as in a
-    /// message that somebody copied, count more than the same words apart.
+    /// paragraph and anywhere else. The words in the same order count more
+    /// than the same words apart, and a whole message that somebody copied
+    /// counts more than anything else.
     pub fn search(&self, query: &str) -> Vec<Hit> {
         let fillers = self.language.fillers;
         let wanted = wanted(query, fillers);
         let phrase = telling(query, fillers);
+        let message = words(query);
         let mut found = Vec::new();
-        for (place, section) in self.sections() {
-            let title = words(&section.title);
-            let chapter = words(&self.chapters[place.chapter].title);
-            let summary = words(&section.summary());
-            let mut lines = Vec::new();
-            for block in &section.blocks {
-                block.lines(&mut lines);
-            }
-            let read: Vec<Vec<String>> = lines.iter().map(|line| telling(line, fillers)).collect();
+        for section in self.indexed() {
+            let Indexed {
+                title,
+                chapter,
+                summary,
+                read,
+                quoted,
+                ..
+            } = section;
             let mut held = 0;
             let mut rank = 0;
             for word in &wanted {
                 rank += if title.first().is_some_and(|first| matches(first, word)) {
                     0
-                } else if holds(&title, word) {
+                } else if holds(title, word) {
                     1
-                } else if holds(&chapter, word) {
+                } else if holds(chapter, word) {
                     3
-                } else if holds(&summary, word) {
+                } else if holds(summary, word) {
                     4
                 } else if read.iter().any(|line| holds(line, word)) {
                     9
@@ -126,10 +180,16 @@ impl Manual {
             if held == 0 {
                 continue;
             }
-            if says(&telling(&section.title, fillers), &phrase) {
-                rank -= 6;
+            let copied = message.len() >= MESSAGE && quoted.contains(&message);
+            let bonus = if copied || phrase.len() >= MESSAGE {
+                9 * phrase.len() as i32
+            } else {
+                5
+            };
+            if says(&section.name, &phrase) {
+                rank -= bonus + 1;
             } else if read.iter().any(|line| says(line, &phrase)) {
-                rank -= 5;
+                rank -= bonus;
             }
             // The paragraph with the most of the words shows why it is here.
             let score = |line: &[String]| {
@@ -142,13 +202,14 @@ impl Manual {
                     best = i;
                 }
             }
-            let excerpt = lines
+            let excerpt = section
+                .lines
                 .get(best)
                 .map(|line| around(line, &wanted, &phrase, fillers));
             let excerpt = excerpt.unwrap_or_default();
             let whole = held == wanted.len();
             let hit = Hit {
-                place,
+                place: section.place,
                 excerpt,
                 whole,
             };
@@ -168,8 +229,11 @@ fn around(paragraph: &str, wanted: &[String], phrase: &[String], fillers: &[&str
     const LENGTH: usize = 130;
     let all: Vec<&str> = paragraph.split_whitespace().collect();
     let begins = |i: &usize| {
+        if phrase.len() < 2 || !words(all[*i]).iter().any(|w| matches(w, &phrase[0])) {
+            return false;
+        }
         let rest = telling(&all[*i..].join(" "), fillers);
-        phrase.len() > 1 && rest.len() >= phrase.len() && says(&rest[..phrase.len()], phrase)
+        rest.len() >= phrase.len() && says(&rest[..phrase.len()], phrase)
     };
     let holds = |word: &&str| {
         words(word)

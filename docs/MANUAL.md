@@ -1,6 +1,6 @@
 # Modelshot manual
 
-Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application has a "?" that opens its section here.
+Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application opens its section here. Hold Ctrl and click it, or choose the "?" that stands beside most of them.
 
 ## Start here
 
@@ -597,7 +597,7 @@ What happens to the key:
 
 Typing or pasting a key sends nothing. If you change or remove it, you give your consent to a run again. A schedule takes its own copy of the key when it starts and keeps it in memory until it ends, even if you remove the key from the field. Copies in the clipboard are outside the control of Modelshot.
 
-You can also set an environment variable before you start Modelshot. That is a named value your system hands to programs. The field then says, for example, **Using OPENAI_API_KEY from the environment**.
+You can also set an environment variable before you start Modelshot. That is a named value your system hands to programs. The field then says, for example, **Using OPENAI_API_KEY from the environment**. A value with a space inside, or one that begins like the key of another provider, is never used, and the line below the field says so.
 
 | Provider | Environment variable |
 | --- | --- |
@@ -617,7 +617,7 @@ The line below the field tells you how things stand:
 - **This looks like a key for Anthropic, not for OpenAI.** Choose the other provider or paste the other key.
 - **OpenAI did not accept this key. Copy it again or create a new one.** The provider refused it.
 
-A run stops at once if the provider refuses the key with the number `HTTP 401` or `HTTP 403`, and the rest of the questions are listed as **Not sent**. The first number usually means a wrong or revoked key, the second a missing right. A provider can also refuse it with another number, and then the run stops after three failures.
+A run stops at once if the provider refuses the key with the number `HTTP 401` or `HTTP 403`, and the rest of the questions are listed as **Not sent**. The first number usually means a wrong or revoked key, the second a missing right. Google says `HTTP 400 API_KEY_INVALID` instead, and the run stops as well. A provider can also refuse it with another number, and then the run stops after three failures.
 
 > Paste a key only into this field. Do not type it as a model identifier or into a system prompt, because those are saved in the snapshot. Modelshot refuses to save a text that contains a key it knows, but it cannot recognize every key.
 
@@ -711,7 +711,7 @@ What a row and the line below the field can tell you depends on the provider:
 
 Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
 
-Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, such as images, sound, embeddings or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
+Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, like images, sound or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
 
 The request does not count toward [Max requests](#max-requests). The providers do not say whether it is free. The list stays in memory only and is not part of a snapshot. If you edit the key or the server address, it is discarded.
 
@@ -3852,7 +3852,7 @@ These messages can appear after you choose the button:
 These messages appear only in a terminal:
 
 - **remote access requires explicit --allow-remote** asks for your permission to send the questions and to pay.
-- **provider requires a valid OPENAI_API_KEY in the environment** means that this variable is empty, or that its value is shorter than 8 characters or contains a space.
+- **provider requires a valid OPENAI_API_KEY in the environment** means that this variable is empty, or that its value is shorter than 8 characters, contains a space or begins like the key of another provider.
 - **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
 - **specify --model when switching providers** and **specify --endpoint explicitly to re-use a custom local endpoint** name the option that you have to add.
 - **mock profiles do not support request or sampling parameters** and **reasoning-effort is unsupported by this provider** mean that you have to leave that option out.
@@ -3866,7 +3866,7 @@ If not one answer arrived in full, the message starts with **No answer could be 
 
 | Reason | What to do |
 | --- | --- |
-| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 means the same. Enter another [API key](#api-key). If a server on this computer answers so, turn off its key, because Modelshot sends none there. |
+| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 and HTTP 400 API_KEY_INVALID mean the same. Enter another [API key](#api-key). If a server on this computer answers so, turn off its key, because Modelshot sends none there. |
 | **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
 | **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
 | **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. |
@@ -3885,7 +3885,7 @@ The HTTP number is a code in the reply of the server. You find it under **Respon
 
 Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. This happens:
 
-- after HTTP 401 or 403
+- after HTTP 401, 403 or 400 API_KEY_INVALID
 - after a reply that repeats your key
 - after the same failure three times in a row, if it is **Timeout**, **Rate limited**, **Transport error** or **Provider error**
 - if the provider asks for a wait that is longer than 30 seconds or than your timeout

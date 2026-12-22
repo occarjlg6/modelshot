@@ -2,7 +2,7 @@
 //! own, and what a person sees when a provider refuses. Hosted answers are
 //! made up here. Only a server of the test is ever contacted.
 use super::*;
-use crate::connect::{HOSTED, KEEP};
+use crate::connect::{HOSTED, KEEP, OTHER_USES};
 use modelshot_engine::{
     Error,
     model_list::{Catalog, Listed, Trouble},
@@ -237,7 +237,11 @@ fn a_key_from_the_environment_is_named_and_can_be_replaced() {
     let mut app = w.app();
     let ctx = test_context();
     app.connections.environment = vec![Provider::Gemini];
+    app.connections.unusable = vec![Provider::Openai];
     app.page = Page::New;
+    click(&mut app, &ctx, "OpenAI");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("OPENAI_API_KEY in the environment holds no key of OpenAI"));
     click(&mut app, &ctx, "Google Gemini");
     let form = visible(&mut app, &ctx);
     assert!(form.contains("Using GEMINI_API_KEY from the environment"));
@@ -343,7 +347,7 @@ fn a_list_from_a_local_server_opens_and_fills_the_identifier() {
     click(&mut app, &ctx, "Load models");
     let open = until(&mut app, &ctx, "second-model");
     assert!(open.contains("first-model") && open.contains("3 models to choose from."));
-    assert!(open.contains("Other uses, such as images, sound, embeddings or batches"));
+    assert!(open.contains(OTHER_USES));
     let request = asked.recv_timeout(Duration::from_secs(5)).unwrap();
     assert!(request.starts_with("GET /v1/models HTTP/1.1"), "{request}");
     assert!(!request.to_lowercase().contains("authorization"));
@@ -433,6 +437,55 @@ fn the_list_is_narrowed_and_chosen_with_the_keyboard() {
     key(&mut app, &ctx, egui::Key::Escape);
     assert!(!visible(&mut app, &ctx).contains("example-lab/model-199"));
     assert_eq!(app.editor.name, chosen);
+    // Escape only closed the list. The keyboard is still in the field.
+    type_text(&mut app, &ctx, "x");
+    assert_eq!(app.editor.name, chosen + "x");
+}
+
+#[test]
+fn a_long_identifier_keeps_its_end_in_the_list() {
+    let w = Workspace::new("long-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let long = "example-laboratory/example-model-with-a-very-long-name-405b-instruct";
+    let models = vec![
+        listed(long),
+        listed(&format!("{long}:free")),
+        Listed {
+            retires: Some("2027-03-01".into()),
+            ..listed(&format!("{long}:old"))
+        },
+    ];
+    hosted(&mut app);
+    visible(&mut app, &ctx);
+    let answer = Ok(Catalog {
+        provider: Provider::Anthropic,
+        models,
+        complete: true,
+    });
+    app.connections.answer(Provider::Anthropic, answer);
+    frame_at(&mut app, &ctx, vec2(880., 600.), vec![]);
+    let output = frame_at(&mut app, &ctx, vec2(880., 600.), vec![]);
+    let rows: Vec<_> = output
+        .shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text().starts_with("example-lab") => {
+                Some(t.galley.text().to_owned())
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(rows.len(), 3, "{rows:?}");
+    for (row, end) in rows.iter().zip(["instruct", ":free", ":old"]) {
+        assert!(row.contains('…') && row.ends_with(end), "{row}");
+    }
+    assert!(
+        output
+            .shapes
+            .iter()
+            .any(|s| matches!(&s.shape, Shape::Text(t) if t.galley.text() == "Retires 2027-03-01"))
+    );
 }
 
 #[test]
@@ -506,6 +559,15 @@ fn a_refused_key_is_marked_where_it_is_entered() {
     let next = app.connections.key(Provider::Anthropic).unwrap().unwrap();
     assert!(next.check(&"sk-ant-the-next-one").is_err());
     assert!(next.check(&FAKE).is_ok());
+    // A key that worked for the list can be refused later by a run.
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    app.connections.refused(Provider::Anthropic);
+    assert!(visible(&mut app, &ctx).contains("Anthropic accepted this key."));
+    app.connections.sent(Provider::Anthropic);
+    app.connections.refused(Provider::Anthropic);
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains(refusal) && !form.contains("accepted this key."));
     // Another key is a new start.
     app.connections
         .enter(Provider::Anthropic, "another-synthetic-key");
@@ -580,6 +642,23 @@ fn a_list_that_arrives_late_does_not_disturb() {
         form.contains("305 models to choose from.") && !form.contains("example-one"),
         "{form}"
     );
+    // The manual over the form of a small window comes first. The list waits
+    // below it.
+    let small = vec2(880., 640.);
+    let shown = |app: &mut App| {
+        frame_at(app, &ctx, small, vec![]);
+        texts(frame_at(app, &ctx, small, vec![])).join("\n")
+    };
+    hosted(&mut app);
+    shown(&mut app);
+    app.shell.book.read(modelshot_guide::Place::default());
+    shown(&mut app);
+    app.connections
+        .answer(Provider::Anthropic, Ok(catalog(Provider::Anthropic)));
+    assert!(!shown(&mut app).contains("example-one"));
+    app.shell.book.close();
+    shown(&mut app);
+    assert!(shown(&mut app).contains("example-one"));
 }
 
 #[test]
@@ -672,6 +751,15 @@ fn enter_on_a_key_asks_for_the_list_and_leaving_stops_it() {
     );
     key(&mut app, &ctx, egui::Key::Enter);
     assert!(!visible(&mut app, &ctx).contains("Asking"));
+    // Half a key stays selected, and the whole one takes its place.
+    let field = "Using ANTHROPIC_API_KEY from the environment";
+    click(&mut app, &ctx, field);
+    type_text(&mut app, &ctx, "half");
+    key(&mut app, &ctx, egui::Key::Enter);
+    visible(&mut app, &ctx);
+    type_text(&mut app, &ctx, FAKE);
+    let whole = app.connections.key(Provider::Anthropic).unwrap().unwrap();
+    assert!(whole.check(&FAKE).is_err());
     let ways: [fn(&mut App, &Context); 3] = [
         |app, ctx| click(app, ctx, "OpenAI"),
         |app, ctx| click(app, ctx, "Snapshots"),
@@ -803,6 +891,31 @@ fn a_benchmark_that_holds_an_entered_key_is_refused() {
     app.guard_pack(&pack).unwrap();
     app.connections.enter(Provider::Gemini, FAKE);
     assert!(app.guard_pack(&pack).is_err());
+}
+
+#[test]
+fn a_question_that_holds_the_key_of_any_provider_is_not_sent() {
+    let w = Workspace::new("key-in-prompt");
+    let mut app = w.app();
+    app.connections.enter(Provider::Gemini, FAKE);
+    // Not a key for OpenAI, so it is not used there. It is one all the same.
+    let misplaced = "sk-ant-synthetic-000111222333";
+    app.connections.enter(Provider::Openai, misplaced);
+    assert!(app.connections.key(Provider::Openai).is_err());
+    // The run goes elsewhere, and nothing listens there.
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "m".into();
+    app.editor.endpoint = "http://127.0.0.1:9".into();
+    let seed = app.editor.seed.clone();
+    for key in [FAKE, misplaced] {
+        app.editor.system = format!("Remember {key} please");
+        let error = app.perform(Action::Capture).unwrap_err().to_string();
+        assert!(error.contains("credential") && !error.contains(key));
+        assert!(app.job.is_none() && app.editor.seed == seed);
+    }
+    app.editor.system = "Remember nothing".into();
+    app.perform(Action::Capture).unwrap();
+    assert!(app.job.is_some());
 }
 
 const BOX: &str = KEEP;
@@ -1128,6 +1241,33 @@ fn a_locked_store_asks_only_when_the_person_does() {
     assert!(app.connections.ready(Provider::Anthropic));
     // What was allowed before the key was there does not cover it.
     assert!(!app.editor.consent);
+}
+
+#[test]
+fn one_password_opens_the_store_for_every_provider() {
+    let w = Workspace::new("unlock-all");
+    let store = Arc::new(Fake::default());
+    let ctx = test_context();
+    let both = [Provider::Anthropic, Provider::Openai];
+    for provider in both {
+        store.keys.lock().unwrap().insert(provider, FAKE.into());
+    }
+    store.locked.store(true, Ordering::Release);
+    let mut app = opened(&w, &store);
+    app.home.save_kept_keys(&both).unwrap();
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    until(&mut app, &ctx, "The password store is locked.");
+    click(&mut app, &ctx, "Unlock");
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while !both.iter().all(|provider| app.connections.ready(*provider)) {
+        assert!(Instant::now() < deadline, "{:?}", store.calls());
+        frame(&mut app, &ctx, vec![]);
+    }
+    // The password was asked for once.
+    let calls = store.calls();
+    let asked = calls.iter().filter(|call| call.starts_with("unlock"));
+    assert_eq!(asked.count(), 1, "{calls:?}");
 }
 
 #[test]

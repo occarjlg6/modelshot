@@ -158,7 +158,7 @@ fn a_double_click_on_remove_takes_one_question() {
     let row = at(&mut app, &ctx, prompt.lines().next().unwrap());
     let remove = last_in_line(&ctx, row);
     press_at(&mut app, &ctx, WINDOW, remove);
-    press_at(&mut app, &ctx, WINDOW, remove);
+    press_again(&mut app, &ctx, WINDOW, remove);
     assert_eq!(draft(&app).content.questions.len(), count - 1);
 }
 

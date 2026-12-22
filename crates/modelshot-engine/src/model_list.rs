@@ -274,20 +274,10 @@ fn unanswered(error: &reqwest::Error) -> Trouble {
     }
 }
 
-/// Google answers a wrong key with HTTP 400 and a fixed reason code. That
-/// code is the only part of an error body that is looked at.
 fn refusal(provider: Provider, status: u16, body: &[u8]) -> Trouble {
     match status {
         401 => Trouble::Key,
-        400 if provider == Provider::Gemini
-            && serde_json::from_slice::<Value>(body).is_ok_and(|v| {
-                v["error"]["details"]
-                    .as_array()
-                    .is_some_and(|all| all.iter().any(|d| d["reason"] == "API_KEY_INVALID"))
-            }) =>
-        {
-            Trouble::Key
-        }
+        400 if provider == Provider::Gemini && provider::names_a_wrong_key(body) => Trouble::Key,
         403 => Trouble::Forbidden,
         429 => Trouble::Limited,
         408 | 504 => Trouble::Timeout,
@@ -465,7 +455,7 @@ fn day_of(seconds: i64) -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use serde_json::json;
     use std::io::{BufRead, BufReader, Write};
@@ -476,7 +466,7 @@ mod tests {
 
     /// Answer one request after another and return what was asked, in lower
     /// case and one line per header.
-    fn serve(replies: Vec<(&str, String)>) -> (String, JoinHandle<Vec<String>>) {
+    pub(crate) fn serve(replies: Vec<(&str, String)>) -> (String, JoinHandle<Vec<String>>) {
         let socket = TcpListener::bind("127.0.0.1:0").unwrap();
         let origin = format!("http://{}", socket.local_addr().unwrap());
         let replies: Vec<_> = replies

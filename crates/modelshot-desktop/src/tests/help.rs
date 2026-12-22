@@ -168,6 +168,27 @@ fn f1_explains_the_control_in_use_or_the_page() {
         assert_eq!(section(&app), expected, "{page:?}");
         app.shell.book.close();
     }
+    // Writing a benchmark is more than choosing how to begin one.
+    app.page = Page::Library;
+    app.write_benchmark();
+    find(&mut app, &ctx, WINDOW, "Change a finished example");
+    key(&mut app, &ctx, Key::F1);
+    assert_eq!(section(&app), "New benchmark");
+    app.shell.book.close();
+    click(&mut app, &ctx, "Change a finished example");
+    // A click on nothing takes the keyboard away from the name.
+    let title = find(&mut app, &ctx, WINDOW, "New benchmark");
+    press_at(
+        &mut app,
+        &ctx,
+        WINDOW,
+        title.right_center() + vec2(200., 0.),
+    );
+    assert_eq!(ctx.memory(|m| m.focused()), None);
+    key(&mut app, &ctx, Key::F1);
+    assert_eq!(section(&app), "Benchmark editor");
+    app.shell.book.close();
+    app.library.draft = None;
     // The control that the keyboard is on.
     app.page = Page::New;
     app.editor.provider = Provider::Openrouter;
@@ -626,4 +647,140 @@ fn after_a_question_the_page_scrolls_like_before() {
     wheel(&mut app);
     let after = find(&mut app, &ctx, WINDOW, "Advanced settings").top();
     assert!(after < before - 30., "{before} {after}");
+}
+
+/// Reading goes on where it was, whatever moves the text.
+#[test]
+fn another_size_of_the_window_or_the_text_keeps_the_place_in_the_manual() {
+    let w = Workspace::new("place");
+    let mut app = w.app();
+    let ctx = test_context();
+    let settle = |app: &mut App, size: Vec2| {
+        for _ in 0..12 {
+            frame_at(app, &ctx, size, vec![]);
+        }
+    };
+    app.shell.book.open_page();
+    for topic in [Topic::Retries, Topic::Editor, Topic::Coverage] {
+        app.shell.book.read(topic.place().unwrap());
+        settle(&mut app, WINDOW);
+        turn_wheel(&mut app, &ctx, WINDOW, -90.);
+        let here = app.shell.book.here();
+        for (size, zoom) in [
+            (vec2(1900., 815.), 1.),
+            (vec2(900., 600.), 1.),
+            (vec2(900., 600.), 1.4),
+            (WINDOW, 0.8),
+            (WINDOW, 1.),
+        ] {
+            ctx.set_zoom_factor(zoom);
+            settle(&mut app, size);
+            assert_eq!(app.shell.book.here(), here, "{topic:?} {size} {zoom}");
+        }
+    }
+    // The panel beside the page moves over it with the same width of text.
+    app.shell.book.close();
+    app.shell.book.read(Topic::Retries.place().unwrap());
+    settle(&mut app, vec2(1159., 815.));
+    let here = app.shell.book.here();
+    for (width, docked) in [(1156., false), (1159., true), (1100., false)] {
+        settle(&mut app, vec2(width, 815.));
+        assert_eq!(matches!(app.book_shape(width), Room::Docked(_)), docked);
+        assert_eq!(app.shell.book.here(), here, "{width}");
+    }
+}
+
+#[test]
+fn the_contents_show_the_section_that_is_being_read() {
+    let w = Workspace::new("contents");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.shell.book.open_page();
+    for chapter in [2, 7, 12] {
+        let sections = &manual().chapters[chapter].sections;
+        let last = sections.len() - 1;
+        let section = Some(last);
+        app.shell
+            .book
+            .read(modelshot_guide::Place { chapter, section });
+        let title = &sections[last].title;
+        for size in [WINDOW, SMALL] {
+            let mut output = frame_at(&mut app, &ctx, size, vec![]);
+            for _ in 0..40 {
+                output = frame_at(&mut app, &ctx, size, vec![]);
+            }
+            let shown = output.shapes.iter().any(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text() == title => {
+                    let area = t.visual_bounding_rect();
+                    area.right() < size.x / 2. && s.clip_rect.contains_rect(area)
+                }
+                _ => false,
+            });
+            assert!(shown, "{title:?} is out of view in {size}");
+        }
+    }
+}
+
+/// The same list has a place of its own in the panel beside the page.
+#[test]
+fn the_contents_show_it_beside_the_page_too() {
+    let w = Workspace::new("contents-beside");
+    let mut app = w.app();
+    let ctx = test_context();
+    let size = vec2(1300., 700.);
+    app.shell.book.open_page();
+    app.shell.book.read(Topic::Export.place().unwrap());
+    for _ in 0..40 {
+        frame_at(&mut app, &ctx, size, vec![]);
+    }
+    for name in ["Read beside the page", "Contents"] {
+        assert!(reaches(&mut app, &ctx, size, name), "{name}");
+        key(&mut app, &ctx, Key::Enter);
+        for _ in 0..40 {
+            frame_at(&mut app, &ctx, size, vec![]);
+        }
+    }
+    let output = frame_at(&mut app, &ctx, size, vec![]);
+    let title = section(&app);
+    let shown = output.shapes.iter().any(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == title => {
+            s.clip_rect.contains_rect(t.visual_bounding_rect())
+        }
+        _ => false,
+    });
+    assert!(shown, "{title:?} is out of view");
+}
+
+/// Beside a form the manual is narrow, and its tables are narrower.
+#[test]
+fn no_word_of_the_manual_is_broken() {
+    let w = Workspace::new("words");
+    let mut app = w.app();
+    let ctx = test_context();
+    let tall = vec2(WINDOW.x, 9000.);
+    let mut broken = std::collections::BTreeSet::new();
+    for chapter in 0..manual().chapters.len() {
+        let section = Some(0);
+        app.shell
+            .book
+            .read(modelshot_guide::Place { chapter, section });
+        frame_at(&mut app, &ctx, tall, vec![]);
+        let output = frame_at(&mut app, &ctx, tall, vec![]);
+        for shape in &output.shapes {
+            let Shape::Text(text) = &shape.shape else {
+                continue;
+            };
+            for pair in text.galley.rows.windows(2) {
+                let (end, start) = (pair[0].glyphs.last(), pair[1].glyphs.first());
+                if let (Some(end), Some(start)) = (end, start)
+                    && !pair[0].ends_with_newline
+                    && end.chr.is_alphanumeric()
+                    && start.chr.is_alphanumeric()
+                {
+                    broken.insert(format!("{} | {}", pair[0].text(), pair[1].text()));
+                }
+            }
+        }
+    }
+    assert!(broken.is_empty(), "{broken:#?}");
 }

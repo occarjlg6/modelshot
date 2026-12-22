@@ -27,10 +27,37 @@ pub(crate) fn environment(provider: Provider) -> Option<Zeroizing<String>> {
     plausible(&value).then(|| Zeroizing::new(value.trim().to_owned()))
 }
 
-/// The same key, if it can be one. A value with white space inside is some
-/// other text, which no provider should receive.
+/// How the keys of each provider start.
+const MARKS: [(&str, Provider); 4] = [
+    ("sk-ant-", Provider::Anthropic),
+    ("sk-or-", Provider::Openrouter),
+    ("AIza", Provider::Gemini),
+    // Last, because the first two start the same way.
+    ("sk-", Provider::Openai),
+];
+
+/// The provider whose keys start like this text.
+pub fn key_owner(text: &str) -> Option<Provider> {
+    let mut marks = MARKS.iter();
+    marks
+        .find(|(mark, _)| text.starts_with(mark))
+        .map(|(_, owner)| *owner)
+}
+
+/// The same key, if it can be one of this provider. A value with white space
+/// inside is some other text, and one that starts like the key of another
+/// provider belongs to that one. Nobody else should receive either.
 pub(crate) fn usable(provider: Provider) -> Option<Zeroizing<String>> {
-    environment(provider).filter(|value| value.bytes().all(|b| b.is_ascii_graphic()))
+    environment(provider).filter(|value| {
+        value.bytes().all(|b| b.is_ascii_graphic())
+            && key_owner(value).is_none_or(|owner| owner == provider)
+    })
+}
+
+/// Whether the variable of a provider holds something that is no key of it.
+pub fn unusable_in_environment(provider: Provider) -> bool {
+    let value = key_name(provider).and_then(std::env::var_os);
+    value.is_some_and(|value| !value.is_empty()) && usable(provider).is_none()
 }
 
 /// Whether the environment holds a key that a request would use.
@@ -119,6 +146,9 @@ fn white_space_around_a_key_of_the_environment_hides_no_echo() {
         // It is not sent, and still kept out of every file.
         assert!(environment(Provider::Gemini).is_some());
         assert!(!key_in_environment(Provider::Gemini));
+        // Neither is the key of another provider.
+        assert!(environment(Provider::Anthropic).is_some());
+        assert!(!key_in_environment(Provider::Anthropic));
         return;
     }
     let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -126,6 +156,7 @@ fn white_space_around_a_key_of_the_environment_hides_no_echo() {
         .env("MODELSHOT_CHILD", "1")
         .env("OPENAI_API_KEY", format!("  {KEY}\r\n"))
         .env("GEMINI_API_KEY", "not a key at all")
+        .env("ANTHROPIC_API_KEY", "sk-or-wrong-place")
         .stdout(std::process::Stdio::null())
         .status()
         .unwrap();
