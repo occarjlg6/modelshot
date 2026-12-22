@@ -1,6 +1,6 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files. The other commands work on local files only.
-use crate::Result;
+use crate::common::Result;
 use clap::Subcommand;
 use modelshot_core::{
     listing::{Entry, Listing, topics, unseen},

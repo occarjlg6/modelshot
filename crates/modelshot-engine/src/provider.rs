@@ -88,9 +88,6 @@ pub struct ClientSession<'a> {
 }
 
 impl<'a> ClientSession<'a> {
-    pub fn new(model: &'a Model, allow_remote: bool) -> Result<Self, Error> {
-        Self::with_key(model, allow_remote, None)
-    }
     pub fn with_key(
         model: &'a Model,
         allow_remote: bool,
@@ -730,7 +727,7 @@ mod tests {
             assert_eq!(result.usage.input, None);
         }
         assert!(matches!(
-            ClientSession::new(&model, false),
+            ClientSession::with_key(&model, false, None),
             Err(Error::Consent)
         ));
     }

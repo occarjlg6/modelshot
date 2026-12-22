@@ -1,0 +1,258 @@
+//! Preparing this computer: the data folder, the defaults, the offline
+//! example, the sandbox and the manual.
+use crate::{
+    common::{Result, preflight_output, study},
+    legacy,
+    options::{mock_profile, preset, provider},
+    render,
+};
+use clap::Args;
+use modelshot_core::{
+    bench::Preset,
+    study::{self, Provider},
+};
+use modelshot_engine::{display::path as shown, sandbox as docker, storage::Home};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+pub fn init(out: &mut impl Write) -> Result<()> {
+    let home = Home::discover()?;
+    home.init()?;
+    Paths { only: None }.run(out)?;
+    home.settings()?;
+    Ok(())
+}
+
+#[derive(Args)]
+pub struct Paths {
+    /// Print one path and nothing else, for scripts: data, preferences,
+    /// snapshots, index, benchmarks, saved or exports
+    #[arg(long, value_parser = ["data", "preferences", "snapshots", "index", "benchmarks", "saved", "exports"])]
+    only: Option<String>,
+}
+
+impl Paths {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        for (key, name, path) in [
+            ("data", "Personal data", home.0.clone()),
+            ("preferences", "Preferences", home.preferences_path()),
+            ("snapshots", "Snapshots", home.snapshots()),
+            ("index", "History index", home.index_path()),
+            ("benchmarks", "Benchmarks", home.0.join("benchmarks")),
+            ("saved", "Saved models and settings", home.saved_path()),
+            ("exports", "Reports", home.0.join("exports")),
+        ] {
+            match &self.only {
+                Some(only) if only == key => writeln!(out, "{}", path.display())?,
+                Some(_) => {}
+                None => writeln!(out, "{name}: {}", shown(&path))?,
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Args)]
+pub struct Config {
+    /// Preserve the previous file and restore safe offline defaults
+    #[arg(long, exclusive = true)]
+    reset: bool,
+    /// Ask this provider unless a command names another
+    #[arg(long, value_parser = provider)]
+    provider: Option<Provider>,
+    /// Ask this model unless a command names another
+    #[arg(long)]
+    model: Option<String>,
+    /// Where Ollama or your local server listens, or usual for its usual address
+    #[arg(long)]
+    endpoint: Option<String>,
+    /// How many built-in questions: quick, standard or thorough
+    #[arg(long, value_parser = preset)]
+    preset: Option<Preset>,
+    /// Attempts per question, 1 to 10
+    #[arg(long)]
+    repeats: Option<u8>,
+    /// The most tokens one answer may use, 1 to 32768
+    #[arg(long)]
+    max_output_tokens: Option<u32>,
+    /// Whether to add the Rust programs: true or false
+    #[arg(long, value_name = "BOOL")]
+    code: Option<bool>,
+    /// Whether to add the open questions that a person grades: true or false
+    #[arg(long, value_name = "BOOL")]
+    writing: Option<bool>,
+    /// Whether to add the repair of a small repository: true or false
+    #[arg(long, value_name = "BOOL")]
+    repository: Option<bool>,
+}
+
+impl Config {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let home = Home::discover()?;
+        if self.reset
+            && let Some(path) = home.reset_settings()?
+        {
+            writeln!(out, "Kept previous preferences at {}", shown(&path))?;
+        }
+        let before = home.settings()?;
+        let mut prefs = before.clone();
+        // Accept the same spelling as snapshot and recheck.
+        let profile = self.model.as_deref().and_then(mock_profile);
+        let (provider, model) = match (self.provider, profile.map(str::to_owned)) {
+            (None | Some(Provider::Mock), Some(name)) => (Some(Provider::Mock), Some(name)),
+            _ => (self.provider, self.model),
+        };
+        if provider == Some(Provider::Manual) {
+            return Err("manual answers come from prepare and import, so manual cannot be a default provider".into());
+        }
+        if provider.is_some_and(|p| p != prefs.provider) {
+            if model.is_none() {
+                return Err("supply --model when changing the default provider".into());
+            }
+            prefs.desktop_endpoint = None;
+        }
+        prefs.provider = provider.unwrap_or(prefs.provider);
+        prefs.model = model.unwrap_or(prefs.model);
+        if let Some(address) = self.endpoint {
+            if !prefs.provider.local() {
+                return Err(
+                    "--endpoint is for ollama and compatible, the servers on this computer".into(),
+                );
+            }
+            prefs.desktop_endpoint = (address != "usual").then_some(address);
+        }
+        prefs.preset = self.preset.unwrap_or(prefs.preset);
+        prefs.repeats = self.repeats.unwrap_or(prefs.repeats);
+        prefs.max_output_tokens = self.max_output_tokens.unwrap_or(prefs.max_output_tokens);
+        prefs.desktop_code = self.code.unwrap_or(prefs.desktop_code);
+        prefs.desktop_writing = self.writing.unwrap_or(prefs.desktop_writing);
+        prefs.desktop_repository = self.repository.unwrap_or(prefs.desktop_repository);
+        let text = serde_json::to_string_pretty(&prefs)?;
+        if text != serde_json::to_string_pretty(&before)? {
+            home.save_settings(&prefs)?;
+        }
+        writeln!(out, "{}\n{text}", shown(&home.preferences_path()))?;
+        Ok(())
+    }
+}
+
+#[derive(Args)]
+pub struct Demo {
+    /// Generate the original three-task v1 fixture for compatibility checks
+    #[arg(long)]
+    legacy: bool,
+    /// The number that decides the questions
+    #[arg(long, default_value_t = 42)]
+    seed: u64,
+    /// New directory for this pair (defaults to a timestamped folder in modelshot-runs)
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
+impl Demo {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let seed = self.seed;
+        if self.legacy {
+            return legacy::demo_pair(out, seed, self.out);
+        }
+        let (a, b) = modelshot_engine::example(seed)?;
+        let dir = self.out.unwrap_or_else(|| {
+            Path::new("modelshot-runs").join(format!(
+                "{}-{}",
+                a.run().created_ms,
+                std::process::id()
+            ))
+        });
+        modelshot_engine::storage::new_private_directory(&dir)?;
+        let first = dir.join("baseline.modelshot");
+        let last = dir.join("latest.modelshot");
+        a.save(&first)?;
+        b.save(&last)?;
+        let (a, b) = (study(&first)?, study(&last)?);
+        let (first, last) = (shown(&first), shown(&last));
+        writeln!(
+            out,
+            "SIMULATED offline demo · no API charges\nSaved {first}\nSaved {last}"
+        )?;
+        writeln!(
+            out,
+            "Reproduced all {} baseline challenges independently with seed {seed}.",
+            a.run().plan.tasks.len()
+        )?;
+        render::demo(out, &a, &b)?;
+        writeln!(
+            out,
+            "\nInspect all evidence with modelshot inspect {last}\nRepeat the baseline with modelshot recheck {first}\nSee statistics with modelshot compare {first} {last}"
+        )?;
+        Ok(())
+    }
+}
+
+pub fn sandbox(out: &mut impl Write) -> Result<()> {
+    writeln!(out, "Required image: {}", docker::IMAGE)?;
+    if !docker::Sandbox::detect(true).available() {
+        return Err("sandbox unavailable: need local Linux Docker with cgroup v2 memory, swap, CPU and PID controls and pinned image".into());
+    }
+    writeln!(
+        out,
+        "Docker prerequisites available. Limits will be checked inside each container before compilation."
+    )?;
+    Ok(())
+}
+
+#[derive(Args)]
+pub struct Manual {
+    /// Name of a section, or words to look for (default: the contents)
+    #[arg(conflicts_with = "out")]
+    topic: Vec<String>,
+    /// New PDF file with the whole manual
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
+impl Manual {
+    pub fn run(self, out: &mut impl Write) -> Result<()> {
+        let Some(path) = self.out else {
+            return read_manual(out, self.topic.join(" ").trim());
+        };
+        preflight_output(Some(&path))?;
+        let pdf = modelshot_guide::pdf(modelshot_guide::manual(), env!("CARGO_PKG_VERSION"));
+        study::write_new(&path, &pdf)?;
+        writeln!(out, "Saved {}", shown(&path))?;
+        Ok(())
+    }
+}
+
+/// The manual in a terminal: its contents, one section or what matches.
+fn read_manual(out: &mut impl Write, topic: &str) -> Result<()> {
+    let text = modelshot_guide::manual();
+    if topic.is_empty() {
+        writeln!(out, "{}", text.title)?;
+        for chapter in &text.chapters {
+            writeln!(out, "\n{}", chapter.title)?;
+            for section in &chapter.sections {
+                writeln!(out, "  {}", section.title)?;
+            }
+        }
+        writeln!(out, "\nRead one with modelshot manual NAME")?;
+        return Ok(());
+    }
+    let hits = text.search(topic);
+    let named = text.find(&modelshot_guide::address(topic));
+    // One match needs no choice.
+    let only = hits.first().filter(|_| hits.len() == 1).map(|h| h.place);
+    if let Some(section) = named.or(only).and_then(|place| text.section(place)) {
+        writeln!(out, "{}", section.printed())?;
+        return Ok(());
+    }
+    if hits.is_empty() {
+        return Err(format!("nothing in the manual matches {topic:?}").into());
+    }
+    for hit in &hits {
+        if let Some(section) = text.section(hit.place) {
+            writeln!(out, "{}\n  {}", section.title, hit.excerpt)?;
+        }
+    }
+    Ok(())
+}

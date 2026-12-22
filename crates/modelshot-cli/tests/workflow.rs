@@ -1,50 +1,9 @@
+mod common;
+
+use common::Workspace;
 use modelshot_core::Snapshot;
 use std::fs;
-use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
-
-struct Workspace(PathBuf);
-
-impl Workspace {
-    fn new() -> Self {
-        // Some clocks, such as the one of macOS, give two tests the same time.
-        static MADE: AtomicUsize = AtomicUsize::new(0);
-        let count = MADE.fetch_add(1, Ordering::Relaxed);
-        let ns = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir =
-            std::env::temp_dir().join(format!("modelshot-{}-{ns}-{count}", std::process::id()));
-        fs::create_dir(&dir).unwrap();
-        Self(dir)
-    }
-
-    fn cli(&self, args: &[&str], success: bool) -> String {
-        let output = Command::new(env!("CARGO_BIN_EXE_modelshot"))
-            .current_dir(&self.0)
-            .env("MODELSHOT_HOME", self.0.join("personal"))
-            .env("OPENAI_API_KEY", "synthetic-credential-canary")
-            .args(args)
-            .output()
-            .unwrap();
-        assert_eq!(output.status.success(), success, "{args:?}: {output:?}");
-        String::from_utf8(if success {
-            output.stdout
-        } else {
-            output.stderr
-        })
-        .unwrap()
-    }
-}
-
-impl Drop for Workspace {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
 
 #[test]
 fn legacy_demo_persists_a_pair_and_repeats_safely() {

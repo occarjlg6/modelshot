@@ -91,7 +91,7 @@ impl SessionKey {
     }
     pub fn check<T: Serialize>(&self, data: &T) -> Result<(), Error> {
         if repeats(&serde_json::to_string(data)?, &self.value)? {
-            return Err(Error::Credential("temporary key"));
+            return Err(Error::Credential("this session"));
         }
         Ok(())
     }

@@ -2,7 +2,7 @@ use modelshot_core::{Change, Evaluation, Snapshot, compare, demo};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
-use crate::Result;
+use crate::common::Result;
 
 fn load(path: &Path) -> Result<Snapshot> {
     let snapshot = Snapshot::load(path).map_err(|e| format!("cannot read {path:?}: {e}"))?;

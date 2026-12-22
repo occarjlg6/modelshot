@@ -1,10 +1,18 @@
-use crate::Result;
+use crate::{
+    common::Result,
+    key::{self, KeyFrom},
+};
 use clap::Args;
 use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Method, Model, Provider, Record, Subject, Usd, now_ms, read_bounded},
 };
-use modelshot_engine::storage::Preferences;
+use modelshot_engine::{
+    SessionKey,
+    storage::{Home, Preferences},
+    vault,
+};
+use std::io::Write;
 use std::path::PathBuf;
 
 pub fn provider(name: &str) -> std::result::Result<Provider, String> {
@@ -92,15 +100,15 @@ pub struct Suite {
     /// Add a synthetic, multi-file Rust repair and trace task per track
     #[arg(long)]
     pub repository: bool,
-    /// Use a private JSON benchmark pack
-    #[arg(long,conflicts_with_all=["preset","difficulty","code","writing","repository"])]
+    /// Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example
+    #[arg(long,value_name="BENCHMARK",conflicts_with_all=["preset","difficulty","code","writing","repository"])]
     pub pack: Option<PathBuf>,
 }
 
 impl Suite {
     pub fn plan(self, prefs: &Preferences) -> Result<Plan> {
         let settings = if let Some(path) = self.pack {
-            let pack = modelshot_engine::load_pack(&path)?;
+            let pack = Home::discover()?.benchmark(&path)?;
             Settings {
                 pack: Some(pack),
                 ..Settings::default()
@@ -144,14 +152,19 @@ pub struct Target {
     /// Read the exact system prompt from a UTF-8 file
     #[arg(long)]
     pub system_file: Option<PathBuf>,
+    /// How freely the model chooses its words, 0 to 2. Not every model takes it
     #[arg(long)]
     pub temperature: Option<f64>,
+    /// Choose only among the likeliest words that add up to this share, 0 to 1
     #[arg(long)]
     pub top_p: Option<f64>,
+    /// How much the model should reason, in the words of its provider, such as low or high
     #[arg(long)]
     pub reasoning_effort: Option<String>,
+    /// The most tokens one answer may use
     #[arg(long)]
     pub max_output_tokens: Option<u32>,
+    /// How long to wait for one answer
     #[arg(long)]
     pub timeout_seconds: Option<u32>,
     /// Additional attempts after transient errors, 0–3
@@ -166,12 +179,25 @@ pub struct Target {
     /// Require a guaranteed hard USD cap. Refused before any call if unsupported
     #[arg(long, conflicts_with = "stop_at")]
     pub budget: Option<Usd>,
-    /// Authorize sending prompts to a paid provider with your environment key
+    /// Authorize sending prompts to a hosted provider, which can charge your account
     #[arg(long)]
     pub allow_remote: bool,
+    /// Where to take the key of a hosted provider from. A saved key never replaces --allow-remote
+    #[arg(long, value_enum, default_value_t)]
+    pub key_from: KeyFrom,
 }
 
 impl Target {
+    /// The key of a run, once it may be sent. Permission is asked first.
+    pub fn key(&self, out: &mut impl Write, model: &Model) -> Result<Option<SessionKey>> {
+        if model.provider.remote() && !self.allow_remote {
+            return Err(modelshot_engine::Error::Consent.into());
+        }
+        let store = vault::system();
+        let home = Home::discover()?;
+        key::session(out, &home, store.as_deref(), model.provider, self.key_from)
+    }
+
     pub fn resolve(&self, prefs: &Preferences, prior: Option<&Record>) -> Result<Model> {
         if self.budget.is_some() {
             return Err("No supported provider guarantees a per-run hard dollar cap before dispatch. No calls made. Use provider-side limits, --max-requests or OpenRouter --stop-at (post-call).".into());

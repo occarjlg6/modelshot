@@ -1,4 +1,4 @@
-use crate::Result;
+use crate::common::Result;
 use modelshot_core::{
     analysis::{self, Coverage, Summary},
     bench::{Rubric, Track},
