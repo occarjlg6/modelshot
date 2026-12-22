@@ -13,11 +13,11 @@ Il n’y a ni cookies, ni identifiants, ni mesure d’audience. Votre adresse IP
 
 Vous vous connectez sur la page de GitHub elle-même. L’application ne demande aucune autorisation à GitHub, et nous ne pouvons donc lire que votre profil public. Nous en conservons trois éléments : le numéro de votre compte, son nom et sa date de création. Nous ne conservons ni votre adresse e-mail ni la clé que GitHub nous donne. Une session dure 90 jours et seule son empreinte est enregistrée.
 
-Nous conservons aussi ce que vous nous donnez : vos benchmarks, vos avis et vos commentaires, ainsi que la version des conditions que vous avez acceptée. Les benchmarks, les avis et les commentaires sont publics, avec votre nom GitHub.
+Nous conservons aussi ce que vous nous donnez : vos benchmarks, vos avis et vos commentaires, ainsi que la version des conditions que vous avez acceptée. Les benchmarks, les avis et les commentaires sont publics, avec votre nom GitHub. Nous notons si la modération a approuvé quelque chose de vous et combien de versions vous avez envoyées le dernier jour où vous avez publié.
 
 ## Si vous signalez quelque chose
 
-Nous conservons le texte et, si vous avez envoyé le signalement depuis votre compte, le lien avec ce compte. Nous pouvons ainsi expliquer la décision et la réexaminer si quelqu’un n’est pas d’accord. Un signalement est supprimé 90 jours après sa clôture. Si vous l’avez envoyé depuis votre compte, vous pouvez le supprimer vous-même. N’écrivez pas de données personnelles qui ne sont pas nécessaires.
+Nous conservons le texte et, si vous avez envoyé le signalement avec votre nom, votre compte. Nous pouvons ainsi expliquer la décision et la réexaminer si quelqu’un n’est pas d’accord. Un signalement est supprimé 90 jours après sa clôture. Si vous l’avez envoyé avec votre nom, vous pouvez le supprimer vous-même. Personne ne peut savoir qu’un signalement sans nom vient de vous, et vous ne pouvez donc pas supprimer celui-là. N’écrivez pas de données personnelles qui ne sont pas nécessaires.
 
 ## Ce qui nous permet d’utiliser ces données
 
@@ -30,11 +30,13 @@ La base de données se trouve dans l’Union européenne. Cloudflare, Inc. l’e
 
 ## Vos choix
 
-Dans l’application, ouvrez **Marketplace** puis votre compte pour voir tout ce qui est lié à vous, supprimer des éléments un par un ou supprimer le compte. La suppression du compte efface immédiatement vos sessions, vos benchmarks, vos avis, vos commentaires, les données de votre profil et le texte de vos signalements. Voici ce qui reste, sans votre nom GitHub :
+Dans l’application, ouvrez **Marketplace** puis votre compte pour voir vos benchmarks, vos avis, vos commentaires et vos signalements, les supprimer un par un ou supprimer le compte. Deux choses restent dans cette liste quand vous les supprimez : le nom, la version et les dates d’un benchmark qui était public, et les étoiles d’un avis que la modération avait masqué.
 
-- le nom, la version et les dates des benchmarks qui étaient publics, afin que personne ne puisse se faire passer pour vous,
-- une empreinte des questions des benchmarks que la modération avait masqués, afin qu’ils ne reviennent pas sans que personne le remarque,
+La suppression du compte efface immédiatement vos sessions, vos benchmarks, vos avis, vos commentaires, les données de votre profil et le texte de vos signalements. Voici ce qui reste, sans votre nom GitHub :
+
+- le nom, la version et les dates des benchmarks qui étaient publics, ainsi que la version des conditions qui s’y appliquait, afin que personne ne puisse se faire passer pour vous,
+- une empreinte des questions des benchmarks que la modération avait masqués, sans leur nom ni le vôtre, afin qu’ils ne reviennent pas sans que personne le remarque,
 - la raison d’un signalement encore ouvert, sans son texte,
-- le numéro de votre compte, s’il avait été banni ou si la modération avait masqué un de vos avis.
+- le numéro de votre compte, s’il avait été banni, ou avec le nom d’un benchmark si la modération avait masqué votre avis sur ce benchmark.
 
 Vous pouvez aussi écrire à l’adresse de contact ci-dessus pour consulter, corriger ou transférer vos données, pour en limiter l’utilisation ou pour vous y opposer. Vous pouvez adresser une réclamation à votre autorité de protection des données, qui est en Espagne l’[AEPD](https://www.aepd.es).

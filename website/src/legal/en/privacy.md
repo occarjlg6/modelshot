@@ -13,11 +13,11 @@ There are no cookies, no identifiers and no analytics. Your IP address reaches C
 
 You sign in on GitHub's own page. The application asks GitHub for no permission, so we can only read your public profile. From it we keep three things: the number of your account, its name and the date it was created. We do not keep your email or the key that GitHub gives us. A session lasts 90 days and only its digest is stored.
 
-We also keep what you give us: your benchmarks, your ratings and comments, and the version of the terms that you accepted. The benchmarks, ratings and comments are public together with your GitHub name.
+We also keep what you give us: your benchmarks, your ratings and comments, and the version of the terms that you accepted. The benchmarks, ratings and comments are public together with your GitHub name. We note whether a moderator has approved something of yours and how many versions you sent on the last day that you published.
 
 ## If you report something
 
-We keep the text and, if you were signed in, your account, so that we can explain the decision and look at it again if someone disagrees. A report is deleted 90 days after it is closed. If you were signed in, you can delete it yourself. Do not write personal data that is not needed.
+We keep the text and, if you sent it with your name, your account, so that we can explain the decision and look at it again if someone disagrees. A report is deleted 90 days after it is closed. If you sent it with your name, you can delete it yourself. Nobody can tell that a report without a name is yours, so you cannot delete that one. Do not write personal data that is not needed.
 
 ## Why we may use it
 
@@ -30,11 +30,13 @@ The database is in the European Union. Cloudflare, Inc. runs it on our behalf an
 
 ## Your choices
 
-Open **Marketplace** and then your account in the application to see everything linked to you, remove single items or delete the account. Deleting it removes your sessions, benchmarks, ratings, comments and profile data and the text of your reports at once. This remains, without your GitHub name:
+Open **Marketplace** and then your account in the application to see your benchmarks, ratings, comments and reports, remove them one by one or delete the account. Two things stay listed there when you remove them: the name, version and dates of a benchmark that was public, and the stars of a rating that a moderator had hidden.
 
-- the name, version and dates of benchmarks that were public, so that nobody can pass for you,
-- a digest of the questions of benchmarks that a moderator had hidden, so that they do not return unseen,
+Deleting the account removes your sessions, benchmarks, ratings, comments and profile data and the text of your reports at once. This remains, without your GitHub name:
+
+- the name, version and dates of benchmarks that were public, and the version of the terms that applied to them, so that nobody can pass for you,
+- a digest of the questions of benchmarks that a moderator had hidden, without their name or yours, so that they do not return unseen,
 - the reason of a report that is still open, without its text,
-- the number of your account, if it had been banned or a moderator had hidden a rating of yours.
+- the number of your account, if it had been banned, or together with the name of a benchmark if a moderator had hidden your rating of it.
 
 You can also write to the contact above to see, correct, move, limit or object to the use of your data. You can complain to your data protection authority, which in Spain is the [AEPD](https://www.aepd.es).

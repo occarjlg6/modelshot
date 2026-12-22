@@ -13,11 +13,11 @@ Es gibt keine Cookies, keine Kennungen und keine Nutzungsanalyse. Ihre IP-Adress
 
 Sie melden sich auf der eigenen Seite von GitHub an. Die Anwendung fordert bei GitHub keine Berechtigungen an, deshalb können wir nur Ihr öffentliches Profil lesen. Daraus speichern wir drei Angaben: die Nummer Ihres Kontos, seinen Namen und das Datum, an dem es erstellt wurde. Ihre E-Mail-Adresse und den Schlüssel, den GitHub uns gibt, speichern wir nicht. Eine Sitzung dauert 90 Tage, und nur ihr Hashwert wird gespeichert.
 
-Wir speichern auch, was Sie uns geben: Ihre Benchmarks, Ihre Nutzerbewertungen und Kommentare und die Fassung der Nutzungsbedingungen, die Sie akzeptiert haben. Die Benchmarks, Nutzerbewertungen und Kommentare sind zusammen mit Ihrem GitHub-Namen öffentlich.
+Wir speichern auch, was Sie uns geben: Ihre Benchmarks, Ihre Nutzerbewertungen und Kommentare und die Fassung der Nutzungsbedingungen, die Sie akzeptiert haben. Die Benchmarks, Nutzerbewertungen und Kommentare sind zusammen mit Ihrem GitHub-Namen öffentlich. Wir vermerken, ob die Moderation etwas von Ihnen freigegeben hat und wie viele Versionen Sie am Tag Ihrer letzten Veröffentlichung eingereicht haben.
 
 ## Wenn Sie etwas melden
 
-Wir speichern den Text und, falls Sie angemeldet waren, Ihr Konto, damit wir die Entscheidung erklären und sie noch einmal prüfen können, wenn jemand nicht einverstanden ist. Eine Meldung wird 90 Tage nach ihrem Abschluss gelöscht. Falls Sie angemeldet waren, können Sie sie selbst löschen. Schreiben Sie keine personenbezogenen Daten hinein, die nicht nötig sind.
+Wir speichern den Text und, falls Sie die Meldung mit Ihrem Namen abgeschickt haben, Ihr Konto, damit wir die Entscheidung erklären und sie noch einmal prüfen können, wenn jemand nicht einverstanden ist. Eine Meldung wird 90 Tage nach ihrem Abschluss gelöscht. Falls Sie sie mit Ihrem Namen abgeschickt haben, können Sie sie selbst löschen. Bei einer Meldung ohne Namen kann niemand erkennen, dass sie von Ihnen stammt. Deshalb können Sie eine solche Meldung nicht löschen. Schreiben Sie keine personenbezogenen Daten hinein, die nicht nötig sind.
 
 ## Warum wir die Daten verwenden dürfen
 
@@ -30,11 +30,13 @@ Die Datenbank liegt in der Europäischen Union. Cloudflare, Inc. betreibt sie in
 
 ## Ihre Möglichkeiten
 
-Öffnen Sie in der Anwendung **Marktplatz** und dann Ihr Konto, um alles zu sehen, was mit Ihnen verknüpft ist, einzelne Einträge zu entfernen oder das Konto zu löschen. Wenn Sie es löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertungen, Kommentare und Profildaten sowie der Text Ihrer Meldungen sofort entfernt. Folgendes bleibt, ohne Ihren GitHub-Namen:
+Öffnen Sie in der Anwendung **Marktplatz** und dann Ihr Konto, um Ihre Benchmarks, Nutzerbewertungen, Kommentare und Meldungen zu sehen, sie einzeln zu entfernen oder das Konto zu löschen. Zwei Dinge bleiben dort aufgeführt, auch wenn Sie sie entfernen: der Name, die Version und die Datumsangaben eines Benchmarks, der öffentlich war, und die Sterne einer Nutzerbewertung, die von der Moderation ausgeblendet worden war.
 
-- der Name, die Version und die Datumsangaben von Benchmarks, die öffentlich waren, damit sich niemand für Sie ausgeben kann,
-- ein Hashwert der Fragen von Benchmarks, die von der Moderation ausgeblendet worden waren, damit sie nicht unbemerkt zurückkehren,
+Wenn Sie das Konto löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertungen, Kommentare und Profildaten sowie der Text Ihrer Meldungen sofort entfernt. Folgendes bleibt, ohne Ihren GitHub-Namen:
+
+- der Name, die Version und die Datumsangaben von Benchmarks, die öffentlich waren, und die Fassung der Nutzungsbedingungen, die für sie galt, damit sich niemand für Sie ausgeben kann,
+- ein Hashwert der Fragen von Benchmarks, die von der Moderation ausgeblendet worden waren, ohne deren Namen und ohne Ihren, damit sie nicht unbemerkt zurückkehren,
 - der Grund einer Meldung, die noch offen ist, ohne ihren Text,
-- die Nummer Ihres Kontos, falls es gesperrt worden war oder die Moderation eine Ihrer Nutzerbewertungen ausgeblendet hatte.
+- die Nummer Ihres Kontos, falls es gesperrt worden war, oder zusammen mit dem Namen eines Benchmarks, falls die Moderation Ihre Nutzerbewertung dazu ausgeblendet hatte.
 
 Sie können auch an den oben genannten Kontakt schreiben, um Ihre Daten einzusehen, zu berichtigen oder zu übertragen, ihre Verwendung einzuschränken oder ihr zu widersprechen. Sie können sich bei Ihrer Datenschutzbehörde beschweren. In Spanien ist das die [AEPD](https://www.aepd.es).

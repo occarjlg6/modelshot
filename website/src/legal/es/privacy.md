@@ -13,11 +13,11 @@ No hay cookies, ni identificadores, ni herramientas de analítica. Tu dirección
 
 Inicias sesión en la propia página de GitHub. La aplicación no pide a GitHub ningún permiso, así que solo podemos leer tu perfil público. De él guardamos tres cosas: el número de tu cuenta, su nombre y la fecha en que se creó. No guardamos tu correo electrónico ni la clave que nos da GitHub. Una sesión dura 90 días y de ella solo se almacena un resumen criptográfico (hash).
 
-También guardamos lo que nos das: tus benchmarks, tus valoraciones y comentarios, y la versión de las condiciones que has aceptado. Los benchmarks, las valoraciones y los comentarios son públicos junto con tu nombre de GitHub.
+También guardamos lo que nos das: tus benchmarks, tus valoraciones y comentarios, y la versión de las condiciones que has aceptado. Los benchmarks, las valoraciones y los comentarios son públicos junto con tu nombre de GitHub. Anotamos si la moderación ha aprobado algo tuyo y cuántas versiones enviaste el último día en que publicaste.
 
 ## Si avisas de un problema
 
-Guardamos el texto y, si tenías la sesión iniciada, tu cuenta, para poder explicar la decisión y volver a examinarla si alguien no está de acuerdo. Un aviso se elimina 90 días después de cerrarse. Si tenías la sesión iniciada, puedes eliminarlo tú. No escribas datos personales que no hagan falta.
+Guardamos el texto y, si enviaste el aviso con tu nombre, tu cuenta, para poder explicar la decisión y volver a examinarla si alguien no está de acuerdo. Un aviso se elimina 90 días después de cerrarse. Si lo enviaste con tu nombre, puedes eliminarlo tú. Nadie puede saber que un aviso sin nombre es tuyo, así que ese no lo puedes eliminar. No escribas datos personales que no hagan falta.
 
 ## Por qué podemos usarlos
 
@@ -30,11 +30,13 @@ La base de datos está en la Unión Europea. Cloudflare, Inc. la gestiona por cu
 
 ## Tus opciones
 
-En la aplicación, abre **Marketplace** y después tu cuenta para ver todo lo que está vinculado a ti, eliminar elementos sueltos o eliminar la cuenta. Con la cuenta se eliminan de inmediato tus sesiones, tus benchmarks, tus valoraciones, tus comentarios, los datos de tu perfil y el texto de tus avisos. Esto es lo que queda, sin tu nombre de GitHub:
+En la aplicación, abre **Marketplace** y después tu cuenta para ver tus benchmarks, valoraciones, comentarios y avisos, eliminarlos uno a uno o eliminar la cuenta. Dos cosas siguen en esa lista cuando las eliminas: el nombre, la versión y las fechas de un benchmark que era público, y las estrellas de una valoración que la moderación había ocultado.
 
-- el nombre, la versión y las fechas de los benchmarks que eran públicos, para que nadie pueda hacerse pasar por ti,
-- un resumen criptográfico de las preguntas de los benchmarks que la moderación había ocultado, para que no vuelvan sin que nadie se dé cuenta,
+Al eliminar la cuenta se borran de inmediato tus sesiones, tus benchmarks, tus valoraciones, tus comentarios, los datos de tu perfil y el texto de tus avisos. Esto es lo que queda, sin tu nombre de GitHub:
+
+- el nombre, la versión y las fechas de los benchmarks que eran públicos, y la versión de las condiciones que se les aplicaba, para que nadie pueda hacerse pasar por ti,
+- un resumen criptográfico de las preguntas de los benchmarks que la moderación había ocultado, sin el nombre de esos benchmarks ni el tuyo, para que no vuelvan sin que nadie se dé cuenta,
 - el motivo de un aviso que siga abierto, sin su texto,
-- el número de tu cuenta, si había sido vetada o si la moderación había ocultado una valoración tuya.
+- el número de tu cuenta, si había sido vetada, o junto con el nombre de un benchmark si la moderación había ocultado tu valoración de ese benchmark.
 
 También puedes escribir al contacto de arriba para ver tus datos, corregirlos, trasladarlos, limitar su uso u oponerte a él. Puedes presentar una reclamación ante tu autoridad de protección de datos, que en España es la [AEPD](https://www.aepd.es).

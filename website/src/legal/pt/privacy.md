@@ -13,11 +13,11 @@ Não há cookies, identificadores nem análise de uso. Seu endereço IP chega à
 
 Você entra na página do próprio GitHub. O aplicativo não pede nenhuma permissão ao GitHub, por isso só podemos ler seu perfil público. Dele guardamos três coisas: o número da sua conta, o nome dela e a data em que ela foi criada. Não guardamos seu e-mail nem a chave que o GitHub nos dá. Uma sessão dura 90 dias, e só o resumo criptográfico (hash) dela é armazenado.
 
-Também guardamos o que você nos dá: seus benchmarks, suas classificações e opiniões e a versão dos termos que você aceitou. Os benchmarks, as classificações e as opiniões são públicos, junto com seu nome no GitHub.
+Também guardamos o que você nos dá: seus benchmarks, suas classificações e opiniões e a versão dos termos que você aceitou. Os benchmarks, as classificações e as opiniões são públicos, junto com seu nome no GitHub. Anotamos se a moderação aprovou algo seu e quantas versões você enviou no último dia em que publicou.
 
 ## Se você denuncia algo
 
-Guardamos o texto e, se você tinha entrado com sua conta, também a conta, para podermos explicar a decisão e analisá-la de novo se alguém não concordar. Uma denúncia é excluída 90 dias depois de ser encerrada. Se você tinha entrado com sua conta, pode excluir a denúncia por conta própria. Não escreva dados pessoais que não sejam necessários.
+Guardamos o texto e, se você enviou a denúncia com seu nome, também sua conta, para podermos explicar a decisão e analisá-la de novo se alguém não concordar. Uma denúncia é excluída 90 dias depois de ser encerrada. Se você enviou a denúncia com seu nome, pode excluí-la por conta própria. Ninguém tem como saber que uma denúncia sem nome é sua, por isso essa você não pode excluir. Não escreva dados pessoais que não sejam necessários.
 
 ## Por que podemos usar estes dados
 
@@ -30,11 +30,13 @@ O banco de dados fica na União Europeia. A Cloudflare, Inc. o opera em nosso no
 
 ## Suas escolhas
 
-No aplicativo, abra **Marketplace** e depois sua conta para ver tudo o que está ligado a você, remover itens individuais ou excluir a conta. A exclusão remove imediatamente suas sessões, seus benchmarks, suas classificações e opiniões, os dados do seu perfil e o texto das suas denúncias. Isto permanece, sem seu nome no GitHub:
+No aplicativo, abra **Marketplace** e depois sua conta para ver seus benchmarks, classificações, opiniões e denúncias, remover um por um ou excluir a conta. Duas coisas continuam nessa lista quando você as remove: o nome, a versão e as datas de um benchmark que era público, e as estrelas de uma classificação que a moderação tinha ocultado.
 
-- o nome, a versão e as datas dos benchmarks que eram públicos, para que ninguém possa se passar por você,
-- um resumo criptográfico das perguntas dos benchmarks que a moderação tinha ocultado, para que eles não voltem sem que ninguém perceba,
+A exclusão da conta remove imediatamente suas sessões, seus benchmarks, suas classificações e opiniões, os dados do seu perfil e o texto das suas denúncias. Isto permanece, sem seu nome no GitHub:
+
+- o nome, a versão e as datas dos benchmarks que eram públicos, e a versão dos termos que se aplicava a eles, para que ninguém possa se passar por você,
+- um resumo criptográfico das perguntas dos benchmarks que a moderação tinha ocultado, sem o nome deles nem o seu, para que eles não voltem sem que ninguém perceba,
 - o motivo de uma denúncia que ainda está aberta, sem o texto dela,
-- o número da sua conta, se ela tinha sido banida ou se a moderação tinha ocultado uma classificação sua.
+- o número da sua conta, se ela tinha sido banida, ou junto com o nome de um benchmark, se a moderação tinha ocultado sua classificação dele.
 
 Você também pode escrever para o contato acima para ver, corrigir ou transferir seus dados, limitar o uso deles ou se opor a esse uso. Você pode apresentar uma reclamação à sua autoridade de proteção de dados, que na Espanha é a [AEPD](https://www.aepd.es).
