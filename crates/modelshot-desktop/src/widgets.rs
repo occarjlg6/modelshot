@@ -13,6 +13,7 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::numbers::{decimal, ungrouped};
 pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
@@ -1447,45 +1448,6 @@ pub fn combo(salt: impl std::hash::Hash + std::fmt::Debug) -> egui::ComboBox<'st
         let openness = if open { -1. } else { 1. };
         icons::chevron(ui.painter(), rect.center(), openness, tint);
     })
-}
-
-/// The digits of a whole number that was typed in groups of three, such as
-/// 4,096. The app writes them that way, and so does the manual. Anything else
-/// stays as it is.
-pub fn ungrouped(text: &str) -> std::borrow::Cow<'_, str> {
-    let text = text.trim();
-    let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
-    let grouped = |mark: char| {
-        let mut parts = text.split(mark);
-        let first = parts.next().unwrap_or_default();
-        let mut rest = parts.peekable();
-        (1..=3).contains(&first.len())
-            && digits(first)
-            && rest.peek().is_some()
-            && rest.all(|part| part.len() == 3 && digits(part))
-    };
-    // A narrow space, a wide one and the marks of other languages.
-    match [',', '.', ' ', '\'', '\u{a0}', '\u{202f}']
-        .into_iter()
-        .find(|mark| grouped(*mark))
-    {
-        Some(mark) => text.replace(mark, "").into(),
-        None => text.into(),
-    }
-}
-
-/// A number with a comma as its decimal sign, as many languages write it.
-/// `1,500` could be either, so it stays as it is and is refused.
-pub fn decimal(text: &str) -> std::borrow::Cow<'_, str> {
-    let text = text.trim();
-    match text.split_once(',') {
-        Some((whole, rest))
-            if (rest.len() != 3 || whole == "0") && !text.contains('.') && !rest.contains(',') =>
-        {
-            format!("{whole}.{rest}").into()
-        }
-        _ => text.into(),
-    }
 }
 
 /// A numeric field with a button at each end, so it needs no explanation.

@@ -16,6 +16,7 @@ pub mod lookup;
 pub mod manual;
 pub mod model_list;
 pub mod names;
+pub mod numbers;
 mod privacy;
 mod provider;
 pub mod report;
