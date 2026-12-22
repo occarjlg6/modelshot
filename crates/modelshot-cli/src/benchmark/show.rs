@@ -15,15 +15,16 @@ use serde_json::json;
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
 
-const SIZES: [(&str, Preset); 3] = [
-    ("quick", Preset::Quick),
-    ("standard", Preset::Standard),
-    ("thorough", Preset::Thorough),
-];
+const PRESETS: [Preset; 3] = [Preset::Quick, Preset::Standard, Preset::Thorough];
+
+/// The built-in sizes, each with its name.
+fn sizes() -> impl Iterator<Item = (&'static str, Preset)> {
+    library::SIZES.into_iter().zip(PRESETS)
+}
 
 /// The built-in size with this name.
 pub fn size_of(name: &Path) -> Option<(&'static str, Preset)> {
-    SIZES.into_iter().find(|(key, _)| name.as_os_str() == *key)
+    sizes().find(|(key, _)| name.as_os_str() == *key)
 }
 
 #[derive(Args)]
@@ -41,8 +42,7 @@ impl List {
         let saved = home.benchmarks()?;
         let query = self.search.unwrap_or_default();
         let wanted = |text: &str| query.split_whitespace().all(|w| search::contains(text, w));
-        let sizes: Vec<_> = SIZES
-            .iter()
+        let sizes: Vec<_> = sizes()
             .map(|(name, preset)| (name, 2 * preset.per_track()))
             .filter(|(name, n)| wanted(&format!("{name} built in {}", counted(*n, "question"))))
             .collect();
@@ -228,9 +228,9 @@ fn of_plan(plan: Plan) -> Vec<Question> {
 
 impl Show {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
-        // What the library or a folder has under that name goes first.
-        let found = home.benchmark_file(&self.benchmark);
-        if let (Err(_), Some((name, preset))) = (&found, size_of(&self.benchmark)) {
+        // A file goes first and the library does not, as with the example.
+        let size = size_of(&self.benchmark).filter(|_| !self.benchmark.is_file());
+        if let Some((name, preset)) = size {
             let seed = self.seed.unwrap_or(1);
             let settings = Settings {
                 preset,
@@ -248,7 +248,7 @@ impl Show {
                 "--seed is for quick, standard and thorough, whose questions are generated".into(),
             );
         }
-        let public = found?.is_none();
+        let public = home.benchmark_file(&self.benchmark)?.is_none();
         let pack = home.benchmark(&self.benchmark)?;
         let questions = of_pack(&pack);
         if self.question.is_none() {

@@ -269,7 +269,10 @@ fn start() -> ExitCode {
                 );
                 return ExitCode::FAILURE;
             }
-            let mut told = err.to_string();
+            let mut told = match err.downcast_ref() {
+                Some(modelshot_engine::Error::Spreadsheet) => benchmark::SPREADSHEET.into(),
+                _ => err.to_string(),
+            };
             if key_typed(&args) && keys::holds_key(&told) {
                 told = KEY_TYPED.into();
             }
