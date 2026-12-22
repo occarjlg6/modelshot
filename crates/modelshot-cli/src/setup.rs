@@ -234,7 +234,7 @@ fn tell_short_name(home: &Home, id: &str) {
         let _ = writeln!(
             io::stderr(),
             "modelshot: {id:?} is the short name of a model you saved, and --model takes the exact ID. To use the saved one, run modelshot config --saved-model {}",
-            typed(&saved.name_of(model))
+            typed(saved.name_of(model))
         );
     }
 }
