@@ -152,7 +152,8 @@ mod stopping {
                 began.send(()).unwrap();
                 std::thread::sleep(Duration::from_secs(5));
             }
-            (200, REPLY.into())
+            // An answer that was cut off was paid for like any other.
+            (200, REPLY.replace("stop", "length"))
         });
         let run = ["snapshot", "--provider", "compatible", "--model", "m"];
         let to = ["--endpoint", &server.address, "--out", "a.modelshot"];
@@ -167,7 +168,7 @@ mod stopping {
         let mut told = BufReader::new(child.stderr.take().unwrap()).lines();
         let mut line = || told.next().unwrap().unwrap();
         says(&line(), &["0/12 Waiting for the first answer."]);
-        says(&line(), &["1/12 Complete"]);
+        says(&line(), &["1/12 Truncated"]);
         interrupt(&child);
         says(&line(), &["Press Ctrl+C again to quit now."]);
         interrupt(&child);
@@ -206,7 +207,7 @@ mod stopping {
         for (run, last) in [
             (
                 &["snapshot"][..],
-                "ended at once. No complete answer had arrived, so you can delete \"a.modelshot.pending\". The last request can still have cost money.",
+                "ended at once. No answer had arrived, so you can delete \"a.modelshot.pending\". The last request can still have cost money.",
             ),
             (
                 &["judge", "latest", "--task", "replay-007"],
@@ -882,6 +883,14 @@ fn the_short_name_of_a_saved_model_is_no_id() {
         let exact = "save it first with modelshot saved model add compatible tiny";
         says(&told, &[why, "Use --saved-model Tiny instead of", exact]);
     }
+    // That advice leads to a model that can be asked by the name it prints.
+    let other = Workspace::new();
+    other.cli(&[&add[..4], &["b", "--name", "Tiny"]].concat(), true);
+    let told = other.cli(&[&add[..4], &["tiny"]].concat(), true);
+    let exact = ["snapshot", "--saved-model", "compatible:tiny"];
+    says(&told, &[&format!("modelshot {}", exact.join(" "))]);
+    let plan = other.cli(&[&exact[..], &["--dry-run"]].concat(), true);
+    says(&plan, &["tiny"]);
     // Another provider can have a model with that ID.
     for run in [&["snapshot", "--dry-run"][..], &["config"]] {
         let ollama = ["--provider", "ollama", "--model", "tiny"];

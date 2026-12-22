@@ -3567,7 +3567,7 @@ What you can do in the window, you can do here. Most sections of this manual hav
 - The folder for a result has to exist. Only `demo` creates its folder.
 - A name with the ending of another kind of file is refused, such as `answers.csv` for a snapshot or `quiz.modelshot` for a sheet. The ending `.json` works for all of them except a copy from `benchmark export`. A name without an ending stays as it is, or gets the usual one where this chapter says so.
 - `export` and `benchmark export` take a folder too and choose the name. Any other command says that it **is a folder** and shows a full name.
-- Without `--out`, a new snapshot goes to your `snapshots` folder. It also goes there if the folder of `--out` can no longer be written to when the run ends, and the message names the place. If no place takes the snapshot, or another file took the name in the meantime, the answers stay in a file that ends in `.pending`, and the message names the command that saves them.
+- Without `--out`, a new snapshot goes to your `snapshots` folder. If the file cannot be written when the run ends, for example because another one took its name, the answers stay in a file beside it that ends in `.pending`, and the message names the command that saves them. If that file is gone too, the snapshot goes to your `snapshots` folder, and the message names the place.
 
 **Output and exit codes**
 
@@ -3587,7 +3587,7 @@ A code of 1 does not always mean that nothing was saved. If no answer of a real 
 Ctrl and C ends a run after the request in progress and saves the answers that arrived. Press it a second time to quit at once. The last line then says what is left:
 
 - **The answers so far are kept.** The command behind it, `modelshot recover` with a file, saves them.
-- **No complete answer had arrived.** You can delete the file that it names. The last request can still have cost money.
+- **No answer had arrived.** You can delete the file that it names. The last request can still have cost money.
 - **Nothing was saved.** A judge was asked, and that request can still have cost money.
 - **The snapshot is saved in** and a file. The run was over already.
 
@@ -4369,7 +4369,7 @@ What arrived before the failure stays in the snapshot. Solve the problem and tak
 
 If a run ended without a snapshot:
 
-- **The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.** The first part of the message names the problem, such as a full disk.
+- **The run was not saved as a snapshot. Solve the problem and choose Recover offline in Snapshots to save the answers that are kept.** The first part of the message names the problem, such as a full disk, and says if the last answer is lost.
 - **A run was interrupted** on the Snapshots page means that the application closed during a run. **Recover offline** saves the answers that arrived and sends nothing. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
 If a schedule ends early, the message starts with **The schedule stopped.** The runs before it are saved.
