@@ -5,6 +5,7 @@
 //! All numbers come from `modelshot_core::analysis`. Nothing here computes a
 //! score.
 use super::*;
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::view::{Filter, View};
 use eframe::egui::{
@@ -31,8 +32,6 @@ pub(super) struct Reading {
     pub selected: Option<(String, u8)>,
     /// Bring the selection into view in the list on the next frame.
     pub reveal: bool,
-    /// Room the reader gave the list, once it was changed by hand.
-    pub list_width: Option<f32>,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<crate::diff::Diff>)>,
 }
@@ -259,14 +258,14 @@ impl App {
             Some(base) => {
                 let (a, b) = (&base.entry, &current.entry);
                 let name = if a.model == b.model {
-                    b.model.clone()
+                    model_name(b).to_owned()
                 } else {
-                    format!("{} → {}", a.model, b.model)
+                    format!("{} → {}", model_name(a), model_name(b))
                 };
                 (name, between(a.time_ms, b.time_ms))
             }
             None => (
-                current.entry.model.clone(),
+                model_name(&current.entry).to_owned(),
                 format!(
                     "{}  ·  {}",
                     provider_name(&current.entry.provider),
@@ -313,16 +312,17 @@ impl App {
     ) -> Option<Action> {
         let mut action = None;
         ui.spacing_mut().item_spacing.x = 7.;
-        if current.study().is_some()
-            && Push::new(Look::Secondary, "Recheck")
+        if current.study().is_some() {
+            let recheck = Push::new(Look::Secondary, "Recheck")
                 .icon(Icon::Recheck)
                 .show(ui)
                 .on_hover_text(
                     "Ask the same questions again and compare the answers with this snapshot.",
-                )
-                .clicked()
-        {
-            action = Some(Action::Recheck);
+                );
+            guide::mark(ui, Anchor::Recheck, recheck.rect);
+            if recheck.clicked() {
+                action = Some(Action::Recheck);
+            }
         }
         let legacy_pair = self.baseline.as_ref().is_some_and(|o| o.study().is_none())
             && current.study().is_none();
@@ -414,7 +414,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 2.;
                     line(ui, 18., |ui| {
                         ui.label(words(role, Weight::Regular, size::BODY, c.muted));
-                        let name = words(&entry.model, Weight::Medium, size::BODY, c.ink);
+                        let name = words(model_name(entry), Weight::Medium, size::BODY, c.ink);
                         ui.add(egui::Label::new(name).truncate());
                     });
                     small(ui, format!("{}  ·  {id}", when(entry.time_ms)));
@@ -465,7 +465,7 @@ impl App {
                     let mark = if e.simulated { "  ·  Simulated" } else { "" };
                     format!("·  {}{mark}", when(e.time_ms))
                 };
-                let label = |e: &Entry| (e.model.clone(), moment(e)).into_atoms();
+                let label = |e: &Entry| (model_name(e).to_owned(), moment(e)).into_atoms();
                 // A picker shortens its text to the room around it, whatever
                 // its own width is, so it gets a room of that width.
                 let room = ui.available_width() - CONTROL - 8.;
@@ -489,7 +489,7 @@ impl App {
                             // the room. After that the names are shortened.
                             let font = egui::TextStyle::Button.resolve(ui.style());
                             let widest = entries.iter().map(|e| {
-                                let text = format!("{}  {}", e.model, moment(e));
+                                let text = format!("{}  {}", model_name(e), moment(e));
                                 truncated(ui, &text, font.clone(), c.ink, f32::INFINITY)
                                     .size()
                                     .x

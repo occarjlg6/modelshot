@@ -23,6 +23,7 @@ pub enum Icon {
     BaselineSet,
     Folder,
     Tools,
+    Settings,
     Back,
     Forward,
     Search,
@@ -163,6 +164,16 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             for (y, knob) in [(5., 10.5), (11., 5.5)] {
                 line(&[(2.4, y), (13.6, y)]);
                 dot(knob, y, 2.);
+            }
+        }
+        Icon::Settings => {
+            // A gear: a ring with eight teeth around an open middle.
+            painter.circle_stroke(at(8., 8.), 4.3 * unit, stroke);
+            painter.circle_stroke(at(8., 8.), 1.7 * unit, stroke);
+            for i in 0..8 {
+                let angle = i as f32 / 8. * std::f32::consts::TAU;
+                let (x, y) = (angle.cos(), angle.sin());
+                line(&[(8. + 4.4 * x, 8. + 4.4 * y), (8. + 6.4 * x, 8. + 6.4 * y)]);
             }
         }
         Icon::Back => line(&[(9.8, 3.8), (5.6, 8.), (9.8, 12.2)]),

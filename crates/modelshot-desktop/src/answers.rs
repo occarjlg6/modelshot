@@ -5,6 +5,7 @@
 //! back and forth.
 use super::*;
 use crate::diff::{self, Line};
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
 use crate::view::{Filter, Row, View, outcome};
@@ -45,9 +46,9 @@ impl App {
         let c = colors(ui);
         let room = ui.available_width();
         let mut picked = None;
-        let first = (room * 0.31).clamp(236., 330.);
-        let width = self.reading.list_width.unwrap_or(first);
-        let width = width.clamp(210., (room * 0.48).max(240.));
+        let first = (room * 0.31).clamp(236., 330.).round();
+        let width = self.interface.answer_list.map_or(first, f32::from);
+        let width = width.clamp(210., (room * 0.48).max(240.).round());
         let panel = egui::Panel::left("answer-list-panel")
             .resizable(false)
             .exact_size(width)
@@ -71,7 +72,7 @@ impl App {
                 self.reading.reveal = false;
             });
         if let Some(changed) = divide(ui, panel.response.rect) {
-            self.reading.list_width = changed;
+            self.interface.answer_list = changed.map(|width| width.round() as u16);
         }
         if let Some(index) = picked {
             active = index;
@@ -99,6 +100,7 @@ impl App {
             self.reading.selected = Some((next.id.clone(), next.attempt));
             self.reading.reveal = true;
         }
+        guide::mark(ui, Anchor::Evidence, ui.available_rect_before_wrap());
         ScrollArea::vertical()
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
@@ -220,7 +222,7 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 2.;
                             ui.add(
                                 egui::Label::new(words(
-                                    readable(&row.skill),
+                                    &row.title,
                                     Weight::Semibold,
                                     size::HEADING,
                                     c.ink,
@@ -569,7 +571,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
-        &readable(&row.skill),
+        &row.title,
         medium(size::BODY),
         c.ink,
         right - taken - 10. - left,
@@ -642,13 +644,13 @@ struct Side<'a> {
 fn run_label(ui: &mut Ui, entry: &Entry, time: &str) {
     let muted = colors(ui).muted;
     let part = |text: String| words(text, Weight::Regular, size::SMALL, muted);
-    let shown = (part(entry.model.clone()), part(format!("  ·  {time}")));
+    let shown = (part(model_name(entry).into()), part(format!("  ·  {time}")));
     let response = egui::WidgetAtom::new(shown)
         .gap(0.)
         .wrap_mode(egui::TextWrapMode::Truncate)
         .show(ui)
         .response;
-    let whole = format!("{}\n{}", entry.model, utc(entry.time_ms));
+    let whole = format!("{}\n{}", model_name(entry), utc(entry.time_ms));
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &whole));
     response.on_hover_text(whole);
 }

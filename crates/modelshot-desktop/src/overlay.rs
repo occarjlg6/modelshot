@@ -3,12 +3,14 @@
 use super::*;
 use crate::icons::{self, Icon};
 use crate::shell::{
-    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
+    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SETTINGS, SHOW_KEYS,
+    keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
+use modelshot_engine::interface::Theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Dialog {
@@ -28,7 +30,9 @@ enum Target {
     Page(Page),
     Act(Action),
     Dialog(Dialog),
-    Theme(egui::ThemePreference),
+    Theme(Theme),
+    Benchmark(PathBuf),
+    NewBenchmark,
 }
 
 struct Choice {
@@ -51,7 +55,7 @@ impl Choice {
     }
 }
 
-fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
+pub(super) fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
     let visuals = &ctx.global_style().visuals;
     egui::Frame::new()
         .fill(visuals.window_fill)
@@ -95,6 +99,7 @@ pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
 impl App {
     pub(super) fn overlays(&mut self, ctx: &egui::Context) {
         if self.shell.jump.is_some() {
+            self.saved_benchmarks();
             self.jump_list(ctx);
         }
         let Some(dialog) = self.shell.dialog else {
@@ -139,6 +144,7 @@ impl App {
             (Icon::Compare, "Compare snapshots", Page::Compare),
             (Icon::Benchmarks, "Benchmarks", Page::Library),
             (Icon::Schedule, "Schedule", Page::Schedule),
+            (Icon::Settings, "Settings", Page::Settings),
         ]
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
@@ -153,16 +159,32 @@ impl App {
             ..Choice::new(
                 "Saved snapshots",
                 Icon::Sheet,
-                &entry.model,
+                model_name(entry),
                 Target::Act(Action::Open(entry.path.clone())),
+            )
+        }));
+        found.extend(self.library.saved().iter().map(|saved| Choice {
+            detail: saved.detail(),
+            ..Choice::new(
+                "Your benchmarks",
+                Icon::Benchmarks,
+                &saved.name,
+                Target::Benchmark(saved.path.clone()),
             )
         }));
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
+        found.push(Choice::new(
+            ACTIONS,
+            Icon::Plus,
+            "New benchmark",
+            Target::NewBenchmark,
+        ));
         found.extend(
             [
                 (Icon::Folder, "Open snapshot…", "", open),
-                (Icon::Folder, "Import pack…", "Benchmarks", import),
+                (Icon::Folder, "Import benchmark…", "", import),
+                (Icon::Info, "Take the tour", "", Action::Tour),
                 (Icon::Simulation, "Run offline example", "", Action::Demo),
                 (Icon::Recheck, "Rebuild index", "", Action::Refresh),
             ]
@@ -180,9 +202,9 @@ impl App {
         );
         found.extend(
             [
-                ("Light theme", egui::ThemePreference::Light),
-                ("Dark theme", egui::ThemePreference::Dark),
-                ("System theme", egui::ThemePreference::System),
+                ("Light theme", Theme::Light),
+                ("Dark theme", Theme::Dark),
+                ("System theme", Theme::System),
             ]
             .map(|(name, theme)| {
                 Choice::new("Appearance", Icon::Theme, name, Target::Theme(theme))
@@ -239,7 +261,7 @@ impl App {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
-                        .hint_text("Jump to a page, a snapshot or an action")
+                        .hint_text("Jump to a page, a snapshot, a benchmark or an action")
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -327,7 +349,14 @@ impl App {
             Target::Page(page) => self.navigate(page),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
-            Target::Theme(theme) => ctx.set_theme(theme),
+            Target::Theme(theme) => self.interface.theme = theme,
+            Target::NewBenchmark => self.write_benchmark(),
+            Target::Benchmark(path) => {
+                self.navigate(Page::Library);
+                if let Err(e) = self.import_benchmark(&path) {
+                    self.status = Some((e.to_string(), true));
+                }
+            }
         }
     }
 
@@ -429,13 +458,19 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
             c.ink,
         ));
         ui.push_id(("criterion", i), |ui| {
+            let before = mark.pass;
             segmented(
                 ui,
                 &mut mark.pass,
-                &[(false, "Did not pass".into()), (true, "Passed".into())],
+                &[
+                    (Some(false), "Did not pass".into()),
+                    (Some(true), "Passed".into()),
+                ],
             );
-            let evidence =
-                text_area(&mut mark.evidence, 2).hint_text("Supporting evidence, required");
+            if mark.pass != before {
+                form.error = None;
+            }
+            let evidence = text_area(&mut mark.evidence, 2).hint_text("Why? Required");
             if ui.add(evidence).changed() {
                 form.error = None;
             }
@@ -510,7 +545,15 @@ fn keys(ui: &mut Ui) {
             "Interface",
             vec![
                 ("Move between controls", words("Tab then Space")),
-                ("Zoom in, out or reset", words(&format!("{command} + − 0"))),
+                (
+                    "Text larger, smaller or automatic",
+                    words(&format!("{command} + − 0")),
+                ),
+                (
+                    "Text larger or smaller",
+                    words(&format!("{command} then wheel")),
+                ),
+                ("Settings", combined(&SETTINGS)),
                 ("Close a panel", words("Esc")),
                 ("Show this list", combined(&SHOW_KEYS)),
             ],

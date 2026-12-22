@@ -9,6 +9,7 @@ use eframe::egui::{
     self, Align, Align2, Color32, Id, Key, KeyboardShortcut, Layout, Margin, Modifiers, Rect,
     Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, pos2, vec2,
 };
+use modelshot_engine::interface::Sidebar;
 
 pub(super) const NEW_SNAPSHOT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 pub(super) const OPEN_FILE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
@@ -21,10 +22,14 @@ pub(super) const GO_SCHEDULE: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Num3);
 pub(super) const SHOW_KEYS: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Slash);
+pub(super) const SETTINGS: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Comma);
 
 /// A shortcut the way menus on this system write it.
 pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
-    ui.ctx().format_shortcut(shortcut).replace("Slash", "/")
+    ui.ctx()
+        .format_shortcut(shortcut)
+        .replace("Slash", "/")
+        .replace("Comma", ",")
 }
 
 /// How many recent snapshots the sidebar offers.
@@ -35,6 +40,7 @@ const RECENT: usize = 7;
 pub(super) struct Shell {
     pub jump: Option<Jump>,
     pub dialog: Option<Dialog>,
+    pub tour: Option<guide::Tour>,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
     /// The page of the last frame.
@@ -47,7 +53,7 @@ pub(super) struct Shell {
 impl Shell {
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
-        self.jump.is_some() || self.dialog.is_some()
+        self.jump.is_some() || self.dialog.is_some() || self.tour.is_some()
     }
 
     /// A form opens at its first question and a review at its amounts,
@@ -181,6 +187,18 @@ pub(super) fn page_bar_back(
     back
 }
 
+/// Something to decide before going on, under the page bar and above what
+/// scrolls.
+pub(super) fn page_notice(ui: &mut Ui, edges: Edges, contents: impl FnOnce(&mut Ui)) {
+    let mut bounds = ui.available_rect_before_wrap();
+    bounds.min += vec2(edges.left, space::M);
+    bounds.max.x -= edges.right;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
+        ui.set_width(bounds.width());
+        contents(ui);
+    });
+}
+
 /// One line of the sidebar.
 struct Item<'a> {
     icon: Icon,
@@ -282,7 +300,7 @@ impl App {
         if page == Page::Library && self.page == page {
             // Choosing the open section again leaves a preview, like Back.
             // An unfinished draft stays.
-            self.library.review = None;
+            self.library.leave();
         }
         self.page = page;
         self.restore_draft();
@@ -304,7 +322,14 @@ impl App {
             self.navigate(Page::Library);
         } else if pressed(&GO_SCHEDULE) {
             self.navigate(Page::Schedule);
+        } else if pressed(&SETTINGS) {
+            self.navigate(Page::Settings);
         }
+    }
+
+    /// Whether the sidebar shows icons alone.
+    pub(super) fn rail(&self, ctx: &egui::Context) -> bool {
+        self.interface.sidebar == Sidebar::Compact || ctx.content_rect().width() < RAIL_BELOW
     }
 
     fn sidebar(&mut self, ui: &mut Ui, rail: bool) {
@@ -393,7 +418,7 @@ impl App {
             }
         }
         // Keep the menu at the bottom, and give the list the room between.
-        let foot = 40.;
+        let foot = 73.;
         let room = ui.available_height() - foot;
         if room > 60. {
             ui.allocate_ui(vec2(ui.available_width(), room), |ui| {
@@ -411,6 +436,25 @@ impl App {
             }
             .show(ui);
             self.tools(&tools);
+            let settings = Item {
+                icon: Icon::Settings,
+                text: "Settings",
+                selected: self.page == Page::Settings,
+                rail,
+                note: None,
+                marked: false,
+            }
+            .show(ui);
+            let tip = format!("Settings  ({})", key(ui, &SETTINGS));
+            if (if rail {
+                settings
+            } else {
+                settings.on_hover_text(tip)
+            })
+            .clicked()
+            {
+                self.navigate(Page::Settings);
+            }
         });
     }
 
@@ -453,7 +497,7 @@ impl App {
                 } else {
                     Icon::Sheet
                 },
-                text: &entry.model,
+                text: model_name(entry),
                 selected: is_open && reading,
                 rail,
                 note: Some((&age, c.muted)),
@@ -464,7 +508,7 @@ impl App {
                 .show(ui)
                 .on_hover_text(format!(
                     "{}\n{} · {}{role}",
-                    entry.model,
+                    model_name(entry),
                     provider_name(&entry.provider),
                     when(entry.time_ms)
                 ))
@@ -494,6 +538,10 @@ impl App {
                 ui.close();
                 self.action = Some(Action::Dialog(Picker::Open));
             }
+            if menu_item(ui, "Take the tour", "").clicked() {
+                ui.close();
+                self.action = Some(Action::Tour);
+            }
             if menu_item(ui, "Run offline example", "").clicked() {
                 ui.close();
                 self.action = Some(Action::Demo);
@@ -515,23 +563,10 @@ impl App {
                 ui.add_space(10.);
                 ui.label(words("Appearance", Weight::Medium, size::TINY, c.muted));
             });
-            let mut theme = ui.ctx().options(|o| o.theme_preference);
-            let before = theme;
             ui.horizontal(|ui| {
                 ui.add_space(space::S);
-                segmented(
-                    ui,
-                    &mut theme,
-                    &[
-                        (egui::ThemePreference::System, "System".into()),
-                        (egui::ThemePreference::Light, "Light".into()),
-                        (egui::ThemePreference::Dark, "Dark".into()),
-                    ],
-                );
+                settings::theme(ui, &mut self.interface.theme);
             });
-            if theme != before {
-                ui.ctx().set_theme(theme);
-            }
             ui.add_space(3.);
             separate(ui);
             let keys = keys_label(ui, &SHOW_KEYS);
@@ -555,7 +590,7 @@ impl App {
         if !blocked && self.review.is_none() && self.picker.is_none() && !self.shell.covers() {
             self.shortcuts(&ctx);
         }
-        let rail = ctx.content_rect().width() < RAIL_BELOW;
+        let rail = self.rail(&ctx);
         egui::Panel::left("navigation")
             .exact_size(if rail { RAIL_WIDTH } else { SIDEBAR_WIDTH })
             .resizable(false)
@@ -596,6 +631,8 @@ impl App {
         self.toast(&ctx, sheet);
         self.review_dialog(&ctx);
         self.overlays(&ctx);
+        self.tour(&ctx);
+        self.size_badge(&ctx);
     }
 
     fn page(&mut self, ui: &mut Ui, blocked: bool) {
@@ -612,6 +649,7 @@ impl App {
             Page::Schedule => self.editor_page(ui, true),
             Page::Confirm { schedule } => self.confirm_page(ui, schedule),
             Page::Library => self.library_page(ui),
+            Page::Settings => self.settings_page(ui),
             Page::Inspect | Page::Compare => self.results(ui),
         }
     }

@@ -268,7 +268,10 @@ fn reviewed(record: &Record) -> Record {
     record
 }
 
-/// One problem for each kind of grading that a benchmark file may hold.
+/// As long as the name of a benchmark can be.
+const LONG_NAME_LABEL: &str = "house-rules-for-every-department-of-the-company-and-its-partners";
+
+/// One question for each kind of grading that a benchmark file may hold.
 fn pack() -> Pack {
     let family = |skill: &str, rubric: Rubric, reference: &str| Family {
         category: "house-rules".into(),
@@ -306,7 +309,7 @@ fn pack() -> Pack {
             author: "Example author".into(),
             source: "Written for this test".into(),
             license: "CC0-1.0".into(),
-            selection: "All problems".into(),
+            selection: "All questions".into(),
             ids: families.iter().map(|f| f.skill.clone()).collect(),
             ..Default::default()
         }),
@@ -563,24 +566,67 @@ fn lists_and_menus() -> Vec<Screen> {
                 for name in ["Source and verification", "Share a copy"] {
                     press(app, ctx, name);
                 }
-                for name in ["exact-wording", "explanation"] {
+                for name in ["Exact text", "Judged by a person"] {
                     press(app, ctx, name);
                 }
             },
         ),
         screen(
             "draft, every kind of grading",
-            "Validate and preview",
+            "Save new version",
             |_, app, ctx| {
                 app.page = Page::Library;
                 app.library.review = Some(pack());
-                press(app, ctx, "Edit or select subset");
-                press(app, ctx, "Credits and reuse terms");
-                for name in ["exact-wording", "fields", "final-answer", "explanation"] {
+                press(app, ctx, "Edit");
+                press(app, ctx, "More options");
+                for name in ["Exact text", "JSON fields", "Short answer", "I judge it"] {
                     press(app, ctx, name);
                 }
+                press(app, ctx, "Topic, level and ID");
             },
         ),
+        screen("draft, much is missing", "Take me there", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "I will judge the answers myself");
+            press(app, ctx, "Add another point");
+            press(app, ctx, "Add question");
+            press(app, ctx, "Save benchmark");
+        }),
+        screen("draft, an answer tried", "Save benchmark", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            let draft = app.library.draft.as_mut().unwrap();
+            draft.content.name = "Preguntas de cada día, para el año que viene".into();
+            draft.content.questions[0].trial = "It takes 90 minutes".into();
+        }),
+        screen("draft, leaving", "Keep editing", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            app.library.draft.as_mut().unwrap().content.name.push('!');
+            press(app, ctx, "Back");
+        }),
+        screen("pasting", "Paste questions", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Paste questions from a spreadsheet");
+        }),
+        screen("pasted", "Add 50 questions", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Paste questions from a spreadsheet");
+            let many = (0..60).map(|n| format!("A long question number {n}. {LONG_NAME}\t{n}\n"));
+            let text = many.chain(["No answer\t\n".into()]).collect();
+            app.library.draft.as_mut().unwrap().pasted("", text);
+        }),
+        screen("benchmarks, saved ones", "New benchmark", |_, app, _| {
+            let mut pack = pack();
+            for name in ["Second", LONG_NAME_LABEL] {
+                pack.name = name.into();
+                pack.seal().unwrap();
+                app.home.add_pack(&pack).unwrap();
+            }
+            let broken = app.home.library().unwrap()[0].with_file_name("damaged.modelshot-pack");
+            std::fs::write(broken, "{}").unwrap();
+            app.page = Page::Library;
+        }),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");
         }),

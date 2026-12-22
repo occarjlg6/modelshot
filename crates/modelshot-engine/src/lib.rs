@@ -4,6 +4,7 @@
 mod budget;
 pub mod checkpoint;
 pub mod display;
+pub mod interface;
 pub mod manual;
 mod privacy;
 mod provider;

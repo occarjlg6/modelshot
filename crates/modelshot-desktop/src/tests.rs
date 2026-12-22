@@ -4,7 +4,10 @@ use egui::{
 };
 use std::fs;
 
+mod benchmarks;
 mod forms;
+mod guide;
+mod interface;
 mod layout;
 mod partial;
 mod reading;
@@ -113,7 +116,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     let mut app = workspace.app();
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -164,6 +167,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     assert!(review.error.as_deref().unwrap().contains("reviewer name"));
     review.name = "Fixture reviewer".into();
     for mark in &mut review.marks {
+        mark.pass = Some(false);
         mark.evidence = "The simulated answer differs from the reference.".into();
     }
     app.perform(Action::SubmitReview).unwrap();
@@ -219,6 +223,7 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
         Page::Compare,
         Page::Schedule,
         Page::Library,
+        Page::Settings,
     ] {
         app.page = page;
         assert!(!frame(&mut app, &ctx, vec![]).shapes.is_empty());
@@ -239,7 +244,7 @@ fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
     assert!(app.perform(Action::SaveDefaults).is_err());
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -518,7 +523,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     let ctx = Context::default();
     install(&ctx);
     click(&mut a, &ctx, "Benchmarks");
-    click(&mut a, &ctx, "BBEH · Modelshot subset");
+    click(&mut a, &ctx, "BIG-Bench Extra Hard");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
     assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
@@ -614,7 +619,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let mut app = w.app();
     let ctx = test_context();
     let home = visible(&mut app, &ctx);
-    for text in ["New snapshot", "Run offline example", "Benchmarks"] {
+    for text in ["New snapshot", "Take the tour", "Benchmarks"] {
         assert!(home.contains(text));
     }
     for text in [
@@ -950,7 +955,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     let text = texts(frame_at(&mut app, &ctx, small, vec![]));
     // The rail shows icons only. The first-run actions stay in the page.
     assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
-    assert!(text.iter().any(|s| s == "Run offline example"));
+    assert!(text.iter().any(|s| s == "Take the tour"));
     // Icons carry no text on screen, so every one has to report its name.
     let mut press = |y: f32| {
         let pos = Pos2::new(RAIL_WIDTH / 2., y);
@@ -1003,8 +1008,13 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     ] {
         assert!(dialog.contains(text), "{dialog}");
     }
-    // Nothing is preselected in favor of the answer.
-    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+    // The verdict is left to the person, and has to be given.
+    let review = app.review.as_mut().unwrap();
+    assert!(review.marks.iter().all(|m| m.pass.is_none()));
+    review.name = "Reviewer".into();
+    click(&mut app, &ctx, "Save review");
+    let error = app.review.as_ref().unwrap().error.clone().unwrap();
+    assert_eq!(error, "Say whether the answer passed criterion 1.");
     frame(
         &mut app,
         &ctx,
@@ -1018,28 +1028,6 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     );
     assert!(app.review.is_none());
     assert!(app.history.entries.is_empty());
-}
-
-#[test]
-fn leaving_a_benchmark_draft_asks_before_discarding_it() {
-    let w = Workspace::new("discard-draft");
-    let mut app = w.app();
-    let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "New collection");
-    let editor = visible(&mut app, &ctx);
-    assert!(editor.contains("Edit benchmark") && editor.contains("1 of 1 selected"));
-    assert!(!editor.contains("Discard draft"));
-    click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Discard this draft?"));
-    click(&mut app, &ctx, "Keep editing");
-    let kept = visible(&mut app, &ctx);
-    assert!(kept.contains("Edit benchmark") && !kept.contains("Discard this draft?"));
-    click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Discard draft");
-    let library = visible(&mut app, &ctx);
-    assert!(library.contains("Your library") && !library.contains("Edit benchmark"));
-    assert!(app.home.library().unwrap().is_empty());
 }
 
 #[test]

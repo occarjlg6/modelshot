@@ -2,6 +2,7 @@
 //! beside how sure they are, and the map that leads to every answer.
 use super::*;
 use crate::charts::{chance_scale, meter};
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::map;
 use crate::view::{Filter, Row, View};
@@ -150,7 +151,10 @@ impl App {
             1 => "Read the changed answer".to_owned(),
             n => format!("Read {n} changed answers"),
         };
-        if verdict(ui, &moves.headline(), &moves.sentence(), &next) {
+        let read = guide::around(ui, Anchor::Headline, |ui| {
+            verdict(ui, &moves.headline(), &moves.sentence(), &next)
+        });
+        if read {
             let filter = (changed > 0).then_some(Filter::Changed);
             self.reading.open(filter, None);
         }
@@ -199,6 +203,11 @@ impl App {
             }
         });
 
+        let answers = |ui: &mut Ui| {
+            guide::around(ui, Anchor::Answers, |ui| {
+                map_card(ui, view, &map::compared(&cmp))
+            })
+        };
         let mut opened = None;
         let mut settings = false;
         let room = ui.available_width();
@@ -206,14 +215,14 @@ impl App {
             const GAP: f32 = 32.;
             let notes = (room * 0.3).clamp(380., 520.);
             arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
-                0 => opened = map_card(ui, view, &map::compared(&cmp)),
+                0 => opened = answers(ui),
                 _ => {
                     ui.add_space(space::L);
                     settings = cautions(ui, &cmp, simulated);
                 }
             });
         } else {
-            opened = map_card(ui, view, &map::compared(&cmp));
+            opened = answers(ui);
             settings = cautions(ui, &cmp, simulated);
         }
         if let Some(row) = opened {
@@ -325,18 +334,21 @@ fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
         ui.spacing_mut().item_spacing.y = 6.;
         let beside = ui.available_width() >= 760.;
         let mut aside = Some(aside);
+        let mut drawn = egui::Rect::NOTHING;
         columns(ui, scores.len() + usize::from(beside), 36., |ui, i| {
             if let Some(score) = scores.get(i) {
                 score_column(ui, score);
+                drawn |= ui.min_rect();
             } else if let Some(aside) = aside.take() {
-                aside(ui);
+                guide::around(ui, Anchor::Certainty, aside);
             }
         });
+        guide::mark(ui, Anchor::Scores, drawn);
         if let Some(aside) = aside {
             ui.add_space(6.);
             divider(ui);
             ui.add_space(6.);
-            aside(ui);
+            guide::around(ui, Anchor::Certainty, aside);
         }
     });
 }

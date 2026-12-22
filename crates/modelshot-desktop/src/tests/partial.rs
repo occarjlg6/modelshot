@@ -111,11 +111,17 @@ fn a_comparison_without_gaps_keeps_both_scores_plain() {
 fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
     let w = Workspace::new("recheck-baseline");
     let mut app = w.app();
+    let ctx = test_context();
     let [first, second, _] = runs(&mut app);
     app.perform(Action::Pin(first)).unwrap();
+    let before = app.baseline.as_ref().unwrap().entry.id.clone();
     app.perform(Action::Open(second)).unwrap();
     app.perform(Action::Recheck).unwrap();
     let chosen = app.baseline.as_ref().unwrap().entry.id.clone();
+    // Looking at the form chooses nothing yet. Running it does.
+    assert_eq!(w.app().baseline.unwrap().entry.id, before);
+    click(&mut app, &ctx, "Capture snapshot");
+    guide::finish(&mut app, &ctx);
     let again = w.app();
     assert_eq!(again.baseline.as_ref().unwrap().entry.id, chosen);
     // Nothing else comes back with it: no consent, no recheck form, no run.
@@ -125,6 +131,8 @@ fn the_baseline_of_a_recheck_is_remembered_and_the_example_replaces_nothing() {
     // The example lives in a folder of its own. Rechecking it is for now.
     app.perform(Action::Demo).unwrap();
     app.perform(Action::Recheck).unwrap();
+    click(&mut app, &ctx, "Capture snapshot");
+    guide::finish(&mut app, &ctx);
     assert_ne!(app.baseline.as_ref().unwrap().entry.id, chosen);
     assert_eq!(w.app().baseline.unwrap().entry.id, chosen);
 }

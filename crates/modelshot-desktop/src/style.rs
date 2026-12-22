@@ -187,11 +187,14 @@ pub const WITH_NOTES: f32 = 1240.;
 pub const SIDEBAR_WIDTH: f32 = 224.;
 pub const RAIL_WIDTH: f32 = 60.;
 /// Below this window width the sidebar becomes an icon rail.
-pub const RAIL_BELOW: f32 = 1000.;
+pub const RAIL_BELOW: f32 = 940.;
 /// The gap that separates the page from the window edges.
 pub const SHEET_MARGIN: f32 = 8.;
 /// The least room between the edges of the page and its contents.
 pub const PAGE_MARGIN: f32 = 28.;
+
+/// How long a control takes to change its look, in seconds.
+pub const ANIMATION: f32 = 0.13;
 
 /// Weights of the bundled typeface.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -317,7 +320,12 @@ fn visuals(dark: bool) -> egui::Visuals {
 pub fn install(ctx: &egui::Context) {
     ctx.set_fonts(fonts());
     // Follow the system. Desktops that do not report a theme get the light one.
-    ctx.options_mut(|options| options.fallback_theme = egui::Theme::Light);
+    ctx.options_mut(|options| {
+        options.fallback_theme = egui::Theme::Light;
+        // The application zooms by itself, see `window`, and returns to the
+        // size that suits the display instead of the smallest text it has.
+        options.zoom_with_keyboard = false;
+    });
     for theme in [egui::Theme::Light, egui::Theme::Dark] {
         ctx.set_visuals_of(theme, visuals(theme == egui::Theme::Dark));
         ctx.style_mut_of(theme, |s| {
@@ -341,7 +349,7 @@ pub fn install(ctx: &egui::Context) {
             // text opts in to selection, see `widgets::selectable`.
             s.interaction.selectable_labels = false;
             s.interaction.tooltip_delay = 0.4;
-            s.animation_time = 0.13;
+            s.animation_time = ANIMATION;
             for (style, font) in [
                 (egui::TextStyle::Heading, semibold(size::TITLE)),
                 (egui::TextStyle::Body, regular(size::BODY)),

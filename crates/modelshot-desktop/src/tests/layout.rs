@@ -5,6 +5,7 @@
 use super::*;
 use egui::{FullOutput, Theme, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_engine::interface::Sidebar;
 use std::path::Path;
 
 mod states;
@@ -12,7 +13,6 @@ mod states;
 const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
 
 const SIZES: [Vec2; 7] = [
-    // The smallest window the application allows.
     vec2(880., 600.),
     // The narrowest one with the whole sidebar.
     vec2(RAIL_BELOW, 640.),
@@ -20,8 +20,8 @@ const SIZES: [Vec2; 7] = [
     vec2(1366., 768.),
     vec2(1920., 1080.),
     vec2(2560., 1440.),
-    // What is left of the first window at 150% zoom.
-    vec2(WINDOW.x / 1.5, WINDOW.y / 1.5),
+    // The least a window keeps at any size of text.
+    window::LEAST,
 ];
 
 /// Saved snapshots in the states that change a page. All of them are
@@ -146,6 +146,12 @@ fn dialog(
     }
 }
 
+fn tour_at<const STEP: usize>(_: &Fixture, app: &mut App, ctx: &Context) {
+    app.take_tour().unwrap();
+    app.turn(STEP);
+    frame(app, ctx, vec![]);
+}
+
 fn compare(app: &mut App, [a, b]: &[PathBuf; 2]) {
     app.perform(Action::Pin(a.clone())).unwrap();
     app.perform(Action::CompareWith(b.clone())).unwrap();
@@ -205,7 +211,11 @@ fn screens() -> Vec<Screen> {
 
 fn usual() -> Vec<Screen> {
     vec![
-        screen("welcome", "Run offline example", |_, _, _| {}),
+        screen("welcome", "Take the tour", |_, _, _| {}),
+        screen("snapshots, first steps", "Recheck it", |_, app, _| {
+            app.history.entries.truncate(2);
+            app.history.entries.iter_mut().for_each(|e| e.series = None);
+        }),
         screen("snapshots", "", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Snapshots;
@@ -238,7 +248,13 @@ fn usual() -> Vec<Screen> {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Schedule;
         }),
-        screen("schedule, empty", "Choose baseline…", |_, app, _| {
+        screen("schedule, empty", "Take a snapshot first", |_, app, _| {
+            app.history.entries.clear();
+            app.baseline = None;
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, choose", "Choose a file…", |_, app, _| {
+            app.baseline = None;
             app.page = Page::Schedule;
         }),
         screen("schedule, running", "Stop schedule", |f, app, _| {
@@ -273,16 +289,23 @@ fn usual() -> Vec<Screen> {
         screen("scheduled run", "Stop after request", |_, app, _| {
             job(app, true);
         }),
-        screen("benchmarks", "New collection", |_, app, _| {
+        screen("benchmarks", "New benchmark", |_, app, _| {
             app.page = Page::Library;
         }),
         screen("benchmark", "Use in new snapshot", |_, app, ctx| {
             app.page = Page::Library;
-            click(app, ctx, "BBEH · Modelshot subset");
+            click(app, ctx, "BIG-Bench Extra Hard");
         }),
-        screen("benchmark draft", "Validate and preview", |_, app, ctx| {
-            app.page = Page::Library;
-            click(app, ctx, "New rotating collection");
+        screen(
+            "new benchmark",
+            "How can you tell that an answer is right?",
+            |_, app, _| {
+                app.write_benchmark();
+            },
+        ),
+        screen("benchmark draft", "Save benchmark", |_, app, ctx| {
+            app.write_benchmark();
+            click(app, ctx, "Each question has one short answer");
         }),
         screen("comparison", "Read 2 changed answers", |f, app, _| {
             compare(app, &f.pair);
@@ -344,9 +367,21 @@ fn usual() -> Vec<Screen> {
         screen("snapshot, first version", "", |f, app, _| {
             open(app, &f.first_version);
         }),
+        screen("settings", "Restore defaults", |_, app, _| {
+            app.page = Page::Settings;
+            app.window.problem = Some("The disk is full.".into());
+        }),
         dialog("jump list", "", |_, app, _| {
             app.shell.jump = Some(Default::default());
         }),
+        dialog("tour, headline", "Next", tour_at::<0>),
+        dialog("tour, scores", "Next", tour_at::<1>),
+        dialog("tour, certainty", "Next", tour_at::<2>),
+        dialog("tour, answers", "Next", tour_at::<3>),
+        dialog("tour, evidence", "Next", tour_at::<4>),
+        dialog("tour, recheck", "Next", tour_at::<5>),
+        dialog("tour, form", "Next", tour_at::<6>),
+        dialog("tour, summary", "Finish", tour_at::<7>),
         dialog("shortcuts", "Keyboard shortcuts", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::Keys);
         }),
@@ -487,6 +522,9 @@ fn every_page_fits_every_supported_window() {
         for size in SIZES {
             check_layout(screen, size, &settle(app, &ctx, size));
         }
+        // Someone may want icons alone in a wide window as well.
+        app.interface.sidebar = Sidebar::Compact;
+        check_layout(screen, WINDOW, &settle(app, &ctx, WINDOW));
     });
 }
 

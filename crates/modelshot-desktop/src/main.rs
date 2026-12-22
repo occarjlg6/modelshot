@@ -4,7 +4,9 @@ mod answers;
 mod capture;
 mod charts;
 mod diff;
+mod draft;
 mod editor;
+mod guide;
 mod icons;
 mod library;
 mod map;
@@ -13,6 +15,8 @@ mod overview;
 mod pages;
 mod reader;
 mod results;
+mod rows;
+mod settings;
 mod shell;
 mod stats;
 mod style;
@@ -20,9 +24,11 @@ mod style;
 mod tests;
 mod view;
 mod widgets;
+mod window;
+mod writer;
 
 use charts::*;
-use editor::Editor;
+use editor::{Editor, model_name};
 use eframe::egui;
 use egui_file_dialog::FileDialog;
 use modelshot_core::{
@@ -30,9 +36,11 @@ use modelshot_core::{
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
 };
 use modelshot_engine::{
-    Capture, Permissions, manual, no_completions, report, require_new,
+    Capture, Permissions,
+    interface::{Interface, Start},
+    manual, no_completions, report, require_new,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home},
+    storage::{Document, Entry, History, Home, downloads},
 };
 use std::path::PathBuf;
 use std::sync::{
@@ -43,6 +51,9 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use style::*;
 use widgets::*;
+
+/// The extension of a benchmark file.
+const PACK: &str = "modelshot-pack";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -75,14 +86,19 @@ fn launch() -> Result<()> {
     let startup = first.filter(|_| !check_window).map(PathBuf::from);
     let (sender, outcome) = mpsc::channel();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png"))?;
+    let home = Home::discover()?;
+    let before = home.interface().window.filter(|_| !check_window);
+    let size = before.map_or(window::OPENING, |w| {
+        egui::vec2(w.width.into(), w.height.into())
+    });
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_icon(icon)
-            .with_inner_size([1160., 815.])
-            .with_min_inner_size([880., 600.]),
+            .with_inner_size(size)
+            .with_min_inner_size(window::LEAST)
+            .with_maximized(before.is_some_and(|w| w.maximized)),
         ..Default::default()
     };
-    let home = Home::discover()?;
     eframe::run_native(
         "Modelshot",
         options,
@@ -150,6 +166,7 @@ enum Page {
     Inspect,
     Compare,
     Schedule,
+    Settings,
     Confirm { schedule: bool },
 }
 
@@ -198,6 +215,7 @@ enum Action {
     Refresh,
     Recover(PathBuf),
     Demo,
+    Tour,
     Capture,
     Arm,
     Stop,
@@ -218,12 +236,19 @@ enum Picker {
     Import,
 }
 
+/// What a reviewer says about one criterion. No verdict is chosen for them.
+#[derive(Clone, Default)]
+struct Judgment {
+    pass: Option<bool>,
+    evidence: String,
+}
+
 struct ReviewForm {
     task: String,
     attempt: u8,
     name: String,
     rules: Vec<String>,
-    marks: Vec<Mark>,
+    marks: Vec<Judgment>,
     error: Option<String>,
 }
 
@@ -251,10 +276,15 @@ enum Event {
 struct App {
     window_check: Option<mpsc::Sender<bool>>,
     home: Home,
+    /// How the person wants the application to look. Applied in `window`.
+    interface: Interface,
+    window: window::Keeper,
     history: History,
     editor: Editor,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
+    /// The baseline from before a recheck was opened, until it is captured.
+    aside: Option<Option<Arc<Opened>>>,
     library: library::Library,
     preferences_issue: bool,
     page: Page,
@@ -266,6 +296,8 @@ struct App {
     timer: Option<Timer>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
+    /// Where the last benchmark was opened from, for the next one.
+    folder: Option<PathBuf>,
     action: Option<Action>,
     search: String,
     filter: String,
@@ -286,15 +318,23 @@ impl App {
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
+        let interface = home.interface();
         let mut app = Self {
             window_check: None,
             home,
+            window: window::Keeper::new(interface.clone()),
             history,
             editor,
             draft: None,
+            aside: None,
             library: Default::default(),
             preferences_issue,
-            page: Page::Snapshots,
+            page: match interface.start {
+                Start::Snapshots => Page::Snapshots,
+                Start::New => Page::New,
+                Start::Benchmarks => Page::Library,
+            },
+            interface,
             current: None,
             baseline: None,
             comparison: None,
@@ -303,6 +343,7 @@ impl App {
             timer: None,
             file_dialog: FileDialog::new(),
             picker: None,
+            folder: None,
             action: None,
             search: String::new(),
             filter: String::new(),
@@ -355,6 +396,11 @@ impl App {
         if let Some(editor) = self.draft.take() {
             self.editor = editor;
         }
+        // Looking at the form of a recheck chooses no baseline yet.
+        if let Some(baseline) = self.aside.take() {
+            self.baseline = baseline;
+            self.update_comparison();
+        }
     }
 
     fn set_current(&mut self, opened: Arc<Opened>) {
@@ -391,6 +437,16 @@ impl App {
         if capture.model.provider.remote() && !permissions.allow_remote {
             return Err("Enable provider access explicitly for this run.".into());
         }
+        // The snapshot that a recheck repeats is the baseline from now on, so it
+        // is remembered like one. The example and outside files leave the saved
+        // pin alone.
+        if !scheduled
+            && self.aside.is_some()
+            && let Some(base) = &self.baseline
+            && self.history.entries.iter().any(|e| e.id == base.entry.id)
+        {
+            self.home.pin(Some(&base.entry.id))?;
+        }
         let key = if scheduled {
             self.timer.as_ref().and_then(|t| t.key.clone())
         } else {
@@ -412,6 +468,7 @@ impl App {
             base,
         });
         if !scheduled {
+            self.aside = None;
             self.editor.clear_permissions();
             self.status = None;
         }
@@ -508,22 +565,23 @@ impl App {
     }
 
     fn show_dialog(&mut self, picker: Picker) -> Result<()> {
-        let destination = if matches!(
-            picker,
-            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Import
-        ) {
-            self.home.exports()?
-        } else {
-            self.home.snapshots()
+        let destination = match picker {
+            Picker::Open | Picker::Pin => self.home.snapshots(),
+            // These come from someone else, or from another program.
+            Picker::SelectPack | Picker::ImportPack => match &self.folder {
+                Some(folder) => folder.clone(),
+                None => downloads().unwrap_or_else(|| self.home.snapshots()),
+            },
+            _ => self.home.exports()?,
         };
         self.picker = Some(picker);
         let title = match picker {
             Picker::Open => "Open snapshot",
             Picker::Pin => "Choose baseline snapshot",
             Picker::Export => "Export report",
-            Picker::SelectPack => "Choose benchmark pack",
-            Picker::ImportPack => "Import benchmark pack",
-            Picker::ExportPack => "Export benchmark pack",
+            Picker::SelectPack => "Choose benchmark file",
+            Picker::ImportPack => "Import benchmark",
+            Picker::ExportPack => "Export benchmark",
             Picker::Prepare => "Save answer sheet",
             Picker::Import => "Import answer sheet",
         };
@@ -533,7 +591,29 @@ impl App {
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
             .initial_directory(destination)
-            .allow_file_overwrite(false);
+            .allow_file_overwrite(false)
+            .add_quick_access("Modelshot", |places| {
+                for (name, folder) in [
+                    ("Snapshots", "snapshots"),
+                    ("Benchmarks", "benchmarks"),
+                    ("Exports", "exports"),
+                ] {
+                    let folder = self.home.0.join(folder);
+                    if folder.is_dir() {
+                        places.add_path(name, folder);
+                    }
+                }
+            });
+        let known = match picker {
+            Picker::ImportPack => Some(("Benchmarks, CSV files", vec![PACK, "csv", "tsv", "txt"])),
+            Picker::SelectPack => Some(("Benchmarks", vec![PACK])),
+            _ => None,
+        };
+        if let Some((name, extensions)) = known {
+            self.file_dialog = std::mem::take(&mut self.file_dialog)
+                .add_file_filter_extensions(name, extensions)
+                .default_file_filter(name);
+        }
         match picker {
             Picker::Export | Picker::ExportPack | Picker::Prepare => {
                 self.file_dialog =
@@ -550,6 +630,9 @@ impl App {
     }
 
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
+        if matches!(picker, Picker::ImportPack | Picker::SelectPack) {
+            self.folder = path.parent().map(Into::into);
+        }
         match picker {
             Picker::Open => {
                 self.perform(if self.page == Page::Compare {
@@ -559,18 +642,13 @@ impl App {
                 })?;
             }
             Picker::Pin => self.perform(Action::Pin(path))?,
-            Picker::ImportPack => {
-                let pack = modelshot_engine::load_pack(&path)?;
-                self.guard_pack(&pack)?;
-                self.library.review = Some(pack);
-                self.page = Page::Library;
-            }
+            Picker::ImportPack => self.import_benchmark(&path)?,
             Picker::ExportPack => {
                 let pack = self
                     .library
                     .review
                     .as_ref()
-                    .ok_or("Preview the pack before exporting.")?;
+                    .ok_or("Open a benchmark before exporting it.")?;
                 self.guard_pack(pack)?;
                 modelshot_engine::storage::save_pack(&path, pack)?;
                 self.status = Some((format!("Saved benchmark to {}", path.display()), false));
@@ -640,6 +718,20 @@ impl App {
         Ok(())
     }
 
+    /// A file dropped on the window opens as what it is.
+    fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        let benchmark = path.extension().is_some_and(|e| {
+            [PACK, "csv", "tsv", "xlsx", "ods"]
+                .iter()
+                .any(|known| e == *known)
+        });
+        if benchmark {
+            self.import_benchmark(&path)
+        } else {
+            self.perform(Action::Open(path))
+        }
+    }
+
     fn permissions(&self) -> Permissions {
         Permissions {
             allow_remote: self.editor.consent,
@@ -664,6 +756,7 @@ impl App {
                     .any(|row| row.id == old.entry.id);
                 self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.partial();
+                self.aside = None;
                 // Selecting a file for comparison must not silently adopt its
                 // model, system prompt, private pack or endpoint for a new run.
                 self.editor.clear_permissions();
@@ -686,6 +779,7 @@ impl App {
             }
             Action::Unpin => {
                 self.home.pin(None)?;
+                self.aside = None;
                 self.baseline = None;
                 self.editor.paired = false;
                 self.editor.clear_permissions();
@@ -744,22 +838,19 @@ impl App {
                     .home
                     .save(&first, Some(&dir.join("baseline.modelshot")))?;
                 let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
+                self.restore_draft();
                 self.baseline = Some(Arc::new(Opened::load(a)?));
                 self.set_current(Arc::new(Opened::load(b)?));
                 self.editor.paired = false;
                 self.editor.clear_permissions();
                 self.page = Page::Compare;
             }
+            Action::Tour => self.take_tour()?,
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
-                let record = base.study().ok_or("Use a v2 record to recheck.")?;
-                // The snapshot becomes the baseline, so it is remembered like
-                // one. The example and outside files leave the saved pin alone.
-                if self.history.entries.iter().any(|e| e.id == base.entry.id) {
-                    self.home.pin(Some(&base.entry.id))?;
-                }
-                self.edit_recheck(record);
-                self.baseline = Some(base);
+                self.edit_recheck(base.study().ok_or("Use a v2 record to recheck.")?);
+                let chosen = self.baseline.replace(base);
+                self.aside.get_or_insert(chosen);
                 self.page = Page::New;
                 self.update_comparison();
             }
@@ -861,13 +952,7 @@ impl App {
                     task,
                     attempt,
                     name: String::new(),
-                    marks: vec![
-                        Mark {
-                            pass: false,
-                            evidence: String::new()
-                        };
-                        rules.len()
-                    ],
+                    marks: vec![Judgment::default(); rules.len()],
                     rules,
                     error: None,
                 });
@@ -877,16 +962,22 @@ impl App {
                 if form.name.trim().is_empty() || form.name.len() > 256 {
                     return Err("Enter a reviewer name (up to 256 bytes).".into());
                 }
-                if let Some(index) = form
-                    .marks
+                let mut marks = Vec::new();
+                for (i, mark) in form.marks.iter().enumerate() {
+                    marks.push(Mark {
+                        pass: mark.pass.ok_or_else(|| {
+                            format!("Say whether the answer passed criterion {}.", i + 1)
+                        })?,
+                        evidence: mark.evidence.clone(),
+                    });
+                }
+                if let Some(index) = marks
                     .iter()
                     .position(|m| m.evidence.trim().is_empty() || m.evidence.len() > 2048)
                 {
-                    return Err(format!(
-                        "Add evidence to criterion {} (up to 2048 bytes).",
-                        index + 1
-                    )
-                    .into());
+                    return Err(
+                        format!("Say why for criterion {} (up to 2048 bytes).", index + 1).into(),
+                    );
                 }
                 let record = self
                     .current
@@ -896,9 +987,7 @@ impl App {
                 let review = Review {
                     reviewer: form.name.clone(),
                     recorded_ms: now_ms()?,
-                    verdict: Verdict {
-                        marks: form.marks.clone(),
-                    },
+                    verdict: Verdict { marks },
                     judge: None,
                 };
                 let updated = record.review(&form.task, form.attempt, review)?;
@@ -915,6 +1004,10 @@ impl eframe::App for App {
     // Poll in logic so a minimized window can still finish a capture or
     // service an explicitly armed foreground timer without painting a frame.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // The check looks at the window as it comes, whatever was chosen.
+        if self.window_check.is_none() {
+            self.adapt(ctx);
+        }
         self.tick(ctx);
     }
 
@@ -984,7 +1077,7 @@ impl App {
         if self.job.is_none()
             && let Some(path) =
                 ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
-            && let Err(e) = self.perform(Action::Open(path))
+            && let Err(e) = self.dropped(path)
         {
             self.status = Some((e.to_string(), true));
         }

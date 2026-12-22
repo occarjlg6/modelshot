@@ -650,6 +650,25 @@ pub fn fold<R>(
     state.show_body_unindented(ui, body).map(|r| r.inner)
 }
 
+/// Open what a `fold` or a `disclosure` keeps closed, to show something in it.
+pub fn unfold(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, true);
+    state.set_open(true);
+    state.store(ctx);
+}
+
+/// Close it again.
+pub fn fold_away(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, false);
+    state.set_open(false);
+    state.store(ctx);
+}
+
+/// The identity of a `disclosure`, for `unfold`.
+pub fn disclosure_id(salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
+    Id::unique(("disclosure", salt))
+}
+
 /// A quiet text toggle for optional detail. Closed by default, so the
 /// ordinary path stays short and the advanced path stays one click away.
 pub fn disclosure<R>(
@@ -659,7 +678,7 @@ pub fn disclosure<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let c = colors(ui);
-    let id = Id::unique(("disclosure", salt));
+    let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
     let galley = ui
@@ -942,30 +961,23 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
         if response.has_focus() {
             focus_ring(painter, rect.shrink(1.), 6, c);
         }
-        for (x, align, text, font, ink) in [
-            (
-                10.,
-                egui::Align2::LEFT_CENTER,
-                text,
-                medium(size::BODY),
-                c.ink,
-            ),
-            (
-                rect.width() - 10.,
-                egui::Align2::RIGHT_CENTER,
-                shortcut,
-                regular(size::SMALL),
-                c.muted,
-            ),
-        ] {
-            painter.text(
-                pos2(rect.left() + x, rect.center().y),
-                align,
-                text,
-                font,
-                ink,
-            );
-        }
+        let note = painter.text(
+            pos2(rect.right() - 10., rect.center().y),
+            egui::Align2::RIGHT_CENTER,
+            shortcut,
+            regular(size::SMALL),
+            c.muted,
+        );
+        let room = rect.width()
+            - 20.
+            - if shortcut.is_empty() {
+                0.
+            } else {
+                note.width() + 12.
+            };
+        let name = truncated(ui, text, medium(size::BODY), c.ink, room);
+        let at = pos2(rect.left() + 10., rect.center().y - name.size().y / 2.);
+        painter.galley(at, name, c.ink);
     }
     response
 }
@@ -991,8 +1003,8 @@ pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R)
             for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
                 state.bg_stroke = bad;
             }
-            // The outline of the field with the keyboard is wider, as usual.
-            v.selection.stroke = Stroke::new(2.5_f32, bad.color);
+            // Wider with the keyboard on it, because the color is the same.
+            v.selection.stroke = Stroke::new(3.0_f32, bad.color);
         }
         contents(ui)
     })
@@ -1127,6 +1139,75 @@ impl Tile<'_> {
         }
         response
     }
+}
+
+/// One line of a settings page: what it is about at the left, the control at
+/// the right. The control is laid out from the right edge.
+pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut Ui)) {
+    let c = colors(ui);
+    egui::Sides::new()
+        .height(CONTROL + 8.)
+        .spacing(space::XXL)
+        .shrink_left()
+        .wrap()
+        .show(
+            ui,
+            |ui| {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                    ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
+                });
+            },
+            |ui| ui.push_id(name, control),
+        );
+}
+
+/// The hairline between two settings.
+pub fn setting_divider(ui: &mut Ui) {
+    ui.add_space(2.);
+    divider(ui);
+    ui.add_space(2.);
+}
+
+/// On or off, for a choice that takes effect at once.
+pub fn switch(ui: &mut Ui, name: &str, on: &mut bool) -> Response {
+    let c = colors(ui);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(36., 22.), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let (enabled, now) = (ui.is_enabled(), *on);
+    response.widget_info(|| WidgetInfo::selected(Role::Switch, enabled, now, name));
+    if ui.is_rect_visible(rect) {
+        let turned = ui
+            .ctx()
+            .animate_bool_with_time(response.id, now, ui.style().animation_time);
+        let painter = ui.painter();
+        let track = c.control.lerp_to_gamma(c.accent, turned);
+        painter.rect_filled(rect, 11, track);
+        let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11., turned);
+        painter.circle_filled(pos2(x, rect.center().y), 7.5, c.sheet);
+        if response.has_focus() {
+            focus_ring(painter, rect.expand(2.), 13, c);
+        }
+    }
+    response
+}
+
+/// A square button with an icon and an outline, for a pair that belongs to
+/// one value.
+pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
+    let c = colors(ui);
+    let response = icon_button(ui, icon, name);
+    ui.painter().rect_stroke(
+        response.rect,
+        RADIUS,
+        Stroke::new(1.0_f32, c.line_strong),
+        StrokeKind::Inside,
+    );
+    response
 }
 
 /// A key and its value on one line, for review sheets and recorded facts.

@@ -3,6 +3,7 @@
 //!
 //! Charts follow the same rules. A value is always written beside its shape,
 //! status colors come with a sign or a word, and text wears text colors.
+use crate::editor::model_name;
 use crate::style::*;
 use crate::widgets::*;
 use eframe::egui::{
@@ -220,6 +221,11 @@ impl Axis {
             (0., Align2::CENTER_CENTER),
             (self.reach, Align2::RIGHT_CENTER),
         ] {
+            // A narrow column has room for its two ends. The line in the
+            // middle of every row still marks zero.
+            if value == 0. && rect.width() < 116. {
+                continue;
+            }
             let text = if value == 0. {
                 "0".to_owned()
             } else {
@@ -416,7 +422,7 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
             let c = colors(ui);
             ui.spacing_mut().item_spacing.y = space::XS;
             ui.label(words(
-                entry.model.as_str(),
+                model_name(entry),
                 Weight::Semibold,
                 size::BODY,
                 c.ink,

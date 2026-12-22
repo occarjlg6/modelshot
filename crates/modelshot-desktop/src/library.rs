@@ -1,528 +1,182 @@
-//! Drafts are separate from validated, shareable selections. Opening a file
-//! never adds it to the library, runs it or changes the current capture.
+//! The benchmarks of this computer: the list, a new one, and one benchmark
+//! before it is used, saved, edited or shared. Opening a file never adds it to
+//! the library, runs it or changes the current capture.
 use super::*;
+use crate::draft::{Draft, Grading};
 use crate::icons::{self, Icon};
 use crate::reader::passage;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
-use egui::{Align, Layout, Role, Ui, WidgetInfo};
-use modelshot_core::bench::{Example, Family, Manifest, Pack, Preset, Rubric};
+use crate::writer::{Begin, Outcome, begin, first_line};
+use egui::Ui;
+use modelshot_core::{
+    bench::{Pack, Preset, Rubric},
+    study::read_bounded,
+};
 
-/// Width of the library, the preview and the editor.
+/// Width of the library and of one benchmark.
 const WIDTH: f32 = 920.;
+/// More than fifty questions need, and little enough to show in a field.
+const MAX_ROWS: u64 = 1024 * 1024;
 
 #[derive(Default)]
 pub(super) struct Library {
-    files: Option<Vec<PathBuf>>,
-    draft: Option<Draft>,
+    /// What the folder holds. Read again after every change.
+    saved: Option<Vec<Saved>>,
+    /// Choosing how a new benchmark begins.
+    beginning: bool,
+    pub draft: Option<Draft>,
     pub review: Option<Pack>,
 }
 
-struct Draft {
-    pack: Pack,
-    checked: Vec<bool>,
-    serial: usize,
-    view: View,
-}
+impl Library {
+    /// What `saved_benchmarks` read last.
+    pub fn saved(&self) -> &[Saved] {
+        self.saved.as_deref().unwrap_or_default()
+    }
 
-/// Presentation state of the draft editor. It never reaches the pack.
-#[derive(Default)]
-struct View {
-    /// The author asked to leave and has not confirmed yet.
-    discard: bool,
-    /// Stable identities for the open rows, so they survive reordering.
-    keys: Vec<usize>,
-    next: usize,
-    /// Separates the rows of this draft from those of an earlier one.
-    token: usize,
-}
-
-enum Outcome {
-    Stay,
-    Preview,
-    Discard,
-}
-
-fn empty() -> Example {
-    Example {
-        prompt: String::new(),
-        reference: String::new(),
-        rationale: String::new(),
+    /// Back to the list. An unfinished draft stays.
+    pub fn leave(&mut self) {
+        self.review = None;
+        self.beginning &= self.draft.is_some();
     }
 }
-fn ids(n: usize) -> Vec<String> {
-    (1..=n).map(|i| format!("item-{i}")).collect()
+
+/// A benchmark file of the library, described by what is in it.
+pub(super) struct Saved {
+    pub path: PathBuf,
+    pub name: String,
+    pub version: String,
+    /// `None` when the file cannot be used.
+    pub questions: Option<usize>,
+    changed_ms: u64,
+    fingerprint: String,
 }
 
-impl Draft {
-    fn new(fixed: bool) -> Self {
-        let mut d = Self {
-            pack: Pack {
-                name: "my-benchmark".into(),
-                version: "1".into(),
-                families: Vec::new(),
-                manifest: Some(Manifest {
-                    schema: 1,
-                    fixed,
-                    author: "Local author".into(),
-                    license: "Private".into(),
-                    source: "Original".into(),
-                    selection: "Manual".into(),
-                    ..Default::default()
-                }),
+impl Saved {
+    fn read(path: PathBuf) -> Self {
+        let changed_ms = path
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_millis() as u64);
+        match modelshot_engine::load_pack(&path) {
+            Ok(pack) => Self {
+                fingerprint: pack.fingerprint().unwrap_or_default(),
+                questions: Some(pack.families.len()),
+                name: pack.name,
+                version: pack.version,
+                changed_ms,
+                path,
             },
-            checked: Vec::new(),
-            serial: 0,
-            view: View::default(),
-        };
-        d.add();
-        d
-    }
-    fn edit(mut pack: Pack) -> Self {
-        let n = pack.families.len();
-        let fingerprint = pack.fingerprint().unwrap_or_default();
-        let m = pack.manifest.get_or_insert_with(|| Manifest {
-            schema: 1,
-            ids: ids(n),
-            author: "Unknown".into(),
-            license: "Check original terms".into(),
-            source: "Legacy private pack".into(),
-            ..Default::default()
-        });
-        m.selection = format!("Manual selection or edit from SHA-256 {fingerprint}");
-        m.sha256.clear();
-        Self {
-            pack,
-            checked: vec![true; n],
-            serial: n,
-            view: View::default(),
-        }
-    }
-    fn add(&mut self) {
-        if let Some(m) = &mut self.pack.manifest {
-            loop {
-                self.serial += 1;
-                let id = format!("item-{}", self.serial);
-                if !m.ids.contains(&id) {
-                    m.ids.push(id);
-                    break;
-                }
-            }
-            self.pack.families.push(Family {
-                category: "reasoning".into(),
-                skill: "custom".into(),
-                difficulty: 2,
-                rubric: Rubric::Exact,
-                variants: vec![empty(); if m.fixed { 1 } else { 3 }],
-            });
-            self.checked.push(true);
+            Err(_) => Self {
+                name: path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into(),
+                version: String::new(),
+                questions: None,
+                changed_ms,
+                fingerprint: String::new(),
+                path,
+            },
         }
     }
 
-    fn selection(&self) -> Result<Pack> {
-        let mut pack = self.pack.clone();
-        let m = pack.manifest.as_mut().ok_or("Missing metadata")?;
-        for (i, &selected) in self.checked.iter().enumerate().rev() {
-            if !selected {
-                m.ids.remove(i);
-                pack.families.remove(i);
-            }
+    /// The version and the size, beside the name.
+    pub fn detail(&self) -> String {
+        match self.questions {
+            Some(n) => format!("v{} · {}", self.version, counted(n, "question")),
+            None => "This file cannot be read".into(),
         }
-        if pack.families.is_empty() {
-            return Err("Select at least one problem.".into());
-        }
-        pack.seal()?;
-        Ok(pack)
-    }
-
-    fn show(&mut self, ui: &mut Ui) -> Outcome {
-        static DRAFTS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(1);
-        if self.view.token == 0 {
-            self.view.token = DRAFTS.fetch_add(1, Ordering::Relaxed);
-        }
-        self.view.keys.truncate(self.checked.len());
-        while self.view.keys.len() < self.checked.len() {
-            self.view.keys.push(self.view.next);
-            self.view.next += 1;
-        }
-        let mut outcome = Outcome::Stay;
-        let back = page_bar_back(
-            ui,
-            Edges::column(ui, WIDTH),
-            |ui| title(ui, "Edit benchmark"),
-            |ui| {
-                if primary(ui, "Validate and preview").clicked() {
-                    outcome = Outcome::Preview;
-                }
-            },
-        );
-        self.view.discard |= back;
-        let mut add = false;
-        scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S;
-            if self.view.discard {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "Discard this draft? Edits that were not added to the library are lost.",
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            if secondary(ui, "Discard draft").clicked() {
-                                outcome = Outcome::Discard;
-                            }
-                            if quiet(ui, "Keep editing").clicked() {
-                                self.view.discard = false;
-                            }
-                        });
-                    },
-                );
-            }
-            add = self.form(ui, &mut outcome);
-        });
-        if add {
-            self.add();
-        }
-        outcome
-    }
-
-    /// Everything below the page bar. True to append a problem.
-    fn form(&mut self, ui: &mut Ui, outcome: &mut Outcome) -> bool {
-        let c = colors(ui);
-        let Some(m) = &mut self.pack.manifest else {
-            return false;
-        };
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.x = space::M;
-            cell(ui, 320., "Name", |ui| {
-                ui.add(input(&mut self.pack.name).desired_width(f32::INFINITY));
-            });
-            cell(ui, 110., "Version", |ui| {
-                ui.add(input(&mut self.pack.version).desired_width(f32::INFINITY));
-            });
-        });
-        small(
-            ui,
-            "Names, versions, IDs, categories and skills use 1–64 letters (ASCII), digits, hyphens, underscores or dots. Save edits under a new version.",
-        );
-        disclosure(
-            ui,
-            ("draft-credits", self.view.token),
-            "Credits and reuse terms",
-            |ui| {
-                for (title, value) in [
-                    ("Author / credits", &mut m.author),
-                    ("Source", &mut m.source),
-                    ("Reuse terms", &mut m.license),
-                    ("Selection", &mut m.selection),
-                ] {
-                    field(ui, title, |ui| {
-                        // One paragraph that wraps, because the end of a source
-                        // or of a checksum matters as much as its start.
-                        let width = 460_f32.min(ui.available_width());
-                        let area = text_area(value, 1).desired_width(width);
-                        if ui.add(area.return_key(None)).changed() {
-                            *value = value.replace('\n', " ");
-                        }
-                    });
-                }
-            },
-        );
-        section(ui, "Problems");
-        hint(
-            ui,
-            if m.fixed {
-                "Fixed problems, Replay only. Every selected problem is asked in every snapshot."
-            } else {
-                "Families of variants, for Replay and Fresh. One variant repeats and another is drawn fresh."
-            },
-        );
-        ui.horizontal(|ui| {
-            ui.label(words(
-                format!(
-                    "{} of {} selected",
-                    self.checked.iter().filter(|v| **v).count(),
-                    self.checked.len()
-                ),
-                Weight::Medium,
-                size::BODY,
-                c.secondary,
-            ));
-            if quiet(ui, "Select all").clicked() {
-                self.checked.fill(true);
-            }
-            if quiet(ui, "Clear selection").clicked() {
-                self.checked.fill(false);
-            }
-        });
-        let mut remove = None;
-        let mut move_up = None;
-        let single = self.checked.len() == 1;
-        let token = self.view.token;
-        list(ui, |ui| {
-            for (i, f) in self.pack.families.iter_mut().enumerate() {
-                if i > 0 {
-                    list_divider(ui);
-                }
-                let key = self.view.keys[i];
-                let name = m.ids[i].clone();
-                let detail = format!(
-                    "{} / {}  ·  {} {}",
-                    f.category,
-                    f.skill,
-                    f.variants.len(),
-                    if f.variants.len() == 1 {
-                        "variant"
-                    } else {
-                        "variants"
-                    }
-                );
-                let checked = &mut self.checked[i];
-                ui.push_id(("problem", token, key), |ui| {
-                    fold(
-                        ui,
-                        ui.scope_id().with("fold"),
-                        &name,
-                        single,
-                        |ui| {
-                            let include = ui
-                                .checkbox(checked, "")
-                                .on_hover_text("Include this problem in the validated selection");
-                            include.widget_info(|| {
-                                let name = format!("Include {name}");
-                                WidgetInfo::selected(Role::CheckBox, true, *checked, name)
-                            });
-                            ui.label(mono(&name, c.ink));
-                            small(ui, detail);
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if icon_button(ui, Icon::Close, "Remove").clicked() {
-                                    remove = Some(i);
-                                }
-                                if i > 0 && icon_button(ui, Icon::Up, "Move up").clicked() {
-                                    move_up = Some(i);
-                                }
-                            });
-                        },
-                        |ui| {
-                            list_detail(ui, |ui| {
-                                problem_fields(ui, &mut m.ids[i], m.fixed, f);
-                            });
-                        },
-                    );
-                });
-            }
-        });
-        if let Some(i) = remove {
-            self.pack.families.remove(i);
-            m.ids.remove(i);
-            self.checked.remove(i);
-            self.view.keys.remove(i);
-        } else if let Some(i) = move_up {
-            self.pack.families.swap(i, i - 1);
-            m.ids.swap(i, i - 1);
-            self.checked.swap(i, i - 1);
-            self.view.keys.swap(i, i - 1);
-        }
-        ui.add_space(space::XS);
-        let mut add = false;
-        ui.horizontal(|ui| {
-            add = self.checked.len() < 50
-                && Push::new(Look::Secondary, "Add problem")
-                    .icon(Icon::Plus)
-                    .show(ui)
-                    .clicked();
-            if quiet(ui, "Preview selected problems").clicked() {
-                *outcome = Outcome::Preview;
-            }
-        });
-        add
     }
 }
 
-fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
-    ui.spacing_mut().item_spacing.y = 7.;
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = space::M;
-        for (label, text) in [
-            ("ID", id),
-            ("Category", &mut f.category),
-            ("Skill", &mut f.skill),
-        ] {
-            cell(ui, if label == "ID" { 220. } else { 150. }, label, |ui| {
-                ui.add(input(text).desired_width(f32::INFINITY));
-            });
-        }
-        cell(ui, 100., "Level", |ui| {
-            number(ui, &mut f.difficulty, 1..=3, 1.);
-        });
-    });
-    caption(ui, "Grading");
-    let current = match f.rubric {
-        Rubric::Exact => 0,
-        Rubric::JsonFields => 1,
-        Rubric::BbehV1 => 2,
-        Rubric::Written { .. } => 3,
-        Rubric::Rust { .. } => 4,
-    };
-    let mut choice = current;
-    segmented(
-        ui,
-        &mut choice,
-        &[
-            (0, "Exact".into()),
-            (1, "JSON fields".into()),
-            (2, "BBEH v1".into()),
-            (3, "Written review".into()),
-        ],
-    );
-    if choice != current {
-        f.rubric = match choice {
-            0 => Rubric::Exact,
-            1 => Rubric::JsonFields,
-            2 => Rubric::BbehV1,
-            _ => Rubric::Written {
-                criteria: vec![String::new()],
-            },
-        };
-    }
-    match &mut f.rubric {
-        Rubric::Written { criteria } => {
-            hint(ui, "One criterion per field. Requires review.");
-            for c in criteria.iter_mut() {
-                ui.add(input(c).desired_width(f32::INFINITY));
-            }
-            ui.horizontal(|ui| {
-                if criteria.len() < 12 && secondary(ui, "Add criterion").clicked() {
-                    criteria.push(String::new());
-                }
-                if criteria.len() > 1 && quiet(ui, "Remove last criterion").clicked() {
-                    criteria.pop();
-                }
-            });
-        }
-        Rubric::JsonFields => hint(
-            ui,
-            "Use a JSON reference object with 1–12 keys. All variants need the same keys.",
-        ),
-        Rubric::BbehV1 => hint(
-            ui,
-            "Uses the BBEH final-answer extraction and normalization rules.",
-        ),
-        _ => hint(ui, "Require the exact reference, including whitespace."),
-    }
-    let mut delete = None;
-    for (j, e) in f.variants.iter_mut().enumerate() {
-        if !fixed {
-            ui.add_space(space::XS);
-            ui.horizontal(|ui| {
-                heading(ui, format!("Variant {}", j + 1));
-                if quiet(ui, "Remove variant").clicked() {
-                    delete = Some(j);
-                }
-            });
-        }
-        let area = |ui: &mut Ui, text: &mut String, rows| {
-            ui.add(text_area(text, rows).font(egui::TextStyle::Monospace));
-        };
-        field(ui, "Prompt sent to model", |ui| area(ui, &mut e.prompt, 3));
-        let mut other = |ui: &mut Ui, i| match i {
-            0 => field(ui, "Reference (private during evaluation)", |ui| {
-                area(ui, &mut e.reference, 2);
-            }),
-            _ => field(ui, "Explanation", |ui| area(ui, &mut e.rationale, 2)),
-        };
-        if ui.available_width() >= 560. {
-            beside(ui, 2, space::M, other);
-        } else {
-            other(ui, 0);
-            other(ui, 1);
-        }
-    }
-    if let Some(j) = delete {
-        f.variants.remove(j);
-    }
-    if !fixed && f.variants.len() < 128 && secondary(ui, "Add variant").clicked() {
-        f.variants.push(empty());
-    }
-}
-
-fn rubric_name(rubric: &Rubric) -> String {
+fn rubric_name(rubric: &Rubric) -> &'static str {
     match rubric {
-        Rubric::Exact => "Exact match".into(),
-        Rubric::JsonFields => "JSON fields".into(),
-        Rubric::BbehV1 => "BBEH v1".into(),
-        Rubric::Written { criteria } => {
-            format!("Written review · {} criteria", criteria.len())
-        }
-        Rubric::Rust { .. } => "Rust submission".into(),
+        Rubric::Exact => "Exact text",
+        Rubric::JsonFields => "JSON fields",
+        Rubric::BbehV1 => "Short answer",
+        Rubric::Written { .. } => "Judged by a person",
+        Rubric::Rust { .. } => "Rust submission",
     }
 }
 
-/// A benchmark file that opens its preview.
-fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str) -> bool {
+/// A benchmark that opens when it is chosen.
+fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str, note: &str) -> bool {
     let c = colors(ui);
     row(ui, id, name, |ui| {
         icons::icon(ui, Icon::Benchmarks, 16., c.secondary);
-        ui.add(egui::Label::new(words(name, Weight::Medium, size::BODY, c.ink)).truncate());
-        small(ui, detail);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            icons::icon(ui, Icon::Forward, 14., c.muted);
-        });
+        egui::Sides::new().shrink_left().truncate().show(
+            ui,
+            |ui| {
+                ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                small(ui, detail);
+            },
+            |ui| {
+                icons::icon(ui, Icon::Forward, 14., c.muted);
+                small(ui, note);
+            },
+        );
     })
     .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
 }
 
-/// Every problem of a benchmark file, closed until it is needed.
-fn pack_problems(ui: &mut Ui, pack: &Pack) {
+/// Every question of a benchmark, closed until it is needed.
+fn pack_questions(ui: &mut Ui, pack: &Pack) {
     let c = colors(ui);
     list(ui, |ui| {
         for (i, f) in pack.families.iter().enumerate() {
             if i > 0 {
                 list_divider(ui);
             }
-            let id = pack
-                .manifest
-                .as_ref()
-                .map_or_else(|| format!("#{}", i + 1), |m| m.ids[i].clone());
-            let row = egui::Id::unique(("pack-problem", i));
+            let row = egui::Id::unique(("pack-question", i));
+            let several = f.variants.len() > 1;
             fold(
                 ui,
                 row,
-                &id,
+                &format!("Question {}", i + 1),
                 false,
                 |ui| {
-                    ui.label(mono(&id, c.ink));
-                    small(
+                    egui::Sides::new().shrink_left().truncate().show(
                         ui,
-                        format!("{} / {}", readable(&f.category), readable(&f.skill)),
+                        |ui| {
+                            let number = (i + 1).to_string();
+                            ui.label(words(number, Weight::Medium, size::BODY, c.muted));
+                            let line = f.variants.first().map_or("", |v| first_line(&v.prompt));
+                            ui.label(words(line, Weight::Medium, size::BODY, c.ink));
+                        },
+                        |ui| {
+                            small(ui, rubric_name(&f.rubric));
+                        },
                     );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        small(
-                            ui,
-                            format!(
-                                "level {}, {}",
-                                f.difficulty,
-                                counted(f.variants.len(), "variant")
-                            ),
-                        );
-                    });
                 },
                 |ui| {
                     list_detail(ui, |ui| {
-                        hint(ui, format!("Grading · {}", rubric_name(&f.rubric)));
+                        let id = pack.manifest.as_ref().and_then(|m| m.ids.get(i));
+                        let mut facts = vec![
+                            readable(&f.category),
+                            readable(&f.skill),
+                            format!("level {}", f.difficulty),
+                        ];
+                        facts.dedup();
+                        facts.extend(id.cloned());
+                        small(ui, facts.join(" · "));
                         if let Rubric::Written { criteria } = &f.rubric {
+                            caption(ui, "What a good answer must do");
                             for c in criteria {
                                 hint(ui, format!("• {c}"));
                             }
                         }
                         for (j, e) in f.variants.iter().enumerate() {
-                            passage(ui, row.with(("prompt", j)), "Prompt", &e.prompt, None);
-                            passage(
-                                ui,
-                                row.with(("reference", j)),
-                                "Reference",
-                                &e.reference,
-                                None,
-                            );
+                            if several {
+                                heading(ui, format!("Version {}", j + 1));
+                            }
+                            passage(ui, row.with(("prompt", j)), "Question", &e.prompt, None);
+                            let id = row.with(("reference", j));
+                            passage(ui, id, "Correct answer", &e.reference, None);
                             selectable(ui, |ui| hint(ui, &e.rationale));
                         }
                     });
@@ -532,6 +186,32 @@ fn pack_problems(ui: &mut Ui, pack: &Pack) {
     });
 }
 
+/// Text as spreadsheets write it. Older ones use the letters of Windows.
+fn decode(bytes: &[u8]) -> String {
+    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
+        let units = rest
+            .chunks_exact(2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]));
+        return char::decode_utf16(units)
+            .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+            .collect();
+    }
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return text.to_owned();
+    }
+    const SIGNS: [char; 32] = [
+        '€', ' ', '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', ' ', 'Ž', ' ', ' ', '‘',
+        '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', ' ', 'ž', 'Ÿ',
+    ];
+    bytes
+        .iter()
+        .map(|&b| match b {
+            0x80..=0x9f => SIGNS[usize::from(b - 0x80)],
+            _ => char::from(b),
+        })
+        .collect()
+}
+
 impl App {
     pub(super) fn library_page(&mut self, ui: &mut Ui) {
         let shown = if self.library.review.is_some() {
@@ -539,6 +219,11 @@ impl App {
         } else if let Some(draft) = &mut self.library.draft {
             let outcome = draft.show(ui);
             self.draft_outcome(outcome)
+        } else if self.library.beginning {
+            if let Some(chosen) = begin(ui) {
+                self.begin(chosen);
+            }
+            Ok(())
         } else {
             self.library_list(ui)
         };
@@ -547,25 +232,144 @@ impl App {
         }
     }
 
+    /// What the library folder holds, read once.
+    pub(super) fn saved_benchmarks(&mut self) -> &[Saved] {
+        if self.library.saved.is_none() {
+            let mut found: Vec<Saved> = match self.home.library() {
+                Ok(files) => files.into_iter().map(Saved::read).collect(),
+                Err(e) => {
+                    self.status = Some((e.to_string(), true));
+                    Vec::new()
+                }
+            };
+            // The newest first, with its earlier versions right after it.
+            found.sort_by_key(|s| std::cmp::Reverse(s.changed_ms));
+            let mut sorted: Vec<Saved> = Vec::with_capacity(found.len());
+            for saved in found {
+                let after = sorted.iter().rposition(|s| s.name == saved.name);
+                sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
+            }
+            self.library.saved = Some(sorted);
+        }
+        self.library.saved()
+    }
+
+    /// The names and versions that a new file must not repeat.
+    fn taken_versions(&mut self) -> Vec<(String, String)> {
+        self.saved_benchmarks()
+            .iter()
+            .map(|s| (s.name.clone(), s.version.clone()))
+            .collect()
+    }
+
+    /// Ask how a new benchmark begins. An unfinished one stays.
+    pub(super) fn write_benchmark(&mut self) {
+        self.page = Page::Library;
+        self.library.review = None;
+        self.library.beginning = true;
+    }
+
+    fn begin(&mut self, chosen: Begin) {
+        let mut draft = match chosen {
+            Begin::Back => {
+                self.library.beginning = false;
+                return;
+            }
+            Begin::Write(grading) => Draft::new(grading),
+            Begin::Example => Draft::example(),
+            Begin::Paste => Draft::new(Grading::Final),
+        }
+        .beside(self.taken_versions());
+        match chosen {
+            Begin::Paste => draft.pasting(true),
+            _ => draft.start(),
+        }
+        self.library.draft = Some(draft);
+    }
+
+    /// Open a file someone shares, or questions from a spreadsheet.
+    pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
+        let kind = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        match kind.as_str() {
+            "csv" | "tsv" | "txt" => {
+                let text = decode(&read_bounded(path, MAX_ROWS)?);
+                if self.library.draft.is_none() {
+                    let saved = self.taken_versions();
+                    let mut draft = Draft::new(Grading::Final).beside(saved);
+                    draft.pasting(true);
+                    self.library.draft = Some(draft);
+                }
+                if let Some(draft) = &mut self.library.draft {
+                    let name = path.file_stem().unwrap_or_default();
+                    draft.pasted(&name.to_string_lossy(), text);
+                }
+                self.library.review = None;
+            }
+            "xlsx" | "xls" | "ods" | "numbers" => {
+                return Err("Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark.".into());
+            }
+            _ => {
+                let pack = modelshot_engine::load_pack(path)?;
+                self.guard_pack(&pack)?;
+                self.library.review = Some(pack);
+            }
+        }
+        self.page = Page::Library;
+        Ok(())
+    }
+
     fn draft_outcome(&mut self, outcome: Outcome) -> Result<()> {
         match outcome {
-            Outcome::Discard => self.library.draft = None,
-            Outcome::Preview => {
-                let draft = self.library.draft.as_ref().ok_or("Open a draft first.")?;
-                let selection = draft.selection()?;
-                self.guard_pack(&selection)?;
-                self.library.review = Some(selection);
-            }
             Outcome::Stay => {}
+            Outcome::File => self.action = Some(Action::Dialog(Picker::ImportPack)),
+            Outcome::Leave => {
+                // One step back from an empty draft, and out of a written one.
+                let written = self.library.draft.take().is_some_and(|d| d.changed());
+                self.library.beginning &= !written;
+            }
+            Outcome::Save => {
+                let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
+                if !draft.check() {
+                    return Ok(());
+                }
+                match draft.pack() {
+                    Ok(pack) => {
+                        self.keep_pack(&pack)?;
+                        self.library.review = Some(pack);
+                        self.library.draft = None;
+                        self.library.beginning = false;
+                    }
+                    Err(gaps) => {
+                        let text = gaps.first().map_or("", |gap| &gap.text);
+                        return Err(text.into());
+                    }
+                }
+            }
         }
         Ok(())
     }
 
-    /// A benchmark file before it is used, saved, edited or shared.
+    fn keep_pack(&mut self, pack: &Pack) -> Result<()> {
+        self.guard_pack(pack)?;
+        self.home.add_pack(pack)?;
+        self.library.saved = None;
+        self.status = Some(("Saved to your library.".into(), false));
+        Ok(())
+    }
+
+    /// A benchmark before it is used, saved, edited or shared.
     fn pack_preview(&mut self, ui: &mut Ui) -> Result<()> {
-        let Some(pack) = &self.library.review else {
+        let Some(pack) = self.library.review.take() else {
             return Ok(());
         };
+        let fingerprint = pack.fingerprint()?;
+        let kept = self
+            .saved_benchmarks()
+            .iter()
+            .any(|s| s.fingerprint == fingerprint);
         let c = colors(ui);
         let mut edit = false;
         let mut save = false;
@@ -578,37 +382,38 @@ impl App {
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 use_pack = primary(ui, "Use in new snapshot").clicked();
-                save = companion(ui, "Add to library")
-                    .on_hover_text("Keep this version in your local library.")
+                if !kept {
+                    save = companion(ui, "Add to library")
+                        .on_hover_text("Keep a copy on this computer.")
+                        .clicked();
+                }
+                edit = companion(ui, "Edit")
+                    .on_hover_text("Change it or take some of its questions. This version stays.")
                     .clicked();
-                edit = companion(ui, "Edit or select subset").clicked();
             },
         );
         scroll_page(ui, "pack-preview", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             selectable(ui, |ui| headline(ui, &pack.name));
-            ui.horizontal_wrapped(|ui| {
-                ui.label(words(
-                    format!("v{} · {} problems", pack.version, pack.families.len()),
-                    Weight::Medium,
-                    size::BODY,
-                    c.secondary,
-                ));
-                tag(
-                    ui,
-                    if pack.fixed() { "Fixed" } else { "Rotating" },
-                    Tone::Neutral,
-                );
-            });
+            ui.label(words(
+                format!(
+                    "v{} · {}",
+                    pack.version,
+                    counted(pack.families.len(), "question")
+                ),
+                Weight::Medium,
+                size::BODY,
+                c.secondary,
+            ));
             if let Some(m) = &pack.manifest {
                 selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
             }
             hint(
                 ui,
                 if pack.fixed() {
-                    "Replay only. Every selected problem runs in every snapshot."
+                    "Each snapshot asks the same questions."
                 } else {
-                    "One Replay and one Fresh task per family. Check variants for equivalent difficulty."
+                    "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
                 },
             );
             ui.add_space(space::XS);
@@ -633,46 +438,46 @@ impl App {
                 callout(
                     ui,
                     Tone::Warn,
-                    "Legacy pack · no embedded digest. Check author and redistribution terms.",
+                    "This file has no checksum of its own. Check the author and the terms of reuse.",
                 );
             }
             disclosure(ui, "pack-share", "Share a copy", |ui| {
                 callout_with(
                     ui,
                     Tone::Warn,
-                    "Shared files include prompts, references, explanations and criteria. Check for private text and reuse restrictions.",
-                    |ui| share = secondary(ui, "Export pack…").clicked(),
+                    "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
+                    |ui| share = secondary(ui, "Export benchmark…").clicked(),
                 );
             });
-            section(ui, "Problems");
-            pack_problems(ui, pack);
+            section(ui, "Questions");
+            pack_questions(ui, &pack);
         });
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
-        if save || use_pack {
-            self.guard_pack(pack)?;
-            if save {
-                self.home.add_pack(pack)?;
-                self.library.files = None;
-                self.status = Some(("Saved to the local library.".into(), false));
-            }
-            if use_pack {
+        if edit {
+            let saved = self.taken_versions();
+            self.library.draft = Some(Draft::edit(pack).beside(saved));
+            return Ok(());
+        }
+        let done = if save {
+            self.keep_pack(&pack)
+        } else if use_pack {
+            self.guard_pack(&pack).map(|()| {
                 self.editor.use_pack(pack.clone());
                 self.page = Page::New;
-            }
+            })
+        } else {
+            Ok(())
+        };
+        if !back {
+            self.library.review = Some(pack);
         }
-        if edit {
-            self.library.draft = self.library.review.take().map(Draft::edit);
-        }
-        if back {
-            self.library.review = None;
-        }
-        Ok(())
+        done
     }
 
     fn library_list(&mut self, ui: &mut Ui) -> Result<()> {
-        let mut create = None;
+        let mut create = false;
         let mut import = false;
         page_bar(
             ui,
@@ -680,48 +485,37 @@ impl App {
             |ui| title(ui, "Benchmarks"),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                if primary(ui, "New collection")
-                    .on_hover_text("A fixed set of problems, asked again in every snapshot.")
-                    .clicked()
-                {
-                    create = Some(true);
-                }
-                if companion(ui, "New rotating collection")
-                    .on_hover_text("Use variants for Replay and Fresh.")
-                    .clicked()
-                {
-                    create = Some(false);
-                }
-                import = Push::new(Look::Secondary, "Import pack…")
+                create = primary(ui, "New benchmark")
+                    .on_hover_text("Write your own questions, or paste them from a spreadsheet.")
+                    .clicked();
+                import = Push::new(Look::Secondary, "Import benchmark…")
                     .icon(Icon::Folder)
                     .height(CONTROL + 2.)
                     .show(ui)
                     .on_hover_text(
-                        "Open a shared benchmark file. It is previewed before anything is added.",
+                        "Open a file someone shared, or a CSV file with questions. You see it before anything is added.",
                     )
                     .clicked();
             },
         );
-        if let Some(fixed) = create {
-            self.library.draft = Some(Draft::new(fixed));
+        if create {
+            self.write_benchmark();
         }
         if import {
             self.action = Some(Action::Dialog(Picker::ImportPack));
-        }
-        if self.library.files.is_none() {
-            self.library.files = Some(self.home.library()?);
         }
         let mut refresh = false;
         let mut open = None;
         let mut example = false;
         let mut preset = None;
-        let files = self.library.files.as_deref().unwrap_or_default();
+        let now = now_ms().unwrap_or_default();
+        let saved = self.saved_benchmarks();
         scroll_page(ui, "library", WIDTH, |ui| {
             let c = colors(ui);
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                "Question sets you can run against any model. Preview questions locally before choosing a model.",
+                "A benchmark is a list of questions with their answers. Every model can take it, and the same model can take it again later.",
             );
             section(ui, "Built in");
             list(ui, |ui| {
@@ -732,7 +526,7 @@ impl App {
                     }
                     let (name, detail) = editor::preset_label(option, 0);
                     let id = egui::Id::unique(("built-in", name));
-                    if pack_row(ui, id, name, &detail) {
+                    if pack_row(ui, id, name, &detail, "") {
                         preset = Some(option);
                     }
                 }
@@ -751,7 +545,7 @@ impl App {
                         .clicked();
                 },
             );
-            if files.is_empty() {
+            if saved.is_empty() {
                 egui::Frame::new()
                     .fill(c.sunken)
                     .corner_radius(RADIUS_LARGE)
@@ -759,26 +553,29 @@ impl App {
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
                         ui.label(words(
-                            "No saved benchmarks yet",
+                            "No benchmarks of your own yet",
                             Weight::Medium,
                             size::BODY,
                             c.ink,
                         ));
                         hint(
                             ui,
-                            "Use Add to library from a preview to keep a local version.",
+                            "Write one with New benchmark, or import a file that someone shared with you.",
                         );
                     });
             } else {
                 list(ui, |ui| {
-                    for (i, path) in files.iter().enumerate() {
+                    for (i, saved) in saved.iter().enumerate() {
                         if i > 0 {
                             list_divider(ui);
                         }
-                        let name = path.file_name().unwrap_or_default().to_string_lossy();
-                        let id = egui::Id::unique(("library-file", path));
-                        if pack_row(ui, id, &name, "") {
-                            open = Some(path.clone());
+                        let id = egui::Id::unique(("library-file", &saved.path));
+                        let age = match saved.changed_ms {
+                            0 => String::new(),
+                            ms => ago(ms, now),
+                        };
+                        if pack_row(ui, id, &saved.name, &saved.detail(), &age) {
+                            open = Some(saved.path.clone());
                         }
                     }
                 });
@@ -788,17 +585,18 @@ impl App {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
-                    "BBEH · Modelshot subset",
-                    "30 problems",
+                    "BIG-Bench Extra Hard",
+                    "30 questions",
+                    "",
                 );
             });
             hint(
                 ui,
-                "10 each of multi-step arithmetic, spatial reasoning and temporal sequences. Unofficial fixed subset. Public material can be familiar to a model.",
+                "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",
             );
         });
         if refresh {
-            self.library.files = None;
+            self.library.saved = None;
         }
         if let Some(preset) = preset {
             self.navigate(Page::New);
@@ -850,9 +648,10 @@ mod tests {
         }
         let mut draft = Draft::edit(public);
         for count in [1, 10, 30] {
-            draft.checked.fill(false);
-            draft.checked[..count].fill(true);
-            let pack = draft.selection().unwrap();
+            for (i, question) in draft.content.questions.iter_mut().enumerate() {
+                question.selected = i < count;
+            }
+            let pack = draft.pack().unwrap();
             let original = serde_json::to_vec(&pack).unwrap();
             let settings = Settings {
                 pack: Some(pack),
@@ -897,28 +696,16 @@ mod tests {
     }
 
     #[test]
-    fn fixed_and_rotating_editor_require_valid_problems() {
-        for fixed in [true, false] {
-            let mut d = Draft::new(fixed);
-            assert!(d.selection().is_err());
-            for (i, e) in d.pack.families[0].variants.iter_mut().enumerate() {
-                e.prompt = format!("Return {i}");
-                e.reference = i.to_string();
-                e.rationale = "Copy the digit".into();
-            }
-            let p = d.selection().unwrap();
-            let plan = Plan::new(
-                Settings {
-                    pack: Some(p),
-                    ..Default::default()
-                },
-                26,
-                1,
-            )
-            .unwrap();
-            assert_eq!(plan.requests(), if fixed { 1 } else { 2 });
-            d.checked.fill(false);
-            assert!(d.selection().is_err());
+    fn a_file_from_any_spreadsheet_keeps_its_accents() {
+        for bytes in [
+            "¿Año?;1 €".as_bytes().to_vec(),
+            b"\xbfA\xf1o?;1 \x80".to_vec(),
+            [0xff, 0xfe]
+                .into_iter()
+                .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_le_bytes))
+                .collect(),
+        ] {
+            assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");
         }
     }
 }
