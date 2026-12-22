@@ -1,0 +1,62 @@
+---
+import { contact, operator, repo } from '../../site.config.mjs';
+import { path, use } from '../lib/i18n';
+import release from '../data/release.json';
+import Logo from './Logo.astro';
+const { code } = Astro.props as { code: string };
+const t = use(code);
+const groups = [
+  { title: t.footer.product, links: [
+    [t.site.download, path(code, '/download/')], [t.site.marketplace, path(code, '/marketplace/')],
+    [t.footer.releases, `${repo}/releases`], [t.site.source, repo],
+  ] },
+  { title: t.footer.help, links: [
+    [t.docs.title, path(code, '/docs/')], [t.footer.first, path(code, '/docs/start/first-five-minutes/')],
+    [t.footer.install, path(code, '/docs/setup/overview/')], [t.footer.problems, path(code, '/docs/troubleshooting/app/')],
+  ] },
+  { title: t.footer.community, links: [
+    [t.footer.issues, `${repo}/issues/new/choose`], [t.footer.security, `${repo}/security`],
+    [t.footer.contact, `mailto:${contact}`], [t.legal.terms, path(code, '/marketplace/terms/')], [t.legal.privacy, path(code, '/marketplace/privacy/')],
+  ] },
+] as const;
+---
+<!-- The footer is the title block of a plan, the box in the corner of a drawing. -->
+<footer class="no-print">
+  <div class="block">
+    <div class="cell name">
+      <a class="plain" href={path(code)}><Logo size={36} /><span>Modelshot</span></a>
+      {release && <p class="small muted">{(release as { version: string }).version}</p>}
+      <p class="small muted">{t.footer.note}</p>
+      <p class="small muted">© 2026 {operator}</p>
+    </div>
+    {groups.map((g) => (
+      <div class="cell">
+        <h2>{g.title}</h2>
+        <ul role="list">{g.links.map(([text, href]) => <li><a class="plain" href={href}>{text}</a></li>)}</ul>
+      </div>
+    ))}
+  </div>
+</footer>
+
+<style>
+  footer { background: var(--sunken); border-top: 1px solid var(--line); padding-block: 40px; }
+  .block { width: min(100% - 2 * var(--gap), var(--width)); margin-inline: auto; display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; border: 1px solid var(--line-strong); background: var(--sheet); }
+  .cell { padding: 24px; border-left: 1px solid var(--line-strong); }
+  .cell:first-child { border-left: 0; }
+  .name { display: flex; flex-direction: column; gap: 12px; }
+  .name a { display: flex; align-items: center; gap: 12px; font-size: 1.375rem; font-weight: 660; letter-spacing: -0.028em; }
+  .name p { max-width: 34em; }
+  .name p:last-child { margin-top: auto; }
+  h2 { font-size: 0.875rem; letter-spacing: 0; margin-bottom: 8px; }
+  li a { display: inline-block; padding: 5px 0; font-size: 0.9375rem; color: var(--soft); }
+  li a:hover { color: var(--ink); text-decoration: underline; }
+  @media (max-width: 860px) {
+    .block { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .name { grid-column: 1 / -1; border-bottom: 1px solid var(--line-strong); }
+    .cell:nth-child(2) { border-left: 0; }
+    .cell:nth-child(4) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line-strong); }
+  }
+  @media (max-width: 400px) {
+    .cell { padding: 20px 14px; overflow-wrap: anywhere; }
+  }
+</style>

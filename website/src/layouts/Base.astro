@@ -1,0 +1,77 @@
+---
+import '@fontsource-variable/inter/opsz.css';
+import '@fontsource-variable/jetbrains-mono/index.css';
+import inter from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url';
+import '../styles/global.css';
+import themeCode from '../scripts/theme.js?raw';
+import { languages } from '../../site.config.mjs';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import Search from '../components/Search.astro';
+import { path, tag, use } from '../lib/i18n';
+
+interface Props {
+  code: string;
+  /** The address without the language, such as `/docs/`. */
+  page: string;
+  title: string;
+  description: string;
+  /** Languages in which the page has its own text. All of them by default. */
+  written?: string[];
+  index?: boolean;
+}
+const { code, page, title, description, written = languages.map((l) => l.code), index = true } = Astro.props;
+const t = use(code);
+const address = (c: string) => new URL(path(c, page), Astro.site).href;
+const full = title.includes('Modelshot') ? title : `${title} · Modelshot`;
+// A page without its own text is a copy of the English one for search engines.
+const canonical = address(written.includes(code) ? code : 'en');
+const hints = Object.fromEntries(languages.map((l) => [l.code, { text: use(l.code).site.hint, link: use(l.code).site.hintLink, close: use(l.code).site.close }]));
+---
+<!doctype html>
+<html lang={tag(code)} data-code={code}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline set:html={themeCode.trim()} />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    {!index && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    {index && written.map((c) => <link rel="alternate" hreflang={tag(c)} href={address(c)} />)}
+    {index && <link rel="alternate" hreflang="x-default" href={address('en')} />}
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121816" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Modelshot" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/social.png', Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body data-copy={t.site.copy} data-copied={t.site.copied}>
+    <a class="skip" href="#content">{t.site.skip}</a>
+    <aside class="hint no-print" data-hint={JSON.stringify(hints)} hidden>
+      <p><span></span> <a href="/"></a></p>
+      <button type="button">×</button>
+    </aside>
+    <Header code={code} page={page} />
+    <main id="content"><slot /></main>
+    <Footer code={code} />
+    <Search code={code} />
+    <script>import '../scripts/site';</script>
+  </body>
+</html>
+
+<style>
+  .hint { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px var(--gap); background: var(--accent-soft); font-size: 0.9375rem; }
+  .hint button { width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+</style>
