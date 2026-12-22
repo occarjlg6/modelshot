@@ -262,3 +262,64 @@ fn only_a_file_that_cannot_be_read_is_put_aside() {
             .contains("No saved models")
     );
 }
+
+#[test]
+fn a_saved_model_becomes_the_default() {
+    let dir = Workspace::new();
+    let address = "http://127.0.0.1:9999";
+    let add = ["saved", "model", "add"];
+    let tiny = ["compatible", "my-model", "--name", "tiny"];
+    let at = ["--endpoint", address];
+    dir.cli(&[&add[..], &tiny, &at].concat(), true);
+    dir.cli(&[&add[..], &["openai", "gpt-x"]].concat(), true);
+    let kept = || -> Value {
+        let text = std::fs::read(dir.0.join("personal/preferences.json")).unwrap();
+        serde_json::from_slice(&text).unwrap()
+    };
+    let config = |args: &[&str]| {
+        let args = [&["config"], args].concat();
+        let output = dir.command(&args).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stderr).unwrap()
+    };
+    config(&["--saved-model", "Tiny", "--repeats", "3"]);
+    let prefs = kept();
+    assert_eq!(prefs["provider"], "compatible");
+    assert_eq!(prefs["model"], "my-model");
+    assert_eq!(prefs["desktop_endpoint"], address);
+    assert_eq!(prefs["repeats"], 3);
+    let plan = dir.cli(&["snapshot", "--dry-run"], true);
+    assert!(plan.contains("\"my-model\"") && plan.contains(address));
+    // Another provider does not keep that address.
+    config(&["--saved-model", "gpt-x"]);
+    let prefs = kept();
+    assert_eq!(
+        (&prefs["provider"], &prefs["model"]),
+        (&"openai".into(), &"gpt-x".into())
+    );
+    assert_eq!(prefs["desktop_endpoint"], Value::Null);
+    for (args, why) in [
+        (
+            &["--saved-model", "none"][..],
+            "no saved model has the name",
+        ),
+        (
+            &["--saved-model", "tiny", "--model", "x"],
+            "cannot be used with",
+        ),
+    ] {
+        let told = dir.cli(&[&["config"], args].concat(), false);
+        assert!(told.contains(why), "{told}");
+    }
+    // A short name behind --model is taken as an ID, with a word about it.
+    let told = config(&["--provider", "compatible", "--model", "tiny"]);
+    assert!(
+        told.contains("run modelshot config --saved-model tiny"),
+        "{told}"
+    );
+    assert_eq!(kept()["model"], "tiny");
+    // The ID of a saved model is what it says, also when another has that name.
+    assert_eq!(config(&["--model", "my-model"]), "");
+    dir.cli(&[&add[..], &["compatible", "tiny"]].concat(), true);
+    assert_eq!(config(&["--model", "tiny"]), "");
+}

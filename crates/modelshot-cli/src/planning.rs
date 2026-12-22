@@ -14,7 +14,7 @@ pub struct Calibrate {
     /// Snapshots of the same model. Of a question that appears twice, the first counts
     #[arg(required = true)]
     files: Vec<PathBuf>,
-    /// Which grades count: deterministic, ai or human
+    /// Which grades count: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method,default_value="deterministic")]
     method: Method,
     /// Print the score of every question as JSON, without its text

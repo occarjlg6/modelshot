@@ -390,7 +390,7 @@ pub struct Import {
     /// The same, by the name of a model you saved
     #[arg(long, value_name = "NAME", conflicts_with = "model")]
     saved_model: Option<String>,
-    /// Where the answers come from: consumer, local, agent, api or unknown
+    /// Where the answers come from: consumer (a chat application), local (a model on your computer), agent (a program that works in several steps), api (a direct connection) or unknown
     #[arg(long,value_parser=subject,default_value="unknown")]
     subject: Subject,
     /// Run the Rust programs of the answers in a closed Docker container

@@ -21,16 +21,30 @@ mod share;
 mod stop;
 mod wrap;
 
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::error::{ContextKind, ErrorKind};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use common::Result;
+use modelshot_engine::keys;
+use std::error::Error;
+use std::ffi::OsString;
 use std::io::{self, Write};
 use std::process::ExitCode;
 
 #[derive(Parser)]
 #[command(
     version,
-    about = "Local, reproducible model evaluations and inspectable comparisons",
-    after_help = "Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.\nEach command explains itself with --help, and modelshot manual SOMETHING looks it up in the manual.\n\nMODELSHOT_HOME names another data folder. MODELSHOT_MARKETPLACE names another marketplace."
+    about = "Ask language models questions, grade and save their answers, and see later what changed",
+    after_help = "\
+Begin with modelshot init, which shows where everything is kept, and modelshot demo, which works offline.
+Each command explains itself with --help, and modelshot manual SOMETHING looks it up in the manual.
+
+Environment variables:
+  MODELSHOT_HOME and MODELSHOT_MARKETPLACE name another data folder and another marketplace.
+  ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY and OPENROUTER_API_KEY hold your keys.
+
+Exit codes:
+  0 when all went well, 1 after an error or a check that failed, 2 after a mistake in the command
+  and 130 when you stopped a run with Ctrl+C."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -168,12 +182,80 @@ fn main() -> ExitCode {
     }
 }
 
+/// The command of these arguments. The help shows all of them in groups.
+fn read(args: &[OsString]) -> std::result::Result<Cli, clap::Error> {
+    let mut matches = reference::grouped(Cli::command()).try_get_matches_from(args)?;
+    Cli::from_arg_matches_mut(&mut matches)
+        .map_err(|err| err.format(&mut reference::grouped(Cli::command())))
+}
+
+/// Whether somebody typed a key, alone, behind an option or in a longer text.
+fn key_typed(args: &[OsString]) -> bool {
+    args.iter().skip(1).any(|arg| {
+        let arg = arg.to_string_lossy();
+        let value = arg.split_once('=').map_or("", |(_, value)| value);
+        keys::is_key(&arg) || keys::is_key(value) || keys::holds_key(&arg)
+    })
+}
+
+const KEY_TYPED: &str = "this looks like an API key, so it is not repeated here. Never type a key on the command line. This one is now in the history of your shell, so replace it with a new one at its provider. Then run modelshot key save PROVIDER, which asks for the key and does not show it";
+
+/// Why a command about keys was not understood, unless the words of clap do.
+/// They repeat what was typed, which can be a key that looks like no other.
+fn without_the_word(err: &clap::Error) -> Option<String> {
+    use ContextKind::{InvalidArg, SuggestedArg, SuggestedSubcommand, ValidValue};
+    if matches!(
+        err.kind(),
+        ErrorKind::MissingRequiredArgument
+            | ErrorKind::MissingSubcommand
+            | ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
+            | ErrorKind::ArgumentConflict
+    ) {
+        return None;
+    }
+    let similar = err.get(SuggestedSubcommand).or(err.get(SuggestedArg));
+    let place = err.get(InvalidArg).map(ToString::to_string);
+    let hint = match (place, err.source(), err.get(ValidValue), similar) {
+        (Some(place), Some(why), ..) => format!("For {place} {why}. "),
+        (Some(place), _, Some(words), _) => format!("For {place} choose one of {words}. "),
+        (.., Some(known)) => format!("Did you mean {known}? "),
+        _ => String::new(),
+    };
+    Some(format!(
+        "this command has a word that does not belong there. It is not repeated here, because it can be a key. {hint}Never type a key on the command line. If you did, it is now in the history of your shell, so replace it with a new one at its provider. modelshot key save PROVIDER asks for the key and does not show it"
+    ))
+}
+
+/// Say why the arguments make no command, or print the help they ask for.
+fn misunderstood(err: &clap::Error, args: &[OsString]) -> ExitCode {
+    let told = match args.get(1) {
+        _ if !err.use_stderr() => None,
+        _ if key_typed(args) => Some(KEY_TYPED.to_owned()),
+        Some(command) if command == "key" => without_the_word(err),
+        _ => None,
+    };
+    let _ = match told {
+        Some(told) => writeln!(io::stderr(), "modelshot: {told}"),
+        None => err.print(),
+    };
+    if err.use_stderr() {
+        ExitCode::from(2)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
 fn start() -> ExitCode {
+    let args: Vec<_> = std::env::args_os().collect();
+    let command = match read(&args) {
+        Ok(cli) => cli.command,
+        Err(err) => return misunderstood(&err, &args),
+    };
     let mut out = Output {
         inner: io::stdout().lock(),
         closed: false,
     };
-    match run(Cli::parse().command, &mut out) {
+    match run(command, &mut out) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             if err
@@ -186,7 +268,11 @@ fn start() -> ExitCode {
                 );
                 return ExitCode::FAILURE;
             }
-            let _ = writeln!(io::stderr(), "modelshot: {err}");
+            let mut told = err.to_string();
+            if key_typed(&args) && keys::holds_key(&told) {
+                told = KEY_TYPED.into();
+            }
+            let _ = writeln!(io::stderr(), "modelshot: {told}");
             stop::exit_code(err.as_ref())
         }
     }

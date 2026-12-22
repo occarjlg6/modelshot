@@ -51,3 +51,17 @@ fn a_benchmark_is_known_by_its_name_and_version() {
     assert!(run("example", true).contains("Saved"));
     assert!(run("bbeh-30", false).contains("no benchmark of your library has that name"));
 }
+
+#[test]
+fn a_question_and_a_benchmark_have_options_with_their_own_names() {
+    let dir = Workspace::new();
+    let perfect = ["snapshot", "--model", "mock:perfect"];
+    dir.cli(&[&perfect[..], &["--benchmark", "example"]].concat(), true);
+    for command in ["inspect", "review"] {
+        let read = |option| dir.cli(&[command, "latest", option, "replay-001"], true);
+        assert_eq!(read("--question"), read("--task"));
+    }
+    let judge = ["judge", "latest", "--question", "replay-001"];
+    let told = dir.cli(&judge, false);
+    assert!(told.contains("--provider and --model"), "{told}");
+}

@@ -112,7 +112,7 @@ pub struct Suite {
     #[arg(long, conflicts_with = "repository")]
     pub no_repository: bool,
     /// Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example
-    #[arg(long,value_name="BENCHMARK",conflicts_with_all=["preset","difficulty","code","no_code","writing","no_writing","repository","no_repository"])]
+    #[arg(long,visible_alias="benchmark",value_name="BENCHMARK",conflicts_with_all=["preset","difficulty","code","no_code","writing","no_writing","repository","no_repository"])]
     pub pack: Option<PathBuf>,
 }
 
@@ -183,10 +183,10 @@ pub struct Target {
     /// A system prompt and a spending stop stay
     #[arg(long, conflicts_with = "settings_profile")]
     pub default_settings: bool,
-    /// Send this text before every question. An empty one sends none
+    /// The system prompt: a text that is sent before every question. An empty one sends none
     #[arg(long, value_name = "TEXT", conflicts_with = "system_file")]
     pub system: Option<String>,
-    /// Read that text from a UTF-8 file of up to 16 KiB
+    /// Read the system prompt from a UTF-8 file of up to 16 KiB
     #[arg(long, value_name = "FILE")]
     pub system_file: Option<PathBuf>,
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
@@ -195,19 +195,19 @@ pub struct Target {
     /// Choose only among the likeliest words that add up to this share, 0 to 1
     #[arg(long, value_name = "NUMBER")]
     pub top_p: Option<f64>,
-    /// How much the model should reason, in the words of its provider, such as low or high
+    /// How much the model should reason: minimal, low, medium, high or xhigh
     #[arg(long, value_name = "LEVEL")]
     pub reasoning_effort: Option<String>,
-    /// The most tokens one answer may use
+    /// The most tokens one answer may use, 1 to 32768
     #[arg(long, value_name = "NUMBER")]
     pub max_output_tokens: Option<u32>,
-    /// How long to wait for one answer
+    /// How long to wait for one answer, 1 to 900
     #[arg(long, value_name = "SECONDS")]
     pub timeout_seconds: Option<u32>,
     /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     pub retries: Option<u8>,
-    /// The most requests of one snapshot, retries included
+    /// The most requests of one run, retries included
     #[arg(long, value_name = "NUMBER")]
     pub max_requests: Option<u32>,
     /// Stop once OpenRouter has reported this many USD. The last request can go over it
@@ -238,12 +238,19 @@ pub struct Inherited {
 /// A setting that goes back to what a new snapshot has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum Setting {
+    /// Send no system prompt
     System,
+    /// The provider decides
     Temperature,
+    /// The provider decides
     TopP,
+    /// The provider decides
     ReasoningEffort,
+    /// Take the number of your defaults
     MaxOutputTokens,
+    /// No limit
     MaxRequests,
+    /// No stop at an amount of USD
     StopAt,
 }
 

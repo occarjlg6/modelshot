@@ -120,7 +120,7 @@ pub struct ReviewAnswer {
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
     /// The ID of the question to read or to grade. Without it you see which answers wait for a person
-    #[arg(long, value_name = "ID")]
+    #[arg(long, visible_alias = "question", value_name = "ID")]
     task: Option<String>,
     /// Which answer, when the question was asked more than once
     #[arg(long, default_value_t = 1, requires = "task", value_name = "NUMBER")]
@@ -372,7 +372,7 @@ pub struct Judge {
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
     /// The ID of the question, as inspect shows it
-    #[arg(long, value_name = "ID")]
+    #[arg(long, visible_alias = "question", value_name = "ID")]
     task: String,
     /// Which answer, when the question was asked more than once
     #[arg(long, default_value_t = 1, value_name = "NUMBER")]
