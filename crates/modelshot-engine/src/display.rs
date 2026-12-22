@@ -1,6 +1,7 @@
 //! Shared human-readable labels. Quote untrusted text to make control
 //! characters and exact answer boundaries visible on both clients.
 
+use crate::asking;
 use modelshot_core::{
     analysis::Operations,
     listing::unseen,
@@ -113,7 +114,7 @@ pub fn settings(m: &Model) -> Vec<String> {
         rows.push(format!(
             "Timeout {} s · retries {} · request limit {}",
             m.timeout_seconds,
-            m.retries,
+            asking::retries(m),
             m.max_requests.map_or("none".into(), |n| n.to_string())
         ));
         if let Some(usd) = m.stop_at_usd {
@@ -285,7 +286,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::NotSent => (
             "Not sent",
-            "Not sent, because an earlier request failed at the endpoint or credentials.",
+            "Not sent, because Modelshot gave up after earlier failures.",
         ),
         Status::CredentialBlocked => (
             "Discarded",

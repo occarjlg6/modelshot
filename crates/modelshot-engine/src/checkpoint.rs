@@ -1,6 +1,6 @@
 //! Crash recovery for network-backed captures. One synced row per completed
 //! answer. Recovery never sends a request or runs a submitted program.
-use crate::{Error, ensure_private};
+use crate::{Error, ensure_private, storage::folder_of};
 use modelshot_core::{
     bench::Plan,
     study::{MAX_DOCUMENT, Model, Observation, Record, now_ms},
@@ -8,7 +8,7 @@ use modelshot_core::{
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
 const VERSION: &str = "modelshot-checkpoint/1";
@@ -61,7 +61,24 @@ impl Journal {
             use std::os::unix::fs::OpenOptionsExt;
             options.mode(0o600);
         }
-        let file = options.open(path)?;
+        let file = options.open(path).map_err(|e| match e.kind() {
+            ErrorKind::AlreadyExists => Error::Pending(path.into()),
+            _ => Error::Folder(folder_of(path), e),
+        })?;
+        let begun = Self::begin(file, path, model, plan, parent);
+        // Nothing was asked yet, so nobody needs a file that failed.
+        begun.inspect_err(|_| {
+            let _ = fs::remove_file(path);
+        })
+    }
+
+    fn begin(
+        file: File,
+        path: &Path,
+        model: &Model,
+        plan: &Plan,
+        parent: Option<&str>,
+    ) -> Result<Self, Error> {
         file.try_lock().map_err(|_| Error::CheckpointBusy)?;
         let mut journal = Self {
             file,
@@ -85,17 +102,23 @@ impl Journal {
             return Err(modelshot_core::study::Error::TooLarge.into());
         }
         self.previous = checksum(&self.previous, &bytes);
-        write!(self.file, "{} ", hex(&self.previous))?;
-        self.file.write_all(&bytes)?;
-        self.file.write_all(b"\n")?;
-        self.file.sync_data()?;
-        Ok(())
+        let mut row = hex(&self.previous).into_bytes();
+        row.push(b' ');
+        row.extend(bytes);
+        row.push(b'\n');
+        self.file
+            .write_all(&row)
+            .and_then(|()| self.file.sync_data())
+            .map_err(|e| Error::Folder(folder_of(&self.path), e))
     }
 
+    /// Remove the file. Somebody can have removed its folder already.
     pub fn finish(self) -> Result<(), Error> {
         drop(self.file);
-        fs::remove_file(self.path)?;
-        Ok(())
+        match fs::remove_file(self.path) {
+            Err(e) if e.kind() != ErrorKind::NotFound => Err(e.into()),
+            _ => Ok(()),
+        }
     }
 }
 
@@ -162,4 +185,48 @@ pub fn recover(path: &Path) -> Result<Record, Error> {
     )?;
     ensure_private(record.run())?;
     Ok(record)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Capture, Permissions};
+    use modelshot_core::study::{Provider, Status};
+
+    #[test]
+    fn an_answer_that_the_checkpoint_does_not_take_is_the_last_one_and_not_lost() {
+        let folder = std::env::temp_dir().join(format!("modelshot-full-{}", std::process::id()));
+        fs::create_dir(&folder).unwrap();
+        let path = folder.join("run.pending");
+        let plan = Plan::new(Default::default(), 7, 1).unwrap();
+        let model = Model::new(Provider::Manual, "m".into());
+        let journal = Journal::start(&path, &model, &plan, None).unwrap();
+        // Another run that wants the same name finds it taken.
+        let second = Journal::start(&path, &model, &plan, None);
+        assert!(matches!(second, Err(Error::Pending(p)) if p == path));
+        assert!(path.exists());
+
+        // A file that can only be read stands for a full disk.
+        let full = Journal {
+            file: File::open(&path).unwrap(),
+            ..journal
+        };
+        let job = Capture {
+            answers: Some(vec![Some("x".into()); plan.requests()]),
+            model,
+            plan,
+            parent_id: None,
+        };
+        let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(full));
+        let permissions = Permissions::default();
+        let done = job.execute(permissions, |_, _, _| {}, || false, start, None);
+        let done = done.unwrap();
+        assert!(matches!(done.broken, Some(Error::Folder(..))));
+        let answers = done.record.run().observations.iter();
+        let mut status = answers.map(|o| o.response.status);
+        assert_eq!(status.next(), Some(Status::Complete));
+        assert!(status.all(|s| s == Status::Cancelled));
+        done.journal.unwrap().finish().unwrap();
+        fs::remove_dir(folder).unwrap();
+    }
 }

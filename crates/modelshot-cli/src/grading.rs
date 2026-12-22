@@ -1,7 +1,7 @@
 //! Adding a grade or repeating one. The snapshot that is read never changes.
 use crate::{
     capture::{nothing_sent, terms},
-    common::{Result, load, plain, preflight_output, save, saved_as, study},
+    common::{Result, load, plain, preflight_kind, save, saved_as, study},
     legacy,
     options::Target,
     render, stop,
@@ -80,7 +80,7 @@ pub struct Regrade {
 
 impl Regrade {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         match load(&self.file)? {
             Document::Demo(r) => {
                 if self.out.is_some() {
@@ -128,7 +128,7 @@ pub struct ReviewAnswer {
     /// Which answer, when the question was asked more than once
     #[arg(long, default_value_t = 1, requires = "task", value_name = "NUMBER")]
     attempt: u8,
-    /// Who gives the grade. It is saved with it
+    /// Who gives the grade, which is saved with it. Needed with --mark and --verdict
     #[arg(long, value_name = "NAME")]
     reviewer: Option<String>,
     /// Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order.
@@ -163,7 +163,7 @@ fn mark(text: &str) -> std::result::Result<Mark, String> {
 
 impl ReviewAnswer {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         let record = study(&self.file)?;
         let name = typed(&self.file);
         let Some(id) = &self.task else {
@@ -382,12 +382,12 @@ pub struct Judge {
 impl Judge {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let Self { task, target, .. } = self;
-        preflight_output(self.out.as_deref())?;
+        preflight_kind(self.out.as_deref(), "modelshot")?;
         if !target.chosen() {
             return Err("select an explicit --provider and --model for judging".into());
         }
         if target.provider == Some(Provider::Mock) {
-            return Err("mock profiles simulate candidate answers only. For judge choose a local or hosted model, or use review for offline grading.".into());
+            return Err("a simulation cannot judge an answer. Choose a real model with --provider and --model, or with --saved-model NAME. To grade it yourself, use modelshot review".into());
         }
         let home = Home::discover()?;
         let choice = target.resolve(&home.settings()?)?;
@@ -418,6 +418,8 @@ impl Judge {
         if self.dry_run {
             return nothing_sent(out, &home, &target, &model);
         }
+        // Nobody should pay for a verdict that has no place.
+        home.writable(self.out.as_deref())?;
         // Last, because it can ask a person.
         let key = target.key(out, &model)?;
         out.flush()?;
@@ -435,7 +437,7 @@ impl Judge {
             key.as_ref(),
             &stop::before_request,
         )?;
-        let path = home.save(&revised, self.out.as_deref())?;
+        let path = home.keep(&revised, self.out.as_deref())?;
         writeln!(out, "Saved {}", shown(&path))?;
         render::summary(out, &revised, &saved_as(&revised, self.out.as_deref()))?;
         let (_, judged) = revised.run().find(&task, self.attempt)?;

@@ -37,6 +37,8 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
     assert!(run(&["add", "openai", "example-1"], true).starts_with("Already saved"));
     let usual = "http://127.0.0.1:8080";
     run(&["add", "compatible", "local", "--endpoint", usual], true);
+    let again = run(&["add", "compatible", "local", "--endpoint", "usual"], true);
+    assert!(again.starts_with("Already saved"), "{again}");
     let kept = json!([
         {"provider": "openai", "id": "example-1", "alias": "Every day"},
         {"provider": "compatible", "id": "local"},
@@ -319,13 +321,15 @@ fn a_saved_model_becomes_the_default() {
         let told = dir.cli(&[&["config"], args].concat(), false);
         assert!(told.contains(why), "{told}");
     }
-    // A short name behind --model is taken as an ID, with a word about it.
-    let told = config(&["--provider", "compatible", "--model", "tiny"]);
+    // A short name behind --model is no ID, and nothing is saved then.
+    let short = ["config", "--provider", "compatible", "--model", "tiny"];
+    let told = dir.cli(&short, false);
     assert!(
-        told.contains("run modelshot config --saved-model tiny"),
+        told.contains("Use --saved-model tiny instead of --provider and --model"),
         "{told}"
     );
-    assert_eq!(kept()["model"], "tiny");
+    assert_eq!(kept()["model"], "gpt-x");
+    config(&["--provider", "compatible", "--model", "other"]);
     // The ID of a saved model is what it says, also when another has that name.
     assert_eq!(config(&["--model", "my-model"]), "");
     dir.cli(&[&add[..], &["compatible", "tiny"]].concat(), true);

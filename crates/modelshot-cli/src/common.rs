@@ -74,7 +74,7 @@ pub fn study(name: &Path) -> Result<Record> {
 /// Refuse a result file that cannot be written before any work is done.
 pub fn preflight_output(path: Option<&Path>) -> Result<()> {
     if let Some(p) = path {
-        modelshot_engine::require_new(p)?;
+        modelshot_engine::require_free(p)?;
         if let Some(parent) = p.parent().filter(|v| !v.as_os_str().is_empty())
             && !parent.is_dir()
         {
@@ -118,6 +118,31 @@ const OTHER_ENDINGS: &[&str] = &[
     "zip",
 ];
 
+/// Those of the files that Modelshot writes. Scripts give them to `--out`
+/// whatever the file holds, so only a command that adds an ending refuses them.
+const OUR_ENDINGS: &[&str] = &["json", "modelshot", "modelshot-pack", "pending"];
+
+/// Before any work is done, refuse a result file that cannot be written, or
+/// whose name says that it holds something else, such as `sheet.csv`. Any
+/// other name stays as it was typed. `own` is the usual ending of the file.
+pub fn preflight_kind(path: Option<&Path>, own: &str) -> Result<()> {
+    if let Some(p) = path {
+        let ending = kind(p);
+        if OTHER_ENDINGS.contains(&ending.as_str()) && !OUR_ENDINGS.contains(&ending.as_str()) {
+            return Err(another_kind(p, own).into());
+        }
+    }
+    preflight_output(path)
+}
+
+fn another_kind(path: &Path, own: &str) -> String {
+    format!(
+        "{} has the ending of another kind of file. Use a name such as {}",
+        shown(path),
+        shown(&path.with_extension(own))
+    )
+}
+
 /// The name of a new file with one of these endings. The first one is added to
 /// a name without an ending, such as `report v1.2`. The ending of another kind
 /// of file is refused, because the file would not hold what its name says.
@@ -127,12 +152,7 @@ pub fn with_ending(path: &Path, own: &[&str]) -> Result<PathBuf> {
         return Ok(path.to_owned());
     }
     if OTHER_ENDINGS.contains(&ending.as_str()) {
-        return Err(format!(
-            "{} has the ending of another kind of file. Use a name such as {}",
-            shown(path),
-            shown(&path.with_extension(own[0]))
-        )
-        .into());
+        return Err(another_kind(path, own[0]).into());
     }
     let mut name = path.as_os_str().to_owned();
     name.push(".");

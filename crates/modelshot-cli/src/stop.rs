@@ -1,9 +1,11 @@
 //! Stopping in order. The first Ctrl+C lets the request in progress end, so
 //! that the answers already paid for are saved. The second ends at once.
 use crate::reader;
+use modelshot_engine::display::typed;
 use std::error::Error;
 use std::fmt;
 use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -15,11 +17,14 @@ struct State {
     asked: bool,
     /// Nothing is in progress, so nothing has to end first.
     waiting: bool,
+    /// The file with the answers of the last run. A snapshot takes its place.
+    checkpoint: Option<PathBuf>,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     asked: false,
     waiting: false,
+    checkpoint: None,
 });
 static CHANGED: Condvar = Condvar::new();
 
@@ -79,28 +84,49 @@ fn keep_off() -> Option<bool> {
 /// What to say where nothing can listen to Ctrl+C.
 pub const AT_ONCE: &str = "Ctrl+C ends this at once.";
 
+/// Whether only `kill` reaches Modelshot here.
+fn off() -> bool {
+    OFF.get().copied().flatten() == Some(true)
+}
+
+/// How a run ends early.
+pub fn ending() -> &'static str {
+    if off() {
+        "Ctrl+C is switched off here. The command kill stops and saves."
+    } else {
+        "Ctrl+C stops and saves."
+    }
+}
+
 /// Listen from now on, and say how a run ends early.
 pub fn listen() -> &'static str {
     static LISTENING: OnceLock<&str> = OnceLock::new();
     LISTENING.get_or_init(|| {
-        let off = OFF.get().copied().flatten();
-        let heard = match off {
+        let heard = match OFF.get().copied().flatten() {
             Some(_) => ctrlc::set_handler(signal),
             None => ctrlc::try_set_handler(signal),
         };
-        match (heard, off) {
-            (Err(_), _) => AT_ONCE,
-            (Ok(()), Some(true)) => {
-                "Ctrl+C is switched off here. The command kill stops and saves."
-            }
-            (Ok(()), _) => "Ctrl+C stops and saves.",
-        }
+        heard.map_or(AT_ONCE, |()| ending())
     })
+}
+
+/// Remember which file gets the answers from now on, for the last words of a
+/// program that is ended at once.
+pub fn remember(checkpoint: &Path) {
+    let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
+    state.checkpoint = Some(checkpoint.to_owned());
 }
 
 fn signal() {
     let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
     if state.asked {
+        if let Some(file) = state.checkpoint.as_ref().filter(|file| file.exists()) {
+            let _ = writeln!(
+                std::io::stderr(),
+                "modelshot: ended at once. The answers so far are kept. To save them, run modelshot recover {}",
+                typed(file)
+            );
+        }
         std::process::exit(INTERRUPTED.into());
     }
     state.asked = true;
@@ -111,7 +137,8 @@ fn signal() {
         // The terminal may be gone, and that is no reason to fail.
         let _ = writeln!(
             std::io::stderr(),
-            "modelshot: stopping after this request and saving. It can still finish and cost money. Press Ctrl+C again to quit now."
+            "modelshot: stopping after this request and saving. It can still finish and cost money. {} again to quit now.",
+            if off() { "Use kill" } else { "Press Ctrl+C" }
         );
     }
 }

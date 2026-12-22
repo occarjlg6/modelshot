@@ -47,6 +47,20 @@ fn an_unavailable_answer_never_earns_zero() {
 }
 
 #[test]
+fn a_question_that_was_not_sent_keeps_the_reason_that_older_files_hold() {
+    let plan = Plan::new(Settings::default(), 7, 1).unwrap();
+    let unsent = Response::unavailable(Status::NotSent);
+    let o = Observation::new(&plan.tasks[0], 1, unsent, None).unwrap();
+    // The digest covers these words, so another text would damage old files.
+    let recorded = "Not sent after endpoint or credential failure";
+    assert_eq!(o.original.unscored.as_deref(), Some(recorded));
+    assert_eq!(
+        o.unscored(&o.original),
+        Some("Not sent after earlier failures")
+    );
+}
+
+#[test]
 fn review_and_regrade_retain_the_original() {
     let record = manual();
     let review = Review {

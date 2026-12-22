@@ -3,7 +3,7 @@
 use crate::{
     common::{Result, escaped, preflight_output, study},
     legacy,
-    options::{mock_profile, model_id, preset, provider},
+    options::{exact_id, mock_profile, model_id, preset, provider},
     render,
     wrap::wrapped,
 };
@@ -168,11 +168,12 @@ impl Config {
             self.provider = Some(model.provider);
             self.model = Some(model.id.clone());
             self.endpoint = model.provider.local().then_some(address);
-        } else if let Some(model) = &self.model {
-            tell_short_name(&home, model);
         }
         let asked = self.model.as_deref();
         let asked = asked.map(|m| model_id("--model", m)).transpose()?;
+        if let Some(id) = asked.filter(|_| self.saved_model.is_none()) {
+            exact_id(&home, self.provider.unwrap_or(prefs.provider), id)?;
+        }
         // Accept the same spelling as snapshot and recheck.
         let profile = asked.and_then(mock_profile);
         let (provider, model) = match (self.provider, profile.map(str::to_owned)) {
@@ -217,25 +218,6 @@ impl Config {
             escaped(&serde_json::to_string_pretty(&prefs)?)
         )?;
         Ok(())
-    }
-}
-
-/// A provider would be asked for a model of that name. The settings go to
-/// standard output, so this does not.
-fn tell_short_name(home: &Home, id: &str) {
-    let Ok(saved) = home.saved() else {
-        return;
-    };
-    let id = id.trim();
-    let same = |alias: &str| alias.to_lowercase() == id.to_lowercase();
-    let mut models = saved.models().iter();
-    let named = models.find(|m| m.alias.as_deref().is_some_and(same));
-    if let Some(model) = named.filter(|_| saved.models().iter().all(|m| m.id != id)) {
-        let _ = writeln!(
-            io::stderr(),
-            "modelshot: {id:?} is the short name of a model you saved, and --model takes the exact ID. To use the saved one, run modelshot config --saved-model {}",
-            typed(saved.name_of(model))
-        );
     }
 }
 
@@ -287,7 +269,7 @@ impl Demo {
         render::demo(out, &a, &b)?;
         writeln!(
             out,
-            "\nInspect all evidence with modelshot inspect {last}\nRepeat the baseline with modelshot recheck {first}\nSee statistics with modelshot compare {first} {last}"
+            "\nInspect all evidence with modelshot inspect {last}\nRepeat the baseline with modelshot recheck {first}\nSee statistics with modelshot compare {first} {last} --details"
         )?;
         Ok(())
     }

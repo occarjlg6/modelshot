@@ -1,7 +1,7 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
     common::{Result, escaped, plain, study},
-    options::{contradiction, provider, unset},
+    options::{USUAL, contradiction, provider, unset},
 };
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
@@ -90,10 +90,10 @@ pub enum Models {
 
 #[derive(Args)]
 pub struct AddModel {
-    /// ollama, compatible, openai, openrouter, anthropic or gemini
+    /// ollama, compatible, openai, openrouter, anthropic or gemini. Needed unless you give --from
     #[arg(value_parser = provider, required_unless_present = "from")]
     provider: Option<Provider>,
-    /// The exact ID of the model at that provider
+    /// The exact ID of the model at that provider. Needed unless you give --from
     #[arg(required_unless_present = "from")]
     id: Option<String>,
     /// A short name of your own
@@ -118,7 +118,7 @@ pub struct EditModel {
     /// The new exact ID
     #[arg(long)]
     id: Option<String>,
-    /// Where your local server listens now
+    /// Where your local server listens now, or usual for its usual address
     #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// Take something away from the saved model. Repeat this for both
@@ -142,7 +142,8 @@ fn providers() -> impl Iterator<Item = Provider> {
 
 /// The usual address is the same as none, so a model is not saved twice.
 fn address(provider: Provider, endpoint: Option<String>) -> Option<String> {
-    endpoint.filter(|at| !provider.local() || at.trim() != names::usual_address(provider))
+    let usual = [USUAL, names::usual_address(provider)];
+    endpoint.filter(|at| !provider.local() || !usual.contains(&at.trim()))
 }
 
 /// A model with everything that tells it apart.
@@ -555,11 +556,18 @@ fn add(out: &mut impl Write, home: &Home, profile: Profile) -> Result<()> {
         Ok(())
     })?;
     if let Some(kept) = saved.profiles().last() {
+        // A simulation takes no settings, so the command would be refused.
+        let simulated = home.settings().is_ok_and(|p| p.provider == Provider::Mock);
         writeln!(
             out,
-            "Saved {}\nUse it with modelshot snapshot --saved-profile {}",
+            "Saved {}\nUse it with modelshot snapshot --saved-profile {}{}",
             line(kept),
-            typed(&kept.name)
+            typed(&kept.name),
+            if simulated {
+                " --provider PROVIDER --model ID"
+            } else {
+                ""
+            }
         )?;
     }
     Ok(())
