@@ -185,13 +185,15 @@ fn every_page_fits_in_italian() {
 }
 
 /// Words that the manual has in English in every language, although the window
-/// translates them: the exported report and the terminal say them so.
-const ALWAYS_ENGLISH: [&str; 5] = [
+/// translates them: the exported report, the shared image and the terminal say
+/// them so.
+const ALWAYS_ENGLISH: [&str; 6] = [
     "Overview",
+    "graded",
     "MODELSHOT_HOME must be an absolute path",
     "could not find a user data folder. Set MODELSHOT_HOME",
     "remote access requires explicit --allow-remote",
-    "reasoning-effort is unsupported by this provider",
+    "reasoning effort is unsupported by this provider",
 ];
 
 /// A reader looks on the screen for the words that the manual has in bold.

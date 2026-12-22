@@ -403,7 +403,7 @@ To make a snapshot the baseline is also called to pin it. Any of these does it:
 
 - The bookmark on a row of the [Snapshots page](#snapshots-page), or at the top of an open snapshot.
 - The list **Baseline** in the title of a comparison. See [Compare two snapshots](#compare-two-snapshots).
-- The question **Snapshot to repeat** on the [Schedule](#schedule) page. It offers the 12 newest snapshots, and **Choose a file…** takes one from any folder. If a baseline is set already, **Choose another** shows this list, and **Keep the current one** leaves it.
+- The list **Snapshot to repeat** on the [Schedule](#schedule) page. It offers the 12 newest snapshots, and **Choose a file…** takes one from any folder. If a baseline is set already, **Choose another** shows this list, and **Keep the current one** leaves it.
 - A [recheck](#recheck). The snapshot under **Questions to repeat** becomes the baseline once the new run is saved, also if you stopped that run early. If you leave the form without a run, your earlier baseline returns.
 
 A filled bookmark marks the baseline. To remove it, choose the filled bookmark on its row in **Snapshots**. The same sign at the top of an open snapshot only shows the state.
@@ -767,8 +767,8 @@ You can keep up to 200 models. Editing or deleting one changes no snapshot.
 
 - **This model is already saved.** The same provider, identifier and address are in the list.
 - **Another model of this provider has the same alias.** Choose another alias.
-- **This entry was changed in another program. Refresh the list.** Another Modelshot process changed the entry.
-- **This looks like an API key, and names are saved as plain text.** You typed a key as the identifier or the alias. It was not saved. Write the name of the model there, and the key in its [own field](#api-key).
+- **This entry was changed in another program. Open the list again.** Another Modelshot process changed the entry.
+- **This holds what looks like an API key, which is never kept here. Take it out.** You typed a key as the identifier or the alias. It was not saved. Write the name of the model there, and the key in its [own field](#api-key).
 - **Could not save your models and profiles:** The rest of the line gives the reason, such as a full disk or a missing permission. Nothing changed.
 
 The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line uses the same file.
@@ -975,7 +975,7 @@ The field **Server address on this computer** appears for **Ollama** and **Local
 - `http://127.0.0.1:11434` for Ollama
 - `http://127.0.0.1:8080` for Local server
 
-The number at the end is the port, which is like the number of a door. The server usually prints its port when it starts. If yours says 1234, type `http://127.0.0.1:1234`.
+The number at the end is the port. The server usually prints it when it starts. If yours says 1234, type `http://127.0.0.1:1234`.
 
 Three forms are allowed. Replace `PORT` with a number from 1 to 65535:
 
@@ -1463,7 +1463,7 @@ A run also ends early by itself:
 
 In each case the snapshot is saved, and every question without an answer has a status that says why. See [Response statuses](#response-statuses).
 
-When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** If some answers arrived before the run stopped, it starts with **The run ended early.** instead and says how many questions were not sent. See [Requests fail](#requests-fail).
+When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** If some answers arrived before the run stopped, it starts with the reason instead, such as **The run stopped after earlier failures**, and says how many requests were not sent. See [Requests fail](#requests-fail).
 
 With a cloud provider or a local server, each answer is written to a file at once. If the computer loses power, or the snapshot cannot be saved at the end, you can recover the answers up to that point. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
 
@@ -1511,7 +1511,7 @@ Repeats a snapshot at a fixed interval, for example once a day for a week. Model
 
 A schedule is useful for a model that you depend on, because a change shows up without you having to remember. Open **Schedule** in the sidebar, or press Ctrl and 3.
 
-If no baseline is set, the page asks **Snapshot to repeat** Choose one from the list. It holds your 12 newest snapshots, and your choice is pinned as the [baseline](#baseline). For an older one, pin it on the [Snapshots page](#snapshots-page) first. **Choose a file…** takes a snapshot from another folder, which stays the baseline until you close Modelshot. The same question appears if the pinned snapshot comes from the first version of Modelshot, because it cannot be repeated. Without any saved snapshot you read **Take a snapshot first**.
+If no baseline is set, the page shows **Snapshot to repeat**. Choose one from the list. It holds your 12 newest snapshots, and your choice is pinned as the [baseline](#baseline). For an older one, pin it on the [Snapshots page](#snapshots-page) first. **Choose a file…** takes a snapshot from another folder, which stays the baseline until you close Modelshot. The same list appears if the pinned snapshot comes from the first version of Modelshot, because it cannot be repeated. Without any saved snapshot you read **Take a snapshot first**.
 
 Then fill in **Schedule rechecks** from top to bottom:
 
@@ -1578,7 +1578,7 @@ With **Every** on **Day** and 7 runs, the schedule lasts a week. With **Quick**,
 
 Every schedule has an end. To go on after the last run, start another one.
 
-A few runs already help you. They show how much the score moves while nothing has changed. Without that, you cannot judge a later drop.
+A few runs show how much the score varies while nothing has changed. Without that, you cannot judge a later drop.
 
 After the last run you read **The schedule is complete. Its 7 runs are saved in Snapshots.** This does not say that every answer was graded. Look for the tag **Partial** in the list there.
 
@@ -1725,7 +1725,7 @@ In the terminal, use `modelshot compare BASELINE LATEST`, for example `modelshot
 
 The average score on the questions that repeat word for word on every recheck. Compare this score over time, because each answer is paired with an earlier answer to the same question.
 
-The score is made like this:
+The score is calculated as follows:
 
 - An answer earns a share of its points. With 3 of 4 points it earns 75%.
 - A question asked several times earns the average of its graded attempts.
@@ -1973,7 +1973,7 @@ The outcome of each request and the reason why an answer may have no grade. Fail
 | **Unconfirmed** | A local server did not say that the answer was complete. | Read the text. It is kept, but not graded. |
 | **Invalid response** | The reply had no usable text or was longer than 32 KiB, about 32,000 letters. Or a cloud provider ended it in a way that Modelshot does not know. | Read the text, if there is any. Check the [address](#server-address) of a local server. |
 
-A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help. The message **The run ended early.** says which of the two it was. A linked account is a key of your own that you entered on the page of OpenRouter.
+A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help. The message at the end of the run says which of the two it was. A linked account is a key of your own that you entered on the page of OpenRouter.
 
 The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
 
@@ -2973,7 +2973,7 @@ Sets how the answer is graded: short answer, exact text, JSON fields or written 
 | **JSON fields** | Several values at once | 1 for the form and 1 for each right value |
 | **Written answer** | Essays, summaries, translations and other free text | 1 for each point you list |
 
-The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the way you chose on the [startup page](#new-benchmark), and a new question with the way of the one before it. Test your choice with [Test an answer](#test-an-answer).
+The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the method you chose under [New benchmark](#new-benchmark), and a new question with the method of the one before it. Test your choice with [Test an answer](#test-an-answer).
 
 **Short answer** looks in the reply for the last `The answer is` or `The final answer is`, with or without a colon, and reads the first line of text after it. If these words are missing, the first line of the reply must be the answer and nothing else.
 
@@ -3727,7 +3727,7 @@ modelshot history
 
 `modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
 
-Words in capital letters are placeholders for values. Write numbers as in the window: `0.7` or `0,7`, and `1000` or `1,000`. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
+Words in capital letters are placeholders for values. Write decimals as `0.7` or `0,7`, and whole numbers as `1000` or `1,000`. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
 
 **The app and the terminal**
 
@@ -4619,7 +4619,7 @@ If a schedule ends early, the message starts with **The schedule stopped.** The 
 | Reason | What it means |
 | --- | --- |
 | **No answer could be graded.** | In the last run no answer arrived in full. The reason stands behind it and is explained in the table above. Solve the problem, then start the [schedule](#schedule) again. |
-| **The run ended early.** or **Capture failed or stopped early.** | Some answers arrived in the last run, but the run stopped before the end. Open its snapshot, solve the problem, then start the schedule again. |
+| **The run stopped after earlier failures** or **Capture failed or stopped early.** | Some answers arrived in the last run, but the run stopped before the end. Open its snapshot, solve the problem, then start the schedule again. |
 | **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
 | **The provider did not report the whole cost of the last run, so the spending stop cannot work.** | A charge was missing, or another account pays a part of it. Look at your account for the cost before you start again. |
 

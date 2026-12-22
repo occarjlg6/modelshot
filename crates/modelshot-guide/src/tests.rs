@@ -49,6 +49,18 @@ fn languages() -> impl Iterator<Item = (&'static str, &'static Manual)> {
     std::iter::once((SOURCE, manual())).chain(others)
 }
 
+/// A number without the sign between its thousands, which is a comma, a period
+/// or a space.
+fn whole(text: &str) -> String {
+    let groups: Vec<&str> = text.split([',', '.', ' ']).collect();
+    let digits = groups.iter().all(|g| g.bytes().all(|b| b.is_ascii_digit()));
+    if digits && groups[0] != "0" && groups[1..].iter().all(|g| g.len() == 3) {
+        groups.concat()
+    } else {
+        text.to_owned()
+    }
+}
+
 /// The parts of a block that no language changes: its form, what is typed and
 /// where its links lead.
 fn frame(block: &Block) -> String {
@@ -63,7 +75,7 @@ fn frame(block: &Block) -> String {
     let mut kept: Vec<String> = Vec::new();
     for span in block.runs().into_iter().flatten() {
         match span {
-            Span::Code(text) => kept.push(format!("`{text}`")),
+            Span::Code(text) => kept.push(format!("`{}`", whole(text))),
             Span::Link { target, .. } => kept.push(target.clone()),
             Span::Bold(_) => kept.push("**".into()),
             Span::Text(_) => {}
