@@ -431,7 +431,7 @@ impl Draft {
     /// Take out the questions that nobody wrote anything into.
     fn empty(&mut self) {
         self.content.questions.retain(|q| !q.untouched());
-        if self.content.questions.is_empty() && self.view.removed.is_none() {
+        if self.content.questions.is_empty() && self.view.removed.is_empty() {
             self.next = 1;
             self.given.clear();
         }
@@ -780,14 +780,48 @@ fn fields_gap(answer: &str, first: &str) -> Option<String> {
             "Rename the field {name:?}. Use letters from A to Z, digits, hyphens, underscores or dots."
         ));
     }
+    if let Some((name, _)) = object.iter().find(|(_, value)| vast(value)) {
+        return Some(format!(
+            "The number in {name:?} is too long to be compared exactly. Put it in quotes."
+        ));
+    }
     let same = json_object(first).is_none_or(|other| other.keys().eq(object.keys()));
     (!same).then(|| "Use the same field names in every version.".into())
+}
+
+/// Whether a whole number in here has more digits than the grader keeps.
+fn vast(value: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match value {
+        // Everything that fits is read as a whole number of 64 bits.
+        Value::Number(n) => n.is_f64() && n.as_f64().is_some_and(|n| n.abs() >= 2_f64.powi(63)),
+        Value::Array(items) => items.iter().any(vast),
+        Value::Object(items) => items.values().any(vast),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use modelshot_core::bench::{Plan, Settings};
+
+    #[test]
+    fn a_number_that_the_grader_would_round_is_refused() {
+        let gap = |answer: &str| fields_gap(answer, answer);
+        for fine in [
+            "{\"n\":18446744073709551615}",
+            "{\"n\":-5,\"m\":[0.25,1e9]}",
+        ] {
+            assert_eq!(gap(fine), None, "{fine}");
+        }
+        for long in [
+            "{\"n\":100000000000000000001}",
+            "{\"n\":[{\"m\":-9223372036854775809}]}",
+        ] {
+            assert!(gap(long).unwrap().contains("Put it in quotes"), "{long}");
+        }
+    }
 
     fn written(mut draft: Draft) -> Draft {
         draft.content.name = "Quiz".into();

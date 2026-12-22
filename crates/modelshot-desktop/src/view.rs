@@ -4,7 +4,7 @@
 //! This only reads grades the engine already recorded. It computes no score.
 use crate::{style::readable, widgets::Sign, writer::first_line};
 use modelshot_core::{
-    bench::{Task, Track},
+    bench::{Rubric, Task, Track},
     study::{Record, Status},
 };
 
@@ -36,6 +36,8 @@ pub struct Row {
     pub changed: bool,
     pub below: bool,
     pub ungraded: bool,
+    /// The answer is complete, and a person has to say how good it is.
+    pub waiting: bool,
     /// Why there is no score, or what is unusual about it.
     pub note: Option<String>,
 }
@@ -89,6 +91,11 @@ impl View {
             .filter(move |row| !pair || row.track == Track::Replay)
     }
 
+    /// The answers that a person has to judge.
+    pub fn waiting(&self) -> impl Iterator<Item = &Row> {
+        self.scope().filter(|row| row.waiting)
+    }
+
     /// The most useful list to open first.
     pub fn opening(&self) -> Filter {
         let order: &[Filter] = if self.pair() {
@@ -125,6 +132,9 @@ impl View {
             };
             let after = grade.fraction();
             let below = grade.passed() == Some(false);
+            let waiting = after.is_none()
+                && new.response.status == Status::Complete
+                && matches!(task.rubric, Rubric::Written { .. });
             let format = new.format_only(task, None);
             let plain = match after {
                 None => Sign::Ungraded,
@@ -146,10 +156,12 @@ impl View {
                 changed: false,
                 below,
                 ungraded: after.is_none(),
+                waiting,
                 note: match after {
                     None if new.response.status != Status::Complete => {
                         Some(outcome(new.response.status).0.to_string())
                     }
+                    None if waiting => Some("To judge".into()),
                     None => Some("Ungraded".into()),
                     Some(_) => format.then(|| "Format-only".into()),
                 },

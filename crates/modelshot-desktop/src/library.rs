@@ -87,7 +87,11 @@ impl Saved {
     /// The version and the size, beside the name.
     pub fn detail(&self) -> String {
         match self.questions {
-            Some(n) => format!("v{} · {}", self.version, counted(n, "question")),
+            Some(n) => format!(
+                "{} · {}",
+                editor::version_name(&self.version),
+                counted(n, "question")
+            ),
             None => "This file cannot be read".into(),
         }
     }
@@ -246,8 +250,13 @@ impl App {
         if self.library.saved.is_none() {
             let mut found: Vec<Saved> = match self.home.library() {
                 Ok(files) => files.into_iter().map(Saved::read).collect(),
-                Err(e) => {
-                    self.status = Some((e.to_string(), true));
+                Err(_) => {
+                    let folder = self.home.0.join("benchmarks");
+                    let text = format!(
+                        "Your library cannot be read. Check that {} is a folder that you can open, then choose Refresh.",
+                        folder.display()
+                    );
+                    self.status = Some((text, true));
                     Vec::new()
                 }
             };
@@ -273,15 +282,20 @@ impl App {
 
     /// Whether closing the window has to wait for an answer about an
     /// unfinished draft. Closing it once more is an answer too.
-    pub(super) fn draft_holds(&mut self) -> bool {
+    pub(super) fn draft_holds(&mut self, ctx: &egui::Context) -> bool {
         let shown = self.page == Page::Library && self.library.review.is_none();
         let Some(draft) = &mut self.library.draft else {
             return false;
         };
         let held = draft.hold() || !shown && draft.changed();
         if held {
-            self.page = Page::Library;
+            self.uncover(ctx);
+            // The same as any other way to this page.
+            self.restore_draft();
+            self.editor.clear_permissions();
+            self.editor.temporary = Default::default();
             self.library.review = None;
+            self.page = Page::Library;
         }
         held
     }
@@ -294,6 +308,7 @@ impl App {
     }
 
     fn begin(&mut self, chosen: Begin) {
+        self.status = None;
         let mut draft = match chosen {
             Begin::Back => {
                 self.library.beginning = false;
@@ -340,6 +355,7 @@ impl App {
                 self.library.review = Some(pack);
             }
         }
+        self.status = None;
         self.page = Page::Library;
         Ok(())
     }
@@ -362,6 +378,7 @@ impl App {
                     Ok(pack) => {
                         let parent = draft.parent.take();
                         self.keep_pack(&pack)?;
+                        self.interface.benchmark_written = true;
                         let used = self.editor.settings.pack.as_ref();
                         let used = used.and_then(|p| p.fingerprint().ok());
                         if parent.is_some() && used == parent {
@@ -431,8 +448,8 @@ impl App {
             selectable(ui, |ui| headline(ui, &pack.name));
             ui.label(words(
                 format!(
-                    "v{} · {}",
-                    pack.version,
+                    "{} · {}",
+                    editor::version_name(&pack.version),
                     counted(pack.families.len(), "question")
                 ),
                 Weight::Medium,
@@ -490,9 +507,10 @@ impl App {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
         if edit {
+            self.status = None;
             if self.library.draft.as_ref().is_some_and(Draft::changed) {
                 // Back at the unfinished one, with the question on screen.
-                self.draft_holds();
+                self.draft_holds(ui.ctx());
                 return Ok(());
             }
             let saved = self.taken_versions();
@@ -503,6 +521,7 @@ impl App {
             self.keep_pack(&pack)
         } else if use_pack {
             self.guard_pack(&pack).map(|()| {
+                self.status = None;
                 self.editor.use_pack(pack.clone());
                 self.page = Page::New;
             })

@@ -12,6 +12,8 @@ pub(super) struct Rows {
     pub found: Vec<Row>,
     /// Lines with something in them that lack a question or an answer.
     pub incomplete: usize,
+    /// What the first of those says, to find it again.
+    pub first: String,
     /// Lines with more columns than there is a meaning for.
     pub wide: usize,
 }
@@ -70,6 +72,9 @@ pub(super) fn read(text: &str) -> Rows {
             continue;
         }
         if row.question.is_empty() || row.answer.is_empty() {
+            if rows.incomplete == 0 {
+                rows.first = format!("{}{}", row.question, row.answer);
+            }
             rows.incomplete += 1;
         } else {
             rows.found.push(row);

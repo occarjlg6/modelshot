@@ -7,6 +7,8 @@ use modelshot_engine::interface::{Sidebar, Theme, Window};
 struct Desk {
     display: Option<Vec2>,
     window: Vec2,
+    /// Pixels in a point of the display.
+    pixels: f32,
     maximized: bool,
     closing: bool,
 }
@@ -16,6 +18,7 @@ impl Desk {
         Self {
             display: Some(vec2(2560., 1440.)),
             window,
+            pixels: 1.,
             maximized: false,
             closing: false,
         }
@@ -35,6 +38,7 @@ impl Desk {
         viewport.monitor_size = self.display.map(|size| size / scale);
         viewport.inner_rect = Some(area);
         viewport.maximized = Some(self.maximized);
+        viewport.native_pixels_per_point = Some(self.pixels);
         if self.closing {
             viewport.events.push(egui::ViewportEvent::Close);
         }
@@ -105,6 +109,7 @@ fn text_starts_at_a_size_that_suits_the_display_with_room_around_it() {
             desk.frame(&mut app, &ctx, vec![]).is_empty(),
             "asked only once"
         );
+        assert!(desk.frame(&mut app, &ctx, vec![]).is_empty());
         assert_eq!(app.interface.text_size, None, "nobody chose a size yet");
     }
     assert_eq!(window::suited(None), 120);
@@ -270,4 +275,150 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
     assert_eq!(app.interface.theme, Theme::System);
     assert_eq!(app.interface.text_size, None);
     assert!(app.interface.tour_taken, "what happened is not a setting");
+}
+
+/// The least size asked for, in points of the interface.
+fn least(commands: &[ViewportCommand]) -> Option<Vec2> {
+    commands.iter().find_map(|c| match c {
+        ViewportCommand::MinInnerSize(size) => Some(*size),
+        _ => None,
+    })
+}
+
+#[test]
+fn the_least_window_is_told_again_for_another_size_or_display() {
+    let w = Workspace::new("least-window");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut desk = Desk::new(vec2(1624., 1141.));
+    let commands = desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(least(&commands), Some(window::LEAST));
+    // Another size of text, on the same display.
+    app.interface.text_size = Some(200);
+    desk.frame(&mut app, &ctx, vec![]);
+    let commands = desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(least(&commands), Some(window::LEAST));
+    // A display where a point has more pixels.
+    desk.pixels = 1.5;
+    let commands = desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(least(&commands), Some(window::LEAST));
+    assert!(desk.frame(&mut app, &ctx, vec![]).is_empty());
+    // A small display. The window must fit on it, whatever the text.
+    desk.display = Some(vec2(1280., 720.));
+    let commands = desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(least(&commands), Some(vec2(1280., 720.) * 0.8 / 2.));
+}
+
+#[test]
+fn a_window_from_a_larger_display_opens_inside_this_one() {
+    for (left, asked) in [
+        ((3000, 1900), Some(vec2(1805., 918.))),
+        ((1900, 1300), Some(vec2(1805., 918.))),
+        ((1700, 1300), Some(vec2(1700., 918.))),
+        ((1700, 900), None),
+    ] {
+        let w = Workspace::new("larger-window");
+        let mut app = w.app();
+        let ctx = test_context();
+        app.interface.window = Some(Window {
+            width: left.0,
+            height: left.1,
+            maximized: false,
+        });
+        let desk = Desk {
+            display: Some(vec2(1920., 1080.)),
+            ..Desk::new(vec2(1200., 800.))
+        };
+        let commands = desk.frame(&mut app, &ctx, vec![]);
+        let size = commands.iter().find_map(|c| match c {
+            ViewportCommand::InnerSize(size) => Some((*size * ctx.zoom_factor()).round()),
+            _ => None,
+        });
+        assert_eq!(size, asked, "{left:?}");
+    }
+}
+
+#[test]
+fn a_maximized_window_comes_back_maximized_and_keeps_its_other_size() {
+    let w = Workspace::new("maximized");
+    let ctx = test_context();
+    let mut app = w.app();
+    let before = Window {
+        width: 1300,
+        height: 900,
+        maximized: true,
+    };
+    app.interface.window = Some(before);
+    app.window = window::Keeper::new(app.interface.clone());
+    // The system ignores the first wish, as some do.
+    let mut desk = Desk::new(vec2(1300., 900.));
+    let mut asked = 0;
+    for _ in 0..8 {
+        let commands = desk.frame(&mut app, &ctx, vec![]);
+        asked += usize::from(commands.contains(&ViewportCommand::Maximized(true)));
+        assert_eq!(app.interface.window, Some(before));
+    }
+    assert_eq!(asked, 1);
+    desk.maximized = true;
+    desk.window = vec2(2560., 1400.);
+    desk.frame(&mut app, &ctx, vec![]);
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.interface.window, Some(before));
+    // From here on the window is as the person leaves it.
+    desk.maximized = false;
+    desk.window = vec2(1400., 950.);
+    desk.frame(&mut app, &ctx, vec![]);
+    let now = app.interface.window.unwrap();
+    assert_eq!((now.width, now.height, now.maximized), (1400, 950, false));
+}
+
+#[test]
+fn a_check_of_the_window_neither_applies_nor_keeps_anything() {
+    let w = Workspace::new("check-window");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.checking = true;
+    app.interface.theme = Theme::Dark;
+    app.interface.text_size = Some(200);
+    let scale = ctx.zoom_factor();
+    let mut desk = Desk::new(vec2(1200., 800.));
+    for closing in [false, false, true] {
+        desk.closing = closing;
+        assert!(desk.frame(&mut app, &ctx, vec![]).is_empty());
+    }
+    assert_eq!(ctx.zoom_factor(), scale);
+    assert_eq!(ctx.theme(), egui::Theme::Light);
+    assert!(!app.home.interface_path().exists());
+}
+
+#[test]
+fn a_window_smaller_than_any_page_shows_a_part_of_it() {
+    let w = Workspace::new("small-window");
+    let mut app = w.app();
+    let ctx = test_context();
+    let shown = |app: &mut App, size: Vec2| {
+        frame_at(app, &ctx, size, vec![]);
+        frame_at(app, &ctx, size, vec![]);
+        let output = frame_at(app, &ctx, size, vec![]);
+        let texts = output.shapes.iter().filter_map(|s| match &s.shape {
+            Shape::Text(t) => Some((t.galley.text().to_owned(), t.visual_bounding_rect())),
+            _ => None,
+        });
+        texts.collect::<Vec<_>>()
+    };
+    // Text at 200% on a display of 1366 by 768.
+    let small = Rect::from_min_size(Pos2::ZERO, vec2(640., 326.));
+    for page in [Page::Snapshots, Page::New, Page::Library, Page::Settings] {
+        app.navigate(page);
+        let mut whole = shown(&mut app, window::LEAST);
+        whole.retain(|(_, rect)| small.shrink(20.).contains_rect(*rect));
+        let part = shown(&mut app, small.size());
+        assert!(!whole.is_empty());
+        for (text, rect) in whole {
+            let same = part
+                .iter()
+                .any(|(t, r)| *t == text && r.min.distance(rect.min) < 1.);
+            assert!(same, "{text:?} moved on {page:?}");
+        }
+    }
 }

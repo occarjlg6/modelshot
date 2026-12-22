@@ -5,6 +5,7 @@ use egui::{
 use std::fs;
 
 mod benchmarks;
+mod closing;
 mod forms;
 mod guide;
 mod interface;

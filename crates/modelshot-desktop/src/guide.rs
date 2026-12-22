@@ -157,10 +157,19 @@ impl App {
         if self.job.as_ref().is_some_and(|job| !job.scheduled) {
             return Err("Wait until the current run has finished.".into());
         }
+        // The form of a recheck is put away for the tour, and with it the
+        // review of what it would ask.
+        let recheck = self.draft.is_some() && self.current.is_some();
         self.restore_draft();
+        let page = match self.page {
+            Page::Confirm { schedule: true } => Page::Schedule,
+            Page::New | Page::Confirm { .. } if recheck => Page::Inspect,
+            Page::Confirm { .. } => Page::New,
+            page => page,
+        };
         let tour = Tour {
             step: 0,
-            page: self.page,
+            page,
             current: self.current.clone(),
             baseline: self.baseline.clone(),
         };
@@ -309,9 +318,11 @@ impl App {
     /// After the last step the form for a first snapshot stays open. Someone
     /// who leaves early goes back to what was open, or can look around in the
     /// example when nothing was.
-    fn end_tour(&mut self, ctx: &egui::Context, finished: bool) {
+    pub(super) fn end_tour(&mut self, ctx: &egui::Context, finished: bool) {
         if let Some(tour) = self.shell.tour.take() {
-            let had = tour.current.is_some() || tour.baseline.is_some();
+            let had = tour.current.is_some()
+                || tour.baseline.is_some()
+                || !self.history.entries.is_empty();
             if finished || had {
                 self.current = tour.current;
                 self.baseline = tour.baseline;
@@ -336,10 +347,8 @@ impl App {
         if self.interface.steps_hidden || entries.is_empty() || entries.len() > FEW {
             return;
         }
-        let repeated = entries.iter().enumerate().any(|(i, e)| {
-            e.series.is_some() && entries[..i].iter().any(|other| other.series == e.series)
-        });
-        let written = !self.saved_benchmarks().is_empty();
+        let repeated = entries.iter().any(|e| e.kind == "Recheck");
+        let written = self.interface.benchmark_written;
         let steps = [
             (
                 self.interface.tour_taken,

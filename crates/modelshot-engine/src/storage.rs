@@ -431,8 +431,9 @@ impl Home {
             let size = bytes.len() as i64;
             // Keep the 0.2.0 schema usable. The modified column used to hold
             // an mtime. A prefixed digest invalidates old rows even if an edit
-            // preserves size and mtime. Decode the same bytes on a cache miss.
-            let stamp = format!("sha256-v2:{:x}", Sha256::digest(&bytes));
+            // preserves size and mtime. The number in it rises with every new
+            // field of a summary. Decode the same bytes on a cache miss.
+            let stamp = format!("sha256-v3:{:x}", Sha256::digest(&bytes));
             let name = entry.file_name().into_string().ok();
             if let (Some(tx), Some(name)) = (&tx, &name) {
                 let _ = tx.execute("INSERT OR IGNORE INTO live(name) VALUES (?1)", [name]);
@@ -519,6 +520,9 @@ pub struct Entry {
     pub time_ms: u64,
     pub provider: String,
     pub model: String,
+    /// What the questions are called: a benchmark, or one of the built-in
+    /// sizes. The first records have neither.
+    pub benchmark: Option<String>,
     pub simulated: bool,
     pub kind: String,
     pub replay: Option<f64>,
@@ -562,6 +566,7 @@ impl Entry {
                     .unwrap_or_default(),
                 provider: "mock".into(),
                 model: format!("{:?}", s.run().model),
+                benchmark: None,
                 simulated: true,
                 kind: "Demo".into(),
                 replay: None,
@@ -583,6 +588,10 @@ impl Entry {
             time_ms: run.created_ms,
             provider: run.model.provider.name().into(),
             model: run.model.requested.clone(),
+            benchmark: Some(match &run.plan.settings.pack {
+                Some(pack) => pack.name.clone(),
+                None => format!("{:?}", run.plan.settings.preset),
+            }),
             simulated: run.simulated,
             kind: format!("{:?}", run.kind),
             replay: summary.track(Track::Replay).and_then(|g| g.mean),

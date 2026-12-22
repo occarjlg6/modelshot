@@ -198,10 +198,11 @@ impl App {
                 ui,
                 |ui| {
                     if let Some(view) = view {
+                        // Without a change the number would read as no answers.
                         let listed = if view.pair() {
-                            view.count(Filter::Changed)
+                            Some(view.count(Filter::Changed)).filter(|n| *n > 0)
                         } else {
-                            view.rows.len()
+                            Some(view.rows.len())
                         };
                         let last = if comparing { "Analysis" } else { "Details" };
                         tabs(
@@ -210,7 +211,7 @@ impl App {
                             40.,
                             &[
                                 (Tab::Overview, "Overview", None),
-                                (Tab::Answers, "Answers", Some(listed)),
+                                (Tab::Answers, "Answers", listed),
                                 (Tab::Details, last, None),
                             ],
                         );

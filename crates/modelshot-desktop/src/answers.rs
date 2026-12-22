@@ -15,7 +15,7 @@ use eframe::egui::{
 };
 use modelshot_core::{
     bench::Task,
-    study::{Diagnostic, Grade, Method, Observation, Status},
+    study::{Criterion, Diagnostic, Grade, Method, Observation, Status},
 };
 use modelshot_engine::{display, storage::utc};
 
@@ -267,12 +267,15 @@ impl App {
                         small(ui, format!("{} of {count}", active + 1));
                         if !view.pair() && self.reviewable(row) {
                             ui.add_space(6.);
-                            if secondary(ui, "Review answer")
-                                .on_hover_text(
+                            let judge = if row.waiting {
+                                primary(ui, "Judge this answer")
+                                    .on_hover_text("Say whether it meets each criterion, and why.")
+                            } else {
+                                secondary(ui, "Review answer").on_hover_text(
                                     "Record a human verdict with evidence. The original grade is kept.",
                                 )
-                                .clicked()
-                            {
+                            };
+                            if judge.clicked() {
                                 self.action =
                                     Some(Action::PrepareReview(row.id.clone(), row.attempt));
                             }
@@ -761,13 +764,14 @@ impl<'a> Side<'a> {
                     mark_sized(ui, if full { Sign::Full } else { Sign::Below }, 18.);
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 3.;
+                        let (name, explanation) = plain_words(rule);
                         ui.label(words(
-                            format!("{}/{}  {}", rule.awarded, rule.maximum, rule.name),
+                            format!("{}/{}  {name}", rule.awarded, rule.maximum),
                             Weight::Medium,
                             size::BODY,
                             c.ink,
                         ));
-                        hint(ui, &rule.explanation);
+                        hint(ui, explanation);
                     });
                 });
                 if !full {
@@ -862,4 +866,18 @@ impl<'a> Side<'a> {
             });
         });
     }
+}
+
+/// The name and the reason of a grade for people. Records keep the wording of
+/// the grader, which names its method.
+fn plain_words(rule: &Criterion) -> (&str, &str) {
+    if rule.name != "BBEH v1 final answer" {
+        return (&rule.name, &rule.explanation);
+    }
+    let reason = if rule.awarded == rule.maximum {
+        "The final answer is the expected one."
+    } else {
+        "The final answer is not the expected one."
+    };
+    ("Final answer", reason)
 }

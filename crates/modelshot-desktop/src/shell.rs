@@ -41,6 +41,11 @@ pub(super) struct Shell {
     pub jump: Option<Jump>,
     pub dialog: Option<Dialog>,
     pub tour: Option<guide::Tour>,
+    /// The question whether to close the window, and whether it was on the
+    /// screen yet.
+    pub closing: Option<bool>,
+    /// The page of a schedule offers its choice of snapshots again.
+    pub choosing: bool,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
     /// The page of the last frame.
@@ -53,7 +58,10 @@ pub(super) struct Shell {
 impl Shell {
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
-        self.jump.is_some() || self.dialog.is_some() || self.tour.is_some()
+        self.jump.is_some()
+            || self.dialog.is_some()
+            || self.tour.is_some()
+            || self.closing.is_some()
     }
 
     /// A form opens at its first question and a review at its amounts,
@@ -68,6 +76,7 @@ impl Shell {
             Page::New | Page::Schedule if !back => self.forms += 1,
             _ => {}
         }
+        self.choosing = false;
         self.shown = Some(page);
     }
 }
@@ -211,7 +220,9 @@ struct Item<'a> {
 }
 
 impl Item<'_> {
-    fn show(self, ui: &mut Ui) -> Response {
+    /// The icons alone need a name on hover. With their names beside them, a
+    /// tip only says what is more.
+    fn show(self, ui: &mut Ui, tip: &str) -> Response {
         let c = colors(ui);
         let width = ui.available_width();
         let (rect, response) = ui.allocate_exact_size(vec2(width, 31.), Sense::click());
@@ -274,10 +285,10 @@ impl Item<'_> {
                 );
             }
         }
-        if self.rail {
-            response.on_hover_text(self.text)
-        } else {
-            response
+        match tip {
+            "" if self.rail => response.on_hover_text(self.text),
+            "" => response,
+            tip => response.on_hover_text(tip),
         }
     }
 }
@@ -388,7 +399,7 @@ impl App {
             note: Some((&jump, c.muted)),
             marked: false,
         };
-        if search.show(ui).clicked() {
+        if search.show(ui, "").clicked() {
             self.shell.jump = Some(Jump::default());
         }
         for (icon, name, page, shortcut) in [
@@ -402,6 +413,7 @@ impl App {
             (Icon::Schedule, "Schedule", Page::Schedule, &GO_SCHEDULE),
         ] {
             let active = page == Page::Schedule && self.timer.is_some();
+            let tip = format!("{name}  ({})", key(ui, shortcut));
             let item = Item {
                 icon,
                 text: name,
@@ -411,9 +423,8 @@ impl App {
                 note: active.then_some(("Active", c.accent)),
                 marked: active,
             }
-            .show(ui);
-            let tip = format!("{name}  ({})", key(ui, shortcut));
-            if (if rail { item } else { item.on_hover_text(tip) }).clicked() {
+            .show(ui, &tip);
+            if item.clicked() {
                 self.navigate(page);
             }
         }
@@ -434,8 +445,9 @@ impl App {
                 note: None,
                 marked: false,
             }
-            .show(ui);
+            .show(ui, "");
             self.tools(&tools);
+            let tip = format!("Settings  ({})", key(ui, &SETTINGS));
             let settings = Item {
                 icon: Icon::Settings,
                 text: "Settings",
@@ -444,15 +456,8 @@ impl App {
                 note: None,
                 marked: false,
             }
-            .show(ui);
-            let tip = format!("Settings  ({})", key(ui, &SETTINGS));
-            if (if rail {
-                settings
-            } else {
-                settings.on_hover_text(tip)
-            })
-            .clicked()
-            {
+            .show(ui, &tip);
+            if settings.clicked() {
                 self.navigate(Page::Settings);
             }
         });
@@ -504,25 +509,26 @@ impl App {
                 marked: false,
             };
             let role = if pinned { "\nBaseline" } else { "" };
-            if item
-                .show(ui)
-                .on_hover_text(format!(
-                    "{}\n{} · {}{role}",
-                    model_name(entry),
-                    provider_name(&entry.provider),
-                    when(entry.time_ms)
-                ))
-                .clicked()
-            {
+            let tip = format!(
+                "{}\n{}\n{}{role}",
+                model_name(entry),
+                editor::asked(entry),
+                when(entry.time_ms)
+            );
+            if item.show(ui, &tip).clicked() {
                 opened = Some((is_open, entry.path.clone()));
             }
         }
         match opened {
-            Some((true, _)) => self.navigate(if self.comparison.is_some() {
-                Page::Compare
-            } else {
-                Page::Inspect
-            }),
+            Some((true, _)) => {
+                // The form of a recheck compares the snapshot with itself.
+                self.restore_draft();
+                self.navigate(if self.comparison.is_some() {
+                    Page::Compare
+                } else {
+                    Page::Inspect
+                });
+            }
             Some((false, path)) => self.action = Some(Action::Open(path)),
             None => {}
         }
@@ -582,12 +588,32 @@ impl App {
     }
 
     pub fn display(&mut self, root: &mut Ui) {
+        let room = root.ctx().content_rect().size();
+        if room.x >= window::LEAST.x && room.y >= window::LEAST.y {
+            self.window(root);
+            return;
+        }
+        // Very large text on a small display. Every page keeps the size it is
+        // made for, and the window shows a part of it.
+        egui::ScrollArea::both()
+            .auto_shrink([false, false])
+            .show(root, |ui| {
+                let size = room.max(window::LEAST);
+                let whole = Rect::from_min_size(ui.cursor().min, size);
+                ui.scope_builder(egui::UiBuilder::new().max_rect(whole), |ui| {
+                    ui.set_min_size(size);
+                    self.window(ui);
+                });
+            });
+    }
+
+    fn window(&mut self, root: &mut Ui) {
         let ctx = root.ctx().clone();
         let c = colors(root);
         // While a capture runs the worker owns the reviewed plan, so the
         // rest of the application waits. Scheduled runs stay in the background.
         let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-        if !blocked && self.review.is_none() && self.picker.is_none() && !self.shell.covers() {
+        if !blocked && !self.reviewing() && self.picker.is_none() && !self.shell.covers() {
             self.shortcuts(&ctx);
         }
         let rail = self.rail(&ctx);
@@ -629,8 +655,11 @@ impl App {
                 });
             });
         self.toast(&ctx, sheet);
-        self.review_dialog(&ctx);
+        if self.reviewing() && self.shell.closing.is_none() {
+            self.review_dialog(&ctx);
+        }
         self.overlays(&ctx);
+        self.closing_dialog(&ctx);
         self.tour(&ctx);
         self.size_badge(&ctx);
     }
@@ -791,7 +820,7 @@ impl App {
             ));
             ui.add(
                 egui::Label::new(words(
-                    &self.editor.name,
+                    editor::chosen_name(self.editor.provider, &self.editor.name),
                     Weight::Display,
                     size::HEADLINE,
                     c.ink,

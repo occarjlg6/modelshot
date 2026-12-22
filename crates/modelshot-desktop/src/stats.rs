@@ -448,9 +448,11 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             ui,
             &format!("Settings that differ ({})", cmp.configuration_changes.len()),
         );
+        let simulated = cmp.warnings.iter().any(|w| w.starts_with("SIMULATED"));
         selectable(ui, |ui| {
             for change in &cmp.configuration_changes {
-                ui.label(reader::recorded(change, c.ink));
+                let text = plainly(change, simulated);
+                ui.label(reader::recorded(text, c.ink));
             }
         });
     }
@@ -464,6 +466,24 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
             ));
         }
     }
+}
+
+/// A recorded setting with the names that the forms use for it.
+fn plainly(change: &str, simulated: bool) -> String {
+    let Some(names) = change.strip_prefix("requested ") else {
+        return change.to_owned();
+    };
+    let mut text = format!("model {names}");
+    let scripted: &[&str] = if simulated {
+        &["perfect", "regressed", "flaky"]
+    } else {
+        &[]
+    };
+    for name in scripted {
+        let label = editor::chosen_name(Provider::Mock, name);
+        text = text.replace(&format!("{name:?}"), &format!("{label:?}"));
+    }
+    text
 }
 
 /// Before, after and change of every group, with the change drawn on one

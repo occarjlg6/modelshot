@@ -91,12 +91,17 @@ fn launch() -> Result<()> {
     let size = before.map_or(window::OPENING, |w| {
         egui::vec2(w.width.into(), w.height.into())
     });
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_icon(icon)
+        .with_inner_size(size)
+        .with_maximized(before.is_some_and(|w| w.maximized));
+    if before.is_none() {
+        // A window that was left smaller had smaller text. The right limit
+        // follows once that is applied.
+        viewport = viewport.with_min_inner_size(window::LEAST);
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_icon(icon)
-            .with_inner_size(size)
-            .with_min_inner_size(window::LEAST)
-            .with_maximized(before.is_some_and(|w| w.maximized)),
+        viewport,
         ..Default::default()
     };
     eframe::run_native(
@@ -126,6 +131,7 @@ fn launch() -> Result<()> {
                 cc.egui_ctx.set_theme(egui::Theme::Light);
             }
             let mut app = App::from_home(home, startup).map_err(|e| e.to_string())?;
+            app.checking = check_window;
             app.window_check = check_window.then_some(sender);
             Ok(Box::new(app))
         }),
@@ -245,6 +251,15 @@ struct ReviewForm {
     error: Option<String>,
 }
 
+impl ReviewForm {
+    /// Whether something was written that is not saved yet.
+    fn begun(&self) -> bool {
+        self.marks
+            .iter()
+            .any(|m| m.pass.is_some() || !m.evidence.trim().is_empty())
+    }
+}
+
 struct Timer {
     clock: Schedule,
     key: Option<modelshot_engine::SessionKey>,
@@ -268,6 +283,9 @@ enum Event {
 
 struct App {
     window_check: Option<mpsc::Sender<bool>>,
+    /// The window is only looked at, as it comes. No choice is applied to it
+    /// and nothing about it is kept.
+    checking: bool,
     home: Home,
     /// How the person wants the application to look. Applied in `window`.
     interface: Interface,
@@ -276,7 +294,7 @@ struct App {
     editor: Editor,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
-    /// The baseline from before a recheck was opened, until it is captured.
+    /// The baseline from before a recheck was opened, until its answers are in.
     aside: Option<Option<Arc<Opened>>>,
     library: library::Library,
     preferences_issue: bool,
@@ -314,6 +332,7 @@ impl App {
         let interface = home.interface();
         let mut app = Self {
             window_check: None,
+            checking: false,
             home,
             window: window::Keeper::new(interface.clone()),
             history,
@@ -366,7 +385,7 @@ impl App {
             }
         }
         if let Some(path) = startup
-            && let Err(error) = app.perform(Action::Open(path))
+            && let Err(error) = app.dropped(path)
         {
             app.status = Some((error.to_string(), true));
         }
@@ -451,7 +470,6 @@ impl App {
             base,
         });
         if !scheduled {
-            self.aside = None;
             self.editor.clear_permissions();
             self.status = None;
         }
@@ -513,6 +531,7 @@ impl App {
                 } else {
                     let recheck = job.base.is_some();
                     if let Some(base) = job.base {
+                        self.aside = None;
                         self.baseline = Some(base);
                     }
                     self.set_current(opened.clone());
@@ -622,7 +641,15 @@ impl App {
         if matches!(picker, Picker::ImportPack | Picker::SelectPack) {
             self.folder = path.parent().map(Into::into);
         }
+        // A name that was typed without its ending gets it.
+        let path = match picker {
+            Picker::ExportPack => ending(path, "modelshot-pack"),
+            Picker::Export => ending(path, "html"),
+            Picker::Prepare => ending(path, "json"),
+            _ => path,
+        };
         match picker {
+            Picker::Open if benchmark(&path) => self.import_benchmark(&path)?,
             Picker::Open => {
                 self.perform(if self.page == Page::Compare {
                     Action::CompareWith(path)
@@ -697,20 +724,27 @@ impl App {
             }
             Picker::Import => {
                 let job = manual::import(&path, self.editor.model()?)?;
-                let base = self
-                    .baseline
-                    .clone()
-                    .filter(|b| Some(&b.entry.id) == job.parent_id.as_ref());
+                let base = job.parent_id.as_ref().and_then(|id| self.repeated(id));
                 self.start(job, self.permissions(), base, false)?;
             }
         }
         Ok(())
     }
 
+    /// The snapshot that a sheet of answers repeats. Collecting them can take
+    /// days, so it need not be the baseline any more.
+    fn repeated(&self, id: &str) -> Option<Arc<Opened>> {
+        let open = [&self.baseline, &self.current].into_iter().flatten();
+        if let Some(open) = open.into_iter().find(|b| b.entry.id == id) {
+            return Some(open.clone());
+        }
+        let entry = self.history.entries.iter().find(|e| e.id == id)?;
+        Opened::load(entry.path.clone()).ok().map(Arc::new)
+    }
+
     /// A file dropped on the window opens as what it is.
     fn dropped(&mut self, path: PathBuf) -> Result<()> {
-        let benchmark = library::KINDS.contains(&library::kind(&path).as_str());
-        if benchmark {
+        if benchmark(&path) {
             self.import_benchmark(&path)
         } else {
             self.perform(Action::Open(path))
@@ -752,6 +786,7 @@ impl App {
                     self.edit_recheck(r);
                 }
                 self.baseline = Some(old);
+                self.shell.choosing = false;
                 self.update_comparison();
                 let message = if partial {
                     "PARTIAL baseline pinned. Missing answers may bias comparisons."
@@ -898,14 +933,14 @@ impl App {
                 self.page = Page::Schedule;
             }
             Action::Stop => {
-                if let Some(job) = &self.job {
-                    job.cancel.store(true, Ordering::Release);
-                }
                 self.timer = None;
-                self.status = Some((
-                    "Stopped. An in-flight request may still complete.".into(),
-                    false,
-                ));
+                let message = if let Some(job) = &self.job {
+                    job.cancel.store(true, Ordering::Release);
+                    "Stopped. An in-flight request may still complete."
+                } else {
+                    "The schedule has stopped. Its results are in Snapshots."
+                };
+                self.status = Some((message.into(), false));
             }
             Action::Regrade => {
                 let source = self
@@ -985,14 +1020,26 @@ impl App {
     }
 }
 
+/// Whether a file belongs to Benchmarks instead of Snapshots.
+fn benchmark(path: &std::path::Path) -> bool {
+    library::KINDS.contains(&library::kind(path).as_str())
+}
+
+fn ending(path: PathBuf, kind: &str) -> PathBuf {
+    if library::kind(&path) == kind {
+        return path;
+    }
+    let mut name = path.into_os_string();
+    name.push(".");
+    name.push(kind);
+    name.into()
+}
+
 impl eframe::App for App {
     // Poll in logic so a minimized window can still finish a capture or
     // service an explicitly armed foreground timer without painting a frame.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // The check looks at the window as it comes, whatever was chosen.
-        if self.window_check.is_none() {
-            self.adapt(ctx);
-        }
+        self.adapt(ctx);
         self.tick(ctx);
     }
 
@@ -1010,17 +1057,46 @@ impl eframe::App for App {
 }
 
 impl App {
+    /// Whether closing the window has to wait for an answer about something
+    /// that ends with it. Closing it once more is an answer too.
+    fn work_holds(&mut self, ctx: &egui::Context) -> bool {
+        let ends = self.timer.is_some() || self.review.as_ref().is_some_and(ReviewForm::begun);
+        let held = ends && self.shell.closing != Some(true);
+        if held {
+            self.uncover(ctx);
+            self.shell.closing = Some(false);
+        }
+        held
+    }
+
+    /// Put away what floats above the page, so a question can be answered.
+    fn uncover(&mut self, ctx: &egui::Context) {
+        self.end_tour(ctx, false);
+        self.shell.jump = None;
+        self.shell.dialog = None;
+        self.picker = None;
+    }
+
     fn tick(&mut self, ctx: &egui::Context) {
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
+            let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
+            if !blocked && (self.draft_holds(ctx) || self.work_holds(ctx)) {
+                // The window stays, and with it a schedule. No run starts in
+                // the moment of the question, which has to be seen.
+                for command in [
+                    egui::ViewportCommand::CancelClose,
+                    egui::ViewportCommand::Minimized(false),
+                    egui::ViewportCommand::Focus,
+                ] {
+                    ctx.send_viewport_cmd(command);
+                }
+                return;
+            }
+            self.shell.closing = None;
             if self.job.is_some() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
-            } else if self.draft_holds() {
-                // The window stays, and with it a schedule. No run starts in
-                // the moment of the question.
-                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-                return;
             }
             self.timer = None;
         }
@@ -1067,9 +1143,11 @@ impl App {
         if self.job.is_none()
             && let Some(path) =
                 ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
-            && let Err(e) = self.dropped(path)
         {
-            self.status = Some((e.to_string(), true));
+            self.end_tour(ctx, false);
+            if let Err(e) = self.dropped(path) {
+                self.status = Some((e.to_string(), true));
+            }
         }
         // Neither network nor sandbox permission carries over to another operation.
         if self.page != previous_page {

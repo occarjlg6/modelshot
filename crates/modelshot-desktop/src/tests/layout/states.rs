@@ -40,6 +40,8 @@ pub struct Rare {
     pub written: PathBuf,
     /// The same run after a person and a model have reviewed answers.
     pub reviewed: PathBuf,
+    /// Written answers alone, which no one has judged yet.
+    pub essays: PathBuf,
 }
 
 /// The most detailed settings a hosted request can have.
@@ -218,8 +220,28 @@ impl Rare {
             same,
             written,
             reviewed: save("reviewed", &reviewed(&record)),
+            essays: save("essays", &essays()),
         }
     }
+}
+
+/// A benchmark that a person has to judge, with a long name.
+fn essays() -> Record {
+    let mut pack = pack();
+    pack.name = LONG_NAME_LABEL.into();
+    pack.families.retain(|f| essay(&f.rubric));
+    pack.manifest.as_mut().unwrap().ids = vec![pack.families[0].skill.clone()];
+    pack.seal().unwrap();
+    let settings = Settings {
+        pack: Some(pack),
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 25, 1).unwrap();
+    let model = Model::new(Provider::Manual, LONG_NAME.into());
+    let made = answers(&plan, |_, _| {
+        Response::answer("A short essay with one clear claim. ".repeat(12))
+    });
+    Record::new(model, plan, None, made).unwrap()
 }
 
 /// A person judges the first program. A model judges both written answers,
@@ -425,6 +447,12 @@ fn answers_and_results() -> Vec<Screen> {
         screen("answer waiting for a review", "", |f, app, _| {
             evidence(app, &f.rare.written, essay, 0);
         }),
+        screen("answers to judge", "Judge this answer", |f, app, _| {
+            evidence(app, &f.rare.essays, essay, 0);
+        }),
+        screen("answers to judge, overview", "", |f, app, _| {
+            open(app, &f.rare.essays);
+        }),
         screen("answer judged by a person", "", |f, app, _| {
             evidence(app, &f.rare.reviewed, program, 0);
         }),
@@ -520,6 +548,16 @@ fn forms_and_plans() -> Vec<Screen> {
                 local(app);
             },
         ),
+        screen(
+            "schedule, choose another",
+            "Keep the current one",
+            |f, app, ctx| {
+                app.perform(Action::Pin(f.pair[0].clone())).unwrap();
+                app.page = Page::Schedule;
+                settle(app, ctx, WINDOW);
+                app.shell.choosing = true;
+            },
+        ),
         screen("schedule, spending stop", "Stop schedule", |f, app, _| {
             let model = hosted_model();
             let day = Duration::from_secs(86_400);
@@ -605,7 +643,7 @@ fn lists_and_menus() -> Vec<Screen> {
             app.library.draft.as_mut().unwrap().content.name.push('!');
             press(app, ctx, "Back");
         }),
-        screen("pasting", "Paste questions", |_, app, ctx| {
+        screen("pasting", "Add questions", |_, app, ctx| {
             app.write_benchmark();
             press(app, ctx, "Paste questions from a spreadsheet");
         }),
@@ -615,6 +653,20 @@ fn lists_and_menus() -> Vec<Screen> {
             let many = (0..60).map(|n| format!("A long question number {n}. {LONG_NAME}\t{n}\n"));
             let text = many.chain(["No answer\t\n".into()]).collect();
             app.library.draft.as_mut().unwrap().pasted("", text);
+        }),
+        screen("draft, long topics", "Save new version", |_, app, ctx| {
+            let mut pack = pack();
+            for (i, family) in pack.families.iter_mut().enumerate() {
+                family.skill = format!("{i}-{LONG_NAME_LABEL}");
+                family.skill.truncate(64);
+                family.category = LONG_NAME_LABEL.into();
+            }
+            let ids = pack.families.iter().map(|f| f.skill.clone()).collect();
+            pack.manifest.as_mut().unwrap().ids = ids;
+            pack.seal().unwrap();
+            app.page = Page::Library;
+            app.library.review = Some(pack);
+            press(app, ctx, "Edit");
         }),
         screen("benchmarks, saved ones", "New benchmark", |_, app, _| {
             let mut pack = pack();
@@ -626,6 +678,13 @@ fn lists_and_menus() -> Vec<Screen> {
             let broken = app.home.library().unwrap()[0].with_file_name("damaged.modelshot-pack");
             std::fs::write(broken, "{}").unwrap();
             app.page = Page::Library;
+        }),
+        dialog("closing", "Keep it open", |f, app, _| {
+            open(app, &f.pair[1]);
+            app.perform(Action::PrepareReview("replay-001".into(), 1))
+                .unwrap();
+            app.review.as_mut().unwrap().marks[0].pass = Some(true);
+            app.shell.closing = Some(false);
         }),
         menu("tools", "About Modelshot", |_, app, ctx| {
             press(app, ctx, "Tools");

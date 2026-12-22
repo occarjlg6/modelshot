@@ -75,6 +75,21 @@ impl Editor {
         )?))
     }
 
+    /// Take over a model that was typed in another form. What was set for the
+    /// one before it does not fit another provider.
+    pub fn choose(&mut self, provider: Provider, name: String, endpoint: String) {
+        if self.provider != provider {
+            self.effort.clear();
+            self.stop_at.clear();
+            self.system.clear();
+        }
+        self.provider = provider;
+        self.name = name;
+        self.endpoint = endpoint;
+        self.temporary = Default::default();
+        self.clear_permissions();
+    }
+
     pub fn clear_permissions(&mut self) {
         self.consent = false;
         self.execute = false;
@@ -466,9 +481,9 @@ impl Editor {
             Some(pack) => hint(
                 ui,
                 format!(
-                    "{} v{}{}. Choose a built-in size to stop using it.",
+                    "{} {}{}. Choose a built-in size to stop using it.",
                     pack.name,
-                    pack.version,
+                    version_name(&pack.version),
                     if pack.fixed() {
                         ""
                     } else {
@@ -476,7 +491,10 @@ impl Editor {
                     }
                 ),
             ),
-            None => hint(ui, "More questions take longer and show smaller changes."),
+            None => hint(
+                ui,
+                "More questions take longer, and make small changes easier to notice.",
+            ),
         }
         pick
     }
@@ -807,6 +825,36 @@ pub fn model_name(entry: &Entry) -> &str {
         profile_label(&entry.model)
     } else {
         &entry.model
+    }
+}
+
+/// The same for a model that is only chosen yet.
+pub fn chosen_name(provider: Provider, name: &str) -> &str {
+    if provider == Provider::Mock {
+        profile_label(name)
+    } else {
+        name
+    }
+}
+
+/// Where the answers of a snapshot came from and what was asked, in one line.
+pub fn asked(entry: &Entry) -> String {
+    let provider = provider_name(&entry.provider);
+    match &entry.benchmark {
+        Some(name) => format!("{name}  ·  {provider}"),
+        None => provider.to_owned(),
+    }
+}
+
+/// A version as people write it, once with its v.
+pub fn version_name(version: &str) -> String {
+    let mut signs = version.chars();
+    let marked =
+        matches!(signs.next(), Some('v' | 'V')) && signs.next().is_some_and(|c| c.is_ascii_digit());
+    if marked {
+        version.to_owned()
+    } else {
+        format!("v{version}")
     }
 }
 

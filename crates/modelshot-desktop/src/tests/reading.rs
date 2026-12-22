@@ -488,3 +488,46 @@ fn first_version_snapshots_stay_readable() {
     }
     assert!(!shown.contains("Recheck"), "{shown}");
 }
+
+#[test]
+fn answers_that_wait_for_a_person_are_offered_to_be_judged() {
+    let w = Workspace::new("to-judge");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "I will judge the answers myself");
+    let content = &mut app.library.draft.as_mut().unwrap().content;
+    content.name = "Essays".into();
+    content.questions[0].versions[0].prompt = "Explain the tides.".into();
+    content.questions[0].criteria = vec!["Names the moon".into()];
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Use in new snapshot");
+    let plan = app.editor.plan(None).unwrap().0;
+    let count = plan.requests();
+    let capture = Capture {
+        model: Model::new(Provider::Manual, "by hand".into()),
+        plan,
+        parent_id: None,
+        answers: Some(vec![Some("The moon pulls the sea.".into()); count]),
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.page = Page::Inspect;
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("waits for your judgment") || page.contains("wait for your judgment"));
+    let next = if count == 1 {
+        "Judge 1 answer".into()
+    } else {
+        format!("Judge {count} answers")
+    };
+    click(&mut app, &ctx, &next);
+    assert_eq!(app.reading.tab, Tab::Answers);
+    assert!(visible(&mut app, &ctx).contains("To judge"));
+    click(&mut app, &ctx, "Judge this answer");
+    let form = visible(&mut app, &ctx);
+    assert!(form.contains("Names the moon"), "{form}");
+    // Nobody has judged anything yet.
+    let review = app.review.as_ref().unwrap();
+    assert!(review.marks.iter().all(|m| m.pass.is_none()));
+}
