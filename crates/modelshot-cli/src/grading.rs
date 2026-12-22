@@ -4,6 +4,7 @@ use crate::{
     common::{Result, load, plain, preflight_output, save, saved_as, study},
     legacy,
     options::Target,
+    reading::answers::chosen,
     render, stop,
 };
 use clap::{ArgGroup, Args};
@@ -16,7 +17,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     asking, billing_note,
-    display::{counted, outcome, path as shown, typed},
+    display::{counted, outcome, path as shown, typed, typed_path},
     storage::{Document, Home},
     unanswered,
     view::{Row, View},
@@ -122,7 +123,8 @@ pub struct ReviewAnswer {
     /// Snapshot: a file, the start of an ID, latest or baseline
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
-    /// The ID of the question to read or to grade. Without it you see which answers wait for a person
+    /// The question to read or to grade, by the ID that inspect shows, or by its ID or number in the
+    /// benchmark. Without it you see which answers wait for a person
     #[arg(long, visible_alias = "question", value_name = "ID")]
     task: Option<String>,
     /// Which answer, when the question was asked more than once
@@ -165,11 +167,12 @@ impl ReviewAnswer {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         preflight_output(self.out.as_deref())?;
         let record = study(&self.file)?;
-        let name = typed(&self.file);
+        let name = typed_path(&self.file);
         let Some(id) = &self.task else {
             return waiting(out, &record, &name);
         };
         let (task, answer) = find(&record, id, self.attempt, &name)?;
+        let id = &task.id;
         let verdict = match &self.verdict {
             Some(file) => read_verdict(file)?,
             None if self.mark.is_empty() => return question(out, task, answer, &name),
@@ -205,23 +208,18 @@ fn attempt(number: u8) -> String {
 /// A complete answer, or why there is none to grade.
 fn find<'a>(
     record: &'a Record,
-    id: &str,
+    typed: &str,
     attempt: u8,
     name: &str,
 ) -> Result<(&'a Task, &'a Observation)> {
     let run = record.run();
+    let id = &chosen(record, typed, &format!("modelshot inspect {name} --list"))?.id;
     let (task, answer) = run.find(id, attempt).map_err(|_| {
-        if run.plan.tasks.iter().any(|task| task.id == id) {
-            let asked = match run.plan.repeats {
-                1 => "once".into(),
-                n => format!("{n} times"),
-            };
-            format!("{id} was asked {asked}, so there is no attempt {attempt}")
-        } else {
-            format!(
-                "no question {id:?} in this snapshot. To see them all, run modelshot inspect {name}"
-            )
-        }
+        let asked = match run.plan.repeats {
+            1 => "once".into(),
+            n => format!("{n} times"),
+        };
+        format!("{id} was asked {asked}, so there is no attempt {attempt}")
     })?;
     if answer.response.status != Status::Complete {
         return Err(format!(
@@ -363,7 +361,7 @@ pub struct Judge {
     /// Snapshot: a file, the start of an ID, latest or baseline
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
-    /// The ID of the question, as inspect shows it
+    /// The question, by the ID that inspect shows, or by its ID or number in the benchmark
     #[arg(long, visible_alias = "question", value_name = "ID")]
     task: String,
     /// Which answer, when the question was asked more than once
@@ -393,8 +391,9 @@ impl Judge {
         let choice = target.resolve(&home.settings()?)?;
         let model = choice.model;
         let item = study(&self.file)?;
-        let name = typed(&self.file);
+        let name = typed_path(&self.file);
         let (t, o) = find(&item, &task, self.attempt, &name)?;
+        let task = &t.id;
         if !matches!(t.rubric, Rubric::Written { .. }) {
             let attempt = attempt(self.attempt);
             return Err(format!(
@@ -428,7 +427,7 @@ impl Judge {
         }
         let revised = modelshot_engine::judge(
             &item,
-            &task,
+            task,
             self.attempt,
             model,
             target.allow_remote,
@@ -438,7 +437,7 @@ impl Judge {
         let path = home.save(&revised, self.out.as_deref())?;
         writeln!(out, "Saved {}", shown(&path))?;
         render::summary(out, &revised, &saved_as(&revised, self.out.as_deref()))?;
-        let (_, judged) = revised.run().find(&task, self.attempt)?;
+        let (_, judged) = revised.run().find(task, self.attempt)?;
         let failed = revised.run().kind == study::Kind::FailedJudgment;
         if let Some(failed) = judged.failed_judgments.last().filter(|_| failed) {
             let judge = &failed.judge;

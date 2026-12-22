@@ -827,7 +827,17 @@ fn a_judge_is_announced_and_explained_like_a_run() {
             ],
         );
     }
-    says(&dir.cli(&run, true), &["Saved"]);
+    // The one that failed brought no verdict that could be wrong.
+    let history = "AI judge history · compatible · 3 requests · 1 without a complete answer · 1 unusable verdict · ";
+    says(&dir.cli(&run, true), &["Saved", history]);
+    let kept = dir.cli(&["inspect", "latest", "--task", "replay-007"], true);
+    says(
+        &kept,
+        &[
+            "Judge request without a complete answer (grade unchanged)",
+            "Unusable judge response (grade unchanged)",
+        ],
+    );
 }
 
 #[test]

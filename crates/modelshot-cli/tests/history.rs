@@ -291,7 +291,7 @@ fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
         &two,
         &[
             "2 comparable runs",
-            "first to last -50.0 pp · a slope needs three runs",
+            "first to last -50.0 pp · a change per run needs three runs",
         ],
     );
     keep(&dir, "2", &runs[2]);
@@ -312,7 +312,7 @@ fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
                 &id(&runs[1])[..8]
             ),
             &format!("ID {start} · replay  66.7% ███████░░░  +16.7 pp"),
-            "replay · first to last -33.3 pp · slope -16.67 pp/run · largest step -50.0 pp",
+            "replay · first to last -33.3 pp · change per run -16.67 pp · largest step -50.0 pp · largest fall from an earlier high 50.0 pp",
             "abrupt change (descriptive only)",
             "fresh  · first to last -33.3 pp",
         ],
@@ -332,8 +332,9 @@ fn a_trend_follows_the_comparable_runs_and_says_why_there_is_none() {
     in_order(&first, &["the first run of its kind", start]);
     // The list tells two series of one model apart.
     let list = dir.cli(&["history"], true);
-    let line =
-        format!("Trend \"m\" (3 comparable runs up to {start}) · benchmark \"Quick\" · slope");
+    let line = format!(
+        "Trend \"m\" (3 comparable runs up to {start}) · benchmark \"Quick\" · change per run"
+    );
     assert!(list.contains(&line), "{list}");
     // A program gets an empty list, and its author the reason.
     let args = ["trend", "latest", "--json"];
@@ -500,7 +501,7 @@ fn a_person_finds_reads_and_grades_the_answers_that_wait() {
         ),
         (
             vec!["review", "latest", "--task", "nope"],
-            "no question \"nope\"",
+            "no question has the ID or number \"nope\". List them with modelshot inspect latest --list",
         ),
     ] {
         let told = dir.cli(&args, false);
@@ -601,7 +602,7 @@ fn a_judge_reads_only_written_answers_and_says_what_still_waits() {
             "modelshot review latest --task replay-001",
         ],
     );
-    assert!(ask("nope", false).contains("no question \"nope\""));
+    assert!(ask("nope", false).contains("no question has the ID or number \"nope\""));
     assert!(judge.requests().is_empty());
     let done = ask("replay-007", true);
     in_order(

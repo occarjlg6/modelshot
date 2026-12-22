@@ -98,13 +98,23 @@ fn metrics(out: &mut impl Write, summary: &Summary, simulated: bool) -> Result<(
         writeln!(out, "  Output throughput {rate:.2} tokens/s (end-to-end)")?;
     }
     for j in &summary.judging {
+        // A request without an answer brought no verdict that could be unusable.
+        let op = &j.operations;
+        let complete = op.status.get(&Status::Complete).copied();
+        let silent = op.responses - complete.unwrap_or(0);
+        let mut facts = vec![counted(op.responses + op.retries, "request")];
+        if silent + op.retries > 0 {
+            facts.push(format!("{} without a complete answer", silent + op.retries));
+        }
+        if j.failed_verdicts > silent {
+            facts.push(counted(j.failed_verdicts - silent, "unusable verdict"));
+        }
+        facts.push(amount(op));
+        let provider = j.provider.name();
         writeln!(
             out,
-            "  AI judge history · {} · {} · {} · {}",
-            j.provider.name(),
-            counted(j.operations.responses, "response"),
-            counted(j.failed_verdicts, "unusable verdict"),
-            amount(&j.operations)
+            "  AI judge history · {provider} · {}",
+            facts.join(" · ")
         )?;
         writeln!(out, "    {}", billing_note(j.provider))?;
     }
@@ -150,7 +160,7 @@ pub fn summary(out: &mut impl Write, r: &Record, name: &str) -> Result<()> {
     let reading = Reading::new(None, r, None, Some(command));
     opening(out, r, &reading)?;
     details(out, r, None, None)?;
-    next(out, &reading)
+    next(out, &reading, name, false)
 }
 
 /// What kind of run it was, in the words for people.
@@ -181,31 +191,36 @@ pub fn opening(out: &mut impl Write, r: &Record, reading: &Reading) -> Result<()
     Ok(())
 }
 
-/// The command that shows what matters most in these results.
-pub fn next(out: &mut impl Write, reading: &Reading) -> Result<()> {
+/// The command that shows what changed between two snapshots.
+pub fn next_of_pair(out: &mut impl Write, reading: &Reading) -> Result<()> {
     let view = &reading.view;
-    let Some(command) = reading.command.as_ref() else {
+    let Some(command) = &reading.command else {
         return Ok(());
     };
-    if view.rows.is_empty() || reading.same() {
+    if view.count(Filter::All) == 0 || reading.same() {
         return Ok(());
     }
-    let [changed, below, waiting, ungraded] = [
-        Filter::Changed,
-        Filter::Below,
-        Filter::Waiting,
-        Filter::Ungraded,
-    ]
-    .map(|filter| view.count(filter));
-    if view.pair() {
-        let next = match changed {
-            0 => format!("Compare the words of the answers with {command} --diff"),
-            1 => format!("Read the answer that changed with {command} --only changed --text"),
-            n => format!("Read the {n} answers that changed with {command} --only changed --text"),
-        };
-        writeln!(out, "{next}")?;
+    let next = match view.count(Filter::Changed) {
+        0 => format!("Compare the words of the answers with {command} --diff"),
+        1 => format!("Read the answer that changed with {command} --only changed --text"),
+        n => format!("Read the {n} answers that changed with {command} --only changed --text"),
+    };
+    writeln!(out, "{next}")?;
+    Ok(())
+}
+
+/// The commands that show what matters most in a snapshot, by its `name`. One
+/// that is `listed` below needs no command for the list.
+pub fn next(out: &mut impl Write, reading: &Reading, name: &str, listed: bool) -> Result<()> {
+    let view = &reading.view;
+    let Some(command) = &reading.command else {
+        return Ok(());
+    };
+    if view.rows.is_empty() {
         return Ok(());
     }
+    let [below, waiting, ungraded] =
+        [Filter::Below, Filter::Waiting, Filter::Ungraded].map(|filter| view.count(filter));
     if below > 0 {
         writeln!(
             out,
@@ -215,7 +230,7 @@ pub fn next(out: &mut impl Write, reading: &Reading) -> Result<()> {
     if waiting > 0 {
         writeln!(
             out,
-            "Read what waits for a person with {command} --only waiting --text"
+            "Grade what waits for a person with modelshot review {name}"
         )?;
     }
     // Those that wait have no grade either, and their line stands above.
@@ -229,7 +244,7 @@ pub fn next(out: &mut impl Write, reading: &Reading) -> Result<()> {
             "See {them} without a grade with {command} --only ungraded --list"
         )?;
     }
-    if below + waiting + ungraded == 0 {
+    if below + waiting + ungraded == 0 && !listed {
         writeln!(out, "See every answer on one line with {command} --list")?;
     }
     Ok(())
@@ -422,7 +437,7 @@ pub fn comparison(out: &mut impl Write, a: &Record, b: &Record, command: String)
     let reading = Reading::new(Some(a), b, None, Some(command));
     identities(out, a, b)?;
     verdict(out, &reading, &cmp)?;
-    next(out, &reading)?;
+    next_of_pair(out, &reading)?;
     brief(out, a, b, &cmp, None)?;
     changed(out, &reading, &reading.view.listed(Filter::Changed, ""))?;
     more(out, &reading)
@@ -430,7 +445,7 @@ pub fn comparison(out: &mut impl Write, a: &Record, b: &Record, command: String)
 
 /// The answers that changed, or that there are none.
 pub fn changed(out: &mut impl Write, reading: &Reading, rows: &[&Row]) -> Result<()> {
-    let same = reading.same() || reading.view.rows.is_empty();
+    let same = reading.same() || reading.view.count(Filter::All) == 0;
     if !same && !rows.iter().any(|row| row.changed) {
         writeln!(out, "\n{UNCHANGED}")?;
     }
@@ -861,7 +876,7 @@ pub fn demo(out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
 pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<()> {
     writeln!(
         out,
-        "{}Fresh difficulty profile · {:?} · {} · {} duplicate prompts excluded",
+        "{}Fresh difficulty profile · {:?} · {} · {} excluded",
         if profile.simulated {
             "SIMULATED · "
         } else {
@@ -869,7 +884,7 @@ pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<
         },
         profile.model,
         profile.method.label(),
-        profile.duplicates
+        counted(profile.duplicates, "duplicate prompt")
     )?;
     if profile.levels.is_empty() {
         writeln!(
