@@ -22,7 +22,7 @@ pub(super) struct View {
     go: Option<Place>,
     paste: Option<Paste>,
     /// The last question that was removed, and where it was.
-    removed: Option<(usize, Question)>,
+    pub removed: Option<(usize, Question)>,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -84,7 +84,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
         headline(ui, "How can you tell that an answer is right?");
         hint(
             ui,
-            "A benchmark is a list of your own questions. Modelshot asks them again whenever you want to know if a model still answers as well.",
+            "A benchmark is a list of your own questions. Modelshot asks them again whenever you want to know if a model still answers as well. Every question can be checked in its own way later.",
         );
         ui.add_space(space::S);
         let mut offer = |ui: &mut Ui, choices: &[(Icon, &str, &str, Begin)]| {
@@ -221,7 +221,7 @@ pub(super) fn grading_name(grading: Grading) -> &'static str {
 fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
-            "Modelshot reads the answer at the end of the reply. Capital letters, bold text and a final dot do not matter."
+            "Modelshot reads what follows “The answer is:” at the end of the reply. Capital letters, bold text and a final dot do not matter. Accents do."
         }
         Grading::Exact => {
             "The whole reply must be this text, with the same spaces and capital letters."
@@ -380,7 +380,7 @@ impl Draft {
         });
         let saved = label(&self.content.name);
         if !saved.is_empty() && saved != self.content.name.trim() {
-            small(ui, format!("Saved as {saved}."));
+            small(ui, format!("Its file will be named {saved}."));
         }
 
         section(ui, "Questions");
@@ -397,9 +397,11 @@ impl Draft {
             },
         );
         let count = self.content.questions.len();
-        if self.existing && count > 1 {
+        let chosen = self.content.questions.iter().filter(|q| q.selected).count();
+        // The last one may be left without its mark, and needs a way back.
+        let choose = self.existing && (count > 1 || chosen < count);
+        if choose {
             ui.horizontal(|ui| {
-                let chosen = self.content.questions.iter().filter(|q| q.selected).count();
                 ui.label(words(
                     format!("{chosen} of {count} selected"),
                     Weight::Medium,
@@ -414,6 +416,16 @@ impl Draft {
                     }
                 }
             });
+            if (1..count).contains(&chosen) {
+                let left = counted(count - chosen, "question");
+                callout(
+                    ui,
+                    Tone::Warn,
+                    &format!(
+                        "The new version leaves out {left}. The earlier version keeps every one."
+                    ),
+                );
+            }
         }
         let mut remove = None;
         let mut up = None;
@@ -421,7 +433,7 @@ impl Draft {
             let rotating = self.content.rotating;
             let options = Listed {
                 token: self.view.token,
-                choose: self.existing && count > 1,
+                choose,
                 rotating,
                 first_open: !self.existing && !self.view.closed,
             };
@@ -480,8 +492,7 @@ impl Draft {
                 for question in &self.content.questions {
                     fold_away(ui.ctx(), question_id(self.view.token, question.key));
                 }
-                let grading = self.content.questions.last().map(|q| q.grading);
-                let key = self.add(grading.unwrap_or(Grading::Final)).key;
+                let key = self.add(self.grading()).key;
                 self.view.go = Some(Place::Question(key, 0, Part::Ask));
             }
             if !self.content.rotating && quiet(ui, "Paste from a spreadsheet").clicked() {
@@ -506,7 +517,7 @@ impl Draft {
             guide.text(ui, Place::Version, "Version", version);
             let saved = label(&self.content.version);
             if !saved.is_empty() && saved != self.content.version.trim() {
-                small(ui, format!("Saved as {saved}."));
+                small(ui, format!("Written as {saved}."));
             }
             ui.add_space(space::XS);
             ui.checkbox(&mut vary, "Write several versions of each question");
@@ -553,13 +564,9 @@ impl Draft {
 
     fn paste_page(&mut self, ui: &mut Ui) -> Outcome {
         let mut outcome = Outcome::Stay;
-        let room = QUESTIONS
-            - self
-                .content
-                .questions
-                .iter()
-                .filter(|q| !q.untouched())
-                .count();
+        let written = self.content.questions.iter().filter(|q| !q.untouched());
+        let room = QUESTIONS.saturating_sub(written.count());
+        let grading = self.grading();
         let Some(paste) = &mut self.view.paste else {
             return outcome;
         };
@@ -586,7 +593,11 @@ impl Draft {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                "Copy two columns from your spreadsheet and paste them here: the question and its correct answer. A third column can say why.",
+                if grading == Grading::Written {
+                    "Copy two columns from your spreadsheet and paste them here: the question and what a good answer must do. You judge the replies yourself."
+                } else {
+                    "Copy two columns from your spreadsheet and paste them here: the question and its correct answer. A third column can say why."
+                },
             );
             let area = text_area(&mut paste.text, 8)
                 .id(id)
@@ -626,13 +637,25 @@ impl Draft {
                 if found > 5 {
                     small(ui, format!("And {} more.", found - 5));
                 }
-                ui.checkbox(
-                    &mut paste.finish,
-                    "Ask the model to end with “The answer is: …”",
-                );
-                small(
+                if grading == Grading::Final {
+                    ui.checkbox(
+                        &mut paste.finish,
+                        "Ask the model to end with “The answer is: …”",
+                    );
+                    small(
+                        ui,
+                        "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
+                    );
+                }
+            }
+            if paste.rows.wide > 0 {
+                let lines = counted(paste.rows.wide, "line");
+                callout(
                     ui,
-                    "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
+                    Tone::Warn,
+                    &format!(
+                        "{lines} with more than three columns left out. Copy only the question, the answer and the reason."
+                    ),
                 );
             }
             if found > room {

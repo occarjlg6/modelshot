@@ -186,6 +186,15 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
     });
 }
 
+/// What a file is, from its name.
+pub(super) fn kind(path: &std::path::Path) -> String {
+    let ending = path.extension().unwrap_or_default();
+    ending.to_string_lossy().to_lowercase()
+}
+
+/// Files that `import_benchmark` reads, or knows a way for.
+pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
+
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 fn decode(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
@@ -262,7 +271,6 @@ impl App {
             .collect()
     }
 
-    /// Ask how a new benchmark begins. An unfinished one stays.
     /// Whether closing the window has to wait for an answer about an
     /// unfinished draft. Closing it once more is an answer too.
     pub(super) fn draft_holds(&mut self) -> bool {
@@ -278,6 +286,7 @@ impl App {
         held
     }
 
+    /// Ask how a new benchmark begins. An unfinished one stays.
     pub(super) fn write_benchmark(&mut self) {
         self.page = Page::Library;
         self.library.review = None;
@@ -304,12 +313,11 @@ impl App {
 
     /// Open a file someone shares, or questions from a spreadsheet.
     pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
-        let kind = path
-            .extension()
-            .map(|e| e.to_string_lossy().to_lowercase())
-            .unwrap_or_default();
-        match kind.as_str() {
+        match kind(path).as_str() {
             "csv" | "tsv" | "txt" => {
+                if path.metadata().is_ok_and(|file| file.len() > MAX_ROWS) {
+                    return Err("This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.".into());
+                }
                 let text = decode(&read_bounded(path, MAX_ROWS)?);
                 if self.library.draft.is_none() {
                     let saved = self.taken_versions();
@@ -352,7 +360,18 @@ impl App {
                 }
                 match draft.pack() {
                     Ok(pack) => {
+                        let parent = draft.parent.take();
                         self.keep_pack(&pack)?;
+                        let used = self.editor.settings.pack.as_ref();
+                        let used = used.and_then(|p| p.fingerprint().ok());
+                        if parent.is_some() && used == parent {
+                            // A correction would be missed otherwise.
+                            self.editor.use_pack(pack.clone());
+                            self.status = Some((
+                                "Saved to your library. New snapshot uses this version now.".into(),
+                                false,
+                            ));
+                        }
                         self.library.review = Some(pack);
                         self.library.draft = None;
                         self.library.beginning = false;
@@ -471,6 +490,11 @@ impl App {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
         if edit {
+            if self.library.draft.as_ref().is_some_and(Draft::changed) {
+                // Back at the unfinished one, with the question on screen.
+                self.draft_holds();
+                return Ok(());
+            }
             let saved = self.taken_versions();
             self.library.draft = Some(Draft::edit(pack).beside(saved));
             return Ok(());

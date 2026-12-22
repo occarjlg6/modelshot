@@ -30,7 +30,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     );
     assert!(page.contains("Give the benchmark a name."), "{page}");
     type_in(&mut app, &ctx, "Historia de España");
-    assert!(visible(&mut app, &ctx).contains("Saved as Historia-de-Espana."));
+    assert!(visible(&mut app, &ctx).contains("Its file will be named Historia-de-Espana."));
     for text in ["¿Quién pintó Las meninas?", "Velázquez"] {
         click(&mut app, &ctx, "Take me there");
         frame(&mut app, &ctx, vec![]);
@@ -97,7 +97,10 @@ fn leaving_a_draft_asks_only_when_something_would_be_lost() {
     assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
     click(&mut app, &ctx, "Keep editing");
     let kept = visible(&mut app, &ctx);
-    assert!(kept.contains("Add question") && !kept.contains("Leave without saving?"));
+    assert!(
+        kept.contains("Mine\nQuestions") && !kept.contains("Leave without saving?"),
+        "{kept}"
+    );
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard draft");
     assert!(visible(&mut app, &ctx).contains("Your library"));
@@ -193,4 +196,93 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert_eq!(draft(&app).content.name, "capitals");
     let error = app.dropped(sheet).unwrap_err().to_string();
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
+}
+
+#[test]
+fn an_unfinished_draft_survives_the_edit_of_another_benchmark() {
+    let w = Workspace::new("draft-and-edit");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    let saved = app.home.library().unwrap().remove(0);
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    app.library.draft.as_mut().unwrap().content.name = "Mine".into();
+    // The jump list and a dropped file both lead here.
+    app.dropped(saved.clone()).unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.name, "Mine");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Discard draft");
+    app.dropped(saved).unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.name, "Everyday-questions");
+}
+
+#[test]
+fn a_correction_reaches_the_form_that_used_the_benchmark() {
+    let w = Workspace::new("corrected");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Use in new snapshot");
+    let used = |app: &App| app.editor.settings.pack.as_ref().unwrap().version.clone();
+    assert_eq!(used(&app), "1");
+    let saved = app.home.library().unwrap().remove(0);
+    app.import_benchmark(&saved).unwrap();
+    click(&mut app, &ctx, "Edit");
+    // Leaving questions out is said before it is done.
+    app.library.draft.as_mut().unwrap().content.questions[0].selected = false;
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The new version leaves out 1 question."),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Select all");
+    click(&mut app, &ctx, "Save new version");
+    assert!(visible(&mut app, &ctx).contains("New snapshot uses this version now."));
+    assert_eq!(used(&app), "2");
+}
+
+#[test]
+fn files_are_known_by_their_name_whatever_its_letters() {
+    let w = Workspace::new("file-kinds");
+    let mut app = w.app();
+    let folder = app.home.exports().unwrap();
+    let path = folder.join("QUIZ.CSV");
+    fs::write(&path, "2 + 2?,4\n").unwrap();
+    app.dropped(path).unwrap();
+    assert!(app.library.draft.is_some());
+    let sheet = folder.join("quiz.XLS");
+    fs::write(&sheet, [0; 8]).unwrap();
+    let advice = app.dropped(sheet).unwrap_err().to_string();
+    assert!(advice.contains("Save the spreadsheet as CSV"), "{advice}");
+    let large = folder.join("large.csv");
+    fs::write(&large, vec![b'a'; 1024 * 1024 + 1]).unwrap();
+    let advice = app.dropped(large).unwrap_err().to_string();
+    assert!(advice.contains("larger than 1 MiB"), "{advice}");
+}
+
+#[test]
+fn a_schedule_survives_a_window_that_stays_open() {
+    let w = Workspace::new("held-schedule");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(4).unwrap();
+    let path = app.home.save(&a, None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(path)).unwrap();
+    app.edit_recheck(&a);
+    app.perform(Action::Arm).unwrap();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    app.library.draft.as_mut().unwrap().content.name = "Mine".into();
+    assert!(close(&mut app, &ctx));
+    assert!(app.timer.is_some());
+    assert!(!close(&mut app, &ctx));
+    assert!(app.timer.is_none());
 }

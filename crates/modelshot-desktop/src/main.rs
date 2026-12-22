@@ -588,13 +588,19 @@ impl App {
                 }
             });
         let known = match picker {
-            Picker::ImportPack => Some(("Benchmarks, CSV files", vec![PACK, "csv", "tsv", "txt"])),
-            Picker::SelectPack => Some(("Benchmarks", vec![PACK])),
+            Picker::ImportPack => Some(("Benchmarks, CSV files", &library::KINDS[..4])),
+            Picker::SelectPack => Some(("Benchmarks", &library::KINDS[..1])),
             _ => None,
         };
         if let Some((name, extensions)) = known {
             self.file_dialog = std::mem::take(&mut self.file_dialog)
-                .add_file_filter_extensions(name, extensions)
+                .add_file_filter(
+                    name,
+                    // Some programs write the ending in capitals.
+                    egui_file_dialog::Filter::new(|path: &std::path::Path| {
+                        extensions.contains(&library::kind(path).as_str())
+                    }),
+                )
                 .default_file_filter(name);
         }
         match picker {
@@ -703,11 +709,7 @@ impl App {
 
     /// A file dropped on the window opens as what it is.
     fn dropped(&mut self, path: PathBuf) -> Result<()> {
-        let benchmark = path.extension().is_some_and(|e| {
-            [PACK, "csv", "tsv", "xlsx", "ods"]
-                .iter()
-                .any(|known| e == *known)
-        });
+        let benchmark = library::KINDS.contains(&library::kind(&path).as_str());
         if benchmark {
             self.import_benchmark(&path)
         } else {
@@ -1011,13 +1013,16 @@ impl App {
     fn tick(&mut self, ctx: &egui::Context) {
         // A close request wins a race against a newly due paid run.
         if ctx.input(|i| i.viewport().close_requested()) {
-            self.timer = None;
             if self.job.is_some() {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
             } else if self.draft_holds() {
+                // The window stays, and with it a schedule. No run starts in
+                // the moment of the question.
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                return;
             }
+            self.timer = None;
         }
         if let Err(e) = self.poll(ctx) {
             self.timer = None;
