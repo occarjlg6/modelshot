@@ -15,7 +15,7 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. When your library has another benchmark with the same name and version, `get` saves nothing until you add `--out FILE` or `--keep-both`. `show` lists the versions on offer and `--version` selects one of them.
 
 ## What is sent and what is kept
 

@@ -236,8 +236,59 @@ fn another_version_in_the_library_is_named() {
     assert!(run(&["list"]).contains("Hard puzzles · version 1 is in your library\n"));
     assert!(run(&["show", "puzzles"]).contains("In library no, but version 1 is\n"));
     assert!(run(&["get", "puzzles"]).ends_with("--pack puzzles\n"));
-    // The name alone means the one that was saved last.
+    // The name alone means the highest version.
     assert!(run(&["get", "puzzles@1"]).ends_with("--pack puzzles@1\n"));
+}
+
+#[test]
+fn a_benchmark_of_ones_own_keeps_its_name() {
+    let dir = Workspace::new();
+    fs::write(dir.0.join("rows.csv"), "One?,1\n").unwrap();
+    let args = [
+        "benchmark",
+        "new",
+        "--from",
+        "rows.csv",
+        "--name",
+        "Read-SQL",
+    ];
+    dir.cli(&args, true);
+    let refused = market(&dir, &["get", "read-sql"], false);
+    assert!(
+        refused.contains("another benchmark called Read-SQL v1"),
+        "{refused}"
+    );
+    assert!(refused.contains("--out FILE") && refused.contains("--keep-both"));
+    assert_eq!(library(&dir).len(), 1);
+    market(&dir, &["get", "read-sql", "--out", "sql.json"], true);
+    market(&dir, &["get", "read-sql", "--keep-both"], true);
+    assert_eq!(library(&dir).len(), 2);
+}
+
+#[test]
+fn what_cannot_be_used_says_why_and_what_to_do() {
+    let dir = Workspace::new();
+    let changed = Server::start(|_, request| {
+        let (code, text) = file(request);
+        (code, text.replace("SELECT", "select"))
+    });
+    let get = ["marketplace", "get", "read-sql", "--from", &changed.address];
+    let refused = dir.cli(&get, false);
+    assert!(
+        refused.contains("tell whoever runs the marketplace"),
+        "{refused}"
+    );
+    assert!(!refused.contains("Refresh") && library(&dir).is_empty());
+
+    // Everything on this list needs a later version of the program.
+    fs::create_dir(dir.0.join("later")).unwrap();
+    let list = serde_json::json!({"schema": 1, "entries": [{"name": "new"}]});
+    fs::write(dir.0.join("later/index.json"), list.to_string()).unwrap();
+    let list = dir.cli(&["marketplace", "list", "--from", "later"], true);
+    assert!(
+        list.starts_with("0 benchmarks\n1 benchmark needs a newer version of Modelshot\n"),
+        "{list}"
+    );
 }
 
 #[test]

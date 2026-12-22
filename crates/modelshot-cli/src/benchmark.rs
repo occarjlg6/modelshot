@@ -6,6 +6,7 @@ use crate::common::{Result, plain, preflight_output};
 use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
+    Error,
     display::{counted, path as shown},
     library::{self, Saved},
     names,
@@ -57,7 +58,8 @@ pub enum Benchmark {
         /// NAME or NAME@VERSION of your library, example or a file
         #[arg(value_name = "BENCHMARK")]
         benchmark: PathBuf,
-        /// The new file. The ending .modelshot-pack is added when it is missing
+        /// The new file. The ending .modelshot-pack is added when it is missing. In a folder, the
+        /// file gets the name and the version of the benchmark
         #[arg(long, value_name = "FILE")]
         out: PathBuf,
     },
@@ -66,7 +68,7 @@ pub enum Benchmark {
 impl Benchmark {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
         let home = Home::discover()?;
-        match self {
+        let done = match self {
             Self::List(args) => args.run(out, &home),
             Self::Show(args) => args.run(out, &home),
             Self::Check(args) => args.run(out, &home),
@@ -79,7 +81,12 @@ impl Benchmark {
                 benchmark,
                 out: path,
             } => export(out, &home, &benchmark, path),
-        }
+        };
+        done.map_err(|e| match e.downcast_ref() {
+            // The words of the engine are for a window with a button.
+            Some(Error::Spreadsheet) => "the file of a spreadsheet program cannot be read as it is. Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv, or copy its two columns and paste them with --from - and --name NAME".into(),
+            _ => e,
+        })
     }
 }
 
@@ -105,10 +112,29 @@ fn keep(out: &mut impl Write, home: &Home, pack: &Pack) -> Result<()> {
     used(out, &home.benchmarks()?, pack)
 }
 
+/// Refuse the name and the version of another benchmark of the library.
+/// `own` is the name, the version and the fingerprint of the new one.
+pub fn unique(saved: &[Saved], own: [&str; 3], instead: &str) -> Result<()> {
+    let [name, version, fingerprint] = own;
+    match library::rival(saved, name, version, fingerprint) {
+        None => Ok(()),
+        Some(other) => Err(format!(
+            "your library has another benchmark called {} {}. {instead}, or add it as it is with --keep-both",
+            other.name,
+            names::version(&other.version)
+        )
+        .into()),
+    }
+}
+
+/// What to type for a benchmark that is in the library.
+fn called(saved: &[Saved], pack: &Pack) -> Option<String> {
+    library::same(saved, pack).map(|kept| library::typed(saved, kept))
+}
+
 /// The command that asks a model these questions.
 fn used(out: &mut impl Write, saved: &[Saved], pack: &Pack) -> Result<()> {
-    if let Some(kept) = library::same(saved, pack) {
-        let name = library::typed(saved, kept);
+    if let Some(name) = called(saved, pack) {
         writeln!(out, "Read it with modelshot benchmark show {name}")?;
         writeln!(out, "Ask a model with modelshot snapshot --pack {name}")?;
     }
@@ -122,22 +148,23 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
         writeln!(out, "Already in your library · {}", line(&pack))?;
         return used(out, &saved, &pack);
     }
-    let taken =
-        |s: &Saved| s.questions.is_some() && s.name == pack.name && s.version == pack.version;
-    if !keep_both && saved.iter().any(taken) {
-        return Err(format!(
-            "your library has another benchmark called {} {}. Make a new version of this one with modelshot benchmark edit {} --out SHEET, or add it as it is with --keep-both",
-            pack.name,
-            names::version(&pack.version),
+    if !keep_both {
+        let instead = format!(
+            "Make a new version of this one with modelshot benchmark edit {} --out SHEET",
             shown(file)
-        )
-        .into());
+        );
+        let own = [&pack.name, &pack.version, &pack.fingerprint()?];
+        unique(&saved, own.map(String::as_str), &instead)?;
     }
     keep(out, home, &pack)
 }
 
 fn export(out: &mut impl Write, home: &Home, benchmark: &Path, mut path: PathBuf) -> Result<()> {
-    if path.extension().is_none_or(|e| e != library::KINDS[0]) {
+    let typed = path.to_string_lossy();
+    if path.is_dir() || typed.ends_with(std::path::is_separator) {
+        let pack = home.benchmark(benchmark)?;
+        path.push(format!("{}-{}.{}", pack.name, pack.version, library::PACK));
+    } else if path.extension().is_none_or(|e| e != library::KINDS[0]) {
         let mut name = path.into_os_string();
         name.push(".");
         name.push(library::KINDS[0]);

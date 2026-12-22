@@ -82,7 +82,13 @@ fn a_benchmark_is_written_in_a_sheet_checked_saved_and_asked() {
     );
     assert!(library(&dir).is_empty());
     let saved = dir.cli(&["benchmark", "save", "quiz.json"], true);
-    holds(&saved, &["modelshot snapshot --pack Historia-de-Espana\n"]);
+    holds(
+        &saved,
+        &[
+            "modelshot snapshot --pack Historia-de-Espana\n",
+            "Start the next version with modelshot benchmark edit Historia-de-Espana --out SHEET, which keeps the ID",
+        ],
+    );
     assert_eq!(library(&dir).len(), 1);
 
     // The same one again is no mistake, and another one needs a version.
@@ -140,6 +146,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         "2 questions found",
         "1 line with more than three columns left out",
         "1 line without a question or an answer is left out: “Half”",
+        "   1 · Capital of France? · Paris\n   2 · 2, 3 or 5? · 5\n",
         "Capitals v1 · 2 questions · fixed",
     ];
     for args in [
@@ -148,12 +155,38 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     ] {
         let shown = dir.cli(args, true);
         holds(&shown, &told);
-        holds(&shown, &["   1 · Capital of France? · Paris\n"]);
         assert!(library(&dir).is_empty());
     }
     holds(
         &dir.cli(&["benchmark", "new", "--from", "Capitals.csv"], true),
         &told,
+    );
+    // Another try says the same as the command itself.
+    for args in [
+        &["benchmark", "check", "Capitals.csv"][..],
+        &["benchmark", "new", "--from", "Capitals.csv", "--dry-run"],
+        &["benchmark", "new", "--from", "Capitals.csv"],
+    ] {
+        let again = dir.cli(args, true);
+        holds(&again, &["Already in your library · Capitals v1"]);
+        assert!(!again.contains("left before"), "{again}");
+    }
+    fs::write(dir.0.join("other.csv"), "Prompt,Expected answer\nOne?,1\n").unwrap();
+    let args = [
+        "benchmark",
+        "new",
+        "--from",
+        "other.csv",
+        "--name",
+        "Capitals",
+    ];
+    let (gaps, _) = refused(&dir, &args);
+    holds(
+        &gaps,
+        &[
+            "1 question found\n   1 · One? · 1\n",
+            "Add --next-version to modelshot benchmark new to take 2, or give another --name",
+        ],
     );
     let read = [
         "benchmark",
@@ -188,6 +221,7 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
         &[
             "60 questions found",
             "The first 50 are added",
+            "   5 · Write about 4 · Names 4\nAnd 45 more.\n",
             "Essays v1 · 50 questions",
         ],
     );
@@ -197,7 +231,13 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
     // Further rows for a benchmark that exists, in one step.
     let args = ["benchmark", "edit", "Capitals", "--from", "-"];
     let more = dir.typed(&args, "Capital of Italy?\tRome", true);
-    holds(&more, &["Capitals v2 · 3 questions"]);
+    holds(
+        &more,
+        &[
+            "1 question found\n   3 · Capital of Italy? · Rome\n",
+            "Capitals v2 · 3 questions",
+        ],
+    );
     let (_, full) = refused(
         &dir,
         &["benchmark", "edit", "Essays", "--from", "Capitals.csv"],
@@ -206,10 +246,18 @@ fn rows_of_a_spreadsheet_become_questions_and_say_what_is_left_out() {
 
     fs::write(dir.0.join("book.xlsx"), "PK").unwrap();
     fs::write(dir.0.join("empty.csv"), "only text\n").unwrap();
+    fs::write(dir.0.join("program.csv"), b"\x7fELF\0\0,1\n").unwrap();
     for (file, why) in [
-        ("book.xlsx", "Save the spreadsheet as CSV"),
+        (
+            "book.xlsx",
+            "Save the spreadsheet as CSV and run modelshot benchmark new --from FILE.csv",
+        ),
         ("empty.csv", "Every line needs a question and its answer"),
-        ("absent.csv", "cannot read \"absent.csv\""),
+        ("absent.csv", "modelshot: there is no file \"absent.csv\"\n"),
+        (
+            "program.csv",
+            "\"program.csv\". This file is not plain text",
+        ),
     ] {
         let (_, error) = refused(&dir, &["benchmark", "new", "--from", file]);
         holds(&error, &[why]);
@@ -324,6 +372,18 @@ fn an_edit_makes_a_new_version_and_leaves_the_first_one() {
     ]
     .concat();
     assert_eq!(dir.cli(&third, true), "3");
+    // Rows have one version of each question, and only a sheet takes the others.
+    fs::write(dir.0.join("rows.csv"), "One?,1\n").unwrap();
+    for args in [
+        &["benchmark", "edit", "Part", "--from", "rows.csv"][..],
+        &["benchmark", "edit", "Part@2", "--rotating"],
+        &["benchmark", "new", "--from", "rows.csv", "--rotating"],
+        &["benchmark", "new", "--example", "--rotating", "--dry-run"],
+    ] {
+        let (shown, error) = refused(&dir, args);
+        assert!(!shown.contains("Write the question"), "{shown}");
+        holds(&error, &["at least 3 versions. Add --out quiz.json"]);
+    }
     let fixed = dir.cli(&["benchmark", "edit", "Part", "--fixed"], true);
     holds(
         &fixed,
@@ -337,6 +397,21 @@ fn an_edit_makes_a_new_version_and_leaves_the_first_one() {
     for (args, why) in [
         (
             &["benchmark", "edit", "example"][..],
+            "this would change nothing",
+        ),
+        (
+            &["benchmark", "edit", "Part", "--fixed", "--only", "1"],
+            "this would change nothing",
+        ),
+        (
+            &[
+                "benchmark",
+                "edit",
+                "Part@3",
+                "--rotating",
+                "--name",
+                "Part",
+            ],
             "this would change nothing",
         ),
         (
@@ -374,6 +449,7 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         {"question": "Say hi", "rule": "exact", "answer": "hi"},
         {"question": "Why?", "rule": "written", "criteria": ["Says why"]},
         {"question": "Not finished"},
+        {"question": "And so on?", "answer": "etc..."},
     ]});
     fs::write(dir.0.join("mix.json"), sheet.to_string()).unwrap();
     let args = |question, answer| {
@@ -417,12 +493,23 @@ fn a_reply_gets_the_real_grade_and_the_reason() {
         holds(&error, &["does not get full credit"]);
     }
     for (question, why) in [
-        ("4", "a person judges"),
-        ("5", "not finished"),
-        ("6", "from 1 to 5"),
+        ("4", "Its criteria are in the field criteria of the sheet"),
+        ("5", "modelshot benchmark check \"mix.json\""),
+        ("6", "no reply can match the answer"),
+        ("7", "from 1 to 6"),
     ] {
         holds(&refused(&dir, &args(question, "x")).1, &[why]);
     }
+    let missing = [
+        "benchmark",
+        "try",
+        "mix.json",
+        "--question",
+        "2",
+        "--answer-file",
+        "absent",
+    ];
+    holds(&refused(&dir, &missing).1, &["there is no file \"absent\""]);
     let piped = [
         "benchmark",
         "try",
@@ -577,6 +664,73 @@ fn a_file_of_somebody_else_is_read_and_checked_before_it_is_added() {
 }
 
 #[test]
+fn a_benchmark_never_answers_to_the_name_of_another() {
+    let dir = Workspace::new();
+    fs::write(dir.0.join("rows.csv"), "One?,1\n").unwrap();
+    let new =
+        |name: &str| ["benchmark", "new", "--from", "rows.csv", "--name", name].map(str::to_owned);
+    let new = |name: &str, success| dir.cli(&new(name).each_ref().map(String::as_str), success);
+    let answer = |name: &str| {
+        let args = [
+            "benchmark",
+            "show",
+            name,
+            "--question",
+            "1",
+            "--field",
+            "answer",
+        ];
+        dir.cli(&args, true)
+    };
+    new("QUIZ", true);
+    dir.cli(&["benchmark", "export", "QUIZ", "--out", "theirs"], true);
+    fs::remove_dir_all(dir.0.join("personal")).unwrap();
+    dir.cli(&["benchmark", "new", "--example", "--name", "Quiz"], true);
+    let quiz = ["benchmark", "new", "--from", "rows.csv", "--name", "quiz"];
+    holds(
+        &refused(&dir, &quiz).0,
+        &["In your library it is called Quiz."],
+    );
+    let add = ["benchmark", "add", "theirs.modelshot-pack", "--keep-both"];
+    holds(
+        &refused(&dir, &add[..3]).1,
+        &["another benchmark called Quiz v1"],
+    );
+    dir.cli(&add, true);
+    assert_eq!([answer("Quiz@1"), answer("QUIZ")], ["85", "1"]);
+    new("Example", true);
+    assert_eq!([answer("example"), answer("Example")], ["10828", "1"]);
+
+    // What the program prints to type works as it stands.
+    for name in ["ends.modelshot-pack", "-x"] {
+        let name = format!("--name={name}");
+        let made = dir.cli(&["benchmark", "new", "--from", "rows.csv", &name], true);
+        let typed = made.split("benchmark show ").nth(1).unwrap();
+        let typed = typed.lines().next().unwrap().trim_matches('"');
+        assert_eq!(answer(typed), "1", "{made}");
+    }
+}
+
+#[test]
+fn a_copy_in_a_folder_has_the_name_and_the_version_of_the_benchmark() {
+    let dir = Workspace::new();
+    fs::create_dir(dir.0.join("shared.files")).unwrap();
+    let export = ["benchmark", "export", "example", "--out", "shared.files/"];
+    dir.cli(&export, true);
+    let copy = "shared.files/BBEH-Modelshot-30-1.modelshot-pack";
+    assert!(dir.0.join(copy).is_file());
+    holds(&refused(&dir, &export).1, &[copy, "already exists"]);
+    holds(
+        &refused(
+            &dir,
+            &["benchmark", "export", "example", "--out", "absent/"],
+        )
+        .1,
+        &["\"absent\" does not exist"],
+    );
+}
+
+#[test]
 fn a_key_never_reaches_a_sheet_or_the_library() {
     let dir = Workspace::new();
     let key = "synthetic-credential-canary";
@@ -646,6 +800,22 @@ fn a_text_that_a_terminal_would_obey_is_never_printed_as_it_is() {
         ],
     );
     assert!(!shown.contains('\u{1b}'));
+    // Neither does a file name, also in the list for programs.
+    #[cfg(unix)]
+    {
+        use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+        for name in [
+            "a\u{202e}\u{9b}[2J.modelshot-pack".as_bytes(),
+            b"b\xff.modelshot-pack",
+        ] {
+            let folder = dir.0.join("personal/benchmarks");
+            // Some systems refuse a name that is no text.
+            let _ = fs::write(folder.join(OsStr::from_bytes(name)), "x");
+        }
+        let list = dir.cli(&["benchmark", "list", "--json"], true);
+        assert!(!list.contains(['\u{202e}', '\u{9b}']), "{list}");
+        holds(&list, &["a\\u202e\\u009b[2J.modelshot-pack"]);
+    }
     // A file or another program gets every sign.
     let exact = [
         "benchmark",

@@ -1,7 +1,7 @@
 //! What the library holds, and what is in one benchmark. Nothing here saves,
 //! adds or runs anything.
 use super::{day, line, place, short, size};
-use crate::common::{Result, plain};
+use crate::common::{self, Result, plain};
 use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
 use modelshot_engine::{
@@ -62,8 +62,7 @@ impl List {
                 }));
             }
             all.extend(kept.iter().map(|s| entry(&saved, s)));
-            serde_json::to_writer_pretty(&mut *out, &all)?;
-            writeln!(out)?;
+            writeln!(out, "{}", common::json(&all.into())?)?;
             return Ok(());
         }
         if !sizes.is_empty() {
@@ -127,11 +126,13 @@ fn detail(s: &Saved) -> String {
 }
 
 fn entry(saved: &[Saved], s: &Saved) -> serde_json::Value {
-    let mut entry = json!({"kind": "library", "path": s.path, "changed_ms": s.changed_ms});
+    // A file name can hold bytes that are no text.
+    let path = s.path.to_string_lossy();
+    let mut entry = json!({"kind": "library", "path": path, "changed_ms": s.changed_ms});
     let facts = match (&s.problem, s.questions) {
         (None, Some(n)) => json!({
             "pack": if library::typed(saved, s).starts_with('"') {
-                json!(s.path)
+                json!(path)
             } else {
                 json!(library::typed(saved, s))
             },

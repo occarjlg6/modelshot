@@ -1,11 +1,14 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
 //! files. The other commands work on local files only.
-use crate::common::{Result, plain, preflight_output};
+use crate::{
+    benchmark::unique,
+    common::{Result, json, plain, preflight_output},
+};
 use clap::{Args, Subcommand};
 use modelshot_core::{
     listing::{
         Entry, LICENSES, Listing, Part, grading_detail, grading_name, language_code, language_name,
-        topic, topics, unseen,
+        topic, topics,
     },
     study::now_ms,
 };
@@ -13,7 +16,7 @@ use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
     display::{counted, path as shown},
-    load_pack,
+    library, load_pack,
     names::sentence,
     storage::{Home, save_pack, utc},
 };
@@ -129,7 +132,12 @@ impl Reading {
         let skipped = self.catalog.skipped;
         if skipped > 0 {
             let need = if skipped == 1 { "needs" } else { "need" };
-            writeln!(out, "{skipped} more {need} a newer version of Modelshot")?;
+            let those = if self.catalog.entries.is_empty() {
+                counted(skipped, "benchmark")
+            } else {
+                format!("{skipped} more")
+            };
+            writeln!(out, "{those} {need} a newer version of Modelshot")?;
         }
         let read = read(self.catalog.fetched_ms);
         writeln!(out, "The list comes from {place} and was read {read}.")?;
@@ -195,22 +203,6 @@ fn terms(license: &str) -> String {
     known.map_or_else(|| license.into(), |(id, text)| format!("{id}. {text}."))
 }
 
-/// JSON that a terminal cannot obey. The same text comes out of it.
-fn json(value: &serde_json::Value) -> Result<String> {
-    let text = serde_json::to_string_pretty(value)?;
-    let mut safe = String::with_capacity(text.len());
-    for c in text.chars() {
-        if c != '\n' && unseen(c) {
-            for unit in c.encode_utf16(&mut [0; 2]) {
-                safe += &format!("\\u{unit:04x}");
-            }
-        } else {
-            safe.push(c);
-        }
-    }
-    Ok(safe)
-}
-
 #[derive(Args)]
 pub struct List {
     /// Show only benchmarks that mention every one of these words
@@ -264,7 +256,8 @@ impl List {
             }
         }
         writeln!(out, "{}", counted(found.len(), "benchmark"))?;
-        if found.is_empty() {
+        // The last lines say it when there are only those of a newer version.
+        if found.is_empty() && !(all.is_empty() && reading.catalog.skipped > 0) {
             writeln!(out, "{}", self.nothing(&filter, &all))?;
         }
         reading.origin(out)
@@ -408,7 +401,7 @@ impl Show {
         }
         let path = library_path(&home, e);
         if path.is_file() {
-            writeln!(out, "{}", try_it(&short(&home, e, &path)))?;
+            writeln!(out, "{}", try_it(&short(&home, &path)))?;
         } else {
             writeln!(
                 out,
@@ -463,19 +456,10 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
 
 /// What to type after `--pack`: the name, or as much more as it takes to
 /// mean this very file.
-fn short(home: &Home, entry: &Entry, path: &Path) -> String {
-    let means = |typed: &str| {
-        let found = home.benchmark_file(Path::new(typed));
-        found.is_ok_and(|file| file.as_deref() == Some(path))
-    };
-    let full = format!("{}@{}", entry.name, entry.version);
-    if means(&entry.name) {
-        entry.name.clone()
-    } else if means(&full) {
-        full
-    } else {
-        shown(path)
-    }
+fn short(home: &Home, path: &Path) -> String {
+    let saved = home.benchmarks().unwrap_or_default();
+    let this = saved.iter().find(|s| s.path == path);
+    this.map_or_else(|| shown(path), |this| library::typed(&saved, this))
 }
 
 fn try_it(pack: &str) -> String {
@@ -492,6 +476,9 @@ pub struct Get {
     /// Write the benchmark to a new file instead of the library
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
+    /// Add it although another benchmark has the same name and version
+    #[arg(long)]
+    keep_both: bool,
     #[command(flatten)]
     place: Place,
 }
@@ -541,7 +528,7 @@ impl Get {
                 "{what} is already in your library, in {}",
                 shown(&place)
             )?;
-            writeln!(out, "{}", try_it(&short(&home, entry, &place)))?;
+            writeln!(out, "{}", try_it(&short(&home, &place)))?;
             return Ok(());
         }
         // An old copy of the list is enough to find a benchmark that is here.
@@ -549,14 +536,25 @@ impl Get {
         if let Some(problem) = reading.problem {
             return Err(problem.into());
         }
-        let listing = reading.source.download(entry)?;
+        if self.out.is_none() && !self.keep_both {
+            unique(
+                &home.benchmarks()?,
+                [&entry.name, &entry.version, &entry.digest],
+                "Write this one to a file with --out FILE",
+            )?;
+        }
+        let listing = reading.source.download(entry).map_err(|e| match e {
+            // The list was read a moment ago, so reading it again changes nothing.
+            Error::Differs => "this benchmark differs from the one in the list, so nothing was saved. Try again later. If it stays like that, tell whoever runs the marketplace".into(),
+            e => Box::<dyn std::error::Error>::from(e),
+        })?;
         let (path, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
             let pack = shown(&path);
             (path, pack)
         } else {
             let path = home.add_pack(&listing.pack)?;
-            let pack = short(&home, entry, &path);
+            let pack = short(&home, &path);
             (path, pack)
         };
         if matches!(kept, Kept::Damaged) {
@@ -762,20 +760,5 @@ impl Index {
             )?;
         }
         Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn json_keeps_every_character_and_shows_none_that_a_terminal_obeys() {
-        let text = "ñ \u{1f9ea}\n\u{1b}[2J \u{202e}\u{9b}\u{e0041}";
-        let written = json(&serde_json::json!({"sample": text})).unwrap();
-        assert!(!written.chars().any(|c| c != '\n' && unseen(c)));
-        assert!(written.contains("ñ \u{1f9ea}"), "{written}");
-        let read: serde_json::Value = serde_json::from_str(&written).unwrap();
-        assert_eq!(read["sample"], text);
     }
 }

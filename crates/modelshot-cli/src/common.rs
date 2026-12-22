@@ -53,6 +53,22 @@ pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Res
     render::summary(out, record, None, false)
 }
 
+/// JSON that a terminal cannot obey. The same text comes out of it.
+pub fn json(value: &serde_json::Value) -> Result<String> {
+    let text = serde_json::to_string_pretty(value)?;
+    let mut safe = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c != '\n' && unseen(c) {
+            for unit in c.encode_utf16(&mut [0; 2]) {
+                safe += &format!("\\u{unit:04x}");
+            }
+        } else {
+            safe.push(c);
+        }
+    }
+    Ok(safe)
+}
+
 /// A terminal obeys control characters and marks that reorder a line, so none
 /// of them gets through.
 pub fn plain(text: &str) -> String {
@@ -64,4 +80,19 @@ pub fn plain(text: &str) -> String {
             c => c,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn json_keeps_every_character_and_shows_none_that_a_terminal_obeys() {
+        let text = "ñ \u{1f9ea}\n\u{1b}[2J \u{202e}\u{9b}\u{e0041}";
+        let written = json(&serde_json::json!({"sample": text})).unwrap();
+        assert!(!written.chars().any(|c| c != '\n' && unseen(c)));
+        assert!(written.contains("ñ \u{1f9ea}"), "{written}");
+        let read: serde_json::Value = serde_json::from_str(&written).unwrap();
+        assert_eq!(read["sample"], text);
+    }
 }
