@@ -2,9 +2,10 @@
 //!
 //! It is plain data behind a fixed address. `index.json` describes every
 //! listing and `listings/NAME@VERSION.json` holds one. Reading needs no
-//! account, and nothing here is code. `account` has what does need one. Every file is bounded, compared with the
-//! digest of the list and validated like any other imported pack. Reading the
-//! list or a listing never starts a capture or contacts a model.
+//! account, and nothing here is code. `account` has what does need one. Every
+//! file is bounded, compared with the digest of the list and validated like any
+//! other imported pack. Reading the list or a listing never starts a capture or
+//! contacts a model.
 use crate::{
     Error, ensure_private, load_pack, read_file, require_new,
     storage::{Home, private_dir},
@@ -44,9 +45,13 @@ fn rejected(detail: impl Into<String>) -> Error {
 
 /// Whether a file is of another kind than the one with this field. That is a
 /// better reason than the first place where it differs. A damaged file, which
-/// starts like the right one, keeps that place.
+/// starts like the right one, keeps that place. Only the first value counts,
+/// because question sets are often one object per line.
 fn unlike(bytes: &[u8], field: &str) -> bool {
-    match serde_json::from_slice::<BTreeMap<String, IgnoredAny>>(bytes) {
+    // Some editors of Windows put this mark before the text.
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    let mut first = serde_json::Deserializer::from_slice(bytes);
+    match BTreeMap::<String, IgnoredAny>::deserialize(&mut first) {
         Ok(fields) => !fields.contains_key(field),
         Err(_) => !bytes.trim_ascii_start().starts_with(b"{"),
     }

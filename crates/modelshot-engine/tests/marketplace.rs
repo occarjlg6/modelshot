@@ -876,14 +876,15 @@ fn a_file_of_another_kind_is_told_what_it_should_be() {
     let write = |text: &str| fs::write(&file, text).unwrap();
     let pack = serde_json::to_string(&good.pack).unwrap();
     let prepared = serde_json::to_string(&good).unwrap();
-    for other in [&pack, "hello canary", r#"{"run":{"canary":1}}"#] {
+    let lines = "{\"canary\":1}\n{\"canary\":2}\n";
+    for other in [&pack, "hello canary", r#"{"run":{"canary":1}}"#, lines] {
         write(other);
         let refused = message(catalog::open(&file));
         let expected = "expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
         assert!(refused.ends_with(expected), "{refused}");
         assert!(!refused.contains("canary"), "{refused}");
     }
-    for other in [&prepared, "hello canary", r#"{"run":{"canary":1}}"#] {
+    for other in [&prepared, "hello canary", r#"{"run":{"canary":1}}"#, lines] {
         write(other);
         let refused = message(catalog::unprepared(&file));
         assert!(refused.contains("expected a benchmark file. Export one"));
@@ -896,6 +897,11 @@ fn a_file_of_another_kind_is_told_what_it_should_be() {
     assert!(message(catalog::unprepared(&file)).contains("line 1, column"));
     write(&prepared.replacen(',', " ", 1));
     assert!(message(catalog::open(&file)).contains("line 1, column"));
+    // A mark before the text does not make it another kind of file.
+    write(&format!("\u{feff}{pack}"));
+    assert!(message(catalog::unprepared(&file)).contains("line 1, column 1"));
+    write(&format!("\u{feff}{prepared}"));
+    assert!(message(catalog::open(&file)).contains("line 1, column 1"));
     write(r#"{"schema":2,"pages":[]}"#);
     assert!(message(catalog::open(&file)).contains("newer version"));
 }
