@@ -559,3 +559,81 @@ fn a_refusal_is_told_and_the_key_never_follows_a_redirect() {
     let shelf = Source::parse(folder.0.to_str().unwrap()).unwrap();
     assert!(shelf.service().is_none());
 }
+
+#[test]
+fn a_change_whose_answer_is_lost_may_have_been_made() {
+    let folder = Folder::new();
+    let home = folder.home();
+    let me = session();
+    let listing = Listing::decode(LISTING.as_bytes()).unwrap();
+    let index: Value = serde_json::from_str(INDEX).unwrap();
+    let entry = serde_json::from_value(index["entries"][0].clone()).unwrap();
+    let code = |result: Result<(), Error>| match result {
+        Err(Error::Service(refusal)) => refusal.code,
+        other => panic!("{other:?}"),
+    };
+    // It takes every question and hangs up.
+    let server = Server::always(0, "");
+    let service = server.service();
+    service.keep(&home, &me).unwrap();
+    for result in [
+        service.publish(&me, &listing, "2026-12-22").map(drop),
+        service.withdraw(&me, "read-sql", "1"),
+        service.rate(&me, "read-sql", 4, "Clear."),
+        service.unrate(&me, "read-sql"),
+        service.report(Some(&me), &entry, "wrong", "Question 3."),
+        service.unreport(&me, 12),
+        service.sign_out_everywhere(&home, &me),
+    ] {
+        assert_eq!(code(result), "unanswered");
+    }
+    // Nobody who signs in to look finds the deleted account again.
+    let gone = service.leave(&home, &me);
+    let said = gone.as_ref().unwrap_err().to_string();
+    assert!(said.contains("signing in would make a new one"), "{said}");
+    assert_eq!(code(gone), "unanswered-delete");
+    assert!(service.session(&home).is_some(), "it can be tried again");
+    // The account shows neither a decision nor a report without a name.
+    let ban = Decision::Ban { account: 9 };
+    for result in [
+        service.decide(&me, &ban),
+        service.report(None, &entry, "wrong", "Question 3."),
+    ] {
+        assert_eq!(code(result), "unanswered-again");
+    }
+    // What only reads, and a sign-in, can simply be asked again.
+    for said in [
+        refused(service.profile(&me)),
+        refused(service.ratings(Some(&me), "read-sql")),
+        refused(service.pending(&me)),
+        refused(service.start()),
+    ] {
+        assert!(said.contains("Check your internet connection"), "{said}");
+    }
+
+    // An answer that breaks off is lost as well.
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = format!("http://{}/v1", socket.local_addr().unwrap());
+    let half = thread::spawn(move || {
+        let (stream, _) = socket.accept().unwrap();
+        let mut reader = BufReader::new(&stream);
+        let mut head = String::new();
+        while reader.read_line(&mut head).unwrap() > 2 {}
+        write!(&stream, "HTTP/1.1 200 Test\r\nContent-Length: 9\r\n\r\n{{").unwrap();
+    });
+    let service = Source::parse(&address).unwrap().service().unwrap();
+    assert_eq!(code(service.unrate(&me, "read-sql")), "unanswered");
+    half.join().unwrap();
+
+    // Without a connection nothing has been done.
+    let service = Source::parse("http://127.0.0.1:9/v1").unwrap();
+    let service = service.service().unwrap();
+    for result in [
+        service.unrate(&me, "read-sql"),
+        service.leave(&home, &me),
+        service.decide(&me, &ban),
+    ] {
+        let said = refused(result);
+        assert!(said.contains("Check your internet connection"), "{said}");
+    }
+}

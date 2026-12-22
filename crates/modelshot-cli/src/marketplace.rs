@@ -108,11 +108,31 @@ pub enum Marketplace {
     },
 }
 
-pub fn source(from: Option<String>) -> Result<Source> {
+pub fn source(from: Option<&str>) -> Result<Source> {
     Ok(match from {
-        Some(place) => Source::parse(&place)?,
+        Some(place) => Source::parse(place)?,
         None => Source::discover()?,
     })
+}
+
+/// A command for someone to run, in the same marketplace as this one. Without
+/// `--from` it would go to another one.
+pub fn command(what: &str, from: Option<&str>) -> String {
+    let from = from.map(|place| format!(" --from {}", quoted(place)));
+    format!("modelshot marketplace {what}{}", from.unwrap_or_default())
+}
+
+/// A value as a shell takes it. The brackets of an address and the spaces of a
+/// folder mean something else to it.
+fn quoted(value: &str) -> String {
+    let bare = |c: char| c.is_ascii_alphanumeric() || "-_./:@%+=,".contains(c);
+    if !value.is_empty() && value.chars().all(bare) {
+        value.into()
+    } else if cfg!(windows) {
+        format!("\"{value}\"")
+    } else {
+        format!("'{}'", value.replace('\'', r"'\''"))
+    }
 }
 
 fn today() -> Result<String> {
@@ -139,8 +159,20 @@ fn opinion(entry: &Entry) -> Option<String> {
     })
 }
 
-/// Every question of a benchmark with its answer and how it is graded.
+/// The credits of a benchmark, which can say anything and reach everyone who
+/// downloads it, and then every question with its answer and how it is graded.
 pub fn questions(out: &mut impl Write, pack: &Pack) -> Result<()> {
+    if let Some(credits) = &pack.manifest {
+        writeln!(out, "\nCredits in the file")?;
+        for (key, value) in [
+            ("Author", &credits.author),
+            ("License", &credits.license),
+            ("Source", &credits.source),
+            ("Selection", &credits.selection),
+        ] {
+            writeln!(out, "{key:<10} {}", plain(value))?;
+        }
+    }
     let ids = pack.manifest.as_ref().map(|m| &m.ids);
     for (i, family) in pack.families.iter().enumerate() {
         let id = ids.and_then(|ids| ids.get(i));
@@ -188,11 +220,17 @@ pub fn plain(text: &str) -> String {
         .collect()
 }
 
-pub fn choose<'a>(catalog: &'a Catalog, name: &str, version: Option<&str>) -> Result<&'a Entry> {
+pub fn choose<'a>(
+    catalog: &'a Catalog,
+    name: &str,
+    version: Option<&str>,
+    from: Option<&str>,
+) -> Result<&'a Entry> {
     catalog.find(name, version).ok_or_else(|| {
         let versions = catalog.versions(name).join(", ");
         if versions.is_empty() {
-            format!("the marketplace has no benchmark {name:?}. Run modelshot marketplace list")
+            let list = command("list", from);
+            format!("the marketplace has no benchmark {name:?}. Run {list}")
         } else {
             format!("{name} has no such version. Available: {versions}")
         }
@@ -208,7 +246,7 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             sort,
             from,
         } => {
-            let catalog = source(from)?.list(&Home::discover()?)?;
+            let catalog = source(from.as_deref())?.list(&Home::discover()?)?;
             let query = search.unwrap_or_default();
             let mut found: Vec<_> = catalog
                 .latest()
@@ -251,9 +289,9 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             questions: all,
             from,
         } => {
-            let source = source(from)?;
+            let source = source(from.as_deref())?;
             let catalog = source.list(&Home::discover()?)?;
-            let e = choose(&catalog, &name, version.as_deref())?;
+            let e = choose(&catalog, &name, version.as_deref(), from.as_deref())?;
             writeln!(out, "{}\n{}\n", e.title, e.summary)?;
             for (key, value) in [
                 ("Name", format!("{} {}", e.name, e.version)),
@@ -301,10 +339,11 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             out: path,
             from,
         } => {
-            let source = source(from)?;
+            let source = source(from.as_deref())?;
             let home = Home::discover()?;
             let catalog = source.list(&home)?;
-            let listing = source.download(choose(&catalog, &name, version.as_deref())?)?;
+            let entry = choose(&catalog, &name, version.as_deref(), from.as_deref())?;
+            let listing = source.download(entry)?;
             let path = match path {
                 Some(path) => {
                     save_pack(&path, &listing.pack)?;
@@ -393,4 +432,42 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const READ_SQL: &str = include_str!("../../../catalog/listings/read-sql@1.json");
+
+    #[test]
+    fn a_command_goes_to_the_same_marketplace() {
+        assert_eq!(command("list", None), "modelshot marketplace list");
+        let address = "https://example.org:8443/my_team/v1";
+        let expected = format!("modelshot marketplace logout --from {address}");
+        assert_eq!(command("logout", Some(address)), expected);
+        let quote = if cfg!(windows) { '"' } else { '\'' };
+        for place in ["http://[::1]:8791/v1", "our benchmarks", "a;b", ""] {
+            let said = command("list", Some(place));
+            let expected = format!("modelshot marketplace list --from {quote}{place}{quote}");
+            assert_eq!(said, expected);
+        }
+        #[cfg(not(windows))]
+        assert_eq!(quoted("Ana's"), r"'Ana'\''s'");
+    }
+
+    #[test]
+    fn the_credits_are_shown_before_the_questions_and_cannot_hide_anything() {
+        let mut pack = Listing::decode(READ_SQL.as_bytes()).unwrap().pack;
+        let credits = pack.manifest.as_mut().unwrap();
+        credits.author = "Eve".into();
+        credits.license = "CC-BY-4.0, and \u{202e}Jane is a thief".into();
+        credits.source = "https://example.org/\u{1b}[2J".into();
+        credits.selection = "Phone 555 0100".into();
+        let mut out = Vec::new();
+        questions(&mut out, &pack).unwrap();
+        let expected = "\nCredits in the file\nAuthor     Eve\nLicense    CC-BY-4.0, and \u{fffd}Jane is a thief\nSource     https://example.org/\u{fffd}[2J\nSelection  Phone 555 0100\n\nQuestion 1 of 18";
+        let said = String::from_utf8(out).unwrap();
+        assert!(said.starts_with(expected), "{said}");
+    }
 }
