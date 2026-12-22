@@ -62,6 +62,8 @@ impl Told for Moves {
             _ if n == 0 => "No comparable Replay scores".into(),
             (0, 0) if n == 1 => "The one comparable question kept its score".into(),
             (0, 0) => format!("All {n} comparable questions kept their score"),
+            (0, _) if n == 1 => "The one comparable question scored higher".into(),
+            _ if n == 1 => "The one comparable question scored lower".into(),
             (0, up) => format!("{up} of {n} Replay questions scored higher"),
             (down, _) => format!("{down} of {n} Replay questions scored lower"),
         }
@@ -81,7 +83,10 @@ impl Told for Moves {
             )),
         };
         let quiet = self.matched > 0 && self.lower + self.higher == 0;
-        let outcome = (!quiet || self.lost + self.regraded == 0).then(|| self.outcome());
+        // The headline has said all about a single question that moved.
+        let alone = self.matched == 1 && !quiet;
+        let outcome = !alone && (!quiet || self.lost + self.regraded == 0);
+        let outcome = outcome.then(|| self.outcome());
         let parts: Vec<String> = [outcome, lost, regraded].into_iter().flatten().collect();
         parts.join(" ")
     }
@@ -779,4 +784,35 @@ pub(super) fn bullet(ui: &mut Ui, text: &str) {
 pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
     let accent: Color32 = colors(ui).accent;
     ui.link(words(text, Weight::Medium, size::BODY, accent))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use modelshot_engine::told;
+
+    /// The terminal prints the sentences of `told`. The window has its own,
+    /// because they are translated and lead to its buttons.
+    #[test]
+    fn the_window_and_the_terminal_say_the_same_about_a_comparison() {
+        let few = || 0..3_usize;
+        for (lower, higher, same) in
+            few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+        {
+            for (lost, regraded) in few().flat_map(|a| few().map(move |b| (a, b))) {
+                let moves = Moves {
+                    lower,
+                    higher,
+                    same,
+                    matched: lower + higher + same,
+                    lost,
+                    regraded,
+                };
+                let told = told::comparison(&moves);
+                assert_eq!(moves.headline(), told.title, "{moves:?}");
+                assert!(moves.sentence().starts_with(&told.detail), "{moves:?}");
+                assert_eq!(moved(lower, higher), told::crossed(lower, higher));
+            }
+        }
+    }
 }

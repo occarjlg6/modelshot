@@ -7,7 +7,7 @@
 //! list or a listing never starts a capture or contacts a model.
 use crate::{
     Error, ensure_private, read_file, require_new,
-    storage::{Home, private_dir},
+    storage::{Home, lock, private_dir, replace},
 };
 use modelshot_core::{
     listing::{self, Entry, Listing, MAX_LISTING, SCHEMA, file_name, fold},
@@ -405,7 +405,9 @@ impl Source {
     fn keep(&self, home: &Home, bytes: &[u8], fetched_ms: u64) -> Result<(), Error> {
         let index = String::from_utf8_lossy(bytes);
         let saved = serde_json::to_vec(&Saved { fetched_ms, index })?;
-        replace(&self.copy(home), &saved)
+        let copy = self.copy(home);
+        private_dir(copy.parent().ok_or(Error::Options)?)?;
+        replace(&copy, &saved)
     }
 
     /// The copy of the last list from this same place.
@@ -458,19 +460,6 @@ fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Er
             return Err(Error::Marketplace("It took too long to answer. Try again."));
         }
     }
-}
-
-/// Swap a derived file in one step. Never used for evidence.
-fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
-    let folder = path.parent().ok_or(Error::Options)?;
-    private_dir(folder)?;
-    let temporary = folder.join(format!("{}-{}.tmp", std::process::id(), now_ms()?));
-    write_new(&temporary, bytes)?;
-    if let Err(e) = std::fs::rename(&temporary, path) {
-        let _ = std::fs::remove_file(temporary);
-        return Err(e.into());
-    }
-    Ok(())
 }
 
 /// Why a listing cannot stand beside the others: its name, its title or its
@@ -626,14 +615,7 @@ impl Shelf<'_> {
 
     /// One change at a time. The system releases the lock with the file.
     fn lock(&self) -> Result<std::fs::File, Error> {
-        let mut options = std::fs::File::options();
-        let lock = options
-            .create(true)
-            .truncate(false)
-            .write(true)
-            .open(self.0.join(".lock"))?;
-        lock.lock()?;
-        Ok(lock)
+        lock(&self.0.join(".lock"))
     }
 
     /// Write the list again from the files. True when it changed.

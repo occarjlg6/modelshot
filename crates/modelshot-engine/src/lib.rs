@@ -42,7 +42,7 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("snapshot was saved to {0:?}, but removal of its private checkpoint failed")]
+    #[error("snapshot was saved to {path}, but removal of its private checkpoint failed", path = display::path(.0))]
     Cleanup(PathBuf),
     #[error("invalid or damaged capture checkpoint")]
     Checkpoint,
@@ -66,7 +66,7 @@ pub enum Error {
     SavedFile,
     #[error("{0}")]
     Saved(&'static str),
-    #[error("could not write new defaults. Previous preferences are preserved at {0:?}")]
+    #[error("could not write new defaults. Previous preferences are preserved at {path}", path = display::path(.0))]
     Reset(PathBuf),
     #[error("a schedule needs at least one run, and a finite number of runs for a hosted provider")]
     Schedule,
@@ -100,23 +100,26 @@ pub enum Error {
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]
     Credential(&'static str),
-    #[error("output {0:?} already exists. Choose a new filename to preserve the original")]
+    #[error("output {path} already exists. Choose a new filename to preserve the original", path = display::path(.0))]
     Exists(PathBuf),
     #[error(
-        "a pending capture exists. Inspect it with modelshot recover {0:?} or choose another output filename"
+        "a pending capture exists. Inspect it with modelshot recover {path} or choose another output filename",
+        path = display::path(.0)
     )]
     Pending(PathBuf),
     /// The run was not saved as a snapshot. This checkpoint holds its answers.
     #[error("{1}")]
     Unsaved(PathBuf, Box<Self>),
-    #[error("could not read {0:?}. {why}", why = names::capital(.1))]
+    #[error("could not read {path}. {why}", why = names::capital(.1), path = display::path(.0))]
     Input(PathBuf, String),
     #[error(
-        "the sheet {0:?} and the private file beside it do not belong together. Use the two files that were saved together"
+        "the sheet {path} and the private file beside it do not belong together. Use the two files that were saved together",
+        path = display::path(.0)
     )]
     SheetPair(PathBuf),
     #[error(
-        "the sheet {0:?} has {1} entries instead of {2}. Put back the entries that were removed, or take out those that were added"
+        "the sheet {path} has {1} entries instead of {2}. Put back the entries that were removed, or take out those that were added",
+        path = display::path(.0)
     )]
     SheetEntries(PathBuf, usize, usize),
     #[error(
@@ -139,17 +142,19 @@ pub enum Error {
         "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
     )]
     ManyRows,
-    #[error("your library cannot be read. Check that {0:?} is a folder that you can open")]
+    #[error("your library cannot be read. Check that {path} is a folder that you can open", path = display::path(.0))]
     Library(PathBuf),
     #[error(
-        "{0:?} holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE"
+        "{path} holds rows of questions, not a finished benchmark. Make one with modelshot benchmark new --from FILE",
+        path = display::path(.0)
     )]
     Rows(PathBuf),
     #[error(
-        "{0:?} is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name"
+        "{path} is a benchmark that is still being written. Save it with modelshot benchmark save FILE, then use its name",
+        path = display::path(.0)
     )]
     Unfinished(PathBuf),
-    #[error("{0:?} has the ending of another kind of file. Use a name such as quiz.json")]
+    #[error("{path} has the ending of another kind of file. Use a name such as quiz.json", path = display::path(.0))]
     SheetName(PathBuf),
     #[error(transparent)]
     Lost(#[from] lookup::Lost),

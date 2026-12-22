@@ -175,6 +175,7 @@ impl Home {
     /// Write down whether the store has a key of this provider, so that it is
     /// only ever opened for a person who asked for that.
     pub fn note_key(&self, provider: Provider, kept: bool) -> Result<(), Error> {
+        let _lock = self.lock()?;
         let mut all = self.kept_keys();
         if all.contains(&provider) == kept {
             return Ok(());

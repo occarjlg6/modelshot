@@ -502,6 +502,7 @@ impl Home {
         &self,
         change: impl FnOnce(&mut Saved) -> Result<(), Error>,
     ) -> Result<Saved, Error> {
+        let _lock = self.lock()?;
         let before = self.saved()?;
         let mut saved = before.clone();
         change(&mut saved)?;
@@ -580,6 +581,54 @@ mod tests {
     }
 
     #[test]
+    fn programs_that_save_at_the_same_time_keep_every_change() {
+        let folder = Folder::new("together");
+        let home = &folder.0;
+        let names: Vec<_> = (0..8).map(|n| format!("Profile {n}")).collect();
+        std::thread::scope(|scope| {
+            for name in &names {
+                scope.spawn(|| {
+                    home.change_saved(|saved| {
+                        saved.add_profile(profile(name));
+                        Ok(())
+                    })
+                    .unwrap();
+                });
+            }
+            for provider in [Provider::Openai, Provider::Gemini, Provider::Anthropic] {
+                scope.spawn(move || home.note_key(provider, true).unwrap());
+            }
+            for repeats in [true, false] {
+                scope.spawn(move || {
+                    let _lock = home.lock().unwrap();
+                    let mut prefs = home.settings().unwrap();
+                    if repeats {
+                        prefs.repeats = 2;
+                    } else {
+                        prefs.desktop_writing = true;
+                    }
+                    home.save_settings(&prefs).unwrap();
+                });
+            }
+        });
+        assert_eq!(home.saved().unwrap().profiles().len(), names.len());
+        assert_eq!(home.kept_keys().len(), 3);
+        let prefs = home.settings().unwrap();
+        assert!(prefs.repeats == 2 && prefs.desktop_writing);
+    }
+
+    #[test]
+    fn a_change_that_cannot_be_written_leaves_nothing_behind() {
+        let folder = Folder::new("blocked");
+        let home = &folder.0;
+        fs::create_dir_all(home.0.join("baseline.id")).unwrap();
+        assert!(home.pin(Some(&"a".repeat(64))).is_err());
+        let left = fs::read_dir(&home.0).unwrap();
+        let left: Vec<_> = left.map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(left, ["baseline.id"]);
+    }
+
+    #[test]
     fn models_survive_a_restart_and_can_be_edited_and_deleted() {
         let folder = Folder::new("models");
         let home = &folder.0;
@@ -631,7 +680,9 @@ mod tests {
             home.change_saved(|s| s.change_model(&second, Some(moved.clone())))
                 .is_err()
         );
-        assert_eq!(fs::read_dir(&home.0).unwrap().count(), 1, "leftover files");
+        let left = fs::read_dir(&home.0).unwrap();
+        let left: Vec<_> = left.map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(left.len(), 2, "only the list and the lock: {left:?}");
     }
 
     #[test]

@@ -139,6 +139,35 @@ pub(crate) fn private_dir(path: &Path) -> std::io::Result<()> {
     private_directory(true).create(path)
 }
 
+/// Wait until no other program holds this file. A disk without locks, as some
+/// shared folders are, works as before.
+pub(crate) fn lock(path: &Path) -> Result<fs::File, Error> {
+    let mut options = fs::File::options();
+    let file = options
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path)?;
+    match file.lock() {
+        Err(e) if e.kind() != std::io::ErrorKind::Unsupported => Err(e.into()),
+        _ => Ok(file),
+    }
+}
+
+/// Swap a file in one step, and leave nothing behind when that fails. Never
+/// used for evidence.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    let name = format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?);
+    let temporary = path.with_file_name(name);
+    write_new(&temporary, bytes)?;
+    if let Err(e) = fs::rename(&temporary, path) {
+        let _ = fs::remove_file(temporary);
+        return Err(e.into());
+    }
+    Ok(())
+}
+
 impl Home {
     pub fn discover() -> Result<Self, Error> {
         if let Some(path) = std::env::var_os("MODELSHOT_HOME").filter(|p| !p.is_empty()) {
@@ -270,17 +299,19 @@ impl Home {
         self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
     }
 
+    /// Hold this while a file of this folder is read, changed and written, so
+    /// that two programs never undo what the other one saved. The system
+    /// releases it with the file, also when a program ends early.
+    pub fn lock(&self) -> Result<fs::File, Error> {
+        private_dir(&self.0)?;
+        lock(&self.0.join(".lock"))
+    }
+
     /// Write a file of this folder in one step, so a reader finds either the
     /// old content or the new one.
     pub(crate) fn replace(&self, path: &Path, bytes: &[u8]) -> Result<(), Error> {
         private_dir(&self.0)?;
-        let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let temp = self
-            .0
-            .join(format!("{name}-{}-{}.tmp", std::process::id(), now_ms()?));
-        write_new(&temp, bytes)?;
-        fs::rename(temp, path)?;
-        Ok(())
+        replace(path, bytes)
     }
 
     /// The providers whose key a person asked to keep in the password store of

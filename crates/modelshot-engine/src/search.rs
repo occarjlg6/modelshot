@@ -4,6 +4,7 @@
 use crate::names::readable;
 use modelshot_core::{
     bench::Track,
+    listing::{mark, plain},
     study::{Observation, Record},
 };
 use std::ops::Range;
@@ -15,48 +16,30 @@ pub struct Needle {
     words: Vec<Vec<char>>,
 }
 
-/// One letter as it is compared. It stays one letter, so that no position
-/// moves.
+/// One letter as it is compared. White space of every kind is the same.
 fn fold(c: char) -> char {
-    let c = match c {
-        c if c.is_ascii() => c.to_ascii_lowercase(),
-        c => c.to_lowercase().next().unwrap_or(c),
-    };
     match c {
         c if c.is_whitespace() => ' ',
-        // The Greek small sigma has a second form at the end of a word.
-        'ς' => 'σ',
-        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' | 'ā' | 'ă' | 'ą' => 'a',
-        'ç' | 'ć' | 'č' => 'c',
-        'ď' => 'd',
-        'é' | 'è' | 'ê' | 'ë' | 'ē' | 'ė' | 'ę' | 'ě' => 'e',
-        'ğ' => 'g',
-        'í' | 'ì' | 'î' | 'ï' | 'ī' | 'į' => 'i',
-        'ľ' => 'l',
-        'ñ' | 'ń' | 'ň' => 'n',
-        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'ō' | 'ő' => 'o',
-        'ř' => 'r',
-        'ś' | 'š' | 'ş' | 'ș' => 's',
-        'ť' | 'ţ' | 'ț' => 't',
-        'ú' | 'ù' | 'û' | 'ü' | 'ū' | 'ů' | 'ű' | 'ų' => 'u',
-        'ý' | 'ÿ' => 'y',
-        'ź' | 'ž' | 'ż' => 'z',
-        c => c,
+        c => plain(c),
     }
 }
 
-/// How many bytes at the start of `text` match.
+/// What was typed, as it is compared.
+fn letters(typed: &str) -> Vec<char> {
+    typed.chars().filter(|c| !mark(*c)).map(fold).collect()
+}
+
+/// How many bytes at the start of `text` match. Accents that follow their
+/// letter belong to it.
 fn starts(text: &str, wanted: &[char]) -> Option<usize> {
-    let mut chars = text.chars();
-    let mut end = 0;
+    let mut chars = text.char_indices().peekable();
     for w in wanted {
-        let c = chars.next()?;
-        if fold(c) != *w {
+        if fold(chars.next()?.1) != *w {
             return None;
         }
-        end += c.len_utf8();
+        while chars.next_if(|(_, c)| mark(*c)).is_some() {}
     }
-    Some(end)
+    Some(chars.peek().map_or(text.len(), |(at, _)| *at))
 }
 
 fn places(text: &str, wanted: &[char]) -> Vec<Range<usize>> {
@@ -79,7 +62,7 @@ fn holds(text: &str, wanted: &[char]) -> bool {
 /// Whether a name holds what was typed, letter by letter. Nothing typed is in
 /// every name.
 pub fn contains(name: &str, typed: &str) -> bool {
-    let typed: Vec<char> = typed.trim().chars().map(fold).collect();
+    let typed = letters(typed.trim());
     typed.is_empty() || holds(name, &typed)
 }
 
@@ -88,7 +71,8 @@ impl Needle {
     pub fn new(query: &str) -> Option<Self> {
         let words: Vec<Vec<char>> = query
             .split_whitespace()
-            .map(|word| word.chars().map(fold).collect())
+            .map(letters)
+            .filter(|word| !word.is_empty())
             .collect();
         let phrase = words.join(&' ');
         (phrase.len() > 1).then_some(Self { phrase, words })
@@ -290,6 +274,25 @@ mod tests {
         assert!(contains("anything", "  "));
         assert!(!contains("Lógica", "música"));
         assert!(Needle::new("a").is_none());
+    }
+
+    #[test]
+    fn accents_that_are_stored_apart_from_their_letter_do_not_matter_either() {
+        // As macOS writes the names of files, and some models their answers.
+        let apart = "El ana\u{301}lisis esta\u{301} hecho";
+        for (typed, whole) in [
+            ("analisis", "ana\u{301}lisis"),
+            ("análisis", "ana\u{301}lisis"),
+            ("lisis esta", "lisis esta\u{301}"),
+        ] {
+            let found = Needle::new(typed).unwrap().find(apart);
+            assert_eq!(found.len(), 1, "{typed}");
+            assert_eq!(&apart[found[0].clone()], whole);
+        }
+        let typed = Needle::new("ana\u{301}lisis").unwrap();
+        assert_eq!(typed.find("un análisis útil").len(), 1);
+        assert!(contains("ма\u{438}\u{306}", "май"));
+        assert!(Needle::new("\u{301} \u{301}").is_none());
     }
 
     #[test]
