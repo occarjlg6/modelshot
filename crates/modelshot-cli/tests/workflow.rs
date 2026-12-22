@@ -1108,3 +1108,80 @@ fn credential_echo_from_loopback_is_discarded_and_stops_the_run() {
             .contains("Credential echo blocked")
     );
 }
+
+#[test]
+fn the_manual_is_read_searched_and_saved_without_a_network() {
+    let dir = Workspace::new();
+    let list = dir.cli(&["manual"], true);
+    assert!(list.contains("Take a snapshot") && list.contains("Output token cap"));
+    let section = dir.cli(&["manual", "output", "token", "cap"], true);
+    assert!(section.contains("Output token cap") && section.contains("512"));
+    assert!(!section.contains("**"), "{section}");
+    // Other words are searched for. A search names the sections it found.
+    let found = dir.cli(&["manual", "docker", "container"], true);
+    assert!(found.contains("Code execution"), "{found}");
+    let missing = dir.cli(&["manual", "no-such-words-anywhere"], false);
+    assert!(missing.contains("nothing in the manual matches"));
+
+    let file = dir.0.join("manual.pdf");
+    dir.cli(&["manual", "--out", "manual.pdf"], true);
+    let saved = fs::read(&file).unwrap();
+    assert!(saved.starts_with(b"%PDF-1.7") && saved.len() > 200_000);
+    let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
+    assert!(refused.contains("already exists"));
+    assert_eq!(fs::read(&file).unwrap(), saved);
+    dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
+    // Reading creates no data folder.
+    assert!(!dir.0.join("personal").exists());
+}
+
+/// The long options in a text, such as `--seed`.
+fn options(text: &str) -> std::collections::BTreeSet<String> {
+    let words = text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'));
+    let long = words.filter(|w| w.len() > 3 && w.starts_with("--"));
+    long.map(|w| w.trim_end_matches('-').to_owned()).collect()
+}
+
+#[test]
+fn the_manual_names_every_command_and_option_and_no_others() {
+    let dir = Workspace::new();
+    let manual = modelshot_guide::SOURCE.replace("\r\n", "\n");
+    let from = manual.find("\n## Command line\n").unwrap();
+    let to = manual[from + 4..].find("\n## ").unwrap() + from + 4;
+    let chapter = &manual[from..to];
+    let commands = |help: &str| -> Vec<String> {
+        let list = help.split("Commands:\n").nth(1).unwrap_or_default();
+        let rows = list.lines().take_while(|line| line.starts_with("  "));
+        let names = rows.filter(|line| !line.starts_with("   "));
+        names
+            .filter_map(|line| line.split_whitespace().next())
+            .filter(|name| *name != "help")
+            .map(str::to_owned)
+            .collect()
+    };
+    let mut known = options("--help --version");
+    let mut open: Vec<Vec<String>> = vec![vec![]];
+    while let Some(path) = open.pop() {
+        let mut args: Vec<&str> = path.iter().map(String::as_str).collect();
+        args.push("--help");
+        let help = dir.cli(&args, true);
+        known.extend(options(&help));
+        for name in commands(&help) {
+            let named = [format!("`{name}`"), format!("modelshot {name}")];
+            let nested = !path.is_empty() && chapter.contains(&name);
+            assert!(
+                nested || named.iter().any(|n| chapter.contains(n)),
+                "the manual does not name the command {path:?} {name}"
+            );
+            open.push(path.iter().cloned().chain([name]).collect());
+        }
+    }
+    let written = options(chapter);
+    let missing: Vec<_> = known.difference(&written).collect();
+    assert!(missing.is_empty(), "not in the manual: {missing:?}");
+    let invented: Vec<_> = written
+        .difference(&known)
+        .filter(|o| !["--locked", "--frozen", "--path"].contains(&o.as_str()))
+        .collect();
+    assert!(invented.is_empty(), "only in the manual: {invented:?}");
+}

@@ -8,3 +8,5 @@
 # Keep reproducible data and detached checksums byte-identical on Windows.
 *.modelshot-pack -text
 *.sha256 text eol=lf
+# The manual is a part of both programs, so it is the same in every build.
+docs/MANUAL.md text eol=lf
