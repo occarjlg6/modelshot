@@ -31,7 +31,7 @@ Após uma instalação manual, extraia o novo pacote em outra pasta e exclua a a
 modelshot --version
 ```
 
-No aplicativo, selecione **Tools → About Modelshot**. As novidades de cada versão estão na [página de versões]({repo}/releases).
+No aplicativo, selecione **Ferramentas → Sobre o Modelshot**. As novidades de cada versão estão na [página de versões]({repo}/releases).
 
 ## Instalar uma versão anterior
 

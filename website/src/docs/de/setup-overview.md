@@ -19,7 +19,9 @@ Unter Windows in PowerShell ausführen:
 irm {site}/install.ps1 | iex
 ```
 
-Um die Installation zu prüfen, öffnen Sie **Modelshot** und wählen Sie **Tools → Run offline example** (die Oberfläche ist derzeit englisch). Es öffnet sich ein simulierter Vergleich, der weder API-Schlüssel noch Netzwerkverbindung benötigt. Wie Sie eigene Snapshots aufnehmen, zeigt der [Schnellstart](#quickstart).
+Die App startet auf Englisch. Um [die Sprache zu ändern](#language), öffnen Sie **Settings**.
+
+Um die Installation zu prüfen, öffnen Sie **Modelshot** und wählen Sie **Extras → Offline-Beispiel ausführen**. Es öffnet sich ein simulierter Vergleich, der weder API-Schlüssel noch Netzwerkverbindung benötigt. Wie Sie eigene Snapshots aufnehmen, zeigt der [Schnellstart](#quickstart).
 
 Installierte Dateien, Optionen und die manuelle Installation sind auf den Seiten zu [Linux](page:setup-linux), [macOS](page:setup-macos) und [Windows](page:setup-windows) beschrieben.
 

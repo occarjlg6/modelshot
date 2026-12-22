@@ -6,9 +6,9 @@ interface Pagefind {
   debouncedSearch(text: string, options?: object, wait?: number): Promise<{ results: { data(): Promise<Found> }[] } | null>;
 }
 
-const dialog = document.querySelector<HTMLDialogElement>('#search')!;
+const dialog = document.querySelector<HTMLDialogElement>('#site-search')!;
 const input = dialog.querySelector('input')!;
-const list = dialog.querySelector<HTMLElement>('#results')!;
+const list = dialog.querySelector<HTMLElement>('#site-results')!;
 const state = dialog.querySelector<HTMLElement>('.state')!;
 let engine: Promise<Pagefind> | undefined;
 
@@ -51,7 +51,7 @@ function select(next: HTMLAnchorElement | undefined): void {
 function option(url: string, title: string, where: string, excerpt: string, at: number): HTMLAnchorElement {
   const link = document.createElement('a');
   link.href = url;
-  link.id = `result-${at}`;
+  link.id = `site-result-${at}`;
   link.tabIndex = -1;
   link.setAttribute('role', 'option');
   const part = (name: string, text: string) => {

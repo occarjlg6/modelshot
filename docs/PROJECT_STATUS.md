@@ -11,7 +11,7 @@
 
 **Verification.** All texts exist in the six languages. An AI model wrote the translations and a second pass of the model read them on the real pages. No person who speaks those languages has read them yet. The automatic checks compare every language with the English text, follow every link of the built site and look for scripts, styles and fonts that its security policy would block. A browser went through the main pages at widths from 320 to 1280 pixels, in light and dark, with the keyboard and without JavaScript. axe-core found no accessibility problem on them. The installers ran on Linux, macOS and Windows on GitHub against a made-up release. The same browser went through the pages at their real address, together with the marketplace server. Still untested: the installers with a published release.
 
-**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The manual on the site is in English until the next deployment, which brings [its translations](#six-languages-under-review).
+**Next steps for the owner.** Have a speaker of each language read its pages, above all the legal ones. Publish a release and try both commands on a Mac and a Windows computer that has never seen Modelshot. The site builds the manual in the six languages from [its translations](#six-languages-under-review). A change in `main` is online after the next deployment.
 
 ## Six languages under review
 
