@@ -491,7 +491,7 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
     let real = [&watch[..], &["--provider", "ollama", "--model", "m"]].concat();
     says(
         &dir.cli(&real, false),
-        &["modelshot snapshot --provider ollama --model \"m\""],
+        &["modelshot snapshot --provider ollama --model m,"],
     );
 }
 
@@ -560,7 +560,7 @@ fn a_run_that_cannot_be_saved_leads_to_its_answers() {
         &[
             "already exists",
             "the answers that arrived are kept",
-            "modelshot recover \"a.modelshot.pending\"",
+            "modelshot recover a.modelshot.pending",
         ],
     );
     assert_eq!(

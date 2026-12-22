@@ -162,6 +162,7 @@ fn a_snapshot_is_found_by_the_words_that_either_client_shows() {
         "some incorrect",
         "simulation logica",
         "baseline 2025-12",
+        "first run",
     ] {
         assert!(entry.matches(typed), "{typed}");
     }
@@ -180,7 +181,10 @@ fn an_age_and_a_date_name_a_time_and_a_time_has_an_age() {
     assert_eq!(since("7d", now), Some(now - 7 * DAY));
     assert_eq!(since(" 2025-12-01 ", now), Some(day));
     assert_eq!(since(&utc(day + 5), now), Some(day + 5));
-    for wrong in ["", "7", "2025-13-01", "yesterday", "400d", "1969-01-01"] {
+    // Unlike the time between two runs, an age has no limit.
+    assert_eq!(since("400d", now), Some(now - 400 * DAY));
+    assert_eq!(since("99999999w", now), Some(0));
+    for wrong in ["", "7", "0d", "2025-13-01", "yesterday", "1969-01-01"] {
         assert_eq!(since(wrong, now), None, "{wrong}");
     }
     for (age, words) in [

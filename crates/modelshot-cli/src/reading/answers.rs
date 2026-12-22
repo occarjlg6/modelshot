@@ -12,13 +12,12 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     diff::{self, Step},
-    display::{counted, metadata, number, outcome, path as shown, value},
+    display::{counted, metadata, number, outcome, value},
     names::readable,
     told,
     view::{Moves, Note, Row, Sign, View, tally},
 };
 use std::io::{self, IsTerminal, Write};
-use std::path::Path;
 
 /// One text of one answer.
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
@@ -27,15 +26,6 @@ pub enum Field {
     Expected,
     Answer,
     Before,
-}
-
-/// A name as somebody would type it, to repeat it in a command.
-pub fn typed(name: &Path) -> String {
-    let bare = |c: char| c.is_ascii_alphanumeric() || "-_./".contains(c);
-    match name.to_str() {
-        Some(text) if !text.is_empty() && text.chars().all(bare) => text.into(),
-        _ => shown(name),
-    }
 }
 
 /// A text of somebody else on one line.
@@ -83,7 +73,12 @@ impl<'a> Reading<'a> {
         Moves::count(cmp, &self.view)
     }
 
-    /// The answers that a comparison shows as failures, without a choice.
+    /// Whether both names of a comparison stand for one snapshot.
+    pub fn same(&self) -> bool {
+        self.view.key.0.as_ref() == Some(&self.view.key.1)
+    }
+
+    /// The answers that the demo shows, without a choice.
     pub fn failures(&self) -> Vec<&Row> {
         let failed = |row: &&Row| row.track == Track::Replay && (row.below || lost(row));
         self.view.rows.iter().filter(failed).collect()
@@ -114,12 +109,15 @@ impl<'a> Reading<'a> {
 
     /// Why nothing is left when only one kind of grade counts.
     pub fn no_grade(&self) -> String {
-        match self.method {
-            Some(Method::Ai) => "No answer here has a grade by an AI judge.".into(),
-            Some(Method::Human) => "No answer here has a grade by a person.".into(),
-            Some(Method::Deterministic) => "No answer here has an automatic grade.".into(),
-            None => "No answer matches.".into(),
+        told::no_grade(self.method)
+    }
+
+    /// Why an answer of a comparison stands alone.
+    fn alone(&self, out: &mut impl Write, margin: &str) -> io::Result<()> {
+        if self.view.pair() && !self.same() {
+            writeln!(out, "{margin}{NEW}")?;
         }
+        Ok(())
     }
 
     /// One line for each answer, by category and track as the question map of
@@ -230,21 +228,19 @@ impl<'a> Reading<'a> {
         task: &Task,
         o: &Observation,
     ) -> Result<()> {
-        let what = outcome(o.response.status).1;
         match o.response.raw.as_deref() {
-            Some(raw) => {
-                block(out, heading, raw)?;
-                if o.response.status != Status::Complete {
-                    writeln!(out, "{what} It is left out of the score.")?;
-                }
-            }
-            None => writeln!(out, "\n{heading}\n{what}")?,
+            Some(raw) => block(out, heading, raw)?,
+            None => writeln!(out, "\n{heading}\n{}", outcome(o.response.status).1)?,
         }
         self.reasons(out, task, o)
     }
 
-    /// The points and why some were lost.
+    /// The points and why some were lost, or why an answer has none.
     fn reasons(&self, out: &mut impl Write, task: &Task, o: &Observation) -> Result<()> {
+        if o.response.raw.is_some() && o.response.status != Status::Complete {
+            let what = outcome(o.response.status).1;
+            writeln!(out, "{what} It is left out of the score.")?;
+        }
         let Some(g) = o.effective(task, self.method) else {
             return Ok(());
         };
@@ -256,15 +252,16 @@ impl<'a> Reading<'a> {
         }
         writeln!(out, "Score {}", points(Some(&g)))?;
         for c in g.criteria.iter().filter(|c| c.awarded < c.maximum) {
-            let (name, why) = (line(&c.name), line(&c.explanation));
-            writeln!(out, "Lost {} · {name} · {why}", c.maximum - c.awarded)?;
+            let (name, why) = told::criterion(c);
+            let lost = c.maximum - c.awarded;
+            writeln!(out, "Lost {lost} · {} · {}", line(name), line(why))?;
         }
         Ok(())
     }
 
     /// The two answers to each question as one text, with what went and what
-    /// came. Answers that are the same are only counted, unless one question
-    /// was asked for.
+    /// came. Answers that are the same and kept their score are only counted,
+    /// unless one question was asked for.
     pub fn differences(
         &self,
         out: &mut impl Write,
@@ -279,12 +276,12 @@ impl<'a> Reading<'a> {
                 if question_too {
                     question(out, task)?;
                 }
-                writeln!(out, "{NEW}")?;
+                self.alone(out, "")?;
                 self.response(out, "Answer", task, after)?;
                 continue;
             };
             let same = before.response.raw.is_some() && before.response.raw == after.response.raw;
-            if same && rows.len() > 1 && !question_too {
+            if same && !row.changed && rows.len() > 1 && !question_too {
                 identical += 1;
                 continue;
             }
@@ -294,6 +291,10 @@ impl<'a> Reading<'a> {
                 writeln!(out)?;
             }
             difference(out, before, after)?;
+            // The words do not tell why the score changed, or is missing.
+            if same || after.response.status != Status::Complete {
+                self.reasons(out, task, after)?;
+            }
         }
         if identical > 0 {
             writeln!(
@@ -359,9 +360,7 @@ impl<'a> Reading<'a> {
             let (task, before, after) = self.answer(row);
             let Some(before) = before else {
                 self.single(out, row, task, after)?;
-                if self.view.pair() {
-                    writeln!(out, "  {NEW}")?;
-                }
+                self.alone(out, "  ")?;
                 continue;
             };
             self.pair_heading(out, row, task, before, after)?;
@@ -429,10 +428,11 @@ impl<'a> Reading<'a> {
                 writeln!(out, "  Unscored: {}", reason_in_words(o, reason))?;
             }
             for c in &g.criteria {
+                let (name, why) = told::criterion(c);
                 writeln!(
                     out,
-                    "  {}/{} {:?} · expected {:?}, got {:?} · {:?}",
-                    c.awarded, c.maximum, c.name, c.expected, c.actual, c.explanation
+                    "  {}/{} {name:?} · expected {:?}, got {:?} · {why:?}",
+                    c.awarded, c.maximum, c.expected, c.actual
                 )?;
             }
         }
@@ -488,9 +488,8 @@ impl<'a> Reading<'a> {
         Ok(())
     }
 
-    /// The pairs of a comparison: what was expected, what came and which
-    /// points were lost.
-    pub fn changes(&self, out: &mut impl Write, cmp: &Comparison, rows: &[&Row]) -> Result<()> {
+    /// How many pairs got worse, above all of them.
+    pub fn pairs(&self, out: &mut impl Write, cmp: &Comparison) -> Result<()> {
         let moves = self.moves(cmp);
         writeln!(
             out,
@@ -498,11 +497,17 @@ impl<'a> Reading<'a> {
             counted(moves.lower, "regressed task"),
             counted(moves.lost, "newly ungraded attempt")
         )?;
+        Ok(())
+    }
+
+    /// The pairs of a comparison: what was expected, what came and which
+    /// points were lost.
+    pub fn changes(&self, out: &mut impl Write, rows: &[&Row]) -> Result<()> {
         for row in rows {
             let (task, before, y) = self.answer(row);
             let Some(x) = before else {
                 self.single(out, row, task, y)?;
-                writeln!(out, "  {NEW}")?;
+                self.alone(out, "  ")?;
                 continue;
             };
             self.pair_heading(out, row, task, x, y)?;
@@ -528,10 +533,6 @@ impl<'a> Reading<'a> {
             }
             writeln!(out, "  Reference: {:?}", task.rationale)?;
         }
-        writeln!(
-            out,
-            "\nObserved changes cannot establish permanent degradation, contamination or a change in model weights."
-        )?;
         Ok(())
     }
 
@@ -549,12 +550,11 @@ impl<'a> Reading<'a> {
             writeln!(out, "  {label} · {}", reason_in_words(o, why))?;
         }
         for c in g.criteria.iter().filter(|c| c.awarded < c.maximum) {
+            let (name, why) = told::criterion(c);
             writeln!(
                 out,
-                "  {label} lost {} · {:?}: {:?} · expected {:?}, got {:?}",
+                "  {label} lost {} · {name:?}: {why:?} · expected {:?}, got {:?}",
                 c.maximum - c.awarded,
-                c.name,
-                c.explanation,
                 c.expected,
                 c.actual
             )?;
@@ -570,7 +570,7 @@ impl<'a> Reading<'a> {
             .iter()
             .filter(|row| row.track == Track::Fresh)
             .collect();
-        if fresh.is_empty() {
+        if fresh.is_empty() || self.same() {
             return Ok(());
         }
         let counts: Vec<_> = tally(&fresh).into_iter().map(told::tallied).collect();
@@ -589,6 +589,7 @@ impl<'a> Reading<'a> {
 
 const IDENTICAL: &str = "Both answers are identical, character by character.";
 const NEW: &str = "This question is new in the later snapshot, so there is no earlier answer.";
+pub const SAME: &str = "Both names stand for the same snapshot, so nothing can differ.";
 
 /// The ID with the attempt, as every output writes it.
 fn name(row: &Row) -> String {

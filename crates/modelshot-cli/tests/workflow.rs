@@ -122,7 +122,7 @@ fn refuses_overwrites_corruption_and_incompatible_pairs() {
     fs::write(&path, original.replace("CAB", "ABC")).unwrap();
     assert!(
         dir.cli(&["inspect", "a/baseline.modelshot"], false)
-            .contains("SHA-256 mismatch")
+            .contains("changed or damaged after it was saved. Use a copy or a backup")
     );
 }
 
@@ -171,7 +171,7 @@ fn recorded_runs_are_verifiable_comparable_and_preserved() {
     );
     assert!(
         dir.cli(
-            &["compare", "a.modelshot", "b.modelshot", "--failures"],
+            &["compare", "a.modelshot", "b.modelshot", "--details"],
             true
         )
         .contains("McNemar")
@@ -571,6 +571,11 @@ fn calibration_lists_unique_fresh_items_and_refuses_a_different_model() {
     );
     let display = dir.cli(&["calibrate", "a.modelshot", "a.modelshot"], true);
     assert!(display.contains("SIMULATED") && display.contains("6 duplicate prompts excluded"));
+    let help = dir.cli(&["calibrate", "--help"], true);
+    assert!(
+        help.contains("starts of an ID, latest or baseline"),
+        "{help}"
+    );
     let data: serde_json::Value =
         serde_json::from_str(&dir.cli(&["calibrate", "a.modelshot", "--json"], true)).unwrap();
     assert_eq!(data["simulated"], true);
@@ -829,11 +834,11 @@ fn partial_history_and_failure_filters_expose_availability_losses_and_exclude_tr
     let b = last.path.to_str().unwrap();
     assert!(last.partial() && last.series.is_none());
     let history = dir.cli(&["history"], true);
-    assert_eq!(history.matches("PARTIAL 16/25 graded").count(), 2);
-    let diff = dir.cli(
-        &["compare", a, b, "--failures", "--fail-on-regression"],
-        true,
-    );
+    assert_eq!(history.matches("(16/25)").count(), 2, "{history}");
+    let failures = ["compare", a, b, "--failures", "--fail-on-regression"];
+    let short = dir.cli(&failures, true);
+    assert!(short.contains("on 16 of 25 questions · PARTIAL 25/25 graded before, 16/25 after"));
+    let diff = dir.cli(&[&failures[..], &["--details"]].concat(), true);
     assert_eq!(diff.matches("Newly ungraded  replay-").count(), 9);
     assert!(!diff.contains("Regressed  replay-"));
     assert!(diff.contains("16/25 matched attempts"));
@@ -1115,7 +1120,10 @@ fn a_comparison_with_gaps_never_pairs_a_matched_mean_with_the_whole_count() {
     ]);
     let whole = capture(&["inspect", "b.modelshot"]);
     assert!(whole.contains("mean  66.7%"), "{whole}");
-    let text = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let short = capture(&["compare", "a.modelshot", "b.modelshot"]);
+    let replay = "Replay 100.0% →  75.0% on 4 of 6 questions · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7% · -25.0 pp";
+    assert!(short.contains(replay), "{short}");
+    let text = capture(&["compare", "a.modelshot", "b.modelshot", "--details"]);
     let replay = "replay all categories   100.0% →  75.0% on 4/6 matched slots · PARTIAL 4/6 graded before, 6/6 after · every graded answer 100.0% → 66.7%";
     assert!(text.contains(replay), "{text}");
     assert!(!text.contains("75.0% (6/6 graded)"), "{text}");
@@ -1168,6 +1176,9 @@ fn errors_name_the_file_or_the_option_and_what_is_accepted() {
     }
     let power = ["power", "--pairs", "10", "--discordance", "0.5"];
     dir.cli(&[&power[..], &["--effect", "-0.5"]].concat(), true);
+    let one = ["power", "--pairs", "1", "--discordance", "0.5"];
+    let one = dir.cli(&[&one[..], &["--effect", "0.5"]].concat(), true);
+    assert!(one.contains("for 1 independent binary pair ·"), "{one}");
 }
 
 #[test]

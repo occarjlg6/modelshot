@@ -3,7 +3,10 @@
 //! snapshot or a pair is opened.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::names::{first_line, readable};
+use crate::{
+    names::{first_line, readable},
+    search,
+};
 use modelshot_core::{
     analysis::{Comparison, Delta, Pair},
     bench::{Rubric, Task, Track},
@@ -103,14 +106,18 @@ impl Row {
         }
     }
 
-    /// Whether a name of the question holds this text, given in lower case.
-    /// Names are searched as they are shown and as the benchmark spells
-    /// them, such as "two hop" and "two-hop".
+    /// Whether the names of the question together hold every word, as in the
+    /// other searches. Names are read as they are shown and as the benchmark
+    /// spells them, such as "two hop" and "two-hop".
     pub fn named(&self, query: &str) -> bool {
         let names = [&self.id, &self.category, &self.skill, &self.title];
-        names.iter().any(|name| {
-            name.to_lowercase().contains(query) || readable(name).to_lowercase().contains(query)
-        })
+        let holds = |word: &str| {
+            let has = |name: &&String| {
+                search::contains(name, word) || search::contains(&readable(name), word)
+            };
+            names.iter().any(has)
+        };
+        query.split_whitespace().all(holds)
     }
 }
 
@@ -129,9 +136,8 @@ impl View {
     /// The rows of the answer list. Fresh questions differ between runs, so
     /// a comparison lists only the Replay pairs.
     pub fn listed(&self, filter: Filter, query: &str) -> Vec<&Row> {
-        let query = query.trim().to_lowercase();
         self.scope()
-            .filter(|row| row.matches(filter) && row.named(&query))
+            .filter(|row| row.matches(filter) && row.named(query))
             .collect()
     }
 
@@ -232,9 +238,13 @@ impl View {
                     Some(_) => format.then_some(Note::FormatOnly),
                 },
             };
-            if let Some(earlier) = earlier {
-                row.before = earlier.fraction();
-                let another = grade.is_some_and(|g| g.method != earlier.method);
+            // An earlier answer without a grade of this method has no score to
+            // compare with, just as one whose grade is missing.
+            if old.is_some() {
+                row.before = earlier.as_ref().and_then(|g| g.fraction());
+                let another = grade
+                    .zip(earlier)
+                    .is_some_and(|(g, earlier)| g.method != earlier.method);
                 let direction = row.before.zip(after).map(|(x, y)| moved(x, y));
                 row.regraded = another && direction.is_some();
                 row.changed =

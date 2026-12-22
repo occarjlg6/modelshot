@@ -157,7 +157,7 @@ pub fn typed(saved: &[Saved], wanted: &Saved) -> String {
     if usable.find(|s| named(s) && s.version == wanted.version) == Some(wanted) {
         return format!("{}@{}", wanted.name, wanted.version);
     }
-    display::path(&wanted.path)
+    display::typed(&wanted.path)
 }
 
 /// Questions and answers from a file of a spreadsheet: what it says, and the
@@ -247,6 +247,6 @@ mod tests {
             saved("Quiz", "1", "/c"),
         ];
         let names: Vec<_> = all.iter().map(|s| typed(&all, s)).collect();
-        assert_eq!(names, ["Quiz", "quiz@1", "\"/c\""]);
+        assert_eq!(names, ["Quiz", "quiz@1", "/c"]);
     }
 }

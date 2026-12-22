@@ -13,7 +13,10 @@ use modelshot_core::{
     study::{self, Provider},
 };
 use modelshot_engine::{
-    display::path as shown, model_list::askable, sandbox as docker, storage::Home,
+    display::{path as shown, typed},
+    model_list::askable,
+    sandbox as docker,
+    storage::Home,
 };
 use std::io::{self, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -184,11 +187,13 @@ impl Demo {
         a.save(&first)?;
         b.save(&last)?;
         let (a, b) = (study(&first)?, study(&last)?);
-        let (first, last) = (shown(&first), shown(&last));
         writeln!(
             out,
-            "SIMULATED offline demo · no API charges\nSaved {first}\nSaved {last}"
+            "SIMULATED offline demo · no API charges\nSaved {}\nSaved {}",
+            shown(&first),
+            shown(&last)
         )?;
+        let (first, last) = (typed(&first), typed(&last));
         writeln!(
             out,
             "Reproduced all {} baseline challenges independently with seed {seed}.",

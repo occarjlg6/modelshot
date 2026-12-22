@@ -45,6 +45,16 @@ pub fn preset(preset: Preset) -> &'static str {
     }
 }
 
+/// What made a snapshot, by its recorded name. The first run of a model is
+/// recorded as a baseline, but that word now means the snapshot that is pinned.
+pub fn kind(recorded: &str) -> &str {
+    match recorded {
+        "Baseline" => "First run",
+        "FailedJudgment" => "Failed judgment",
+        other => other,
+    }
+}
+
 /// A version as people write it, once with its v.
 pub fn version(version: &str) -> String {
     let mut signs = version.chars();

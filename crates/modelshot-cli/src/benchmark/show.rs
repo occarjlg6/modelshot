@@ -5,7 +5,7 @@ use crate::common::{Result, plain};
 use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
 use modelshot_engine::{
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     library::{self, BUILT_IN_NOTE, EXAMPLE, EXAMPLE_NOTE, Saved},
     names::{self, readable},
     search, sheet,
@@ -130,7 +130,7 @@ fn entry(saved: &[Saved], s: &Saved) -> serde_json::Value {
     let mut entry = json!({"kind": "library", "path": s.path, "changed_ms": s.changed_ms});
     let facts = match (&s.problem, s.questions) {
         (None, Some(n)) => json!({
-            "pack": if library::typed(saved, s).starts_with('"') {
+            "pack": if library::typed(saved, s) == typed(&s.path) {
                 json!(s.path)
             } else {
                 json!(library::typed(saved, s))
@@ -308,7 +308,7 @@ impl Show {
             None => {
                 let add = format!(
                     "Not in your library. Add it with modelshot benchmark add {}",
-                    shown(&self.benchmark)
+                    typed(&self.benchmark)
                 );
                 fact(out, "Library", &add)?;
             }

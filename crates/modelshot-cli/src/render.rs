@@ -1,6 +1,6 @@
 use crate::{
-    common::{Result, plain},
-    reading::answers::{Reading, line},
+    common::{DEFAULT_THRESHOLD, Result, plain},
+    reading::answers::{Reading, SAME, line},
 };
 use modelshot_core::{
     analysis::{self, Aggregate, Comparison, Coverage, Delta, Summary},
@@ -9,13 +9,13 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     billing_note,
-    display::{amount, counted, design, settings, statuses, value},
-    names::{benchmark, readable},
+    display::{amount, counted, design, path as shown, settings, statuses, value},
+    names::{self, benchmark, readable},
     storage::utc,
     told::{self, Finding},
-    view::{Certainty, Filter, tally},
+    view::{Certainty, Filter, Row, tally},
 };
-use std::io::Write;
+use std::{io::Write, path::Path};
 
 pub fn percent(p: Option<f64>) -> String {
     p.map(|x| format!("{:.1}%", x * 100.))
@@ -143,15 +143,19 @@ fn waited(ms: u128) -> String {
     }
 }
 
-/// What a snapshot is and what it shows, for the commands that save one.
-pub fn summary(
-    out: &mut impl Write,
-    r: &Record,
-    method: Option<Method>,
-    detail: bool,
-) -> Result<()> {
-    opening(out, r, &Reading::new(None, r, method, None))?;
-    details(out, r, method, detail)
+/// What a snapshot is and what it shows, for the commands that save one. The
+/// name leads the next command to it.
+pub fn summary(out: &mut impl Write, r: &Record, name: &str) -> Result<()> {
+    let command = format!("modelshot inspect {name}");
+    let reading = Reading::new(None, r, None, Some(command));
+    opening(out, r, &reading)?;
+    details(out, r, None, None)?;
+    next(out, &reading)
+}
+
+/// What kind of run it was, in the words for people.
+fn kind(r: &Record) -> String {
+    names::kind(&format!("{:?}", r.run().kind)).into()
 }
 
 /// Which snapshot this is and what it shows.
@@ -159,11 +163,11 @@ pub fn opening(out: &mut impl Write, r: &Record, reading: &Reading) -> Result<()
     let run = r.run();
     writeln!(
         out,
-        "\n{}{} / {:?} · {:?} · {}",
+        "\n{}{} / {:?} · {} · {}",
         if run.simulated { "SIMULATED · " } else { "" },
         run.model.provider.name(),
         run.model.requested,
-        run.kind,
+        kind(r),
         utc(run.created_ms)
     )?;
     let view = &reading.view;
@@ -180,9 +184,12 @@ pub fn opening(out: &mut impl Write, r: &Record, reading: &Reading) -> Result<()
 /// The command that shows what matters most in these results.
 pub fn next(out: &mut impl Write, reading: &Reading) -> Result<()> {
     let view = &reading.view;
-    let Some(command) = reading.command.as_ref().filter(|_| !view.rows.is_empty()) else {
+    let Some(command) = reading.command.as_ref() else {
         return Ok(());
     };
+    if view.rows.is_empty() || reading.same() {
+        return Ok(());
+    }
     let [changed, below, waiting, ungraded] = [
         Filter::Changed,
         Filter::Below,
@@ -211,12 +218,19 @@ pub fn next(out: &mut impl Write, reading: &Reading) -> Result<()> {
             "Read what waits for a person with {command} --only waiting --text"
         )?;
     }
-    if below + waiting == 0 {
-        let only = if ungraded > 0 { " --only ungraded" } else { "" };
+    // Those that wait have no grade either, and their line stands above.
+    if ungraded > waiting {
+        let them = match ungraded {
+            1 => "the answer".to_owned(),
+            n => format!("the {n} answers"),
+        };
         writeln!(
             out,
-            "See every answer on one line with {command}{only} --list"
+            "See {them} without a grade with {command} --only ungraded --list"
         )?;
+    }
+    if below + waiting + ungraded == 0 {
+        writeln!(out, "See every answer on one line with {command} --list")?;
     }
     Ok(())
 }
@@ -235,12 +249,13 @@ fn tallies(out: &mut impl Write, reading: &Reading) -> Result<()> {
     Ok(())
 }
 
-/// The benchmark, the settings and the scores of a snapshot.
+/// The benchmark, the settings and the scores of a snapshot. Whoever inspects
+/// its file also sees where everything comes from and every category.
 pub fn details(
     out: &mut impl Write,
     r: &Record,
     method: Option<Method>,
-    detail: bool,
+    file: Option<&Path>,
 ) -> Result<()> {
     let run = r.run();
     writeln!(
@@ -251,16 +266,19 @@ pub fn details(
     )?;
     writeln!(
         out,
-        "Seed {} · fresh seed {} · {} attempt(s) per task",
-        run.plan.replay_seed, run.plan.fresh_seed, run.plan.repeats
+        "Seed {} · fresh seed {} · {} per question",
+        run.plan.replay_seed,
+        run.plan.fresh_seed,
+        counted(run.plan.repeats.into(), "attempt")
     )?;
     writeln!(out, "{}", billing_note(run.model.provider))?;
-    if detail {
+    if let Some(file) = file {
+        writeln!(out, "File {}", shown(file))?;
         origin(out, r)?;
     }
     let summary = analysis::summarize(r, method);
     for group in &summary.groups {
-        if group.skill.is_some() || !detail && group.category.is_some() {
+        if group.skill.is_some() || file.is_none() && group.category.is_some() {
             continue;
         }
         writeln!(
@@ -362,10 +380,10 @@ pub fn identities(out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
         let run = r.run();
         writeln!(
             out,
-            "  {label} {} · ID {} · {:?}",
+            "  {label} {} · ID {} · {}",
             utc(run.created_ms),
             &r.id()[..8],
-            run.kind
+            kind(r)
         )?;
     }
     writeln!(
@@ -383,6 +401,10 @@ pub fn verdict(out: &mut impl Write, reading: &Reading, cmp: &Comparison) -> Res
         writeln!(out, "{}", reading.no_grade())?;
         return Ok(());
     }
+    if reading.same() {
+        writeln!(out, "{SAME}")?;
+        return tallies(out, reading);
+    }
     let moves = reading.moves(cmp);
     finding(out, &told::comparison(&moves))?;
     let whole = |d: &&Delta| d.category.is_none() && d.track == Track::Replay;
@@ -393,27 +415,99 @@ pub fn verdict(out: &mut impl Write, reading: &Reading, cmp: &Comparison) -> Res
     tallies(out, reading)
 }
 
-/// The whole comparison, for the commands that made one of the two snapshots.
-pub fn comparison(
+/// What changed, for the commands that made one of the two snapshots. The
+/// command compares the same two, to name the next one.
+pub fn comparison(out: &mut impl Write, a: &Record, b: &Record, command: String) -> Result<()> {
+    let cmp = compared(a, b, None, DEFAULT_THRESHOLD)?;
+    let reading = Reading::new(Some(a), b, None, Some(command));
+    identities(out, a, b)?;
+    verdict(out, &reading, &cmp)?;
+    next(out, &reading)?;
+    brief(out, a, b, &cmp, None)?;
+    changed(out, &reading, &reading.view.listed(Filter::Changed, ""))?;
+    more(out, &reading)
+}
+
+/// The answers that changed, or that there are none.
+pub fn changed(out: &mut impl Write, reading: &Reading, rows: &[&Row]) -> Result<()> {
+    let same = reading.same() || reading.view.rows.is_empty();
+    if !same && !rows.iter().any(|row| row.changed) {
+        writeln!(out, "\n{UNCHANGED}")?;
+    }
+    reading.changes(out, rows)
+}
+
+pub const UNCHANGED: &str = "No answer changed its score or the way it is graded.";
+
+/// Where everything is that a short comparison leaves out.
+pub fn more(out: &mut impl Write, reading: &Reading) -> Result<()> {
+    if let Some(command) = &reading.command {
+        writeln!(
+            out,
+            "\nSee every score, both runs in full and the answers that did not change with {command} --details"
+        )?;
+    }
+    Ok(())
+}
+
+/// The notes and the scores of both tracks. The rest of the numbers waits for
+/// whoever asks for the details.
+pub fn brief(
     out: &mut impl Write,
     a: &Record,
     b: &Record,
+    cmp: &Comparison,
     method: Option<Method>,
-    threshold: f64,
-    failures: bool,
-) -> Result<Comparison> {
-    let cmp = compared(a, b, method, threshold)?;
-    let reading = Reading::new(Some(a), b, method, None);
-    identities(out, a, b)?;
-    verdict(out, &reading, &cmp)?;
-    groups(out, a, b, &cmp, method)?;
-    let rows = if failures {
-        reading.failures()
-    } else {
-        reading.view.listed(Filter::All, "")
+) -> Result<()> {
+    writeln!(out)?;
+    notes(out, cmp)?;
+    let differ = match cmp.configuration_changes.len() {
+        0 => None,
+        1 => Some("1 setting or fact of the two runs differs. --details shows it.".into()),
+        n => Some(format!(
+            "{n} settings or facts of the two runs differ. --details lists them."
+        )),
     };
-    reading.changes(out, &cmp, &rows)?;
-    Ok(cmp)
+    if let Some(differ) = differ {
+        writeln!(out, "  Note: {differ}")?;
+    }
+    let whole = [a, b].map(|r| analysis::summarize(r, method));
+    for d in cmp.groups.iter().filter(|d| d.category.is_none()) {
+        track(out, d, &whole, cmp.threshold)?;
+    }
+    Ok(())
+}
+
+/// Both scores of a track on one line, never without their coverage.
+fn track(out: &mut impl Write, d: &Delta, whole: &[Summary; 2], threshold: f64) -> Result<()> {
+    write!(out, "  {:6} ", readable(d.track.label()))?;
+    if complete(d) {
+        write!(out, "{}", both(d))?;
+    } else if d.usable == 0 {
+        write!(out, "nothing to compare{}", partial(d, whole))?;
+    } else {
+        write!(
+            out,
+            "{:>6} → {:>6} on {} of {}{}",
+            percent(d.before),
+            percent(d.after),
+            d.usable,
+            counted(d.tasks, "question"),
+            partial(d, whole)
+        )?;
+    }
+    if let Some(effect) = d.effect {
+        write!(out, " · {:+.1} pp", effect * 100.)?;
+        if d.material == Some(true) {
+            write!(
+                out,
+                ", which reaches the threshold of {:.1} pp",
+                threshold * 100.
+            )?;
+        }
+    }
+    writeln!(out)?;
+    Ok(())
 }
 
 /// What to keep in mind before concluding anything.
@@ -428,8 +522,11 @@ pub fn notes(out: &mut impl Write, cmp: &Comparison) -> Result<()> {
     for warning in &cmp.warnings {
         writeln!(out, "  Note: {warning}")?;
     }
+    writeln!(out, "  Note: {CAUTION}")?;
     Ok(())
 }
+
+const CAUTION: &str = "Observed changes cannot establish permanent degradation, contamination or a change in model weights.";
 
 /// What differs between the two runs, and the change of every group.
 pub fn groups(
@@ -448,7 +545,10 @@ pub fn groups(
     }
     notes(out, cmp)?;
     let whole = [a, b].map(|r| analysis::summarize(r, method));
-    for ((label, r), summary) in [("Baseline", a), ("Latest", b)].into_iter().zip(&whole) {
+    for ((label, r), summary) in [("Earlier snapshot", a), ("Later snapshot", b)]
+        .into_iter()
+        .zip(&whole)
+    {
         writeln!(out, "\n{label} · {}", billing_note(r.run().model.provider))?;
         metrics(out, summary, r.run().simulated)?;
     }
@@ -457,8 +557,19 @@ pub fn groups(
         "\nMean task scores · practical threshold {:.1} pp",
         cmp.threshold * 100.
     )?;
+    let shared = [Track::Replay, Track::Fresh].map(|track| (track, one_reason(cmp, track)));
     for d in &cmp.groups {
-        group(out, d, &whole, b.run().plan.repeats)?;
+        let shared = shared.contains(&(d.track, d.interval_reason));
+        group(out, d, &whole, b.run().plan.repeats, shared)?;
+    }
+    for (track, reason) in shared {
+        if let Some(reason) = reason {
+            writeln!(
+                out,
+                "{} rows without an interval · {reason}",
+                readable(track.label())
+            )?;
+        }
     }
     if let (Some(x), Some(y)) = (cmp.old_gap, cmp.new_gap) {
         writeln!(
@@ -471,46 +582,77 @@ pub fn groups(
     Ok(())
 }
 
-fn group(out: &mut impl Write, d: &Delta, whole: &[Summary; 2], repeats: u8) -> Result<()> {
+/// The reason that all groups of a track without an interval share. It stands
+/// below the table once.
+fn one_reason(cmp: &Comparison, track: Track) -> Option<&'static str> {
+    let own = |d: &&Delta| d.track == track && d.interval.is_none();
+    let reasons: Vec<_> = cmp.groups.iter().filter(own).collect();
+    let first = reasons.first()?.interval_reason;
+    let same = reasons.len() > 1 && reasons.iter().all(|d| d.interval_reason == first);
+    first.filter(|_| same)
+}
+
+/// Whether both means rest on every planned answer.
+fn complete(d: &Delta) -> bool {
+    d.usable == d.tasks && !d.before_coverage.partial() && !d.after_coverage.partial()
+}
+
+/// Both means of a complete group.
+fn both(d: &Delta) -> String {
+    format!(
+        "{:>6} ({}) → {:>6} ({})",
+        percent(d.before),
+        d.before_coverage.label(),
+        percent(d.after),
+        d.after_coverage.label()
+    )
+}
+
+/// What an incomplete group leaves out. Both means rest on the matched slots
+/// only. Never print one of them beside the count of all the graded answers of
+/// its run.
+fn partial(d: &Delta, whole: &[Summary; 2]) -> String {
+    let mut text = format!(
+        " · PARTIAL {} graded before, {} after",
+        graded(d.before_coverage),
+        graded(d.after_coverage)
+    );
+    let [before, after] = whole.each_ref().map(|summary| {
+        let own =
+            |g: &&Aggregate| g.track == d.track && g.category == d.category && g.skill.is_none();
+        percent(summary.groups.iter().find(own).and_then(|g| g.mean))
+    });
+    if before != percent(d.before) || after != percent(d.after) {
+        text += &format!(" · every graded answer {before} → {after}");
+    }
+    text
+}
+
+fn group(
+    out: &mut impl Write,
+    d: &Delta,
+    whole: &[Summary; 2],
+    repeats: u8,
+    shared: bool,
+) -> Result<()> {
     write!(
         out,
         "  {:6} {:16} ",
         d.track.label(),
         d.category.as_deref().unwrap_or("all categories"),
     )?;
-    if d.usable == d.tasks && !d.before_coverage.partial() && !d.after_coverage.partial() {
-        write!(
-            out,
-            "{:>6} ({}) → {:>6} ({}) · {}/{} slots",
-            percent(d.before),
-            d.before_coverage.label(),
-            percent(d.after),
-            d.after_coverage.label(),
-            d.usable,
-            d.tasks
-        )?;
+    if complete(d) {
+        write!(out, "{} · {}/{} slots", both(d), d.usable, d.tasks)?;
     } else {
-        // Both means rest on the matched slots only. Never print one of
-        // them beside the count of all the graded answers of its run.
         write!(
             out,
-            "{:>6} → {:>6} on {}/{} matched slots · PARTIAL {} graded before, {} after",
+            "{:>6} → {:>6} on {}/{} matched slots{}",
             percent(d.before),
             percent(d.after),
             d.usable,
             d.tasks,
-            graded(d.before_coverage),
-            graded(d.after_coverage)
+            partial(d, whole)
         )?;
-        let [before, after] = whole.each_ref().map(|summary| {
-            let own = |g: &&Aggregate| {
-                g.track == d.track && g.category == d.category && g.skill.is_none()
-            };
-            percent(summary.groups.iter().find(own).and_then(|g| g.mean))
-        });
-        if before != percent(d.before) || after != percent(d.after) {
-            write!(out, " · every graded answer {before} → {after}")?;
-        }
     }
     if let Some(matched) = d.matched_attempts {
         write!(
@@ -538,7 +680,7 @@ fn group(out: &mut impl Write, d: &Delta, whole: &[Summary; 2], repeats: u8) -> 
             ci.low * 100.,
             ci.high * 100.
         )?;
-    } else {
+    } else if !shared {
         write!(
             out,
             " · interval unavailable ({})",
@@ -710,7 +852,10 @@ pub fn demo(out: &mut impl Write, a: &Record, b: &Record) -> Result<()> {
             group.after_coverage.label()
         )?;
     }
-    reading.changes(out, &cmp, &reading.failures())
+    reading.pairs(out, &cmp)?;
+    reading.changes(out, &reading.failures())?;
+    writeln!(out, "\n{CAUTION}")?;
+    Ok(())
 }
 
 pub fn calibration(out: &mut impl Write, profile: &analysis::Profile) -> Result<()> {

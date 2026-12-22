@@ -6,7 +6,7 @@ use crate::common::{Result, plain, preflight_output};
 use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -129,7 +129,7 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
             "your library has another benchmark called {} {}. Make a new version of this one with modelshot benchmark edit {} --out SHEET, or add it as it is with --keep-both",
             pack.name,
             names::version(&pack.version),
-            shown(file)
+            typed(file)
         )
         .into());
     }

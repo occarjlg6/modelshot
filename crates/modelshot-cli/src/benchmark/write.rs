@@ -7,7 +7,7 @@ use clap::Args;
 use modelshot_core::{bench::Pack, study::read_bounded};
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown},
+    display::{counted, path as shown, typed},
     draft::{Draft, Gap, Grading, Problem, QUESTIONS, label},
     ensure_private,
     library::{self, taken},
@@ -329,8 +329,8 @@ fn write(
     // Read before anything is written, because a library can be unreadable.
     let next = next_free(home, draft)?;
     sheet::write(draft, seed, path)?;
-    let file = shown(path);
-    writeln!(out, "Wrote {file} · {}", drafted(draft))?;
+    writeln!(out, "Wrote {} · {}", shown(path), drafted(draft))?;
+    let file = typed(path);
     let gaps = draft.gaps().len();
     if gaps > 0 {
         writeln!(
@@ -525,7 +525,7 @@ impl Check {
         let Some(path) = home.benchmark_file(&self.file)? else {
             return usable(out, library::example()?);
         };
-        let file = shown(&self.file);
+        let file = typed(&self.file);
         match sheet::open(&path) {
             Ok(Opened::Benchmark(pack)) => usable(out, pack),
             Ok(Opened::Sheet(draft)) => {
@@ -599,8 +599,8 @@ impl Save {
             Opened::Sheet(draft) => store(out, home, *draft, self.next_version),
             Opened::Rows(_) => Err(Error::Rows(self.sheet).into()),
             Opened::Benchmark(_) => {
-                let file = shown(&self.sheet);
-                Err(format!("{file} is a finished benchmark. Add it to your library with modelshot benchmark add {file}").into())
+                let (file, name) = (shown(&self.sheet), typed(&self.sheet));
+                Err(format!("{file} is a finished benchmark. Add it to your library with modelshot benchmark add {name}").into())
             }
         }
     }

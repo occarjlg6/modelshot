@@ -1,15 +1,17 @@
 //! Reports that others can read without Modelshot.
 use crate::{
-    common::{DEFAULT_THRESHOLD, Result, load, preflight_output},
+    common::{DEFAULT_THRESHOLD, Result, load, preflight_output, with_ending},
     options::method,
     render,
 };
 use clap::Args;
 use modelshot_core::study::{self, Method, now_ms};
 use modelshot_engine::{
-    display::path as shown,
+    display::{counted, path as shown},
+    library::kind,
     lookup, report,
     storage::{Document, Entry, Home, report_name, utc},
+    told,
 };
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -22,9 +24,10 @@ pub struct Export {
     /// Earlier run to compare against
     #[arg(long, value_name = "SNAPSHOT")]
     baseline: Option<PathBuf>,
-    /// html to read, or json for programs
-    #[arg(long,default_value="html",value_parser=["html","json"])]
-    format: String,
+    /// html to read, or json for programs. Without it the ending of --out decides, and html is the
+    /// default
+    #[arg(long,value_parser=["html","json"])]
+    format: Option<String>,
     /// Leave out questions, answers, names and settings, and keep the totals
     #[arg(long)]
     redact: bool,
@@ -34,8 +37,9 @@ pub struct Export {
     /// Count only one kind of grade: deterministic, ai or human
     #[arg(long,value_parser=method)]
     method: Option<Method>,
-    /// New report file, or a folder for one with a name by the time. A name without an ending gets
-    /// .html or .json (default: beside a snapshot named by its file, otherwise in the exports folder)
+    /// New report file, or a folder for one with a name by the time. A name without the ending
+    /// .html or .json gets it (default: beside a snapshot named by its file, otherwise in the
+    /// exports folder)
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
@@ -59,6 +63,10 @@ impl Export {
         if let (Some(Document::Study(a)), Document::Study(b)) = (&previous, &current) {
             render::compared(a, b, self.method, DEFAULT_THRESHOLD)?;
         }
+        // A wrong ending is refused before anything is read or written.
+        let endings = self.endings();
+        let destination = self.destination(endings)?;
+        preflight_output(Some(&destination))?;
         let history = if self.with_history {
             Home::discover()?.history(true)?.entries
         } else {
@@ -71,11 +79,9 @@ impl Export {
             report::Options {
                 redact: self.redact,
                 method: self.method,
-                json: self.format == "json",
+                json: endings == JSON,
             },
         )?;
-        let destination = self.destination()?;
-        preflight_output(Some(&destination))?;
         match &previous {
             Some(earlier) => {
                 writeln!(out, "{}", chosen("Before", earlier)?)?;
@@ -85,16 +91,19 @@ impl Export {
         }
         let (contents, kind) = if self.redact {
             (
-                "The report holds scores and counts only. Questions, answers, names and settings are left out.",
+                "The report holds scores and counts only. Questions, answers, names and settings are left out.".into(),
                 "redacted aggregate",
             )
         } else {
             (
-                "The report holds every question and answer, the settings and the reviews. Keep it private, or use --redact to leave them out.",
+                self.evidence(&current, previous.as_ref()),
                 "full evidence (private)",
             )
         };
         writeln!(out, "{contents}")?;
+        if self.method.is_some() && report::held(&current, self.method).0 == 0 {
+            writeln!(out, "{}", told::no_grade(self.method))?;
+        }
         study::write_new(&destination, &bytes)?;
         writeln!(out, "Saved {kind} report {}", shown(&destination))?;
         if self.with_history && report::comparable(&current, &history)?.len() < 2 {
@@ -104,21 +113,53 @@ impl Export {
     }
 }
 
+const HTML: &[&str] = &["html", "htm"];
+const JSON: &[&str] = &["json"];
+
 impl Export {
+    /// The endings of the kind of report that was asked for, the usual one
+    /// first. The name of the file says it when `--format` does not.
+    fn endings(&self) -> &'static [&'static str] {
+        let json = match (&self.format, &self.out) {
+            (Some(format), _) => format == "json",
+            (None, Some(path)) => !path.is_dir() && kind(path) == JSON[0],
+            (None, None) => false,
+        };
+        if json { JSON } else { HTML }
+    }
+
     /// Beside a snapshot that was named by its file. One of the history has a
     /// name that nobody chose, so its reports go where the application puts
     /// them, under the time of the export.
-    fn destination(&self) -> Result<PathBuf> {
-        let ending = self.format.as_str();
+    fn destination(&self, endings: &[&str]) -> Result<PathBuf> {
         let named = lookup::snapshot(&self.file)? == Path::new(&self.file);
         let folder = match &self.out {
             Some(folder) if folder.is_dir() => folder.clone(),
-            Some(path) if path.extension().is_none() => return Ok(path.with_extension(ending)),
-            Some(path) => return Ok(path.clone()),
-            None if named => return Ok(self.file.with_extension(ending)),
+            Some(path) => return with_ending(path, endings),
+            None if named => return Ok(self.file.with_extension(endings[0])),
             None => Home::discover()?.exports()?,
         };
         let name = report_name(&folder, now_ms()?)?;
-        Ok(folder.join(name).with_extension(ending))
+        Ok(folder.join(name).with_extension(endings[0]))
+    }
+
+    /// Which questions and answers a full report holds. One kind of grade
+    /// leaves out the answers without it.
+    fn evidence(&self, current: &Document, previous: Option<&Document>) -> String {
+        let Some(method) = self.method else {
+            return "The report holds every question and answer, the settings and the reviews. Keep it private, or use --redact to leave them out.".into();
+        };
+        let held = |document| {
+            let (held, all) = report::held(document, Some(method));
+            format!("{held} of {}", counted(all, "answer"))
+        };
+        let answers = match previous {
+            Some(earlier) => format!("{} before and {} after", held(earlier), held(current)),
+            None => held(current),
+        };
+        format!(
+            "The report holds every question, the settings, the reviews and {answers}, those with {}. Keep it private, or use --redact to leave them out.",
+            told::grade_by(method)
+        )
     }
 }

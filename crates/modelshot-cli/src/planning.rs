@@ -6,13 +6,15 @@ use crate::{
 };
 use clap::Args;
 use modelshot_core::{analysis, study::Method};
+use modelshot_engine::display::counted;
 use std::io::Write;
 use std::path::PathBuf;
 
 #[derive(Args)]
 pub struct Calibrate {
-    /// Snapshots of the same model. Of a question that appears twice, the first counts
-    #[arg(required = true)]
+    /// One or more snapshots of the same model: files, starts of an ID, latest or baseline. Of a
+    /// question that appears twice, the first counts
+    #[arg(value_name = "SNAPSHOT", required = true)]
     files: Vec<PathBuf>,
     /// Which grades count: deterministic, ai or human
     #[arg(long,value_parser=method,default_value="deterministic")]
@@ -62,9 +64,9 @@ impl Power {
             .ok_or("use 1–256 pairs, 0 < discordance ≤ 1 and |effect| ≤ discordance")?;
         writeln!(
             out,
-            "Power {:.2}% for {} independent binary pairs · two-sided exact McNemar α=0.05, no multiplicity correction",
+            "Power {:.2}% for {} · two-sided exact McNemar α=0.05, no multiplicity correction",
             p * 100.,
-            self.pairs
+            counted(self.pairs, "independent binary pair")
         )?;
         Ok(())
     }
