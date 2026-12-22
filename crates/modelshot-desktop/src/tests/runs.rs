@@ -417,27 +417,31 @@ fn one_escape_closes_the_file_dialog_except_in_a_text_field() {
     let w = Workspace::new("dialog-escape");
     let mut app = w.app();
     let ctx = test_context();
-    let (mut buttons, mut fields) = (0, 0);
-    for tabs in 0..12 {
+    // How many buttons stand before the search depends on the disks and the
+    // folders of the computer.
+    let mut open = |stop: &dyn Fn(usize) -> bool| {
         app.perform(Action::Dialog(Picker::Open)).unwrap();
         frame(&mut app, &ctx, vec![]);
-        for _ in 0..tabs {
+        let mut tabs = 0;
+        while !stop(tabs) {
             key(&mut app, &ctx, egui::Key::Tab);
+            tabs += 1;
+            assert!(tabs < 300, "no text field in the dialog");
         }
         frame(&mut app, &ctx, vec![]);
         let writing = ctx.text_edit_focused();
         key(&mut app, &ctx, egui::Key::Escape);
         assert_eq!(app.picker.is_some(), writing, "after {tabs} times Tab");
         if writing {
-            fields += 1;
             key(&mut app, &ctx, egui::Key::Escape);
             assert!(app.picker.is_none());
-        } else {
-            buttons += 1;
         }
         frame(&mut app, &ctx, vec![]);
-    }
-    assert!(buttons > 2 && fields > 0, "{buttons} and {fields}");
+        writing
+    };
+    let fields = (0..12).filter(|wanted| open(&|tabs| tabs == *wanted));
+    assert!(fields.count() < 10, "hardly any button was tried");
+    assert!(open(&|_| ctx.text_edit_focused()));
 }
 
 #[test]
