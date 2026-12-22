@@ -270,7 +270,7 @@ impl App {
             });
         });
         if copied {
-            self.status = Some(("Path copied.".into(), false));
+            self.status = Some((t!("Path copied.").into(), false));
         }
     }
 }

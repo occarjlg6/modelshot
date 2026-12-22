@@ -50,9 +50,7 @@ use modelshot_engine::{
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home, downloads, free_name, report_name},
 };
-use modelshot_lang::{
-    decimal, figure, mark, percent, plural, same, say, sentence, t, whole,
-};
+use modelshot_lang::{decimal, figure, mark, percent, plural, same, say, sentence, t, whole};
 use shell::{Closing, READ};
 use std::path::PathBuf;
 use std::sync::{
@@ -100,16 +98,16 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
     }
     #[cfg(target_os = "linux")]
     {
-        let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+        let wayland = [same!("WAYLAND_DISPLAY"), same!("WAYLAND_SOCKET")]
             .iter()
             .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()));
-        if !wayland && std::env::var_os("DISPLAY").is_none_or(|s| s.is_empty()) {
-            return Err("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.".into());
+        if !wayland && std::env::var_os(same!("DISPLAY")).is_none_or(|s| s.is_empty()) {
+            return Err(same!("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.").into());
         }
         if xkbcommon_dl::xkbcommon_option().is_none()
             || (!wayland && xkbcommon_dl::x11::xkbcommon_x11_option().is_none())
         {
-            return Err("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.".into());
+            return Err(same!("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.").into());
         }
     }
     let check_window = first.as_deref() == Some(std::ffi::OsStr::new("--check-window"));

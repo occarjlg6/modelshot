@@ -543,13 +543,13 @@ impl Writing {
             // somebody who chooses the next question.
             page_notice(ui, edges, |ui| {
                 let ink = colors(ui).ink;
-                let text = format!("Nothing is missing now. Choose {save} to keep it.");
+                let text = t!("Nothing is missing now. Choose {save} to keep it.", save);
                 callout_frame(ui, Tone::Good, |ui| {
                     egui::Sides::new().shrink_left().wrap().show(
                         ui,
                         |ui| ui.label(words(text, Weight::Regular, size::BODY, ink)),
                         |ui| {
-                            let hide = secondary(ui, "Hide").about(ui, Topic::SavePack);
+                            let hide = secondary(ui, t!("Hide")).about(ui, Topic::SavePack);
                             self.view.tried &= !hide.clicked();
                         },
                     );

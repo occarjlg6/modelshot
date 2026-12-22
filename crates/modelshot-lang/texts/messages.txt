@@ -157,13 +157,13 @@ model ID must be 1 to 256 bytes without control characters
 unknown mock model. Use mock:perfect, mock:regressed or mock:flaky
 system prompt exceeds 16 KiB
 temperature must be between 0 and 2
-top-p must be between 0 and 1
+top p must be between 0 and 1
 the output token limit must be between 1 and 32768
 retries must be between 0 and 3
 the timeout must be between 1 and 900 seconds
 tools must be disabled for live models
-reasoning-effort is unsupported by this provider
-reasoning-effort must be minimal, low, medium, high or xhigh
+reasoning effort is unsupported by this provider
+reasoning effort must be minimal, low, medium, high or xhigh
 endpoint is only available for Ollama or compatible local providers
 the request limit must be at least 1
 the stop-at amount must be greater than zero USD
@@ -312,6 +312,7 @@ files on this disk cannot be locked, so two programs could change one at the sam
 {detail}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money
 incompatible snapshots for a paired report
 local storage error: {detail}
+could not save {what_detail}: {detail}
 cannot save a file in the folder "{path}". {detail}. Check its permissions and the free space, or choose another folder
 {detail}. Nothing was sent
 this name is taken by {path}, which holds the answers of a run that was interrupted or is still going on. Save them with modelshot recover {file} and then delete that file, or choose another name for --out
@@ -380,13 +381,27 @@ The local server did not answer. Check that it is running and its address.
 The provider did not accept the API key ({code}). Check the key, or create a new one at {address} instead.
 The provider wants to be paid first ({code}). Check the credit of the account.
 The model or the address was not found ({code}). Check the model identifier.
+The provider refused this question ({code}). It may be too long for the model.
 The provider returned an error ({code}). Try again later.
 The provider returned an error ({code}). Look at what the local server says about it.
+The provider returned an error ({code}). Check the model identifier, and leave out the settings that this model does not take.
 The provider returned an error ({code}). Check the settings, because not every model takes all of them.
 The provider returned an error (no HTTP status). Check the settings, because not every model takes all of them.
 The reply repeated a credential, so it was discarded.
 The provider did not confirm that its answer was complete.
 The reply could not be read as an answer. Check the provider and the address.
+
+# crates/modelshot-engine/src/lib.rs, gave_up: why, how many requests were not sent, and what to check
+{detail}, so 1 of {count} requests was not sent. {other_detail}
+{detail}, so {left} of {count} requests were not sent. {other_detail}
+Modelshot gave up after earlier failures
+The last request failed and its cost is not known, which ends a run with a spending stop
+This model is billed to your own account at its provider. Its cost is not known here, which ends a run with a spending stop
+The provider did not report the whole cost of the last request, which ends a run with a spending stop
+The last request failed and the request limit is used up
+Leave the spending stop out and limit the requests instead.
+Look at your account for the cost. If this happens again, only a run without a spending stop gets to its end.
+{detail} Allow more requests too.
 
 # crates/modelshot-engine/src/account.rs, REASONS
 A question or an answer is wrong
@@ -466,6 +481,7 @@ Questions
 A benchmark holds up to 50 questions. Remove some.
 Give the benchmark a name.
 Use at least one letter from A to Z or one digit.
+Add a question.
 Select at least one question.
 Write the question.
 Shorten the question to 96 KiB.
@@ -473,7 +489,10 @@ This repeats another version of the same question.
 This asks the same as question {number}.
 Add the correct answer.
 Shorten the answer to 8 KiB.
-This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.
+This cannot be checked as a short answer. Write it on one line.
+Write only the answer, without “The answer is”.
+This cannot be checked as a short answer. Choose Exact text for it.
+The same field stands there twice. Keep one.
 Shorten the explanation to 4 KiB.
 Write 3 to 128 versions of this question.
 Say what a good answer must do.
@@ -597,7 +616,7 @@ a simulation needs no saved model. Its three kinds are always there
 a model whose answers you import cannot be saved, because Modelshot never asks it
 this is not a model ID of Google Gemini. Write it without "models/" in front
 this is not a model ID. It has a hidden character
-this holds what looks like a key of a provider, which is never kept here. Take it out
+this holds what looks like an API key, which is never kept here. Take it out
 
 # crates/modelshot-engine/src/saved.rs, named, Error::Saved
 enter a name
@@ -622,6 +641,10 @@ Capture failed or stopped early. Check response statuses and the endpoint before
 
 # crates/modelshot-engine/src/storage.rs, Preferences::validate, study::Error::Settings
 attempts per task must be between 1 and 10
+
+# crates/modelshot-engine/src/storage.rs, Home::replace_own: what could not be saved
+your defaults
+your models and profiles
 
 # crates/modelshot-engine/src/storage.rs, Home::set_aside, inside "local storage error: {detail}"
 "{path}" is not a file

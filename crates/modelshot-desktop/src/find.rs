@@ -274,8 +274,8 @@ pub static PLACES: &[Place] = &[
     ),
     place(
         At::Model,
-        "Simulated responses",
-        "all correct some incorrect unstable offline",
+        mark!("Simulated responses"),
+        mark!("all correct some incorrect unstable offline"),
     ),
     place(
         At::Benchmark,

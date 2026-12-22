@@ -89,8 +89,9 @@ impl Told for Moves {
         };
         let waiting = match self.waiting {
             0 => None,
-            1 => Some("1 answer waits for your judgment and is left out.".to_owned()),
-            n => Some(format!(
+            n => Some(plural!(
+                n,
+                "1 answer waits for your judgment and is left out.",
                 "{n} answers wait for your judgment and are left out."
             )),
         };

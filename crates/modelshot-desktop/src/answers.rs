@@ -96,14 +96,17 @@ impl App {
             ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
                 // A filter without answers is never offered, so only the
                 // search can leave this list empty.
-                let all = view.listed(Filter::All, &self.filter).len();
+                let all = self::listed(view, Filter::All, &self.filter).len();
                 if all > 0 {
-                    let detail = match all {
-                        1 => "The filter hides 1 answer that matches.".to_owned(),
-                        n => format!("The filter hides {n} answers that match."),
-                    };
-                    empty(ui, Icon::Search, "No matching answers here", &detail);
-                    if help::about(ui, Topic::Answers, |ui| way_out(ui, "Search all answers")) {
+                    let detail = plural!(
+                        all,
+                        "The filter hides 1 answer that matches.",
+                        "The filter hides {n} answers that match."
+                    );
+                    empty(ui, Icon::Search, t!("No matching answers here"), &detail);
+                    if help::about(ui, Topic::Answers, |ui| {
+                        way_out(ui, t!("Search all answers"))
+                    }) {
                         self.reading.filter = Some(Filter::All);
                     }
                     return;
