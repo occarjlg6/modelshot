@@ -2356,7 +2356,7 @@ Each row shows the title of a benchmark, a short description, how many questions
 | **Try again** | Appears when the list could not be read, and asks for it once more. |
 | **Show 60 more** | Appears below the rows if more than 60 benchmarks match. The number is smaller near the end. |
 
-Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time.
+Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time. If you are signed in to a marketplace, that signs you out on this computer.
 
 > The list and the files are ordinary downloads from GitHub, a website that stores public files. GitHub sees your network address and which file you ask for. Modelshot sends no account, key, snapshot or benchmark of yours.
 
@@ -2528,7 +2528,7 @@ In the terminal: `modelshot marketplace login`, `modelshot marketplace logout` a
 
 ### Marketplace account
 
-Your account page shows everything that the marketplace keeps about you, and each item can be removed there.
+Your account page shows the benchmarks, ratings and reports that carry your name in the marketplace, and lets you take them back.
 
 Choose **Your account** on the **Marketplace** page. It has up to three lists:
 
@@ -2536,7 +2536,7 @@ Choose **Your account** on the **Marketplace** page. It has up to three lists:
 - **Your ratings** has your stars and comments.
 - **Your reports** has the reports you sent with your name, and whether a moderator has closed them.
 
-**Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public cannot be used again, so a correction needs a new version number.
+**Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public stays in your list and cannot be used again, so a correction needs a higher version number, such as 1.1 after 1.0. A rating that a moderator hid also stays in the list after you delete it.
 
 **Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest.
 
@@ -2570,9 +2570,9 @@ Nothing leaves this computer until you choose **Publish** at the end.
 
 If the benchmark names another author, that credit stays in the file. Tick **This is my own work** only if the earlier name is yours too.
 
-The first benchmark of an account waits until a person has read it. You find the answer in **Your account**. Later ones appear at once, unless a moderator had to hide something of yours or the same questions before.
+Until a person has approved one of your benchmarks, everything you send waits, at most three versions at a time. You find the answer in **Your account**. After that, new ones appear at once, unless a moderator had to hide something of yours or the same questions before.
 
-A published version never changes. To correct it, publish it again under the same name with a new version. One account can publish 10 versions in a day and have 10 MB in all, and a single file can have 1 MB.
+A published version never changes. To correct it, publish it again under the same name with a higher version number, such as 1.1 after 1.0. One account can publish 10 versions in a day and have 10 MB in all, and a single file can have 1 MB.
 
 In the terminal: `modelshot marketplace prepare` writes the file and `modelshot marketplace publish` sends it. See [Marketplace account commands](#marketplace-account-commands).
 
@@ -2587,7 +2587,7 @@ Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose 
 - Your GitHub account must be at least 30 days old.
 - A moderator can hide a comment that breaks the terms. You see the reason in its place, and in **Your account**.
 
-The list of benchmarks shows a new rating within about ten minutes. **Best rated** puts the ones with many good ratings first, so a single rating of five stars does not lead the list.
+The list of benchmarks shows a new rating within about ten minutes. **Best rated** also counts how many ratings there are, so one rating of five stars weighs less than many good ones.
 
 Ratings are opinions. Read the questions yourself before you rely on a score.
 
@@ -2603,7 +2603,7 @@ If you are signed in, your report carries your GitHub name, which only moderator
 
 A person reads every report. A report that has been answered is deleted 90 days later.
 
-In a marketplace without accounts, **Report a problem…** opens a public form on GitHub in your browser instead. Everyone can read what you write there.
+For the public list, which has no accounts, **Report a problem…** opens a public form on GitHub in your browser instead. Everyone can read what you write there. A list of your own without accounts has no such button, so tell the person who keeps it.
 
 In the terminal: `modelshot marketplace report` and `modelshot marketplace unreport`.
 
@@ -2613,15 +2613,17 @@ Moderators read new benchmarks before they appear, and answer the reports of oth
 
 Choose **Moderation** in **Your account**. The page has two lists.
 
-**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. **Refuse…** asks for the reason.
+**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason.
 
-**Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes them. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing.
+**Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
+
+Modelshot cannot undo that. A hidden benchmark comes back only if its publisher sends a corrected version and you approve it.
 
 **Hide…** beside a rating in the marketplace hides that one.
 
 A reason has at least 10 characters, and the person it concerns reads it. Say what is wrong and what would make it right.
 
-**Close the account…** hides everything that an account has published and rated, and it can no longer take part. Use it for repeated or serious abuse. You cannot close your own account here.
+**Close the account…** hides everything that an account has published and rated and closes the open reports about it. That person can no longer take part. Use it for repeated or serious abuse. You cannot close your own account here.
 
 In the terminal: `modelshot marketplace moderate`, with `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` and `close-account`.
 
@@ -3262,7 +3264,7 @@ On Linux the variable `XDG_DATA_HOME` can move it. On Windows and macOS the fold
 | `exports` | The suggested place for reports and other files that you save. |
 | `examples` | Pairs of simulated snapshots from the tour and from **Run offline example**. You can delete them. |
 | `recovered` | Files of interrupted runs, kept after **Recover offline**. |
-| `marketplace` | The last list of the [Marketplace](#marketplace-page). You can delete it. |
+| `marketplace` | The last list of the [Marketplace](#marketplace-page) and your [sign-in](#sign-in-to-a-marketplace). Deleting it signs you out on this computer. |
 | `preferences.json` | What [Save defaults](#save-defaults) kept for the form of a new snapshot. |
 | `saved.json` | Your [saved models](#saved-models) and [settings profiles](#settings-profiles). |
 | `interface.json` | The choices of the [Settings page](#settings-page) and the size of the window. |
@@ -3312,7 +3314,7 @@ If you want less than everything, choose from this list:
 | `preferences.json` and `saved.json` | Saved defaults, models and settings profiles |
 | `interface.json` | Text size, theme and the other choices in **Settings** |
 
-You never need `history.sqlite3` or `marketplace`, because Modelshot can make both again.
+You never need `history.sqlite3` or `marketplace`. Modelshot makes the first one and the list again, and you can sign in again. Leave `marketplace` out of a copy that others can open, because it holds your [sign-in](#sign-in-to-a-marketplace) for up to 90 days.
 
 API keys are not in the folder. If you chose [Remember this key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
 
@@ -3346,7 +3348,8 @@ Something leaves this computer only in these cases:
 | A run with a server on this computer | The questions, your system prompt and the settings, to that server. The server may pass them on, and Modelshot cannot see that. |
 | **Load models**, or Enter in the field **API key** | A request for the list of models, to the provider or server you chose. A cloud provider also gets your key. No question is sent. |
 | An AI judge, started in a terminal | The question, the expected answer, the criteria and the answer, to the judge you name |
-| **Marketplace** | A request for the public list or for the file you choose, to GitHub. GitHub sees your network address. |
+| **Marketplace** | A request for the list or for the file you choose, to the place that keeps the list. For the public list that is GitHub. It sees your network address. |
+| A marketplace with accounts | Your sign-in, and what you publish, rate, write or report when you press the button that sends it, to the server of that marketplace. It sees your network address. |
 | A link such as **Get a key** or **Report a problem…** | Your web browser opens the page. The report form is filled in with the name and version of the benchmark. |
 
 No question goes to a cloud provider before you allow it. See [Where prompts go](#where-prompts-go), [AI judge](#ai-judge) and [Marketplace page](#marketplace-page). A saved report loads nothing from the network when you open it.
@@ -3359,6 +3362,7 @@ The files are not encrypted. Anyone who can open them can read them, also in a b
 | Benchmark | Questions, expected answers and explanations |
 | `saved.json` | Names of your models, server addresses and the system prompts of your profiles |
 | `preferences.json` and the index | File names, times, scores, model names and the server address |
+| Sign-in file in `marketplace` | Your GitHub name. Whoever has the file can use your marketplace account until you sign out, for up to 90 days. |
 | Answer sheet | The questions and the answers you typed |
 | File ending in `.private.json` | The expected answers of an answer sheet |
 | Full report | Nearly everything in the snapshot |

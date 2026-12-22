@@ -19,9 +19,9 @@ modelshot marketplace get read-sql
 
 ## What is sent and what is kept
 
-The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. For the public list they come from GitHub, which sees your network address like any website. The requests carry no account, identifier, program version, snapshot, benchmark or key.
+The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. For the public list they come from GitHub, which sees your network address like any website. The server of another marketplace sees it too. The requests carry no account, identifier, program version, snapshot, benchmark or key.
 
-In a marketplace with accounts, a request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
+In a marketplace with accounts, a request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. The first one you open while you are signed in reads your account too, to show your own rating. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
 
 The desktop keeps the last list in the `marketplace` folder inside your data folder, so the page stays readable without a connection. Delete that folder at any time. This also signs you out on this computer.
 
@@ -47,7 +47,7 @@ In the terminal, `modelshot marketplace login` prints the code and waits. The de
 
 Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the reuse terms, confirm that you may share the text and accept the terms of the marketplace.
 
-The first benchmark of an account waits until a moderator has read it. Your account page shows its state, and the reason if it was refused. A published version never changes. To correct it, publish a higher version number. You can withdraw a version, but the copies that others have downloaded stay with them.
+Until a moderator has approved one of your benchmarks, everything you send waits, at most three versions at a time. Your account page shows the state, and the reason if one was refused. A published version never changes. To correct it, publish a higher version number, such as 1.1 after 1.0. You can withdraw a version, but the copies that others have downloaded stay with them.
 
 ```sh
 modelshot marketplace prepare my-pack.modelshot-pack --title "Dates and calendars" \
@@ -63,21 +63,21 @@ If the pack names another author, `prepare` keeps that name beside yours. Add `-
 
 ### Rate and report
 
-Open a benchmark to give it one to five stars, with a comment if you like. Ratings are public together with your GitHub name. You cannot rate your own benchmarks. The list shows a new rating within about ten minutes.
+Open a benchmark to give it one to five stars, with a comment if you like. Ratings are public together with your GitHub name. You cannot rate your own benchmarks. In the terminal, `rate` without `--text` keeps the comment you wrote before, and `--text ""` deletes it. The list shows a new rating within about ten minutes.
 
 **Report a problem** goes to the moderators and also works without an account. If you are signed in, they see your GitHub name unless you send it without a name. The publisher never sees it. You can delete a report that carries your name, but not one without it, because nobody can tell that it is yours.
 
 ### Your account
 
-The account page lists everything the marketplace keeps about you: benchmarks, ratings, reports and the number of computers where you are signed in. Remove single items there, sign out everywhere or delete the account. The privacy page of the marketplace says what remains after that.
+The account page lists your benchmarks, ratings and reports, and the number of computers where you are signed in. You can take back single items there, sign out everywhere or delete the account. A withdrawn version that was public and a rating that a moderator hid stay in the lists. The privacy page of the marketplace says what else it keeps, and what remains after you delete the account.
 
 ### Moderate
 
 Moderators also have a **Moderation** page with the benchmarks that wait and the open reports. In the terminal the same is under `modelshot marketplace moderate`.
 
-- **Approve** publishes exactly the file that the moderator has read. In the terminal, `moderate read` prints every question and then the digest that `moderate approve` needs.
-- **Hide** needs a written reason, and the author reads it. It hides one version, or every version when a benchmark cannot stay in any form.
-- A moderator can also hide a rating, close the reports about a version and close an account. Nobody can close their own account there.
+- **Approve** publishes exactly the file that the moderator has read. In the terminal, `moderate read` prints the author, the source, the terms and every question, and then the digest that `moderate approve` needs. A benchmark whose title or questions are already public cannot be approved.
+- **Hide** needs a written reason, and the author reads it. It hides one version, or every version when a benchmark cannot stay in any form, and closes the open reports about them. Modelshot cannot undo it: the benchmark comes back only as a new version that its publisher sends and a moderator approves.
+- A moderator can also hide a rating, close the reports about a version and close an account. Closing an account hides what it published and rated, and closes the open reports about that. Nobody can close their own account there.
 
 ## The same in the app and in the terminal
 
