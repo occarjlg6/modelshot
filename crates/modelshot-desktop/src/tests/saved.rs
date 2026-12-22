@@ -783,6 +783,25 @@ fn the_sign_names_the_endpoint_and_not_the_maker_of_the_model() {
 }
 
 #[test]
+fn an_exported_benchmark_is_offered_a_name_that_is_free() {
+    let w = Workspace::new("pack-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.library.review = Some(draft::Draft::example().pack().unwrap());
+    let folder = app.home.exports().unwrap();
+    for name in [
+        "Everyday-questions-1.modelshot-pack",
+        "Everyday-questions-1-2.modelshot-pack",
+    ] {
+        app.perform(Action::Dialog(Picker::ExportPack)).unwrap();
+        let dialog = visible(&mut app, &ctx);
+        assert!(dialog.lines().any(|line| line == name), "{dialog}");
+        app.picked(Picker::ExportPack, folder.join(name)).unwrap();
+    }
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+}
+
+#[test]
 fn each_report_gets_a_name_of_its_own_and_none_is_replaced() {
     use modelshot_engine::storage::report_name;
     let w = Workspace::new("report-names");

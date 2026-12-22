@@ -85,8 +85,8 @@ pub(super) struct Draft {
     before: Content,
     seed: Option<u64>,
     next: usize,
-    /// Every ID this draft has given or found. A question that was taken out
-    /// can come back, and its ID means that question in earlier versions.
+    /// Every ID given or found while this draft is open. A question that was
+    /// taken out can come back, and its ID still means that question.
     given: HashSet<String>,
     /// Names and versions in the library, which a new file must not repeat.
     saved: Vec<(String, String)>,
@@ -202,14 +202,16 @@ fn following(version: &str) -> String {
 
 /// An answer the way the grader can find it. It reads the end of a reply
 /// without its bold signs, dollar signs and final dot, so an answer that
-/// keeps them would never match. `None` when nothing would.
+/// keeps them would never match. `None` when nothing would, or when a reply
+/// without any answer would match as well.
 fn findable(answer: &str) -> Option<String> {
-    let found = |answer: &str| {
+    let right = |answer: &str, given: &str| {
         let task = trial(Rubric::BbehV1, String::new(), answer.into(), String::new());
-        let reply = Response::answer(format!("The answer is: {answer}"));
+        let reply = Response::answer(format!("The answer is: {given}"));
         let given = grade(&task, &reply, None).ok();
         given.is_some_and(|g| g.criteria.iter().all(|c| c.awarded == c.maximum))
     };
+    let found = |answer: &str| right(answer, answer) && !right(answer, "");
     if found(answer) {
         return Some(answer.to_owned());
     }
@@ -627,7 +629,7 @@ impl Draft {
                 } else if answer.len() > 8192 {
                     gap(Part::Answer, "Shorten the answer to 8 KiB.");
                 } else if q.grading == Grading::Final && findable(answer).is_none() {
-                    let text = "No reply could match this. Write a short answer on one line. For an answer made only of signs, choose Exact text.";
+                    let text = "This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.";
                     gap(Part::Answer, text);
                 } else if q.grading == Grading::Fields
                     && let Some(text) = fields_gap(answer, &used[0].reference)
@@ -1196,10 +1198,15 @@ mod tests {
             }
         }
         // The first grader takes the last sign away, so nothing would be left.
-        for typed in ["Paris\nor Lyon", ".", "$$", "****", "$.$"] {
+        // The last two stay, but a reply without an answer would match them.
+        for typed in ["Paris\nor Lyon", ".", "$$", "****", "$.$", "[]", "'"] {
             let gaps = missing(&answered(typed));
             assert_eq!(gaps.len(), 1, "{typed}: {gaps:?}");
-            assert!(gaps[0].1.starts_with("No reply could match this."));
+            assert!(
+                gaps[0]
+                    .1
+                    .starts_with("This cannot be checked as a short answer.")
+            );
             let mut draft = answered(typed);
             draft.content.questions[0].grading = Grading::Exact;
             assert!(draft.pack().is_ok(), "{typed} is fine as the whole reply");

@@ -271,6 +271,17 @@ pub(super) fn own_benchmarks() -> [&'static str; 4] {
     ]
 }
 
+/// A file takes the place of the text on the spreadsheet page.
+fn keep_rows(draft: &Draft) -> Result<()> {
+    if draft.pending() {
+        return Err(
+            "Add the questions you pasted or clear their text first. A file would replace them."
+                .into(),
+        );
+    }
+    Ok(())
+}
+
 impl App {
     pub(super) fn library_page(&mut self, ui: &mut Ui) {
         let shown = if self.library.review.is_some() {
@@ -370,6 +381,7 @@ impl App {
                     if draft.content.rotating {
                         return Err("A spreadsheet has one version of each question. Switch off “Write several versions of each question” to add it.".into());
                     }
+                    keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
                     draft.pasted(&name.to_string_lossy(), text);
                 }
@@ -392,7 +404,12 @@ impl App {
     fn draft_outcome(&mut self, outcome: Outcome) -> Result<()> {
         match outcome {
             Outcome::Stay => {}
-            Outcome::File => self.action = Some(Action::Dialog(Picker::ImportPack)),
+            Outcome::File => {
+                if let Some(draft) = &self.library.draft {
+                    keep_rows(draft)?;
+                }
+                self.action = Some(Action::Dialog(Picker::ImportPack));
+            }
             Outcome::Leave => {
                 // One step back from an empty draft, and out of a written one.
                 let written = self.library.draft.take().is_some_and(|d| d.changed());

@@ -168,6 +168,116 @@ fn text_on_the_spreadsheet_page_is_not_lost_either() {
 }
 
 #[test]
+fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
+    let w = Workspace::new("close-waiting");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    click(&mut app, &ctx, "Paste from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    // Back twice, as with a double click, does not lose them.
+    click(&mut app, &ctx, "Back");
+    let waiting = "2 pasted questions are not added yet.";
+    assert!(visible(&mut app, &ctx).contains(waiting));
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Keep editing");
+    assert!(stays(&mut app, &ctx));
+    click(&mut app, &ctx, "Keep it open");
+
+    // Neither does saving what stands in the form.
+    let draft = app.library.draft.as_mut().unwrap();
+    draft.content.name = "Quiz".into();
+    draft.content.questions[0].versions[0].prompt = "Capital of Spain?".into();
+    draft.content.questions[0].versions[0].reference = "Madrid".into();
+    click(&mut app, &ctx, "Save benchmark");
+    let page = visible(&mut app, &ctx);
+    let left = format!("1 thing left before it can be saved. {waiting}");
+    assert!(page.contains(&left), "{page}");
+    assert!(app.home.library().unwrap().is_empty());
+
+    // A file does not take their place.
+    let file = w.0.join("more.csv");
+    fs::write(&file, "Capital of Peru?;Lima\n").unwrap();
+    let error = app.dropped(file).unwrap_err().to_string();
+    assert!(error.contains("A file would replace them"), "{error}");
+    click(&mut app, &ctx, "Show");
+    assert!(visible(&mut app, &ctx).contains("2 questions found"));
+    click(&mut app, &ctx, "Choose a CSV file…");
+    assert!(app.picker.is_none() && app.status.as_ref().unwrap().1);
+
+    // Either answer lets it go on.
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Discard");
+    assert!(!visible(&mut app, &ctx).contains("not added yet"));
+    click(&mut app, &ctx, "Save benchmark");
+    assert_eq!(app.home.library().unwrap().len(), 1);
+}
+
+#[test]
+fn adding_the_rows_answers_the_question_whether_to_leave() {
+    let w = Workspace::new("close-added");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Paste questions from a spreadsheet");
+    frame(&mut app, &ctx, vec![]);
+    let cells = "Capital of France?\tParis\nCapital of Italy?\tRome";
+    frame(&mut app, &ctx, vec![Input::Paste(cells.into())]);
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Add 2 questions");
+    assert!(!visible(&mut app, &ctx).contains("Leave without saving?"));
+    // Save shows what is missing, also after a way back that was not taken.
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Save benchmark");
+    let page = visible(&mut app, &ctx);
+    assert!(page.contains("1 thing left"), "{page}");
+}
+
+#[test]
+fn a_key_that_answers_the_question_leaves_the_judgment_below() {
+    let w = Workspace::new("close-escape");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.perform(Action::Demo).unwrap();
+    app.page = Page::Inspect;
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    app.review.as_mut().unwrap().marks[0].evidence = "It forgets the second bus.".into();
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    for _ in 0..3 {
+        key(&mut app, &ctx, Key::Escape);
+    }
+    assert!(app.shell.closing.is_none());
+    let form = app.review.as_ref().expect("the judgment is kept");
+    assert_eq!(form.marks[0].evidence, "It forgets the second bus.");
+    assert!(visible(&mut app, &ctx).contains("choose Cancel to discard it"));
+}
+
+#[test]
+fn a_run_by_hand_that_fails_leaves_the_schedule() {
+    let w = Workspace::new("close-manual-fails");
+    let mut app = w.app();
+    let ctx = test_context();
+    arm(&mut app);
+    app.page = Page::Snapshots;
+    for (scheduled, goes_on) in [(false, true), (true, false)] {
+        let (worker, _) = busy(&mut app, scheduled);
+        let why = "The disk is full.";
+        worker.send(Event::Done(Err(why.into()))).unwrap();
+        step(&mut app, &ctx);
+        assert!(app.status.as_ref().unwrap().0.contains(why));
+        assert_eq!(app.timer.is_some(), goes_on);
+    }
+}
+
+#[test]
 fn a_schedule_ends_only_with_an_answer() {
     let w = Workspace::new("close-schedule");
     let mut app = w.app();

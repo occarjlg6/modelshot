@@ -91,38 +91,52 @@ struct Separator {
     tight: bool,
 }
 
-/// A spreadsheet copies tabs. A file uses the sign that splits most of its
-/// lines in two or three, because a question often has commas of its own.
-/// Between equals it is the semicolon: programs write it where the comma
-/// belongs to the numbers.
+/// A spreadsheet copies tabs. A file uses the sign that splits the largest
+/// part of its lines in two or three, because a question often has commas of
+/// its own. Between equals it is the semicolon: programs write it where the
+/// comma belongs to the numbers.
 fn separator(text: &str) -> Separator {
-    let found = |sign, tight| {
-        let separator = Separator { sign, tight };
-        let split = |line: &Vec<String>| (2..=3).contains(&line.len());
-        let lines = cells(text, separator);
-        (lines.iter().filter(|line| split(line)).count(), separator)
-    };
     if text.contains('\t') {
         return Separator {
             sign: '\t',
             tight: false,
         };
     }
-    let best = |tight| {
-        let (semicolons, commas) = (found(';', tight), found(',', tight));
-        if commas.0 > semicolons.0 {
-            commas
+    let read = |sign, tight| {
+        let separator = Separator { sign, tight };
+        let lines = cells(text, separator);
+        let split = |line: &&Vec<String>| (2..=3).contains(&line.len()) && !torn(line);
+        let after = lines.iter().skip(1).filter(split).count();
+        (lines.iter().filter(split).count(), after, lines.len())
+    };
+    let best = |sign| {
+        let ((tight, after, lines), loose) = (read(sign, true), read(sign, false));
+        // A header has no spaces, so it alone says nothing about the rest.
+        if after > 0 || tight >= loose.0 {
+            (tight, lines, Separator { sign, tight: true })
         } else {
-            semicolons
+            (loose.0, loose.2, Separator { sign, tight: false })
         }
     };
-    let (tight, loose) = (best(true), best(false));
-    // A header has no spaces, so one line alone says nothing about the rest.
-    if tight.0 > 0 && tight.0 >= loose.0 {
-        tight.1
+    let (semicolon, comma) = (best(';'), best(','));
+    // Parts of a whole, compared without a division.
+    let (a, b) = (comma.0 * semicolon.1, semicolon.0 * comma.1);
+    let more = a > b || a == b && comma.2.tight && !semicolon.2.tight;
+    // Where semicolons without a space split at least half of the lines, a
+    // comma with one belongs to the sentences.
+    let settled = semicolon.2.tight && 2 * semicolon.0 >= semicolon.1;
+    if more && !(settled && !comma.2.tight) {
+        comma.2
     } else {
-        loose.1
+        semicolon.2
     }
+}
+
+/// Whether a line is only a part of a cell in quotes, which begins or ends on
+/// another line. The wrong sign leaves such pieces.
+fn torn(line: &[String]) -> bool {
+    line.iter()
+        .any(|cell| cell.trim_start().starts_with('"') && cell.matches('"').count() % 2 == 1)
 }
 
 /// The end of a cell in quotes that starts at `text`, and what it holds. A
@@ -291,6 +305,53 @@ mod tests {
         assert_eq!(
             lines,
             [pair("One?", "\""), pair("Two?", "2"), pair("Three?", "3")]
+        );
+    }
+
+    #[test]
+    fn a_passage_in_quotes_does_not_change_the_sign() {
+        let ana = "Ana, la mayor, vive en Madrid.\nLuis, su hermano, vive en Lugo.\n¿Y Ana?";
+        let eva =
+            "Eva, la menor, vive en Vigo.\nPablo, su primo, vive en Jaén.\nDi, ¿dónde vive Eva?";
+        let file = |sign: char| {
+            format!("pregunta{sign}respuesta\n\"{ana}\"{sign}Madrid\n\"{eva}\"{sign}Vigo\n")
+        };
+        let wanted = [pair(ana, "Madrid"), pair(eva, "Vigo")];
+        for text in [file(';'), file(',')] {
+            assert_eq!(pairs(&text), wanted, "{text:?}");
+            let one = pairs(text.split_once("\n\"Eva").unwrap().0);
+            assert_eq!(one, wanted[..1], "{text:?}");
+        }
+        // A long one has more lines with commas than the file has rows.
+        let long = "El lunes, a las 9, salió un tren.\n".repeat(9);
+        let text = format!("pregunta;respuesta\n\"{long}¿Cuándo salió?\";el lunes\n");
+        let asked = format!("{long}¿Cuándo salió?");
+        assert_eq!(pairs(&text), [pair(&asked, "el lunes")]);
+        // The same with signs of a sentence that look like the end of a cell.
+        let text = format!("\"{}\",Madrid", ana.replace(',', ";"));
+        assert_eq!(pairs(&text), [pair(&ana.replace(',', ";"), "Madrid")]);
+    }
+
+    #[test]
+    fn an_unfinished_line_is_counted_and_does_not_shift_the_others() {
+        let rows = read(
+            "Which is larger, 2 or 3?,3\nIn 1492, who reached America?,Columbus\nOf these, which is a fruit?",
+        );
+        let found: Vec<_> = rows.found.iter().map(|r| r.answer.as_str()).collect();
+        assert_eq!((found, rows.incomplete), (vec!["3", "Columbus"], 1));
+        let rows = read(
+            "Si x es 2, ¿cuánto es 2x?;4\nSi y es 3, ¿cuánto es 2y?;6\nDe estas, ¿cuál es una fruta?",
+        );
+        let found: Vec<_> = rows.found.iter().map(|r| r.answer.as_str()).collect();
+        assert_eq!((found, rows.incomplete), (vec!["4", "6"], 1));
+        // One sign inside a word does not decide for the whole list.
+        let list = "question, answer\nWho sang for AC;DC?, Bon Scott\nCapital of Spain?, Madrid";
+        assert_eq!(
+            pairs(list),
+            [
+                pair("Who sang for AC;DC?", "Bon Scott"),
+                pair("Capital of Spain?", "Madrid"),
+            ]
         );
     }
 

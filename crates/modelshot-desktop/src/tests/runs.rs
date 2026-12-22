@@ -325,6 +325,17 @@ fn the_example_gives_the_pinned_baseline_back() {
     assert_ne!(baseline(&app), Some(pinned.as_str()));
     click(&mut app, &ctx, "Snapshots");
     assert_eq!(baseline(&app), Some(pinned.as_str()));
+
+    // Without a pin of your own, that of the example does not stay behind.
+    let w = Workspace::new("example-no-pin");
+    let mut app = w.app();
+    for _ in 0..2 {
+        app.action = Some(Action::Demo);
+        visible(&mut app, &ctx);
+        assert!(app.comparison.is_some() && baseline(&app).is_some());
+    }
+    click(&mut app, &ctx, "Snapshots");
+    assert_eq!(baseline(&app), None);
 }
 
 #[test]

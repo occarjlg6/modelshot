@@ -435,9 +435,13 @@ fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
     let plan = Plan::new(Settings::default(), 13, 1).unwrap();
     let path = app.home.save(&mock(plan, "perfect"), None).unwrap();
     app.perform(Action::Refresh).unwrap();
-    // The example has a folder of its own, so the list does not count it.
+    // The example has a folder of its own, so the list does not count it. Its
+    // baseline stays only for a person who chooses it.
     app.perform(Action::Demo).unwrap();
+    let example = app.baseline.as_ref().unwrap().entry.path.clone();
+    app.perform(Action::Pin(example)).unwrap();
     app.navigate(Page::Snapshots);
+    visible(&mut app, &ctx);
     let shown = visible(&mut app, &ctx);
     for text in ["1 saved on this computer", "Baseline, from another folder"] {
         assert!(shown.contains(text), "missing {text:?} in {shown}");

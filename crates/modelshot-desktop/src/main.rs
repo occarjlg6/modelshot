@@ -49,7 +49,7 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home, downloads, report_name},
+    storage::{Document, Entry, History, Home, downloads, free_name, report_name},
 };
 use shell::{Closing, READ};
 use std::path::PathBuf;
@@ -854,7 +854,15 @@ impl App {
                     // Every report gets a name of its own, by the time it was
                     // exported. It can be edited, and never replaces a file.
                     Picker::Export => report_name(&destination, now_ms()?)?,
-                    Picker::ExportPack => "benchmark.modelshot-pack".into(),
+                    Picker::ExportPack => {
+                        let pack = self.library.review.as_ref();
+                        let pack = pack.ok_or("Open a benchmark before exporting it.")?;
+                        free_name(
+                            &destination,
+                            &format!("{}-{}", pack.name, pack.version),
+                            PACK,
+                        )
+                    }
                     Picker::Manual => "modelshot-manual.pdf".into(),
                     _ => "answers.json".into(),
                 };
@@ -1134,10 +1142,8 @@ impl App {
                 let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
                 let example = Arc::new(Opened::load(a)?);
                 self.set_current(Arc::new(Opened::load(b)?));
-                // A pin of your own comes back when the example is left.
-                if let Some(own) = self.baseline.replace(example) {
-                    self.replaced = Some(Some(own));
-                }
+                // It goes with the example. A pin of your own comes back.
+                self.replaced = Some(self.baseline.replace(example));
                 self.update_comparison();
                 self.editor.paired = false;
                 self.editor.clear_permissions();

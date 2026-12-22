@@ -42,8 +42,9 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
 const RECENT: usize = 7;
 
 /// How long a question has to be on the screen before the same request again
-/// can be its answer. The second half of a double click comes sooner.
-pub(super) const READ: Duration = Duration::from_secs(1);
+/// can be its answer. The second half of a double click comes sooner, and so
+/// does the first repeat of a key that is held down.
+pub(super) const READ: Duration = Duration::from_millis(2500);
 
 /// The question whether to close the window.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
