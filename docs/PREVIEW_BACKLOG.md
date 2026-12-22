@@ -22,6 +22,7 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
   Reproduced under a virtual X server. Neither is affected. A capture now saves the answer in flight before the process ends. See [ADR 042](DECISIONS.md#adr-042--save-the-answer-in-flight-when-the-interface-fails).
 - [x] **#16 · Provider icons.** Bundle permitted marks locally in the selector and selected value. Identify the endpoint provider even for routed models. Keep labels and neutral fallbacks, including mock, manual and compatible.
   Done with neutral signs only. No provider was found to clearly permit its logo as a label, so official marks wait for written permission. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
+- [ ] **#17 · Benchmarks for image generation.** An idea for later, asked for by the owner on 22 December 2026. Modelshot measures text answers only. Think about how it could also measure models that generate images. Nothing is designed yet.
 
 ## P4 · Product decision
 
