@@ -30,13 +30,13 @@ O banco de dados fica na União Europeia. A Cloudflare, Inc. o opera em nosso no
 
 ## Suas escolhas
 
-No aplicativo, abra **Marketplace** e depois sua conta para ver seus benchmarks, classificações, opiniões e denúncias, remover um por um ou excluir a conta. Duas coisas continuam nessa lista quando você as remove: o nome, a versão e as datas de um benchmark que era público, e as estrelas de uma classificação que a moderação tinha ocultado.
+No aplicativo, abra **Marketplace** e depois sua conta para ver seus benchmarks, classificações, opiniões e denúncias, removê-los um por um ou excluir a conta. Duas coisas continuam nessa lista quando você as remove: o nome, a versão e as datas de um benchmark que era público, e as estrelas de uma classificação que a moderação tinha ocultado.
 
 A exclusão da conta remove imediatamente suas sessões, seus benchmarks, suas classificações e opiniões, os dados do seu perfil e o texto das suas denúncias. Isto permanece, sem seu nome no GitHub:
 
 - o nome, a versão e as datas dos benchmarks que eram públicos, e a versão dos termos que se aplicava a eles, para que ninguém possa se passar por você,
 - um resumo criptográfico das perguntas dos benchmarks que a moderação tinha ocultado, sem o nome deles nem o seu, para que eles não voltem sem que ninguém perceba,
 - o motivo de uma denúncia que ainda está aberta, sem o texto dela,
-- o número da sua conta, se ela tinha sido banida, ou junto com o nome de um benchmark, se a moderação tinha ocultado sua classificação dele.
+- o número da sua conta, se ela tinha sido banida, ou junto com o nome de um benchmark, se a moderação tinha ocultado a classificação que você deu a ele.
 
 Você também pode escrever para o contato acima para ver, corrigir ou transferir seus dados, limitar o uso deles ou se opor a esse uso. Você pode apresentar uma reclamação à sua autoridade de proteção de dados, que na Espanha é a [AEPD](https://www.aepd.es).

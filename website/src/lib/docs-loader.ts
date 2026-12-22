@@ -18,7 +18,8 @@ interface Entry {
   body: string;
   sections: { id: string; title: string }[];
   untranslated: boolean;
-  source: string;
+  englishOnly: boolean;
+  source?: string;
   description: string;
 }
 
@@ -62,6 +63,14 @@ export function places(groups: Group[]): Map<string, { page: string; alone: bool
   return found;
 }
 
+/** The page fills in this title in the language of the reader. */
+function named(page: Page): string {
+  if (!page.title || !(page.title in texts.docs.pages)) {
+    throw new Error(`docs.pages.${page.title} is missing in src/i18n/en.json`);
+  }
+  return `@${page.title}`;
+}
+
 function pages(list: Page[], sections: Section[], group: string) {
   const starts = list
     .filter((page) => page.from)
@@ -80,6 +89,21 @@ function pages(list: Page[], sections: Section[], group: string) {
   });
 }
 
+/** The sections of docs/PARITY.md under the title of their group of the manual. */
+export function byGroup(markdown: string, groups: Group[]): string {
+  const [intro, ...sections] = markdown.split(/^(?=## )/m);
+  const found = sections.map((text) => {
+    const id = /^## \[.+\]\(MANUAL\.md#([^)]+)\)$/m.exec(text)?.[1];
+    return { text, group: groups.find((g) => g.sections.some((s) => s.id === id)) };
+  });
+  if (!found.length || found.some((f) => !f.group)) return markdown;
+  const parts = groups.flatMap((group) => {
+    const own = found.filter((f) => f.group === group);
+    return own.length ? [`## ${group.title}\n\n`, ...own.map((f) => `#${f.text}`)] : [];
+  });
+  return intro + parts.join('');
+}
+
 export function assemble(language: string): Entry[] {
   const english = split(read(new URL('docs/MANUAL.md', root)) ?? '');
   const where = places(english);
@@ -90,10 +114,22 @@ export function assemble(language: string): Entry[] {
     chapters.flatMap((c) => c.pages.filter((p) => p.file).map((p) => [p.file!, `${c.slug}/${p.slug}`])),
   );
 
+  const documents = new Map(
+    chapters.flatMap((c) => c.pages.filter((p) => p.doc).map((p) => [p.doc!, { page: `${c.slug}/${p.slug}`, text: read(new URL(`docs/${p.doc}`, root)) }])),
+  );
+
   const link = (body: string, from: string) =>
     body
       .replaceAll('{site}', site)
       .replaceAll('{repo}', repo)
+      // [text](COMMANDS.md#modelshot-snapshot) between files of docs/.
+      .replace(/\[([^\]]*)\]\((?:\.\.\/)?([A-Z_]+\.md)(#[^)\s]+)?\)/g, (_, text: string, file: string, hash = '') => {
+        if (file === 'MANUAL.md') return `[${text}](${hash || prefix})`;
+        const page = documents.get(file);
+        if (!page) throw new Error(`${from} links to docs/${file}, which has no page in docs.config.ts`);
+        // Without its file there is no page yet, so the words stay without a link.
+        return page.text ? `[${text}](${prefix}${page.page}/${hash})` : text;
+      })
       // [text](#section) of the manual, also from pages written for the site.
       .replace(/\]\(#([^)\s]+)\)/g, (_, id: string) => {
         const place = where.get(id);
@@ -127,7 +163,29 @@ export function assemble(language: string): Entry[] {
         const { title, description, body } = front(text, name);
         all.push({
           chapter: chapter.slug, slug: page.slug, title, description,
-          body: link(body, name), sections: [], untranslated: !own, source: name,
+          body: link(body, name), sections: [], untranslated: !own, englishOnly: false, source: name,
+        });
+        continue;
+      }
+      if (page.doc) {
+        const { text } = documents.get(page.doc)!;
+        if (!text) continue;
+        const place = `${chapter.slug}/${page.slug}`;
+        const body = byGroup(
+          text
+            .replaceAll('\r\n', '\n')
+            // Comments are for who changes the file.
+            .replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*\n/gm, '')
+            .replace(/<!--[\s\S]*?-->/g, '')
+            .trim()
+            // The page has its own title.
+            .replace(/^# .+\n+/, ''),
+          english,
+        ).replaceAll('](#', `](${prefix}${place}/#`);
+        all.push({
+          chapter: chapter.slug, slug: page.slug, title: named(page), description: summary(body),
+          body: link(body, `docs/${page.doc}`), sections: [], untranslated: language !== 'en', englishOnly: true,
+          source: page.generated ? undefined : `docs/${page.doc}`,
         });
         continue;
       }
@@ -138,16 +196,12 @@ export function assemble(language: string): Entry[] {
             `${sections.map((s) => s.title).join(', ')}. Start a new page or give it a title in docs.config.ts.`,
         );
       }
-      if (page.title && !(page.title in texts.docs.pages)) {
-        throw new Error(`docs.pages.${page.title} is missing in src/i18n/en.json`);
-      }
       const name = translation ? `docs/manual/${language}.md` : 'docs/MANUAL.md';
       const alone = sections.length === 1;
       all.push({
         chapter: chapter.slug,
         slug: page.slug,
-        // The page fills in the title of `page.title` in the language of the reader.
-        title: alone ? sections[0]!.title : `@${page.title}`,
+        title: alone ? sections[0]!.title : named(page),
         description: summary(sections[0]!.body),
         body: link(
           alone ? sections[0]!.body : sections.map((s) => `## ${s.title}\n\n${s.body}`).join('\n\n'),
@@ -155,6 +209,7 @@ export function assemble(language: string): Entry[] {
         ),
         sections: alone ? [] : sections.map(({ id, title }) => ({ id, title })),
         untranslated: language !== 'en' && !translation,
+        englishOnly: false,
         source: name,
       });
     }
@@ -165,14 +220,57 @@ export function assemble(language: string): Entry[] {
 /** Wide tables scroll on their own, and each heading links to itself. */
 export function finish(html: string): string {
   return html
+    // A line never ends between the hyphens of an option and its name.
+    .replace(/(<code[^>]*>)([^<]*)(?=<\/code>)/g, (_, tag, text) =>
+      tag + text.replace(/(?<![\w-])--[a-z][\w-]*/g, '<span class="whole">$&</span>'))
     // Lets a path in a narrow column or a long command break after a slash.
-    .replace(/<td>[\s\S]*?<\/td>|<pre[\s\S]*?<\/pre>/g, (part) => part.replace(/<code[^>]*>[^<]*<\/code>/g, (code) =>
+    .replace(/<td[^>]*>[\s\S]*?<\/td>|<pre[\s\S]*?<\/pre>/g, (part) => part.replace(/<code[^>]*>[\s\S]*?<\/code>/g, (code) =>
       code.replace(/(?<!<)([/\\])(?=[^<\s])/g, '$1<wbr>')))
-    .replaceAll('<table>', '<div class="table" tabindex="0"><table>')
+    .replace(/<table(?=[\s>])/g, '<div class="table" tabindex="0"><table')
     .replaceAll('</table>', '</table></div>')
     // An address on the reader's own computer is an example, not a link.
     .replace(/<a href="http:\/\/(?:127\.0\.0\.1|localhost)[^"]*">([\s\S]*?)<\/a>/g, '$1')
-    .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, '<$1 id="$2"><a class="anchor" href="#$2">$3</a></$1>');
+    .replace(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/\1>/g, (heading, tag, id, text) =>
+      text.includes('<a ') ? heading : `<${tag} id="${id}"><a class="anchor" href="#${id}">${text}</a></${tag}>`);
+}
+
+/**
+ * Lets the rows of a table become blocks on a phone. They keep their roles,
+ * because browsers forget them when the display changes, and the cells in the
+ * middle say the name of their column.
+ */
+export function stack(html: string): string {
+  return html.replace(/<table>[\s\S]*?<\/table>/g, (table) => {
+    const names = [...table.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ''));
+    let at = 0;
+    return table
+      .replace('<table>', '<table class="stack" role="table">')
+      .replace(/<(thead|tbody)>/g, '<$1 role="rowgroup">')
+      .replace(/<th(?=[\s>])/g, '<th role="columnheader"')
+      .replace(/<tr>|<td(?=[\s>])/g, (tag) => {
+        if (tag === '<tr>') {
+          at = 0;
+          return '<tr role="row">';
+        }
+        const name = names[at++];
+        return at > 1 && at < names.length ? `<td role="cell" data-label="${name}"` : '<td role="cell"';
+      });
+  });
+}
+
+/** Every command under its group, before the first one. */
+export function index(headings: { depth: number; slug: string; text: string }[]): string {
+  const groups = headings.filter((h) => h.depth === 2).map((h) => ({ ...h, commands: [] as typeof headings }));
+  let group = -1;
+  for (const h of headings) {
+    if (h.depth === 2) group++;
+    // `modelshot key` only holds others, such as `modelshot key list`.
+    else if (h.depth === 3 && !headings.some((o) => o.text.startsWith(`${h.text} `))) groups[group]!.commands.push(h);
+  }
+  const link = (h: { slug: string }, text: string) => `<a href="#${h.slug}">${text}</a>`;
+  const rows = groups.map((g) => `<li>${link(g, g.text)}<ul role="list">${g.commands
+    .map((c) => `<li>${link(c, `<code>${c.text.replace(/^\S+ /, '')}</code>`)}</li>`).join('')}</ul></li>`);
+  return `<nav class="commands" aria-label="${texts.docs.pages.commands}"><ul role="list">${rows.join('')}</ul></nav>\n`;
 }
 
 export function docs(): Loader {
@@ -211,7 +309,10 @@ export function docs(): Loader {
             const names = new Map(anchors.map((a, i) => [a.slice(2), wanted[i]!.slice(2)]));
             rendered.html = rendered.html.replace(/<(h[2-4]) id="([^"]*)"/g, (_, tag, id) => `<${tag} id="${names.get(id)}"`);
             data.sections = data.sections.map((s) => ({ ...s, id: names.get(s.id) ?? s.id }));
-            rendered.html = finish(rendered.html);
+            rendered.html = finish(data.englishOnly ? stack(rendered.html) : rendered.html);
+            if (data.englishOnly && !data.source) {
+              rendered.html = rendered.html.replace('<h2 ', () => `${index(rendered.metadata!.headings!)}<h2 `);
+            }
             ready.push({
               id,
               data: await parseData({ id, data: { ...data, language: code, order } }),

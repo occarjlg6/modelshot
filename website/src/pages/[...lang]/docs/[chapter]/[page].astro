@@ -26,12 +26,12 @@ const list = await topics(code);
 const chapter = list.find((c) => c.slug === doc.data.chapter)!;
 const name = title(doc, code);
 const place = `/docs/${doc.data.chapter}/${doc.data.slug}/`;
-const { sections, untranslated, source } = doc.data;
+const { sections, untranslated, englishOnly, source } = doc.data;
 ---
 <Base code={code} page={place} title={`${name} · ${t.docs.title}`} description={doc.data.description} written={written}>
   <div class="docs">
     <Topics code={code} list={list} now={address(doc, code)} />
-    <article data-pagefind-body={untranslated ? undefined : true}>
+    <article data-pagefind-body={untranslated && !englishOnly ? undefined : true}>
       <header>
         <p class="chapter small" data-pagefind-meta="chapter" data-pagefind-ignore>{chapter.title}</p>
         <h1 lang={titleLanguage(doc)} data-pagefind-meta="title">{name}</h1>
@@ -39,24 +39,24 @@ const { sections, untranslated, source } = doc.data;
           <button class="button" type="button" data-copy-from={`${address(doc, code).slice(0, -1)}.md`}><Icon name="copy" /><span>{t.docs.markdown}</span></button>
         </div>
       </header>
-      {untranslated && <p class="notice" data-pagefind-ignore>{t.docs.untranslated}</p>}
-      <div class="prose" lang={untranslated ? 'en' : undefined}><Content /></div>
+      {untranslated && <p class="notice" data-pagefind-ignore>{englishOnly ? t.docs.englishOnly : t.docs.untranslated}</p>}
+      <div class={`prose ${doc.data.slug}`} lang={untranslated ? 'en' : undefined}><Content /></div>
       <footer class="no-print" data-pagefind-ignore>
-        <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>
+        {source && <a class="edit small" href={`${repo}/edit/main/${source}`}><Icon name="edit" size={16} />{t.docs.edit}</a>}
         <nav aria-label={`${t.docs.previous}, ${t.docs.next}`}>
           {before && <a class="plain" rel="prev" href={address(before, code)}><span class="small muted">{t.docs.previous}</span><b>{title(before, code)}</b></a>}
           {after && <a class="plain next" rel="next" href={address(after, code)}><span class="small muted">{t.docs.next}</span><b>{title(after, code)}</b></a>}
         </nav>
       </footer>
     </article>
-    <aside class="toc no-print">
+    <div class="toc no-print">
       {sections.length > 1 && (
         <nav data-toc aria-labelledby="on-page">
           <h2 id="on-page">{t.docs.onPage}</h2>
           <ul role="list" lang={untranslated ? 'en' : undefined}>{sections.map((s) => <li><a class="plain" href={`#${s.id}`}>{s.title}</a></li>)}</ul>
         </nav>
       )}
-    </aside>
+    </div>
   </div>
 </Base>
 

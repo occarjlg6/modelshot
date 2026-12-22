@@ -23,7 +23,8 @@ export default defineConfig({
   markdown: {
     // Colored code needs inline styles, which the policy below does not allow.
     syntaxHighlight: false,
-    processor: satteri(),
+    // `--option` in a sentence stays as it is typed, and is not a dash.
+    processor: satteri({ features: { smartPunctuation: { dashes: false } } }),
   },
   security: {
     csp: {

@@ -1,5 +1,6 @@
 // The index is made by Pagefind after the build, one for each language.
-interface Found { url: string; excerpt: string; meta: Record<string, string>; sub_results: { title: string; url: string; excerpt: string }[] }
+interface Part { title: string; url: string; excerpt: string; weighted_locations?: { balanced_score: number }[] }
+interface Found { url: string; excerpt: string; meta: Record<string, string>; sub_results: Part[] }
 interface Pagefind {
   init(): Promise<void>;
   debouncedSearch(text: string, options?: object, wait?: number): Promise<{ results: { data(): Promise<Found> }[] } | null>;
@@ -23,6 +24,12 @@ async function load(): Promise<Pagefind> {
   const found = (await import(/* @vite-ignore */ address)) as Pagefind;
   await found.init();
   return found;
+}
+
+/** The parts of a page where the words count most, which matters on a long page. */
+function best(parts: Part[]): Part[] {
+  const score = (part: Part) => (part.weighted_locations ?? []).reduce((sum, l) => sum + l.balanced_score, 0);
+  return [...parts].sort((a, b) => score(b) - score(a));
 }
 
 const options = () => [...list.querySelectorAll<HTMLAnchorElement>('a')];
@@ -71,7 +78,7 @@ async function search(): Promise<void> {
     if (text !== input.value.trim()) return;
     const found: HTMLAnchorElement[] = [];
     for (const page of pages) {
-      const parts = page.sub_results.length ? page.sub_results.slice(0, 2) : [{ title: page.meta.title!, url: page.url, excerpt: page.excerpt }];
+      const parts = page.sub_results.length ? best(page.sub_results).slice(0, 2) : [{ title: page.meta.title!, url: page.url, excerpt: page.excerpt }];
       for (const part of parts) {
         const same = part.title === page.meta.title;
         found.push(option(part.url, part.title, same ? (page.meta.chapter ?? '') : `${page.meta.chapter ?? ''} › ${page.meta.title}`, part.excerpt, found.length));

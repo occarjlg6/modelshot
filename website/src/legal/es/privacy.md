@@ -32,7 +32,7 @@ La base de datos está en la Unión Europea. Cloudflare, Inc. la gestiona por cu
 
 En la aplicación, abre **Marketplace** y después tu cuenta para ver tus benchmarks, valoraciones, comentarios y avisos, eliminarlos uno a uno o eliminar la cuenta. Dos cosas siguen en esa lista cuando las eliminas: el nombre, la versión y las fechas de un benchmark que era público, y las estrellas de una valoración que la moderación había ocultado.
 
-Al eliminar la cuenta se borran de inmediato tus sesiones, tus benchmarks, tus valoraciones, tus comentarios, los datos de tu perfil y el texto de tus avisos. Esto es lo que queda, sin tu nombre de GitHub:
+Si eliminas la cuenta, se eliminan de inmediato tus sesiones, tus benchmarks, tus valoraciones, tus comentarios, los datos de tu perfil y el texto de tus avisos. Esto es lo que queda, sin tu nombre de GitHub:
 
 - el nombre, la versión y las fechas de los benchmarks que eran públicos, y la versión de las condiciones que se les aplicaba, para que nadie pueda hacerse pasar por ti,
 - un resumen criptográfico de las preguntas de los benchmarks que la moderación había ocultado, sin el nombre de esos benchmarks ni el tuyo, para que no vuelvan sin que nadie se dé cuenta,

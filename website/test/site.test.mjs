@@ -71,6 +71,17 @@ test('code, tables and lists are closed where they end', () => {
     }
   }
 });
+test('an option such as --out keeps its two hyphens', () => {
+  const options = new Set([...pages.values()].flatMap((html) => all(html, /<span class="whole">--([a-z][\w-]*)<\/span>/g)));
+  const wrong = new RegExp(`[–—](?:${[...options].join('|')})(?![\\w-])`);
+  assert.ok(options.size > 5);
+  for (const [at, html] of pages) assert.doesNotMatch(html.replace(/<[^>]+>/g, ''), wrong, `${at} turned hyphens into a dash`);
+});
+test('every command has its own address', () => {
+  const file = new URL('../../docs/COMMANDS.md', import.meta.url);
+  const commands = existsSync(file) ? [...readFileSync(file, 'utf8').matchAll(/^### (.+)$/gm)].map((m) => m[1].trim().replaceAll(' ', '-')) : [];
+  for (const prefix of prefixes) for (const id of commands) assert.ok(ids.get(`${prefix}/docs/command-line/reference/`)?.has(id), `${prefix} has no #${id}`);
+});
 test('pictures have a text or are marked as decoration', () => {
   for (const [at, html] of pages) for (const img of html.match(/<img\b[^>]*>/g) ?? []) assert.match(img, /\salt(=|\s|>)/, `${at}: ${img}`);
 });

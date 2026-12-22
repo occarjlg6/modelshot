@@ -17,8 +17,10 @@ export const collections = {
       sections: z.array(z.object({ id: z.string(), title: z.string() })),
       /** Whether the text is English because no translation exists. */
       untranslated: z.boolean(),
+      /** Whether it is English on purpose, and no translation will come. */
+      englishOnly: z.boolean(),
       /** The file a reader can correct on GitHub. */
-      source: z.string(),
+      source: z.string().optional(),
     }),
   }),
   legal: defineCollection({

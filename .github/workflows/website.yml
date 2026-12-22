@@ -8,6 +8,8 @@ on:
       - catalog/**
       - docs/MANUAL.md
       - docs/manual/**
+      - docs/COMMANDS.md
+      - docs/PARITY.md
       - crates/modelshot-desktop/assets/modelshot.svg
       - .github/workflows/website*.yml
 

@@ -30,7 +30,7 @@ Il database si trova nell’Unione europea. Cloudflare, Inc. lo gestisce per nos
 
 ## Le tue scelte
 
-Nell’applicazione, apri **Marketplace** e poi il tuo account per vedere i tuoi benchmark, i voti, le recensioni e le segnalazioni, rimuoverli uno per uno o eliminare l’account. Due cose restano in quell’elenco quando le rimuovi: il nome, la versione e le date di un benchmark che era pubblico, e le stelle di un voto che un moderatore aveva nascosto.
+Nell’applicazione, apri **Marketplace** e poi il tuo account per vedere i tuoi benchmark, i tuoi voti, le tue recensioni e le tue segnalazioni, rimuoverli uno per uno o eliminare l’account. Due cose restano in quell’elenco quando le rimuovi: il nome, la versione e le date di un benchmark che era pubblico, e le stelle di un voto che un moderatore aveva nascosto.
 
 L’eliminazione dell’account rimuove subito le tue sessioni, i benchmark, i voti, le recensioni, i dati del profilo e il testo delle tue segnalazioni. Resta quanto segue, senza il tuo nome su GitHub:
 

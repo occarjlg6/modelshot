@@ -161,6 +161,7 @@
     "next": "Próxima",
     "untranslated": "Esta página ainda não foi traduzida, por isso aparece em inglês.",
     "partly": "Alguns assuntos ainda não foram traduzidos e abrem em inglês.",
+    "englishOnly": "Esta página só existe em inglês.",
     "cards": {
       "install": "Instalar o Modelshot",
       "installText": "Um comando para Linux, macOS e Windows.",
@@ -195,7 +196,9 @@
       "settings": "Configurações",
       "data": "Onde ficam seus dados",
       "runs": "Execuções e solicitações",
-      "files": "Arquivos e comparações"
+      "files": "Arquivos e comparações",
+      "commands": "Todos os comandos",
+      "clients": "Aplicativo e terminal"
     }
   },
   "search": {

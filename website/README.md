@@ -18,6 +18,7 @@ Needs Node 22. The search only works after a build, with `npm run preview`.
 | Part | Source |
 | --- | --- |
 | Documentation | [`docs/MANUAL.md`](../docs/MANUAL.md), the same text that the application shows, and `docs/manual/LANGUAGE.md` for its translations. `docs.config.ts` says which section becomes which page. A new section that has no page stops the build and says what to add |
+| All commands, and the command for each control of the window | [`docs/COMMANDS.md`](../docs/COMMANDS.md) and [`docs/PARITY.md`](../docs/PARITY.md), in English for every language. Each page appears once its file exists. Text inside `<!-- -->` stays out of the page |
 | Installation guides | `src/docs/LANGUAGE/setup-*.md` |
 | Texts of the pages | `src/i18n/LANGUAGE.json` |
 | Terms and privacy | `src/legal/LANGUAGE/`. The marketplace server names their date, so change them together with [its repository](https://github.com/occarjlg6/modelshot-marketplace) |

@@ -1,12 +1,17 @@
 // The order of the documentation. `from` names a section of docs/MANUAL.md by
 // its English title. The page runs until the next `from`. A page with several
 // sections needs a `title`, which is a key of `docs.pages` in src/i18n. Pages
-// with `file` are written for the site and live in src/docs/LANGUAGE.
+// with `file` are written for the site and live in src/docs/LANGUAGE. Pages
+// with `doc` are other files of docs/, in English for every language. They need
+// a `title` too, and appear once their file exists.
 export interface Page {
   slug: string;
   from?: string;
   title?: string;
   file?: string;
+  doc?: string;
+  /** The program writes this file, so it gets an index and nobody corrects it by hand. */
+  generated?: boolean;
 }
 export interface Chapter {
   slug: string;
@@ -147,6 +152,8 @@ export const chapters: Chapter[] = [
       { slug: 'export', from: 'Export and history commands' },
       { slug: 'marketplace', from: 'Marketplace commands' },
       { slug: 'studies', from: 'Study design commands' },
+      { slug: 'app-and-terminal', doc: 'PARITY.md', title: 'clients' },
+      { slug: 'reference', doc: 'COMMANDS.md', title: 'commands', generated: true },
     ],
   },
   {

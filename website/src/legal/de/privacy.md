@@ -17,7 +17,7 @@ Wir speichern auch, was Sie uns geben: Ihre Benchmarks, Ihre Nutzerbewertungen u
 
 ## Wenn Sie etwas melden
 
-Wir speichern den Text und, falls Sie die Meldung mit Ihrem Namen abgeschickt haben, Ihr Konto, damit wir die Entscheidung erklären und sie noch einmal prüfen können, wenn jemand nicht einverstanden ist. Eine Meldung wird 90 Tage nach ihrem Abschluss gelöscht. Falls Sie sie mit Ihrem Namen abgeschickt haben, können Sie sie selbst löschen. Bei einer Meldung ohne Namen kann niemand erkennen, dass sie von Ihnen stammt. Deshalb können Sie eine solche Meldung nicht löschen. Schreiben Sie keine personenbezogenen Daten hinein, die nicht nötig sind.
+Wir speichern den Text und, falls Sie die Meldung mit Ihrem Namen abgeschickt haben, Ihr Konto, damit wir die Entscheidung erklären und sie noch einmal prüfen können, wenn jemand nicht einverstanden ist. Eine Meldung wird 90 Tage nach ihrem Abschluss gelöscht. Falls Sie sie mit Ihrem Namen abgeschickt haben, können Sie sie selbst löschen. Bei einer Meldung ohne Namen kann niemand erkennen, dass sie von Ihnen stammt. Deshalb können Sie eine solche Meldung nicht löschen. Schreiben Sie in eine Meldung keine personenbezogenen Daten, die nicht nötig sind.
 
 ## Warum wir die Daten verwenden dürfen
 
@@ -35,8 +35,8 @@ Die Datenbank liegt in der Europäischen Union. Cloudflare, Inc. betreibt sie in
 Wenn Sie das Konto löschen, werden Ihre Sitzungen, Benchmarks, Nutzerbewertungen, Kommentare und Profildaten sowie der Text Ihrer Meldungen sofort entfernt. Folgendes bleibt, ohne Ihren GitHub-Namen:
 
 - der Name, die Version und die Datumsangaben von Benchmarks, die öffentlich waren, und die Fassung der Nutzungsbedingungen, die für sie galt, damit sich niemand für Sie ausgeben kann,
-- ein Hashwert der Fragen von Benchmarks, die von der Moderation ausgeblendet worden waren, ohne deren Namen und ohne Ihren, damit sie nicht unbemerkt zurückkehren,
+- ein Hashwert der Fragen von Benchmarks, die von der Moderation ausgeblendet worden waren, ohne den Namen des Benchmarks und ohne Ihren Namen, damit solche Benchmarks nicht unbemerkt zurückkehren,
 - der Grund einer Meldung, die noch offen ist, ohne ihren Text,
-- die Nummer Ihres Kontos, falls es gesperrt worden war, oder zusammen mit dem Namen eines Benchmarks, falls die Moderation Ihre Nutzerbewertung dazu ausgeblendet hatte.
+- die Nummer Ihres Kontos, falls es gesperrt worden war, oder zusammen mit dem Namen eines Benchmarks, falls die Moderation Ihre Nutzerbewertung für diesen Benchmark ausgeblendet hatte.
 
 Sie können auch an den oben genannten Kontakt schreiben, um Ihre Daten einzusehen, zu berichtigen oder zu übertragen, ihre Verwendung einzuschränken oder ihr zu widersprechen. Sie können sich bei Ihrer Datenschutzbehörde beschweren. In Spanien ist das die [AEPD](https://www.aepd.es).

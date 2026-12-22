@@ -27,7 +27,53 @@
 .prose :is(th, td) { padding: 10px 16px; text-align: left; vertical-align: top; min-width: 7.5rem; }
 /* Paths may break after a slash, never inside a name. */
 .prose td code { overflow-wrap: break-word; }
+.whole { white-space: nowrap; }
+.prose :not(pre) > code { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .prose th { font-weight: 600; font-size: 0.875rem; background: var(--sunken); }
 .prose thead:not(:has(th:not(:empty))) { display: none; }
 .prose tr + tr td, .prose thead + tbody td { border-top: 1px solid var(--line); }
 .prose img { border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* All commands: an index, then one part for each command. */
+.prose .commands { border: 1px solid var(--line); border-radius: var(--radius); }
+.prose .commands ul { padding: 0; }
+.prose .commands li { margin: 0; }
+.commands > ul > li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 6px 16px; padding: 12px 16px; line-height: 1.6; }
+.commands > ul > li + li { border-top: 1px solid var(--line); }
+.commands > ul > li > a { font-weight: 560; color: inherit; text-decoration-color: transparent; }
+.commands > ul > li > a:hover { text-decoration-color: currentColor; }
+.prose .commands ul ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.commands ul ul a { display: block; text-decoration: none; }
+.commands code { display: block; }
+.commands a:hover code { border-color: var(--accent); }
+.prose.reference h3 { font-family: var(--mono); font-size: 1rem; letter-spacing: 0; margin-top: 2.6em; }
+.prose.reference h2 + p + h3 { margin-top: 1.6em; }
+.prose.reference :is(th, td):nth-child(2) { min-width: 6.5rem; }
+
+/* Each control of the window beside its command, in columns of one width. */
+.prose.app-and-terminal h3 { font-size: 1rem; }
+.prose.app-and-terminal h3 a { color: inherit; text-decoration-color: var(--line-strong); }
+.prose.app-and-terminal h3 a:hover { text-decoration-color: currentColor; }
+.prose.app-and-terminal table { table-layout: fixed; }
+.prose.app-and-terminal :is(th, td):first-child { width: 42%; }
+.prose.app-and-terminal td { line-height: 1.75; }
+.prose.app-and-terminal td:first-child code { display: inline-block; max-width: 100%; margin-block: 2px; line-height: 1.4; font-family: inherit; font-size: 0.9em; padding: 0.2em 0.55em; background: var(--raised); border-color: var(--line-strong); }
+
+@media (min-width: 561px) {
+  .prose.reference td:first-child code { white-space: nowrap; }
+}
+/* The names of the columns stand once in each part, and before every table for a screen reader. */
+.prose.app-and-terminal h3:not(h2 + h3) + .table th { padding-block: 0; font-size: 0; line-height: 0; }
+.prose.app-and-terminal h3:not(h2 + h3) + .table tbody tr:first-child td { border-top: 0; }
+
+@media (max-width: 560px) {
+  .commands > ul > li { grid-template-columns: 1fr; }
+  .prose .stack, .prose .stack tbody { display: block; }
+  .prose .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .prose .stack tr { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 12px 14px; }
+  .prose .stack tr + tr { border-top: 1px solid var(--line); }
+  .prose .stack td { padding: 0; border: 0; min-width: 0; }
+  .prose .stack td:last-child { width: 100%; }
+  .prose .stack td[data-label]:not(:empty)::before { content: attr(data-label) ': '; color: var(--muted); }
+  .prose.app-and-terminal .stack td { width: 100%; }
+}
