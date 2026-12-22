@@ -13,7 +13,7 @@ use modelshot_core::{
     study::{self, Provider},
 };
 use modelshot_engine::{
-    display::{path as shown, typed},
+    display::{path as shown, typed_option, typed_path},
     model_list::askable,
     sandbox as docker,
     storage::Home,
@@ -233,8 +233,8 @@ fn tell_short_name(home: &Home, id: &str) {
     if let Some(model) = named.filter(|_| saved.models().iter().all(|m| m.id != id)) {
         let _ = writeln!(
             io::stderr(),
-            "modelshot: {id:?} is the short name of a model you saved, and --model takes the exact ID. To use the saved one, run modelshot config --saved-model {}",
-            typed(saved.name_of(model))
+            "modelshot: {id:?} is the short name of a model you saved, and --model takes the exact ID. To use the saved one, run modelshot config {}",
+            typed_option("--saved-model", &saved.name_of(model))
         );
     }
 }
@@ -278,10 +278,10 @@ impl Demo {
             shown(&first),
             shown(&last)
         )?;
-        let (first, last) = (typed(&first), typed(&last));
+        let (first, last) = (typed_path(&first), typed_path(&last));
         writeln!(
             out,
-            "Reproduced all {} baseline challenges independently with seed {seed}.",
+            "Reproduced all {} baseline questions independently with seed {seed}.",
             a.run().plan.tasks.len()
         )?;
         render::demo(out, &a, &b)?;

@@ -12,7 +12,7 @@ use modelshot_core::{
 };
 use modelshot_engine::{
     Capture, Error, Permissions, SessionKey, asking, billing_note, checkpoint,
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed, typed_path},
     estimate, lookup, manual, names, schedule,
     storage::{Entry, Home, utc},
     view::{Moves, View},
@@ -453,7 +453,7 @@ impl Prepare {
             "{what}\nFill answer fields in {}. Share only each prompt with the model.\nKeep {} private and beside the sheet.\nThen run modelshot import {} --model NAME",
             shown(&self.out),
             shown(&manual::companion(&self.out)),
-            typed(&self.out)
+            typed_path(&self.out)
         )?;
         Ok(())
     }
@@ -526,7 +526,7 @@ impl Import {
                     out,
                     "\nThis repeats the snapshot {}, which is not in your history. Compare them with modelshot compare FILE {}",
                     &parent[..12],
-                    typed(&saved.path)
+                    typed_path(&saved.path)
                 )?;
                 Ok(())
             }
@@ -623,7 +623,7 @@ fn interrupted(out: &mut impl Write, home: &Home) -> Result<()> {
             }
             Err(e) => writeln!(out, "\nCannot be read. {e}")?,
         }
-        writeln!(out, "  modelshot recover {}", typed(&file))?;
+        writeln!(out, "  modelshot recover {}", typed_path(&file))?;
     }
     Ok(())
 }
@@ -1022,7 +1022,7 @@ fn unsaved(e: Error) -> Box<dyn std::error::Error> {
         Error::Unsaved(file, why) => format!(
             "{}. The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem, then run modelshot recover {}",
             why.to_string().trim_end_matches('.'),
-            typed(&file)
+            typed_path(&file)
         )
         .into(),
         e => e.into(),
@@ -1103,7 +1103,7 @@ fn lasting_name(home: &Home, name: &Path, record: &Record) -> Result<String> {
     Ok(if path.parent() == Some(home.snapshots().as_path()) {
         short(record).into()
     } else {
-        typed(&path)
+        typed_path(&path)
     })
 }
 

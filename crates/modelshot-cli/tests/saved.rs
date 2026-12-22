@@ -331,3 +331,19 @@ fn a_saved_model_becomes_the_default() {
     dir.cli(&[&add[..], &["compatible", "tiny"]].concat(), true);
     assert_eq!(config(&["--model", "tiny"]), "");
 }
+
+#[test]
+fn a_name_that_starts_with_a_hyphen_is_printed_as_it_has_to_be_typed() {
+    let dir = Workspace::new();
+    let model = ["saved", "model", "add", "ollama", "m2", "--name=-m"];
+    let profile = ["saved", "profile", "add", "--retries", "2", "--", "-x"];
+    for (args, hint) in [
+        (&model[..], "modelshot snapshot --saved-model=-m\n"),
+        (&profile, "modelshot snapshot --saved-profile=-x\n"),
+    ] {
+        let told = dir.cli(args, true);
+        assert!(told.contains(hint), "{told}");
+    }
+    let run = ["snapshot", "--saved-model=-m", "--saved-profile=-x"];
+    dir.cli(&[&run[..], &["--dry-run"]].concat(), true);
+}

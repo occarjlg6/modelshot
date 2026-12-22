@@ -617,7 +617,10 @@ impl Target {
             return Ok(self.system.clone());
         };
         let bytes = read_bounded(file, 16384).map_err(|_| {
-            format!("cannot read --system-file {file:?}. Supply a regular file up to 16 KiB")
+            format!(
+                "cannot read --system-file {}. Supply a regular file up to 16 KiB",
+                modelshot_engine::display::path(file)
+            )
         })?;
         let text = String::from_utf8(bytes).map_err(|_| "system prompt is not UTF-8")?;
         no_key("the text of --system-file", &text)?;

@@ -15,7 +15,7 @@ use modelshot_core::{
 use modelshot_engine::{
     Error,
     catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed, typed_path},
     library, load_pack,
     names::{grouped, sentence},
     storage::{Home, save_pack, utc},
@@ -71,7 +71,9 @@ impl Place {
 
     fn again(&self) -> String {
         let from = self.from.as_ref();
-        from.map_or_else(String::new, |place| format!(" --from {}", typed(place)))
+        from.map_or_else(String::new, |place| {
+            format!(" --from {}", typed_path(place))
+        })
     }
 }
 
@@ -600,7 +602,7 @@ impl Get {
         let listing = reading.download(entry)?;
         let (path, pack) = if let Some(path) = self.out {
             save_pack(&path, &listing.pack)?;
-            let pack = typed(&path);
+            let pack = typed_path(&path);
             (path, pack)
         } else {
             // Only now, because nobody else can save while this is held.

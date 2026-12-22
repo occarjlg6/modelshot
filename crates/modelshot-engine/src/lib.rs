@@ -104,7 +104,7 @@ pub enum Error {
     Exists(PathBuf),
     #[error(
         "a pending capture exists. Inspect it with modelshot recover {file} or choose another output filename",
-        file = display::typed(.0)
+        file = display::typed_path(.0)
     )]
     Pending(PathBuf),
     /// The run was not saved as a snapshot. This checkpoint holds its answers.

@@ -7,7 +7,7 @@ use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
     Error,
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed_path},
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -152,7 +152,7 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
     if !keep_both {
         let instead = format!(
             "Make a new version of this one with modelshot benchmark edit {} --out SHEET",
-            typed(file)
+            typed_path(file)
         );
         let own = [&pack.name, &pack.version, &pack.fingerprint()?];
         unique(&saved, own.map(String::as_str), &instead)?;

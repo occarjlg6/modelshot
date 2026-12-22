@@ -5,7 +5,7 @@ use crate::common::{self, Result, plain};
 use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
 use modelshot_engine::{
-    display::{counted, path as shown, typed},
+    display::{counted, path as shown, typed, typed_path},
     library::{self, BUILT_IN_NOTE, EXAMPLE, EXAMPLE_NOTE, Saved},
     names::{self, readable},
     search, sheet,
@@ -309,7 +309,7 @@ impl Show {
             None => {
                 let add = format!(
                     "Not in your library. Add it with modelshot benchmark add {}",
-                    typed(&self.benchmark)
+                    typed_path(&self.benchmark)
                 );
                 fact(out, "Library", &add)?;
             }

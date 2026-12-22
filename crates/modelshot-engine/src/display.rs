@@ -6,7 +6,11 @@ use modelshot_core::{
     listing::unseen,
     study::{ChargeSource, Model, Response, Status, Subject},
 };
-use std::{ffi::OsStr, fmt::Display, path::Path};
+use std::{
+    ffi::{OsStr, OsString},
+    fmt::Display,
+    path::Path,
+};
 
 /// A path to read or to copy, in quotes. A name with letters that a terminal
 /// obeys is written with escapes.
@@ -36,6 +40,29 @@ pub fn typed(name: impl AsRef<OsStr>) -> String {
         _ if cfg!(windows) => for_windows(&name.to_string_lossy()),
         _ => for_unix(name.as_encoded_bytes()),
     }
+}
+
+/// A path as somebody types it behind a command. A command would read one that
+/// starts with a hyphen as an option.
+pub fn typed_path(path: impl AsRef<OsStr>) -> String {
+    let path = path.as_ref();
+    if !hyphen(path) {
+        return typed(path);
+    }
+    let mut here = OsString::from("./");
+    here.push(path);
+    typed(here)
+}
+
+/// An option with a name behind it, as somebody types both. A name that starts
+/// with a hyphen has to stand behind an equals sign.
+pub fn typed_option(option: &str, name: &str) -> String {
+    let between = if hyphen(name.as_ref()) { "=" } else { " " };
+    format!("{option}{between}{}", typed(name))
+}
+
+fn hyphen(name: &OsStr) -> bool {
+    name.as_encoded_bytes().starts_with(b"-")
 }
 
 /// Between single quotes a shell reads nothing but the closing quote. Letters
@@ -329,6 +356,16 @@ mod tests {
             assert_eq!(for_windows(name), windows);
         }
         assert_eq!(for_unix(b"a\xffb"), r"$'a\xffb'");
+    }
+
+    #[test]
+    fn a_name_that_starts_with_a_hyphen_is_never_read_as_an_option() {
+        assert_eq!(typed_path("-q.json"), "./-q.json");
+        assert_eq!(typed_path("a/-q.json"), "a/-q.json");
+        assert_eq!(typed_option("--saved-model", "-m"), "--saved-model=-m");
+        assert_eq!(typed_option("--saved-model", "m-1"), "--saved-model m-1");
+        let quoted = typed_path("- a");
+        assert_eq!(quoted, typed("./- a"));
     }
 
     /// The names that others could give a file, through a real shell.
