@@ -42,6 +42,8 @@ Every option leads to the section of the [manual](MANUAL.md) that explains it. C
 
 The manual opens beside the page and leaves the form, a typed key and a given permission as they are. In a window without room for both it covers a part of the page. **Manual** in the sidebar opens the whole text to read or search. **Search…** (Ctrl+K) lists sections of it too, and takes a question or a message you copied. **Save as PDF…** writes it to a file, with links and bookmarks to every section. In a terminal, `modelshot manual` lists the sections, `modelshot manual seed` prints one, the name of a chapter prints all of it, other words are searched for, and `modelshot manual --out manual.pdf` writes the same PDF. Nothing here uses the network.
 
+![A new snapshot with Anthropic chosen. A click on API key with Ctrl opened the manual beside the form, at the section API key](images/manual.png)
+
 ### Make it yours
 
 **Settings** holds the choices about the interface. They apply at once and are still there after a restart.
