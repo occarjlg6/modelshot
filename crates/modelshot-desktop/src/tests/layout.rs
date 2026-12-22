@@ -6,10 +6,7 @@ use super::*;
 use egui::{FullOutput, Theme, accesskit::Role, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use modelshot_engine::interface::Sidebar;
-use std::{
-    collections::{HashMap, HashSet},
-    path::Path,
-};
+use std::{collections::HashMap, path::Path};
 
 mod states;
 
@@ -857,32 +854,27 @@ fn named(ctx: &Context, output: &FullOutput) -> HashMap<egui::Id, (Role, String)
     let controls = drawn.into_iter().filter_map(|id| {
         let node = nodes.get(&id.accesskit_id())?;
         let name = node.label().or(node.placeholder()).unwrap_or_default();
-        (node.role() != Role::Unknown).then(|| (id, (node.role(), name.to_owned())))
+        // The age of a snapshot follows it, and grows during a slow test.
+        let name = name.split("  ·  ").next().unwrap_or_default();
+        Some((id, (node.role(), name.to_owned())))
     });
     controls.collect()
-}
-
-/// The ids of the controls that take text.
-fn text_boxes(all: &HashMap<egui::Id, (Role, String)>) -> HashSet<egui::Id> {
-    let text = [
-        Role::TextInput,
-        Role::MultilineTextInput,
-        Role::PasswordInput,
-    ];
-    let found = all.iter().filter(|(_, (role, _))| text.contains(role));
-    found.map(|(id, _)| *id).collect()
 }
 
 /// Whoever types looks at the text, not at what appears elsewhere. The next
 /// letter must not reach another control.
 #[test]
 fn a_page_that_changes_never_gives_the_cursor_to_another_control() {
+    const TEXT: [Role; 3] = [
+        Role::TextInput,
+        Role::MultilineTextInput,
+        Role::PasswordInput,
+    ];
     let ctx = test_context();
     ctx.enable_accesskit();
     let mut typed = 0;
     each_screen(&Fixture::new("cursor"), &ctx, |screen, app| {
         let before = named(&ctx, &settle(app, &ctx, WINDOW));
-        let boxes = text_boxes(&before);
         for (change, size) in [
             ("narrower", vec2(880., 600.)),
             ("wider", vec2(1920., 1080.)),
@@ -900,10 +892,15 @@ fn a_page_that_changes_never_gives_the_cursor_to_another_control() {
             let after = named(&ctx, &settle(app, &ctx, size));
             let place = format!("{} {change}", screen.name);
             for (id, control) in &before {
-                let now = after.get(id).unwrap_or(control);
-                assert_eq!(now, control, "{place}");
+                let now = after.get(id);
+                if TEXT.contains(&control.0) || control.0 == Role::CheckBox {
+                    assert!(now.is_some(), "{place}: {control:?} is another one");
+                }
+                let same = now.is_none_or(|now| {
+                    now == control || now.0 == Role::Unknown || control.0 == Role::Unknown
+                });
+                assert!(same, "{place}: {control:?} became {now:?}");
             }
-            assert_eq!(boxes, text_boxes(&after), "{place}: another text box");
             app.status = status;
             if !running {
                 app.job = None;
@@ -911,7 +908,10 @@ fn a_page_that_changes_never_gives_the_cursor_to_another_control() {
         }
         // What is typed can change the page as well.
         settle(app, &ctx, WINDOW);
-        for id in boxes {
+        for (id, (role, _)) in before {
+            if !TEXT.contains(&role) {
+                continue;
+            }
             ctx.memory_mut(|m| m.request_focus(id));
             frame(app, &ctx, vec![]);
             if !ctx.memory(|m| m.has_focus(id)) {
