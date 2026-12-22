@@ -1,12 +1,12 @@
 ---
-// A picture of the application, in the theme of the page.
+// A picture of the application, in the language and the theme of the page.
 import type { ImageMetadata } from 'astro';
-interface Props { name: string; alt: string; eager?: boolean; sizes?: string }
-const { name, alt, eager = false, sizes = '(max-width: 860px) 100vw, 1184px' } = Astro.props;
-const files = import.meta.glob<{ default: ImageMetadata }>('../assets/app/*.webp', { eager: true });
+interface Props { code: string; name: string; alt: string; eager?: boolean; sizes?: string }
+const { code, name, alt, eager = false, sizes = '(max-width: 860px) 100vw, 1184px' } = Astro.props;
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/app/*/*.webp', { eager: true });
 const file = (part: string) => {
-  const found = files[`../assets/app/${name}-${part}.webp`];
-  if (!found) throw new Error(`src/assets/app/${name}-${part}.webp is missing`);
+  const found = files[`../assets/app/${code}/${name}-${part}.webp`];
+  if (!found) throw new Error(`src/assets/app/${code}/${name}-${part}.webp is missing`);
   return found.default;
 };
 ---

@@ -596,7 +596,7 @@ impl App {
     /// Whom to ask: a saved model, or a provider and one of its models.
     fn choose_model(&mut self, ui: &mut Ui) {
         self.saved_models(ui);
-        let chosen = self.editor.provider_ui(ui);
+        let chosen = self.editor.provider_ui(ui, &self.connections);
         self.model_ui(ui, chosen);
         self.keep_model(ui);
         self.prompt_left_behind(ui);

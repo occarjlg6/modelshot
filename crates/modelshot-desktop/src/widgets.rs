@@ -1342,6 +1342,9 @@ pub struct Tile<'a> {
     pub mark: Option<Mark>,
     pub name: &'a str,
     pub detail: &'a str,
+    /// What is already there for this choice, at the end of its line, and the
+    /// words for it.
+    pub sign: Option<(Icon, &'a str)>,
 }
 
 impl Tile<'_> {
@@ -1356,7 +1359,10 @@ impl Tile<'_> {
         let response = ui.interact(rect, self.id, Sense::click());
         let enabled = ui.is_enabled();
         response.widget_info(|| {
-            WidgetInfo::selected(Role::RadioButton, enabled, self.selected, self.name)
+            let mut info =
+                WidgetInfo::selected(Role::RadioButton, enabled, self.selected, self.name);
+            info.current_text_value = self.sign.map(|(_, words)| words.to_owned());
+            info
         });
         if ui.is_rect_visible(rect) {
             let near = hover_fade(ui, &response);
@@ -1383,6 +1389,11 @@ impl Tile<'_> {
                 right = rect.right() - 6.;
             } else if self.selected {
                 right -= 17.;
+            }
+            if let Some((icon, _)) = self.sign {
+                let tint = if self.selected { c.accent } else { c.ink };
+                icons::paint_at(painter, pos2(rect.right() - 17., upper), 16., icon, tint);
+                right = rect.right() - 27.;
             }
             let room = right - left;
             let mut name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
