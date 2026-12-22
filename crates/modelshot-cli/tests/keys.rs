@@ -68,6 +68,64 @@ fn a_key_is_only_sent_after_permission() {
     }
 }
 
+#[test]
+fn a_key_on_the_command_line_is_never_repeated() {
+    let dir = Workspace::new();
+    let key = "sk-ant-synthetic-0123456789";
+    let short = "sk-synthetic-0123456789012";
+    let option = format!("--key={key}");
+    let provider = format!("--provider={short}");
+    let variable = format!("OPENAI_API_KEY={short}");
+    for (args, code) in [
+        (&["key", "save", key][..], 2),
+        (&["key", "save", "openai", short], 2),
+        (&["key", "save", "openai", &option], 2),
+        (&["key", "save", "openai", &variable], 2),
+        (&["snapshot", &provider], 2),
+        (&["snapshot", "--modle", "x", "--system", key], 2),
+        (&[key], 2),
+        // These are understood, and fail later.
+        (&["inspect", key], 1),
+        (&["benchmark", "show", short], 1),
+    ] {
+        let output = dir.command(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(code), "{args:?}");
+        let (_, told) = said(dir.command(args));
+        assert!(!told.contains("synthetic"), "{told}");
+        assert!(told.starts_with("modelshot: this looks like an API key"));
+        assert!(told.contains("in the history of your shell"), "{told}");
+        assert!(told.contains("modelshot key save PROVIDER"), "{told}");
+    }
+}
+
+#[test]
+fn the_commands_of_keys_repeat_no_word_that_they_do_not_know() {
+    let dir = Workspace::new();
+    for args in [
+        &["key", "save", "open-sesame"][..],
+        &["key", "save", "openai", "open-sesame"],
+        &["key", "save", "openai", "--open-sesame"],
+        &["key", "save", "openai", "--key=open-sesame"],
+        &["key", "save", "openai", "--stdin=open-sesame"],
+        &["key", "check", "openai", "--key-from=open-sesame"],
+        &["key", "forget", "open-sesame"],
+        &["key", "open-sesame"],
+        &["key", "help", "open-sesame"],
+    ] {
+        let told = dir.cli(args, false);
+        assert!(!told.contains("sesame"), "{args:?}: {told}");
+        assert!(told.contains("can be a key"), "{args:?}: {told}");
+        assert!(told.contains("in the history of your shell"), "{told}");
+    }
+    // The words that would have been right are no secret.
+    let told = dir.cli(&["key", "chek", "openai"], false);
+    assert!(told.contains("Did you mean check?"), "{told}");
+    let told = dir.cli(&["key", "check", "openai", "--key-from=x"], false);
+    assert!(told.contains("choose one of auto, env, "), "{told}");
+    let told = dir.cli(&["key", "save"], false);
+    assert!(told.contains("<PROVIDER>"), "{told}");
+}
+
 // Elsewhere the store of the person who runs this test would answer.
 #[cfg(target_os = "linux")]
 #[test]

@@ -27,13 +27,12 @@ use std::path::PathBuf;
 #[derive(Args)]
 pub struct Pick {
     /// Show one question only, by its ID
-    #[arg(long, value_name = "ID")]
+    #[arg(long, visible_alias = "question", value_name = "ID")]
     task: Option<String>,
     /// Show one attempt of that question only, counted from 1
-    #[arg(long, value_name = "N", requires = "task")]
+    #[arg(long, value_name = "NUMBER", requires = "task")]
     attempt: Option<u8>,
-    /// Show only one kind of answer: changed (in compare), below full credit, ungraded, waiting
-    /// for a person, or all
+    /// Show only one kind of answer
     #[arg(long, value_name = "KIND", conflicts_with = "failures")]
     only: Option<Only>,
     /// Show only questions with these words in their ID, category, skill or title
@@ -45,8 +44,7 @@ pub struct Pick {
     /// Show the question, the expected answer and the answer with their own line breaks
     #[arg(long)]
     text: bool,
-    /// Print one text exactly as recorded and nothing else: the question, the expected answer, the
-    /// answer, or in compare the answer before
+    /// Print one text exactly as recorded and nothing else
     #[arg(long, value_name = "PART", requires = "task", conflicts_with_all = ["list", "text"])]
     field: Option<Field>,
     /// Show the score of every skill instead of the answers
@@ -56,10 +54,15 @@ pub struct Pick {
 
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
 enum Only {
+    /// Answers whose score or kind of grade changed. Only for compare
     Changed,
+    /// Answers below full credit
     Below,
+    /// Answers without a grade
     Ungraded,
+    /// Answers that wait for a person to grade them
     Waiting,
+    /// Every answer
     All,
 }
 
@@ -172,7 +175,7 @@ pub struct Inspect {
     file: PathBuf,
     #[command(flatten)]
     pick: Pick,
-    /// Count only one kind of grade: deterministic, ai or human
+    /// Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method)]
     method: Option<Method>,
     /// Leave out the answers with full credit
@@ -250,7 +253,7 @@ pub struct Compare {
     /// Show only Replay answers below full credit, and those that lost their grade
     #[arg(long)]
     failures: bool,
-    /// Count only one kind of grade: deterministic, ai or human
+    /// Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method)]
     method: Option<Method>,
     /// The smallest change of the score that matters to you, 0 to 1
@@ -349,7 +352,7 @@ pub struct Find {
     #[arg(long, value_name = "SNAPSHOT")]
     baseline: Option<PathBuf>,
     /// Show at most this many answers
-    #[arg(long, value_name = "N", default_value_t = 50, value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..))]
+    #[arg(long, value_name = "NUMBER", default_value_t = 50, value_parser = clap::builder::RangedU64ValueParser::<usize>::new().range(1..))]
     limit: usize,
 }
 

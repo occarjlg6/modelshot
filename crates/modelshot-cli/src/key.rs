@@ -18,7 +18,7 @@ use zeroize::Zeroizing;
 /// Where a run takes the key of a hosted provider from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum KeyFrom {
-    /// The environment variable, or else the key you saved
+    /// The environment variable, such as OPENAI_API_KEY, or else the key you saved
     #[default]
     Auto,
     /// Only the environment variable

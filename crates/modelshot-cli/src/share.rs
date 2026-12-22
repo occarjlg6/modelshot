@@ -31,7 +31,7 @@ pub struct Export {
     /// Add the scores of your earlier snapshots of the same model and questions
     #[arg(long,conflicts_with_all=["redact","method"])]
     with_history: bool,
-    /// Count only one kind of grade: deterministic, ai or human
+    /// Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person)
     #[arg(long,value_parser=method)]
     method: Option<Method>,
     /// New report file, or a folder for one with a name by the time. A name without an ending gets

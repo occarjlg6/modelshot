@@ -17,9 +17,11 @@ fn exists(typed: &str) -> Result<(), String> {
         if let Some(option) = word.strip_prefix("--") {
             let option = option.split('=').next().unwrap_or_default();
             let known = matches!(option, "help" | "version")
-                || command
-                    .get_arguments()
-                    .any(|a| a.get_long() == Some(option));
+                || command.get_arguments().any(|a| {
+                    a.get_long() == Some(option)
+                        || a.get_visible_aliases()
+                            .is_some_and(|names| names.contains(&option))
+                });
             if !known {
                 return Err(format!("{path} has no option --{option}"));
             }
@@ -69,6 +71,7 @@ fn a_command_that_is_not_there_is_noticed() {
         ("modelshot snapshot --model MODEL --dry-run", true),
         ("modelshot --version", true),
         ("modelshot marketplace list", true),
+        ("modelshot inspect latest --question ID", true),
         ("modelshot snapshot --modle MODEL", false),
         ("modelshot marketplace lst", false),
         ("modelshot snapshto", false),

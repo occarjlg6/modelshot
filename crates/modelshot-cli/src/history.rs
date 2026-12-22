@@ -42,7 +42,7 @@ pub struct List {
     #[arg(long, value_name = "TIME", value_parser = earliest)]
     since: Option<u64>,
     /// Show only the newest ones, this many
-    #[arg(long, value_name = "N", value_parser = newest)]
+    #[arg(long, value_name = "NUMBER", value_parser = newest)]
     last: Option<usize>,
     /// Write one JSON array for programs, with the full ID and the path of each snapshot
     #[arg(long)]

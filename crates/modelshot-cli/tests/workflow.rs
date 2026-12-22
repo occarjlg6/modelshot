@@ -1401,11 +1401,12 @@ fn the_manual_is_read_searched_and_saved_without_a_network() {
     let refused = dir.cli(&["manual", "--out", "manual.pdf"], false);
     assert!(refused.contains("already exists"));
     assert_eq!(fs::read(&file).unwrap(), saved);
-    let refused = dir.cli(&["manual", "--out", "folder/"], false);
-    assert!(
-        refused.contains("could not save the manual to"),
-        "{refused}"
-    );
+    for name in ["manual.html", "manual", "folder/"] {
+        let refused = dir.cli(&["manual", "--out", name], false);
+        assert!(refused.contains("has to end in .pdf"), "{refused}");
+        assert!(!dir.0.join(name).exists());
+    }
+    dir.cli(&["manual", "--out", "SECOND.PDF"], true);
     dir.cli(&["manual", "seed", "--out", "seed.pdf"], false);
     // Reading creates no data folder.
     assert!(!dir.0.join("personal").exists());
@@ -1426,8 +1427,10 @@ fn the_manual_names_every_command_and_option_and_no_others() {
     let to = manual[from + 4..].find("\n## ").unwrap() + from + 4;
     let chapter = &manual[from..to];
     let commands = |help: &str| -> Vec<String> {
+        // The first help has them in groups, each under its title.
         let list = help.split("Commands:\n").nth(1).unwrap_or_default();
-        let rows = list.lines().take_while(|line| line.starts_with("  "));
+        let list = list.split("\nOptions:\n").next().unwrap_or_default();
+        let rows = list.lines().filter(|line| line.starts_with("  "));
         let names = rows.filter(|line| !line.starts_with("   "));
         names
             .filter_map(|line| line.split_whitespace().next())
@@ -1435,6 +1438,9 @@ fn the_manual_names_every_command_and_option_and_no_others() {
             .map(str::to_owned)
             .collect()
     };
+    let first = commands(&dir.cli(&["--help"], true));
+    let last = ["init", "key", "snapshot", "judge", "sandbox"];
+    assert!(first.len() > 25 && last.iter().all(|c| first.contains(&(*c).to_owned())));
     let mut known = options("--help --version");
     let mut open: Vec<Vec<String>> = vec![vec![]];
     while let Some(path) = open.pop() {

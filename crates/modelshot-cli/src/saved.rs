@@ -57,7 +57,7 @@ fn reset(out: &mut impl Write, home: &Home) -> Result<()> {
 }
 
 /// A name or an ID as it is typed behind a command.
-fn typed(text: &str) -> String {
+pub fn typed(text: &str) -> String {
     let simple = |c: char| c.is_ascii_alphanumeric() || "-_./:@+,=".contains(c);
     if !text.is_empty() && text.chars().all(simple) {
         text.to_owned()
@@ -135,14 +135,16 @@ pub struct EditModel {
     /// Where your local server listens now
     #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
-    /// Take away the short name with name, or go back to the usual address with endpoint
+    /// Take something away from the saved model. Repeat this for both
     #[arg(long, value_enum, value_name = "SETTING")]
     unset: Vec<ModelText>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum ModelText {
+    /// The short name
     Name,
+    /// The address, so that the usual one counts again
     Endpoint,
 }
 
@@ -378,10 +380,10 @@ pub struct Settings {
     /// The most requests of one run, retries included
     #[arg(long, value_name = "NUMBER")]
     max_requests: Option<u32>,
-    /// The system prompt. It is sent with every question of a run
+    /// The system prompt: a text that is sent before every question. An empty one sends none
     #[arg(long, value_name = "TEXT")]
     system: Option<String>,
-    /// Read the system prompt from a UTF-8 file
+    /// Read the system prompt from a UTF-8 file of up to 16 KiB
     #[arg(long, value_name = "FILE", conflicts_with = "system")]
     system_file: Option<PathBuf>,
 }
@@ -418,13 +420,21 @@ fn prompt(file: &Path) -> Result<String> {
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Setting {
+    /// The provider decides
     Temperature,
+    /// The provider decides
     TopP,
+    /// The provider decides
     ReasoningEffort,
+    /// 512 tokens for each answer
     MaxOutputTokens,
+    /// 90 seconds for each answer
     TimeoutSeconds,
+    /// No request is repeated
     Retries,
+    /// No limit
     MaxRequests,
+    /// The profile brings no system prompt
     System,
 }
 
@@ -481,7 +491,7 @@ pub struct EditProfile {
     /// The new name
     #[arg(long, value_name = "NEW")]
     name: Option<String>,
-    /// Let a setting go back to its default, such as temperature or system. Repeat it for several
+    /// Let a setting go back to its default. Repeat this for several
     #[arg(long, value_enum, value_name = "SETTING")]
     unset: Vec<Setting>,
     #[command(flatten)]

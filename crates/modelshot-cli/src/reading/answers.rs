@@ -23,9 +23,13 @@ use std::path::Path;
 /// One text of one answer.
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
 pub enum Field {
+    /// What the model was asked
     Question,
+    /// The expected answer
     Expected,
+    /// What the model answered, in compare the later time
     Answer,
+    /// What the model answered the time before. Only for compare
     Before,
 }
 
