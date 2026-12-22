@@ -1,7 +1,7 @@
 //! Saved models and settings profiles, which the app reads from the same file.
 mod common;
 
-use common::{Workspace, server::Server};
+use common::{QUOTE, Workspace, server::Server};
 use serde_json::{Value, json};
 use std::fs;
 
@@ -13,7 +13,7 @@ fn json(dir: &Workspace, what: &str) -> Value {
 fn paste(dir: &Workspace, told: &str) {
     let line = told.lines().nth(2).or(told.lines().nth(1)).unwrap().trim();
     let parts: Vec<&str> = line
-        .split('\'')
+        .split(QUOTE)
         .enumerate()
         .flat_map(|(i, part)| match i % 2 {
             0 => part.split_whitespace().collect(),
@@ -33,7 +33,8 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
         &["add", "openai", " example-1 ", "--name", " Every day "],
         true,
     );
-    assert!(told.contains("--saved-model 'Every day'"), "{told}");
+    let named = format!("--saved-model {QUOTE}Every day{QUOTE}");
+    assert!(told.contains(&named), "{told}");
     assert!(run(&["add", "openai", "example-1"], true).starts_with("Already saved"));
     let usual = "http://127.0.0.1:8080";
     run(&["add", "compatible", "local", "--endpoint", usual], true);
