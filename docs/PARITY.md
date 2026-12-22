@@ -546,9 +546,10 @@ command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` | `modelshot benchmark new --from FILE` |
+| `Paste questions from a spreadsheet` `Paste from a spreadsheet` `Choose a CSV file…` `Add questions` `Add N questions` `Add N question` | `modelshot benchmark new --from FILE` |
 | `field` | `modelshot benchmark new --from -` reads what you paste |
 | `Back` | Window only: it returns to the questions. |
+| `Show` `Discard` | Window only: rows that you pasted and did not add wait there. The terminal reads them once and keeps nothing. |
 
 ## [Question and answer](MANUAL.md#question-and-answer)
 

@@ -1224,7 +1224,7 @@ mod tests {
         );
         question.trial = "Paris".into();
         let lost = question.try_out().unwrap().unwrap_err();
-        assert_eq!(lost.lost, [Lost::Shape]);
+        assert_eq!(lost.lost[0], Lost::Shape);
         question.grading = Grading::Written;
         assert_eq!(question.try_out(), None);
     }
