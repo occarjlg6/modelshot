@@ -45,9 +45,9 @@ impl App {
         let c = colors(ui);
         let room = ui.available_width();
         let mut picked = None;
-        let first = (room * 0.31).clamp(236., 330.);
-        let width = self.reading.list_width.unwrap_or(first);
-        let width = width.clamp(210., (room * 0.48).max(240.));
+        let first = (room * 0.31).clamp(236., 330.).round();
+        let width = self.interface.answer_list.map_or(first, f32::from);
+        let width = width.clamp(210., (room * 0.48).max(240.).round());
         let panel = egui::Panel::left("answer-list-panel")
             .resizable(false)
             .exact_size(width)
@@ -71,7 +71,7 @@ impl App {
                 self.reading.reveal = false;
             });
         if let Some(changed) = divide(ui, panel.response.rect) {
-            self.reading.list_width = changed;
+            self.interface.answer_list = changed.map(|width| width.round() as u16);
         }
         if let Some(index) = picked {
             active = index;

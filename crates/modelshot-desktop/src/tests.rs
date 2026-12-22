@@ -5,6 +5,7 @@ use egui::{
 use std::fs;
 
 mod forms;
+mod interface;
 mod layout;
 mod reading;
 
@@ -218,6 +219,7 @@ fn a_bad_open_does_not_prevent_access_to_other_files() {
         Page::Compare,
         Page::Schedule,
         Page::Library,
+        Page::Settings,
     ] {
         app.page = page;
         assert!(!frame(&mut app, &ctx, vec![]).shapes.is_empty());

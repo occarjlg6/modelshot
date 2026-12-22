@@ -178,7 +178,7 @@ impl App {
             });
             return;
         }
-        let rail = ui.ctx().content_rect().width() < RAIL_BELOW;
+        let rail = self.rail(ui.ctx());
         let count = self.history.entries.len();
         let folder = self.home.snapshots().display().to_string();
         let mut create = false;

@@ -201,6 +201,11 @@ impl Axis {
             (0., Align2::CENTER_CENTER),
             (self.reach, Align2::RIGHT_CENTER),
         ] {
+            // A narrow column has room for its two ends. The line in the
+            // middle of every row still marks zero.
+            if value == 0. && rect.width() < 116. {
+                continue;
+            }
             let text = if value == 0. {
                 "0".to_owned()
             } else {

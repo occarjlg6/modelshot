@@ -13,6 +13,7 @@ mod overview;
 mod pages;
 mod reader;
 mod results;
+mod settings;
 mod shell;
 mod stats;
 mod style;
@@ -20,6 +21,7 @@ mod style;
 mod tests;
 mod view;
 mod widgets;
+mod window;
 
 use charts::*;
 use editor::Editor;
@@ -30,7 +32,9 @@ use modelshot_core::{
     study::{Mark, Model, Provider, Record, Review, Verdict, now_ms, write_new},
 };
 use modelshot_engine::{
-    Capture, Permissions, manual, no_completions, report, require_new,
+    Capture, Permissions,
+    interface::{Interface, Start},
+    manual, no_completions, report, require_new,
     schedule::{self, Schedule},
     storage::{Document, Entry, History, Home},
 };
@@ -75,14 +79,19 @@ fn launch() -> Result<()> {
     let startup = first.filter(|_| !check_window).map(PathBuf::from);
     let (sender, outcome) = mpsc::channel();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/modelshot.png"))?;
+    let home = Home::discover()?;
+    let before = home.interface().window.filter(|_| !check_window);
+    let size = before.map_or(window::OPENING, |w| {
+        egui::vec2(w.width.into(), w.height.into())
+    });
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_icon(icon)
-            .with_inner_size([1160., 815.])
-            .with_min_inner_size([880., 600.]),
+            .with_inner_size(size)
+            .with_min_inner_size(window::LEAST)
+            .with_maximized(before.is_some_and(|w| w.maximized)),
         ..Default::default()
     };
-    let home = Home::discover()?;
     eframe::run_native(
         "Modelshot",
         options,
@@ -150,6 +159,7 @@ enum Page {
     Inspect,
     Compare,
     Schedule,
+    Settings,
     Confirm { schedule: bool },
 }
 
@@ -244,6 +254,9 @@ enum Event {
 struct App {
     window_check: Option<mpsc::Sender<bool>>,
     home: Home,
+    /// How the person wants the application to look. Applied in `window`.
+    interface: Interface,
+    window: window::Keeper,
     history: History,
     editor: Editor,
     // Preserve the user's independent new-snapshot form during a recheck.
@@ -279,15 +292,22 @@ impl App {
         let preferences_issue = prefs.is_err();
         let editor = Editor::from(prefs.unwrap_or_default());
         let history = home.history(false)?;
+        let interface = home.interface();
         let mut app = Self {
             window_check: None,
             home,
+            window: window::Keeper::new(interface.clone()),
             history,
             editor,
             draft: None,
             library: Default::default(),
             preferences_issue,
-            page: Page::Snapshots,
+            page: match interface.start {
+                Start::Snapshots => Page::Snapshots,
+                Start::New => Page::New,
+                Start::Benchmarks => Page::Library,
+            },
+            interface,
             current: None,
             baseline: None,
             comparison: None,
@@ -902,6 +922,10 @@ impl eframe::App for App {
     // Poll in logic so a minimized window can still finish a capture or
     // service an explicitly armed foreground timer without painting a frame.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // The check looks at the window as it comes, whatever was chosen.
+        if self.window_check.is_none() {
+            self.adapt(ctx);
+        }
         self.tick(ctx);
     }
 

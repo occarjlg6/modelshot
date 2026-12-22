@@ -1,0 +1,226 @@
+//! How the desktop looks and where it opens, in `interface.json`.
+//!
+//! These choices are kept apart from `preferences.json`, which holds the
+//! defaults of a capture and is shared with the command line. Losing this file
+//! costs a few clicks, so a value that cannot be read falls back to its default
+//! instead of stopping the application. It never holds a key, a permission or
+//! consent.
+use crate::{Error, storage::Home};
+use modelshot_core::study::{now_ms, read_bounded, write_new};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use std::{fs, path::PathBuf};
+
+const LIMIT: u64 = 64 * 1024;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    /// Whatever the operating system uses.
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sidebar {
+    /// Names as well as icons, as long as the window has room for them.
+    #[default]
+    Automatic,
+    Compact,
+}
+
+/// The page the application opens on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Start {
+    #[default]
+    Snapshots,
+    New,
+    Benchmarks,
+}
+
+/// The window as it was last left, in points of the display.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Window {
+    pub width: u16,
+    pub height: u16,
+    #[serde(default)]
+    pub maximized: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Interface {
+    /// The size of text and controls in percent. `None` suits the display.
+    #[serde(deserialize_with = "or_default")]
+    pub text_size: Option<u16>,
+    #[serde(deserialize_with = "or_default")]
+    pub theme: Theme,
+    #[serde(deserialize_with = "or_default")]
+    pub sidebar: Sidebar,
+    #[serde(deserialize_with = "or_default")]
+    pub start: Start,
+    #[serde(deserialize_with = "or_default")]
+    pub reduce_motion: bool,
+    #[serde(deserialize_with = "or_default")]
+    pub forget_window: bool,
+    #[serde(deserialize_with = "or_default")]
+    pub window: Option<Window>,
+    /// The width of the list of answers, once it was changed by hand.
+    #[serde(deserialize_with = "or_default")]
+    pub answer_list: Option<u16>,
+    /// The guided tour was taken to its end.
+    #[serde(deserialize_with = "or_default")]
+    pub tour_taken: bool,
+    /// The first steps were put away before they were all done.
+    #[serde(deserialize_with = "or_default")]
+    pub steps_hidden: bool,
+}
+
+impl Interface {
+    /// The smallest and the largest size of text and controls, in percent.
+    pub const TEXT_SIZES: std::ops::RangeInclusive<u16> = 80..=200;
+
+    /// Everything a person chose back to its default. What the application
+    /// noticed by itself, such as the size of the window, stays.
+    pub fn reset(&mut self) {
+        *self = Self {
+            window: self.window,
+            tour_taken: self.tour_taken,
+            steps_hidden: self.steps_hidden,
+            ..Self::default()
+        };
+    }
+
+    fn sane(mut self) -> Self {
+        let (least, most) = Self::TEXT_SIZES.into_inner();
+        self.text_size = self.text_size.map(|size| size.clamp(least, most));
+        self
+    }
+}
+
+/// One value that is missing or not understood must not cost the others.
+fn or_default<'de, D, T>(source: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned + Default,
+{
+    let value = serde_json::Value::deserialize(source)?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}
+
+impl Home {
+    pub fn interface_path(&self) -> PathBuf {
+        self.0.join("interface.json")
+    }
+
+    /// Never fails. Without a usable file the interface looks as it came.
+    pub fn interface(&self) -> Interface {
+        self.read_interface().unwrap_or_default().sane()
+    }
+
+    fn read_interface(&self) -> Option<Interface> {
+        let path = self.interface_path();
+        if !path.symlink_metadata().ok()?.is_file() {
+            return None;
+        }
+        serde_json::from_slice(&read_bounded(&path, LIMIT).ok()?).ok()
+    }
+
+    /// Replace the file in one step. One that could not be read is put aside
+    /// first, so nothing a person wrote by hand is lost.
+    pub fn save_interface(&self, interface: &Interface) -> Result<(), Error> {
+        let path = self.interface_path();
+        let stamp = format!("{}-{}", std::process::id(), now_ms()?);
+        if path.symlink_metadata().is_ok() && self.read_interface().is_none() {
+            fs::rename(
+                &path,
+                self.0.join(format!("interface-damaged-{stamp}.json")),
+            )?;
+        }
+        let temp = self.0.join(format!("interface-{stamp}.tmp"));
+        write_new(&temp, &serde_json::to_vec_pretty(interface)?)?;
+        if let Err(error) = fs::rename(&temp, path) {
+            let _ = fs::remove_file(temp);
+            return Err(error.into());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choices_return_and_damage_costs_only_what_is_damaged() {
+        let root = std::env::temp_dir().join(format!(
+            "modelshot-interface-{}-{}",
+            std::process::id(),
+            now_ms().unwrap()
+        ));
+        let home = Home(root.clone());
+        home.init().unwrap();
+        assert_eq!(home.interface(), Interface::default());
+        let chosen = Interface {
+            text_size: Some(150),
+            theme: Theme::Dark,
+            sidebar: Sidebar::Compact,
+            start: Start::Benchmarks,
+            reduce_motion: true,
+            forget_window: true,
+            window: Some(Window {
+                width: 1400,
+                height: 900,
+                maximized: true,
+            }),
+            answer_list: Some(320),
+            tour_taken: true,
+            steps_hidden: true,
+        };
+        home.save_interface(&chosen).unwrap();
+        assert_eq!(home.interface(), chosen);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = home
+                .interface_path()
+                .metadata()
+                .unwrap()
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o077, 0);
+        }
+
+        // A later version may know more themes, sizes and settings.
+        let edited = r#"{"theme":"sepia","text_size":900,"sidebar":"compact","future":[1]}"#;
+        fs::write(home.interface_path(), edited).unwrap();
+        let read = home.interface();
+        assert_eq!(read.theme, Theme::System);
+        assert_eq!(read.text_size, Some(200));
+        assert_eq!(read.sidebar, Sidebar::Compact);
+
+        fs::write(home.interface_path(), "{broken by hand").unwrap();
+        assert_eq!(home.interface(), Interface::default());
+        home.save_interface(&chosen).unwrap();
+        assert_eq!(home.interface(), chosen);
+        let kept = fs::read_dir(&root).unwrap().flatten().find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("interface-damaged-")
+        });
+        let kept = fs::read_to_string(kept.unwrap().path()).unwrap();
+        assert_eq!(kept, "{broken by hand");
+
+        let mut reset = chosen.clone();
+        reset.reset();
+        assert_eq!(reset.text_size, None);
+        assert_eq!(reset.theme, Theme::System);
+        assert_eq!(reset.window, chosen.window);
+        assert!(reset.tour_taken);
+        fs::remove_dir_all(root).unwrap();
+    }
+}

@@ -991,7 +991,8 @@ pub fn checked<R>(ui: &mut Ui, valid: bool, contents: impl FnOnce(&mut Ui) -> R)
             for state in [&mut v.widgets.inactive, &mut v.widgets.hovered] {
                 state.bg_stroke = bad;
             }
-            v.selection.stroke = bad;
+            // Wider with the keyboard on it, because the color is the same.
+            v.selection.stroke = Stroke::new(3.0_f32, bad.color);
         }
         contents(ui)
     })
@@ -1126,6 +1127,75 @@ impl Tile<'_> {
         }
         response
     }
+}
+
+/// One line of a settings page: what it is about at the left, the control at
+/// the right. The control is laid out from the right edge.
+pub fn setting(ui: &mut Ui, name: &str, detail: &str, control: impl FnOnce(&mut Ui)) {
+    let c = colors(ui);
+    egui::Sides::new()
+        .height(CONTROL + 8.)
+        .spacing(space::XXL)
+        .shrink_left()
+        .wrap()
+        .show(
+            ui,
+            |ui| {
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                    ui.label(words(detail, Weight::Regular, size::SMALL, c.muted));
+                });
+            },
+            |ui| ui.push_id(name, control),
+        );
+}
+
+/// The hairline between two settings.
+pub fn setting_divider(ui: &mut Ui) {
+    ui.add_space(2.);
+    divider(ui);
+    ui.add_space(2.);
+}
+
+/// On or off, for a choice that takes effect at once.
+pub fn switch(ui: &mut Ui, name: &str, on: &mut bool) -> Response {
+    let c = colors(ui);
+    let (rect, mut response) = ui.allocate_exact_size(vec2(36., 22.), Sense::click());
+    if response.clicked() {
+        *on = !*on;
+        response.mark_changed();
+    }
+    let (enabled, now) = (ui.is_enabled(), *on);
+    response.widget_info(|| WidgetInfo::selected(Role::Switch, enabled, now, name));
+    if ui.is_rect_visible(rect) {
+        let turned = ui
+            .ctx()
+            .animate_bool_with_time(response.id, now, ui.style().animation_time);
+        let painter = ui.painter();
+        let track = c.control.lerp_to_gamma(c.accent, turned);
+        painter.rect_filled(rect, 11, track);
+        let x = egui::lerp(rect.left() + 11.0..=rect.right() - 11., turned);
+        painter.circle_filled(pos2(x, rect.center().y), 7.5, c.sheet);
+        if response.has_focus() {
+            focus_ring(painter, rect.expand(2.), 13, c);
+        }
+    }
+    response
+}
+
+/// A square button with an icon and an outline, for a pair that belongs to
+/// one value.
+pub fn bordered_icon(ui: &mut Ui, icon: Icon, name: &str) -> Response {
+    let c = colors(ui);
+    let response = icon_button(ui, icon, name);
+    ui.painter().rect_stroke(
+        response.rect,
+        RADIUS,
+        Stroke::new(1.0_f32, c.line_strong),
+        StrokeKind::Inside,
+    );
+    response
 }
 
 /// A key and its value on one line, for review sheets and recorded facts.

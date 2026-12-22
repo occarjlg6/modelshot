@@ -3,12 +3,14 @@
 use super::*;
 use crate::icons::{self, Icon};
 use crate::shell::{
-    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SHOW_KEYS, keys_label,
+    GO_BENCHMARKS, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE, SETTINGS, SHOW_KEYS,
+    keys_label,
 };
 use eframe::egui::{
     self, Align2, Id, Key, KeyboardShortcut, Modifiers, Role, Sense, Stroke, Ui, WidgetInfo, pos2,
     vec2,
 };
+use modelshot_engine::interface::Theme;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Dialog {
@@ -28,7 +30,7 @@ enum Target {
     Page(Page),
     Act(Action),
     Dialog(Dialog),
-    Theme(egui::ThemePreference),
+    Theme(Theme),
 }
 
 struct Choice {
@@ -139,6 +141,7 @@ impl App {
             (Icon::Compare, "Compare snapshots", Page::Compare),
             (Icon::Benchmarks, "Benchmarks", Page::Library),
             (Icon::Schedule, "Schedule", Page::Schedule),
+            (Icon::Settings, "Settings", Page::Settings),
         ]
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
@@ -180,9 +183,9 @@ impl App {
         );
         found.extend(
             [
-                ("Light theme", egui::ThemePreference::Light),
-                ("Dark theme", egui::ThemePreference::Dark),
-                ("System theme", egui::ThemePreference::System),
+                ("Light theme", Theme::Light),
+                ("Dark theme", Theme::Dark),
+                ("System theme", Theme::System),
             ]
             .map(|(name, theme)| {
                 Choice::new("Appearance", Icon::Theme, name, Target::Theme(theme))
@@ -327,7 +330,7 @@ impl App {
             Target::Page(page) => self.navigate(page),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
-            Target::Theme(theme) => ctx.set_theme(theme),
+            Target::Theme(theme) => self.interface.theme = theme,
         }
     }
 
@@ -510,7 +513,15 @@ fn keys(ui: &mut Ui) {
             "Interface",
             vec![
                 ("Move between controls", words("Tab then Space")),
-                ("Zoom in, out or reset", words(&format!("{command} + − 0"))),
+                (
+                    "Text larger, smaller or automatic",
+                    words(&format!("{command} + − 0")),
+                ),
+                (
+                    "Text larger or smaller",
+                    words(&format!("{command} then wheel")),
+                ),
+                ("Settings", combined(&SETTINGS)),
                 ("Close a panel", words("Esc")),
                 ("Show this list", combined(&SHOW_KEYS)),
             ],

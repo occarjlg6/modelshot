@@ -352,6 +352,7 @@ fn the_tools_menu_switches_the_theme() {
         assert!(menu.contains(text), "missing {text:?} in {menu}");
     }
     click(&mut app, &ctx, "Dark");
+    app.adapt(&ctx);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     let page = frame(&mut app, &ctx, vec![]).shapes;
     let filled = |color| {

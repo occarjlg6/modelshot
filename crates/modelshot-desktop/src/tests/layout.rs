@@ -5,6 +5,7 @@
 use super::*;
 use egui::{FullOutput, Theme, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_engine::interface::Sidebar;
 use std::path::Path;
 
 mod states;
@@ -12,7 +13,6 @@ mod states;
 const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
 
 const SIZES: [Vec2; 7] = [
-    // The smallest window the application allows.
     vec2(880., 600.),
     // The narrowest one with the whole sidebar.
     vec2(RAIL_BELOW, 640.),
@@ -20,8 +20,8 @@ const SIZES: [Vec2; 7] = [
     vec2(1366., 768.),
     vec2(1920., 1080.),
     vec2(2560., 1440.),
-    // What is left of the first window at 150% zoom.
-    vec2(WINDOW.x / 1.5, WINDOW.y / 1.5),
+    // The least a window keeps at any size of text.
+    window::LEAST,
 ];
 
 /// Saved snapshots in the states that change a page. All of them are
@@ -336,6 +336,10 @@ fn usual() -> Vec<Screen> {
         screen("snapshot, first version", "", |f, app, _| {
             open(app, &f.first_version);
         }),
+        screen("settings", "Restore defaults", |_, app, _| {
+            app.page = Page::Settings;
+            app.window.problem = Some("The disk is full.".into());
+        }),
         dialog("jump list", "", |_, app, _| {
             app.shell.jump = Some(Default::default());
         }),
@@ -479,6 +483,9 @@ fn every_page_fits_every_supported_window() {
         for size in SIZES {
             check_layout(screen, size, &settle(app, &ctx, size));
         }
+        // Someone may want icons alone in a wide window as well.
+        app.interface.sidebar = Sidebar::Compact;
+        check_layout(screen, WINDOW, &settle(app, &ctx, WINDOW));
     });
 }
 

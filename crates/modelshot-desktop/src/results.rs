@@ -31,8 +31,6 @@ pub(super) struct Reading {
     pub selected: Option<(String, u8)>,
     /// Bring the selection into view in the list on the next frame.
     pub reveal: bool,
-    /// Room the reader gave the list, once it was changed by hand.
-    pub list_width: Option<f32>,
     view: Option<Arc<View>>,
     pub difference: Option<(String, Arc<crate::diff::Diff>)>,
 }

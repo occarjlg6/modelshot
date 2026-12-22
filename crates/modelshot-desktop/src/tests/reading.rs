@@ -241,7 +241,10 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     jump(&mut app, "perfect");
     assert_eq!(app.page, Page::Inspect);
     assert_eq!(app.current.as_ref().unwrap().entry.id, a.id());
+    jump(&mut app, "settings");
+    assert_eq!(app.page, Page::Settings);
     jump(&mut app, "dark");
+    app.adapt(&ctx);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
     for query in ["capture", "authorize", "start schedule", "delete"] {
         let shown = jump(&mut app, query);
