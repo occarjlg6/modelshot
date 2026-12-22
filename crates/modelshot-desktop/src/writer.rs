@@ -84,11 +84,20 @@ struct Paste {
     first: bool,
     /// Its page is on the screen. The way back keeps the text for later.
     open: bool,
-    /// The name of the file it came from.
+    /// The name of the file it came from, and whether that is a CSV file.
     name: String,
+    csv: bool,
 }
 
 impl Paste {
+    /// Take the questions and answers out of the text.
+    fn read(&mut self) {
+        self.rows = match self.csv {
+            true => rows::read_csv(&self.text),
+            false => rows::read(&self.text),
+        };
+    }
+
     fn changed(&self) -> bool {
         !self.text.trim().is_empty() && self.text != self.file
     }
@@ -294,6 +303,7 @@ impl Writing {
             first,
             open: true,
             name: String::new(),
+            csv: false,
         });
         paste.open = true;
     }
@@ -342,14 +352,15 @@ impl Writing {
     }
 
     /// The contents of a file, to look at before anything is added.
-    pub fn pasted(&mut self, name: &str, text: String) {
+    pub fn pasted(&mut self, name: &str, csv: bool, text: String) {
         self.pasting(false);
         self.view.leaving = false;
         if let Some(paste) = &mut self.view.paste {
-            paste.rows = rows::read(&text);
             paste.text.clone_from(&text);
             paste.file = text;
             paste.name = name.into();
+            paste.csv = csv;
+            paste.read();
         }
     }
 
@@ -733,7 +744,7 @@ impl Writing {
                 .hint_text("Capital of France?\tParis\nHow many days has a week?\t7");
             let area = ui.add(area).about(ui, Topic::Paste);
             if area.changed() {
-                paste.rows = rows::read(&paste.text);
+                paste.read();
             }
             if paste.text.is_empty() && ui.memory(|m| m.focused().is_none()) {
                 area.request_focus();
@@ -780,6 +791,18 @@ impl Writing {
                         "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
                     );
                 }
+            }
+            if let Some(heading) = &paste.rows.numbers {
+                let heading = short(first_line(heading), 40);
+                let text = if heading.is_empty() {
+                    "The first column is left out. If the questions need it, write it into them."
+                        .into()
+                } else {
+                    format!(
+                        "The first column, “{heading}”, is left out. If the questions need it, write it into them."
+                    )
+                };
+                callout(ui, Tone::Neutral, &text);
             }
             if paste.rows.wide > 0 {
                 let lines = counted(paste.rows.wide, "line");

@@ -534,7 +534,13 @@ impl App {
             note: Some((&jump, c.muted)),
             marked: false,
         };
-        if search.show(ui, "").about(ui, Topic::Search).clicked() {
+        // Beside its name the keys are written out.
+        let tip = if rail {
+            format!("Search…  ({jump})")
+        } else {
+            String::new()
+        };
+        if search.show(ui, &tip).about(ui, Topic::Search).clicked() {
             self.shell.jump = Some(Jump::default());
         }
         let reading = self.shell.book.is_page();

@@ -135,7 +135,8 @@ impl Row {
     /// other searches. Names are read as they are shown and as the benchmark
     /// spells them, such as "two hop" and "two-hop".
     pub fn named(&self, query: &str) -> bool {
-        let names = [&self.id, &self.category, &self.skill, &self.title];
+        let both = format!("{}/{}", self.category, self.skill);
+        let names = [&self.id, &self.category, &self.skill, &both, &self.title];
         let holds = |word: &str| {
             let has = |name: &&String| {
                 search::contains(name, word) || search::contains(&readable(name), word)

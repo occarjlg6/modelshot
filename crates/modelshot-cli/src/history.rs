@@ -1,7 +1,7 @@
 //! The snapshots of this computer: the list, the pinned baseline and trends.
 use crate::{
     common::{self, DEFAULT_THRESHOLD, Result, load},
-    options::fraction,
+    options::{fraction, no_key},
     reading::answers::line,
     render::percent,
 };
@@ -59,6 +59,8 @@ pub struct List {
 
 impl List {
     pub fn run(self, out: &mut impl Write) -> Result<()> {
+        no_key("--model", self.model.as_deref().unwrap_or_default())?;
+        no_key("--search", &self.search.join(" "))?;
         let home = Home::discover()?;
         let history = home.history(self.rebuild)?;
         let pinned = home.pinned_id();

@@ -351,8 +351,11 @@ fn earlier_authors_and_terms_are_told_before_and_after_it_is_shared() {
     assert!(dir.cli(&index, false).contains("Create this folder first"));
     fs::create_dir(dir.0.join("shelf")).unwrap();
     dir.cli(&accept, true);
-    let kept = fs::read_to_string(dir.0.join("shelf/listings/read-sql@1.json"));
-    assert_eq!(kept.unwrap(), text);
+    let kept = dir.0.join("shelf/listings/read-sql@1.json");
+    assert_eq!(fs::read_to_string(&kept).unwrap(), text);
+    fs::write(kept, format!("\u{feff}{text}")).unwrap();
+    dir.cli(&[&index[..], &["--check"]].concat(), true);
+    assert!(dir.cli(&index, true).contains("was up to date"));
     let show = |more: &[&str]| {
         let args = ["marketplace", "show", "read-sql", "--from", "shelf"];
         dir.cli(&[&args, more].concat(), true)

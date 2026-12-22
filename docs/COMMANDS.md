@@ -1034,7 +1034,7 @@ modelshot recover [OPTIONS] [FILE]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `FILE` |  | The .pending file of the run that was interrupted, by its path or by its name among your snapshots. Leave it out to list them. |
+| `FILE` |  | The .pending file of the run that was interrupted: its path, its name among your snapshots, or the name you gave to --out. Leave it out to list them. |
 | `--keep` | Off | Leave the .pending file in the history folder instead of moving it away. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 

@@ -418,10 +418,14 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Answers` `All` `Show answers` `Read the answers` `Read N answers` | `modelshot inspect SNAPSHOT --list` |
+| Read the answer, Show less, Show the whole text | `modelshot inspect SNAPSHOT --task ID`, which prints every text whole |
 | `Below full credit` | `modelshot inspect SNAPSHOT --only below` |
 | `Ungraded` `See N ungraded answers` | `modelshot inspect SNAPSHOT --only ungraded` |
+| See N ungraded answer | `modelshot inspect SNAPSHOT --only ungraded` |
 | `Changed` `Read N changed answers` | `modelshot compare BASELINE LATEST --only changed` |
+| Read the changed answer | `modelshot compare BASELINE LATEST --only changed` |
 | `Judge N answers` | `modelshot review SNAPSHOT` |
+| Judge N answer | `modelshot review SNAPSHOT` |
 | `field` | `modelshot inspect SNAPSHOT --search WORDS` |
 | `Next answer` `Previous answer` | `modelshot inspect SNAPSHOT --task ID` |
 | `Width of the answer list` | Window only: the terminal has no columns to drag. |

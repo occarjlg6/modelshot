@@ -8,7 +8,7 @@
 //! contacts a model.
 use crate::{
     Error, ensure_private, load_pack, read_file, require_new,
-    storage::{Home, lock, private_dir, replace},
+    storage::{Home, lock, private_dir, replace, unwritable},
 };
 use modelshot_core::{
     bench::Pack,
@@ -57,13 +57,18 @@ fn unlike(bytes: &[u8], field: &str) -> bool {
     }
 }
 
-/// The listing in a file together with the exact bytes that were checked.
-/// Some editors put a mark in front of the text, which nobody publishes.
-pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
-    let mut bytes = read_file(path, MAX_LISTING)?;
+/// The bytes of a listing without the mark that some editors put in front of
+/// the text. It is no part of what an author published.
+fn unmarked(mut bytes: Vec<u8>) -> Vec<u8> {
     if bytes.starts_with(b"\xef\xbb\xbf") {
         bytes.drain(..3);
     }
+    bytes
+}
+
+/// The listing in a file together with the exact bytes that were checked.
+pub fn open(path: &Path) -> Result<(Listing, Vec<u8>), Error> {
+    let bytes = unmarked(read_file(path, MAX_LISTING)?);
     if unlike(&bytes, "pack") && listing::readable(&bytes).is_ok() {
         let detail = "Expected a prepared file. Make one from your benchmark with modelshot marketplace prepare";
         return Err(Error::Input(path.into(), detail.into()));
@@ -103,8 +108,7 @@ pub fn encode(listing: &Listing) -> Result<Vec<u8>, Error> {
 pub fn save(listing: &Listing, path: &Path) -> Result<(), Error> {
     let bytes = encode(listing)?;
     require_new(path)?;
-    write_new(path, &bytes)?;
-    Ok(())
+    write_new(path, &bytes).map_err(|e| unwritable(path, e))
 }
 
 /// Where the library keeps this exact benchmark once it is there.
@@ -431,7 +435,7 @@ impl Source {
             return Err(rejected("its description is not valid"));
         }
         let path = format!("{LISTINGS}/{}", file_name(&entry.name, &entry.version));
-        let bytes = self.read(&path, MAX_LISTING)?;
+        let bytes = unmarked(self.read(&path, MAX_LISTING)?);
         if listing::sha256(&bytes) != entry.sha256 {
             return Err(Error::Differs);
         }
@@ -581,7 +585,7 @@ impl Shelf<'_> {
                         .into(),
                 ));
             }
-            let bytes = read_file(&path, MAX_LISTING)?;
+            let bytes = unmarked(read_file(&path, MAX_LISTING)?);
             // A damaged listing still has the name of one, and is worth repairing.
             let named = name.is_some_and(|n| n.contains('@') && n.ends_with(".json"));
             let listing = Listing::decode(&bytes).map_err(|e| {
@@ -733,7 +737,7 @@ impl Shelf<'_> {
         }
         let path = folder.join(listing.file_name());
         require_new(&path)?;
-        write_new(&path, &bytes)?;
+        write_new(&path, &bytes).map_err(|e| unwritable(&path, e))?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

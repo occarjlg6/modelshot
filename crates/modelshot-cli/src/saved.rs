@@ -1,7 +1,7 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
     common::{Result, escaped, plain, study},
-    options::{USUAL, contradiction, provider, unset},
+    options::{USUAL, contradiction, model_id, no_key, no_key_inside, provider, unset},
 };
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
@@ -140,6 +140,12 @@ fn providers() -> impl Iterator<Item = Provider> {
     modelshot_engine::keys::HOSTED.into_iter().chain(local)
 }
 
+/// None of these texts may hold a key.
+fn no_keys<const N: usize>(typed: [(&str, &Option<String>); N]) -> Result<()> {
+    let mut typed = typed.into_iter();
+    typed.try_for_each(|(what, text)| no_key(what, text.as_deref().unwrap_or_default()))
+}
+
 /// The usual address is the same as none, so a model is not saved twice.
 fn address(provider: Provider, endpoint: Option<String>) -> Option<String> {
     let usual = [USUAL, names::usual_address(provider)];
@@ -222,7 +228,7 @@ fn list_models(
 }
 
 /// The command that saves this model as it was.
-fn add_again(model: &SavedModel) -> String {
+pub fn add_again(model: &SavedModel) -> String {
     let (first, last) = around(&model.id);
     let provider = model.provider.name();
     let mut text = format!("modelshot saved model add {provider}{first}");
@@ -247,6 +253,11 @@ fn around(name: &str) -> (String, String) {
 
 impl AddModel {
     fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_keys([
+            ("the ID", &self.id),
+            ("--name", &self.name),
+            ("--endpoint", &self.endpoint),
+        ])?;
         let (provider, id, recorded) = match (&self.from, self.provider, self.id) {
             (Some(path), ..) => {
                 let asked = study(path)?.run().model.clone();
@@ -284,6 +295,11 @@ impl AddModel {
 
 impl EditModel {
     fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_keys([
+            ("--id", &self.id),
+            ("--name", &self.name),
+            ("--endpoint", &self.endpoint),
+        ])?;
         let before = home.saved()?;
         let old = before.find_model(&self.model)?.clone();
         let mut new = old.clone();
@@ -392,6 +408,10 @@ pub struct Settings {
 impl Settings {
     /// Put what was given in the place of what the profile has.
     fn put(self, profile: &mut Profile) -> Result<()> {
+        no_keys([
+            ("--system", &self.system),
+            ("--reasoning-effort", &self.reasoning_effort),
+        ])?;
         let system = match &self.system_file {
             Some(file) => Some(prompt(file)?),
             None => self.system,
@@ -416,7 +436,9 @@ fn prompt(file: &Path) -> Result<String> {
             shown(file)
         )
     })?;
-    Ok(String::from_utf8(bytes).map_err(|_| "the system prompt is not UTF-8 text")?)
+    let text = String::from_utf8(bytes).map_err(|_| "the system prompt is not UTF-8 text")?;
+    no_key_inside("the text of --system-file", &text)?;
+    Ok(text)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -507,6 +529,7 @@ impl Profiles {
             Self::Add(args) => args.run(out, home),
             Self::Edit(args) => args.run(out, home),
             Self::Copy { profile, name } => {
+                no_keys([("the new name", &name)])?;
                 let saved = home.saved()?;
                 let old = saved.find_profile(&profile)?;
                 let name = name.unwrap_or_else(|| saved.copy_name(&old.name));
@@ -626,6 +649,7 @@ fn restore(out: &mut impl Write, profile: &Profile) -> Result<()> {
 
 impl AddProfile {
     fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_key("the name", &self.name)?;
         let mut profile = Profile {
             name: self.name.clone(),
             ..Profile::default()
@@ -686,6 +710,7 @@ impl Settings {
 
 impl EditProfile {
     fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
+        no_keys([("--name", &self.name)])?;
         let old = home.saved()?.find_profile(&self.profile)?.clone();
         let mut new = old.clone();
         for setting in &self.unset {
@@ -722,7 +747,9 @@ impl ShowProfile {
                 model.endpoint.clone_from(&known.endpoint);
                 Some(model)
             }
-            (None, Some(provider), Some(id)) => Some(Model::new(provider, id)),
+            (None, Some(provider), Some(id)) => {
+                Some(Model::new(provider, model_id("--model", &id)?.into()))
+            }
             _ => None,
         };
         writeln!(out, "{}", line(profile))?;

@@ -8,12 +8,13 @@ use clap::ValueEnum;
 use modelshot_core::{
     analysis::Comparison,
     bench::{Rubric, Task, Track},
-    study::{Diagnostics, Execution, Method, Observation, Record, Status},
+    study::{Diagnostics, Execution, Grade, Method, Observation, Record, Review, Status},
 };
 use modelshot_engine::{
     diff::{self, Step},
-    display::{counted, metadata, number, outcome, value},
+    display::{counted, metadata, number, outcome, settings, value},
     names::readable,
+    storage::utc,
     told,
     view::{Moves, Note, Row, Sign, View, questions, tally, ungraded},
 };
@@ -451,17 +452,7 @@ impl<'a> Reading<'a> {
             )?;
         }
         if let Some(g) = o.effective(t, self.method) {
-            if let Some(reason) = o.unscored(&g) {
-                writeln!(out, "  Unscored: {}", reason_in_words(t, o, reason))?;
-            }
-            for c in &g.criteria {
-                let (name, why) = told::criterion(c);
-                writeln!(
-                    out,
-                    "  {}/{} {name:?} · expected {:?}, got {:?} · {why:?}",
-                    c.awarded, c.maximum, c.expected, c.actual
-                )?;
-            }
+            points_of(out, "  ", t, o, &g)?;
         }
         if let Some(exec) = &o.execution {
             execution(out, exec)?;
@@ -478,17 +469,12 @@ impl<'a> Reading<'a> {
             )?;
         }
         if !o.reviews.is_empty() {
-            writeln!(
-                out,
-                "  Original grade {}",
-                escaped(&serde_json::to_string(&o.original)?)
-            )?;
+            let g = &o.original;
+            let method = g.method.label();
+            writeln!(out, "  Original grade · {method} · {}", points(Some(g)))?;
+            points_of(out, "    ", t, o, g)?;
             for review in &o.reviews {
-                writeln!(
-                    out,
-                    "  Review history {}",
-                    escaped(&serde_json::to_string(review)?)
-                )?;
+                reviewed(out, t, o, review)?;
             }
         }
         Ok(())
@@ -646,6 +632,55 @@ fn reason_in_words<'a>(task: &Task, o: &Observation, reason: &'a str) -> &'a str
         Status::Complete => reason,
         status => outcome(status).1,
     }
+}
+
+/// What a grade gave for each criterion, or why it gave nothing.
+fn points_of(
+    out: &mut impl Write,
+    margin: &str,
+    task: &Task,
+    o: &Observation,
+    g: &Grade,
+) -> io::Result<()> {
+    if let Some(reason) = o.unscored(g) {
+        let why = reason_in_words(task, o, reason);
+        writeln!(out, "{margin}Unscored: {why}")?;
+    }
+    for c in &g.criteria {
+        let (name, why) = told::criterion(c);
+        writeln!(
+            out,
+            "{margin}{}/{} {name:?} · expected {:?}, got {:?} · {why:?}",
+            c.awarded, c.maximum, c.expected, c.actual
+        )?;
+    }
+    Ok(())
+}
+
+/// A later grade by a person or a judge, with all that the judge was asked and
+/// answered.
+fn reviewed(out: &mut impl Write, task: &Task, o: &Observation, review: &Review) -> Result<()> {
+    let g = review.evaluate(task, &o.response)?;
+    writeln!(
+        out,
+        "  Review by {:?} · {} · {} · {}",
+        review.reviewer,
+        g.method.label(),
+        utc(review.recorded_ms),
+        points(Some(&g))
+    )?;
+    points_of(out, "    ", task, o, &g)?;
+    if let Some(judge) = &review.judge {
+        writeln!(out, "    Prompt: {:?}", judge.prompt)?;
+        writeln!(out, "    Actual: {}", value(judge.response.raw.as_deref()))?;
+        for row in settings(&judge.model)
+            .iter()
+            .chain(&metadata(&judge.response))
+        {
+            writeln!(out, "    {row}")?;
+        }
+    }
+    Ok(())
 }
 
 fn same_text(out: &mut impl Write, x: &Observation, y: &Observation) -> io::Result<()> {

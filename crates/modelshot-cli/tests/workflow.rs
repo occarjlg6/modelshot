@@ -508,7 +508,7 @@ fn interrupted_capture_recovery_is_offline_bounded_and_preserves_partial_billing
     child.wait().unwrap();
     drop(pending_request);
     drop(socket);
-    assert!(locked.contains("busy"));
+    assert!(locked.contains("This run is still going on. Wait"));
     let pending = dir.0.join(file);
     let data = fs::read_to_string(&pending).unwrap();
     assert!(data.contains("first answer"));

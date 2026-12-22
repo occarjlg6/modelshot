@@ -1,13 +1,16 @@
 //! Crash recovery for network-backed captures. One synced row per completed
 //! answer. Recovery never sends a request or runs a submitted program.
-use crate::{Error, ensure_private, storage::folder_of};
+use crate::{
+    Error, ensure_private,
+    storage::{Document, folder_of},
+};
 use modelshot_core::{
     bench::Plan,
     study::{MAX_DOCUMENT, Model, Observation, Record, now_ms},
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::fs::{self, File};
+use std::fs::{self, File, TryLockError};
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 
@@ -79,7 +82,7 @@ impl Journal {
         plan: &Plan,
         parent: Option<&str>,
     ) -> Result<Self, Error> {
-        file.try_lock().map_err(|_| Error::CheckpointBusy)?;
+        file.try_lock().map_err(locked)?;
         let mut journal = Self {
             file,
             path: path.into(),
@@ -125,12 +128,15 @@ impl Journal {
 /// Whether a run is still writing this checkpoint, here or in another window.
 /// A filesystem without locks cannot tell, and then the answer is no.
 pub fn in_use(path: &Path) -> bool {
-    File::open(path).is_ok_and(|file| {
-        matches!(
-            file.try_lock_shared(),
-            Err(std::fs::TryLockError::WouldBlock)
-        )
-    })
+    File::open(path)
+        .is_ok_and(|file| matches!(file.try_lock_shared(), Err(TryLockError::WouldBlock)))
+}
+
+fn locked(why: TryLockError) -> Error {
+    match why {
+        TryLockError::WouldBlock => Error::CheckpointBusy,
+        TryLockError::Error(_) => Error::NoLock,
+    }
 }
 
 /// Read only fully committed rows. A torn final line has no newline. An invalid
@@ -140,12 +146,20 @@ pub fn recover(path: &Path) -> Result<Record, Error> {
         return Err(Error::Checkpoint);
     }
     let file = File::open(path)?;
-    file.try_lock_shared().map_err(|_| Error::CheckpointBusy)?;
+    file.try_lock_shared().map_err(locked)?;
     let mut data = Vec::new();
     file.take(MAX_DOCUMENT + 1).read_to_end(&mut data)?;
     if data.len() as u64 > MAX_DOCUMENT {
         return Err(modelshot_core::study::Error::TooLarge.into());
     }
+    read(&data).map_err(|e| match e {
+        Error::Credential(_) => e,
+        _ if Document::decode(&data).is_ok() => Error::Finished(path.into()),
+        _ => Error::Checkpoint,
+    })
+}
+
+fn read(data: &[u8]) -> Result<Record, Error> {
     let mut previous = [0; 32];
     let mut lines = data
         .split_inclusive(|v| *v == b'\n')
@@ -190,8 +204,14 @@ pub fn recover(path: &Path) -> Result<Record, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Capture, Permissions};
-    use modelshot_core::study::{Provider, Status};
+    use crate::{
+        Capture, Permissions,
+        draft::{Draft, Grading},
+    };
+    use modelshot_core::{
+        bench::Settings,
+        study::{Provider, Status},
+    };
 
     #[test]
     fn an_answer_that_the_checkpoint_does_not_take_is_the_last_one_and_not_lost() {
@@ -220,12 +240,43 @@ mod tests {
         let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(full));
         let permissions = Permissions::default();
         let done = job.execute(permissions, |_, _, _| {}, || false, start, None);
-        let done = done.unwrap();
+        let mut done = done.unwrap();
         assert!(matches!(done.broken, Some(Error::Folder(..))));
         let answers = done.record.run().observations.iter();
         let mut status = answers.map(|o| o.response.status);
         assert_eq!(status.next(), Some(Status::Complete));
         assert!(status.all(|s| s == Status::Cancelled));
+        assert!(done.ended().is_some());
+        done.journal.unwrap().finish().unwrap();
+
+        // Nothing was left out when it was the only question.
+        let mut draft = Draft::new(Grading::Final);
+        draft.vary(false);
+        draft.content.name = "One".into();
+        let question = &mut draft.content.questions[0].versions[0];
+        question.prompt = "Return 1".into();
+        question.reference = "1".into();
+        let settings = Settings {
+            pack: Some(draft.pack().unwrap()),
+            ..Settings::default()
+        };
+        let plan = Plan::new(settings, 7, 1).unwrap();
+        let model = Model::new(Provider::Manual, "m".into());
+        let journal = Journal::start(&path, &model, &plan, None).unwrap();
+        let full = Journal {
+            file: File::open(&path).unwrap(),
+            ..journal
+        };
+        let job = Capture {
+            answers: Some(vec![Some("1".into())]),
+            model,
+            plan,
+            parent_id: None,
+        };
+        let start = |_: &Model, _: &Plan, _: Option<&str>| Ok(Some(full));
+        let done = job.execute(permissions, |_, _, _| {}, || false, start, None);
+        let mut done = done.unwrap();
+        assert!(done.broken.is_some() && done.ended().is_none());
         done.journal.unwrap().finish().unwrap();
         fs::remove_dir(folder).unwrap();
     }

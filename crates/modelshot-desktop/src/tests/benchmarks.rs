@@ -174,7 +174,7 @@ fn a_double_click_on_remove_takes_one_question() {
     let row = at(&mut app, &ctx, prompt.lines().next().unwrap());
     let remove = last_in_line(&ctx, row);
     press_at(&mut app, &ctx, WINDOW, remove);
-    press_at(&mut app, &ctx, WINDOW, remove);
+    press_again(&mut app, &ctx, WINDOW, remove);
     assert_eq!(draft(&app).content.questions.len(), count - 1);
 }
 
@@ -348,6 +348,27 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert!(!visible(&mut app, &ctx).contains("1 question found"));
     let error = app.dropped(sheet).unwrap_err().to_string();
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
+}
+
+/// The terminal reads the same files in the same way.
+#[test]
+fn a_file_is_read_by_its_kind_and_a_column_of_numbers_is_left_out_in_sight() {
+    let w = Workspace::new("csv-kinds");
+    let mut app = w.app();
+    let ctx = test_context();
+    let mut shown = |rows: &str| {
+        let file = w.0.join("rows.csv");
+        fs::write(&file, rows).unwrap();
+        app.dropped(file).unwrap();
+        visible(&mut app, &ctx)
+    };
+    // A tab in a sentence does not split a file with commas.
+    let page = shown("What is a\tb?, ab\nWhat is c\td?, cd\nOne?, 1\n");
+    assert!(page.contains("3 questions found") && !page.contains("left out"));
+    let page = shown("No,Question,Answer\n1,Capital of Italy?,Rome\n");
+    for text in ["1 question found", "The first column, “No”, is left out."] {
+        assert!(page.contains(text), "{page}");
+    }
 }
 
 #[test]

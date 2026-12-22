@@ -2,11 +2,11 @@
 pub mod show;
 mod write;
 
-use crate::common::{Result, plain, preflight_output};
+use crate::common::{Result, folder, plain, preflight_output, with_ending};
 use clap::Subcommand;
 use modelshot_core::bench::Pack;
 use modelshot_engine::{
-    display::{counted, path as shown, typed_path},
+    display::{counted, path as shown, typed, typed_path},
     library::{self, Saved},
     names,
     storage::{Home, save_pack, utc},
@@ -125,23 +125,41 @@ pub fn unique(saved: &[Saved], own: [&str; 3], instead: &str) -> Result<()> {
     }
 }
 
-/// Say when a name that led to another benchmark leads to this new one, and
-/// how to call the other one from now on.
+/// Say when a name that led to another benchmark leads to this new one or to
+/// none, and how to call each of them from now on.
 pub fn replaced(out: &mut impl Write, before: &[Saved], now: &[Saved], pack: &Pack) -> Result<()> {
     let versioned = format!("{}@{}", pack.name, pack.version);
     for name in [&pack.name, &versioned] {
-        // This one never means a benchmark of the library.
-        if name == library::PUBLIC {
-            continue;
-        }
-        if let (Some(old), Some(new)) = (library::named(before, name), library::named(now, name))
-            && old.path != new.path
-        {
-            let old = library::typed(now, old);
+        let (old, new) = (library::named(before, name), library::named(now, name));
+        if new.len() > 1 && new[0].version == pack.version {
             writeln!(
                 out,
-                "{name} means this benchmark from now on. The earlier one is {old}"
+                "{} different benchmarks of your library are called {} {} now. Only the file says which one you mean:",
+                new.len(),
+                pack.name,
+                names::version(&pack.version)
             )?;
+            for one in new {
+                writeln!(out, "  {}", typed(&one.path))?;
+            }
+            return Ok(());
+        }
+        if let ([old], [new]) = (&old[..], &new[..])
+            && old.fingerprint != new.fingerprint
+        {
+            let [earlier, this] = [old, new].map(|s| library::typed(now, s));
+            // These names mean something else in some commands or in all.
+            if name == library::PUBLIC || library::SIZES.contains(&name.as_str()) {
+                writeln!(
+                    out,
+                    "Type {this} for this benchmark and {earlier} for the earlier one"
+                )?;
+            } else {
+                writeln!(
+                    out,
+                    "{name} means this benchmark from now on. The earlier one is {earlier}"
+                )?;
+            }
             return Ok(());
         }
     }
@@ -182,20 +200,12 @@ fn add(out: &mut impl Write, home: &Home, file: &Path, keep_both: bool) -> Resul
     replaced(out, &saved, &home.benchmarks()?, &pack)
 }
 
-/// Whether somebody names a folder where a new file belongs.
-fn folder(path: &Path) -> bool {
-    path.is_dir() || path.to_string_lossy().ends_with(std::path::is_separator)
-}
-
 fn export(out: &mut impl Write, home: &Home, benchmark: &Path, mut path: PathBuf) -> Result<()> {
     if folder(&path) {
         let pack = home.benchmark(benchmark)?;
         path.push(format!("{}-{}.{}", pack.name, pack.version, library::PACK));
-    } else if path.extension().is_none_or(|e| e != library::KINDS[0]) {
-        let mut name = path.into_os_string();
-        name.push(".");
-        name.push(library::KINDS[0]);
-        path = name.into();
+    } else {
+        path = with_ending(&path, &[library::PACK])?;
     }
     preflight_output(Some(&path))?;
     let pack = home.benchmark(benchmark)?;
@@ -222,13 +232,12 @@ fn short(text: &str, most: usize) -> String {
     }
 }
 
-/// Which question somebody means, by its number or its ID.
+/// Which question somebody means, by its ID or its number. An ID that looks
+/// like a number goes first, as in a snapshot.
 fn place(ids: &[&str], typed: &str) -> Result<usize> {
-    let number = typed.parse().ok().filter(|n| (1..=ids.len()).contains(n));
-    let found = number
-        .map(|n| n - 1)
-        .or_else(|| ids.iter().position(|id| *id == typed));
-    found.ok_or_else(|| {
+    let number = || typed.parse::<usize>().ok()?.checked_sub(1);
+    let found = ids.iter().position(|id| *id == typed).or_else(number);
+    found.filter(|at| *at < ids.len()).ok_or_else(|| {
         format!(
             "there is no question {typed:?}. Use a number from 1 to {}, or an ID",
             ids.len()

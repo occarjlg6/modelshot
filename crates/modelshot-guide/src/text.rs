@@ -152,6 +152,7 @@ pub fn read(source: &str) -> Manual {
         chapters: Vec::new(),
         language: &ENGLISH,
         places: Default::default(),
+        indexed: Default::default(),
     };
     let mut lines = source.lines().peekable();
     while let Some(line) = lines.next() {
