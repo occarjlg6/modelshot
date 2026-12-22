@@ -9,7 +9,7 @@ use crate::{
     sheet,
     storage::Home,
 };
-use modelshot_core::bench::Pack;
+use modelshot_core::{bench::Pack, listing::unseen};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
@@ -20,6 +20,8 @@ pub const PACK: &str = "modelshot-pack";
 /// benchmark, three with questions, and those of spreadsheet programs, which
 /// have to be saved as CSV first.
 pub const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
+/// How much of an author or of terms fits beside a name.
+const CREDIT: usize = 28;
 /// More than fifty questions need, and little enough to show in a field.
 const MOST: u64 = 1024 * 1024;
 
@@ -78,10 +80,64 @@ pub struct Saved {
     pub problem: Option<String>,
     pub changed_ms: u64,
     pub fingerprint: String,
+    /// What to show beside it, because another one has the same name, version
+    /// and number of questions.
+    pub apart: Option<Apart>,
+}
+
+/// What only one of the benchmarks that look the same has: its author, else
+/// its terms, and only when neither helps the start of its digest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Apart {
+    Author(String),
+    Terms(String),
+    File(String),
+}
+
+/// An author or terms, short enough for a row.
+fn brief(text: &str) -> String {
+    let mut letters = text.trim().chars().filter(|c| !unseen(*c));
+    let mut line: String = letters.by_ref().take(CREDIT).collect();
+    if letters.next().is_some() {
+        line.truncate(line.trim_end().len());
+        line.push('…');
+    }
+    line
+}
+
+/// Two copies of the very same benchmark stay alike, because either will do.
+/// `credits` holds the author and the terms of each one.
+fn tell_apart(saved: &mut [Saved], credits: &[[String; 2]]) {
+    for i in 0..saved.len() {
+        let this = &saved[i];
+        let alike = |other: &Saved| {
+            this.questions.is_some()
+                && (&other.name, &other.version, other.questions)
+                    == (&this.name, &this.version, this.questions)
+                && other.fingerprint != this.fingerprint
+        };
+        let twins: Vec<_> = (0..saved.len()).filter(|j| alike(&saved[*j])).collect();
+        let [author, terms] = &credits[i];
+        let only = |part: usize| {
+            let own = &credits[i][part];
+            !own.is_empty() && twins.iter().all(|j| credits[*j][part] != *own)
+        };
+        let apart = if twins.is_empty() {
+            None
+        } else if only(0) {
+            Some(Apart::Author(author.clone()))
+        } else if only(1) {
+            Some(Apart::Terms(terms.clone()))
+        } else {
+            this.fingerprint.get(..6).map(|m| Apart::File(m.into()))
+        };
+        saved[i].apart = apart;
+    }
 }
 
 impl Saved {
-    fn read(path: PathBuf) -> Self {
+    /// A file of the library, and the author and the terms that it names.
+    fn read(path: PathBuf) -> (Self, [String; 2]) {
         let changed_ms = path
             .metadata()
             .and_then(|m| m.modified())
@@ -89,40 +145,45 @@ impl Saved {
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_millis() as u64);
         match load_pack(&path) {
-            Ok(pack) => Self {
-                fingerprint: pack.fingerprint().unwrap_or_default(),
-                questions: Some(pack.families.len()),
-                fixed: pack.fixed(),
-                problem: None,
-                name: pack.name,
-                version: pack.version,
-                changed_ms,
-                path,
-            },
-            Err(error) => Self {
-                name: path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into(),
-                version: String::new(),
-                questions: None,
-                fixed: false,
-                problem: Some(match error {
-                    // The path stands beside it already.
-                    Error::Input(_, detail) => names::sentence(&detail),
-                    error => names::sentence(&error.to_string()),
-                }),
-                changed_ms,
-                fingerprint: String::new(),
-                path,
-            },
+            Ok(pack) => {
+                let credits = pack.manifest.as_ref();
+                let credits = credits.map(|m| [brief(&m.author), brief(&m.license)]);
+                let saved = Self {
+                    fingerprint: pack.fingerprint().unwrap_or_default(),
+                    questions: Some(pack.families.len()),
+                    fixed: pack.fixed(),
+                    problem: None,
+                    name: pack.name,
+                    version: pack.version,
+                    changed_ms,
+                    path,
+                    apart: None,
+                };
+                (saved, credits.unwrap_or_default())
+            }
+            Err(error) => {
+                let saved = Self {
+                    name: path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into(),
+                    version: String::new(),
+                    questions: None,
+                    fixed: false,
+                    problem: Some(match error {
+                        // The path stands beside it already.
+                        Error::Input(_, detail) => names::sentence(&detail),
+                        error => names::sentence(&error.to_string()),
+                    }),
+                    changed_ms,
+                    fingerprint: String::new(),
+                    path,
+                    apart: None,
+                };
+                (saved, Default::default())
+            }
         }
-    }
-
-    /// Whether another one has this name and version, and other questions.
-    pub fn twin(&self, all: &[Self]) -> bool {
-        rival(all, &self.name, &self.version, &self.fingerprint).is_some()
     }
 }
 
@@ -136,7 +197,9 @@ impl Home {
         let files = self
             .library()
             .map_err(|_| Error::Library(self.0.join("benchmarks")))?;
-        let mut found: Vec<Saved> = files.into_iter().map(Saved::read).collect();
+        let found = files.into_iter().map(Saved::read);
+        let (mut found, credits): (Vec<Saved>, Vec<_>) = found.unzip();
+        tell_apart(&mut found, &credits);
         found.sort_by_key(|s| std::cmp::Reverse(s.changed_ms));
         let mut sorted: Vec<Saved> = Vec::with_capacity(found.len());
         for saved in found {
@@ -331,6 +394,7 @@ mod tests {
             problem: None,
             changed_ms: 0,
             fingerprint: path.into(),
+            apart: None,
         };
         let all = [
             saved("Quiz", "2", "/b"),
@@ -361,6 +425,46 @@ mod tests {
         }
         assert_eq!(rival(&all, "QUIZ", "2", "/z"), Some(&all[0]));
         assert_eq!(rival(&all, "QUIZ", "2", "/b"), None);
+    }
+
+    #[test]
+    fn those_that_look_the_same_say_what_only_they_have() {
+        let folder = format!("modelshot-twins-{}", std::process::id());
+        let home = Home(std::env::temp_dir().join(folder));
+        let mut pack = example().unwrap();
+        pack.families.truncate(1);
+        pack.manifest.as_mut().unwrap().ids.truncate(1);
+        let long = "A name of more than twenty-eight letters";
+        for (name, author, terms, reason) in [
+            ("alone", "Ana", "MIT", "One."),
+            ("quiz", "Local author", "Private", "One."),
+            ("quiz", long, "MIT", "One."),
+            ("quiz", long, "CC0-1.0", "One."),
+            ("quiz", long, "CC0-1.0", "Another explanation."),
+        ] {
+            pack.name = name.into();
+            let manifest = pack.manifest.as_mut().unwrap();
+            (manifest.author, manifest.license) = (author.into(), terms.into());
+            pack.families[0].variants[0].rationale = reason.into();
+            pack.seal().unwrap();
+            home.add_pack(&pack).unwrap();
+        }
+        let found = home.benchmarks().unwrap();
+        std::fs::remove_dir_all(&home.0).unwrap();
+        let mut apart: Vec<_> = found
+            .iter()
+            .map(|s| match &s.apart {
+                None => s.name.clone(),
+                Some(Apart::Author(own) | Apart::Terms(own)) => own.clone(),
+                Some(Apart::File(mark)) => {
+                    assert!(s.fingerprint.starts_with(mark));
+                    "a mark".into()
+                }
+            })
+            .collect();
+        apart.sort();
+        assert_eq!(apart, ["Local author", "MIT", "a mark", "a mark", "alone"]);
+        assert_eq!(brief(long), "A name of more than twenty-e…");
     }
 
     #[test]

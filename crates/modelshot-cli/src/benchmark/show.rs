@@ -9,7 +9,7 @@ use clap::{Args, ValueEnum};
 use modelshot_core::bench::{Example, Pack, Plan, Preset, Rubric, Settings};
 use modelshot_engine::{
     display::{counted, path as shown, typed, typed_path},
-    library::{self, BUILT_IN_NOTE, EXAMPLE, EXAMPLE_NOTE, Saved},
+    library::{self, Apart, BUILT_IN_NOTE, EXAMPLE, EXAMPLE_NOTE, Saved},
     names::{self, readable},
     search, sheet,
     storage::Home,
@@ -126,7 +126,12 @@ fn described(s: &Saved) -> String {
 
 fn detail(s: &Saved) -> String {
     let whole = described(s);
-    whole.trim_start_matches(&s.name).trim_start().to_owned()
+    let detail = whole.trim_start_matches(&s.name).trim_start();
+    match &s.apart {
+        None => detail.to_owned(),
+        Some(Apart::Author(own) | Apart::Terms(own)) => format!("{own} · {detail}"),
+        Some(Apart::File(mark)) => format!("file {mark} · {detail}"),
+    }
 }
 
 fn entry(saved: &[Saved], s: &Saved) -> serde_json::Value {
@@ -476,7 +481,8 @@ fn full(
     facts.dedup();
     facts.push(rule_name(&q.rubric).into());
     facts.extend(q.id.clone());
-    writeln!(out, "Question {} · {}", i + 1, facts.join(" · "))?;
+    // The names come from whoever wrote the file.
+    writeln!(out, "Question {} · {}", i + 1, plain(&facts.join(" · ")))?;
     if let Rubric::Written { criteria } = &q.rubric
         && !hide_answers
     {

@@ -6,6 +6,7 @@ mod brands;
 mod capture;
 mod charts;
 mod clicks;
+mod community;
 mod connect;
 mod editor;
 mod find;
@@ -15,10 +16,12 @@ mod icons;
 mod library;
 mod map;
 mod marketplace;
+mod moderation;
 mod overlay;
 mod overview;
 mod pages;
 mod reader;
+mod refusals;
 mod results;
 mod saved;
 mod settings;
@@ -1428,6 +1431,7 @@ impl App {
             self.editor.clear_permissions();
         }
         self.market_poll(ctx);
+        self.desk_poll(ctx);
         // A close request wins a race against a newly due paid run.
         let requested = ctx.input(|i| i.viewport().close_requested());
         if requested {

@@ -4,6 +4,7 @@
 //! made with the constructors that verify them, so each of them could exist.
 //! Nothing here is sent, billed or executed.
 use super::*;
+use crate::community::View;
 use modelshot_core::bench::{Example, Family, Manifest, Pack, Rubric, Task, cases};
 use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
@@ -304,7 +305,7 @@ fn reviewed(record: &Record) -> Record {
 const LONG_NAME_LABEL: &str = "house-rules-for-every-department-of-the-company-and-its-partners";
 
 /// One question for each kind of grading that a benchmark file may hold.
-fn pack() -> Pack {
+pub fn pack() -> Pack {
     let family = |skill: &str, rubric: Rubric, reference: &str| Family {
         category: "house-rules".into(),
         skill: skill.into(),
@@ -352,12 +353,12 @@ fn pack() -> Pack {
 }
 
 /// Press what shows this text, in a window tall enough to show all of a page.
-fn press(app: &mut App, ctx: &Context, wanted: &str) {
+pub fn press(app: &mut App, ctx: &Context, wanted: &str) {
     const TALL: Vec2 = vec2(1160., 9000.);
     press_in(app, ctx, TALL, wanted);
 }
 
-fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
+pub fn press_in(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) {
     let output = settle(app, ctx, size);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {
         Shape::Text(t) if t.galley.text() == wanted => Some(t.visual_bounding_rect()),
@@ -1152,11 +1153,101 @@ fn lists_and_menus() -> Vec<Screen> {
                 press(app, ctx, "Name and verification");
             },
         ),
+        screen("sign in", "Continue with GitHub", |_, app, _| {
+            community::crowded(app, View::SignIn);
+        }),
+        screen(
+            "sign in, account deleted",
+            "Continue with GitHub",
+            |_, app, _| {
+                community::crowded(app, View::SignIn);
+                app.market.desk.gone = true;
+            },
+        ),
+        screen("account", "Publish a benchmark", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            press(app, ctx, "Delete your account");
+            press(app, ctx, "Delete my account…");
+        }),
+        screen("account, one to delete", "Sign out", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            press(app, ctx, "Delete its text…");
+        }),
+        screen("account, not available", "Try again", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.profile = None;
+            app.market.desk.problem =
+                Some("Check your internet connection and try again. ".repeat(3));
+        }),
+        screen(
+            "publish, nothing to choose",
+            "Go to Benchmarks",
+            |_, app, _| {
+                community::crowded(app, View::Publish);
+                // Other screens have saved some.
+                app.home.0.push("nothing-yet");
+                app.library.reread();
+            },
+        ),
+        screen("publish, every problem", "Publish", |_, app, ctx| {
+            community::crowded(app, View::Publish);
+            app.market.desk.form = Some(crate::community::Form::new(pack(), String::new(), ""));
+            press(app, ctx, "Publish");
+        }),
+        screen("moderation", "Refresh", |_, app, ctx| {
+            community::crowded(app, View::Moderation);
+            press(app, ctx, "Refuse…");
+            press(app, ctx, "Close the account…");
+        }),
+        screen("marketplace, crowded ratings", "Download", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            let mut entry = app.market.first();
+            // Nobody rates a benchmark of their own.
+            entry.community.as_mut().unwrap().publisher = "someone".into();
+            let rating = |account: u64, stars: u8| {
+                serde_json::from_value(serde_json::json!({
+                    "account": account, "login": "a-login-with-thirty-nine-characters-xyz", "stars": stars,
+                    "text": "Longwordswithoutspaces and others ".repeat(14), "written_ms": 1,
+                }))
+                .unwrap()
+            };
+            let desk = &mut app.market.desk;
+            desk.view = None;
+            desk.ratings = Some((entry.name.clone(), vec![rating(1, 5), rating(2, 1)]));
+            let own = serde_json::json!({
+                "name": entry.name, "stars": 2, "hidden": false, "note": "",
+                "text": "Longwordswithoutspaces and others ".repeat(14),
+            });
+            let profile = desk.profile.as_mut().unwrap();
+            profile.ratings.push(serde_json::from_value(own).unwrap());
+            app.market.open = Some(entry);
+            press(app, ctx, "Report a problem");
+            press(app, ctx, "Hide…");
+            press(app, ctx, "Delete…");
+        }),
+        screen("marketplace with an account", "Refresh", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+        }),
+        screen("marketplace without a session", "Sign in", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+            app.market.desk.session = None;
+        }),
+        screen("benchmark without a session", "Download", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.view = None;
+            app.market.desk.session = None;
+            app.market.open = Some(app.market.first());
+        }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))
                 .unwrap();
             app.review.as_mut().unwrap().marks[0].pass = Some(true);
+            let mut form = crate::community::Form::new(pack(), String::new(), "");
+            form.entitle("Not sent");
+            app.market.desk.form = Some(form);
             app.library.draft = Some(modelshot_engine::draft::Draft::example().into());
             app.library.draft.as_mut().unwrap().content.name = LONG_NAME.into();
             app.shell.closing = Some(Closing::Asked(None));
