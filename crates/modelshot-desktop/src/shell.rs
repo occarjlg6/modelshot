@@ -667,24 +667,28 @@ impl App {
 
     /// Who was writing goes on writing once nothing covers the page.
     fn return_cursor(&mut self, ctx: &egui::Context) {
-        // egui keeps the page out of reach for a frame after a dialog.
-        let fading = ctx.memory(|m| m.top_modal_layer().is_some());
         let covers = self.shell.covers() || self.picker.is_some() || self.reviewing();
-        let before = std::mem::replace(&mut self.shell.covered, covers || fading);
+        // egui keeps the page out of reach for a frame after a dialog, and the
+        // key that closed it must not press the control that comes back.
+        let fading = ctx.memory(|m| m.top_modal_layer().is_some());
+        let held = ctx.input(|i| i.key_down(Key::Enter) || i.key_down(Key::Space));
+        let before = self.shell.covered;
+        self.shell.covered = covers || fading || before && held;
         if self.shell.covered {
             if !covers {
                 ctx.request_repaint();
             }
             return;
         }
+        let focused = ctx.memory(|m| m.focused());
         if before
+            && focused.is_none()
             && let Some((page, id)) = self.shell.cursor
             && page == self.page
-            && ctx.memory(|m| m.focused().is_none())
         {
             ctx.memory_mut(|m| m.request_focus(id));
+            return;
         }
-        let focused = ctx.memory(|m| m.focused());
         self.shell.cursor = focused.map(|id| (self.page, id));
     }
 

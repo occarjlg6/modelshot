@@ -495,3 +495,49 @@ fn whoever_was_writing_goes_on_once_the_question_is_answered() {
     assert!(app.shell.dialog.is_none());
     go_on(&mut app, "d");
 }
+
+#[test]
+fn the_key_that_answers_the_question_presses_nothing_else() {
+    let w = Workspace::new("closing-held");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![Input::Text("a".into())]);
+    // The keyboard is on the way back, and Enter would leave the draft.
+    let enter = |pressed| Input::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    let back = text_place(&frame(&mut app, &ctx, vec![]), "Back").unwrap();
+    let control = ctx.viewport(|v| {
+        let all = v.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        let at = all.filter(|w| w.sense.is_focusable() && w.rect.contains(back.center()));
+        at.last().map(|w| w.id)
+    });
+    ctx.memory_mut(|m| m.request_focus(control.unwrap()));
+    frame(&mut app, &ctx, vec![]);
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app, &ctx, vec![]);
+    frame(&mut app, &ctx, vec![]);
+    key(&mut app, &ctx, Key::Tab);
+    let mut presses = 0;
+    while app.shell.closing.is_some() {
+        presses += 1;
+        assert!(presses < 5);
+        frame(&mut app, &ctx, vec![enter(true)]);
+    }
+    for _ in 0..5 {
+        frame(&mut app, &ctx, vec![enter(true)]);
+    }
+    assert_eq!(ctx.memory(|m| m.focused()), None);
+    frame(&mut app, &ctx, vec![enter(false)]);
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(ctx.memory(|m| m.focused()), control);
+    let page = visible(&mut app, &ctx);
+    assert!(app.library.draft.is_some() && !page.contains("Leave without saving?"));
+}
