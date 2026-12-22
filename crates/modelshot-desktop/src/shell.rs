@@ -37,12 +37,32 @@ pub(super) struct Shell {
     pub dialog: Option<Dialog>,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
+    /// The page of the last frame.
+    shown: Option<Page>,
+    /// How often a form was opened, and the review that follows one.
+    pub forms: u32,
+    pub reviews: u32,
 }
 
 impl Shell {
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
         self.jump.is_some() || self.dialog.is_some()
+    }
+
+    /// A form opens at its first question and a review at its amounts,
+    /// wherever the last one was scrolled to. Only Back returns to a place.
+    fn arrive(&mut self, page: Page) {
+        if self.shown == Some(page) {
+            return;
+        }
+        let back = matches!(self.shown, Some(Page::Confirm { .. }));
+        match page {
+            Page::Confirm { .. } => self.reviews += 1,
+            Page::New | Page::Schedule if !back => self.forms += 1,
+            _ => {}
+        }
+        self.shown = Some(page);
     }
 }
 
@@ -585,6 +605,7 @@ impl App {
             return;
         }
         self.shell.started = None;
+        self.shell.arrive(self.page);
         match self.page {
             Page::Snapshots => self.snapshots(ui),
             Page::New => self.editor_page(ui, false),

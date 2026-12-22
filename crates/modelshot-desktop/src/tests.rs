@@ -78,6 +78,23 @@ fn press_at(app: &mut App, ctx: &Context, size: Vec2, pos: Pos2) {
     }
 }
 
+/// Turn the wheel over the page and wait until it has come to rest. A
+/// negative distance goes down.
+fn turn_wheel(app: &mut App, ctx: &Context, size: Vec2, distance: f32) {
+    let wheel = Input::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(0., distance),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Default::default(),
+    };
+    let over = Input::PointerMoved(Pos2::new(size.x * 0.52, size.y * 0.6));
+    frame_at(app, ctx, size, vec![over, wheel]);
+    for _ in 0..30 {
+        frame_at(app, ctx, size, vec![]);
+    }
+}
+
 fn key(app: &mut App, ctx: &Context, key: egui::Key) {
     let event = Input::Key {
         key,

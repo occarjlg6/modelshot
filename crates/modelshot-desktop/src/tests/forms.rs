@@ -248,6 +248,43 @@ fn a_wrong_setting_is_named_in_the_form_and_holds_the_next_step() {
 }
 
 #[test]
+fn a_form_opens_at_its_first_question_and_back_returns_to_the_same_place() {
+    let w = Workspace::new("first-question");
+    let mut app = w.app();
+    let ctx = test_context();
+    const SMALL: Vec2 = vec2(880., 600.);
+    app.editor.provider = Provider::Compatible;
+    app.editor.name = "local-model".into();
+    // Where the second question of the form stands in the window.
+    let place = |app: &mut App| {
+        frame_at(app, &ctx, SMALL, vec![]);
+        let output = frame_at(app, &ctx, SMALL, vec![]);
+        let found = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == "Benchmark" => Some(t.pos.y),
+            _ => None,
+        });
+        found.unwrap()
+    };
+    app.navigate(Page::New);
+    let top = place(&mut app);
+    turn_wheel(&mut app, &ctx, SMALL, -200.);
+    let scrolled = place(&mut app);
+    assert!(scrolled < top - 50., "{scrolled} from {top}");
+
+    // The review and the way back leave the form where it was.
+    app.page = Page::Confirm { schedule: false };
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    app.page = Page::New;
+    assert_eq!(place(&mut app), scrolled);
+
+    // Coming from anywhere else starts with the choice of a model.
+    app.navigate(Page::Snapshots);
+    frame_at(&mut app, &ctx, SMALL, vec![]);
+    app.navigate(Page::New);
+    assert_eq!(place(&mut app), top);
+}
+
+#[test]
 fn a_simulation_and_a_real_run_never_share_a_schedule() {
     let w = Workspace::new("mixed-schedule");
     let mut app = w.app();

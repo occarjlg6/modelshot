@@ -200,18 +200,7 @@ fn a_page_follows_the_keyboard_and_then_leaves_the_wheel_alone() {
         assert!(lowest.is_none_or(|(_, rect)| rect.bottom() < WINDOW.y));
     }
     let (id, before) = lowest.unwrap();
-    let wheel = Input::MouseWheel {
-        unit: egui::MouseWheelUnit::Point,
-        delta: vec2(0., 300.),
-        phase: egui::TouchPhase::Move,
-        source: egui::MouseWheelSource::Wheel,
-        modifiers: Default::default(),
-    };
-    let over = Input::PointerMoved(Pos2::new(600., 500.));
-    frame(&mut app, &ctx, vec![over, wheel]);
-    for _ in 0..30 {
-        frame(&mut app, &ctx, vec![]);
-    }
+    turn_wheel(&mut app, &ctx, WINDOW, 300.);
     let (still, after) = place().unwrap();
     assert_eq!(id, still);
     assert!(after.top() > before.top() + 100., "{before:?} {after:?}");

@@ -63,18 +63,19 @@ fn height_of(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) -> f32 {
 }
 
 /// Lay out a form and the panel that sums it up. `foot` holds the action and
-/// is always in view while the panel stands beside the form.
+/// is always in view while the panel stands beside the form. Each `visit`
+/// scrolls on its own.
 fn split(
     app: &mut App,
     ui: &mut Ui,
-    salt: &str,
+    (salt, visit): (&str, u32),
     form: impl FnOnce(&mut App, &mut Ui),
     panel: impl FnOnce(&mut App, &mut Ui),
     foot: impl FnOnce(&mut App, &mut Ui),
 ) {
     let c = colors(ui);
     let Some(width) = panel_width(ui) else {
-        shell::scroll_page(ui, salt, FORM_WIDTH, |ui| {
+        shell::scroll_page(ui, (salt, visit), FORM_WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             form(app, ui);
             ui.add_space(space::L);
@@ -135,9 +136,9 @@ fn split(
     match beside {
         Some(left) => {
             let right = BETWEEN;
-            shell::scroll_between(ui, salt, Edges { left, right }, contents);
+            shell::scroll_between(ui, (salt, visit), Edges { left, right }, contents);
         }
-        None => shell::scroll_page(ui, salt, FORM_WIDTH, contents),
+        None => shell::scroll_page(ui, (salt, visit), FORM_WIDTH, contents),
     }
 }
 
@@ -282,16 +283,17 @@ impl App {
             });
             return;
         }
+        let form = if scheduling {
+            "schedule"
+        } else if paired {
+            "recheck"
+        } else {
+            "new"
+        };
         split(
             self,
             ui,
-            if scheduling {
-                "schedule"
-            } else if paired {
-                "recheck"
-            } else {
-                "new"
-            },
+            (form, self.shell.forms),
             |app, ui| app.capture_form(ui, scheduling, paired, baseline.as_deref()),
             |app, ui| app.capture_summary(ui, scheduling, base),
             |app, ui| app.capture_step(ui, scheduling, base),
@@ -307,6 +309,8 @@ impl App {
     ) {
         let base = baseline.and_then(Opened::study);
         let provider = self.editor.provider;
+        // What is unfolded in one form stays folded in the others.
+        let form = (scheduling, paired);
         if paired && let Some(b) = baseline {
             heading(ui, "Questions to repeat");
             if baseline_card(ui, b, scheduling) {
@@ -340,7 +344,7 @@ impl App {
                     "Not the model of the baseline. The result will compare two models."
                 },
             );
-            disclosure(ui, "change-model", "Change model", |ui| {
+            disclosure(ui, ("change-model", form), "Change model", |ui| {
                 self.editor.provider_ui(ui);
             });
         } else {
@@ -368,7 +372,7 @@ impl App {
         // Offer the disclosure only when it has something to show.
         let provider = self.editor.provider;
         if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
-            disclosure(ui, "advanced-settings", "Advanced settings", |ui| {
+            disclosure(ui, ("advanced-settings", form), "Advanced settings", |ui| {
                 self.editor.advanced(ui, scheduling, fixed);
                 if !scheduling
                     && !paired
@@ -729,7 +733,7 @@ impl App {
         split(
             self,
             ui,
-            "review",
+            ("review", self.shell.reviews),
             |app, ui| app.review_plan(ui, schedule, base),
             |app, ui| {
                 let Some(code) = code else {
