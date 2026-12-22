@@ -32,7 +32,7 @@ cargo install --path crates/modelshot-desktop --frozen
 modelshot-desktop
 ```
 
-For temporary desktop access use **New snapshot → Review snapshot → Temporary API key** after selecting a hosted provider. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
+To use a hosted provider on desktop, choose it in **New snapshot** and paste your key into **API key**. It is forgotten when you close the application, unless you [ask to keep it](PROVIDERS.md#remember-a-key-on-this-computer). On Linux that needs GNOME Keyring in your desktop session. For the GUI to see provider environment variables, launch it from a process that already has those variables. Keys never go in the model ID field. To avoid a paid call, choose the mock provider or use the CLI's `--dry-run`.
 
 ## From a review package
 
@@ -55,4 +55,4 @@ Follow the [first-run guide](../START_HERE.txt) for the offline acceptance check
 
 ## Removing or moving an installation
 
-Cargo users can run `cargo uninstall modelshot` and `cargo uninstall modelshot-desktop`. For extracted packages, remove only the extracted application files. The [data folder](USAGE.md#local-storage) and manually chosen files are independent. Back up sensitive snapshots before changing machines. Rebuild the index at the destination with `modelshot history --rebuild`.
+Cargo users can run `cargo uninstall modelshot` and `cargo uninstall modelshot-desktop`. For extracted packages, remove only the extracted application files. The [data folder](USAGE.md#local-storage) and manually chosen files are independent. If you asked Modelshot to remember a key, untick that box first, because the password store of your system keeps the key when the application is gone. Back up sensitive snapshots before changing machines. Rebuild the index at the destination with `modelshot history --rebuild`.

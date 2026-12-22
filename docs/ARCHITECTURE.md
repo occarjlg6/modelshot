@@ -29,6 +29,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
 | `modelshot-core/src/snapshot.rs`, `benchmark.rs`, `reasoning.rs` | Version 1 demo and compatibility contracts |
 | `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
+| `modelshot-engine/src/model_list.rs` | The models a provider offers: one bounded listing request per page, on demand |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
 | `modelshot-engine/src/saved.rs` | Named models and settings profiles of the desktop, their validation and the file they live in |
@@ -40,6 +41,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
 | `modelshot-desktop/src/find.rs` | Quick find: the text match, the table of settings and where they are, and the highlight on arrival |
+| `modelshot-desktop/src/connect.rs`, `vault.rs` | Provider keys of the session, the model list in the form, and the password store of the system |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
 | `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
@@ -49,7 +51,7 @@ The clients also use core types directly. Dependencies always point down. The st
 ## What happens during capture
 
 1. The client resolves explicit options and non-secret defaults into a typed `Model` and `Plan`. The plan holds the exact prompts and private evaluation material. A recheck validates the prior plan, fixes the replay seed and resamples the fresh track.
-2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and uses an operation-scoped desktop credential or reads the provider environment variable. The client can preview request and token limits without creating a network session.
+2. The engine validates all settings before dispatch. A hosted adapter requires runtime consent and uses the key entered in the desktop application, bound to its provider, or reads the provider environment variable. The client can preview request and token limits without creating a network session.
 3. A saved network capture opens an exclusive local checkpoint. The provider interface receives just the public prompt with the current model settings. The mock provider can see the reference to simulate controlled successes. The manual path binds answer slots to an independently verified private plan.
 4. A single worker handles tasks in order, replay first. It records status, available usage and identity, applies the request limit and reconciles exact charge evidence. The requested and returned identities remain separate. Only explicitly authorized Rust jobs can enter the sandbox.
 5. Each completed observation owns the response, optional execution evidence and original grade. The checkpoint syncs the row. At completion the engine checks the entire record, computes the content ID, creates the snapshot exclusively and removes the checkpoint. A separate history scan updates the local cache.

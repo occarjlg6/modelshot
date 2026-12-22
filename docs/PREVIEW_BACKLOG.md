@@ -14,7 +14,7 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
 
 ## P3 · Follow-up after preview feedback
 
-- [ ] **#15 · Browse provider models.** Add a button beside the identifier for authenticated catalog requests on supported providers. Reconcile the original consent checkbox proposal with separate permission for listing. Only a deliberate click may send a request. No prompts or evidence. Paginate, filter and show exact identifiers, names and available retirement information. Preserve manual entry and offer #13. Test empty results, authorization failures, disconnections and stale responses after a provider change with mock HTTP. Anthropic offers GET /v1/models.
+- [x] **#15 · Browse provider models.** **Load models** beside the identifier asks the four cloud providers, Ollama or a local server for their list. Only a press or Enter in the key field sends the request. See [the provider guide](PROVIDERS.md#choose-from-the-models-of-a-provider).
 - [ ] **#01 · Light and dark themes.** Check contrast for tables, plots, errors, text selection and search highlights.
 - [x] **#03 · Quick find.** Ctrl + F and Ctrl + K open the same global search. Navigate, scroll to the match and fade its theme-aware highlight after 1,000 ms.
   Done as [**Search…**](USAGE.md#find-anything), which also finds settings, saved entries and the answers of the open snapshot. See [ADR 041](DECISIONS.md#adr-041--search-one-list-and-point-at-the-result).

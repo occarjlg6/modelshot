@@ -1047,6 +1047,7 @@ impl App {
                 ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
                 let _ = self.perform(Action::Stop);
             }
+            self.connections.finish();
         }
         if let Err(e) = self.poll(ctx) {
             self.timer = None;

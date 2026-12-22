@@ -12,7 +12,7 @@ use modelshot_core::study::{
 use modelshot_engine::saved::{Profile, SavedModel};
 
 use crate::tests::connect::State;
-use modelshot_engine::catalog::Trouble;
+use modelshot_engine::model_list::Trouble;
 
 /// Every way a request can end without a complete answer.
 pub const OUTCOMES: [Status; 14] = [
@@ -771,6 +771,24 @@ fn forms_and_plans() -> Vec<Screen> {
             keyed(app);
             app.connections.keep(Provider::Openrouter, State::Earlier);
         }),
+        screen(
+            "new, saved key not in use",
+            "Review snapshot",
+            |_, app, _| {
+                app.page = Page::New;
+                hosted(app);
+                app.connections.keep(Provider::Openrouter, State::Undeleted);
+            },
+        ),
+        screen(
+            "review, saved key not deleted",
+            "Capture snapshot",
+            |_, app, _| {
+                keyed(app);
+                app.page = Page::Confirm { schedule: false };
+                app.connections.keep(Provider::Openrouter, State::Undeleted);
+            },
+        ),
         screen("new, locked store", "Review snapshot", |_, app, _| {
             app.page = Page::New;
             hosted(app);
@@ -806,6 +824,23 @@ fn forms_and_plans() -> Vec<Screen> {
             let answer = Err(Trouble::Key.into());
             app.connections.answer(Provider::Openrouter, answer);
         }),
+        screen(
+            "review, key of a schedule",
+            "Capture snapshot",
+            |f, app, _| {
+                keyed(app);
+                let model = hosted_model();
+                let day = Duration::from_secs(86_400);
+                app.timer = Some(Timer {
+                    clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
+                    key: app.connections.key(Provider::Openrouter).unwrap(),
+                    model,
+                    permissions: Permissions::default(),
+                    previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),
+                });
+                app.page = Page::Confirm { schedule: false };
+            },
+        ),
         screen("new, wrong settings", "Review snapshot", |_, app, ctx| {
             app.page = Page::New;
             local(app);
@@ -874,7 +909,7 @@ fn forms_and_plans() -> Vec<Screen> {
             let day = Duration::from_secs(86_400);
             app.timer = Some(Timer {
                 clock: Schedule::new(Instant::now(), day, Some(7), &model, false).unwrap(),
-                key: None,
+                key: modelshot_engine::SessionKey::new(model.provider, "synthetic-key").ok(),
                 model,
                 permissions: Permissions::default(),
                 previous: Arc::new(Opened::load(f.rare.mixed[0].clone()).unwrap()),

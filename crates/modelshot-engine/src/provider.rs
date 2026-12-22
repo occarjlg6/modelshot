@@ -32,10 +32,7 @@ pub(crate) fn credential(
     let value = if let Some(secret) = temporary {
         secret.for_provider(provider)?
     } else {
-        environment = std::env::var(name)
-            .ok()
-            .filter(|v| privacy::plausible(v))
-            .ok_or(Error::MissingKey(name))?;
+        environment = privacy::environment(provider).ok_or(Error::MissingKey(name))?;
         &environment
     };
     let mut auth = match provider {
