@@ -27,6 +27,9 @@ pub(super) struct Sharing {
     /// Whether the picture names a benchmark that is not built in.
     named: bool,
     preview: Option<Preview>,
+    /// The dialog for the file was opened with the keyboard, so the cursor
+    /// returns to its button.
+    returns: bool,
     /// What happened to the picture as it is now.
     said: Option<(Tone, String)>,
 }
@@ -115,6 +118,7 @@ impl App {
             dark: None,
             named: name,
             preview: None,
+            returns: false,
             said: None,
         });
         self.shell.dialog = Some(Dialog::Share);
@@ -166,11 +170,18 @@ impl App {
                 if copy.show(ui).about(ui, Topic::Share).clicked() {
                     wanted = Some(Way::Copy);
                 }
-                if companion(ui, "Save image…")
-                    .about(ui, Topic::Share)
-                    .clicked()
-                {
+                let save = companion(ui, "Save image…").about(ui, Topic::Share);
+                if save.clicked() {
+                    sharing.returns = save.has_focus();
                     wanted = Some(Way::Save);
+                } else if sharing.returns {
+                    let held = |i: &egui::InputState| {
+                        i.key_down(egui::Key::Enter) || i.key_down(egui::Key::Space)
+                    };
+                    if !ui.input(held) {
+                        save.request_focus();
+                        sharing.returns = false;
+                    }
                 }
                 if quiet(ui, "Copy text")
                     .about(ui, Topic::Share)

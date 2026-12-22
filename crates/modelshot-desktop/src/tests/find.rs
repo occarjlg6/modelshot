@@ -245,6 +245,7 @@ fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
     };
     assert!(at("Import benchmark…") < at("Provider"), "{shown}");
     key(&mut app, &ctx, Key::Enter);
+    frame(&mut app, &ctx, vec![]);
     assert!(
         visible(&mut app, &ctx).contains("Import benchmark"),
         "the window that chooses a file"

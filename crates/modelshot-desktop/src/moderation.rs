@@ -5,7 +5,7 @@ use crate::community::{File, Reply, Task, View, confirm, written};
 use crate::marketplace::WIDTH;
 use crate::shell::{Edges, page_bar_back, scroll_page};
 use egui::Ui;
-use modelshot_engine::account::{Candidate, Decision, REASONS, Report, State};
+use modelshot_engine::account::{Candidate, Decision, Pending, REASONS, Rating, Report, State};
 use modelshot_lang::{plural, say, t};
 
 /// Something that a moderator can hide.
@@ -28,15 +28,54 @@ pub(super) struct Refusal {
     target: Target,
     login: String,
     note: String,
+    /// It is on its way to the marketplace.
+    pub sent: bool,
 }
 
 impl Refusal {
-    pub fn new(target: Target, login: &str) -> Self {
-        Self {
-            target,
-            login: login.into(),
-            note: String::new(),
+    /// Ask for the reason. The words of one that is open already stay.
+    pub fn open(open: &mut Vec<Self>, target: &Target, login: &str) {
+        if open.iter().all(|r| r.target != *target) {
+            open.push(Self {
+                target: target.clone(),
+                login: login.into(),
+                note: String::new(),
+                sent: false,
+            });
         }
+    }
+
+    pub fn begun(&self) -> bool {
+        !self.note.trim().is_empty()
+    }
+
+    /// Whether what it is about still waits for a decision.
+    pub fn listed(&self, pending: &Pending) -> bool {
+        let Target::Version {
+            name,
+            version,
+            reported,
+        } = &self.target
+        else {
+            return true;
+        };
+        if *reported {
+            let same = |r: &Report| (&r.name, &r.version) == (name, version);
+            pending.reports.iter().any(same)
+        } else {
+            let same = |c: &Candidate| (&c.entry.name, &c.entry.version) == (name, version);
+            pending.waiting.iter().any(same)
+        }
+    }
+
+    /// Whether the rating it is about is still there. Only moderators see the
+    /// numbers of the accounts.
+    pub fn rated(&self, about: &str, found: &[Rating]) -> bool {
+        let Target::Rating { name, account } = &self.target else {
+            return true;
+        };
+        let numbered = found.is_empty() || found.iter().any(|r| r.account.is_some());
+        name != about || !numbered || found.iter().any(|r| r.account == Some(*account))
     }
 
     #[cfg(test)]
@@ -45,13 +84,8 @@ impl Refusal {
     }
 
     /// The form under the thing it is about.
-    pub fn show(
-        open: &mut Option<Self>,
-        ui: &mut Ui,
-        target: &Target,
-        decisions: &mut Vec<Decision>,
-    ) {
-        let Some(this) = open.as_mut().filter(|r| r.target == *target) else {
+    pub fn show(open: &mut Vec<Self>, ui: &mut Ui, target: &Target, decisions: &mut Vec<Decision>) {
+        let Some(this) = open.iter_mut().find(|r| r.target == *target) else {
             return;
         };
         let mut close = false;
@@ -88,6 +122,7 @@ impl Refusal {
                     _ => (press(ui, t!("Hide it")), false),
                 };
                 if one || all {
+                    this.sent = true;
                     let note = this.note.clone();
                     decisions.push(match target.clone() {
                         Target::Rating { name, account } => Decision::HideRating {
@@ -107,7 +142,7 @@ impl Refusal {
             });
         });
         if close {
-            *open = None;
+            open.retain(|r| r.target != *target);
         }
     }
 }
@@ -140,7 +175,7 @@ struct Pressed {
     /// The list has just changed under the pointer.
     settling: bool,
     read: Option<modelshot_core::listing::Entry>,
-    refusal: Option<Refusal>,
+    refusals: Vec<Refusal>,
     /// The account to close, with its name.
     ban: Option<(u64, String)>,
 }
@@ -216,10 +251,10 @@ impl Pressed {
                 });
             }
             if quiet(ui, t!("Refuse…")).clicked() {
-                self.refusal = Some(Refusal::new(target.clone(), &new.login));
+                Refusal::open(&mut self.refusals, &target, &new.login);
             }
         });
-        Refusal::show(&mut self.refusal, ui, &target, &mut self.decisions);
+        Refusal::show(&mut self.refusals, ui, &target, &mut self.decisions);
         self.close_account(ui, new.account, &new.login);
     }
 
@@ -252,7 +287,7 @@ impl Pressed {
         ui.horizontal_wrapped(|ui| {
             if first.state == State::Public {
                 if secondary(ui, t!("Hide it…")).clicked() {
-                    self.refusal = Some(Refusal::new(target.clone(), publisher));
+                    Refusal::open(&mut self.refusals, &target, publisher);
                 }
             } else {
                 tag(ui, t!("No longer public"), Tone::Neutral);
@@ -271,7 +306,7 @@ impl Pressed {
                 });
             }
         });
-        Refusal::show(&mut self.refusal, ui, &target, &mut self.decisions);
+        Refusal::show(&mut self.refusals, ui, &target, &mut self.decisions);
         if let Some(account) = first.publisher_id {
             self.close_account(ui, account, publisher);
         }
@@ -304,7 +339,7 @@ impl App {
         let mut pressed = Pressed {
             me: desk.profile.as_ref().map(|p| p.id),
             opened: std::mem::take(&mut desk.read),
-            refusal: desk.refusal.take(),
+            refusals: std::mem::take(&mut desk.refusals),
             ban: desk.ban.take(),
             settling: desk.settling(),
             ..Default::default()
@@ -340,7 +375,7 @@ impl App {
                 }
             });
         });
-        desk.refusal = pressed.refusal;
+        desk.refusals = pressed.refusals;
         desk.ban = pressed.ban;
         desk.read = pressed.opened;
         if !pressed.decisions.is_empty() || pressed.read.is_some() {
@@ -359,7 +394,7 @@ impl App {
             desk.old_pending = true;
         }
         if back {
-            desk.open(View::Account);
+            desk.open(View::Account, &self.home);
         }
     }
 }

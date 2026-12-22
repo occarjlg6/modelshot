@@ -214,7 +214,7 @@ In the terminal, `--help` after a command explains its options, and `modelshot m
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark, a review or a publication you wrote is not saved or sent. Otherwise it closes at once.
+When you close the window, Modelshot asks first if that would end a run or a schedule, or if a benchmark, a review, a publication, a rating or a report you wrote is not saved or sent. Otherwise it closes at once.
 
 The dialog **Close Modelshot?** lists everything that would end or be lost.
 
@@ -235,6 +235,8 @@ If the answers cannot be saved, the window stays open and tells you why.
 **A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
 
 **A publication you have not sent.** The dialog says **A publication you began is not sent yet.** To send it, choose **Keep it open** and return to [Publish a benchmark](#publish-a-benchmark), where the form is as you left it. **Close** loses what you wrote there. The benchmark itself stays in your library.
+
+**A rating or a report you have not sent.** The dialog says **A rating you began is not sent yet.** or **A report you began is not sent yet.** The page of that benchmark in the marketplace keeps the text until the window closes. The same goes for a reason that a [moderator](#moderation-page) has not sent.
 
 > If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
 
@@ -2362,7 +2364,7 @@ Image posts on websites such as Reddit start from a file, so save the image ther
 
 Nobody can switch off the number of questions or the certainty, because an image travels without the text around it. Simulated responses always carry the tag **SIMULATED, NO REAL MODEL**. After you review or regrade a snapshot, the date is the one of the new grades and reads **graded** before it.
 
-What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. The name of a reviewer or an AI judge stays out too. If a model is named by its file, only the name of the file is shown. The image is in English in every language of Modelshot, like the reports.
+What stays out: questions, answers, the text of a system prompt, server addresses, folders, seeds and costs. The name of a reviewer or an AI judge stays out too. If a model is named by its file, only the name of the file is shown. Characters that the font of the image lacks, such as Chinese or Japanese ones, become **…**, and a model name made only of them reads **Model name not displayable**. The image is in English in every language of Modelshot, like the reports.
 
 **Show the name of the benchmark** is there for a benchmark from a file. It is on for the [public example](#public-example) and for benchmarks of the [marketplace](#find-a-shared-benchmark), if you have opened its list on this computer. It is off for any other, such as one that you wrote or changed, and the image then says **A custom benchmark, name not shown**.
 
@@ -2743,9 +2745,9 @@ You sign in with your GitHub account, on the page of GitHub and with a short cod
 
 The marketplace learns your GitHub name and number, and the date you joined GitHub. Others see your name beside what you publish and rate. If GitHub refuses the code or it has expired, choose **Continue with GitHub** again for a new one.
 
-You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it.
+You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it. After a sign-in in the terminal, choose **Sign in** or **Refresh** in an open window to use the same one.
 
-**Sign out** in **Your account** ends it on this computer, even without a connection. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared. If the answer does not arrive, the page says that it may have been done, and reads your account again to show how it is now.
+**Sign out** in **Your account** ends it on this computer, even without a connection. It discards publications, ratings and reports that are not sent, and asks first if there are any. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared. If the answer does not arrive, the page says that it may have been done, and reads your account again to show how it is now.
 
 In the terminal: `modelshot marketplace login`, `modelshot marketplace logout` and `modelshot marketplace logout --everywhere`.
 

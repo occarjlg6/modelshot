@@ -143,15 +143,16 @@ fn turn_wheel(app: &mut App, ctx: &Context, size: Vec2, distance: f32) {
     }
 }
 
+/// Press a key and let it go.
 fn key(app: &mut App, ctx: &Context, key: egui::Key) {
-    let event = Input::Key {
+    let events = [true, false].map(|pressed| Input::Key {
         key,
         physical_key: None,
-        pressed: true,
+        pressed,
         repeat: false,
         modifiers: egui::Modifiers::NONE,
-    };
-    frame(app, ctx, vec![event]);
+    });
+    frame(app, ctx, events.into());
 }
 
 #[test]
@@ -921,6 +922,8 @@ fn dates_and_changes_read_naturally_and_keep_their_sign() {
     assert_eq!(when(951_782_400_000), "29 Feb 2000, 00:00 UTC");
     assert_eq!(when(1_797_637_789_070), "18 Dec 2026, 23:49 UTC");
     assert_eq!(when_short(1_797_637_789_070), "18 Dec, 23:49 UTC");
+    let exact = to_the_second("18 Dec, 23:49 UTC", 1_797_637_789_070);
+    assert_eq!(exact, "18 Dec, 23:49:49 UTC");
     assert_eq!(points(-0.333), "−33.3 pp");
     assert_eq!(points(0.25), "+25.0 pp");
     assert_eq!(points(0.0001), "0.0 pp");

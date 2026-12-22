@@ -414,6 +414,9 @@ struct App {
     on_button: bool,
     /// Nothing was typed or pressed in the file dialog since it opened.
     untouched: bool,
+    /// What was typed since a dialog that asks for a name opened, for at most
+    /// this many more frames.
+    early: Option<(u8, Vec<egui::Event>)>,
     /// Where the last benchmark was opened from, for the next one.
     folder: Option<PathBuf>,
     action: Option<Action>,
@@ -472,6 +475,7 @@ impl App {
             clipboard: None,
             on_button: false,
             untouched: false,
+            early: None,
             folder: None,
             action: None,
             search: String::new(),
@@ -923,6 +927,7 @@ impl App {
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
                 self.file_dialog.save_file();
+                self.early = Some((10, Vec::new()));
             }
             _ => self.file_dialog.pick_file(),
         }
@@ -1513,8 +1518,46 @@ impl App {
         }
     }
 
+    /// What is typed before the file dialog has its cursor belongs to the name
+    /// of the file.
+    fn type_ahead(&mut self, ctx: &egui::Context) {
+        let Some((left, mut early)) = self.early.take() else {
+            return;
+        };
+        if self.picker.is_none() {
+            return;
+        }
+        let ready = ctx.text_edit_focused() || left == 0;
+        ctx.input_mut(|i| {
+            if ready {
+                early.append(&mut i.events);
+                i.events = early;
+            } else {
+                let typed = |event: &mut egui::Event| matches!(event, egui::Event::Text(_));
+                early.extend(i.events.extract_if(.., typed));
+                self.early = Some((left - 1, early));
+            }
+        });
+    }
+
     fn frame(&mut self, ui: &mut egui::Ui) {
         let previous_page = self.page;
+        if !ui.ctx().text_edit_focused() && !runs_on(ui.ctx()) {
+            // A button counts every repeat of a key that is held as one more
+            // click, which opens and closes a panel until the key is let go.
+            let held = |event: &egui::Event| {
+                matches!(
+                    event,
+                    egui::Event::Key {
+                        key: egui::Key::Enter | egui::Key::Space,
+                        repeat: true,
+                        ..
+                    }
+                )
+            };
+            ui.ctx()
+                .input_mut(|i| i.events.retain(|event| !held(event)));
+        }
         let choosing = self.picker.is_some();
         if choosing {
             // The file dialog owns the keyboard, not the page behind it.
@@ -1522,6 +1565,7 @@ impl App {
             let layer = egui::LayerId::new(egui::Order::Middle, window);
             ui.ctx().memory_mut(|m| m.set_modal_layer(layer));
         }
+        self.type_ahead(ui.ctx());
         if matches!(self.page, Page::New | Page::Schedule) {
             let held = self.free_of_keys(|key| key.check(&self.editor.system));
             self.editor.leak = held.err().map(|e| e.to_string());
@@ -1564,8 +1608,25 @@ impl App {
             // a text field needs that, and only once something was typed.
             let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
             let left = self.on_button || self.untouched;
-            let closes = escape && left && !egui::Popup::is_any_open(ctx);
-            if !closes {
+            let listed = egui::Popup::is_any_open(ctx);
+            let closes = escape && left && !listed;
+            if escape && listed {
+                // It closes the list and not the dialog around it.
+                egui::Popup::close_all(ctx);
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+            }
+            // egui keeps everything below a modal window out of reach for one
+            // more frame. The field of the file dialog that asks for the
+            // cursor in that time does not get it.
+            let window = self.file_dialog.get_window_id();
+            let layer = egui::LayerId::new(egui::Order::Middle, window);
+            let waits = ctx.memory(|m| {
+                let top = m.top_modal_layer();
+                top.is_some_and(|top| top != layer) && !m.areas().visible_last_frame(&layer)
+            });
+            if waits {
+                ctx.request_repaint();
+            } else if !closes {
                 self.file_dialog.update(ctx);
                 overlay::recolor_dialog(ctx, self.file_dialog.get_window_id());
             }

@@ -14,7 +14,6 @@ use eframe::egui::{
 };
 use modelshot_engine::{interface::Theme, search::Needle};
 use modelshot_guide::manual;
-use modelshot_lang::t;
 use std::ops::Range;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -622,9 +621,7 @@ impl App {
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
             facts.push("Your judgment of an answer is not saved yet.".to_owned());
         }
-        if self.market.desk.begun() {
-            facts.push(t!("A publication you began is not sent yet.").to_owned());
-        }
+        facts.extend(self.market.desk.unsent().into_iter().map(str::to_owned));
         facts
     }
 

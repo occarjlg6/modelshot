@@ -862,7 +862,10 @@ impl App {
         } else {
             listed.saturating_sub(1)
         };
-        let above = self.shell.covers() || self.picker.is_some() || self.floating(ctx);
+        let above = self.shell.covers()
+            || self.picker.is_some()
+            || self.floating(ctx)
+            || self.page == Page::Compare && self.reading.choosing;
         // egui keeps what is below a dialog out of reach for one more frame.
         let top = ctx.memory(|m| m.top_modal_layer());
         let form = self.reviewing();

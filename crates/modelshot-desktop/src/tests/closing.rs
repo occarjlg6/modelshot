@@ -117,6 +117,48 @@ fn a_draft_is_never_lost_in_silence() {
 }
 
 #[test]
+fn an_open_list_does_not_cover_the_question() {
+    let w = Workspace::new("close-over-list");
+    let mut app = w.app();
+    let ctx = test_context();
+    write(&mut app, &ctx);
+    let (a, b) = modelshot_engine::example(4).unwrap();
+    for record in [a, b] {
+        app.home.save(&record, None).unwrap();
+    }
+    app.perform(Action::Refresh).unwrap();
+    app.navigate(Page::Compare);
+    let list = evidence::places(&mut app, &ctx, "Select a saved snapshot")[0];
+    press_at(&mut app, &ctx, WINDOW, list);
+    for _ in 0..4 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(egui::Popup::is_any_open(&ctx));
+    let front = ctx.layer_id_at(list + vec2(0., 60.)).unwrap();
+    // With a picture: egui closes a list that a frame does not show.
+    let mut input = RawInput {
+        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, WINDOW)),
+        ..Default::default()
+    };
+    let window = input.viewports.get_mut(&ViewportId::ROOT).unwrap();
+    window.events.push(ViewportEvent::Close);
+    let mut output = ctx.run_ui(input, |ui| {
+        app.tick(ui.ctx());
+        app.frame(ui);
+    });
+    output.textures_delta.clear();
+    let answer = place(&mut app, &ctx, "Keep it open");
+    assert!(egui::Popup::is_any_open(&ctx));
+    let question = ctx.layer_id_at(answer).unwrap();
+    assert_ne!(question, front);
+    let order: Vec<_> = ctx.memory(|m| m.layer_ids().collect());
+    let at = |layer| order.iter().position(|l| *l == layer).unwrap();
+    assert!(at(question) > at(front), "{order:?}");
+    click(&mut app, &ctx, "Keep it open");
+    assert!(app.shell.closing.is_none());
+}
+
+#[test]
 fn a_double_click_on_the_close_button_is_not_an_answer() {
     let w = Workspace::new("close-double");
     let mut app = w.app();
