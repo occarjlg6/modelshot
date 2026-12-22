@@ -240,7 +240,7 @@ impl App {
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
                         .hint_text("Jump to a page, a snapshot or an action")
-                        .font(regular(15.))
+                        .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
                             left: 38,
@@ -286,7 +286,7 @@ impl App {
                                     rect.left_bottom() + vec2(12., -6.),
                                     Align2::LEFT_BOTTOM,
                                     group,
-                                    medium(11.5),
+                                    medium(size::TINY),
                                     c.muted,
                                 );
                             }
@@ -357,7 +357,7 @@ impl App {
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
                 ui.set_width(width);
-                ui.spacing_mut().item_spacing.y = 8.;
+                ui.spacing_mut().item_spacing.y = space::S;
                 title(ui, "Review answer");
                 hint(ui, format!("{} · attempt {}", form.task, form.attempt));
                 ui.add_space(6.);
@@ -368,7 +368,7 @@ impl App {
                         .min_scrolled_height(room)
                         .auto_shrink([false, true])
                         .show(ui, |ui| {
-                            ui.spacing_mut().item_spacing.y = 8.;
+                            ui.spacing_mut().item_spacing.y = space::S;
                             match answer.filter(|_| beside && i == 0) {
                                 Some((task, observation)) => {
                                     answers::judged(ui, task, observation);
@@ -384,7 +384,7 @@ impl App {
                 if let Some(error) = &form.error {
                     callout(ui, Tone::Bad, error);
                 }
-                ui.add_space(4.);
+                ui.add_space(space::XS);
                 let sides = egui::Sides::new().height(CONTROL + 2.);
                 sides.shrink_left().wrap().show(
                     ui,
@@ -421,7 +421,7 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
         }
     });
     for (i, (rule, mark)) in form.rules.iter().zip(&mut form.marks).enumerate() {
-        ui.add_space(8.);
+        ui.add_space(space::S);
         ui.label(words(
             format!("{}.  {rule}", i + 1),
             Weight::Medium,
@@ -544,7 +544,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
         rect.left_center(),
         Align2::LEFT_CENTER,
         action,
-        regular(size::LABEL),
+        regular(size::BODY),
         c.ink,
     );
     let mut right = rect.right();
@@ -580,7 +580,7 @@ fn about(ui: &mut Ui) {
     let c = colors(ui);
     ui.horizontal(|ui| {
         charts::logo(ui, 40.);
-        ui.add_space(4.);
+        ui.add_space(space::XS);
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 2.;
             heading(ui, concat!("Version ", env!("CARGO_PKG_VERSION")));
@@ -591,7 +591,7 @@ fn about(ui: &mut Ui) {
     ui.label(words(
         "The interface uses Inter, copyright 2016 The Inter Project Authors, under the SIL Open Font License 1.1.",
         Weight::Regular,
-        size::LABEL,
+        size::BODY,
         c.secondary,
     ));
     disclosure(ui, "font-license", "Typeface license", |ui| {

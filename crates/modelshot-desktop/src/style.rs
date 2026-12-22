@@ -77,8 +77,8 @@ pub static LIGHT: Palette = Palette {
     control: hex(0x80908A),
     ink: hex(0x0F1A17),
     secondary: hex(0x41504B),
-    muted: hex(0x61706B),
-    accent: hex(0x0E7A66),
+    muted: hex(0x5C6B66),
+    accent: hex(0x0D7663),
     accent_soft: hex(0xE0F3EC),
     primary: hex(0x12302B),
     primary_hover: hex(0x1F4A42),
@@ -112,7 +112,7 @@ pub static DARK: Palette = Palette {
     control: hex(0x6C7D77),
     ink: hex(0xEDF3F0),
     secondary: hex(0xB7C4BF),
-    muted: hex(0x8D9C96),
+    muted: hex(0x8F9E98),
     accent: hex(0x5CD0B3),
     accent_soft: hex(0x163229),
     primary: hex(0xC4EFDE),
@@ -143,18 +143,23 @@ pub fn colors(ui: &Ui) -> &'static Palette {
     }
 }
 
-/// Type sizes in points.
+/// The type scale in points. Every text uses one of these seven sizes, so a
+/// size tells how important a text is and never only fills a gap.
 pub mod size {
-    /// Scores.
+    /// Scores, and the promise on the welcome page.
     pub const DISPLAY: f32 = 32.;
-    /// The finding at the top of a result, and the welcome title.
+    /// The finding at the top of a result, and the amounts to authorize.
     pub const HEADLINE: f32 = 24.;
+    /// The name of a page.
     pub const TITLE: f32 = 17.;
-    pub const HEADING: f32 = 14.5;
-    pub const BODY: f32 = 13.5;
-    pub const LABEL: f32 = 13.;
+    /// The name of a section or of an open snapshot.
+    pub const HEADING: f32 = 15.;
+    /// What is read or pressed, evidence included.
+    pub const BODY: f32 = 13.;
+    /// What stands beside a value or explains it.
     pub const SMALL: f32 = 12.;
-    pub const MONO: f32 = 12.5;
+    /// Tags, keys, ages and axes.
+    pub const TINY: f32 = 11.;
 }
 
 /// Spacing steps on a four point grid.
@@ -340,9 +345,9 @@ pub fn install(ctx: &egui::Context) {
             for (style, font) in [
                 (egui::TextStyle::Heading, semibold(size::TITLE)),
                 (egui::TextStyle::Body, regular(size::BODY)),
-                (egui::TextStyle::Button, medium(size::LABEL)),
+                (egui::TextStyle::Button, medium(size::BODY)),
                 (egui::TextStyle::Small, regular(size::SMALL)),
-                (egui::TextStyle::Monospace, FontId::monospace(size::MONO)),
+                (egui::TextStyle::Monospace, FontId::monospace(size::BODY)),
             ] {
                 s.text_styles.insert(style, font);
             }
@@ -373,10 +378,10 @@ pub fn heading(ui: &mut Ui, text: impl Into<String>) {
 /// Supporting text. Wraps, and never competes with the content it explains.
 pub fn hint(ui: &mut Ui, text: impl Into<String>) {
     let muted = colors(ui).muted;
-    ui.label(words(text, Weight::Regular, size::LABEL, muted));
+    ui.label(words(text, Weight::Regular, size::BODY, muted));
 }
 
-/// The smallest text: coverage, times and units beside a value.
+/// Coverage, times and units beside a value.
 pub fn small(ui: &mut Ui, text: impl Into<String>) -> egui::Response {
     let muted = colors(ui).muted;
     ui.label(words(text, Weight::Regular, size::SMALL, muted))

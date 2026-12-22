@@ -120,7 +120,7 @@ impl<'a> Push<'a> {
         };
         let galley = ui
             .painter()
-            .layout_no_wrap(self.text.to_owned(), medium(size::LABEL), ink);
+            .layout_no_wrap(self.text.to_owned(), medium(size::BODY), ink);
         let pad = if self.look == Look::Quiet { 9. } else { 13. };
         let lead = if self.icon.is_some() { 22. } else { 0. };
         let content = lead + galley.size().x;
@@ -229,7 +229,7 @@ pub fn toggle_icon(ui: &mut Ui, icon: Icon, name: &str, on: bool) -> Response {
 /// The width of a tag, for a name that shares its line.
 pub fn tag_width(ui: &Ui, text: &str) -> f32 {
     let ink = Color32::PLACEHOLDER;
-    truncated(ui, text, medium(11.5), ink, f32::INFINITY)
+    truncated(ui, text, medium(size::TINY), ink, f32::INFINITY)
         .size()
         .x
         + 12.
@@ -240,7 +240,7 @@ pub fn tag(ui: &mut Ui, text: &str, tone: Tone) -> Response {
     let c = colors(ui);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), medium(11.5), tone.ink(c));
+        .layout_no_wrap(text.to_owned(), medium(size::TINY), tone.ink(c));
     let size = vec2(tag_width(ui, text), 20.);
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
     if ui.is_rect_visible(rect) {
@@ -262,7 +262,7 @@ pub fn callout(ui: &mut Ui, tone: Tone, text: &str) {
 pub fn callout_with(ui: &mut Ui, tone: Tone, text: &str, actions: impl FnOnce(&mut Ui)) {
     let ink = colors(ui).ink;
     callout_frame(ui, tone, |ui| {
-        ui.label(words(text, Weight::Regular, size::LABEL, ink));
+        ui.label(words(text, Weight::Regular, size::BODY, ink));
         actions(ui);
     });
 }
@@ -309,7 +309,7 @@ pub fn segmented<T: Copy + PartialEq>(ui: &mut Ui, value: &mut T, options: &[(T,
         .iter()
         .map(|(_, label)| {
             ui.painter()
-                .layout_no_wrap(label.clone(), medium(size::SMALL + 0.5), c.secondary)
+                .layout_no_wrap(label.clone(), medium(size::BODY), c.secondary)
         })
         .collect::<Vec<_>>();
     let total: f32 = galleys.iter().map(|g| g.size().x + 2. * PAD).sum::<f32>() + 4.;
@@ -386,12 +386,12 @@ pub fn tabs<T: Copy + PartialEq>(
             let selected = value == option;
             let name_galley = ui.painter().layout_no_wrap(
                 (*name).to_owned(),
-                medium(size::LABEL),
+                medium(size::BODY),
                 Color32::PLACEHOLDER,
             );
             let count_galley = count.map(|n| {
                 ui.painter()
-                    .layout_no_wrap(n.to_string(), medium(11.5), c.muted)
+                    .layout_no_wrap(n.to_string(), medium(size::TINY), c.muted)
             });
             let extra = count_galley.as_ref().map_or(0., |g| g.size().x + 6.);
             let width = name_galley.size().x + extra;
@@ -621,7 +621,7 @@ pub fn disclosure<R>(
     let openness = state.openness(ui.ctx());
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), medium(size::LABEL), c.secondary);
+        .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
     let (_, rect) = ui.allocate_space(vec2(18. + galley.size().x + 8., CONTROL - 2.));
     let response = ui.interact(rect, id.with("toggle"), Sense::click());
     let open = state.is_open();
@@ -650,7 +650,7 @@ pub fn disclosure<R>(
             ui.indent(id.with("body"), |ui| {
                 ui.add_space(2.);
                 let inner = body(ui);
-                ui.add_space(4.);
+                ui.add_space(space::XS);
                 inner
             })
             .inner
@@ -887,7 +887,7 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
                 10.,
                 egui::Align2::LEFT_CENTER,
                 text,
-                medium(size::LABEL),
+                medium(size::BODY),
                 c.ink,
             ),
             (
@@ -1024,7 +1024,7 @@ impl Tile<'_> {
                 left += 23.;
             }
             let room = rect.right() - 10. - left - if self.selected { 17. } else { 0. };
-            let name = truncated(ui, self.name, medium(size::LABEL), c.ink, room);
+            let name = truncated(ui, self.name, medium(size::BODY), c.ink, room);
             painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
             if !self.detail.is_empty() {
                 let below = rect.width() - 22.;
@@ -1050,7 +1050,7 @@ pub fn fact(ui: &mut Ui, key: &str, value: impl Into<egui::WidgetText>) {
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
                 ui.set_width(104.);
-                ui.label(words(key, Weight::Regular, size::LABEL, muted));
+                ui.label(words(key, Weight::Regular, size::BODY, muted));
             },
         );
         let room = ui.available_width();
@@ -1099,7 +1099,7 @@ pub fn list_detail(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
         })
         .show(ui, |ui| {
             ui.set_min_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 8.;
+            ui.spacing_mut().item_spacing.y = space::S;
             contents(ui);
         });
 }

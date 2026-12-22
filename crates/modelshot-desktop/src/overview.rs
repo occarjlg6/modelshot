@@ -176,7 +176,7 @@ impl App {
             arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
                 0 => opened = map_card(ui, view, &map::compared(&cmp)),
                 _ => {
-                    ui.add_space(16.);
+                    ui.add_space(space::L);
                     settings = cautions(ui, &cmp, simulated);
                 }
             });
@@ -321,13 +321,13 @@ fn score_column(ui: &mut Ui, score: &Score) {
     };
     line(ui, 20., |ui| {
         ui.spacing_mut().item_spacing.x = 6.;
-        ui.label(words(name, Weight::Semibold, size::LABEL, c.ink));
+        ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
         small(ui, detail);
         explain(ui, help);
     });
     let (value, coverage) = score.now;
     ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 8.;
+        ui.spacing_mut().item_spacing.x = space::S;
         ui.label(words(pct(value), Weight::Display, size::DISPLAY, c.ink));
         if let Some(effect) = score.effect {
             let sign = if effect < -1e-12 {
@@ -390,7 +390,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
         ui.label(words(
             "How sure is this?",
             Weight::Semibold,
-            size::LABEL,
+            size::BODY,
             c.ink,
         ));
         explain(ui, TEST_HELP);
@@ -416,10 +416,11 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
                 "Inconclusive"
             },
             format!(
-                "{} lost full credit and {gained} gained it. With losses and gains equally likely, a split at least this uneven appears {} of the time (McNemar, {}).",
-                counted(lost, "answer"),
+                "{} By chance alone, a split at least this uneven appears {} of the time ({}).",
+                moved(lost, gained),
                 share(p),
-                p_value(p)
+                // Kept on one line.
+                p_value(p).replace(' ', "\u{a0}")
             ),
         ),
     };
@@ -443,6 +444,24 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
             ),
         },
     );
+}
+
+/// How many answers crossed full credit, and which way.
+fn moved(lost: usize, gained: usize) -> String {
+    match (lost, gained) {
+        (0, _) => format!(
+            "{} gained full credit, none lost it.",
+            counted(gained, "answer")
+        ),
+        (_, 0) => format!(
+            "{} lost full credit, none gained it.",
+            counted(lost, "answer")
+        ),
+        _ => format!(
+            "{} lost full credit, {gained} gained it.",
+            counted(lost, "answer")
+        ),
+    }
 }
 
 /// A probability in words a reader can picture, never rounded to certainty.
@@ -481,7 +500,7 @@ fn run_summary(ui: &mut Ui, record: &Record, summary: &Summary, simulated: bool)
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 6.;
     line(ui, 20., |ui| {
-        ui.label(words("This run", Weight::Semibold, size::LABEL, c.ink));
+        ui.label(words("This run", Weight::Semibold, size::BODY, c.ink));
     });
     let plan = &record.run().plan;
     let mut rows = vec![
@@ -587,12 +606,12 @@ pub(super) fn bullet(ui: &mut Ui, text: &str) {
         ui.spacing_mut().item_spacing.x = 9.;
         let (rect, _) = ui.allocate_exact_size(vec2(6., 18.), egui::Sense::hover());
         ui.painter().circle_filled(rect.center(), 2., c.muted);
-        ui.add(egui::Label::new(words(text, Weight::Regular, size::LABEL, c.secondary)).wrap());
+        ui.add(egui::Label::new(words(text, Weight::Regular, size::BODY, c.secondary)).wrap());
     });
 }
 
 /// A text link in the accent color.
 pub(super) fn link(ui: &mut Ui, text: &str) -> egui::Response {
     let accent: Color32 = colors(ui).accent;
-    ui.link(words(text, Weight::Medium, size::LABEL, accent))
+    ui.link(words(text, Weight::Medium, size::BODY, accent))
 }

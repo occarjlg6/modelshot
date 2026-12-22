@@ -209,5 +209,5 @@ pub fn difference_key(ui: &mut Ui) {
 
 /// Text that names a recorded value, for the few places outside a block.
 pub fn recorded(text: impl Into<String>, color: Color32) -> egui::RichText {
-    words(text, Weight::Regular, size::LABEL, color)
+    words(text, Weight::Regular, size::BODY, color)
 }

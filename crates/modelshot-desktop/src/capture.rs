@@ -539,7 +539,6 @@ impl App {
             if next(ui, "Capture snapshot") {
                 self.action = Some(Action::Capture);
             }
-            small(ui, "Simulated. Nothing is sent or billed.");
         } else {
             if scheduling && schedule::interval(&self.every).is_err() {
                 callout(
@@ -792,7 +791,7 @@ impl App {
             ui.label(words(
                 editor::provider_label(self.editor.provider),
                 Weight::Medium,
-                size::LABEL,
+                size::BODY,
                 c.secondary,
             ));
         });
@@ -934,7 +933,7 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
             ui.label(words(
                 format!("{count} {text}"),
                 Weight::Regular,
-                size::LABEL,
+                size::BODY,
                 c.secondary,
             ));
             if solid {
@@ -1020,7 +1019,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
         });
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 3.;
-            ui.label(words(name, Weight::Medium, size::LABEL, c.ink));
+            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
             small(ui, detail);
         });
     });
@@ -1060,7 +1059,7 @@ fn timeline(ui: &mut Ui, every: Duration, runs: u32, now: bool) {
             span(every).trim_start_matches("1 ")
         ),
         Weight::Medium,
-        size::LABEL,
+        size::BODY,
         c.ink,
     ));
     beads(ui, runs, None);
@@ -1225,8 +1224,8 @@ fn amounts(ui: &mut Ui, shown: &[(String, String, String)]) {
         columns(ui, shown.len(), 28., |ui, i| {
             let (value, unit, detail) = &shown[i];
             ui.spacing_mut().item_spacing.y = 2.;
-            ui.label(words(value, Weight::Display, 26., c.ink));
-            ui.label(words(unit, Weight::Medium, size::LABEL, c.ink));
+            ui.label(words(value, Weight::Display, size::HEADLINE, c.ink));
+            ui.label(words(unit, Weight::Medium, size::BODY, c.ink));
             small(ui, detail);
         });
     });

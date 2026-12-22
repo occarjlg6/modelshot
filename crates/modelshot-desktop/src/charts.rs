@@ -61,7 +61,7 @@ pub fn illustration(ui: &mut Ui, width: f32) {
             rect.min + vec2(17., 15.) * unit,
             Align2::LEFT_TOP,
             title,
-            medium(12.5 * unit),
+            medium(size::SMALL),
             c.secondary,
         );
         rect
@@ -160,14 +160,14 @@ pub fn chance_scale(ui: &mut Ui, p_value: f64) {
         pos2(threshold + 5., label),
         Align2::LEFT_TOP,
         "5% threshold",
-        regular(11.),
+        regular(size::TINY),
         c.muted,
     );
     p.text(
         pos2(rect.right(), label),
         Align2::RIGHT_TOP,
         "100%",
-        regular(11.),
+        regular(size::TINY),
         c.muted,
     );
 }
@@ -212,7 +212,13 @@ impl Axis {
                 Align2::RIGHT_CENTER => rect.right(),
                 _ => self.x(rect, 0.),
             };
-            painter.text(pos2(x, rect.center().y), align, text, regular(11.), c.muted);
+            painter.text(
+                pos2(x, rect.center().y),
+                align,
+                text,
+                regular(size::TINY),
+                c.muted,
+            );
         }
     }
 
@@ -279,7 +285,7 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
             pos2(left - 13., level),
             Align2::RIGHT_CENTER,
             format!("{tick}%"),
-            regular(11.),
+            regular(size::TINY),
             c.muted,
         );
     }
@@ -288,7 +294,7 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
             pos2(x(index), r.bottom()),
             align,
             when(values[index].time_ms),
-            regular(11.),
+            regular(size::TINY),
             c.muted,
         );
     }
@@ -366,7 +372,7 @@ pub fn trend(ui: &mut Ui, values: &[&Entry], open: Option<&str>) -> Option<usize
             pos2(right + 13., level),
             Align2::LEFT_CENTER,
             text,
-            medium(11.5),
+            medium(size::TINY),
             ink,
         );
     }
@@ -383,11 +389,11 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_ui_at_pointer(|ui| {
             let c = colors(ui);
-            ui.spacing_mut().item_spacing.y = 4.;
+            ui.spacing_mut().item_spacing.y = space::XS;
             ui.label(words(
                 entry.model.as_str(),
                 Weight::Semibold,
-                size::LABEL,
+                size::BODY,
                 c.ink,
             ));
             for (name, score, coverage) in [

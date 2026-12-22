@@ -70,7 +70,7 @@ impl App {
                 let art = (room - 24.).min(400.);
                 ui.add_space(room - art);
                 ui.vertical(|ui| {
-                    ui.add_space(4.);
+                    ui.add_space(space::XS);
                     illustration(ui, art);
                 });
             }
@@ -82,7 +82,7 @@ impl App {
             if overview::link(ui, "Open a snapshot file…").clicked() {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            small(ui, "You can also drop one anywhere on this window.");
+            small(ui, "or drop one on this window");
         });
     }
 
@@ -90,16 +90,16 @@ impl App {
         let c = colors(ui);
         ui.spacing_mut().item_spacing.y = 10.;
         ui.label(words(
-            "See when your model changes",
+            "See when a model changes",
             Weight::Display,
-            30.,
+            size::DISPLAY,
             c.ink,
         ));
         ui.label(
             words(
-                "Modelshot asks a model a set of questions and saves the answers. Ask again later and it shows exactly which answers changed, and why.",
+                "Ask a model the same questions today and later. Modelshot shows which answers changed, and why.",
                 Weight::Regular,
-                15.,
+                size::HEADING,
                 c.secondary,
             )
             .line_height(Some(23.)),
@@ -115,7 +115,7 @@ impl App {
         });
         hint(
             ui,
-            "The example compares two simulated snapshots. No account, key or network needed.",
+            "The example is simulated. It needs no account, key or network.",
         );
     }
 
@@ -344,17 +344,17 @@ fn steps(ui: &mut Ui) {
             (
                 Icon::Snapshots,
                 "Take a snapshot",
-                "Pick a model and a benchmark. Questions, answers and scores are saved on this computer.",
+                "Pick a model and a benchmark. Everything is saved on this computer.",
             ),
             (
                 Icon::Recheck,
                 "Recheck later",
-                "Repeat the same questions, together with newly generated ones.",
+                "The same questions, plus newly generated ones.",
             ),
             (
                 Icon::Compare,
                 "Read what changed",
-                "Open each changed answer beside the original, with the reason for every lost point.",
+                "Each changed answer beside the original, with the reason.",
             ),
         ]
         .into_iter()
@@ -440,7 +440,7 @@ fn history_row(
     let name = truncated(
         ui,
         &entry.model,
-        medium(14.),
+        medium(size::BODY),
         c.ink,
         (columns.name - taken).max(60.),
     );
@@ -448,7 +448,7 @@ fn history_row(
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
     for (text, tone) in tags {
         let ink = tone.ink(c);
-        let galley = painter.layout_no_wrap(text.into(), medium(11.), ink);
+        let galley = painter.layout_no_wrap(text.into(), medium(size::TINY), ink);
         let around = Rect::from_min_size(pos2(x, upper - 9.), vec2(galley.size().x + 11., 18.));
         painter.rect_filled(around, 5, tone.soft(c));
         painter.galley(around.center() - galley.size() / 2., galley, ink);
@@ -524,12 +524,12 @@ fn track_score(
             pos2(right, upper),
             Align2::RIGHT_CENTER,
             "—",
-            regular(size::LABEL),
+            regular(size::BODY),
             c.muted,
         );
         return;
     }
-    let value = figures(ui, &pct(score), &medium(size::LABEL), c.ink);
+    let value = figures(ui, &pct(score), &medium(size::BODY), c.ink);
     painter.galley(
         pos2(right - value.size().x, upper - value.size().y / 2.),
         value,
@@ -548,7 +548,7 @@ fn track_score(
         pos2(right, lower),
         Align2::RIGHT_CENTER,
         format!("{}/{} graded", coverage.graded, coverage.total),
-        regular(11.5),
+        regular(size::TINY),
         if coverage.partial() { c.warn } else { c.muted },
     );
 }
@@ -575,8 +575,8 @@ fn file_notice(
     let c = colors(ui);
     callout_frame(ui, tone, |ui| {
         ui.spacing_mut().item_spacing.y = 3.;
-        ui.label(words(title, Weight::Semibold, size::LABEL, c.ink));
-        ui.label(words(detail, Weight::Regular, size::LABEL, c.ink));
+        ui.label(words(title, Weight::Semibold, size::BODY, c.ink));
+        ui.label(words(detail, Weight::Regular, size::BODY, c.ink));
         let name = path.file_name().unwrap_or(path.as_os_str());
         ui.add(
             egui::Label::new(words(
@@ -588,7 +588,7 @@ fn file_notice(
             .truncate(),
         )
         .on_hover_text(path.display().to_string());
-        ui.add_space(4.);
+        ui.add_space(space::XS);
         actions(ui);
     });
     ui.add_space(space::S);

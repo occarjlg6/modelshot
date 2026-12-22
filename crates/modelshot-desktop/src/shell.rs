@@ -77,7 +77,7 @@ pub(super) fn scroll_between(
                 ui.set_min_width(bounds.width());
                 contents(ui);
             });
-            ui.add_space(32.);
+            ui.add_space(space::XXL);
         });
 }
 
@@ -216,7 +216,7 @@ impl Item<'_> {
             } else {
                 let mut room = width - 44.;
                 if let Some((note, ink)) = self.note {
-                    let galley = painter.layout_no_wrap(note.to_owned(), regular(11.5), ink);
+                    let galley = painter.layout_no_wrap(note.to_owned(), regular(size::TINY), ink);
                     room -= galley.size().x + 8.;
                     painter.galley(
                         pos2(
@@ -228,7 +228,7 @@ impl Item<'_> {
                     );
                 }
                 let ink = if self.selected { c.ink } else { c.secondary };
-                let galley = truncated(ui, self.text, medium(size::LABEL), ink, room);
+                let galley = truncated(ui, self.text, medium(size::BODY), ink, room);
                 painter.galley(
                     pos2(rect.left() + 35., middle - galley.size().y / 2.),
                     galley,
@@ -296,7 +296,7 @@ impl App {
             logo(ui, 26.);
             if !rail {
                 ui.add_space(1.);
-                ui.label(words("Modelshot", Weight::Semibold, 15., c.ink));
+                ui.label(words("Modelshot", Weight::Semibold, size::HEADING, c.ink));
             }
         });
         ui.add_space(space::L);
@@ -417,7 +417,7 @@ impl App {
         if !rail {
             ui.horizontal(|ui| {
                 ui.add_space(10.);
-                ui.label(words("Recent", Weight::Medium, 11.5, c.muted));
+                ui.label(words("Recent", Weight::Medium, size::TINY, c.muted));
             });
         }
         let baseline = self.baseline.as_ref().map(|b| b.entry.id.as_str());
@@ -493,12 +493,12 @@ impl App {
             separate(ui);
             line(ui, 24., |ui| {
                 ui.add_space(10.);
-                ui.label(words("Appearance", Weight::Medium, 11.5, c.muted));
+                ui.label(words("Appearance", Weight::Medium, size::TINY, c.muted));
             });
             let mut theme = ui.ctx().options(|o| o.theme_preference);
             let before = theme;
             ui.horizontal(|ui| {
-                ui.add_space(8.);
+                ui.add_space(space::S);
                 segmented(
                     ui,
                     &mut theme,
@@ -689,7 +689,7 @@ impl App {
                         bottom: 6,
                     })
                     .show(ui, |ui| {
-                        let font = regular(size::LABEL);
+                        let font = regular(size::BODY);
                         let limit = 380_f32.min(sheet.width() - 120.);
                         let galley = ui.painter().layout(text.clone(), font, c.ink, limit);
                         ui.horizontal_top(|ui| {
@@ -727,7 +727,7 @@ impl App {
             ui.label(words(
                 editor::provider_label(self.editor.provider),
                 Weight::Medium,
-                size::LABEL,
+                size::BODY,
                 c.muted,
             ));
             ui.add(
@@ -793,7 +793,7 @@ fn message(ui: &mut Ui, tone: Tone, text: &str) -> bool {
                     ui.set_width(room);
                     ui.add_space(7.);
                     selectable(ui, |ui| {
-                        ui.label(words(text, Weight::Regular, size::LABEL, c.ink));
+                        ui.label(words(text, Weight::Regular, size::BODY, c.ink));
                     });
                     ui.add_space(5.);
                 });

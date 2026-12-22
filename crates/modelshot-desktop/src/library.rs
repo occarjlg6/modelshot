@@ -237,7 +237,7 @@ impl Draft {
                     self.checked.len()
                 ),
                 Weight::Medium,
-                size::LABEL,
+                size::BODY,
                 c.secondary,
             ));
             if quiet(ui, "Select all").clicked() {

@@ -146,7 +146,7 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
                 .layout_no_wrap(name.to_owned(), medium(size::SMALL), c.muted);
             put(ui, head, x, right, galley);
         }
-        let number = medium(size::LABEL);
+        let number = medium(size::BODY);
         for g in summary.groups.iter().filter(|g| g.skill.is_some()) {
             let rect = line(ui, 32.);
             ui.painter()
@@ -157,11 +157,11 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
                 readable(g.category.as_deref().unwrap_or_default()),
                 readable(g.skill.as_deref().unwrap_or_default())
             );
-            let name = truncated(ui, &name, regular(size::LABEL), c.ink, columns[1].1 - 12.);
+            let name = truncated(ui, &name, regular(size::BODY), c.ink, columns[1].1 - 12.);
             put(ui, rect, columns[0].1, false, name);
             let plain = |ui: &Ui, text: String, color| {
                 ui.painter()
-                    .layout_no_wrap(text, regular(size::LABEL), color)
+                    .layout_no_wrap(text, regular(size::BODY), color)
             };
             put(
                 ui,
@@ -190,7 +190,7 @@ fn skills(ui: &mut Ui, summary: &Summary, repeated: bool) {
             }
             if let Some(warning) = g.saturation {
                 ui.label(words(warning, Weight::Regular, size::SMALL, c.warn));
-                ui.add_space(4.);
+                ui.add_space(space::XS);
             }
         }
     });
@@ -376,7 +376,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
     let c = colors(ui);
     hint(
         ui,
-        "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. The exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
+        "Small numbers are graded and planned answers. A bar spans the exploratory 95% interval, and a hollow point has none. McNemar's exact test covers full-credit changes in single-attempt Replay, with Holm's adjustment across categories.",
     );
     for d in cmp.groups.iter().filter(|d| d.category.is_none()) {
         if let Some(paired) = d.matched_attempts {
@@ -487,9 +487,9 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
                 None => "Fresh, all".into(),
             };
             let (font, inset) = if whole {
-                (semibold(size::LABEL), 0.)
+                (semibold(size::BODY), 0.)
             } else {
-                (regular(size::LABEL), 12.)
+                (regular(size::BODY), 12.)
             };
             let galley = truncated(ui, &name, font, c.ink, name_room - inset - 8.);
             painter.galley(
@@ -498,8 +498,8 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
                 c.ink,
             );
             let stacked = |x: f32, value: String, below: String, ink, tint| {
-                let value = figures(ui, &value, &medium(size::LABEL), ink);
-                let below = figures(ui, &below, &regular(11.), tint);
+                let value = figures(ui, &value, &medium(size::BODY), ink);
+                let below = figures(ui, &below, &regular(size::TINY), tint);
                 let right = rect.left() + x;
                 painter.galley(
                     pos2(right - value.size().x, rect.center().y - 17.),
@@ -528,7 +528,7 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
             let effect = figures(
                 ui,
                 &d.effect.map_or("—".into(), points),
-                &semibold(size::LABEL),
+                &semibold(size::BODY),
                 c.ink,
             );
             painter.galley(
@@ -564,8 +564,8 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
 
 fn explain_row(ui: &mut Ui, name: &str, d: &Delta) {
     let c = colors(ui);
-    ui.spacing_mut().item_spacing.y = 4.;
-    ui.label(words(name, Weight::Semibold, size::LABEL, c.ink));
+    ui.spacing_mut().item_spacing.y = space::XS;
+    ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
     small(
         ui,
         format!(

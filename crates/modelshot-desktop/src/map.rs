@@ -158,7 +158,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
         .iter()
         .map(|name| {
             ui.painter()
-                .layout_no_wrap(readable(name), medium(size::LABEL), c.ink)
+                .layout_no_wrap(readable(name), medium(size::BODY), c.ink)
                 .size()
                 .x
         })
@@ -173,9 +173,9 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
     for (i, track) in tracks.iter().enumerate() {
         let left = head.left() + label + i as f32 * (lane + gap);
         let (name, detail) = match (track, pair) {
-            (Track::Replay, _) => ("Replay", "same questions"),
-            (Track::Fresh, true) => ("Fresh", "new questions, latest run"),
-            (Track::Fresh, false) => ("Fresh", "new questions"),
+            (Track::Replay, _) => ("Replay", ""),
+            (Track::Fresh, true) => ("Fresh", "latest run"),
+            (Track::Fresh, false) => ("Fresh", ""),
         };
         let galley = ui
             .painter()
@@ -248,7 +248,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
         let name = truncated(
             ui,
             &readable(category),
-            medium(size::LABEL),
+            medium(size::BODY),
             c.ink,
             label - 14.,
         );
@@ -389,7 +389,7 @@ fn describe(row: &Row, pair: bool) -> Vec<String> {
 
 fn card_tip(ui: &mut Ui, row: &Row, lines: &[String]) {
     let c = colors(ui);
-    ui.spacing_mut().item_spacing.y = 4.;
+    ui.spacing_mut().item_spacing.y = space::XS;
     ui.label(mono(&row.id, c.ink));
     small(
         ui,

@@ -990,7 +990,7 @@ fn comparison_states_reliability_beside_the_observed_change() {
         "How sure is this?",
         "Inconclusive",
         // A p value counts splits at least as uneven, not this one alone.
-        "a split at least this uneven appears 50% of the time (McNemar, p = 0.5000)",
+        "2 answers lost full credit, none gained it. By chance alone, a split at least this uneven appears 50% of the time (p\u{a0}=\u{a0}0.5000).",
         "Simulated data",
         "6/6 graded in each run",
         "−33.3 pp",
@@ -998,4 +998,8 @@ fn comparison_states_reliability_beside_the_observed_change() {
         assert!(screen.contains(text), "missing {text:?} in {screen}");
     }
     assert!(!screen.contains("significant"), "{screen}");
+    // The name of the test is one tab away, with everything it covers.
+    key(&mut app, &ctx, egui::Key::Num3);
+    let analysis = visible(&mut app, &ctx);
+    assert!(analysis.contains("McNemar's exact test"), "{analysis}");
 }

@@ -682,7 +682,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
                 .max_rect(place)
                 .layout(Layout::left_to_right(Align::Center));
             ui.new_child(builder)
-                .add(egui::Label::new(words(text, weight, size::LABEL, color)).truncate());
+                .add(egui::Label::new(words(text, weight, size::BODY, color)).truncate());
             left += room;
         }
         egui::Rect::from_min_max(pos2(left, row.top()), row.right_bottom())
@@ -716,7 +716,7 @@ fn nameplate(ui: &mut Ui, name: &str, detail: &str, menu: bool, room: f32) -> Re
     let c = colors(ui);
     let arrow = if menu { 20. } else { 0. };
     let room = room.max(140.);
-    let name_galley = truncated(ui, name, semibold(15.5), c.ink, room - arrow);
+    let name_galley = truncated(ui, name, semibold(size::HEADING), c.ink, room - arrow);
     let detail_galley = truncated(ui, detail, regular(size::SMALL), c.muted, room);
     let width = (name_galley.size().x + arrow).max(detail_galley.size().x);
     let sense = if menu { Sense::click() } else { Sense::hover() };

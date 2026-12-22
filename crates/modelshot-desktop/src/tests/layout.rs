@@ -300,6 +300,17 @@ fn screens() -> Vec<Screen> {
     ]
 }
 
+/// The type scale. A new size has to earn its place here first.
+const SCALE: [f32; 7] = [
+    size::DISPLAY,
+    size::HEADLINE,
+    size::TITLE,
+    size::HEADING,
+    size::BODY,
+    size::SMALL,
+    size::TINY,
+];
+
 /// Draw a screen until its layout is stable.
 fn settle(app: &mut App, ctx: &Context, size: Vec2) -> FullOutput {
     for _ in 0..2 {
@@ -365,6 +376,10 @@ fn check_layout(screen: &Screen, size: Vec2, output: &FullOutput) {
     for (_, text, clip) in &texts {
         let content = text.galley.text();
         assert!(!content.contains("use of widget ID"), "{place}: {content}");
+        for section in &text.galley.job.sections {
+            let points = section.format.font_id.size;
+            assert!(SCALE.contains(&points), "{place}: {content:?} at {points}");
+        }
         let rect = text.visual_bounding_rect();
         assert!(
             rect.left() >= clip.left() - 1. && rect.right() <= clip.right() + 1.,
@@ -488,9 +503,14 @@ fn inks(text: &TextShape) -> Vec<Color32> {
     found
 }
 
-fn check_readable(screen: &Screen, theme: Theme, output: &FullOutput) {
+/// The texts in an area that are hard to read, with the reason.
+fn faint(screen: &Screen, output: &FullOutput, area: Rect) -> Vec<String> {
+    let mut found = Vec::new();
     for (index, text, clip) in shown(screen, output, WINDOW) {
         let at = text.visual_bounding_rect().intersect(clip).center();
+        if !area.contains(at) {
+            continue;
+        }
         let mut below = Color32::BLACK;
         for clipped in &output.shapes[..index] {
             // A frame with a shadow paints both as one shape.
@@ -512,25 +532,53 @@ fn check_readable(screen: &Screen, theme: Theme, output: &FullOutput) {
             // their words should still be legible.
             let least = if ink.a() < 255 { 2.5 } else { 4.5 };
             let ratio = contrast(below.blend(ink), below);
-            assert!(
-                ratio >= least,
-                "{} in {theme:?}: {:?} has a contrast of {ratio:.2} ({ink:?} on {below:?})",
-                screen.name,
-                text.galley.text()
-            );
+            if ratio < least {
+                let words = text.galley.text();
+                found.push(format!("{words:?} at {ratio:.2} ({ink:?} on {below:?})"));
+            }
         }
     }
+    found
+}
+
+/// The controls of the last frame, where a pointer can rest.
+fn controls(ctx: &Context) -> Vec<Rect> {
+    let window = Rect::from_min_size(Pos2::ZERO, WINDOW);
+    ctx.viewport(|viewport| {
+        let widgets = viewport.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        widgets
+            .filter(|w| w.enabled && w.sense.is_focusable() && w.interact_rect.is_positive())
+            .map(|w| w.interact_rect.intersect(window))
+            .collect()
+    })
 }
 
 #[test]
 fn every_text_is_readable_in_both_themes() {
     let ctx = test_context();
     let fixture = Fixture::new("contrast");
+    let window = Rect::from_min_size(Pos2::ZERO, WINDOW);
     // The toolkit draws its letters again after every change of theme.
     for theme in [Theme::Light, Theme::Dark] {
         ctx.set_theme(theme);
+        let mut tried = Vec::new();
         each_screen(&fixture, &ctx, |screen, app| {
-            check_readable(screen, theme, &settle(app, &ctx, WINDOW));
+            let still = settle(app, &ctx, WINDOW);
+            let found = faint(screen, &still, window);
+            assert!(found.is_empty(), "{} in {theme:?}: {found:?}", screen.name);
+            // A control changes its colors under the pointer. The ones that
+            // every page shares are tried once.
+            for area in controls(&ctx) {
+                if tried.contains(&area) {
+                    continue;
+                }
+                tried.push(area);
+                let pointed = frame(app, &ctx, vec![Input::PointerMoved(area.center())]);
+                let found = faint(screen, &pointed, area);
+                let place = format!("{} in {theme:?} under the pointer", screen.name);
+                assert!(found.is_empty(), "{place}: {found:?}");
+            }
+            frame(app, &ctx, vec![Input::PointerGone]);
         });
     }
 }
@@ -546,6 +594,12 @@ fn marks_outlines_and_notices_stand_out_in_both_themes() {
             );
         };
         // WCAG asks for 3:1 where a shape carries meaning, 4.5:1 for text.
+        let surfaces = [c.chrome, c.sheet, c.raised, c.sunken, c.hover, c.pressed];
+        for below in surfaces.into_iter().chain([c.accent_soft]) {
+            for ink in [c.ink, c.secondary, c.muted, c.accent, c.good, c.bad, c.warn] {
+                at_least(4.5, "text", ink, below);
+            }
+        }
         for below in [c.sheet, c.raised, c.sunken] {
             at_least(3., "the outline of a field", c.control, below);
             at_least(3., "the focus ring", c.accent, below);

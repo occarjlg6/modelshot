@@ -104,7 +104,7 @@ impl App {
                         bottom: 28,
                     })
                     .show(ui, |ui| {
-                        ui.spacing_mut().item_spacing.y = 12.;
+                        ui.spacing_mut().item_spacing.y = space::M;
                         self.evidence(ui, view, row);
                     });
             });
@@ -254,7 +254,7 @@ impl App {
                                 step = Some(active - 1);
                             }
                         });
-                        ui.add_space(4.);
+                        ui.add_space(space::XS);
                         small(ui, format!("{} of {count}", active + 1));
                         if !view.pair() && self.reviewable(row) {
                             ui.add_space(6.);
@@ -515,14 +515,14 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         None if view.pair() && row.changed => (format!("was {}", pct(row.before)), c.muted),
         None => (String::new(), c.muted),
     };
-    let note = truncated(ui, &note, regular(11.), tint, rect.width() * 0.46);
+    let note = truncated(ui, &note, regular(size::TINY), tint, rect.width() * 0.46);
     let noted = note.size().x;
     painter.galley(pos2(right - noted, lower - note.size().y / 2.), note, tint);
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
         &readable(&row.skill),
-        medium(size::LABEL),
+        medium(size::BODY),
         c.ink,
         right - taken - 10. - left,
     );
@@ -535,7 +535,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let detail = truncated(
         ui,
         &detail,
-        regular(11.5),
+        regular(size::TINY),
         c.muted,
         right - noted - 10. - left,
     );
@@ -671,7 +671,7 @@ impl<'a> Side<'a> {
     fn scoring(&self, ui: &mut Ui, id: Id, g: &Grade) {
         let c = colors(ui);
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 8.;
+            ui.spacing_mut().item_spacing.y = space::S;
             if g.unscored.is_some() {
                 caption(ui, "No score");
             } else {
@@ -682,7 +682,7 @@ impl<'a> Side<'a> {
                 });
             }
             if let Some(d) = &self.diagnostic {
-                ui.label(words(d.label(), Weight::Medium, size::LABEL, c.ink));
+                ui.label(words(d.label(), Weight::Medium, size::BODY, c.ink));
             }
             let response = &self.observation.response;
             match &g.unscored {
@@ -714,24 +714,18 @@ impl<'a> Side<'a> {
                         ui.label(words(
                             format!("{}/{}  {}", rule.awarded, rule.maximum, rule.name),
                             Weight::Medium,
-                            size::LABEL,
+                            size::BODY,
                             c.ink,
                         ));
                         hint(ui, &rule.explanation);
-                        if !full {
-                            ui.add_space(2.);
-                            code(
-                                ui,
-                                id.with(("criterion", index)),
-                                &format!(
-                                    "Expected {:?}\nActual   {:?}",
-                                    rule.expected, rule.actual
-                                ),
-                                None,
-                            );
-                        }
                     });
                 });
+                if !full {
+                    // As wide as the response above it, so short values fit
+                    // on one line.
+                    let text = format!("Expected {:?}\nActual   {:?}", rule.expected, rule.actual);
+                    code(ui, id.with(("criterion", index)), &text, None);
+                }
             };
             let (lost, kept): (Vec<_>, Vec<_>) = (0..g.criteria.len())
                 .partition(|&i| g.criteria[i].awarded != g.criteria[i].maximum);
@@ -763,7 +757,7 @@ impl<'a> Side<'a> {
         let c = colors(ui);
         let o = self.observation;
         ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing.y = 4.;
+            ui.spacing_mut().item_spacing.y = space::XS;
             if let Some(exec) = &o.execution {
                 if let Some(ex) = exec.smallest_failure() {
                     let name = if ex.diagnostic {
@@ -800,7 +794,7 @@ impl<'a> Side<'a> {
             disclosure(ui, ("metadata", id), "Response metadata", |ui| {
                 selectable(ui, |ui| {
                     for row in display::metadata(&o.response) {
-                        ui.label(words(row, Weight::Regular, size::LABEL, c.secondary));
+                        ui.label(words(row, Weight::Regular, size::BODY, c.secondary));
                     }
                 });
             });
