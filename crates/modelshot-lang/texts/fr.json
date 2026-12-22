@@ -344,7 +344,7 @@
   "Docker works, but it cannot limit a program here. Missing: {list}.": "Docker fonctionne, mais ne peut pas limiter un programme ici. Il manque : {list}.",
   "Docker works, but the Rust image is missing. Get it with docker pull {image}": "Docker fonctionne, mais il manque l’image Rust. Téléchargez-la avec docker pull {image}",
   "Documents|folder": "Documents",
-  "Does the answer fully satisfy the task, including its response format?": "La réponse fait tout ce que la question demande, format compris.",
+  "Does the answer fully satisfy the task, including its response format?": "La réponse fait-elle tout ce que la question demande, format compris ?",
   "Does your AI model still pass the same tests?": "Votre modèle d’IA réussit-il toujours les mêmes tests ?",
   "Downloading…": "Téléchargement…",
   "Downloads|count": "Téléchargements",
