@@ -853,13 +853,7 @@ impl App {
 
     pub(super) fn guard_pack(&self, pack: &Pack) -> Result<()> {
         modelshot_engine::ensure_private(pack)?;
-        if let Some(key) = self.editor.key()? {
-            key.check(pack)?;
-        }
-        if let Some(key) = self.timer.as_ref().and_then(|t| t.key.as_ref()) {
-            key.check(pack)?;
-        }
-        Ok(())
+        self.free_of_keys(|key| key.check(pack))
     }
 }
 

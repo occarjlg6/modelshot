@@ -169,6 +169,38 @@ fn a_key_is_never_kept_as_a_model_or_in_a_profile() {
     let refused = visible(&mut app, &ctx);
     assert!(refused.contains("credential"), "{refused}");
     assert!(!app.home.saved_path().exists());
+
+    // A running schedule holds a key that no field shows any more.
+    app.shell.dialog = None;
+    app.navigate(Page::New);
+    app.timer = Some(running(secret));
+    app.editor.temporary = Default::default();
+    app.editor.system.clear();
+    app.editor.name = secret.into();
+    app.status = None;
+    click(&mut app, &ctx, "Save this model");
+    let status = app.status.take().unwrap();
+    assert!(status.1 && status.0.contains("credential"), "{status:?}");
+    assert!(!app.home.saved_path().exists());
+    let before = fs::read(app.home.preferences_path()).ok();
+    assert!(app.perform(Action::SaveDefaults).is_err());
+    assert_eq!(fs::read(app.home.preferences_path()).ok(), before);
+}
+
+/// A schedule that waits for its next run and never gets there.
+fn running(key: &str) -> Timer {
+    let model = Model::new(Provider::Openai, "example".into());
+    let day = Duration::from_secs(86_400);
+    let (record, _) = modelshot_engine::example(6).unwrap();
+    let w = Workspace::new("running");
+    let path = w.app().home.save(&record, None).unwrap();
+    Timer {
+        clock: Schedule::new(Instant::now(), day, Some(2), &model, false).unwrap(),
+        key: Some(modelshot_engine::SessionKey::new(Provider::Openai, key).unwrap()),
+        model,
+        permissions: Permissions::default(),
+        previous: Arc::new(Opened::load(path).unwrap()),
+    }
 }
 
 #[test]
@@ -192,6 +224,7 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
     app.navigate(Page::New);
     app.editor.provider = Provider::Openrouter;
     app.editor.name = "example/model".into();
+    app.editor.seed = "77".into();
     let plan = app.editor.preview(None).unwrap().clone();
     click(&mut app, &ctx, "Advanced settings");
     turn_wheel(&mut app, &ctx, WINDOW, -900.);
@@ -199,6 +232,7 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
     app.editor.consent = true;
     click(&mut app, &ctx, "Default settings");
     click(&mut app, &ctx, "Single");
+    assert_eq!(app.editor.seed, "77");
     assert_eq!(app.editor.model().unwrap().max_requests, Some(1));
     assert!(!app.editor.consent);
     let form = visible(&mut app, &ctx);
@@ -223,8 +257,13 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
         "{form}"
     );
     assert!(!form.contains("Partial:"), "{form}");
-    // The seed was automatic and the questions are still the same ones.
+    // The seed is the one typed and the questions are still the same ones.
+    assert_eq!(app.editor.seed, "77");
     assert_eq!(app.editor.preview(None).unwrap(), &plan);
+    click(&mut app, &ctx, "Twelve");
+    click(&mut app, &ctx, "Default settings");
+    assert_eq!(app.editor.request().max_requests, None);
+    assert!(visible(&mut app, &ctx).contains("Removes the request cap of 12."));
     assert_eq!(snapshot_files(&app), before);
     let same = app.current.as_ref().unwrap();
     assert_eq!(same.entry.id, history.entry.id);
@@ -234,10 +273,100 @@ fn a_profile_from_one_to_twelve_requests_keeps_the_questions_and_the_history() {
     assert!(app.editor.model().unwrap().system_prompt.is_some());
     app.editor.use_profile(app.shelf.data.profile("Twelve"));
     assert!(app.editor.model().unwrap().system_prompt.is_none());
-    // One the reader typed stays.
+    // One the reader typed stays, also after a look at a profile that brings
+    // its own.
     app.editor.system = "Mine".into();
     app.editor.use_profile(app.shelf.data.profile("Single"));
     assert_eq!(app.editor.system, "Mine");
+    app.editor.use_profile(app.shelf.data.profile("Instructed"));
+    assert_eq!(app.editor.system, "Answer with the result only.");
+    // The preview shows the prompt that would be sent, not the one on screen.
+    app.open_shelf(Dialog::Profiles);
+    click(&mut app, &ctx, "Twelve");
+    let preview = visible(&mut app, &ctx);
+    assert!(preview.contains("Mine"), "{preview}");
+    click(&mut app, &ctx, "Use this profile");
+    assert_eq!(app.editor.system, "Mine");
+    app.editor.use_profile(app.shelf.data.profile("Instructed"));
+    app.editor.use_profile(None);
+    assert_eq!(app.editor.system, "Mine");
+}
+
+#[test]
+fn a_prompt_waits_for_its_provider_and_goes_to_another_only_on_request() {
+    let w = Workspace::new("prompt-and-provider");
+    let ctx = test_context();
+    let mut app = w.app();
+    keep(
+        &mut app,
+        &[saved(Provider::Openrouter, "example/model", Some("Routed"))],
+        &[],
+    );
+    app.page = Page::New;
+    click(&mut app, &ctx, "OpenAI");
+    app.editor.name = "example".into();
+    app.editor.system = "Mine".into();
+    app.editor.stop_at = "0.5".into();
+    app.editor.max_output = 64;
+    click(&mut app, &ctx, "Choose a saved model");
+    click(&mut app, &ctx, "Routed  ·  example/model");
+    let model = app.editor.model().unwrap();
+    assert_eq!(
+        (&model.system_prompt, model.max_output_tokens),
+        (&None, Some(64))
+    );
+    // A limit on spending never disappears on the way.
+    assert_eq!(model.stop_at_usd.unwrap().to_string(), "0.5");
+    let form = visible(&mut app, &ctx);
+    let told = "The system prompt was for OpenAI. OpenRouter does not get it.";
+    assert!(form.contains(told), "{form}");
+
+    // Back at its provider everything typed for it is there again.
+    click(&mut app, &ctx, "Google Gemini");
+    assert!(app.editor.name.is_empty());
+    assert!(visible(&mut app, &ctx).contains("Google Gemini does not get it."));
+    click(&mut app, &ctx, "Simulation");
+    assert!(!visible(&mut app, &ctx).contains("does not get it"));
+    click(&mut app, &ctx, "OpenAI");
+    assert_eq!(
+        (app.editor.name.as_str(), app.editor.system.as_str()),
+        ("example", "Mine")
+    );
+    assert!(!visible(&mut app, &ctx).contains("does not get it"));
+
+    click(&mut app, &ctx, "Anthropic");
+    app.editor.consent = true;
+    click(&mut app, &ctx, "Send it here too");
+    assert_eq!(app.editor.system, "Mine");
+    assert!(!app.editor.consent && app.job.is_none());
+    assert!(!visible(&mut app, &ctx).contains("does not get it"));
+
+    // A recheck starts from its baseline and brings nothing of this along.
+    let (record, _) = modelshot_engine::example(4).unwrap();
+    app.editor.load_baseline(&record);
+    app.editor
+        .use_model(&saved(Provider::Openai, "example", None));
+    assert!(app.editor.system.is_empty() && app.editor.left_behind().is_none());
+}
+
+#[test]
+fn values_pasted_with_a_blank_or_a_line_break_are_read() {
+    let w = Workspace::new("pasted");
+    let mut app = w.app();
+    let editor = &mut app.editor;
+    editor.use_model(&saved(Provider::Compatible, "local", None));
+    editor.seed = " 77\n".into();
+    editor.temperature = " 0.5".into();
+    editor.top_p = "0.9 ".into();
+    editor.endpoint = " http://127.0.0.1:9000\n".into();
+    let model = editor.model().unwrap();
+    assert_eq!((model.temperature, model.top_p), (Some(0.5), Some(0.9)));
+    assert_eq!(model.endpoint.as_deref(), Some("http://127.0.0.1:9000"));
+    assert_eq!(editor.as_saved().endpoint, model.endpoint);
+    assert!(editor.seeded() && editor.refusal().is_none());
+    assert_eq!(editor.preview(None).unwrap().replay_seed, 77);
+    editor.seed = "7 7".into();
+    assert!(!editor.seeded() && editor.preview(None).is_err());
 }
 
 fn snapshot_files(app: &App) -> Vec<(PathBuf, Vec<u8>)> {
@@ -283,9 +412,23 @@ fn a_profile_goes_with_the_reader_to_another_model() {
         assert_eq!(model.max_output_tokens, Some(4096));
         assert!(editor.follows());
     }
-    // Changed by hand, so it no longer follows the profile.
+    // Changed by hand, so it no longer follows the profile. A look at the
+    // simulation or at manual answers in between changes nothing about that.
     editor.temperature = "0.4".into();
     assert!(!editor.follows());
+    for quiet in [Provider::Mock, Provider::Manual] {
+        editor.use_model(&saved(quiet, "perfect", None));
+        assert!(!editor.follows());
+        editor.use_model(&saved(Provider::Anthropic, "other", None));
+        assert_eq!(editor.model().unwrap().temperature, Some(0.4));
+        assert!(!editor.follows());
+    }
+    editor.temperature.clear();
+    editor.use_model(&saved(Provider::Mock, "perfect", None));
+    editor.use_model(&saved(Provider::Openai, "other", None));
+    let model = editor.model().unwrap();
+    assert_eq!(model.reasoning_effort.as_deref(), Some("high"));
+    assert!(editor.follows());
     editor.temperature = "warm".into();
     assert!(!editor.follows() && !editor.plain());
     // Going back to the defaults drops all of it.
@@ -310,23 +453,38 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     assert!(visible(&mut app, &ctx).contains("No profiles yet"));
     click(&mut app, &ctx, "New profile");
     fill(&mut app, &ctx, "For example Single request", "Careful");
+    fill(&mut app, &ctx, "512", "2048");
     fill(&mut app, &ctx, "Full plan", "5");
     fill(&mut app, &ctx, "0", "3");
+    fill(&mut app, &ctx, "90", "120");
+    // Two fields show the same text. The first one empty is the first of them.
+    fill(&mut app, &ctx, "Provider default", "0.25");
+    fill(&mut app, &ctx, "Provider default", "0.75");
+    click(&mut app, &ctx, "Default");
+    click(&mut app, &ctx, "high");
     click(&mut app, &ctx, "Save profile");
     let careful = Profile {
+        name: "Careful".into(),
+        max_output_tokens: Some(2048),
+        max_requests: Some(5),
         retries: Some(3),
-        ..capped("Careful", 5)
+        timeout_seconds: Some(120),
+        temperature: Some(0.25),
+        top_p: Some(0.75),
+        reasoning_effort: Some("high".into()),
+        system_prompt: None,
     };
-    assert_eq!(
-        app.home.saved().unwrap().profiles(),
-        slice::from_ref(&careful)
-    );
+    let stored = |app: &App| app.home.saved().unwrap().profiles().to_vec();
+    assert_eq!(stored(&app), slice::from_ref(&careful));
 
     // The only profile opens by itself. Nothing is chosen by looking at it.
     let shown = visible(&mut app, &ctx);
     for text in [
         "Requested from Anthropic",
         "Raises the number of retries from 0 to 3.",
+        "Raises the output token cap from 512 to 2,048.",
+        "Raises the timeout in seconds from 90 to 120.",
+        "Anthropic takes no reasoning effort, so it is left out.",
         "Partial: asks at most 5 of the 12 planned questions and attempts.",
         "apart from what the provider reported",
     ] {
@@ -334,12 +492,22 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     }
     assert!(app.editor.profile.is_none());
 
+    // An edit changes the entry and adds none.
+    click(&mut app, &ctx, "Edit");
+    fill(&mut app, &ctx, "5", "4");
+    click(&mut app, &ctx, "Save profile");
+    let careful = Profile {
+        max_requests: Some(4),
+        ..careful
+    };
+    assert_eq!(stored(&app), slice::from_ref(&careful));
+
     click(&mut app, &ctx, "Duplicate");
-    fill(&mut app, &ctx, "5", "many");
+    fill(&mut app, &ctx, "4", "many");
     click(&mut app, &ctx, "Save profile");
     let wrong = visible(&mut app, &ctx);
     assert!(wrong.contains("Max requests is not a number"), "{wrong}");
-    assert_eq!(app.home.saved().unwrap().profiles().len(), 1);
+    assert_eq!(stored(&app).len(), 1);
     fill(&mut app, &ctx, "many", "6");
     click(&mut app, &ctx, "Save profile");
     let copy = Profile {
@@ -347,14 +515,32 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
         name: "Careful copy".into(),
         ..careful.clone()
     };
-    assert_eq!(
-        app.home.saved().unwrap().profiles(),
-        [careful.clone(), copy.clone()]
-    );
+    assert_eq!(stored(&app), [careful.clone(), copy.clone()]);
     click(&mut app, &ctx, "Delete");
-    assert_eq!(app.home.saved().unwrap().profiles(), slice::from_ref(&copy));
+    assert_eq!(stored(&app), slice::from_ref(&copy));
+
+    // An entry that cannot come back yet is not lost.
+    let other = w.app();
+    let taken = Profile {
+        name: "careful".into(),
+        ..Default::default()
+    };
+    let add = |s: &mut modelshot_engine::saved::Saved| {
+        s.add_profile(taken.clone());
+        Ok(())
+    };
+    other.home.change_saved(add).unwrap();
     click(&mut app, &ctx, "Undo");
-    assert_eq!(app.home.saved().unwrap().profiles().len(), 2);
+    let refused = visible(&mut app, &ctx);
+    assert!(
+        refused.contains("Another profile has the same name"),
+        "{refused}"
+    );
+    let remove = |s: &mut modelshot_engine::saved::Saved| s.change_profile(&taken, None);
+    other.home.change_saved(remove).unwrap();
+    click(&mut app, &ctx, "Undo");
+    assert_eq!(stored(&app), [copy, careful]);
+    assert!(!visible(&mut app, &ctx).contains("Undo"));
     assert!(!app.editor.consent && app.job.is_none());
 
     // Where nothing is requested there is nothing to use it for.
@@ -362,6 +548,149 @@ fn the_profiles_dialog_previews_creates_copies_and_deletes() {
     app.editor.name = "perfect".into();
     click(&mut app, &ctx, "Careful copy");
     assert!(visible(&mut app, &ctx).contains("sends no requests"));
+}
+
+#[test]
+fn a_form_goes_along_when_its_profile_is_edited_renamed_or_deleted() {
+    let w = Workspace::new("profile-edited");
+    let ctx = test_context();
+    let mut app = w.app();
+    keep(&mut app, &[], &[capped("Daily", 7)]);
+    app.page = Page::New;
+    app.editor.provider = Provider::Anthropic;
+    app.editor.name = "example".into();
+    app.editor.use_profile(app.shelf.data.profile("Daily"));
+    let edit = |app: &mut App, shown: &str, text: &str| {
+        app.open_shelf(Dialog::Profiles);
+        click(app, &ctx, "Edit");
+        fill(app, &ctx, shown, text);
+        click(app, &ctx, "Save profile");
+        app.shell.dialog = None;
+    };
+    edit(&mut app, "7", "2");
+    assert_eq!(app.editor.request().max_requests, Some(2));
+    assert!(app.editor.follows());
+    edit(&mut app, "Daily", "Weekly");
+    assert_eq!(app.editor.profile.as_ref().unwrap().name, "Weekly");
+    assert_eq!(app.editor.request().max_requests, Some(2));
+
+    // What was changed by hand stays, and the form says that it differs.
+    app.editor.temperature = "0.4".into();
+    edit(&mut app, "2", "3");
+    assert_eq!(app.editor.request().max_requests, Some(2));
+    click(&mut app, &ctx, "Advanced settings");
+    turn_wheel(&mut app, &ctx, WINDOW, -900.);
+    assert!(visible(&mut app, &ctx).contains("Weekly, changed"));
+
+    // Another window can change it as well.
+    app.editor.use_profile(app.shelf.data.profile("Weekly"));
+    assert!(!visible(&mut app, &ctx).contains("Weekly, changed"));
+    let weekly = capped("Weekly", 3);
+    let change = |s: &mut modelshot_engine::saved::Saved| {
+        s.change_profile(&weekly, Some(capped("Weekly", 1)))
+    };
+    w.app().home.change_saved(change).unwrap();
+    app.open_shelf(Dialog::Profiles);
+    app.shell.dialog = None;
+    assert!(visible(&mut app, &ctx).contains("Weekly, changed"));
+
+    // Without the entry the limits stay as they are.
+    app.editor.use_profile(app.shelf.data.profile("Weekly"));
+    app.open_shelf(Dialog::Profiles);
+    click(&mut app, &ctx, "Delete");
+    app.shell.dialog = None;
+    assert!(app.editor.profile.is_none());
+    assert_eq!(app.editor.request().max_requests, Some(1));
+    assert!(visible(&mut app, &ctx).contains("Your own settings"));
+}
+
+#[test]
+fn a_choice_made_over_a_review_goes_into_the_form_that_was_reviewed() {
+    let w = Workspace::new("over-a-review");
+    let ctx = test_context();
+    let mut app = w.app();
+    let settings = Settings {
+        preset: Preset::Standard,
+        ..Default::default()
+    };
+    let plan = Plan::new(settings, 5, 1).unwrap();
+    let rows = plan.tasks.iter().map(|task| {
+        let answer = modelshot_core::study::Response::answer(task.reference.clone());
+        modelshot_core::study::Observation::new(task, 1, answer, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Anthropic, "asked".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    let mini = saved(Provider::Openai, "example-mini", None);
+    keep(&mut app, slice::from_ref(&mini), &[capped("Single", 1)]);
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Open(path.clone())).unwrap();
+    // The reader's own form, which none of this may touch.
+    app.editor.use_model(&saved(Provider::Ollama, "mine", None));
+
+    for schedule in [false, true] {
+        for dialog in [Dialog::Models, Dialog::Profiles] {
+            if schedule {
+                app.perform(Action::Pin(path.clone())).unwrap();
+                app.navigate(Page::Schedule);
+            } else {
+                app.perform(Action::Open(path.clone())).unwrap();
+                app.perform(Action::Recheck).unwrap();
+            }
+            frame(&mut app, &ctx, vec![]);
+            app.editor.top_p = "0.7".into();
+            app.page = Page::Confirm { schedule };
+            frame(&mut app, &ctx, vec![]);
+            app.editor.consent = true;
+            app.editor
+                .temporary
+                .push_str("synthetic-key-for-tests-only");
+            app.open_shelf(dialog);
+            let button = if dialog == Dialog::Models {
+                "Use"
+            } else {
+                "Use this profile"
+            };
+            click(&mut app, &ctx, button);
+            let case = format!("{schedule} {button}");
+            let form = if schedule { Page::Schedule } else { Page::New };
+            assert_eq!(app.page, form, "{case}");
+            assert!(app.editor.paired && app.draft.is_some(), "{case}");
+            assert!(
+                !app.editor.consent && app.editor.temporary.is_empty(),
+                "{case}"
+            );
+            if dialog == Dialog::Models {
+                assert_eq!(app.editor.name, "example-mini", "{case}");
+                assert_eq!(app.editor.top_p, "0.7", "{case}");
+            } else {
+                assert_eq!(app.editor.name, "asked", "{case}");
+                assert_eq!(app.editor.request().max_requests, Some(1), "{case}");
+                // It is folded away otherwise.
+                frame(&mut app, &ctx, vec![]);
+                let shown = visible(&mut app, &ctx);
+                assert!(
+                    shown.contains("Partial: asks at most 1 of the 50"),
+                    "{case}: {shown}"
+                );
+            }
+            app.navigate(Page::Snapshots);
+            assert_eq!(app.editor.name, "mine", "{case}");
+            assert_eq!(app.editor.request().max_requests, None, "{case}");
+        }
+    }
+
+    // A running schedule shows no form, so the choice goes to the reader's.
+    app.navigate(Page::Schedule);
+    frame(&mut app, &ctx, vec![]);
+    app.timer = Some(running("synthetic-key-for-tests-only"));
+    frame(&mut app, &ctx, vec![]);
+    app.open_shelf(Dialog::Models);
+    click(&mut app, &ctx, "Use");
+    assert_eq!((app.page, app.editor.paired), (Page::New, false));
+    assert_eq!(app.editor.name, "example-mini");
+    assert_eq!(app.timer.as_ref().unwrap().model.requested, "example");
 }
 
 #[test]
@@ -388,6 +717,34 @@ fn an_unreadable_file_is_put_aside_only_on_request() {
         fs::read_to_string(kept.join("saved.json")).unwrap(),
         "{ not json"
     );
+
+    // Another window may have started over in the meantime, and saved more.
+    fs::write(&path, "{ not json").unwrap();
+    app.open_shelf(Dialog::Models);
+    let mini = saved(Provider::Openai, "example-mini", None);
+    let mut other = w.app();
+    other.home.reset_saved().unwrap();
+    keep(&mut other, slice::from_ref(&mini), &[]);
+    click(&mut app, &ctx, "Keep old file and start over");
+    assert!(visible(&mut app, &ctx).contains("example-mini"));
+    assert_eq!(app.home.saved().unwrap().models(), [mini]);
+
+    // The next dialog does not inherit the title of a form that was closed.
+    click(&mut app, &ctx, "Edit");
+    assert!(visible(&mut app, &ctx).contains("Edit saved model"));
+    let output = frame(&mut app, &ctx, vec![]);
+    let title = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == "Edit saved model" => Some(t.visual_bounding_rect()),
+        _ => None,
+    });
+    let close = title.unwrap().left_center() + vec2(640. - 12., 0.);
+    press_at(&mut app, &ctx, WINDOW, close);
+    assert!(app.shell.dialog.is_none());
+    app.shell.dialog = Some(Dialog::Keys);
+    let keys = visible(&mut app, &ctx);
+    assert!(keys.contains("Keyboard shortcuts") && !keys.contains("Edit saved model"));
+    key(&mut app, &ctx, egui::Key::Escape);
+    assert!(app.shell.dialog.is_none());
 }
 
 #[test]

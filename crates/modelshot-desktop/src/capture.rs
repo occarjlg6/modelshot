@@ -416,6 +416,7 @@ impl App {
         self.saved_models(ui);
         self.editor.provider_ui(ui);
         self.keep_model(ui);
+        self.prompt_left_behind(ui);
     }
 
     fn timing(&mut self, ui: &mut Ui) {

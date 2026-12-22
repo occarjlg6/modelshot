@@ -34,6 +34,7 @@ pub(super) struct Shelf {
     error: Option<String>,
 }
 
+#[derive(Clone)]
 enum Deleted {
     Model(SavedModel),
     Profile(Profile),
@@ -167,11 +168,20 @@ impl Shelf {
 }
 
 impl App {
-    /// Refuse to keep text that contains a key typed in this session. The
-    /// engine checks the keys of the environment by itself.
-    fn free_of_keys(&self, models: &[SavedModel], profiles: &[Profile]) -> Result<()> {
+    /// Refuse to keep text that contains a key typed in this session: the one
+    /// on the review page, or the one a running schedule holds. The engine
+    /// checks the keys of the environment by itself.
+    pub(super) fn free_of_keys(
+        &self,
+        check: impl Fn(
+            &modelshot_engine::SessionKey,
+        ) -> std::result::Result<(), modelshot_engine::Error>,
+    ) -> Result<()> {
         if let Some(key) = self.editor.key()? {
-            key.check(&(models, profiles))?;
+            check(&key)?;
+        }
+        if let Some(key) = self.timer.as_ref().and_then(|t| t.key.as_ref()) {
+            check(key)?;
         }
         Ok(())
     }
@@ -282,7 +292,7 @@ impl App {
         });
         if save {
             let result = self
-                .free_of_keys(std::slice::from_ref(&now), &[])
+                .free_of_keys(|key| key.check(&now))
                 .and_then(|()| Ok(self.home.save_model(now)?));
             match result {
                 Ok(data) => self.shelf.data = data,
@@ -295,6 +305,27 @@ impl App {
         }
     }
 
+    /// Say that a system prompt stayed out when the provider changed, and
+    /// offer it. Another provider would read it, so that is asked.
+    pub(super) fn prompt_left_behind(&mut self, ui: &mut Ui) {
+        let Some(from) = self.editor.left_behind() else {
+            return;
+        };
+        let mut bring = false;
+        let text = format!(
+            "The system prompt was for {}. {} does not get it.",
+            provider_label(from),
+            provider_label(self.editor.provider)
+        );
+        ui.add_space(space::XS);
+        callout_with(ui, Tone::Neutral, &text, |ui| {
+            bring = secondary(ui, "Send it here too").clicked();
+        });
+        if bring {
+            self.editor.bring_along();
+        }
+    }
+
     /// The choice of a profile above the settings it fills, and what that
     /// choice means for the benchmark in the form.
     pub(super) fn profile_ui(&mut self, ui: &mut Ui, scheduling: bool, base: Option<&Record>) {
@@ -302,7 +333,9 @@ impl App {
         if !provider.local() && !provider.remote() || self.shelf.problem.is_some() {
             return;
         }
-        let follows = self.editor.follows();
+        // The entry may have been changed or deleted in another window.
+        let known = |p: &Profile| self.shelf.data.profile(&p.name) == Some(p);
+        let follows = self.editor.follows() && self.editor.profile.as_ref().is_none_or(known);
         let shown = match &self.editor.profile {
             Some(profile) if follows => profile.name.clone(),
             Some(profile) => format!("{}, changed", profile.name),
@@ -441,11 +474,13 @@ impl App {
         let request = self.editor.request();
         let base = self.baseline.clone();
         let base = base.as_deref().and_then(Opened::study);
-        let plan = self.editor.preview(base).ok();
         let data = &self.shelf.data;
         let profiles = data.profiles();
+        let applied = profiles.iter().map(|p| self.editor.with_profile(Some(p)));
+        let applied: Vec<_> = applied.collect();
+        let plan = self.editor.preview(base).ok();
         scrolling(ui, |ui| {
-            for (i, profile) in profiles.iter().enumerate() {
+            for (i, (profile, applied)) in profiles.iter().zip(&applied).enumerate() {
                 if i > 0 {
                     list_divider(ui);
                 }
@@ -473,7 +508,7 @@ impl App {
                     },
                     |ui| {
                         list_detail(ui, |ui| {
-                            let asked = profile_detail(ui, profile, &request, plan);
+                            let asked = profile_detail(ui, profile, &request, applied, plan);
                             if let Some(asked) = asked {
                                 ask = Some(match asked {
                                     // A copy opens for editing and is not kept
@@ -498,7 +533,15 @@ impl App {
             }
         }
         if let Some(ask) = ask {
+            let used = matches!(ask, Ask::UseProfile(_));
             self.ask(ask);
+            if used {
+                // Show what it did. The choice and its notices are folded away
+                // in a form that was not opened for them.
+                let form = (self.page == Page::Schedule, self.editor.paired);
+                unfold(ui.ctx(), ("advanced-settings", form));
+                find::point_at(ui.ctx(), "Settings profile");
+            }
         }
     }
 
@@ -564,7 +607,7 @@ impl App {
                 });
             }
             Ask::ChangeModel(old, new) => {
-                self.free_of_keys(new.as_slice(), &[])?;
+                self.free_of_keys(|key| key.check(&new))?;
                 let deleted = new.is_none().then(|| Deleted::Model(old.clone()));
                 self.shelf.data = self.home.change_saved(|s| s.change_model(&old, new))?;
                 self.shelf.model = None;
@@ -574,14 +617,18 @@ impl App {
                 self.shelf.profile = Some(ProfileForm::new(old, &from, system));
             }
             Ask::ChangeProfile(old, new) => {
-                self.free_of_keys(&[], new.as_slice())?;
+                self.free_of_keys(|key| key.check(&new))?;
                 let deleted = new.is_none().then(|| Deleted::Profile(old.clone()));
+                let kept = new.clone();
                 self.shelf.data = self.home.change_saved(|s| s.change_profile(&old, new))?;
+                for form in std::iter::once(&mut self.editor).chain(&mut self.draft) {
+                    form.profile_changed(&old, kept.as_ref());
+                }
                 self.shelf.profile = None;
                 self.shelf.deleted = deleted;
             }
             Ask::AddProfile(new) => {
-                self.free_of_keys(&[], std::slice::from_ref(&new))?;
+                self.free_of_keys(|key| key.check(&new))?;
                 self.shelf.data = self.home.change_saved(|s| {
                     s.add_profile(new);
                     Ok(())
@@ -589,7 +636,7 @@ impl App {
                 self.shelf.profile = None;
             }
             Ask::Undo => {
-                let Some(deleted) = self.shelf.deleted.take() else {
+                let Some(deleted) = self.shelf.deleted.clone() else {
                     return Ok(());
                 };
                 self.shelf.data = self.home.change_saved(|s| {
@@ -599,20 +646,29 @@ impl App {
                     }
                     Ok(())
                 })?;
+                // Only now. If it could not be kept, it can be tried again.
+                self.shelf.deleted = None;
             }
             Ask::StartOver => {
-                self.home.reset_saved()?;
+                // Another window may have done it already, and saved more.
                 self.shelf.refresh(&self.home);
+                if self.shelf.problem.is_some() {
+                    self.home.reset_saved()?;
+                    self.shelf.refresh(&self.home);
+                }
             }
         }
         Ok(())
     }
 
-    /// Close the dialog over a form, and open one when there is none.
+    /// Close the dialog over a form, and open one when there is none. Over a
+    /// review it is the form that is being reviewed.
     fn show_form(&mut self) {
         self.shell.dialog = None;
-        if !matches!(self.page, Page::New | Page::Schedule) {
-            self.navigate(Page::New);
+        match self.page.form() {
+            Page::New => self.page = Page::New,
+            Page::Schedule if self.schedule_gap().is_none() => self.page = Page::Schedule,
+            _ => self.navigate(Page::New),
         }
         self.status = None;
     }
@@ -634,6 +690,13 @@ fn group(ui: &mut Ui, provider: Provider) {
         medium(size::SMALL),
         muted,
     );
+}
+
+/// What tells this entry apart from the others for the search. Two providers
+/// can have a model of the same name.
+pub(super) fn row_key(model: &SavedModel) -> String {
+    let endpoint = model.endpoint.as_deref().unwrap_or_default();
+    format!("{} {} {endpoint}", model.provider.name(), model.id)
 }
 
 /// An alias with the identifier it stands for.
@@ -670,7 +733,7 @@ fn scrolling(ui: &mut Ui, contents: impl FnOnce(&mut Ui)) {
 fn model_row(ui: &mut Ui, model: &SavedModel, current: bool) -> Option<Ask> {
     let c = colors(ui);
     let mut ask = None;
-    let spot = find::spot(ui, model.name());
+    let spot = find::spot(ui, &row_key(model));
     let row = ui.horizontal(|ui| {
         ui.set_min_height(48.);
         ui.spacing_mut().item_spacing.x = space::S;
@@ -761,13 +824,13 @@ fn profile_detail(
     ui: &mut Ui,
     profile: &Profile,
     request: &Model,
+    applied: &Applied,
     plan: Option<&Plan>,
 ) -> Option<Ask> {
     let mut ask = None;
     let provider = request.provider;
     let live = provider.remote() || provider.local();
     if live {
-        let applied = profile.apply(request);
         caption(ui, format!("Requested from {}", provider_label(provider)));
         let (mut rows, unset) = stats::request(&applied.model);
         rows.retain(|(name, _)| !["Endpoint", "Tools"].contains(name));
@@ -775,7 +838,7 @@ fn profile_detail(
             rows.push(("Provider default", unset.join(", ").to_lowercase()));
         }
         stats::facts(ui, &rows);
-        let mut notes = left_out(&applied, provider);
+        let mut notes = left_out(applied, provider);
         notes.extend(lifted(&raised(request, &applied.model)));
         notes.extend(plan.and_then(|plan| uncovered(&applied.model, plan)));
         if !notes.is_empty() {

@@ -419,6 +419,37 @@ fn close_during_capture_requests_stop_and_waits_for_the_worker() {
 }
 
 #[test]
+fn a_panic_during_capture_waits_for_the_request_in_flight() {
+    let workspace = Workspace::new("panic-during-capture");
+    let mut app = workspace.app();
+    let (sender, events) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    app.job = Some(Job {
+        events,
+        cancel: Arc::clone(&cancel),
+        scheduled: false,
+        progress: 1,
+        total: 4,
+        base: None,
+    });
+    let worker = std::thread::spawn(move || {
+        let end = Instant::now() + Duration::from_secs(10);
+        while !cancel.load(Ordering::Acquire) && Instant::now() < end {
+            std::thread::yield_now();
+        }
+        // Without a waiting app the receiver is gone and these sends fail.
+        std::thread::sleep(Duration::from_millis(50));
+        sender.send(Event::Progress(2, 4)).is_ok()
+            && sender.send(Event::Done(Ok("saved".into()))).is_ok()
+    });
+    let lost = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _app = app;
+        panic!("window lost");
+    }));
+    assert!(lost.is_err() && worker.join().unwrap());
+}
+
+#[test]
 fn pick_pack_prepare_and_import_a_manual_sheet() {
     let workspace = Workspace::new("desktop-manual");
     let mut app = workspace.app();

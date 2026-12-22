@@ -383,7 +383,12 @@ impl Home {
         let mut saved = self.saved()?;
         change(&mut saved)?;
         saved.validate()?;
-        self.replace(&self.saved_path(), &serde_json::to_vec_pretty(&saved)?)?;
+        let bytes = serde_json::to_vec_pretty(&saved)?;
+        // A larger file could be written, but never read again.
+        if bytes.len() as u64 > MAX_FILE {
+            return Err(Error::Saved("delete an entry first. The list is full"));
+        }
+        self.replace(&self.saved_path(), &bytes)?;
         Ok(saved)
     }
 
@@ -406,6 +411,26 @@ impl Home {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn a_file_too_large_to_be_read_again_is_not_written() {
+        let folder = Folder::new("large");
+        let add = |n: usize| {
+            folder.0.change_saved(|s| {
+                s.add_profile(Profile {
+                    name: format!("Profile {n}"),
+                    // Each quote takes two bytes in the file.
+                    system_prompt: Some("\"".repeat(16 * 1024)),
+                    ..Default::default()
+                });
+                Ok(())
+            })
+        };
+        let refused = (0..MAX_ENTRIES).find(|n| add(*n).is_err());
+        let kept = refused.expect("a limit before the number of entries");
+        assert!(kept > 100);
+        assert_eq!(folder.0.saved().unwrap().profiles().len(), kept);
+    }
 
     struct Folder(Home);
     impl Folder {

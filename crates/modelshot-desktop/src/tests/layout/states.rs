@@ -525,6 +525,17 @@ fn saved_things() -> Vec<Screen> {
                 press(app, ctx, "Advanced settings");
             },
         ),
+        screen(
+            "new, prompt for another provider",
+            "Review snapshot",
+            |_, app, ctx| {
+                app.page = Page::New;
+                app.editor.provider = Provider::Openai;
+                app.editor.system = "Answer with the result only.".into();
+                press(app, ctx, "OpenRouter");
+                app.editor.name = "example-lab/model".into();
+            },
+        ),
         screen("new, changed profile", "Review snapshot", |_, app, ctx| {
             app.page = Page::New;
             hosted(app);

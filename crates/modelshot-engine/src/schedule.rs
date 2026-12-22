@@ -9,6 +9,7 @@ use modelshot_core::{
 use std::time::{Duration, Instant};
 
 pub fn interval(text: &str) -> Result<Duration, Error> {
+    let text = text.trim();
     let Some((index, unit)) = text.char_indices().last() else {
         return Err(Error::Schedule);
     };

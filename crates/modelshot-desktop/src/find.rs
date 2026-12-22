@@ -8,8 +8,8 @@ use super::*;
 use crate::overlay::Dialog;
 use crate::view::Filter;
 use eframe::egui::{
-    self, Align, Context, Id, Rect, Stroke, StrokeKind, Ui, epaint::RectShape, layers::ShapeIdx,
-    style::ScrollAnimation, vec2,
+    self, Align, Context, Id, Order, Rect, Stroke, StrokeKind, Ui, epaint::RectShape,
+    layers::ShapeIdx, style::ScrollAnimation, vec2,
 };
 use modelshot_core::bench::Track;
 use std::ops::Range;
@@ -37,6 +37,8 @@ fn fold(c: char) -> char {
             c => c,
         },
         c if c.is_whitespace() => ' ',
+        // The Greek small sigma has a second form at the end of a word.
+        'ς' => 'σ',
         c => c.to_lowercase().next().unwrap_or(c),
     }
 }
@@ -128,6 +130,8 @@ enum Aim {
 #[derive(Clone)]
 struct Lead {
     aim: Aim,
+    /// Whether it is in a dialog. The page behind can show the same name.
+    over: bool,
     /// When it came into view.
     seen: Option<f64>,
     /// The pass that last drew it. The first match of a page counts.
@@ -161,9 +165,10 @@ fn current(ctx: &Context) -> Option<Lead> {
     ctx.data(|d| d.get_temp(key()))
 }
 
-fn lead_to(ctx: &Context, aim: Aim) {
+fn lead_to(ctx: &Context, aim: Aim, over: bool) {
     let lead = Lead {
         aim,
+        over,
         seen: None,
         pass: None,
         patience: 60,
@@ -176,14 +181,20 @@ fn lead_to(ctx: &Context, aim: Aim) {
 
 /// Lead to the first control with this name on the page.
 pub fn point_at(ctx: &Context, name: &str) {
-    lead_to(ctx, Aim::Name(name.into()));
+    lead_to(ctx, Aim::Name(name.into()), false);
+}
+
+/// Lead to the row with this name in the dialog that has just opened.
+fn point_at_row(ctx: &Context, name: &str) {
+    lead_to(ctx, Aim::Name(name.into()), true);
 }
 
 /// A place behind a control, when the search leads to it. The caller paints
 /// the control and then passes the place to `reach`.
 pub fn spot(ui: &Ui, name: &str) -> Option<ShapeIdx> {
     let lead = current(ui.ctx())?;
-    let mine = matches!(&lead.aim, Aim::Name(wanted) if **wanted == *name);
+    let mine = matches!(&lead.aim, Aim::Name(wanted) if **wanted == *name)
+        && lead.over == (ui.layer_id().order > Order::Middle);
     let first = lead.pass != Some(ui.ctx().cumulative_pass_nr());
     (mine && first && ui.is_visible()).then(|| ui.painter().add(egui::Shape::Noop))
 }
@@ -448,7 +459,7 @@ impl Place {
 
 /// Something that has to change before a setting is on its page, and the
 /// name of the control that changes it.
-struct Gap {
+pub(super) struct Gap {
     reason: String,
     label: &'static str,
 }
@@ -468,6 +479,8 @@ pub struct Hit {
     pub quote: String,
     /// The searched words in the quote.
     pub marked: Range<usize>,
+    /// Where its evidence is read.
+    page: Page,
     /// What to point at in the evidence, unless only the name matched.
     needle: Option<Needle>,
 }
@@ -515,21 +528,29 @@ impl App {
         self.page == Page::Compare && self.comparison.is_some()
     }
 
-    /// The answers that hold every word, and whether there are more.
+    /// What `search_answers` reads, to tell when it has to read again.
+    pub(super) fn searched(&self) -> [Option<Arc<Opened>>; 2] {
+        let before = self.baseline.clone().filter(|_| self.reads_pair());
+        [self.current.clone(), before]
+    }
+
+    /// The answers that hold every word, and whether there are more. Those
+    /// with the whole phrase come first.
     pub(super) fn search_answers(&self, needle: &Needle) -> (Vec<Hit>, bool) {
-        let mut found = Vec::new();
+        let (mut exact, mut loose) = (Vec::new(), Vec::new());
+        let mut more = false;
         let Some(latest) = self.current.as_deref().and_then(Opened::study) else {
-            return (found, false);
+            return (exact, false);
         };
         let pair = self.reads_pair();
         let base = self.baseline.as_deref().and_then(Opened::study);
         let mut before = base.filter(|_| pair).map(|record| record.run().rows());
         for (task, observation) in latest.run().rows() {
             let old = before.as_mut().and_then(Iterator::next);
-            // A comparison lists only the questions that both runs asked.
-            if pair && task.track != Track::Replay {
-                continue;
-            }
+            // A comparison lists only the questions that both runs asked. The
+            // others are read in the open snapshot by itself.
+            let pair = pair && task.track == Track::Replay;
+            let old = old.filter(|_| pair);
             let raw = |o: &modelshot_core::study::Observation| o.response.raw.clone();
             let after = raw(observation).unwrap_or_default();
             let old = old.and_then(|(_, o)| raw(o)).unwrap_or_default();
@@ -545,11 +566,14 @@ impl App {
             if !needle.within(&texts) {
                 continue;
             }
+            let whole = parts.iter().any(|(_, text)| holds(text, &needle.phrase));
+            let first = whole || texts[..3].iter().any(|text| holds(text, &needle.phrase));
+            let found = if first { &mut exact } else { &mut loose };
             if found.len() == MOST {
-                return (found, true);
+                more = true;
+                continue;
             }
-            let whole = |(_, text): &(&str, &str)| holds(text, &needle.phrase);
-            let needle = if parts.iter().any(whole) {
+            let needle = if whole {
                 needle.clone().exact()
             } else {
                 needle.clone()
@@ -560,31 +584,33 @@ impl App {
             });
             let needle = first.is_some().then_some(needle);
             let (quote, marked) = first.unwrap_or_else(|| (category.clone(), 0..0));
-            let mut name = format!("{}  ·  {skill}", task.id);
-            if latest.run().plan.repeats > 1 {
-                name += &format!(", attempt {}", observation.attempt);
-            }
+            // Before the skill, which is the part a narrow list cuts off.
+            let attempt = if latest.run().plan.repeats > 1 {
+                format!("  ·  attempt {}", observation.attempt)
+            } else {
+                String::new()
+            };
+            let name = format!("{}{attempt}  ·  {skill}", task.id);
             found.push(Hit {
                 id: task.id.clone(),
                 attempt: observation.attempt,
                 name,
                 quote,
                 marked,
+                page: if pair { Page::Compare } else { Page::Inspect },
                 needle,
             });
         }
-        (found, false)
+        exact.append(&mut loose);
+        more |= exact.len() > MOST;
+        exact.truncate(MOST);
+        (exact, more)
     }
 
     /// Open the evidence at the searched words.
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
-        let page = if self.reads_pair() {
-            Page::Compare
-        } else {
-            Page::Inspect
-        };
         self.status = None;
-        self.page = page;
+        self.page = hit.page;
         self.filter.clear();
         let answer = (hit.id.clone(), hit.attempt);
         self.reading.open(Some(Filter::All), Some(answer));
@@ -594,13 +620,15 @@ impl App {
                 Some(needle) => Aim::Words(needle.clone().into()),
                 None => Aim::Name(hit.id.as_str().into()),
             },
+            false,
         );
     }
 
     /// The page that holds a setting, and the form on it. A form on screen
-    /// that has the setting is as good as any other.
+    /// that has the setting is as good as any other, and so is the one behind
+    /// a review.
     fn page_of(&self, at: At) -> Page {
-        let scheduling = self.page == Page::Schedule && self.schedule_gap().is_none();
+        let scheduling = self.page.form() == Page::Schedule && self.schedule_gap().is_none();
         match at {
             At::Model | At::Request if scheduling => Page::Schedule,
             At::Model | At::Request | At::Benchmark | At::Extra => Page::New,
@@ -617,14 +645,14 @@ impl App {
 
     /// The form that a page would show.
     fn form_of(&self, page: Page) -> &Editor {
-        let here = self.page == page || matches!(page, Page::Confirm { .. });
+        let here = self.page.form() == page.form();
         match &self.draft {
             Some(draft) if !here => draft,
             _ => &self.editor,
         }
     }
 
-    fn schedule_gap(&self) -> Option<Gap> {
+    pub(super) fn schedule_gap(&self) -> Option<Gap> {
         if self.timer.is_some() {
             gap("Stop the running schedule first.", "Stop schedule")
         } else if self.baseline.as_deref().and_then(Opened::study).is_none() {
@@ -651,10 +679,17 @@ impl App {
                 gap(format!("{who} needs no model."), "Model")
             }
             (At::Benchmark, _) if form.paired => gap(repeats, "Questions to repeat"),
-            (At::Extra, "Seed") => match own {
-                Some(pack) if pack.fixed() => gap("Fixed questions use no seed.", "Benchmark"),
-                _ => None,
-            },
+            (At::Extra, "Seed") => {
+                let (pack, label) = if form.paired {
+                    let repeated = base.map(|record| &record.run().plan.settings);
+                    let pack = repeated.and_then(|settings| settings.pack.as_ref());
+                    (pack, "Questions to repeat")
+                } else {
+                    (own, "Benchmark")
+                };
+                pack.filter(|pack| pack.fixed())
+                    .and_then(|_| gap("Fixed questions use no seed.", label))
+            }
             (At::Extra, _) if form.paired => gap(repeats, "Questions to repeat"),
             (At::Extra, "Attempts per task") => None,
             (At::Extra, _) if own.is_some() => {
@@ -667,6 +702,9 @@ impl App {
                 gap("Only for a server on this computer.", "Model")
             }
             (At::Request, _) if !sends => unsent(),
+            (At::Request, "Settings profile") if self.shelf.problem.is_some() => {
+                gap("The saved models and profiles cannot be read.", "Model")
+            }
             (At::Request, "Reasoning effort") if !provider.reasoning_effort() => {
                 gap(format!("{who} takes no reasoning effort."), "Model")
             }
@@ -686,6 +724,9 @@ impl App {
             }
             (At::Review, _) if form.name.trim().is_empty() => {
                 gap("Enter a model identifier first.", "Model identifier")
+            }
+            (At::Review, _) if !scheduled && !form.seeded() => {
+                gap("Correct the seed first.", "Seed")
             }
             (At::Review, _) if form.refusal().is_some() => {
                 gap("Correct the settings first.", "Model identifier")
@@ -723,10 +764,9 @@ impl App {
             page = if schedule { Page::Schedule } else { Page::New };
         }
         if self.page != page {
-            // The review follows the form it belongs to, also a recheck.
-            if !matches!(page, Page::Confirm { .. })
-                || !matches!(self.page, Page::New | Page::Schedule)
-            {
+            // A review and its form belong together, also those of a recheck.
+            // Anything else puts the reader's own form back.
+            if self.page.form() != page.form() {
                 self.navigate(page);
             }
             self.page = page;
@@ -744,7 +784,8 @@ impl App {
         if matches!(label, "Model identifier" | "Model name") {
             unfold(ctx, ("change-model", form));
         }
-        if missing.is_none() && matches!(place.at, At::Extra | At::Request) {
+        let seed = matches!(label, "Seed" | "Fresh seed");
+        if missing.is_none() && matches!(place.at, At::Extra | At::Request) || seed {
             unfold(ctx, ("advanced-settings", form));
         }
         point_at(
@@ -772,6 +813,7 @@ impl App {
             Some(dialog) => {
                 self.open_shelf(dialog);
                 unfold_row(ctx, Id::unique(("profile", name)));
+                point_at_row(ctx, name);
             }
             None => {
                 self.navigate(Page::Library);
@@ -780,8 +822,8 @@ impl App {
                     let wait = "Finish or discard the open draft first.";
                     self.status = Some((wait.into(), false));
                 }
+                point_at(ctx, name);
             }
         }
-        point_at(ctx, name);
     }
 }
