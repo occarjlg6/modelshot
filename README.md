@@ -64,7 +64,7 @@ Choose **Take the tour** to see two simulated changes and what each part of the 
 
 ## Find benchmarks that others share
 
-Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. See the [marketplace guide](docs/MARKETPLACE.md).
+Open **Marketplace** in the desktop app to search shared benchmarks, read their questions and download them. From a terminal use `modelshot marketplace list` and `modelshot marketplace get NAME`. Publishing and rating need a marketplace with accounts, which is not online yet. See the [marketplace guide](docs/MARKETPLACE.md).
 
 ## Explore the project
 

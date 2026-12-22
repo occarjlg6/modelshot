@@ -5,6 +5,25 @@ use modelshot_core::Snapshot;
 use std::fs;
 use std::process::Command;
 
+/// Windows gives the first thread of a program 1 MiB of stack. This asks for the
+/// same here, so that a command too many is noticed on any computer.
+#[cfg(unix)]
+#[test]
+fn the_program_starts_with_the_stack_that_windows_gives() {
+    let dir = Workspace::new();
+    for args in [["demo", "--legacy"], ["marketplace", "--help"]] {
+        let output = Command::new("sh")
+            .args(["-c", "ulimit -s 1024 && exec \"$0\" \"$@\""])
+            .arg(env!("CARGO_BIN_EXE_modelshot"))
+            .args(args)
+            .current_dir(&dir.0)
+            .env("MODELSHOT_HOME", dir.0.join("personal"))
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}: {output:?}");
+    }
+}
+
 #[test]
 fn legacy_demo_persists_a_pair_and_repeats_safely() {
     let dir = Workspace::new();
@@ -1293,6 +1312,19 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let ready = prepare(&["--title", "Thirty logic questions"], true);
     assert!(ready.contains("both become public when"));
     assert!(prepare(&["--title", "Thirty logic questions"], false).contains("exists"));
+    // The pack names its author, which stays unless it is the same person.
+    assert!(ready.contains("also names its earlier author"), "{ready}");
+    fs::remove_file(dir.0.join("to-send.json")).unwrap();
+    let own = [
+        "--title",
+        "Thirty logic questions",
+        "--own-work",
+        "--name",
+        "logic-30",
+    ];
+    assert!(!prepare(&own, true).contains("earlier author"));
+    let sent = fs::read_to_string(dir.0.join("to-send.json")).unwrap();
+    assert!(sent.contains(r#""name":"logic-30""#));
 
     let accept = [
         "marketplace",
@@ -1344,6 +1376,504 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     ];
     dir.cli(&out, true);
     assert!(dir.0.join("copy.json").is_file());
+}
+
+/// What a marketplace on this computer was asked: method and path, the session
+/// and the body.
+type Asked = Vec<(String, Option<String>, String)>;
+
+/// A marketplace on this computer that answers what the test tells it to.
+struct Market<'a> {
+    dir: &'a Workspace,
+    place: String,
+    asked: std::sync::Arc<std::sync::Mutex<Asked>>,
+    stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+impl<'a> Market<'a> {
+    fn new(
+        dir: &'a Workspace,
+        answers: impl Fn(&str, &str) -> (u16, String) + Send + 'static,
+    ) -> Self {
+        use std::io::{BufRead, BufReader, Read, Write};
+        let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let place = format!("http://{}/v1", socket.local_addr().unwrap());
+        socket.set_nonblocking(true).unwrap();
+        let asked = std::sync::Arc::new(std::sync::Mutex::new(Asked::new()));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (log, done) = (asked.clone(), stop.clone());
+        std::thread::spawn(move || {
+            while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                let Ok((mut stream, _)) = socket.accept() else {
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                    continue;
+                };
+                stream.set_nonblocking(false).unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut head = String::new();
+                while reader.read_line(&mut head).unwrap() > 2 {}
+                let field = |name: &str| {
+                    head.lines().find_map(|l| {
+                        let (key, value) = l.split_once(':')?;
+                        key.eq_ignore_ascii_case(name)
+                            .then(|| value.trim().to_owned())
+                    })
+                };
+                let length = field("content-length").map_or(0, |n| n.parse().unwrap());
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                let body = String::from_utf8(body).unwrap();
+                let what = head.replacen("/v1/", "", 1);
+                let what = what.rsplit_once(" HTTP").unwrap().0.to_owned();
+                let (status, reply) = answers(&what, &body);
+                log.lock()
+                    .unwrap()
+                    .push((what, field("authorization"), body));
+                write!(
+                    stream,
+                    "HTTP/1.1 {status} Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+                    reply.len()
+                )
+                .unwrap();
+            }
+        });
+        Self {
+            dir,
+            place,
+            asked,
+            stop,
+        }
+    }
+
+    fn run(&self, args: &[&str], success: bool) -> String {
+        let args = [&["marketplace"][..], args, &["--from", &self.place]].concat();
+        let said = self.dir.cli(&args, success);
+        for secret in ["device-canary", "token-canary"] {
+            assert!(!said.contains(secret), "{said}");
+        }
+        assert!(
+            !said.contains('\u{1b}') && !said.contains('\u{202e}'),
+            "{said}"
+        );
+        said
+    }
+
+    /// What was asked since the last time, without the public list.
+    fn asked(&self) -> Asked {
+        let mut asked = std::mem::take(&mut *self.asked.lock().unwrap());
+        asked.retain(|(what, ..)| what != "GET index.json");
+        asked
+    }
+
+    /// The only change that was asked for since the last time.
+    fn sent(&self) -> (String, serde_json::Value) {
+        let mut asked = self.asked();
+        asked.retain(|(what, ..)| !what.starts_with("GET "));
+        assert_eq!(asked.len(), 1, "{asked:?}");
+        let (what, session, body) = asked.remove(0);
+        assert_eq!(session.as_deref(), Some("Bearer token-canary"), "{what}");
+        (what, serde_json::from_str(&body).unwrap_or_default())
+    }
+}
+
+impl Drop for Market<'_> {
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+const READ_SQL: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../catalog/listings/read-sql@1.json"
+);
+
+/// The public list as a marketplace with accounts gives it.
+fn list_with_accounts() -> serde_json::Value {
+    let list = include_str!("../../../catalog/index.json");
+    let mut list: serde_json::Value = serde_json::from_str(list).unwrap();
+    list["accounts"] = true.into();
+    for entry in list["entries"].as_array_mut().unwrap() {
+        let popular = entry["name"] == "read-sql";
+        entry["community"] = serde_json::json!({
+            "publisher": "someone", "downloads": if popular { 40 } else { 2 },
+            "ratings": 2, "stars": if popular { 9 } else { 4 },
+        });
+    }
+    list
+}
+
+fn account_answers(what: &str) -> (u16, String) {
+    use serde_json::json;
+    let answer = match what {
+        "GET index.json" => list_with_accounts(),
+        "POST login" => {
+            json!({ "code": "device-canary", "user_code": "WDJB-MJHT", "interval": 1, "expires_in": 60 })
+        }
+        "POST session" => json!({ "token": "token-canary", "login": "ada" }),
+        "GET me" => json!({
+            "id": 7, "login": "ada", "since": "2020-01-01T00:00:00Z", "trusted": false,
+            "banned": false, "moderator": true, "terms": "2026-12-22", "sessions": 2,
+            "listings": [
+                { "name": "my-sql", "version": "2", "title": "Mine\u{1b}[2J", "state": "hidden", "note": "It copies a book.", "terms": "2026-12-01" },
+                { "name": "my-sql", "version": "1", "title": "Mine", "state": "public", "note": "", "terms": "2026-12-01" },
+            ],
+            "ratings": [
+                { "name": "extract-facts", "stars": 2, "text": "Too easy.", "hidden": true, "note": "It names a person." },
+            ],
+            "reports": [
+                { "id": 12, "name": "read-sql", "version": "1", "reason": "wrong", "detail": "Question 3 is wrong.", "closed_ms": 1_766_400_000_000_u64 },
+            ],
+        }),
+        "POST listings?terms=2026-12-22" => {
+            return (201, json!({ "state": "waiting" }).to_string());
+        }
+        "GET ratings/read-sql" => json!({ "ratings": [
+            { "account": 9, "login": "bob", "stars": 4, "text": "Clear.\u{202e}\nAnd short.", "written_ms": 1_766_400_000_000_u64 },
+        ]}),
+        "GET moderation" => {
+            let list = list_with_accounts();
+            let mut entry = list["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|e| e["name"] == "read-sql")
+                .unwrap()
+                .clone();
+            entry.as_object_mut().unwrap().remove("community");
+            json!({
+                "waiting": [{ "entry": entry, "account": 8, "login": "eve" }],
+                "reports": [{
+                    "id": 5, "name": "extract-facts", "version": "1", "reason": "copied", "detail": "From a book.",
+                    "login": null, "state": "public", "publisher_id": 8, "publisher": "eve",
+                }],
+            })
+        }
+        "GET listings/read-sql@1.json" => return (200, fs::read_to_string(READ_SQL).unwrap()),
+        _ => json!({}),
+    };
+    (200, answer.to_string())
+}
+
+#[test]
+fn an_account_signs_in_publishes_and_signs_out_from_the_terminal() {
+    let dir = Workspace::new();
+    let closed = Market::new(&dir, |_, _| (200, r#"{"schema":1,"entries":[]}"#.into()));
+    assert!(closed.run(&["login"], false).contains("has no accounts"));
+
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    let publish = ["publish", READ_SQL];
+    assert!(market.run(&publish, false).contains("sign in first"));
+    let login = market.run(&["login"], true);
+    assert!(login.contains("https://github.com/login/device and enter WDJB-MJHT"));
+    assert!(login.contains("Signed in to 127.0.0.1 as ada"));
+    // Another sign-in would leave this session open without a way to end it.
+    assert!(
+        market
+            .run(&["login"], false)
+            .contains("already signed in to 127.0.0.1 as ada")
+    );
+
+    // The terms are accepted by their date, so nobody accepts later ones unread.
+    market.asked();
+    for old in [
+        &publish[..],
+        &["publish", READ_SQL, "--accept-terms", "2026-12-01"],
+    ] {
+        let terms = market.run(old, false);
+        assert!(
+            terms.contains("/terms and add --accept-terms 2026-12-22"),
+            "{terms}"
+        );
+    }
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+    let publish = ["publish", READ_SQL, "--accept-terms", "2026-12-22"];
+    assert!(
+        market
+            .run(&publish, true)
+            .contains("once a person has looked at it")
+    );
+    let asked = market.asked();
+    let sent = asked.last().unwrap();
+    assert_eq!(sent.1.as_deref(), Some("Bearer token-canary"));
+    assert_eq!(sent.2.as_bytes(), fs::read(READ_SQL).unwrap());
+
+    // What a person should look at stops it until they say so.
+    let mut listing: serde_json::Value =
+        serde_json::from_slice(&fs::read(READ_SQL).unwrap()).unwrap();
+    listing["summary"] =
+        "Questions about SQL. Write to someone@my-site.net if one is wrong.".into();
+    let file = dir.0.join("remark.json");
+    fs::write(&file, serde_json::to_vec(&listing).unwrap()).unwrap();
+    let mut publish = vec!["publish", "remark.json", "--accept-terms", "2026-12-22"];
+    let remarks = market.run(&publish, false);
+    assert!(
+        remarks.contains("The description contains") && remarks.contains("--accept-remarks"),
+        "{remarks}"
+    );
+    assert!(market.asked().is_empty());
+    publish.push("--accept-remarks");
+    market.run(&publish, true);
+    assert_eq!(market.sent().0, "POST listings?terms=2026-12-22");
+
+    assert!(
+        market
+            .run(&["logout"], true)
+            .contains("Signed out of 127.0.0.1")
+    );
+    assert_eq!(market.sent().0, "DELETE session");
+    assert!(
+        market
+            .run(&["logout"], true)
+            .contains("You are not signed in")
+    );
+
+    market.run(&["login"], true);
+    market.asked();
+    let everywhere = market.run(&["logout", "--everywhere"], true);
+    assert!(everywhere.contains("on every computer"));
+    assert_eq!(market.sent().0, "DELETE session?everywhere=1");
+    assert!(market.run(&["account"], false).contains("sign in first"));
+}
+
+#[test]
+fn an_account_rates_reports_and_leaves_from_the_terminal() {
+    use serde_json::json;
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    // Reading and reporting need no account.
+    let ratings = market.run(&["ratings", "read-sql"], true);
+    assert!(ratings.contains("4 of 5  bob  2025-12-22"), "{ratings}");
+    assert!(
+        ratings.contains("      Clear.\n      And short.\n"),
+        "{ratings}"
+    );
+    let report = [
+        "report",
+        "read-sql",
+        "--reason",
+        "wrong",
+        "--detail",
+        "Question 3 is wrong.",
+    ];
+    assert!(market.run(&report, true).contains("Sent without a name"));
+    let asked = market.asked();
+    assert!(asked.iter().all(|(_, session, _)| session.is_none()));
+    let body: serde_json::Value = serde_json::from_str(&asked[1].2).unwrap();
+    let expected = json!({ "name": "read-sql", "version": "1", "reason": "wrong", "detail": "Question 3 is wrong." });
+    assert_eq!(body, expected);
+
+    market.run(&["login"], true);
+    market.asked();
+    assert!(market.run(&report, true).contains("with your name, ada"));
+    assert_eq!(market.sent(), ("POST reports".into(), expected));
+    let mut nameless = report.to_vec();
+    nameless.push("--nameless");
+    market.run(&nameless, true);
+    assert_eq!(market.asked()[0].1, None);
+    market.run(&["unreport", "12"], true);
+    assert_eq!(market.sent().0, "DELETE reports/12");
+
+    let account = market.run(&["account"], true);
+    for text in [
+        "ada in 127.0.0.1",
+        "GitHub account 7, created on 2020-01-01. Signed in on 2 computers.",
+        "terms of 2026-12-01",
+        "my-sql 2  hidden by a moderator\n      Mine[2J\n      It copies a book.",
+        "my-sql 1  public",
+        "extract-facts  2 of 5  hidden by a moderator\n      Too easy.\n      It names a person.",
+        "12  read-sql 1  closed on 2025-12-22\n      Question 3 is wrong.",
+    ] {
+        assert!(account.contains(text), "{text}: {account}");
+    }
+
+    market.asked();
+    let rate = ["rate", "read-sql", "--stars", "4", "--text", "Clear."];
+    assert!(
+        market
+            .run(&rate, true)
+            .contains("is public: 4 of 5, by ada")
+    );
+    let sent = json!({ "stars": 4, "text": "Clear." });
+    assert_eq!(market.sent(), ("PUT ratings/read-sql".into(), sent));
+    market.run(&["rate", "read-sql", "--stars", "6"], false);
+    let hidden = market.run(&["rate", "extract-facts", "--stars", "5"], false);
+    assert!(hidden.contains("It names a person."), "{hidden}");
+    market.asked();
+    market.run(&["unrate", "read-sql"], true);
+    assert_eq!(market.sent().0, "DELETE ratings/read-sql");
+    // This would delete the account.
+    assert!(
+        market
+            .run(&["unrate", "../me"], false)
+            .contains("is not published here")
+    );
+    assert!(market.asked().is_empty());
+
+    // What cannot be undone says so first.
+    let withdraw = market.run(&["withdraw", "my-sql", "1"], false);
+    assert!(withdraw.contains("--yes"), "{withdraw}");
+    assert!(
+        market
+            .run(&["delete-account"], false)
+            .contains("/privacy says what remains")
+    );
+    assert!(market.asked().is_empty());
+    market.run(&["withdraw", "my-sql", "1", "--yes"], true);
+    assert_eq!(market.sent().0, "DELETE listings/my-sql@1.json");
+    market.run(&["delete-account", "--yes"], true);
+    assert_eq!(market.sent().0, "DELETE me");
+    assert!(market.run(&["account"], false).contains("sign in first"));
+}
+
+#[test]
+fn a_moderator_decides_from_the_terminal() {
+    use serde_json::json;
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    market.run(&["login"], true);
+    let list = market.run(&["moderate", "list"], true);
+    for text in [
+        "read-sql 1  Reading SQL queries",
+        "sent by eve, account 8",
+        "5  extract-facts 1  It copies work without permission",
+        "Published by eve, account 8 · sent by someone without an account\n      From a book.",
+    ] {
+        assert!(list.contains(text), "{text}: {list}");
+    }
+    let read = market.run(&["moderate", "read", "read-sql", "1"], true);
+    assert!(read.contains("Question 18 of 18") && read.contains("Answer: 3\n"));
+    let sha256 = read.trim().rsplit(' ').next().unwrap();
+    assert_eq!(sha256.len(), 64);
+    let ratings = market.run(&["moderate", "ratings", "read-sql"], true);
+    assert!(ratings.contains("bob  2025-12-22  account 9"), "{ratings}");
+    assert!(market.asked().last().unwrap().1.is_some());
+
+    for (args, expected) in [
+        (
+            &["approve", "read-sql", "1", "--sha256", sha256][..],
+            json!({ "action": "approve", "name": "read-sql", "version": "1", "sha256": sha256 }),
+        ),
+        (
+            &[
+                "hide",
+                "my-sql",
+                "--version",
+                "1",
+                "--note",
+                "It is copied.",
+            ],
+            json!({ "action": "hide", "name": "my-sql", "version": "1", "note": "It is copied." }),
+        ),
+        (
+            &[
+                "hide",
+                "my-sql",
+                "--every-version",
+                "--note",
+                "It is copied.",
+            ],
+            json!({ "action": "hide", "name": "my-sql", "note": "It is copied." }),
+        ),
+        (
+            &[
+                "hide-rating",
+                "read-sql",
+                "--account",
+                "9",
+                "--note",
+                "It is spam.",
+            ],
+            json!({ "action": "hide-rating", "name": "read-sql", "account": 9, "note": "It is spam." }),
+        ),
+        (
+            &["close-reports", "extract-facts", "1", "--report", "5"],
+            json!({ "action": "close", "name": "extract-facts", "version": "1", "report": 5 }),
+        ),
+        (
+            &["close-account", "8", "--yes"],
+            json!({ "action": "ban", "account": 8 }),
+        ),
+    ] {
+        market.run(&[&["moderate"][..], args].concat(), true);
+        assert_eq!(market.sent(), ("POST moderation".into(), expected));
+    }
+    for args in [
+        // Which version has to be said.
+        &["hide", "my-sql", "--note", "It is copied."][..],
+        &["close-account", "8"],
+        &["close-account", "7", "--yes"],
+    ] {
+        market.run(&[&["moderate"][..], args].concat(), false);
+    }
+    assert!(market.asked().iter().all(|(what, ..)| what == "GET me"));
+}
+
+#[test]
+fn a_session_that_has_ended_is_forgotten_and_a_lost_connection_is_not() {
+    use std::sync::atomic::{AtomicU16, Ordering};
+    let dir = Workspace::new();
+    let status = std::sync::Arc::new(AtomicU16::new(200));
+    let now = status.clone();
+    let market = Market::new(&dir, move |what, _| {
+        let status = now.load(Ordering::Relaxed);
+        let open = ["GET index.json", "POST login", "POST session"].contains(&what);
+        match status {
+            _ if open => account_answers(what),
+            200 => account_answers(what),
+            _ => (
+                status,
+                r#"{"error":"Something went wrong here. Try again later.","code":"failed"}"#.into(),
+            ),
+        }
+    });
+    market.run(&["login"], true);
+    status.store(500, Ordering::Relaxed);
+    for args in [&["account"][..], &["logout", "--everywhere"], &["login"]] {
+        assert!(
+            market.run(args, false).contains("Try again later"),
+            "{args:?}"
+        );
+    }
+    // Here it ends at once, and there after a while.
+    let logout = market.run(&["logout"], true);
+    assert!(logout.contains("signed out on this computer") && logout.contains("90 days"));
+
+    status.store(200, Ordering::Relaxed);
+    market.run(&["login"], true);
+    status.store(401, Ordering::Relaxed);
+    assert!(
+        market
+            .run(&["account"], false)
+            .contains("your session has ended")
+    );
+    assert!(market.run(&["account"], false).contains("sign in first"));
+    status.store(200, Ordering::Relaxed);
+    market.run(&["login"], true);
+    status.store(401, Ordering::Relaxed);
+    // An ended session does not stop a new sign-in.
+    assert!(market.run(&["login"], true).contains("Signed in"));
+}
+
+#[test]
+fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
+    let dir = Workspace::new();
+    let market = Market::new(&dir, |what, _| account_answers(what));
+    for sort in ["downloads", "rating"] {
+        let list = market.run(&["list", "--sort", sort], true);
+        assert!(list.starts_with("read-sql 1"), "{list}");
+        assert!(list.contains("4.5 of 5, 2 ratings · 40 downloads"));
+    }
+    assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
+    let show = market.run(&["show", "read-sql"], true);
+    assert!(
+        show.contains(
+            "Publisher  someone on GitHub\nRating     4.5 of 5, 2 ratings\nDownloads  40\n"
+        )
+    );
+    assert!(!show.contains("Answer: "));
+    let show = market.run(&["show", "read-sql", "--questions"], true);
+    assert!(show.contains("Question 1 of 18 · late-loans-count") && show.contains("Answer: 3\n"));
+    assert!(!dir.0.join("personal/benchmarks").exists());
 }
 
 #[test]

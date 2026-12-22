@@ -351,6 +351,7 @@ impl App {
         }
         if page == Page::Marketplace && self.page == page {
             self.market.open = None;
+            self.market.desk.leave_page();
         }
         self.page = page;
         self.shell.book.leave_page();

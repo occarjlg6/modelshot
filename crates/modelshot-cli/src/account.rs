@@ -1,0 +1,796 @@
+//! What needs an account in a marketplace, from the terminal. The desktop
+//! offers the same, and a test below stops either of them from falling behind.
+use crate::Result;
+use crate::common::plain;
+use crate::marketplace::{questions, source};
+use clap::{Args, Subcommand};
+use modelshot_engine::{
+    Error,
+    account::{DEVICE_PAGE, Decision, Profile, REASONS, Rating, Service, Session, State},
+    catalog,
+    storage::{Home, utc},
+};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
+
+#[derive(Args)]
+pub struct Place {
+    /// Another marketplace, by its https address
+    #[arg(long)]
+    from: Option<String>,
+}
+
+#[derive(Subcommand)]
+pub enum Account {
+    /// Sign in with GitHub, to publish, rate and see your reports
+    Login {
+        #[command(flatten)]
+        place: Place,
+    },
+    /// End the session on this computer and in the marketplace
+    Logout {
+        /// End the sessions on all your computers
+        #[arg(long)]
+        everywhere: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Show everything that the marketplace keeps about your account
+    #[command(name = "account")]
+    Show {
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Publish a prepared file, with every question and answer in it
+    Publish {
+        /// What `prepare` has written
+        file: PathBuf,
+        /// Accept the terms of this date, and confirm that you may share the file
+        #[arg(long, value_name = "DATE")]
+        accept_terms: Option<String>,
+        /// Publish it with the email addresses or personal paths that were found
+        #[arg(long)]
+        accept_remarks: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Take back a version that you have published
+    Withdraw {
+        name: String,
+        version: String,
+        /// Withdraw it now. A version that was public cannot be used again
+        #[arg(long)]
+        yes: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Read what people say about a benchmark
+    Ratings {
+        name: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Rate a benchmark, or change your rating. Your GitHub name appears beside it
+    Rate {
+        name: String,
+        /// From 1 to 5
+        #[arg(long, value_parser = clap::value_parser!(u8).range(1..=5))]
+        stars: u8,
+        /// What was good or wrong, if you want to say it
+        #[arg(long, default_value = "")]
+        text: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Delete your rating of a benchmark
+    Unrate {
+        name: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Tell the moderators that something is wrong. It works without an account
+    Report {
+        name: String,
+        /// An earlier version instead of the newest one
+        #[arg(long)]
+        version: Option<String>,
+        /// wrong, copied, private, harmful or other
+        #[arg(long, value_parser = REASONS.map(|(key, _)| key))]
+        reason: String,
+        /// What the moderators should know
+        #[arg(long)]
+        detail: String,
+        /// Send it without your GitHub name. You cannot delete it later
+        #[arg(long)]
+        nameless: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Delete a report that you have sent, by its number
+    Unreport {
+        id: u64,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Delete your account and everything it has published there
+    #[command(name = "delete-account")]
+    Delete {
+        /// Delete it now. This cannot be undone
+        #[arg(long)]
+        yes: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Approve, hide and answer reports. Only for moderators
+    Moderate {
+        #[command(subcommand)]
+        command: Moderate,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum Moderate {
+    /// List what waits for approval and what people have reported
+    List {
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Read every question of a benchmark that waits for approval
+    Read {
+        name: String,
+        version: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Publish exactly the file that you have read
+    Approve {
+        name: String,
+        version: String,
+        /// The digest that `read` prints at the end
+        #[arg(long)]
+        sha256: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Hide or refuse a benchmark
+    Hide {
+        name: String,
+        /// Hide only this version
+        #[arg(
+            long,
+            required_unless_present = "every_version",
+            conflicts_with = "every_version"
+        )]
+        version: Option<String>,
+        /// Hide all of them
+        #[arg(long)]
+        every_version: bool,
+        /// The reason. Its publisher reads it
+        #[arg(long)]
+        note: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// List the ratings of a benchmark with the numbers of their accounts
+    Ratings {
+        name: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Hide one rating
+    HideRating {
+        name: String,
+        /// The number that `ratings` shows
+        #[arg(long)]
+        account: u64,
+        /// The reason. Its author reads it
+        #[arg(long)]
+        note: String,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Close every report about a version, up to the number that you have read
+    CloseReports {
+        name: String,
+        version: String,
+        /// The highest number that `list` shows for it
+        #[arg(long)]
+        report: u64,
+        #[command(flatten)]
+        place: Place,
+    },
+    /// Close an account and hide everything it has published and rated
+    CloseAccount {
+        /// The number that `list` and `ratings` show
+        account: u64,
+        /// Close it now
+        #[arg(long)]
+        yes: bool,
+        #[command(flatten)]
+        place: Place,
+    },
+}
+
+/// A marketplace with accounts, and the files of whoever uses it.
+struct Desk {
+    home: Home,
+    service: Service,
+}
+
+impl Desk {
+    fn open(place: Place) -> Result<Self> {
+        let home = Home::discover()?;
+        let source = source(place.from)?;
+        if source.list(&home)?.accounts
+            && let Some(service) = source.service()
+        {
+            return Ok(Self { home, service });
+        }
+        Err("this marketplace has no accounts".into())
+    }
+
+    fn session(&self) -> Result<Session> {
+        let session = self.service.session(&self.home);
+        Ok(session.ok_or("sign in first with modelshot marketplace login")?)
+    }
+
+    /// Ask with the session of this computer, and forget one that has ended.
+    fn signed<T>(
+        &self,
+        ask: impl FnOnce(&Service, &Session) -> std::result::Result<T, Error>,
+    ) -> Result<T> {
+        let session = self.session()?;
+        match ask(&self.service, &session) {
+            Err(Error::SignedOut) => {
+                self.service.forget(&self.home, &session)?;
+                Err("your session has ended. Sign in again with modelshot marketplace login".into())
+            }
+            result => Ok(result?),
+        }
+    }
+
+    fn profile(&self) -> Result<Profile> {
+        self.signed(Service::profile)
+    }
+
+    fn decide(&self, decision: &Decision) -> Result<()> {
+        self.signed(|service, session| service.decide(session, decision))
+    }
+}
+
+/// The date of a moment, or of a longer text that starts with it.
+fn day(ms: u64) -> String {
+    utc(ms).chars().take(10).collect()
+}
+
+/// Text of a person below the line it belongs to.
+fn below(out: &mut impl Write, text: &str) -> Result<()> {
+    for line in plain(text).lines().filter(|l| !l.trim().is_empty()) {
+        writeln!(out, "      {line}")?;
+    }
+    Ok(())
+}
+
+fn show(out: &mut impl Write, host: &str, profile: &Profile) -> Result<()> {
+    writeln!(
+        out,
+        "{} in {host}\nGitHub account {}, created on {}. Signed in on {}.",
+        profile.login,
+        profile.id,
+        profile.since,
+        match profile.sessions {
+            0 | 1 => "this computer".into(),
+            n => format!("{n} computers"),
+        }
+    )?;
+    let accepted = profile.listings.first().filter(|m| !m.terms.is_empty());
+    if let Some(mine) = accepted {
+        writeln!(
+            out,
+            "You accepted the terms of {} when you last published.",
+            mine.terms
+        )?;
+    }
+    if profile.banned {
+        writeln!(
+            out,
+            "A moderator has closed this account. It can no longer publish or rate."
+        )?;
+    }
+    writeln!(out, "\nYour benchmarks")?;
+    if profile.listings.is_empty() {
+        writeln!(out, "  You have not published anything yet.")?;
+    }
+    for mine in &profile.listings {
+        let state = match mine.state {
+            State::Waiting => "waiting for approval",
+            State::Public => "public",
+            State::Hidden => "hidden by a moderator",
+            State::Withdrawn => "withdrawn",
+        };
+        writeln!(out, "  {} {}  {state}", mine.name, mine.version)?;
+        below(out, &mine.title)?;
+        if mine.state == State::Hidden {
+            below(out, &mine.note)?;
+        }
+    }
+    writeln!(out, "\nYour ratings")?;
+    if profile.ratings.is_empty() {
+        writeln!(out, "  You have not rated anything yet.")?;
+    }
+    for given in &profile.ratings {
+        let state = if given.hidden {
+            "  hidden by a moderator"
+        } else {
+            ""
+        };
+        writeln!(out, "  {}  {} of 5{state}", given.name, given.stars)?;
+        below(out, &given.text)?;
+        if given.hidden {
+            below(out, &given.note)?;
+        }
+    }
+    if !profile.reports.is_empty() {
+        writeln!(out, "\nYour reports")?;
+    }
+    for sent in &profile.reports {
+        let state = sent
+            .closed_ms
+            .map_or_else(|| "open".to_owned(), |ms| format!("closed on {}", day(ms)));
+        writeln!(
+            out,
+            "  {}  {} {}  {state}",
+            sent.id, sent.name, sent.version
+        )?;
+        below(out, &sent.detail)?;
+    }
+    Ok(())
+}
+
+fn ratings(out: &mut impl Write, found: &[Rating]) -> Result<()> {
+    if found.is_empty() {
+        writeln!(out, "Nobody has rated it yet.")?;
+    }
+    for rating in found {
+        let account = rating
+            .account
+            .map(|n| format!("  account {n}"))
+            .unwrap_or_default();
+        writeln!(
+            out,
+            "{} of 5  {}  {}{account}",
+            rating.stars,
+            rating.login,
+            day(rating.written_ms)
+        )?;
+        below(out, &rating.text)?;
+    }
+    Ok(())
+}
+
+pub fn run(command: Account, out: &mut impl Write) -> Result<()> {
+    match command {
+        Account::Login { place } => {
+            let desk = Desk::open(place)?;
+            let service = &desk.service;
+            if let Some(session) = service.session(&desk.home) {
+                match service.profile(&session) {
+                    Ok(profile) => {
+                        return Err(format!(
+                            "you are already signed in to {} as {}. To use another account, run modelshot marketplace logout first",
+                            service.host(),
+                            profile.login
+                        )
+                        .into());
+                    }
+                    Err(Error::SignedOut) => service.forget(&desk.home, &session)?,
+                    Err(e) => return Err(e.into()),
+                }
+            }
+            let login = service.start()?;
+            writeln!(
+                out,
+                "Open {DEVICE_PAGE} and enter {}\nGo on only if GitHub names Modelshot Marketplace. Waiting…",
+                plain(&login.user_code)
+            )?;
+            out.flush()?;
+            let session = service.wait(&login, &AtomicBool::new(false))?;
+            let session = session.ok_or("the sign-in was cancelled")?;
+            service.keep(&desk.home, &session)?;
+            writeln!(out, "Signed in to {} as {}", service.host(), session.login)?;
+        }
+        Account::Logout {
+            everywhere: true,
+            place,
+        } => {
+            let desk = Desk::open(place)?;
+            desk.signed(|service, session| service.sign_out_everywhere(&desk.home, session))?;
+            writeln!(
+                out,
+                "Signed out of {} on every computer",
+                desk.service.host()
+            )?;
+        }
+        Account::Logout { place, .. } => {
+            let home = Home::discover()?;
+            // It has to end here even without a connection to read the list.
+            let service = source(place.from)?.service();
+            let service = service.ok_or("this marketplace has no accounts")?;
+            let host = service.host();
+            let Some(session) = service.session(&home) else {
+                writeln!(out, "You are not signed in to {host}")?;
+                return Ok(());
+            };
+            match service.sign_out(&home, &session) {
+                Ok(()) | Err(Error::SignedOut) => writeln!(out, "Signed out of {host}")?,
+                Err(e @ Error::Io(_)) => return Err(e.into()),
+                Err(_) => writeln!(
+                    out,
+                    "You are signed out on this computer. {host} did not answer, so the session ends there on its own within 90 days."
+                )?,
+            }
+        }
+        Account::Show { place } => {
+            let desk = Desk::open(place)?;
+            show(out, desk.service.host(), &desk.profile()?)?;
+        }
+        Account::Publish {
+            file,
+            accept_terms,
+            accept_remarks,
+            place,
+        } => {
+            let (listing, _) = catalog::open(&file)?;
+            modelshot_engine::ensure_private(&listing)?;
+            let remarks = listing.remarks();
+            if let Some(remark) = remarks.iter().find(|r| r.secret) {
+                return Err(format!("{remark}. Remove it before you publish").into());
+            }
+            if !remarks.is_empty() && !accept_remarks {
+                let list: Vec<_> = remarks.iter().map(|r| format!("\n  {r}")).collect();
+                return Err(format!(
+                    "look at this before everyone can read it:{}\nCorrect it, or add --accept-remarks to publish it as it is",
+                    list.concat()
+                )
+                .into());
+            }
+            let desk = Desk::open(place)?;
+            let terms = desk.profile()?.terms;
+            if accept_terms.as_deref() != Some(&terms) {
+                return Err(format!(
+                    "publishing makes every question and answer public. Read {} and add --accept-terms {}",
+                    desk.service.page("terms"),
+                    plain(&terms)
+                )
+                .into());
+            }
+            let state = desk.signed(|service, me| service.publish(me, &listing, &terms))?;
+            writeln!(
+                out,
+                "{} {} {}",
+                listing.pack.name,
+                listing.pack.version,
+                match state {
+                    State::Public => "is public.",
+                    _ => "was sent. It appears once a person has looked at it.",
+                }
+            )?;
+        }
+        Account::Withdraw {
+            name,
+            version,
+            yes,
+            place,
+        } => {
+            if !yes {
+                return Err(format!(
+                    "nobody could download {name} {version} any longer, but copies that people have stay with them. A version that was public cannot be used again. Add --yes to withdraw it"
+                )
+                .into());
+            }
+            let desk = Desk::open(place)?;
+            desk.signed(|service, me| service.withdraw(me, &name, &version))?;
+            writeln!(out, "{name} {version} is no longer in the marketplace.")?;
+        }
+        Account::Ratings { name, place } => {
+            ratings(out, &Desk::open(place)?.service.ratings(None, &name)?)?;
+        }
+        Account::Rate {
+            name,
+            stars,
+            text,
+            place,
+        } => {
+            let desk = Desk::open(place)?;
+            let known = desk.profile()?.ratings;
+            if let Some(given) = known.iter().find(|r| r.name == name && r.hidden) {
+                return Err(format!(
+                    "a moderator has hidden your rating of {name}, so nobody else sees it. {}",
+                    given.note
+                )
+                .into());
+            }
+            desk.signed(|service, me| service.rate(me, &name, stars, &text))?;
+            writeln!(
+                out,
+                "Your rating of {name} is public: {stars} of 5, by {}.",
+                desk.session()?.login
+            )?;
+        }
+        Account::Unrate { name, place } => {
+            Desk::open(place)?.signed(|service, me| service.unrate(me, &name))?;
+            writeln!(out, "Your rating of {name} is deleted.")?;
+        }
+        Account::Report {
+            name,
+            version,
+            reason,
+            detail,
+            nameless,
+            place,
+        } => {
+            let home = Home::discover()?;
+            let source = source(place.from)?;
+            let catalog = source.list(&home)?;
+            let service = source.service().filter(|_| catalog.accounts);
+            let service = service.ok_or(
+                "this marketplace takes no reports here. Report a problem on the page where its files are published",
+            )?;
+            let entry = crate::marketplace::choose(&catalog, &name, version.as_deref())?;
+            let desk = Desk { home, service };
+            let known = desk.service.session(&desk.home).filter(|_| !nameless);
+            let who = match &known {
+                Some(session) => {
+                    desk.signed(|service, me| service.report(Some(me), entry, &reason, &detail))?;
+                    format!("with your name, {}", session.login)
+                }
+                None => {
+                    desk.service.report(None, entry, &reason, &detail)?;
+                    "without a name".into()
+                }
+            };
+            writeln!(
+                out,
+                "Sent {who}. A moderator will look at {} {}.",
+                entry.name, entry.version
+            )?;
+        }
+        Account::Unreport { id, place } => {
+            Desk::open(place)?.signed(|service, me| service.unreport(me, id))?;
+            writeln!(out, "The report {id} is deleted.")?;
+        }
+        Account::Delete { yes, place } => {
+            let desk = Desk::open(place)?;
+            let login = desk.session()?.login;
+            if !yes {
+                return Err(format!(
+                    "this removes {login}, its ratings and every benchmark it has published in {}. The names of benchmarks that were public stay taken, also for you. Copies that people have downloaded stay with them. Nothing on this computer changes. {} says what remains. Add --yes to delete the account, which cannot be undone",
+                    desk.service.host(),
+                    desk.service.page("privacy")
+                )
+                .into());
+            }
+            desk.signed(|service, me| service.leave(&desk.home, me))?;
+            writeln!(
+                out,
+                "The account {login} and everything it published in {} are deleted.",
+                desk.service.host()
+            )?;
+        }
+        Account::Moderate { command } => moderate(command, out)?,
+    }
+    Ok(())
+}
+
+fn moderate(command: Moderate, out: &mut impl Write) -> Result<()> {
+    match command {
+        Moderate::List { place } => {
+            let pending = Desk::open(place)?.signed(Service::pending)?;
+            writeln!(out, "Waiting for approval")?;
+            if pending.waiting.is_empty() {
+                writeln!(out, "  Nothing is waiting.")?;
+            }
+            for new in &pending.waiting {
+                let e = &new.entry;
+                writeln!(
+                    out,
+                    "  {} {}  {}\n      {}\n      {} questions · {} · {} · sent by {}, account {}",
+                    e.name,
+                    e.version,
+                    e.title,
+                    e.summary,
+                    e.questions,
+                    e.author,
+                    e.license,
+                    new.login,
+                    new.account
+                )?;
+            }
+            writeln!(out, "\nReports")?;
+            if pending.reports.is_empty() {
+                writeln!(out, "  Nothing is reported.")?;
+            }
+            for report in &pending.reports {
+                let reason = REASONS.iter().find(|(key, _)| *key == report.reason);
+                writeln!(
+                    out,
+                    "  {}  {} {}  {}{}\n      Published by {} · sent by {}",
+                    report.id,
+                    report.name,
+                    report.version,
+                    reason.map_or("Something else", |(_, text)| text),
+                    if report.state == State::Public {
+                        ""
+                    } else {
+                        "  no longer public"
+                    },
+                    match (&report.publisher, report.publisher_id) {
+                        (Some(login), Some(id)) => format!("{login}, account {id}"),
+                        _ => "a deleted account".into(),
+                    },
+                    report
+                        .login
+                        .as_deref()
+                        .unwrap_or("someone without an account")
+                )?;
+                below(out, &report.detail)?;
+            }
+        }
+        Moderate::Read {
+            name,
+            version,
+            place,
+        } => {
+            let desk = Desk::open(place)?;
+            let waiting = desk.signed(Service::pending)?.waiting;
+            let found = waiting
+                .into_iter()
+                .find(|c| c.entry.name == name && c.entry.version == version);
+            let entry = found
+                .ok_or_else(|| format!("{name} {version} is not waiting for approval"))?
+                .entry;
+            let listing = desk.signed(|service, me| service.preview(me, &entry))?;
+            writeln!(out, "{}\n{}", entry.title, entry.summary)?;
+            questions(out, &listing.pack)?;
+            writeln!(
+                out,
+                "\nTo publish exactly this file, run\nmodelshot marketplace moderate approve {name} {version} --sha256 {}",
+                entry.sha256
+            )?;
+        }
+        Moderate::Approve {
+            name,
+            version,
+            sha256,
+            place,
+        } => {
+            let said = format!("{name} {version} is public.");
+            Desk::open(place)?.decide(&Decision::Approve {
+                name,
+                version,
+                sha256,
+            })?;
+            writeln!(out, "{said}")?;
+        }
+        Moderate::Hide {
+            name,
+            version,
+            note,
+            place,
+            ..
+        } => {
+            let said = match &version {
+                Some(version) => format!("{name} {version} is hidden."),
+                None => format!("Every version of {name} is hidden."),
+            };
+            Desk::open(place)?.decide(&Decision::Hide {
+                name,
+                version,
+                note,
+            })?;
+            writeln!(out, "{said}")?;
+        }
+        Moderate::Ratings { name, place } => {
+            let found =
+                Desk::open(place)?.signed(|service, me| service.ratings(Some(me), &name))?;
+            ratings(out, &found)?;
+        }
+        Moderate::HideRating {
+            name,
+            account,
+            note,
+            place,
+        } => {
+            Desk::open(place)?.decide(&Decision::HideRating {
+                name,
+                account,
+                note,
+            })?;
+            writeln!(out, "The rating is hidden.")?;
+        }
+        Moderate::CloseReports {
+            name,
+            version,
+            report,
+            place,
+        } => {
+            Desk::open(place)?.decide(&Decision::Close {
+                name,
+                version,
+                report,
+            })?;
+            writeln!(out, "The reports up to {report} are closed.")?;
+        }
+        Moderate::CloseAccount {
+            account,
+            yes,
+            place,
+        } => {
+            let desk = Desk::open(place)?;
+            if desk.profile()?.id == account {
+                return Err(
+                    "this is your own account. To leave, use modelshot marketplace delete-account"
+                        .into(),
+                );
+            }
+            if !yes {
+                return Err(format!(
+                    "everything that the account {account} has published and rated would be hidden, and it could no longer take part. Add --yes to close it"
+                )
+                .into());
+            }
+            desk.decide(&Decision::Ban { account })?;
+            writeln!(out, "The account {account} is closed.")?;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    const ENGINE: &str = include_str!("../../modelshot-engine/src/account.rs");
+
+    /// The names after `start`, up to the first character that ends one.
+    fn names<'a>(text: &'a str, start: &'a str) -> impl Iterator<Item = &'a str> {
+        text.split(start).skip(1).map(|rest| {
+            let end = rest.find(|c: char| !c.is_alphanumeric() && c != '_');
+            &rest[..end.unwrap_or(rest.len())]
+        })
+    }
+
+    #[test]
+    fn the_terminal_and_the_desktop_do_the_same_with_an_account() {
+        let here = concat!(include_str!("account.rs"), include_str!("marketplace.rs"));
+        let here = here.split("mod tests").next().unwrap();
+        let desktop = concat!(
+            include_str!("../../modelshot-desktop/src/community.rs"),
+            include_str!("../../modelshot-desktop/src/moderation.rs"),
+        );
+        let service = ENGINE.split("impl Service {").nth(1).unwrap();
+        let service = service.split("\n}\n").next().unwrap();
+        let actions: Vec<_> = names(service, "pub fn ").collect();
+        assert!(actions.contains(&"publish") && actions.contains(&"leave"));
+        let decisions = ENGINE.split("pub enum Decision {").nth(1).unwrap();
+        let decisions = decisions.split("\n}\n").next().unwrap();
+        let decisions: Vec<_> = names(decisions, "\n    ")
+            .filter(|n| n.starts_with(|c: char| c.is_ascii_uppercase()))
+            .collect();
+        assert_eq!(decisions, ["Approve", "Hide", "HideRating", "Close", "Ban"]);
+        for (side, code) in [("terminal", here), ("desktop", desktop)] {
+            for action in &actions {
+                let used = [format!(".{action}("), format!("Service::{action}")];
+                assert!(
+                    used.iter().any(|u| code.contains(u)),
+                    "the {side} lacks what {action} does"
+                );
+            }
+            for decision in &decisions {
+                assert!(
+                    code.contains(&format!("Decision::{decision} ")),
+                    "the {side} lacks the decision {decision}"
+                );
+            }
+        }
+    }
+}

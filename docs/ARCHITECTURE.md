@@ -38,11 +38,13 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/interface.rs` | Settings of the desktop interface, kept apart from the shared preferences |
 | `modelshot-engine/src/saved.rs` | Named models and settings profiles of the desktop, their validation and the file they live in |
 | `modelshot-engine/src/catalog.rs` | Marketplace list, verified downloads and the folder behind them |
+| `modelshot-engine/src/account.rs` | Accounts of a marketplace: sign-in, session file, publishing, ratings, reports and moderation |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-guide/src/lib.rs`, `text.rs`, `language.rs`, `search.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer. A translation keeps the addresses |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
+| `modelshot-cli/src/marketplace.rs`, `account.rs` | The marketplace in the terminal, first without and then with an account. A test in `account.rs` compares it with the desktop |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/saved.rs` | Choosing and managing saved models and profiles, and the notices about raised, unsupported or partial settings |
@@ -54,6 +56,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/guide.rs` | The tour and the first steps |
 | `modelshot-desktop/src/window.rs`, `settings.rs` | Text size, theme and window size, when they are saved, and the page that changes them |
 | `modelshot-desktop/src/marketplace.rs` | Search, description and download of shared benchmarks |
+| `modelshot-desktop/src/community.rs`, `moderation.rs` | What needs an account: sign-in, the account page, the publishing form, ratings, reports and the pages of a moderator |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
 | `modelshot-desktop/src/help.rs`, `book.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `brands.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons, provider signs and charts |

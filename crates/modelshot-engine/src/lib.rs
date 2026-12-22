@@ -1,6 +1,7 @@
 //! Local workflows for Modelshot clients. All provider access is opt-in.
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
+pub mod account;
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
@@ -131,6 +132,11 @@ pub enum Error {
         "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
     )]
     MarketplaceSource,
+    /// What a marketplace with accounts has refused.
+    #[error("{0}")]
+    Service(account::Refusal),
+    #[error("sign in to the marketplace again")]
+    SignedOut,
     #[error("this benchmark cannot be used: {0}")]
     Listing(#[from] modelshot_core::listing::Rejected),
 }

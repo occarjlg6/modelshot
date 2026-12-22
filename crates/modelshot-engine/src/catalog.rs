@@ -297,18 +297,7 @@ impl Source {
             Self::Web(url) => url,
         };
         let url = base.join(path).map_err(|_| Error::MarketplaceSource)?;
-        let local = url.scheme() == "http";
-        let mut builder = Client::builder()
-            .redirect(Policy::none())
-            .retry(reqwest::retry::never())
-            .https_only(!local)
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(60));
-        if local {
-            builder = builder.no_proxy();
-        }
-        let client = builder.build().map_err(|_| Error::Transport)?;
-        let reply = client.get(url).send().map_err(|e| {
+        let reply = client(&url)?.get(url).send().map_err(|e| {
             Error::Marketplace(if e.is_timeout() {
                 "It took too long to answer. Try again."
             } else {
@@ -329,7 +318,7 @@ impl Source {
             }
             _ => return Err(Error::Marketplace("It answered with an error. Try later.")),
         }
-        body(reply, limit, Instant::now() + PATIENCE)
+        limited(reply, limit)
     }
 
     /// Read the list and keep a copy for the next time, also without network.
@@ -384,6 +373,26 @@ impl Source {
     }
 }
 
+/// A connection that says nothing about the person or the program. Redirects
+/// are refused, because they could lead anywhere.
+pub(crate) fn client(url: &Url) -> Result<Client, Error> {
+    let local = url.scheme() == "http";
+    let mut builder = Client::builder()
+        .redirect(Policy::none())
+        .retry(reqwest::retry::never())
+        .https_only(!local)
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(60));
+    if local {
+        builder = builder.no_proxy();
+    }
+    builder.build().map_err(|_| Error::Transport)
+}
+
+pub(crate) fn limited(reply: impl Read, limit: u64) -> Result<Vec<u8>, Error> {
+    body(reply, limit, Instant::now() + PATIENCE)
+}
+
 /// The body of an answer, unless it is too long or takes too much time. The
 /// timeout of the client starts again with every piece.
 fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Error> {
@@ -407,7 +416,7 @@ fn body(mut reply: impl Read, limit: u64, expiry: Instant) -> Result<Vec<u8>, Er
 }
 
 /// Swap a derived file in one step. Never used for evidence.
-fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     let folder = path.parent().ok_or(Error::Options)?;
     private_dir(folder)?;
     let temporary = folder.join(format!("{}-{}.tmp", std::process::id(), now_ms()?));

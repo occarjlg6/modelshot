@@ -1,9 +1,12 @@
 //! The marketplace from the terminal. `list`, `show` and `get` read public
-//! files. The other commands work on local files only.
+//! files, and `prepare`, `accept` and `index` work on local files only.
+//! `account` holds what needs an account.
+use crate::account::{self, Account};
 use crate::common::{Result, plain};
 use clap::Subcommand;
 use modelshot_core::{
-    listing::{Entry, Listing, topics},
+    bench::{Pack, Rubric},
+    listing::{Entry, Listing, Order, earlier_author, grading_key, topics},
     study::now_ms,
 };
 use modelshot_engine::{
@@ -24,6 +27,9 @@ pub enum Marketplace {
         /// Show only one language, such as en or es
         #[arg(long)]
         language: Option<String>,
+        /// newest, downloads or rating
+        #[arg(long, value_parser = order, default_value = "newest")]
+        sort: Order,
         /// Another marketplace: an https address or a local folder
         #[arg(long)]
         from: Option<String>,
@@ -34,6 +40,9 @@ pub enum Marketplace {
         /// An earlier version instead of the newest one
         #[arg(long)]
         version: Option<String>,
+        /// Show every question and answer, without adding it to your library
+        #[arg(long)]
+        questions: bool,
         #[arg(long)]
         from: Option<String>,
     },
@@ -69,9 +78,20 @@ pub enum Marketplace {
         /// CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0
         #[arg(long, default_value = "CC-BY-4.0")]
         terms: String,
+        /// Another name than the one in the pack
+        #[arg(long)]
+        name: Option<String>,
+        /// Another version than the one in the pack
+        #[arg(long)]
+        version: Option<String>,
+        /// It is your own work, so leave out the earlier author that the pack names
+        #[arg(long)]
+        own_work: bool,
         #[arg(long)]
         out: PathBuf,
     },
+    #[command(flatten)]
+    Account(Account),
     /// Add a prepared file to a marketplace folder and update its list
     Accept {
         file: PathBuf,
@@ -88,7 +108,7 @@ pub enum Marketplace {
     },
 }
 
-fn source(from: Option<String>) -> Result<Source> {
+pub fn source(from: Option<String>) -> Result<Source> {
     Ok(match from {
         Some(place) => Source::parse(&place)?,
         None => Source::discover()?,
@@ -99,7 +119,63 @@ fn today() -> Result<String> {
     Ok(utc(now_ms()?).chars().take(10).collect())
 }
 
-fn choose<'a>(catalog: &'a Catalog, name: &str, version: Option<&str>) -> Result<&'a Entry> {
+fn order(name: &str) -> std::result::Result<Order, String> {
+    match name {
+        "newest" => Ok(Order::Newest),
+        "downloads" => Ok(Order::Downloads),
+        "rating" => Ok(Order::Rating),
+        _ => Err("use newest, downloads or rating".into()),
+    }
+}
+
+/// What people think of it, "4.5 of 5, 12 ratings". Only a marketplace with
+/// accounts knows it.
+fn opinion(entry: &Entry) -> Option<String> {
+    let community = entry.community.as_ref()?;
+    Some(match (community.average(), community.ratings) {
+        (Some(average), 1) => format!("{average:.1} of 5, 1 rating"),
+        (Some(average), count) => format!("{average:.1} of 5, {count} ratings"),
+        (None, _) => "not rated yet".into(),
+    })
+}
+
+/// Every question of a benchmark with its answer and how it is graded.
+pub fn questions(out: &mut impl Write, pack: &Pack) -> Result<()> {
+    let ids = pack.manifest.as_ref().map(|m| &m.ids);
+    for (i, family) in pack.families.iter().enumerate() {
+        let id = ids.and_then(|ids| ids.get(i));
+        writeln!(
+            out,
+            "\nQuestion {} of {}{}\nLevel {} · {} / {} · graded by {}",
+            i + 1,
+            pack.families.len(),
+            id.map(|id| format!(" · {}", plain(id))).unwrap_or_default(),
+            family.difficulty,
+            plain(&family.category),
+            plain(&family.skill),
+            grading_key(&family.rubric)
+        )?;
+        if let Rubric::Written { criteria } = &family.rubric {
+            for criterion in criteria {
+                writeln!(out, "  - {}", plain(criterion))?;
+            }
+        }
+        for example in &family.variants {
+            writeln!(
+                out,
+                "{}\nAnswer: {}",
+                plain(&example.prompt),
+                plain(&example.reference)
+            )?;
+            if !example.rationale.trim().is_empty() {
+                writeln!(out, "Explanation: {}", plain(&example.rationale))?;
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn choose<'a>(catalog: &'a Catalog, name: &str, version: Option<&str>) -> Result<&'a Entry> {
     catalog.find(name, version).ok_or_else(|| {
         let versions = catalog.versions(name).join(", ");
         if versions.is_empty() {
@@ -116,20 +192,26 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
         Marketplace::List {
             search,
             language,
+            sort,
             from,
         } => {
             let catalog = source(from)?.list(&Home::discover()?)?;
             let query = search.unwrap_or_default();
-            let found: Vec<_> = catalog
+            let mut found: Vec<_> = catalog
                 .latest()
                 .into_iter()
                 .filter(|e| e.matches(&query))
                 .filter(|e| language.as_ref().is_none_or(|l| *l == e.language))
                 .collect();
+            found.sort_by_key(|e| std::cmp::Reverse(sort.score(e)));
             for e in &found {
+                let facts = e.community.iter().map(|c| {
+                    let opinion = opinion(e).unwrap_or_default();
+                    format!(" · {opinion} · {} downloads", c.downloads)
+                });
                 writeln!(
                     out,
-                    "{} {}  {}\n    {}\n    {} questions · {} · {} · {}",
+                    "{} {}  {}\n    {}\n    {} questions · {} · {} · {}{}",
                     e.name,
                     e.version,
                     e.title,
@@ -137,7 +219,8 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
                     e.questions,
                     e.language,
                     e.license,
-                    e.author
+                    e.author,
+                    facts.collect::<String>()
                 )?;
             }
             writeln!(out, "{} benchmarks", found.len())?;
@@ -152,9 +235,11 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
         Marketplace::Show {
             name,
             version,
+            questions: all,
             from,
         } => {
-            let catalog = source(from)?.list(&Home::discover()?)?;
+            let source = source(from)?;
+            let catalog = source.list(&Home::discover()?)?;
             let e = choose(&catalog, &name, version.as_deref())?;
             writeln!(out, "{}\n{}\n", e.title, e.summary)?;
             for (key, value) in [
@@ -182,7 +267,20 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             ] {
                 writeln!(out, "{key:<10} {value}")?;
             }
-            writeln!(out, "\nFirst question\n{}", plain(&e.sample))?;
+            if let Some(community) = &e.community {
+                for (key, value) in [
+                    ("Publisher", format!("{} on GitHub", community.publisher)),
+                    ("Rating", opinion(e).unwrap_or_default()),
+                    ("Downloads", community.downloads.to_string()),
+                ] {
+                    writeln!(out, "{key:<10} {value}")?;
+                }
+            }
+            if all {
+                questions(out, &source.download(e)?.pack)?;
+            } else {
+                writeln!(out, "\nFirst question\n{}", plain(&e.sample))?;
+            }
         }
         Marketplace::Get {
             name,
@@ -221,9 +319,19 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             topics: tags,
             language,
             terms,
+            name,
+            version,
+            own_work,
             out: path,
         } => {
-            let mut listing = Listing::new(load_pack(&pack)?);
+            let mut pack = load_pack(&pack)?;
+            pack.name = name.unwrap_or(pack.name);
+            pack.version = version.unwrap_or(pack.version);
+            if let Some(manifest) = pack.manifest.as_mut().filter(|_| own_work) {
+                manifest.author.clear();
+            }
+            let before = pack.manifest.clone();
+            let mut listing = Listing::new(pack);
             listing.title = title;
             listing.summary = summary;
             listing.language = language;
@@ -238,7 +346,16 @@ pub fn run(command: Marketplace, out: &mut impl Write) -> Result<()> {
             for remark in listing.remarks() {
                 writeln!(out, "Check before you share it: {remark}")?;
             }
+            let earlier = before.as_ref().and_then(|m| earlier_author(m, &author));
+            if let Some(name) = earlier {
+                writeln!(
+                    out,
+                    "The file also names its earlier author, {}. If that is you, prepare it again with --own-work.",
+                    plain(name)
+                )?;
+            }
         }
+        Marketplace::Account(command) => account::run(command, out)?,
         Marketplace::Accept { file, catalog } => {
             let entry = Shelf(&catalog).accept(&file, &today()?)?;
             writeln!(

@@ -4,6 +4,7 @@
 //! made with the constructors that verify them, so each of them could exist.
 //! Nothing here is sent, billed or executed.
 use super::*;
+use crate::community::View;
 use modelshot_core::bench::{Example, Family, Manifest, Pack, Rubric, Task, cases};
 use modelshot_core::study::{
     Charge, ChargeSource, Execution, ExecutionStatus, JudgeEvidence, Mark, Observation, Response,
@@ -352,7 +353,7 @@ fn pack() -> Pack {
 }
 
 /// Press what shows this text, in a window tall enough to show all of a page.
-fn press(app: &mut App, ctx: &Context, wanted: &str) {
+pub fn press(app: &mut App, ctx: &Context, wanted: &str) {
     const TALL: Vec2 = vec2(1160., 9000.);
     press_in(app, ctx, TALL, wanted);
 }
@@ -1131,6 +1132,57 @@ fn lists_and_menus() -> Vec<Screen> {
                 press(app, ctx, "Name and verification");
             },
         ),
+        screen("sign in", "Continue with GitHub", |_, app, _| {
+            community::crowded(app, View::SignIn);
+        }),
+        screen("account", "Publish a benchmark", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            press(app, ctx, "Delete your account");
+            press(app, ctx, "Delete my account…");
+        }),
+        screen("account, not available", "Try again", |_, app, _| {
+            community::crowded(app, View::Account);
+            app.market.desk.profile = None;
+            app.market.desk.problem =
+                Some("Check your internet connection and try again. ".repeat(3));
+        }),
+        screen(
+            "publish, nothing to choose",
+            "Go to Benchmarks",
+            |_, app, _| {
+                community::crowded(app, View::Publish);
+                // Other screens have saved some.
+                app.home.0.push("nothing-yet");
+                app.library.reread();
+            },
+        ),
+        screen("publish, every problem", "Publish", |_, app, ctx| {
+            community::crowded(app, View::Publish);
+            app.market.desk.form = Some(crate::community::Form::new(pack(), String::new(), ""));
+            press(app, ctx, "Publish");
+        }),
+        screen("moderation", "Refresh", |_, app, ctx| {
+            community::crowded(app, View::Moderation);
+            press(app, ctx, "Refuse…");
+            press(app, ctx, "Close the account…");
+        }),
+        screen("marketplace, crowded ratings", "Download", |_, app, ctx| {
+            community::crowded(app, View::Account);
+            let entry = app.market.first();
+            let rating = |account: u64, stars: u8| {
+                serde_json::from_value(serde_json::json!({
+                    "account": account, "login": "a-login-with-thirty-nine-characters-xyz", "stars": stars,
+                    "text": "Longwordswithoutspaces and others ".repeat(14), "written_ms": 1,
+                }))
+                .unwrap()
+            };
+            let desk = &mut app.market.desk;
+            desk.view = None;
+            desk.ratings = Some((entry.name.clone(), vec![rating(1, 5), rating(2, 1)]));
+            app.market.open = Some(entry);
+            press(app, ctx, "Report a problem");
+            press(app, ctx, "Hide…");
+        }),
         dialog("closing", "Keep it open", |f, app, _| {
             open(app, &f.pair[1]);
             app.perform(Action::PrepareReview("replay-001".into(), 1))
