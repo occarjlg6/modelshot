@@ -1,0 +1,317 @@
+//! The marketplace as somebody uses it from a terminal. Every list comes from
+//! the folder of this repository or from a server on this computer.
+mod common;
+
+use common::{
+    Workspace,
+    server::{Request, Server},
+};
+use modelshot_core::listing::sha256;
+use modelshot_engine::catalog::OFFICIAL;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+const CATALOG: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../catalog");
+
+/// A marketplace command with the list of this repository.
+fn market(dir: &Workspace, args: &[&str], success: bool) -> String {
+    let all = [&["marketplace"], args, &["--from", CATALOG]].concat();
+    dir.cli(&all, success)
+}
+
+/// The files of the repository, as a server would send them.
+fn file(request: &Request) -> (u16, String) {
+    let path = request.line.trim_start_matches("GET /");
+    let read = fs::read_to_string(Path::new(CATALOG).join(path));
+    read.map_or((404, String::new()), |text| (200, text))
+}
+
+fn library(dir: &Workspace) -> Vec<PathBuf> {
+    let files = fs::read_dir(dir.0.join("personal/benchmarks"));
+    files.map_or_else(|_| Vec::new(), |f| f.map(|e| e.unwrap().path()).collect())
+}
+
+#[test]
+fn a_list_is_narrowed_by_language_and_topics() {
+    let dir = Workspace::new();
+    let list = |args: &[&str]| market(&dir, &[&["list"], args].concat(), true);
+    let spanish = list(&["--language", "es"]);
+    assert!(spanish.contains("problemas-cotidianos") && !spanish.contains("read-sql"));
+    assert_eq!(list(&["--language", "ES"]), spanish);
+    assert_eq!(list(&["--language", "Spanish"]), spanish);
+    let one = list(&["--topic", "SQL", "--topic", "code"]);
+    assert!(one.contains("read-sql 1  ") && !one.contains("read-python"));
+    assert!(one.contains("\n1 benchmark\nThe list comes from the folder "));
+    assert!(one.ends_with("and was read just now.\n"), "{one}");
+
+    for (args, told) in [
+        (["--language", "klingon"], "The list has English (en), "),
+        (["--topic", "pyton"], "no benchmark has the topic \"pyton\""),
+        (["--search", "nothing like it"], "Nothing matches."),
+    ] {
+        let nothing = list(&args);
+        assert!(nothing.starts_with("0 benchmarks\n"), "{nothing}");
+        let (nothing, told) = (nothing.to_lowercase(), told.to_lowercase());
+        assert!(nothing.contains(&told), "{nothing}");
+    }
+
+    let topics = list(&["--topics"]);
+    for line in ["Languages\n  English (en) · ", "\nTopics\n", "\n  sql · "] {
+        assert!(topics.contains(line), "{topics}");
+    }
+    assert!(!list(&["--topics", "--language", "es"]).contains("sql"));
+}
+
+#[test]
+fn programs_read_the_list_as_json() {
+    let dir = Workspace::new();
+    let json = |args: &[&str]| -> serde_json::Value {
+        let args = [&["list", "--json"], args].concat();
+        serde_json::from_str(&market(&dir, &args, true)).unwrap()
+    };
+    market(&dir, &["get", "read-sql"], true);
+    let list = json(&["--topic", "sql"]);
+    assert_eq!(list["from_copy"], false);
+    assert!(list["source"].as_str().unwrap().ends_with("catalog"));
+    let [entry] = list["benchmarks"].as_array().unwrap().as_slice() else {
+        panic!("{list}")
+    };
+    assert_eq!(entry["name"], "read-sql");
+    assert_eq!(entry["in_library"], true);
+    assert_eq!(entry["questions"], 18);
+    let topics = json(&["--topics", "--topic", "sql"]);
+    assert_eq!(topics["languages"][0]["name"], "English");
+    assert_eq!(topics["topics"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn the_last_list_answers_when_the_marketplace_does_not() {
+    let dir = Workspace::new();
+    let server = Server::start(|count, request| match count {
+        0 => file(request),
+        _ => (500, String::new()),
+    });
+    let from = ["--from", &server.address];
+    let run = |args: &[&str], success| {
+        let all = [&["marketplace"], args, &from].concat();
+        let output = dir.command(&all).output().unwrap();
+        assert_eq!(output.status.success(), success, "{output:?}");
+        let text = |bytes| String::from_utf8(bytes).unwrap();
+        (text(output.stdout), text(output.stderr))
+    };
+    let (_, refused) = run(&["list", "--offline"], false);
+    assert!(refused.contains("no copy of this list"), "{refused}");
+    assert!(server.requests().is_empty());
+
+    let (fresh, quiet) = run(&["list"], true);
+    assert!(fresh.contains("read-sql") && quiet.is_empty());
+    let (copy, warning) = run(&["list"], true);
+    assert_eq!(copy, fresh);
+    assert!(warning.contains("answered with an error"), "{warning}");
+    assert!(warning.contains("This is the last list, read just now."));
+    assert!(
+        run(&["show", "read-sql"], true)
+            .0
+            .contains("First question")
+    );
+    // Nobody can download from a copy.
+    let (_, failed) = run(&["get", "read-sql"], false);
+    assert!(failed.contains("answered with an error"), "{failed}");
+    assert!(library(&dir).is_empty());
+
+    let asked = server.requests().len();
+    let (offline, quiet) = run(&["list", "--offline"], true);
+    assert_eq!((offline, quiet.as_str()), (fresh, ""));
+    run(&["show", "read-sql", "--offline"], true);
+    assert_eq!(server.requests().len(), asked);
+}
+
+#[test]
+fn a_description_is_explained_in_words() {
+    let dir = Workspace::new();
+    let show = market(&dir, &["show", "read-sql@1"], true);
+    for text in [
+        "Terms      CC-BY-4.0. Anyone may use",
+        "Language   English (en)",
+        "18, fixed. Every snapshot asks the same ones.",
+        " easy, ",
+        "Final answer. Only the text after",
+        "Size       24 KB",
+        "In library no",
+        "never programs",
+        "modelshot marketplace get read-sql@1 --from",
+    ] {
+        assert!(show.contains(text), "{text}: {show}");
+    }
+    assert!(
+        !show.contains("Report a problem"),
+        "only the public list has a form"
+    );
+
+    // The public list, as an earlier visit has kept it.
+    let index = fs::read_to_string(Path::new(CATALOG).join("index.json")).unwrap();
+    let copy = serde_json::json!({"fetched_ms": 1_766_000_000_000_u64, "index": index});
+    let name = format!("list-{}.json", &sha256(OFFICIAL.as_bytes())[..16]);
+    fs::write(
+        dir.0.join("personal/marketplace").join(name),
+        copy.to_string(),
+    )
+    .unwrap();
+    let show = dir.cli(&["marketplace", "show", "read-sql", "--offline"], true);
+    assert!(show.contains("https://github.com/occarjlg6/modelshot/issues/new?template="));
+    assert!(show.ends_with("modelshot marketplace get read-sql@1\n"));
+    let list = dir.cli(&["marketplace", "list", "--offline"], true);
+    assert!(list.contains("The list comes from GitHub and was read "));
+    assert!(list.contains(" days ago, at 2025-12-17 "), "{list}");
+}
+
+#[test]
+fn a_download_is_kept_once_and_repaired_when_it_is_damaged() {
+    let dir = Workspace::new();
+    let server = Server::start(|_, request| file(request));
+    let get = |args: &[&str], success| {
+        let all = [
+            &["marketplace", "get", "read-sql"],
+            args,
+            &["--from", &server.address],
+        ];
+        dir.cli(&all.concat(), success)
+    };
+    // What cannot be written is refused before anybody is asked.
+    assert!(get(&["--out", "missing/copy.json"], false).contains("does not exist"));
+    assert!(server.requests().is_empty());
+
+    let saved = get(&[], true);
+    assert!(saved.contains("Saved Reading SQL queries (18 questions, CC-BY-4.0) to"));
+    assert!(saved.ends_with("--pack read-sql\n"), "{saved}");
+    assert_eq!(server.requests().len(), 2);
+    let run = dir.cli(
+        &["snapshot", "--model", "mock:perfect", "--pack", "read-sql"],
+        true,
+    );
+    assert!(run.contains("Saved"));
+
+    let again = get(&[], true);
+    assert!(again.contains("is already in your library"), "{again}");
+    assert_eq!(server.requests().len(), 3, "only the list is read again");
+    assert!(market(&dir, &["list"], true).contains("Reading SQL queries · in your library\n"));
+
+    let [path] = library(&dir).try_into().unwrap();
+    let whole = fs::read(&path).unwrap();
+    fs::write(&path, &whole[..100]).unwrap();
+    let repaired = get(&[], true);
+    assert!(repaired.contains("was damaged") && repaired.contains(".damaged"));
+    assert_eq!(fs::read(&path).unwrap(), whole);
+}
+
+#[test]
+fn another_version_in_the_library_is_named() {
+    let dir = Workspace::new();
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    let publish = |version: &str| {
+        let file = format!("{version}.json");
+        let mut args = vec![
+            "marketplace",
+            "prepare",
+            "example",
+            "--title",
+            "Hard puzzles",
+        ];
+        args.extend(["--summary", "Thirty puzzles with one final answer."]);
+        args.extend(["--topics", "logic", "--name", "puzzles", "--out", &file]);
+        args.extend(["--version", version]);
+        dir.cli(&args, true);
+        dir.cli(
+            &["marketplace", "accept", &file, "--catalog", "shelf"],
+            true,
+        );
+    };
+    let run = |args: &[&str]| {
+        let all = [&["marketplace"], args, &["--from", "shelf"]].concat();
+        dir.cli(&all, true)
+    };
+    publish("1");
+    run(&["get", "puzzles"]);
+    publish("2");
+    assert!(run(&["list"]).contains("Hard puzzles · version 1 is in your library\n"));
+    assert!(run(&["show", "puzzles"]).contains("In library no, but version 1 is\n"));
+    assert!(run(&["get", "puzzles"]).ends_with("--pack puzzles\n"));
+    // The name alone means the one that was saved last.
+    assert!(run(&["get", "puzzles@1"]).ends_with("--pack puzzles@1\n"));
+}
+
+#[test]
+fn preparing_says_everything_that_is_missing_and_can_only_check() {
+    let dir = Workspace::new();
+    let summary = "Thirty puzzles with one final answer.";
+    let prepare = |args: &[&str], success| {
+        let all = [
+            &["marketplace", "prepare", "example", "--summary", summary],
+            args,
+        ]
+        .concat();
+        dir.cli(&all, success)
+    };
+    let wrong = ["--title", "No", "--topics", "c++, logic", "--terms", "GPL"];
+    let out = ["--out", "sent.json"];
+    let told = prepare(&[&wrong[..], &out].concat(), false);
+    for text in [
+        "--title  ",
+        "Not usable: \"c++\".",
+        "CC0-1.0 · ",
+        "Nothing was saved",
+    ] {
+        assert!(told.contains(text), "{text}: {told}");
+    }
+    let good = [
+        "--title",
+        "Hard puzzles",
+        "--topics",
+        "Logic, Everyday life",
+    ];
+    let refused = prepare(
+        &[&good[..], &["--out", "missing/sent.json"]].concat(),
+        false,
+    );
+    assert!(refused.contains("\"missing\" does not exist"), "{refused}");
+    let checked = prepare(&[&good[..], &["--dry-run"], &out].concat(), true);
+    assert!(checked.contains("nothing was saved"), "{checked}");
+    // The benchmark already names its author and its terms.
+    assert!(checked.contains("· logic, everyday-life · by Copyright 2025 Google LLC"));
+    assert!(checked.contains("Terms · CC-BY-4.0. Anyone may use"));
+    assert!(!dir.0.join("sent.json").exists());
+    prepare(&[&good[..], &out].concat(), true);
+    assert!(dir.0.join("sent.json").is_file());
+
+    let key = concat!("sk", "-abcdefghij0123456789abcd");
+    let secret = ["--title", key, "--topics", "logic", "--dry-run"];
+    let refused = prepare(&secret, false);
+    assert!(refused.contains("looks like an API key") && !refused.contains(key));
+
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    let pack = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../examples/bbeh-30.modelshot-pack"
+    );
+    let accept = ["marketplace", "accept", pack, "--catalog", "shelf"];
+    assert!(dir.cli(&accept, false).contains("marketplace prepare"));
+}
+
+#[test]
+fn a_wrong_place_is_blamed_on_the_setting_that_has_it() {
+    let dir = Workspace::new();
+    let list = ["marketplace", "list"];
+    let typed = dir.cli(
+        &[&list[..], &["--from", "http://example.test"]].concat(),
+        false,
+    );
+    assert!(typed.contains("http://127.0.0.1:8000"), "{typed}");
+    assert!(!typed.contains("MODELSHOT_MARKETPLACE"));
+    let output = dir
+        .command(&list)
+        .env("MODELSHOT_MARKETPLACE", "http://example.test")
+        .output()
+        .unwrap();
+    let told = String::from_utf8(output.stderr).unwrap();
+    assert!(!output.status.success() && told.contains("MODELSHOT_MARKETPLACE must be"));
+}

@@ -128,9 +128,13 @@ pub enum Error {
     #[error("could not read the marketplace. {0}")]
     Marketplace(&'static str),
     #[error(
-        "MODELSHOT_MARKETPLACE must be an https address or a folder, without a user, query or fragment"
+        "a marketplace is a folder or an address that starts with https:// and holds no user name, ? or #. An address that starts with http:// works only on this computer, such as http://127.0.0.1:8000"
     )]
     MarketplaceSource,
+    #[error(
+        "MODELSHOT_MARKETPLACE must be a folder, an https address or an http address on this computer, without a user name, ? or #"
+    )]
+    MarketplaceVariable,
     #[error("this benchmark cannot be used: {0}")]
     Listing(#[from] modelshot_core::listing::Rejected),
 }

@@ -23,12 +23,12 @@ const SAMPLE: usize = 1500;
 pub const LICENSES: [(&str, &str); 5] = [
     (
         "CC-BY-4.0",
-        "Anyone may use and change it if they credit you",
+        "Anyone may use and change it if they credit the author",
     ),
     ("CC0-1.0", "Anyone may use and change it without conditions"),
     (
         "CC-BY-SA-4.0",
-        "Credit you, and share changes under the same terms",
+        "Anyone may use and change it if they credit the author and share changes under these terms",
     ),
     ("MIT", "Software terms, keep the copyright notice"),
     ("Apache-2.0", "Software terms with a patent grant"),
@@ -101,15 +101,20 @@ fn language(value: &str) -> bool {
     (2..=3).contains(&value.len()) && value.bytes().all(|c| c.is_ascii_lowercase())
 }
 
+/// Whether a text can be a topic as it stands.
+pub fn topic(value: &str) -> bool {
+    (2..=24).contains(&value.len())
+        && value
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
+}
+
 fn tags(values: &[String]) -> bool {
     (1..=5).contains(&values.len())
-        && values.iter().enumerate().all(|(i, tag)| {
-            (2..=24).contains(&tag.len())
-                && tag
-                    .bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-')
-                && !values[..i].contains(tag)
-        })
+        && values
+            .iter()
+            .enumerate()
+            .all(|(i, tag)| topic(tag) && !values[..i].contains(tag))
 }
 
 fn licensed(value: &str) -> bool {
@@ -167,32 +172,42 @@ pub fn fold(text: &str) -> String {
         .collect()
 }
 
+/// Languages with an English name. A list can hold others by their code.
+const LANGUAGES: [(&str, &str); 20] = [
+    ("ar", "Arabic"),
+    ("ca", "Catalan"),
+    ("de", "German"),
+    ("en", "English"),
+    ("es", "Spanish"),
+    ("eu", "Basque"),
+    ("fr", "French"),
+    ("gl", "Galician"),
+    ("hi", "Hindi"),
+    ("it", "Italian"),
+    ("ja", "Japanese"),
+    ("ko", "Korean"),
+    ("nl", "Dutch"),
+    ("pl", "Polish"),
+    ("pt", "Portuguese"),
+    ("ru", "Russian"),
+    ("tr", "Turkish"),
+    ("uk", "Ukrainian"),
+    ("zh", "Chinese"),
+    ("mul", "Several languages"),
+];
+
 /// The English name of a language, or its code when it has none here.
 pub fn language_name(code: &str) -> String {
-    let name = match code {
-        "ar" => "Arabic",
-        "ca" => "Catalan",
-        "de" => "German",
-        "en" => "English",
-        "es" => "Spanish",
-        "eu" => "Basque",
-        "fr" => "French",
-        "gl" => "Galician",
-        "hi" => "Hindi",
-        "it" => "Italian",
-        "ja" => "Japanese",
-        "ko" => "Korean",
-        "nl" => "Dutch",
-        "pl" => "Polish",
-        "pt" => "Portuguese",
-        "ru" => "Russian",
-        "tr" => "Turkish",
-        "uk" => "Ukrainian",
-        "zh" => "Chinese",
-        "mul" => "Several languages",
-        other => return other.to_uppercase(),
-    };
-    name.into()
+    let named = LANGUAGES.iter().find(|(known, _)| *known == code);
+    named.map_or_else(|| code.to_uppercase(), |(_, name)| (*name).into())
+}
+
+/// The code of a language that somebody typed as its code or its English
+/// name, in any case.
+pub fn language_code(typed: &str) -> String {
+    let typed = fold(typed.trim());
+    let named = LANGUAGES.iter().find(|(_, name)| fold(name) == typed);
+    named.map_or(typed, |(code, _)| (*code).into())
 }
 
 /// Topics from a line of text: "Math, everyday life" gives math and
@@ -235,17 +250,32 @@ pub struct Listing {
     pub pack: Pack,
 }
 
+/// The author of a pack, unless it only says that nobody named one.
+fn named(author: &str) -> Option<&str> {
+    let author = author.trim();
+    (!matches!(author, "" | "Local author" | "Unknown")).then_some(author)
+}
+
 impl Listing {
+    /// A pack to describe. It keeps its reuse terms when they are on the list.
     pub fn new(pack: Pack) -> Self {
+        let before = pack.manifest.as_ref().map_or("", |m| m.license.as_str());
+        let kept = LICENSES.iter().find(|(id, _)| grants(before, id));
+        let (license, _) = kept.unwrap_or(&LICENSES[0]);
         Self {
             schema: SCHEMA,
             title: String::new(),
             summary: String::new(),
             language: "en".into(),
             tags: Vec::new(),
-            license: LICENSES[0].0.into(),
+            license: (*license).into(),
             pack,
         }
+    }
+
+    /// Who made the pack, if it says so.
+    pub fn author(&self) -> Option<&str> {
+        named(&self.pack.manifest.as_ref()?.author)
     }
 
     /// Name the author and write the chosen terms into the pack, which then
@@ -260,10 +290,8 @@ impl Listing {
             ..Default::default()
         });
         let before = std::mem::replace(&mut manifest.author, author.trim().into());
-        if !matches!(before.trim(), "" | "Local author" | "Unknown")
-            && before.trim() != manifest.author
-        {
-            let credits = format!("{} · earlier author: {}", manifest.source, before.trim());
+        if let Some(before) = named(&before).filter(|b| *b != manifest.author) {
+            let credits = format!("{} · earlier author: {before}", manifest.source);
             manifest.source = credits;
         }
         let before = manifest.license.trim();
@@ -397,8 +425,13 @@ impl Listing {
             &format!("{} {}", self.title, self.summary),
         );
         if let Some(m) = &self.pack.manifest {
-            for text in [&m.author, &m.source, &m.license, &m.selection] {
-                look("The credits", text);
+            for (what, text) in [
+                ("author", &m.author),
+                ("source", &m.source),
+                ("reuse terms", &m.license),
+                ("selection", &m.selection),
+            ] {
+                look(&format!("The text about the {what}"), text);
             }
         }
         for (i, family) in self.pack.families.iter().enumerate() {
@@ -503,6 +536,31 @@ pub fn grading_key(rubric: &Rubric) -> &'static str {
         Rubric::BbehV1 => "final-answer",
         Rubric::Written { .. } => "written",
         Rubric::Rust { .. } => "rust",
+    }
+}
+
+/// What people call a grading rule.
+pub fn grading_name(key: &str) -> &'static str {
+    match key {
+        "exact" => "Exact match",
+        "json-fields" => "JSON fields",
+        "final-answer" => "Final answer",
+        "written" => "Written review",
+        "rust" => "Rust submission",
+        _ => "Another rule",
+    }
+}
+
+/// How the answers are graded, for someone who has not used that rule yet.
+pub fn grading_detail(key: &str) -> &'static str {
+    match key {
+        "exact" => "The whole answer has to match the reference.",
+        "json-fields" => "The answer is a JSON object, and every field counts.",
+        "final-answer" => {
+            "Only the text after “The answer is:” counts, so a model can reason first."
+        }
+        "written" => "You, or a model you choose, judge each answer by its criteria.",
+        _ => "This kind of grading has its own rules.",
     }
 }
 

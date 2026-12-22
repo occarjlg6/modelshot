@@ -1323,7 +1323,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     assert!(dir.cli(&accept, true).contains("Published"));
     assert!(dir.cli(&accept, false).contains("needs a new version"));
     let check = ["marketplace", "index", "--catalog", "shelf", "--check"];
-    assert!(dir.cli(&check, true).contains("Verified 1 listings"));
+    assert!(dir.cli(&check, true).contains("Verified 1 listing\n"));
 
     let list = |extra: &[&str]| {
         let mut args = vec!["marketplace", "list", "--from", "shelf"];
