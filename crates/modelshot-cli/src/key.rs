@@ -88,7 +88,7 @@ pub struct Check {
     #[arg(long)]
     allow_remote: bool,
     /// Where to take the key from
-    #[arg(long, value_enum, default_value_t)]
+    #[arg(long, value_enum, default_value_t, value_name = "WHERE")]
     key_from: KeyFrom,
 }
 

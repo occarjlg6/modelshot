@@ -48,7 +48,7 @@ pub struct List {
     #[arg(long)]
     json: bool,
     /// Change of the Replay score that a trend reports as abrupt (0–1)
-    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD)]
+    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
     threshold: f64,
 }
 
@@ -399,7 +399,7 @@ pub struct Trend {
     #[arg(value_name = "SNAPSHOT")]
     snapshot: Option<PathBuf>,
     /// Change of a score that counts as abrupt (0–1)
-    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD)]
+    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
     threshold: f64,
     /// Write the runs and the numbers as JSON for programs
     #[arg(long)]

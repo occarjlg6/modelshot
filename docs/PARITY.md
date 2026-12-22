@@ -417,7 +417,7 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Judge this answer` `Review answer` | `modelshot review SNAPSHOT --task ID` |
-| `Passed` `Did not pass` `field` `Save review` | `modelshot review SNAPSHOT --task ID --reviewer NAME --pass EVIDENCE --fail EVIDENCE` |
+| `Passed` `Did not pass` `field` `Save review` | `modelshot review SNAPSHOT --task ID --reviewer NAME --mark pass:REASON` |
 | `Copy question` `Copy expected answer` `Copy model response` | `modelshot inspect SNAPSHOT --task ID --text` |
 | `Original and review history` | `modelshot inspect SNAPSHOT --task ID` |
 | `Cancel` | Window only: a command that only shows an answer saves nothing. |
@@ -480,7 +480,7 @@ command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `Question N` | `modelshot benchmark show BENCHMARK --question 3` |
-| `Copy question` `Copy correct answer` | `modelshot benchmark show BENCHMARK --question 3 --answers` |
+| `Copy question` `Copy correct answer` | `modelshot benchmark show BENCHMARK --question 3` |
 | `Source and verification` | `modelshot benchmark show BENCHMARK` |
 | `Use in new snapshot` | `modelshot snapshot --pack BENCHMARK` |
 | `Back` | Window only: it returns to the list. |

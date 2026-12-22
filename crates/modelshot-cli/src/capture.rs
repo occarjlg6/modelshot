@@ -75,7 +75,7 @@ pub struct Recheck {
     #[arg(value_name = "SNAPSHOT")]
     baseline: PathBuf,
     /// The number that decides the Fresh questions, generated if omitted
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     fresh_seed: Option<u64>,
     #[command(flatten)]
     inherited: Inherited,
@@ -120,10 +120,10 @@ pub struct Watch {
     #[arg(value_name = "SNAPSHOT")]
     baseline: PathBuf,
     /// How long to wait between runs, such as 30m, 6h or 1d
-    #[arg(long)]
+    #[arg(long, value_name = "TIME")]
     every: String,
     /// Maximum additional snapshots. Required for remote providers
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     runs: Option<u32>,
     /// Start with a run now, instead of after the first interval
     #[arg(long)]
@@ -197,7 +197,7 @@ impl Watch {
                 left.unwrap_or_default()
             )?;
             out.flush()?;
-            if stop::sleep(wait) {
+            if stop::sleep(wait) || stop::before_request() {
                 return Err(self.stopped(complete, &name, None).into());
             }
             if !timer.start(Instant::now()) {
@@ -348,7 +348,7 @@ pub struct Prepare {
     #[arg(long,value_name="SNAPSHOT",conflicts_with_all=["preset","repeats","difficulty","code","no_code","writing","no_writing","repository","no_repository","pack"])]
     baseline: Option<PathBuf>,
     /// New file for the questions
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: PathBuf,
 }
 
@@ -391,7 +391,7 @@ pub struct Import {
     #[arg(long)]
     execute_code: bool,
     /// Save to a new file instead of the personal history directory
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
@@ -461,7 +461,7 @@ pub struct Recover {
     #[arg(long, requires = "file")]
     keep: bool,
     /// Save to a new file instead of the personal history directory
-    #[arg(long, requires = "file")]
+    #[arg(long, requires = "file", value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
@@ -859,7 +859,13 @@ fn send(
                     let _ = writeln!(io::stderr(), "  {i}/{n} {} · {time}", s.label());
                 }
             },
-            stop::asked,
+            || {
+                if sends {
+                    stop::before_request()
+                } else {
+                    stop::asked()
+                }
+            },
             key,
         )
         .map_err(unsaved)?;

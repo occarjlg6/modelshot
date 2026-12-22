@@ -16,3 +16,6 @@ modelshot-guide = { path = "../modelshot-guide" }
 rpassword = "7"
 serde_json = "1"
 zeroize = "1"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["event"] }

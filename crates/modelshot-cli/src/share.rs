@@ -36,7 +36,7 @@ pub struct Export {
     method: Option<Method>,
     /// New report file, or a folder for one with a name by the time. A name without an ending gets
     /// .html or .json (default: beside a snapshot named by its file, otherwise in the exports folder)
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 

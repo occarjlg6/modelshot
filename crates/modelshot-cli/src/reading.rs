@@ -254,7 +254,7 @@ pub struct Compare {
     #[arg(long,value_parser=method)]
     method: Option<Method>,
     /// Minimum absolute effect considered practically relevant (0–1)
-    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD)]
+    #[arg(long,value_parser=fraction,allow_negative_numbers=true,default_value_t=DEFAULT_THRESHOLD, value_name = "NUMBER")]
     threshold: f64,
 }
 

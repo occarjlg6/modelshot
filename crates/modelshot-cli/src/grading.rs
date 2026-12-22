@@ -71,7 +71,7 @@ pub struct Regrade {
     #[arg(long)]
     offline: bool,
     /// Save to this new file, even if every grade stays the same
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
@@ -120,13 +120,13 @@ pub struct ReviewAnswer {
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
     /// The ID of the question to read or to grade. Without it you see which answers wait for a person
-    #[arg(long)]
+    #[arg(long, value_name = "ID")]
     task: Option<String>,
     /// Which answer, when the question was asked more than once
-    #[arg(long, default_value_t = 1, requires = "task")]
+    #[arg(long, default_value_t = 1, requires = "task", value_name = "NUMBER")]
     attempt: u8,
     /// Who gives the grade. It is saved with it
-    #[arg(long)]
+    #[arg(long, value_name = "NAME")]
     reviewer: Option<String>,
     /// Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order.
     /// An automatic grade can be corrected too, with one mark
@@ -136,7 +136,7 @@ pub struct ReviewAnswer {
     #[arg(long, value_name = "FILE", requires_all = ["task", "reviewer"])]
     verdict: Option<PathBuf>,
     /// Save to a new file instead of the personal history directory
-    #[arg(long, requires = "grade")]
+    #[arg(long, requires = "grade", value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
@@ -372,15 +372,15 @@ pub struct Judge {
     #[arg(value_name = "SNAPSHOT")]
     file: PathBuf,
     /// The ID of the question, as inspect shows it
-    #[arg(long)]
+    #[arg(long, value_name = "ID")]
     task: String,
     /// Which answer, when the question was asked more than once
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, value_name = "NUMBER")]
     attempt: u8,
     #[command(flatten)]
     target: Target,
     /// Save to a new file instead of the personal history directory
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 

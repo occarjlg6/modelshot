@@ -114,6 +114,43 @@ mod stopping {
     }
 
     #[test]
+    fn a_reader_that_leaves_stops_the_run_before_the_next_request() {
+        let dir = Workspace::new();
+        let (began, wait) = std::sync::mpsc::channel();
+        let (go, gone) = std::sync::mpsc::channel();
+        let reply = r#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#;
+        let server = Server::start(move |count, _| {
+            if count == 1 {
+                began.send(()).unwrap();
+                gone.recv_timeout(Duration::from_secs(20)).unwrap();
+            }
+            (200, reply.into())
+        });
+        let mut child = dir
+            .command(&["snapshot", "--provider", "compatible", "--model", "m"])
+            .args(["--endpoint", &server.address, "--seed", "3"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        wait.recv_timeout(Duration::from_secs(20)).unwrap();
+        drop(child.stdout.take());
+        go.send(()).unwrap();
+        let output = child.wait_with_output().unwrap();
+        let told = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(130), "{told}");
+        assert_eq!(server.requests().len(), 2, "{told}");
+        says(
+            &told,
+            &[
+                "the reader of this output closed it",
+                "stopped with 2 of 12 answers. The partial snapshot is in",
+            ],
+        );
+        says(&dir.cli(&["inspect", "latest"], true), &["Cancelled: 10"]);
+    }
+
+    #[test]
     fn a_schedule_stops_while_it_waits_and_says_how_to_go_on() {
         let dir = Workspace::new();
         dir.cli(&["snapshot"], true);
@@ -202,7 +239,7 @@ fn a_saved_model_and_a_profile_fill_the_request_and_typed_options_go_first() {
     // A saved model is as explicit as a judge has to be.
     let judge = ["judge", "latest", "--task", "replay-001"];
     let refused = dir.cli(&[&judge[..], &["--saved-model", "lab"]].concat(), false);
-    says(&refused, &["completed written response"]);
+    says(&refused, &["judge grades only written answers"]);
     let both = ["snapshot", "--saved-model", "lab", "--model", "other"];
     says(&dir.cli(&both, false), &["cannot be used with"]);
 }
@@ -443,7 +480,10 @@ fn a_schedule_is_checked_and_added_up_before_it_waits() {
     assert!(!told.contains("fresh-001"), "{told}");
     says(&dir.cli(&watch, false), &["explicit --allow-remote"]);
     let allowed = [&watch[..], &["--allow-remote"]].concat();
-    says(&dir.cli(&allowed, false), &["needs a key"]);
+    says(
+        &dir.cli(&allowed, false),
+        &["there is no key for OpenRouter"],
+    );
     let mock = [&watch[..], &["--model", "mock:perfect"]].concat();
     says(&dir.cli(&mock, false), &["a simulation cannot repeat"]);
 

@@ -11,6 +11,7 @@ mod options;
 #[cfg(test)]
 mod parity;
 mod planning;
+mod reader;
 mod reading;
 mod reference;
 mod render;

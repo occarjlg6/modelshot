@@ -94,6 +94,10 @@ fn describe(text: &mut String, name: &str, command: &Command) {
         let _ = write!(text, "\n```sh\n{usage}\n```\n");
         options(text, command);
     }
+    let after = command.get_after_long_help().or(command.get_after_help());
+    if let Some(after) = after {
+        let _ = write!(text, "\n{}\n", paragraphs(&after.to_string()));
+    }
     for inner in nested {
         describe(text, &format!("{name} {}", inner.get_name()), inner);
     }
@@ -101,7 +105,24 @@ fn describe(text: &mut String, name: &str, command: &Command) {
 
 fn about(command: &Command) -> String {
     let about = command.get_long_about().or(command.get_about());
-    sentence(&about.map(ToString::to_string).unwrap_or_default())
+    paragraphs(&about.map(ToString::to_string).unwrap_or_default())
+}
+
+/// Help as Markdown. What is indented there is something to type.
+fn paragraphs(help: &str) -> String {
+    let mut parts = Vec::new();
+    for paragraph in help.trim().split("\n\n") {
+        let (typed, said): (Vec<_>, Vec<_>) =
+            paragraph.lines().partition(|line| line.starts_with("  "));
+        if !said.is_empty() {
+            parts.push(sentence(&said.join("\n")));
+        }
+        if !typed.is_empty() {
+            let typed: Vec<_> = typed.into_iter().map(str::trim).collect();
+            parts.push(format!("```sh\n{}\n```", typed.join("\n")));
+        }
+    }
+    parts.join("\n\n")
 }
 
 fn options(text: &mut String, command: &Command) {
@@ -114,7 +135,8 @@ fn options(text: &mut String, command: &Command) {
     *text += "\n| Option | Default | What it does |\n| --- | --- | --- |\n";
     for arg in args {
         let help = arg.get_long_help().or(arg.get_help());
-        let help = sentence(&help.map(ToString::to_string).unwrap_or_default());
+        let mut help = sentence(&help.map(ToString::to_string).unwrap_or_default());
+        help += &values(arg, &help);
         let _ = writeln!(
             text,
             "| `{}` | {} | {} |",
@@ -123,6 +145,27 @@ fn options(text: &mut String, command: &Command) {
             cell(&help)
         );
     }
+}
+
+/// The words an option takes, unless its explanation names them already.
+fn values(arg: &Arg, help: &str) -> String {
+    let values = arg.get_possible_values();
+    let values: Vec<_> = values.iter().filter(|v| !v.is_hide_set()).collect();
+    if !takes_value(arg) || values.iter().all(|v| help.contains(v.get_name())) {
+        return String::new();
+    }
+    if values.iter().any(|v| v.get_help().is_some()) {
+        let explained = |v: &&clap::builder::PossibleValue| {
+            let help = v.get_help().map(ToString::to_string).unwrap_or_default();
+            format!("\n`{}`: {}", v.get_name(), sentence(&help))
+        };
+        return values.iter().map(explained).collect();
+    }
+    let names: Vec<_> = values
+        .iter()
+        .map(|v| format!("`{}`", v.get_name()))
+        .collect();
+    format!("\nOne of {}.", names.join(", "))
 }
 
 /// An option as it is typed, such as `--seed SEED` or `FILE`.

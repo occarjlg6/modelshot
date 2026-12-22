@@ -114,7 +114,7 @@ pub struct AddModel {
     #[arg(long, value_name = "ALIAS")]
     name: Option<String>,
     /// Where your local server listens, when that is not its usual address
-    #[arg(long)]
+    #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// Save the model of this snapshot: a file, the start of an ID, latest or baseline
     #[arg(long, value_name = "SNAPSHOT", conflicts_with_all = ["provider", "id"])]
@@ -133,10 +133,10 @@ pub struct EditModel {
     #[arg(long)]
     id: Option<String>,
     /// Where your local server listens now
-    #[arg(long)]
+    #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// Take away the short name with name, or go back to the usual address with endpoint
-    #[arg(long, value_enum)]
+    #[arg(long, value_enum, value_name = "SETTING")]
     unset: Vec<ModelText>,
 }
 
@@ -358,25 +358,25 @@ pub enum Profiles {
 #[derive(Args)]
 pub struct Settings {
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     temperature: Option<f64>,
     /// Choose only among the likeliest words that add up to this share, 0 to 1
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     top_p: Option<f64>,
     /// How much the model should reason: minimal, low, medium, high or xhigh
-    #[arg(long)]
+    #[arg(long, value_name = "LEVEL")]
     reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     max_output_tokens: Option<u32>,
     /// How long to wait for one answer, 1 to 900
-    #[arg(long)]
+    #[arg(long, value_name = "SECONDS")]
     timeout_seconds: Option<u32>,
     /// Additional attempts after transient errors, 0 to 3
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     retries: Option<u8>,
     /// The most requests of one run, retries included
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     max_requests: Option<u32>,
     /// The system prompt. It is sent with every question of a run
     #[arg(long, value_name = "TEXT")]

@@ -36,7 +36,7 @@ pub fn init(out: &mut impl Write) -> Result<()> {
 pub struct Paths {
     /// Print one path and nothing else, for scripts: data, preferences,
     /// snapshots, index, benchmarks, saved or exports
-    #[arg(long, value_parser = ["data", "preferences", "snapshots", "index", "benchmarks", "saved", "exports"])]
+    #[arg(long, value_parser = ["data", "preferences", "snapshots", "index", "benchmarks", "saved", "exports"], value_name = "NAME")]
     only: Option<String>,
 }
 
@@ -74,16 +74,16 @@ pub struct Config {
     #[arg(long)]
     model: Option<String>,
     /// Where Ollama or your local server listens, or usual for its usual address
-    #[arg(long)]
+    #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// How many built-in questions: quick, standard or thorough
-    #[arg(long, value_parser = preset)]
+    #[arg(long, value_parser = preset, value_name = "SIZE")]
     preset: Option<Preset>,
     /// Attempts per question, 1 to 10
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     repeats: Option<u8>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     max_output_tokens: Option<u32>,
     /// Whether to add the Rust programs: true or false
     #[arg(long, value_name = "BOOL")]
@@ -157,10 +157,10 @@ pub struct Demo {
     #[arg(long)]
     legacy: bool,
     /// The number that decides the questions
-    #[arg(long, default_value_t = 42)]
+    #[arg(long, default_value_t = 42, value_name = "NUMBER")]
     seed: u64,
     /// New directory for this pair (defaults to a timestamped folder in modelshot-runs)
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 
@@ -227,7 +227,7 @@ pub struct Manual {
     #[arg(long, conflicts_with_all = ["topic", "out"])]
     all: bool,
     /// New PDF file with the whole manual
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
 }
 

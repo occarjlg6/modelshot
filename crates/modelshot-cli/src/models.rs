@@ -29,7 +29,7 @@ pub struct Models {
     #[arg(long, value_parser = provider)]
     provider: Option<Provider>,
     /// Where your local server listens, e.g. http://127.0.0.1:8080
-    #[arg(long)]
+    #[arg(long, value_name = "URL")]
     endpoint: Option<String>,
     /// Show only the models whose ID or name holds all of these words
     #[arg(long, value_name = "WORDS")]
@@ -44,7 +44,7 @@ pub struct Models {
     #[arg(long)]
     allow_remote: bool,
     /// Where to take the key of a hosted provider from
-    #[arg(long, value_enum, default_value_t)]
+    #[arg(long, value_enum, default_value_t, value_name = "WHERE")]
     key_from: KeyFrom,
 }
 

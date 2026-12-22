@@ -1,5 +1,6 @@
 //! Stopping in order. The first Ctrl+C lets the request in progress end, so
 //! that the answers already paid for are saved. The second ends at once.
+use crate::reader;
 use std::error::Error;
 use std::fmt;
 use std::io::Write;
@@ -70,6 +71,19 @@ fn signal() {
 
 pub fn asked() -> bool {
     STATE.lock().unwrap_or_else(PoisonError::into_inner).asked
+}
+
+/// Whether the next request should stay unsent: somebody asked to stop, or
+/// nobody reads the output any more. That counts as the first Ctrl+C.
+pub fn before_request() -> bool {
+    if !asked() && reader::gone() {
+        STATE.lock().unwrap_or_else(PoisonError::into_inner).asked = true;
+        let _ = writeln!(
+            std::io::stderr(),
+            "modelshot: the reader of this output closed it. Stopping before the next request and saving."
+        );
+    }
+    asked()
 }
 
 /// Wait, and say whether somebody asked to stop.

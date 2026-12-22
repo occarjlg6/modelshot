@@ -172,7 +172,7 @@ pub struct Show {
     #[arg(long, conflicts_with = "field")]
     hide_answers: bool,
     /// Print this text of the question and nothing else, for a file or another program
-    #[arg(long, value_enum, requires = "question")]
+    #[arg(long, value_enum, requires = "question", value_name = "PART")]
     field: Option<Field>,
     /// Only this version of a question that has several, counted from 1
     #[arg(long, value_name = "NUMBER", requires = "question")]

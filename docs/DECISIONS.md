@@ -261,11 +261,12 @@ The manual is in English like the interface. A translation would need both. It i
 
 The owner decided to keep the command line, on the condition that every function of the application works in it, now and after each change, and asked how to make sure of that. A review of every screen found 613 functions and pieces of information that make sense in a terminal. It had 165 of them, another 176 in part and 272 not at all, among them the benchmark editor, keys, saved models, the search in the answers and stopping a run in order.
 
-Three things keep both sides together.
+Four things keep both sides together.
 
 1. **One place for the logic.** What was written for the window and is not drawing moved to `modelshot-engine`: the benchmark being written, questions from a spreadsheet, the password store, the search in the answers, what changed between two answers, and how a stored grade is arranged for reading. Both clients show the same result of the same function, so they cannot disagree about it.
 2. **A list that a test reads.** [`PARITY.md`](PARITY.md) names every control of the window beside the command that does the same, or the reason why only a window needs it. A test of the application paints every screen, collects every control through the accessibility tree and fails when one is not in the list, or when the list names one that is gone. A test of the command line fails when the list names a command or an option that does not exist. A new button therefore cannot be merged without a decision about the terminal.
 3. **A manual with both.** Each section of the manual that explains a control ends with a line that starts **In the terminal**. The same test checks the commands in it. The reference of all commands is written by the program itself, and a test compares the file with the program.
+4. **The same run from the same choices.** `same-run.json` holds defaults, a profile, a saved model and the runs that follow from them. The window and the terminal each make these runs in a test, and every setting and every question has to be the same.
 
 The tests prove that a decision was made for every control, not that the command does it well. That stays the work of a review and of the tests of each command. A list of functions written by hand and compared with the commands was the first idea. It fails in the case that matters, because whoever forgets the command also forgets the list. Starting the application inside the CLI for each function was rejected, because a server without a screen would then need one.
 
@@ -281,7 +282,7 @@ The environment variable comes first, then the saved key. A script that sets a v
 
 The tests of the commands block the way to the password store, so that no test can touch the keys of whoever runs it.
 
-The CLI gains two dependencies. `rpassword` turns off the echo on the three systems. `ctrlc` catches Ctrl+C, so that a run stops after the request in progress and saves the answers that are already paid for. A second Ctrl+C ends the program at once. The parts that listen to the system need unsafe code, which this workspace forbids in its own crates.
+The CLI gains three dependencies. `rpassword` turns off the echo on the three systems. `ctrlc` catches Ctrl+C, so that a run stops after the request in progress and saves the answers that are already paid for. A second Ctrl+C ends the program at once. `rustix`, which was in the tree already, tells on Linux and macOS that the program that read the output, such as a pager, is gone. That stops a run as the first Ctrl+C does, because nobody sees what the next request would cost. The parts that listen to the system need unsafe code, which this workspace forbids in its own crates.
 
 ## ADR 053 — Name a snapshot as a person would
 

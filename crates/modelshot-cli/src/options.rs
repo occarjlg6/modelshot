@@ -82,16 +82,16 @@ pub fn subject(s: &str) -> std::result::Result<Subject, String> {
 #[derive(Args, Debug)]
 pub struct Suite {
     /// quick (6+6), standard (25+25) or thorough (50+50)
-    #[arg(long,value_parser=preset)]
+    #[arg(long,value_parser=preset, value_name = "SIZE")]
     pub preset: Option<Preset>,
     /// Reproducible baseline seed, generated if omitted
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub seed: Option<u64>,
     /// Attempts per challenge, 1–10
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub repeats: Option<u8>,
     /// Fix level to 1, 2 or 3 instead of cycling within families
-    #[arg(long)]
+    #[arg(long, value_name = "LEVEL")]
     pub difficulty: Option<u8>,
     /// Add one Rust program per track
     #[arg(long)]
@@ -187,40 +187,40 @@ pub struct Target {
     #[arg(long, value_name = "TEXT", conflicts_with = "system_file")]
     pub system: Option<String>,
     /// Read the exact system prompt from a UTF-8 file
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     pub system_file: Option<PathBuf>,
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub temperature: Option<f64>,
     /// Choose only among the likeliest words that add up to this share, 0 to 1
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub top_p: Option<f64>,
     /// How much the model should reason, in the words of its provider, such as low or high
-    #[arg(long)]
+    #[arg(long, value_name = "LEVEL")]
     pub reasoning_effort: Option<String>,
     /// The most tokens one answer may use
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub max_output_tokens: Option<u32>,
     /// How long to wait for one answer
-    #[arg(long)]
+    #[arg(long, value_name = "SECONDS")]
     pub timeout_seconds: Option<u32>,
     /// Additional attempts after transient errors, 0–3
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub retries: Option<u8>,
     /// Hard count of inference requests including retries, per snapshot
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pub max_requests: Option<u32>,
     /// OpenRouter post-call USD stop threshold. Final call can exceed it
-    #[arg(long)]
+    #[arg(long, value_name = "USD")]
     pub stop_at: Option<Usd>,
     /// Require a guaranteed hard USD cap. Refused before any call if unsupported
-    #[arg(long, conflicts_with = "stop_at")]
+    #[arg(long, conflicts_with = "stop_at", value_name = "USD")]
     pub budget: Option<Usd>,
     /// Authorize sending prompts to a hosted provider, which can charge your account
     #[arg(long)]
     pub allow_remote: bool,
     /// Where to take the key of a hosted provider from. A saved key never replaces --allow-remote
-    #[arg(long, value_enum, default_value_t)]
+    #[arg(long, value_enum, default_value_t, value_name = "WHERE")]
     pub key_from: KeyFrom,
 }
 
@@ -314,11 +314,17 @@ impl Target {
         inherited: &Inherited,
     ) -> Result<Choice> {
         let base = &old.run().model;
-        let whom = self.whom(base.provider, &base.requested)?;
+        let mut whom = self.whom(base.provider, &base.requested)?;
+        if whom.address.is_none()
+            && (whom.provider, &base.endpoint) == (prefs.provider, &prefs.desktop_endpoint)
+        {
+            whom.address.clone_from(&prefs.desktop_endpoint);
+        }
         let mut notes = Vec::new();
         let mut model = if whom.provider == base.provider {
             // A snapshot can come from somebody else, so it never decides
-            // alone which address of this computer is contacted.
+            // alone which address of this computer is contacted. The address in
+            // the defaults was chosen by the person who types.
             if let (Some(address), None) = (&base.endpoint, &whom.address) {
                 return Err(format!(
                     "this snapshot was taken at {address}, which is not the usual address. Add --endpoint {address} to ask there again, or --endpoint usual"
@@ -331,9 +337,6 @@ impl Target {
             }
         } else {
             let mut moved = asking::instead(base, whom.provider, &whom.id);
-            if base.max_output_tokens.is_none() {
-                Setting::MaxOutputTokens.clear(&mut moved.model, prefs);
-            }
             if inherited.keep_system_prompt {
                 moved.model.system_prompt.clone_from(&base.system_prompt);
                 moved.left_out.retain(|name| *name != "system prompt");
@@ -611,7 +614,7 @@ fn saved_model(name: &str) -> Result<Whom> {
 #[derive(Args, Debug)]
 pub struct CaptureOptions {
     /// Save to a new file instead of the personal history directory
-    #[arg(long)]
+    #[arg(long, value_name = "FILE")]
     pub out: Option<PathBuf>,
     /// Compile and run Rust submissions only with verified Docker limits
     #[arg(long)]

@@ -46,13 +46,13 @@ impl Calibrate {
 #[derive(Args)]
 pub struct Power {
     /// How many pairs of answers the comparison will have, 1 to 256
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     pairs: usize,
     /// The share of pairs you expect to differ, above 0 and up to 1
-    #[arg(long)]
+    #[arg(long, value_name = "NUMBER")]
     discordance: f64,
     /// The change of the full-credit share you want to notice, such as -0.1
-    #[arg(long, allow_negative_numbers = true)]
+    #[arg(long, allow_negative_numbers = true, value_name = "NUMBER")]
     effect: f64,
 }
 
