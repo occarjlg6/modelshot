@@ -1135,7 +1135,7 @@ fn models(
                 ui.painter().text(
                     first.left_center() + vec2(10., 4.),
                     Align2::LEFT_CENTER,
-                    "Other uses, such as images, sound or embeddings",
+                    "Other uses, such as images, sound, embeddings or batches",
                     medium(size::TINY),
                     c.muted,
                 );

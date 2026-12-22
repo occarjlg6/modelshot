@@ -466,7 +466,7 @@ mod tests {
         let model = section(&page, "## Options for the model");
         for (name, command) in commands(&program(), "modelshot") {
             let part = section(&page, &format!("### {name}"));
-            for arg in command.get_arguments().filter(|a| a.get_id() != "version") {
+            for arg in command.get_arguments() {
                 let row = row(arg);
                 let long = arg.get_long().unwrap_or_default();
                 let linked = model.contains(&row)
