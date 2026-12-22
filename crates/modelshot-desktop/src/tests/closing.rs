@@ -217,6 +217,8 @@ fn rows_that_wait_behind_the_form_are_asked_about_and_never_dropped() {
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard");
     assert!(!visible(&mut app, &ctx).contains("not added yet"));
+    // What the file was refused for is gone too.
+    assert!(app.status.is_none());
     click(&mut app, &ctx, "Save benchmark");
     assert_eq!(app.home.library().unwrap().len(), 1);
 }
@@ -620,4 +622,64 @@ fn the_key_that_answers_the_question_presses_nothing_else() {
     assert_eq!(ctx.memory(|m| m.focused()), control);
     let page = visible(&mut app, &ctx);
     assert!(app.library.draft.is_some() && !page.contains("Leave without saving?"));
+}
+
+#[test]
+fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
+    let w = Workspace::new("close-manual");
+    let mut app = w.app();
+    let ctx = test_context();
+    let small = vec2(880., 600.);
+    let frame = |app: &mut App| frame_at(app, &ctx, small, vec![]);
+    let key = |app: &mut App, key: Key| {
+        let press = Input::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame_at(app, &ctx, small, vec![press]);
+        frame(app);
+    };
+    write(&mut app, &ctx);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert!(app.floating(&ctx), "the manual lies over the page");
+    assert!(stays(&mut app, &ctx));
+    // The toolkit knows after two pictures which dialog is on top.
+    frame(&mut app);
+    frame(&mut app);
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
+    assert!(app.shell.book.is_open());
+
+    // A question about the dialog opens over it and closes first.
+    assert!(stays(&mut app, &ctx));
+    // The toolkit knows after two pictures which dialog is on top.
+    frame(&mut app);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    let over = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("manual-over"));
+    assert_eq!(ctx.memory(|m| m.top_modal_layer()), Some(over));
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_some() && !app.shell.book.is_open());
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
+
+    // One that explained another dialog goes with it, so that Escape and F1
+    // belong to the question again.
+    app.open_shelf(crate::overlay::Dialog::Models);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert!(app.shell.book.over && app.shell.book.is_open());
+    assert!(stays(&mut app, &ctx));
+    assert!(!app.shell.book.is_open());
+    frame(&mut app);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert_eq!(ctx.memory(|m| m.top_modal_layer()), Some(over));
+    key(&mut app, Key::Escape);
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
 }

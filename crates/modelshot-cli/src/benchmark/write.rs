@@ -205,7 +205,7 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
     if rows.wide > 0 {
         writeln!(
             out,
-            "{} with more than three columns left out. Keep only the question, the answer and the reason.",
+            "{} with too many columns left out. Keep only the question, the answer and the reason.",
             counted(rows.wide, "line")
         )?;
     }
@@ -829,7 +829,7 @@ impl Try {
             return Err(format!("no reply can match the answer of this question as it is written, {reference:?}. A new version made with modelshot benchmark edit repairs it").into());
         }
         let answer = Place::Question(question.key, nth, Part::Answer);
-        let unmatched = |g: &Gap| g.place == answer && g.problem == Problem::Unmatched;
+        let unmatched = |g: &Gap| g.place == answer && matches!(g.problem, Problem::Unmatched(_));
         if let Some(gap) = draft.gaps().iter().find(|g| unmatched(g)) {
             writeln!(out, "{}", plain(&sheet::told(gap)))?;
             return Err("no reply can match the answer of this question as it is written".into());

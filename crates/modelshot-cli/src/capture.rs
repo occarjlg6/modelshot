@@ -1,7 +1,7 @@
 //! Asking a model, or taking in answers that somebody collected by hand.
 use crate::{
     common::{DEFAULT_THRESHOLD, Result, plain, preflight_kind, save, saved_as, study},
-    options::{CaptureOptions, Inherited, Suite, Target, model_id, subject},
+    options::{CaptureOptions, Inherited, Suite, Target, count, model_id, subject},
     render, stop,
 };
 use clap::Args;
@@ -153,7 +153,7 @@ pub struct Watch {
     #[arg(long, value_name = "TIME")]
     every: String,
     /// End after this many runs. Required for a cloud service
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count, value_name = "NUMBER")]
     runs: Option<u32>,
     /// Start with a run now, instead of after the first interval
     #[arg(long)]
@@ -1336,6 +1336,11 @@ fn moved(out: &mut impl Write, old: &Record, new: &Record, with: &str) -> Result
         counted(moves.lower, "question"),
         moves.higher
     )?;
+    if moves.waiting > 0 {
+        let wait = if moves.waiting == 1 { "waits" } else { "wait" };
+        let answers = counted(moves.waiting, "answer");
+        write!(out, " · {answers} {wait} for your judgment")?;
+    }
     if moves.lost > 0 {
         write!(out, " · {} lost the grade", counted(moves.lost, "answer"))?;
     }

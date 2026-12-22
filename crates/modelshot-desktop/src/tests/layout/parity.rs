@@ -246,7 +246,7 @@ const ELSEWHERE: [(&str, &str, &[&str]); 38] = [
     ),
     (
         "editor.rs",
-        "menu_item(ui, &saved.name, &library::detail(saved))",
+        "menu_item(ui, &one.name, &library::detail(one))",
         &[],
     ),
     ("guide.rs", "primary(ui, name)", &["Finish", "Next"]),

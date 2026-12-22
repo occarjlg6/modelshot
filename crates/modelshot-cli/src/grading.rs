@@ -472,7 +472,7 @@ impl Judge {
                 Status::Complete => {
                     "It answered, but not with one mark and a reason for each criterion.".into()
                 }
-                _ => unanswered(judge.model.provider, &judge.response),
+                _ => unanswered(judge.model.provider, &judge.response, false),
             };
             let why = format!(
                 "the judge gave no verdict, so the grade stays as it was. {why} Evidence saved at {}",

@@ -376,10 +376,10 @@ fn choose(
         .width(170.)
         .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
         .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, None, any);
+            option(ui, chosen, None, any);
             for (value, count) in options {
                 let label = format!("{} ({count})", name(value));
-                ui.selectable_value(chosen, Some(value.clone()), label);
+                option(ui, chosen, Some(value.clone()), label);
             }
             help::explains(ui, ui.min_rect(), Topic::MarketFilters);
         });
@@ -662,7 +662,7 @@ impl App {
                         .selected_text(name.map_or("".into(), |(_, name)| say(name)))
                         .show_ui(ui, |ui| {
                             for (order, name) in ORDERS {
-                                ui.selectable_value(&mut filter.order, order, say(name));
+                                option(ui, &mut filter.order, order, say(name));
                             }
                             help::explains(ui, ui.min_rect(), Topic::MarketFilters);
                         });

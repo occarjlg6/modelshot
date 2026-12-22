@@ -249,8 +249,9 @@ impl App {
         }
     }
 
-    fn files(&self, ui: &mut Ui) {
+    fn files(&mut self, ui: &mut Ui) {
         section(ui, t!("Your files"));
+        let mut copied = false;
         let folder = self.home.0.display().to_string();
         card(ui, |ui| {
             setting(
@@ -260,6 +261,7 @@ impl App {
                 |ui| {
                     if secondary(ui, t!("Copy path")).clicked() {
                         ui.ctx().copy_text(folder.clone());
+                        copied = true;
                     }
                 },
             );
@@ -267,6 +269,9 @@ impl App {
                 ui.add(egui::Label::new(mono(&folder, colors(ui).secondary)).wrap())
             });
         });
+        if copied {
+            self.status = Some(("Path copied.".into(), false));
+        }
     }
 }
 

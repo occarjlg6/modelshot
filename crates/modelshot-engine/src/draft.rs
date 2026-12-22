@@ -162,6 +162,8 @@ pub enum Problem {
     Unnamed,
     #[error("Use at least one letter from A to Z or one digit.")]
     NoLetter,
+    #[error("Add a question.")]
+    NoQuestions,
     #[error("Select at least one question.")]
     NoneSelected,
     #[error("Write the question.")]
@@ -176,10 +178,8 @@ pub enum Problem {
     NoAnswer,
     #[error("Shorten the answer to 8 KiB.")]
     LongAnswer,
-    #[error(
-        "This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text."
-    )]
-    Unmatched,
+    #[error("{0}")]
+    Unmatched(Unfit),
     #[error("Shorten the explanation to 4 KiB.")]
     LongReason,
     #[error("Write 3 to 128 versions of this question.")]
@@ -199,6 +199,9 @@ pub enum Problem {
     Credits(Vec<&'static str>),
     #[error(r#"Write the answer as JSON, such as {{"city": "Paris"}}."#)]
     NotJson,
+    /// The grader takes no field twice.
+    #[error("The same field stands there twice. Keep one.")]
+    FieldTwice,
     #[error("Use 1 to 12 fields.")]
     FieldCount,
     #[error(
@@ -212,6 +215,17 @@ pub enum Problem {
     /// What the file refuses beyond all of the above, such as its total size.
     #[error("{0}")]
     File(String),
+}
+
+/// Why a short answer can never be found in a reply.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
+pub enum Unfit {
+    #[error("This cannot be checked as a short answer. Write it on one line.")]
+    Lines,
+    #[error("Write only the answer, without “The answer is”.")]
+    Phrase,
+    #[error("This cannot be checked as a short answer. Choose Exact text for it.")]
+    Signs,
 }
 
 /// Why an answer that someone tried does not get full credit.
@@ -337,6 +351,22 @@ fn findable(answer: &str) -> Option<String> {
     }
     let plain = plain.strip_suffix('.').unwrap_or(plain).trim();
     (!plain.is_empty() && found(plain)).then(|| plain.to_owned())
+}
+
+/// Whether `label` keeps something to read, and not only signs.
+fn legible(text: &str) -> bool {
+    label(text).chars().any(|c| c.is_ascii_alphanumeric())
+}
+
+/// Why an answer is not `findable`.
+fn unfindable(answer: &str) -> Unfit {
+    if answer.trim().contains(['\n', '\r']) {
+        Unfit::Lines
+    } else if answer.to_lowercase().contains("answer is") {
+        Unfit::Phrase
+    } else {
+        Unfit::Signs
+    }
 }
 
 /// A question for the real grader that belongs to no benchmark.
@@ -492,7 +522,7 @@ impl Draft {
     /// Keep clear of what the library holds. The version of a copy goes up
     /// until it is free.
     pub fn beside(mut self, saved: Vec<(String, String)>) -> Self {
-        self.saved = saved;
+        self.look_again(saved);
         // One more than there are can always be free.
         for _ in 0..=self.saved.len() {
             if self.existing && self.taken() {
@@ -703,11 +733,16 @@ impl Draft {
         }
         if content.name.trim().is_empty() {
             gap(Place::Name, Whose::Name, Problem::Unnamed);
-        } else if label(&content.name).is_empty() {
+        } else if !legible(&content.name) {
             gap(Place::Name, Whose::Name, Problem::NoLetter);
         }
         if !content.questions.iter().any(|q| q.selected) {
-            gap(Place::Questions, Whose::Questions, Problem::NoneSelected);
+            let problem = if content.questions.is_empty() {
+                Problem::NoQuestions
+            } else {
+                Problem::NoneSelected
+            };
+            gap(Place::Questions, Whose::Questions, problem);
         }
         let mut asked: HashMap<String, usize> = HashMap::new();
         let mut ids: HashMap<String, usize> = HashMap::new();
@@ -754,7 +789,7 @@ impl Draft {
                 } else if answer.len() > 8192 {
                     gap(Part::Answer, Problem::LongAnswer);
                 } else if q.grading == Grading::Final && findable(answer).is_none() {
-                    gap(Part::Answer, Problem::Unmatched);
+                    gap(Part::Answer, Problem::Unmatched(unfindable(answer)));
                 } else if q.grading == Grading::Fields
                     && let Some(problem) = fields_gap(answer, &used[0].reference)
                 {
@@ -780,18 +815,17 @@ impl Draft {
                 }
             }
             for (part, value) in [(Part::Topic, &q.topic), (Part::Skill, &q.skill)] {
-                if label(value).is_empty() {
+                if !legible(value) {
                     gap(part, Problem::NoLetter);
                 }
             }
-            let id = label(&q.id);
-            if id.is_empty() {
+            if !legible(&q.id) {
                 gap(Part::Id, Problem::NoLetter);
-            } else if let Some(other) = ids.insert(id, n) {
+            } else if let Some(other) = ids.insert(label(&q.id), n) {
                 gap(Part::Id, Problem::RepeatsId(other));
             }
         }
-        if label(&content.version).is_empty() {
+        if !legible(&content.version) {
             gap(Place::Version, Whose::Version, Problem::NoVersion);
         } else if self.taken() {
             gap(Place::Version, Whose::Version, Problem::TakenVersion);
@@ -910,7 +944,13 @@ fn known(key: usize, id: String, family: Family) -> Question {
 /// What is wrong with an answer that has to be a JSON object.
 fn fields_gap(answer: &str, first: &str) -> Option<Problem> {
     let Some(object) = json_object(answer) else {
-        return Some(Problem::NotJson);
+        // Any other mistake stops this one too, so the grader took a field twice.
+        let last = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(answer);
+        return Some(if last.is_ok() {
+            Problem::FieldTwice
+        } else {
+            Problem::NotJson
+        });
     };
     if !(1..=12).contains(&object.len()) {
         return Some(Problem::FieldCount);
@@ -1298,6 +1338,49 @@ mod tests {
         let mut draft = written(Draft::new(Grading::Final));
         draft.content.questions[0].versions[0].reference = answer.into();
         draft
+    }
+
+    #[test]
+    fn a_message_says_what_to_change() {
+        let first = |draft: &Draft| {
+            draft
+                .gaps()
+                .first()
+                .map_or(String::new(), |g| g.problem.to_string())
+        };
+        for (answer, says) in [
+            ("The answer is Paris", "without “The answer is”"),
+            ("Paris\nFrance", "Write it on one line."),
+            ("2**3", "Choose Exact text"),
+        ] {
+            let text = first(&answered(answer));
+            assert!(text.contains(says), "{answer:?}: {text}");
+        }
+        let twice = fields_gap(r#"{"a": 1, "a": 2}"#, r#"{"a": 1}"#);
+        assert_eq!(twice, Some(Problem::FieldTwice));
+        // Other text that cannot be used is not that.
+        for other in [
+            r#"{"n": 1e999}"#,
+            r#"{"icon": "\ud83d"}"#,
+            r#"{"a": 1"#,
+            "{a: 1}",
+        ] {
+            assert_eq!(fields_gap(other, other), Some(Problem::NotJson), "{other}");
+        }
+
+        let mut draft = answered("Paris");
+        draft.content.questions.clear();
+        assert_eq!(first(&draft), "Add a question.");
+        // A name needs something to read, and so does everything like it.
+        let mut draft = answered("Paris");
+        for (name, version) in [("---", "1"), ("...", "."), ("Quiz", ".")] {
+            draft.content.name = name.into();
+            draft.content.version = version.into();
+            assert!(draft.pack().is_err(), "{name} {version}");
+        }
+        draft.content.version = "1".into();
+        draft.content.questions[0].topic = "--".into();
+        assert!(draft.pack().is_err());
     }
 
     #[test]

@@ -26,7 +26,7 @@ mod figures;
 mod messages;
 mod texts;
 
-pub use figures::{decimal, figure, percent, typed, whole};
+pub use figures::{decimal, figure, percent, whole};
 pub use messages::{name, say};
 
 use std::{

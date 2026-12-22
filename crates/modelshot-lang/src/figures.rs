@@ -1,7 +1,6 @@
 //! Numbers as each language writes them, after the Unicode CLDR. A number that
 //! is sent to a provider or stands in a file has a period in every language.
 use crate::{Language, current};
-use std::borrow::Cow;
 
 /// Rounded to a number of places: 0.5, or 0,5.
 pub fn decimal(value: f64, places: usize) -> String {
@@ -18,23 +17,6 @@ pub fn figure(number: &str) -> String {
     match current() {
         Language::English => number.into(),
         _ => number.replace('.', ","),
-    }
-}
-
-/// What a person typed as a number, with a period for its decimal sign. Both
-/// signs are taken, whatever the language is. Only in English is `1,000` no
-/// number with decimals, so it stays as it is.
-pub fn typed(number: &str) -> Cow<'_, str> {
-    let number = number.trim();
-    match number.split_once(',') {
-        Some((whole, rest))
-            if !rest.contains(',')
-                && !number.contains('.')
-                && (current() != Language::English || rest.len() != 3) =>
-        {
-            format!("{whole}.{rest}").into()
-        }
-        _ => number.into(),
     }
 }
 

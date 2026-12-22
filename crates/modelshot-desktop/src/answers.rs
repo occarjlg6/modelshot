@@ -31,12 +31,16 @@ use std::borrow::Cow;
 const ROW: f32 = 50.;
 
 impl App {
-    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
-        let filter = self
-            .reading
+    /// The chosen filter, or the one that the list opens with.
+    pub(super) fn shown_filter(&self, view: &View) -> Filter {
+        self.reading
             .filter
             .filter(|f| *f == Filter::All || view.count(*f) > 0)
-            .unwrap_or_else(|| view.opening());
+            .unwrap_or_else(|| view.opening())
+    }
+
+    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
+        let filter = self.shown_filter(view);
         let listed = listed(view, filter, &self.filter);
         let is_selected = |row: &&Row| {
             self.reading
@@ -92,6 +96,18 @@ impl App {
             ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
                 // A filter without answers is never offered, so only the
                 // search can leave this list empty.
+                let all = view.listed(Filter::All, &self.filter).len();
+                if all > 0 {
+                    let detail = match all {
+                        1 => "The filter hides 1 answer that matches.".to_owned(),
+                        n => format!("The filter hides {n} answers that match."),
+                    };
+                    empty(ui, Icon::Search, "No matching answers here", &detail);
+                    if help::about(ui, Topic::Answers, |ui| way_out(ui, "Search all answers")) {
+                        self.reading.filter = Some(Filter::All);
+                    }
+                    return;
+                }
                 empty(
                     ui,
                     Icon::Search,
@@ -115,6 +131,7 @@ impl App {
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                shell::page_keys(ui);
                 egui::Frame::new()
                     .inner_margin(Margin {
                         left: 22,
@@ -243,17 +260,18 @@ impl App {
                                 ))
                                 .truncate(),
                             );
-                            let mut detail = readable(&row.category);
+                            // What tells the answers apart comes first,
+                            // because a narrow window cuts off the end.
+                            let mut detail = row.id.clone();
+                            if view.repeats > 1 {
+                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
+                            }
+                            detail.push_str("  ·  ");
+                            detail.push_str(&readable(&row.category));
                             // Built-in identifiers already name their track.
                             if !row.id.starts_with(row.track.label()) {
                                 detail.push_str("  ·  ");
                                 detail.push_str(track_name(row.track));
-                            }
-                            detail.push_str("  ·  ");
-                            detail.push_str(&row.id);
-                            if view.repeats > 1 {
-                                detail.push_str("  ·  ");
-                                detail.push_str(&t!("attempt {attempt}", attempt = row.attempt));
                             }
                             ui.add(
                                 egui::Label::new(words(
@@ -283,7 +301,7 @@ impl App {
                             ui,
                             t!("{position} of {total}", position = active + 1, total = count),
                         );
-                        if !view.pair() && self.reviewable(row) {
+                        if (!view.pair() || row.waiting) && self.reviewable(row) {
                             ui.add_space(6.);
                             let judge = if row.waiting {
                                 primary(ui, t!("Judge this answer")).on_hover_text(t!(
@@ -657,14 +675,17 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         None => ("".into(), c.muted),
     };
     let left = rect.left() + 40.;
-    let detail = if view.repeats > 1 {
-        let attempt = t!("attempt {attempt}", attempt = row.attempt);
-        format!("{} · {attempt}", row.id)
+    let ends = if view.repeats > 1 {
+        vec![
+            format!(" · {}", t!("attempt {attempt}", attempt = row.attempt)),
+            format!(" · {}/{}", row.attempt, view.repeats),
+        ]
     } else {
-        row.id.clone()
+        vec![String::new()]
     };
     let small = |text: &str, tint, room| truncated(ui, text, regular(size::TINY), tint, room);
     // The note takes what the detail does not need.
+    let detail = format!("{}{}", row.id, ends[0]);
     let spare = right - left - 10. - small(&detail, c.muted, f32::INFINITY).size().x;
     let note = small(&note, tint, spare.max(rect.width() * 0.6));
     let width = note.size().x;
@@ -677,8 +698,20 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         right - taken - 10. - left,
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
-    let detail = small(&detail, c.muted, right - width - 10. - left);
-    painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
+    // The attempt is all that tells two rows of one question apart, so it
+    // gets shorter first, and then the ID gives it the room.
+    let room = right - width - 10. - left;
+    let ends = ends.iter().map(|end| small(end, c.muted, f32::INFINITY));
+    let ends: Vec<_> = ends.collect();
+    let id = small(&row.id, c.muted, f32::INFINITY).size().x;
+    let whole = ends.iter().find(|end| id + end.size().x <= room);
+    if let Some(end) = whole.or(ends.last()).cloned() {
+        let id = small(&row.id, c.muted, room - end.size().x);
+        let at = pos2(left, lower - id.size().y / 2.);
+        let next = at + vec2(id.size().x, 0.);
+        painter.galley(at, id, c.muted);
+        painter.galley(next, end, c.muted);
+    }
 }
 
 fn question(ui: &mut Ui, id: Id, task: &Task) {
@@ -892,6 +925,7 @@ impl<'a> Side<'a> {
                 criterion(ui, index);
             }
             if first < lost.len() {
+                // At least four, because a short list is shown whole.
                 let more = plural!(
                     lost.len() - first,
                     "1 more criterion lost points",

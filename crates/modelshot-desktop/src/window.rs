@@ -24,7 +24,8 @@ const STEP: u16 = 10;
 /// How long a value has to rest before it is written.
 const REST: Duration = Duration::from_millis(700);
 /// How long the new size stays on screen after a change.
-const BADGE: Duration = Duration::from_millis(1400);
+// A busy machine can take seconds between two pictures of a test.
+const BADGE: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 1400 });
 
 /// Tests run side by side, so each of them has a language of its own.
 pub(super) fn speak_from_now(language: Language) {
@@ -192,7 +193,7 @@ impl App {
             self.fit_window(ctx, display);
             self.maximize_again(ctx);
         }
-        self.keep(ctx);
+        self.keep(ctx, display);
     }
 
     /// Speak the language that was chosen from now on. What was said in the
@@ -315,14 +316,20 @@ impl App {
     }
 
     /// Notice how the window was left, and write what changed once it rests.
-    fn keep(&mut self, ctx: &egui::Context) {
+    /// `display` is the one it is on now, if the system names it.
+    fn keep(&mut self, ctx: &egui::Context, display: Option<Vec2>) {
         if self.interface.forget_window {
             self.interface.window = None;
         } else if self.window.fitted.is_some() && self.window.maximizing == 0 {
             let scale = ctx.zoom_factor();
             let window = ctx.input(|i| {
                 let size = i.viewport_rect().size() * scale;
-                window_now(i.viewport(), size, self.interface.window)
+                window_now(
+                    i.viewport(),
+                    size,
+                    display.or(self.window.display),
+                    self.interface.window,
+                )
             });
             self.interface.window = window.or(self.interface.window);
         }
@@ -391,11 +398,20 @@ impl App {
 }
 
 /// The size to come back to. A maximized window keeps the one it had before.
-fn window_now(viewport: &egui::ViewportInfo, size: Vec2, before: Option<Window>) -> Option<Window> {
+fn window_now(
+    viewport: &egui::ViewportInfo,
+    size: Vec2,
+    display: Option<Vec2>,
+    before: Option<Window>,
+) -> Option<Window> {
     if viewport.minimized == Some(true) || viewport.fullscreen == Some(true) {
         return None;
     }
     let maximized = viewport.maximized == Some(true);
+    // Some window managers show it fullscreen without telling the application.
+    if !maximized && display.is_some_and(|display| (size - display).min_elem() >= -0.5) {
+        return None;
+    }
     if maximized && let Some(before) = before {
         return Some(Window {
             maximized,

@@ -80,6 +80,8 @@ pub(super) struct Shell {
     /// The control with the cursor, and what covers its page since then.
     cursor: Option<(Page, Id)>,
     covered: bool,
+    /// Frames until the cursor has left a list that closed.
+    listed: u8,
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
@@ -250,28 +252,29 @@ pub(super) fn page_bar_back(
         left: edges.left - 9.,
         ..edges
     };
-    page_bar(
-        ui,
-        edges,
-        |ui| {
-            back = Push::new(Look::Quiet, t!("Back"))
+    let left = |ui: &mut Ui| {
+        // Each page has a control of its own there, so a double click goes
+        // back only once.
+        let push = |ui: &mut Ui| {
+            Push::new(Look::Quiet, t!("Back"))
                 .icon(Icon::Back)
                 .show(ui)
                 .about(ui, topic)
-                .clicked();
-            // Beside long buttons there may be no room for the name. Half of it
-            // would help nobody.
-            let font = semibold(size::TITLE);
-            let width = truncated(ui, name, font, Color32::PLACEHOLDER, f32::INFINITY)
-                .size()
-                .x;
-            let sign = ui.spacing().item_spacing.x + help::SIDE;
-            if width + sign <= ui.available_width() {
-                titled(ui, name, topic);
-            }
-        },
-        right,
-    );
+                .clicked()
+        };
+        back = ui.push_id(name, push).inner;
+        // Beside long buttons there may be no room for the name. Half of it
+        // would help nobody.
+        let font = semibold(size::TITLE);
+        let width = truncated(ui, name, font, Color32::PLACEHOLDER, f32::INFINITY)
+            .size()
+            .x;
+        let sign = ui.spacing().item_spacing.x + help::SIDE;
+        if width + sign <= ui.available_width() {
+            titled(ui, name, topic);
+        }
+    };
+    page_bar(ui, edges, left, right);
     back
 }
 
@@ -709,10 +712,13 @@ impl App {
         }
         match opened {
             Some((true, path)) => {
+                // Whoever reads this snapshot by itself stays there, also
+                // with the second click of a double click.
+                let alone = self.page == Page::Inspect;
                 // Leaving a recheck form brings the earlier baseline back.
                 self.navigate(Page::Inspect);
                 let itself = self.baseline.as_ref().is_some_and(|b| b.entry.path == path);
-                if self.comparison.is_some() && !itself {
+                if self.comparison.is_some() && !itself && !alone {
                     self.page = Page::Compare;
                 }
             }
@@ -854,6 +860,13 @@ impl App {
 
     /// Who was writing goes on writing once nothing covers the page.
     fn return_cursor(&mut self, ctx: &egui::Context) {
+        // A list that was opened with the keyboard has the cursor in it.
+        let listed = self.shell.listed;
+        self.shell.listed = if egui::Popup::is_any_open(ctx) {
+            2
+        } else {
+            listed.saturating_sub(1)
+        };
         let covers =
             self.shell.covers() || self.picker.is_some() || self.reviewing() || self.floating(ctx);
         // egui keeps the page out of reach for a frame after a dialog, and the
@@ -861,9 +874,9 @@ impl App {
         let fading = ctx.memory(|m| m.top_modal_layer().is_some());
         let held = ctx.input(|i| i.key_down(Key::Enter) || i.key_down(Key::Space));
         let before = self.shell.covered;
-        self.shell.covered = covers || fading || before && held;
+        self.shell.covered = covers || fading || listed > 0 || before && held;
         if self.shell.covered {
-            if !covers {
+            if !covers && self.shell.listed < 2 {
                 ctx.request_repaint();
             }
             return;

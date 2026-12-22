@@ -907,7 +907,7 @@ impl Connection {
             let waiting = [Some(id), Some(key_id(provider)), self.button];
             let focused = ui.memory(|m| m.focused());
             let elsewhere = focused.is_some_and(|other| !waiting.contains(&Some(other)));
-            if !elsewhere && self.listed(name.trim()).is_none() {
+            if !elsewhere && self.listed(provider, name.trim()).is_none() {
                 show(&mut self.open, &mut self.typed, &mut self.index);
                 field.request_focus();
             } else if focused.is_none() {
@@ -1047,11 +1047,16 @@ impl Connection {
         }
     }
 
-    fn listed(&self, id: &str) -> Option<&Listed> {
-        match &self.list {
-            List::Known(catalog) => catalog.models.iter().find(|model| model.id == id),
-            _ => None,
-        }
+    /// Ollama takes a name without a tag as the one tagged `latest`.
+    fn listed(&self, provider: Provider, id: &str) -> Option<&Listed> {
+        let List::Known(catalog) = &self.list else {
+            return None;
+        };
+        let find = |id: &str| catalog.models.iter().find(|model| model.id == id);
+        find(id).or_else(|| {
+            let untagged = provider == Provider::Ollama && !id.is_empty() && !id.contains(':');
+            untagged.then(|| find(&format!("{id}:latest")))?
+        })
     }
 
     /// One line under the identifier: what the button does, how the request
@@ -1151,7 +1156,7 @@ impl Connection {
                 );
             }
             List::Known(catalog) => {
-                let Some(model) = self.listed(name) else {
+                let Some(model) = self.listed(provider, name) else {
                     let count = catalog.models.len();
                     small(
                         ui,

@@ -516,8 +516,8 @@ pub(super) fn request(model: &Model) -> (Vec<(&'static str, String)>, Vec<&'stat
                 model.temperature.map(|v| figure(&v.to_string())),
             ),
             (
-                t!("Top-p"),
-                t!("top-p"),
+                t!("Top p"),
+                t!("top p"),
                 model.top_p.map(|v| figure(&v.to_string())),
             ),
             (

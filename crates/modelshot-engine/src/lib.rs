@@ -16,6 +16,7 @@ pub mod lookup;
 pub mod manual;
 pub mod model_list;
 pub mod names;
+pub mod numbers;
 mod privacy;
 mod provider;
 pub mod report;
@@ -63,6 +64,8 @@ pub enum Error {
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("could not save {0}: {1}")]
+    Kept(&'static str, std::io::Error),
     /// No file can be made in this folder.
     #[error("cannot save a file in the folder {path}. {1}. Check its permissions and the free space, or choose another folder", path = display::path(.0))]
     Folder(PathBuf, std::io::Error),
@@ -663,7 +666,7 @@ pub fn failure(record: &Record) -> Option<String> {
         )
     };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
-    let why = unanswered(run.model.provider, first);
+    let why = unanswered(run.model.provider, first, false);
     Some(format!("No answer could be graded. {why}"))
 }
 
@@ -688,14 +691,20 @@ pub fn gave_up(record: &Record) -> Option<String> {
     // A stop at an amount of money needs to know the cost of every request.
     let money = run.model.stop_at_usd.is_some();
     let charge = last.usage.charge;
-    let unknown = charge.is_none_or(|charge| charge.upstream_byok == Some(true));
-    let cause = unanswered(run.model.provider, last);
+    let linked = charge.is_some_and(|charge| charge.upstream_byok == Some(true));
+    let unknown = linked || charge.is_none();
+    let cause = unanswered(run.model.provider, last, !no_completions(record));
     let (why, help) = if !limited(&run.observations[first]) {
         ("Modelshot gave up after earlier failures", cause)
     } else if money && unknown && failed {
         (
             "The last request failed and its cost is not known, which ends a run with a spending stop",
             cause,
+        )
+    } else if money && linked {
+        (
+            "This model is billed to your own account at its provider. Its cost is not known here, which ends a run with a spending stop",
+            "Leave the spending stop out and limit the requests instead.".into(),
         )
     } else if money && unknown {
         (
@@ -718,8 +727,9 @@ pub fn gave_up(record: &Record) -> Option<String> {
     ))
 }
 
-/// Why one request brought no complete answer, and what to check.
-pub fn unanswered(provider: Provider, first: &Response) -> String {
+/// Why one request brought no complete answer, and what to check. If the same
+/// model answered other questions of the run, its name and options are right.
+pub fn unanswered(provider: Provider, first: &Response, answered: bool) -> String {
     let remote = provider.remote();
     // The recorded reason is "HTTP 404" for an answer that was an error.
     let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
@@ -751,7 +761,12 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
         }
-        Status::ProviderError if http == "HTTP 404" => {
+        Status::ProviderError if answered && http == "HTTP 400" => {
+            format!(
+                "The provider refused this question ({http}). It may be too long for the model."
+            )
+        }
+        Status::ProviderError if !answered && http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
         }
         Status::ProviderError if http == "HTTP 402" => {
@@ -762,6 +777,10 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
             match http.strip_prefix("HTTP 5") {
                 Some(_) if remote => "Try again later.",
                 Some(_) => "Look at what the local server says about it.",
+                // OpenRouter answers a wrong model with this one.
+                None if http == "HTTP 400" => {
+                    "Check the model identifier, and leave out the settings that this model does not take."
+                }
                 None => "Check the settings, because not every model takes all of them.",
             }
         ),

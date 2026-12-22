@@ -273,6 +273,11 @@ pub static PLACES: &[Place] = &[
         mark!("password secret token temporary remember environment"),
     ),
     place(
+        At::Model,
+        "Simulated responses",
+        "all correct some incorrect unstable offline",
+    ),
+    place(
         At::Benchmark,
         mark!("Benchmark"),
         mark!("quick standard thorough own file questions preset"),
@@ -348,7 +353,7 @@ pub static PLACES: &[Place] = &[
         At::Schedule,
         mark!("Schedule interval"),
         mark!("Every"),
-        mark!("hour day week time"),
+        mark!("every hour day week time"),
     ),
     labelled(
         At::Schedule,
@@ -356,7 +361,11 @@ pub static PLACES: &[Place] = &[
         mark!("Runs"),
         mark!("schedule count"),
     ),
-    place(At::Schedule, mark!("First run"), mark!("schedule now")),
+    place(
+        At::Schedule,
+        mark!("First run"),
+        mark!("schedule start now"),
+    ),
     place(
         At::Library,
         mark!("New benchmark"),
@@ -582,6 +591,7 @@ impl App {
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
         self.status = None;
         self.page = hit.page;
+        self.shell.book.leave_page();
         self.filter.clear();
         let answer = (hit.id.clone(), hit.attempt);
         self.reading.open(Some(Filter::All), Some(answer));
@@ -665,6 +675,10 @@ impl App {
                 t!("{provider} needs no model.", provider = who),
                 mark!("Model"),
             ),
+            (At::Model, same!("Simulated responses")) if provider != Provider::Mock => {
+                let who = editor::provider_label(Provider::Mock);
+                gap(t!("Only for {provider}.", provider = who), mark!("Model"))
+            }
             (At::Model, same!("API key")) if !provider.remote() => gap(
                 t!("{provider} needs no key.", provider = who),
                 mark!("Model"),
@@ -726,11 +740,10 @@ impl App {
                 gap(t!("Correct the settings first."), mark!("Model identifier"))
             }
             (At::Schedule, _) => self.schedule_gap(),
-            (At::Library, _) if let Some(draft) = &self.library.draft => gap(
-                t!("Finish or discard the open draft first."),
-                // Translated already, which `said` leaves as it is.
-                draft.save_label(),
-            ),
+            // The label is translated already, which `said` leaves as it is.
+            (At::Library, _) if let Some(draft) = &self.library.draft => {
+                gap(say(crate::library::OPEN_DRAFT), draft.save_label())
+            }
             _ => None,
         }
     }
@@ -766,6 +779,7 @@ impl App {
             }
             self.page = page;
         }
+        self.shell.book.leave_page();
         self.library.leave();
         self.status = missing.as_ref().map(|gap| (gap.reason.clone(), false));
         let form = (page == Page::Schedule, self.editor.paired);
@@ -778,7 +792,10 @@ impl App {
             }
             (label, _) => label,
         };
-        if matches!(label, same!("Model identifier") | same!("Model name")) {
+        if matches!(
+            label,
+            same!("Model identifier") | same!("Model name") | same!("Simulated responses")
+        ) {
             unfold(ctx, disclosure_id(("change-model", form)));
         }
         let seed = matches!(label, same!("Seed") | same!("Fresh seed"));
@@ -813,7 +830,7 @@ impl App {
                 self.navigate(Page::Library);
                 self.library.leave();
                 if self.library.draft.is_some() {
-                    let wait = t!("Finish or discard the open draft first.");
+                    let wait = say(crate::library::OPEN_DRAFT);
                     self.status = Some((wait.into(), false));
                 }
                 point_at(ctx, name);

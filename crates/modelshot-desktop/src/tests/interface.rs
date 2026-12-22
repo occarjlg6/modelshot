@@ -677,3 +677,45 @@ fn a_window_that_is_maximized_already_gets_no_other_size() {
         assert!(!commands.iter().any(sized), "{commands:?}");
     }
 }
+
+#[test]
+fn a_window_over_the_whole_display_does_not_replace_the_size_before_it() {
+    let w = Workspace::new("fullscreen");
+    let ctx = test_context();
+    let mut app = w.app();
+    let mut desk = Desk::new(vec2(1000., 700.));
+    for _ in 0..4 {
+        desk.frame(&mut app, &ctx, vec![]);
+    }
+    let before = app.interface.window;
+    assert!(before.is_some_and(|w| (w.width, w.height) == (1000, 700)));
+    // The window manager did it, and the application was not told.
+    desk.window = desk.display.unwrap();
+    for _ in 0..2 {
+        desk.frame(&mut app, &ctx, vec![]);
+    }
+    assert_eq!(app.interface.window, before);
+    desk.window = vec2(1200., 800.);
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.interface.window.map(|w| w.width), Some(1200));
+
+    // On a larger display beside the first one it is an ordinary window.
+    desk.display = Some(vec2(3840., 2160.));
+    desk.window = vec2(2800., 1600.);
+    for _ in 0..2 {
+        desk.frame(&mut app, &ctx, vec![]);
+    }
+    assert_eq!(app.interface.window.map(|w| w.width), Some(2800));
+}
+
+#[test]
+fn copying_the_path_of_the_data_folder_says_so() {
+    let w = Workspace::new("copy-path");
+    let ctx = test_context();
+    let mut app = w.app();
+    app.navigate(Page::Settings);
+    // The button is below the first settings.
+    turn_wheel(&mut app, &ctx, WINDOW, -2000.);
+    click(&mut app, &ctx, "Copy path");
+    assert_eq!(app.status, Some(("Path copied.".into(), false)));
+}

@@ -8,7 +8,8 @@
 use crate::{
     Error,
     draft::{
-        CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Problem, Question, label,
+        CRITERIA, Content, Credits, Draft, Gap, Grading, Part, Place, Problem, Question, Unfit,
+        label,
     },
     ensure_private,
     library::{self, KINDS, decode, kind},
@@ -702,7 +703,7 @@ pub fn told(gap: &Gap) -> String {
             return format!("{names}: Fill {each} in, on one line of up to 4 KiB.");
         }
         Problem::RepeatsId(_) => " Remove this id or write another one.",
-        Problem::Unmatched => " In a sheet that is the rule exact.",
+        Problem::Unmatched(Unfit::Signs) => " In a sheet that is the rule exact.",
         Problem::Versions => {
             r#" In a sheet they are a list: "versions": [{"question": "...", "answer": "..."}, ...]"#
         }

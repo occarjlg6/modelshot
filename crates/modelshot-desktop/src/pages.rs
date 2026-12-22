@@ -300,13 +300,16 @@ impl App {
         let open = self.current.as_ref().map(|o| o.entry.id.as_str());
         let chart = |ui: &mut Ui| {
             ui.horizontal(|ui| {
-                heading(ui, model_name(last));
-                let comparable = plural!(
+                let c = colors(ui);
+                let count = plural!(
                     series.len(),
                     "1 comparable snapshot",
                     "{n} comparable snapshots"
                 );
-                small(ui, comparable);
+                let room = figures(ui, &count, &regular(size::SMALL), c.muted).size().x;
+                let name = words(model_name(last), Weight::Semibold, size::HEADING, c.ink);
+                yielding(ui, name, room + 34.);
+                small(ui, count);
                 help::sign(ui, Topic::ScoreHistory);
             });
             ui.add_space(space::XS);
