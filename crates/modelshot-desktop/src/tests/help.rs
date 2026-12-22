@@ -1,7 +1,7 @@
 //! Asking about an option: with Ctrl and a click, with its sign and with F1.
 //! A question opens the exact section and changes nothing else.
 use super::*;
-use crate::guide::Shape as Room;
+use crate::book::Shape as Room;
 use crate::help::{Kind, Target, Topic, targets};
 use egui::{Key, Modifiers};
 use modelshot_guide::manual;
@@ -9,10 +9,10 @@ use modelshot_guide::manual;
 const SMALL: Vec2 = vec2(880., 600.);
 
 fn section(app: &App) -> &'static str {
-    let guide = &app.shell.guide;
-    let shown = guide
+    let book = &app.shell.book;
+    let shown = book
         .is_open()
-        .then(|| manual().section(guide.place))
+        .then(|| manual().section(book.place))
         .flatten();
     shown.map_or("", |s| &s.title)
 }
@@ -95,7 +95,7 @@ fn asking_about_permission_or_the_start_of_a_run_gives_and_starts_nothing() {
     // The main action can be asked about while it could be used.
     ask(&mut app, &ctx, "Capture snapshot");
     assert!(app.editor.consent && app.job.is_none(), "{:?}", app.status);
-    assert!(app.shell.guide.is_open());
+    assert!(app.shell.book.is_open());
     assert_eq!(app.page, Page::Confirm { schedule: false });
 }
 
@@ -115,7 +115,7 @@ fn asking_about_a_choice_does_not_choose_it() {
     ] {
         ask(&mut app, &ctx, words);
         assert_eq!(section(&app), expected, "{words}");
-        app.shell.guide.close();
+        app.shell.book.close();
     }
     assert_eq!(app.page, Page::New);
     assert_eq!(app.editor.provider, Provider::Mock);
@@ -137,15 +137,15 @@ fn a_sign_opens_its_section_beside_the_form_and_typing_goes_on() {
     press_at(&mut app, &ctx, WINDOW, at);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(section(&app), "Model identifier");
-    assert!(matches!(app.guide_shape(WINDOW.x), Room::Docked(_)));
+    assert!(matches!(app.book_shape(WINDOW.x), Room::Docked(_)));
     // The form is still there and takes what is typed.
     let field = find(&mut app, &ctx, WINDOW, "example-lab/model");
     press_at(&mut app, &ctx, WINDOW, field.right_center());
     frame(&mut app, &ctx, vec![Input::Text("-2".into())]);
     assert_eq!(app.editor.name.len(), "example-lab/model-2".len());
-    assert!(app.shell.guide.is_open());
+    assert!(app.shell.book.is_open());
     key(&mut app, &ctx, Key::Escape);
-    assert!(!app.shell.guide.is_open());
+    assert!(!app.shell.book.is_open());
     assert_eq!(app.page, Page::New);
 }
 
@@ -165,7 +165,7 @@ fn f1_explains_the_control_in_use_or_the_page() {
         frame(&mut app, &ctx, vec![]);
         key(&mut app, &ctx, Key::F1);
         assert_eq!(section(&app), expected, "{page:?}");
-        app.shell.guide.close();
+        app.shell.book.close();
     }
     // The control that the keyboard is on.
     app.page = Page::New;
@@ -194,7 +194,7 @@ fn in_a_small_window_the_manual_covers_the_page_and_gives_the_keyboard_back() {
     ask_at(&mut app, &ctx, SMALL, field.center());
     frame_at(&mut app, &ctx, SMALL, vec![]);
     assert_eq!(section(&app), "Model identifier");
-    assert!(matches!(app.guide_shape(SMALL.x), Room::Floating(_)));
+    assert!(matches!(app.book_shape(SMALL.x), Room::Floating(_)));
     // The page below neither reacts to a shortcut nor to a click.
     let snapshots = Input::Key {
         key: Key::Num1,
@@ -210,7 +210,7 @@ fn in_a_small_window_the_manual_covers_the_page_and_gives_the_keyboard_back() {
     for _ in 0..3 {
         frame_at(&mut app, &ctx, SMALL, vec![]);
     }
-    assert!(!app.shell.guide.is_open());
+    assert!(!app.shell.book.is_open());
     assert_eq!(ctx.memory(|m| m.focused()), used);
     assert_eq!(app.editor.provider, Provider::Openrouter);
 }
@@ -230,9 +230,9 @@ fn escape_closes_the_manual_before_the_dialog_it_explains() {
     key(&mut app, &ctx, Key::F1);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(section(&app), "Review an answer");
-    assert!(matches!(app.guide_shape(WINDOW.x), Room::Floating(_)));
+    assert!(matches!(app.book_shape(WINDOW.x), Room::Floating(_)));
     key(&mut app, &ctx, Key::Escape);
-    assert!(!app.shell.guide.is_open());
+    assert!(!app.shell.book.is_open());
     let review = app.review.as_ref();
     assert_eq!(review.map(|r| r.name.as_str()), Some("Ana"));
     frame(&mut app, &ctx, vec![]);
@@ -246,7 +246,7 @@ fn links_lead_on_and_back_leads_back() {
     let mut app = w.app();
     let ctx = test_context();
     app.page = Page::New;
-    app.shell.guide.read(Topic::Retries.place().unwrap());
+    app.shell.book.read(Topic::Retries.place().unwrap());
     let focus = |app: &mut App, wanted: &str| {
         for _ in 0..200 {
             let tab = Input::Key {
@@ -282,7 +282,7 @@ fn a_search_opens_its_best_match_with_enter() {
     let w = Workspace::new("search");
     let mut app = w.app();
     let ctx = test_context();
-    app.shell.guide.open_book();
+    app.shell.book.open_page();
     let field = find(&mut app, &ctx, WINDOW, "Search the manual");
     press_at(&mut app, &ctx, WINDOW, field.center());
     frame(&mut app, &ctx, vec![Input::Text("output token cap".into())]);
@@ -291,7 +291,7 @@ fn a_search_opens_its_best_match_with_enter() {
     key(&mut app, &ctx, Key::Enter);
     frame(&mut app, &ctx, vec![]);
     assert_eq!(section(&app), "Output token cap");
-    assert!(app.shell.guide.is_book() && app.shell.guide.query.is_empty());
+    assert!(app.shell.book.is_page() && app.shell.book.query.is_empty());
 }
 
 #[test]
@@ -302,7 +302,7 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     paid_review(&mut app);
     app.editor.consent = true;
     click(&mut app, &ctx, "Manual");
-    assert!(app.shell.guide.is_book());
+    assert!(app.shell.book.is_page());
     let shown = visible(&mut app, &ctx);
     assert!(shown.contains("Start here") && !shown.contains("Capture snapshot"));
     assert_eq!(app.page, Page::Confirm { schedule: false });
@@ -315,7 +315,7 @@ fn the_whole_manual_takes_the_place_of_the_page_and_gives_it_back() {
     click(&mut app, &ctx, "Manual");
     click(&mut app, &ctx, "Benchmarks");
     assert_eq!(app.page, Page::Library);
-    assert!(!app.shell.guide.is_open());
+    assert!(!app.shell.book.is_open());
 }
 
 #[test]
@@ -336,11 +336,11 @@ fn a_run_goes_on_beside_the_manual_with_its_stop_button() {
         let manual = Pos2::new(30., size.y - 62.);
         frame_at(&mut app, &ctx, size, vec![]);
         press_at(&mut app, &ctx, size, manual);
-        assert!(app.shell.guide.is_open(), "{size}");
-        assert!(matches!(app.guide_shape(size.x), Room::Docked(_)));
+        assert!(app.shell.book.is_open(), "{size}");
+        assert!(matches!(app.book_shape(size.x), Room::Docked(_)));
         find(&mut app, &ctx, size, "Stop after request");
         press_at(&mut app, &ctx, size, manual);
-        assert!(!app.shell.guide.is_open(), "{size}");
+        assert!(!app.shell.book.is_open(), "{size}");
     }
     assert!(app.job.is_some());
 }

@@ -155,7 +155,7 @@ impl App {
         self.review.is_some()
             || self.picker.is_some()
             || self.shell.covers()
-            || self.guide_covers(ctx)
+            || self.book_covers(ctx)
             || egui::Popup::is_any_open(ctx)
     }
 

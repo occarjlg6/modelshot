@@ -20,7 +20,7 @@ The branch `ui/fable-visual-revamp` changes how the desktop looks and how its sc
 
 ## Manual and help under review
 
-The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 044](DECISIONS.md#adr-044--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
+The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).
 
 - The manual has 12 chapters and 120 headings, about 37,000 words. It covers the pages, settings, commands, files and messages of this interface, and it starts with a run that needs no provider.
 - A "?" stands beside the settings and titles of every page. Clicking it, or clicking any control while Ctrl or Command is held, opens the manual at the section for that control. F1 does the same for the control that has the keyboard. The page, the draft, a typed key and a given permission stay as they were.

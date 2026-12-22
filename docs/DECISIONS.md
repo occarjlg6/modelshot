@@ -153,7 +153,7 @@ Paint the rare states as well as the usual ones. The first set held 35 screens t
 
 The default fonts of the toolkit have a single weight, which left size and color as the only ways to show importance. Bundle the variable Inter font, 843 KiB, under the SIL Open Font License 1.1 after the owner's approval. One file supplies every weight and the build adds no crate. Its license travels with the source and opens inside the application. Leave the AccessKit bridge off for now. It would add 54 packages to the lockfile for a feature nobody has tested on the three platforms. The custom controls already report the role, name and state that the bridge reads. The chosen theme stays in memory because the shared preferences are a contract with the CLI.
 
-## ADR 044 — Keep one manual, and give every option an address in it
+## ADR 046 — Keep one manual, and give every option an address in it
 
 The owner asked for a complete manual, perhaps as a PDF, and for a click beside each option that opens the exact place that explains it. A PDF alone cannot do the second part. No way to open one at a given page works with the default readers of the three platforms, and a reader in front of the application hides the option the user is asking about. Text in the application alone could not be printed, sent or read on another device.
 

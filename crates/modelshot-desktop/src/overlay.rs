@@ -329,7 +329,7 @@ impl App {
         self.shell.jump = None;
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
-            Target::Manual => self.shell.guide.open_book(),
+            Target::Manual => self.shell.book.open_page(),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
             Target::Theme(theme) => ctx.set_theme(theme),

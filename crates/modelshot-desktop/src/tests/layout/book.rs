@@ -21,42 +21,42 @@ pub(super) fn screens() -> Vec<Screen> {
         manual_screen("manual, beside a form", |_, app, _| {
             app.page = Page::New;
             hosted(app);
-            app.shell.guide.read(place("schedule"));
+            app.shell.book.read(place("schedule"));
         }),
         manual_screen("manual, beside a comparison", |f, app, _| {
             compare(app, &f.pair);
-            app.shell.guide.read(place("authorize-a-run"));
+            app.shell.book.read(place("authorize-a-run"));
         }),
         manual_screen("manual, after a link", |_, app, _| {
-            app.shell.guide.read(place("timeout"));
-            app.shell.guide.read(place("number-of-runs"));
+            app.shell.book.read(place("timeout"));
+            app.shell.book.read(place("number-of-runs"));
         }),
         manual_screen("manual, contents", |_, app, _| {
-            app.shell.guide.read(place("seed"));
-            app.shell.guide.contents = true;
+            app.shell.book.read(place("seed"));
+            app.shell.book.contents = true;
         }),
         manual_screen("manual, search", |_, app, _| {
-            app.shell.guide.read(place("seed"));
-            app.shell.guide.query = "token".into();
+            app.shell.book.read(place("seed"));
+            app.shell.book.query = "token".into();
         }),
         manual_screen("manual, nothing found", |_, app, _| {
-            app.shell.guide.read(place("seed"));
-            app.shell.guide.query = "no such words".into();
+            app.shell.book.read(place("seed"));
+            app.shell.book.query = "no such words".into();
         }),
         manual_screen("manual, beside a run", |_, app, _| {
             app.editor.name = LONG_NAME.into();
             job(app, false);
-            app.shell.guide.read(place("a-run-in-progress"));
+            app.shell.book.read(place("a-run-in-progress"));
         }),
         screen("manual, as a page", "Save as PDF…", |_, app, _| {
-            app.shell.guide.open_book();
+            app.shell.book.open_page();
         }),
         screen(
             "manual, as a page, search",
             "Save as PDF…",
             |_, app, _| {
-                app.shell.guide.open_book();
-                app.shell.guide.query = "key".into();
+                app.shell.book.open_page();
+                app.shell.book.query = "key".into();
             },
         ),
         dialog("manual, over a dialog", "Manual", |f, app, ctx| {
@@ -126,7 +126,7 @@ fn every_control_leads_to_a_section_and_every_topic_is_on_some_screen() {
     let mut seen = BTreeSet::new();
     each_screen(&Fixture::new("explained"), &ctx, |screen, app| {
         // The manual does not explain its own buttons one by one.
-        if app.shell.guide.is_open() {
+        if app.shell.book.is_open() {
             return;
         }
         let output = settle(app, &ctx, TALL);
@@ -161,12 +161,12 @@ fn every_chapter_fits_beside_a_page_and_as_a_page() {
     // The least and the most room the manual gets in each of its forms.
     for (width, book) in [(1160., false), (1366., false), (880., true), (1366., true)] {
         for (chapter, text) in manual().chapters.iter().enumerate() {
-            app.shell.guide.read(Place {
+            app.shell.book.read(Place {
                 chapter,
                 section: None,
             });
             if book {
-                app.shell.guide.open_book();
+                app.shell.book.open_page();
             }
             let size = vec2(width, 40_000.);
             let output = settle(&mut app, &ctx, size);
@@ -175,7 +175,7 @@ fn every_chapter_fits_beside_a_page_and_as_a_page() {
             let last = &text.sections.last().unwrap().title;
             let whole = texts.iter().any(|(_, t, _)| t.galley.text() == last);
             assert!(whole, "{:?} is not drawn to its end", text.title);
-            app.shell.guide.close();
+            app.shell.book.close();
         }
     }
 }

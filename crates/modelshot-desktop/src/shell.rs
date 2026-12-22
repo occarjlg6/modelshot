@@ -2,8 +2,8 @@
 //! keyboard shortcuts. The window is the chrome, and the page is one sheet
 //! that stands on it.
 use super::*;
+use crate::book::{Book, Shape};
 use crate::charts::logo;
-use crate::guide::{Guide, Shape};
 use crate::help;
 use crate::icons::{self, Icon};
 use crate::overlay::{Dialog, Jump};
@@ -44,7 +44,7 @@ pub(super) struct Shell {
     /// How often a form was opened, and the review that follows one.
     pub forms: u32,
     pub reviews: u32,
-    pub guide: Guide,
+    pub book: Book,
 }
 
 impl Shell {
@@ -292,7 +292,7 @@ impl App {
             self.library.review = None;
         }
         self.page = page;
-        self.shell.guide.leave_book();
+        self.shell.book.leave_page();
         self.restore_draft();
     }
 
@@ -325,7 +325,7 @@ impl App {
         let manual = Item {
             icon: Icon::Manual,
             text: "Manual",
-            selected: self.shell.guide.is_book(),
+            selected: self.shell.book.is_page(),
             rail,
             note: Some(("F1", c.muted)),
             marked: false,
@@ -341,9 +341,9 @@ impl App {
         if manual.clicked() {
             if blocked {
                 // There is no room for a book beside the answers coming in.
-                self.shell.guide.toggle_beside();
+                self.shell.book.toggle_beside();
             } else {
-                self.shell.guide.toggle_book();
+                self.shell.book.toggle_page();
             }
         }
         let tools = Item {
@@ -418,7 +418,7 @@ impl App {
         if search.show(ui).about(ui, Topic::Jump).clicked() {
             self.shell.jump = Some(Jump::default());
         }
-        let reading = self.shell.guide.is_book();
+        let reading = self.shell.book.is_page();
         for (icon, name, page, shortcut, topic) in [
             (
                 Icon::Snapshots,
@@ -498,7 +498,7 @@ impl App {
         }
         let baseline = self.baseline.as_ref().map(|b| b.entry.id.as_str());
         let reading =
-            matches!(self.page, Page::Inspect | Page::Compare) && !self.shell.guide.is_book();
+            matches!(self.page, Page::Inspect | Page::Compare) && !self.shell.book.is_page();
         let mut opened = None;
         for entry in entries {
             let is_open = current.as_ref().is_some_and(|o| o.entry.id == entry.id);
@@ -626,16 +626,16 @@ impl App {
         // While a capture runs the worker owns the reviewed plan, so the
         // rest of the application waits. Scheduled runs stay in the background.
         let blocked = self.job.as_ref().is_some_and(|job| !job.scheduled);
-        self.guide_keys(&ctx);
+        self.book_keys(&ctx);
         let window = ctx.content_rect().width();
-        let guide = self.guide_shape(window);
-        let floats = matches!(guide, Shape::Floating(_));
+        let book = self.book_shape(window);
+        let floats = matches!(book, Shape::Floating(_));
         let covered = self.shell.covers() || floats;
         if !blocked && self.review.is_none() && self.picker.is_none() && !covered {
             self.shortcuts(&ctx);
         }
         // Beside the manual the page needs the room of the sidebar more.
-        let docked = match guide {
+        let docked = match book {
             Shape::Docked(width) => width + SHEET_MARGIN,
             _ => 0.,
         };
@@ -653,8 +653,8 @@ impl App {
                 help::page(ui, ui.max_rect(), Topic::Window);
                 self.sidebar(ui, rail, blocked);
             });
-        if let Shape::Docked(width) = guide {
-            self.guide_beside(root, width);
+        if let Shape::Docked(width) = book {
+            self.book_beside(root, width);
         }
         let mut sheet = Rect::NOTHING;
         egui::CentralPanel::default()
@@ -678,8 +678,8 @@ impl App {
                         ui.spacing_mut().item_spacing.y = space::S;
                         self.notices(ui);
                     });
-                    if guide == Shape::Book {
-                        ui.scope(|ui| self.guide_book(ui));
+                    if book == Shape::Page {
+                        ui.scope(|ui| self.book_page(ui));
                     } else {
                         ui.scope(|ui| self.page(ui, blocked));
                     }
@@ -688,9 +688,9 @@ impl App {
         self.toast(&ctx, sheet);
         self.review_dialog(&ctx);
         self.overlays(&ctx);
-        match guide {
+        match book {
             // The file dialog lies below what floats, so the manual waits.
-            Shape::Floating(width) if self.picker.is_none() => self.guide_over(&ctx, width),
+            Shape::Floating(width) if self.picker.is_none() => self.book_over(&ctx, width),
             Shape::Closed => help::reading(&ctx, None),
             _ => {}
         }

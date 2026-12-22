@@ -32,7 +32,7 @@ const MEASURE: f32 = 640.;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum View {
     Beside,
-    Book,
+    Page,
 }
 
 /// How the manual is drawn in this window.
@@ -43,11 +43,11 @@ pub(super) enum Shape {
     Docked(f32),
     /// Over the page, where there is no room for both.
     Floating(f32),
-    Book,
+    Page,
 }
 
 #[derive(Default)]
-pub(super) struct Guide {
+pub(super) struct Book {
     view: Option<View>,
     pub place: Place,
     /// Where to scroll to, for as many frames as the layout needs to settle.
@@ -79,13 +79,13 @@ enum Step {
     Copy(String),
 }
 
-impl Guide {
+impl Book {
     pub fn is_open(&self) -> bool {
         self.view.is_some()
     }
 
-    pub fn is_book(&self) -> bool {
-        self.view == Some(View::Book)
+    pub fn is_page(&self) -> bool {
+        self.view == Some(View::Page)
     }
 
     /// Read a place beside the page, or in the book when it is open.
@@ -102,17 +102,17 @@ impl Guide {
     }
 
     /// Open the book where it was left.
-    pub fn open_book(&mut self) {
-        self.view = Some(View::Book);
+    pub fn open_page(&mut self) {
+        self.view = Some(View::Page);
         self.arrive = 3;
         self.contents = false;
     }
 
-    pub fn toggle_book(&mut self) {
-        if self.is_book() {
+    pub fn toggle_page(&mut self) {
+        if self.is_page() {
             self.close();
         } else {
-            self.open_book();
+            self.open_page();
         }
     }
 
@@ -121,7 +121,7 @@ impl Guide {
         if self.is_open() {
             self.close();
         } else {
-            self.open_book();
+            self.open_page();
             self.view = Some(View::Beside);
         }
     }
@@ -133,8 +133,8 @@ impl Guide {
     }
 
     /// Somebody went to another page, so the book makes room for it.
-    pub fn leave_book(&mut self) {
-        if self.is_book() {
+    pub fn leave_page(&mut self) {
+        if self.is_page() {
             self.close();
         }
     }
@@ -142,19 +142,19 @@ impl Guide {
 
 impl App {
     /// Whether the manual stands beside the page, over it or in its place.
-    pub(super) fn guide_shape(&self, window: f32) -> Shape {
-        let Some(view) = self.shell.guide.view else {
+    pub(super) fn book_shape(&self, window: f32) -> Shape {
+        let Some(view) = self.shell.book.view else {
             return Shape::Closed;
         };
         // A run in progress keeps its Stop button in view.
         let running = self.running_alone();
-        if view == View::Book && !running {
-            return Shape::Book;
+        if view == View::Page && !running {
+            return Shape::Page;
         }
         let around = 2. * SHEET_MARGIN;
         let room = window - RAIL_WIDTH - PAGE_LEAST - around;
         let wide = room.clamp(PANEL_LEAST, PANEL_MOST);
-        let above = self.shell.guide.over && self.dialog_open();
+        let above = self.shell.book.over && self.dialog_open();
         if above || room < PANEL_LEAST && !running {
             Shape::Floating(wide.min(window - 2. * SHEET_MARGIN))
         } else {
@@ -172,97 +172,97 @@ impl App {
     }
 
     /// Whether the manual keeps the keyboard to itself.
-    pub(super) fn guide_covers(&self, ctx: &egui::Context) -> bool {
-        self.shell.guide.is_book() || self.floating(ctx)
+    pub(super) fn book_covers(&self, ctx: &egui::Context) -> bool {
+        self.shell.book.is_page() || self.floating(ctx)
     }
 
     /// Questions from the last frame, F1 and Escape.
-    pub(super) fn guide_keys(&mut self, ctx: &egui::Context) {
+    pub(super) fn book_keys(&mut self, ctx: &egui::Context) {
         if self.picker.is_some() {
             return;
         }
         // Until the cover is gone for the toolkit too, it takes the keyboard.
-        if !self.shell.guide.is_open()
-            && let Some(id) = self.shell.guide.focus
+        if !self.shell.book.is_open()
+            && let Some(id) = self.shell.book.focus
         {
             let cover = egui::LayerId::new(Order::Foreground, Id::unique("manual-over"));
             if ctx.memory(|m| m.top_modal_layer()) == Some(cover) {
                 ctx.request_repaint();
             } else {
-                self.shell.guide.focus = None;
+                self.shell.book.focus = None;
                 ctx.memory_mut(|m| m.request_focus(id));
             }
         }
         if !self.dialog_open() {
-            self.shell.guide.over = false;
+            self.shell.book.over = false;
         }
         let pressed = |key| ctx.input_mut(|i| i.consume_key(Modifiers::NONE, key));
         let mut asked = help::asked(ctx);
         if pressed(Key::F1) {
-            let shown = self.shell.guide.is_book();
+            let shown = self.shell.book.is_page();
             if shown || self.floating(ctx) {
-                self.close_guide(ctx);
+                self.close_book(ctx);
             } else {
                 asked = help::here(ctx).or(Some(Topic::Window));
             }
         }
         if let Some(place) = asked.and_then(Topic::place) {
             if !self.floating(ctx) {
-                self.shell.guide.focus = ctx.memory(|m| m.focused());
-                self.shell.guide.over = self.dialog_open();
+                self.shell.book.focus = ctx.memory(|m| m.focused());
+                self.shell.book.over = self.dialog_open();
             }
-            self.shell.guide.read(place);
+            self.shell.book.read(place);
             help::reveal(ctx, asked);
         }
         // What was opened last closes first.
         let mine = self.floating(ctx) || !self.dialog_open();
-        if self.shell.guide.is_open()
+        if self.shell.book.is_open()
             && mine
             && !egui::Popup::is_any_open(ctx)
             && pressed(Key::Escape)
         {
-            self.close_guide(ctx);
+            self.close_book(ctx);
         }
     }
 
     fn floating(&self, ctx: &egui::Context) -> bool {
         matches!(
-            self.guide_shape(ctx.content_rect().width()),
+            self.book_shape(ctx.content_rect().width()),
             Shape::Floating(_)
         )
     }
 
-    fn close_guide(&mut self, ctx: &egui::Context) {
+    fn close_book(&mut self, ctx: &egui::Context) {
         // Beside the page the manual never took the keyboard away.
         if !self.floating(ctx) {
-            self.shell.guide.focus = None;
+            self.shell.book.focus = None;
         }
-        self.shell.guide.close();
+        self.shell.book.close();
     }
 
-    fn guide_step(&mut self, ctx: &egui::Context, step: Step) {
-        let guide = &mut self.shell.guide;
+    fn book_step(&mut self, ctx: &egui::Context, step: Step) {
+        let book = &mut self.shell.book;
         match step {
-            Step::Go(place) => guide.read(place),
+            Step::Go(place) => book.read(place),
             Step::Back => {
-                if let Some(place) = guide.back.pop() {
-                    guide.contents = false;
-                    guide.place = place;
-                    guide.arrive = 3;
-                    guide.arrived = None;
+                if let Some(place) = book.back.pop() {
+                    book.contents = false;
+                    book.place = place;
+                    book.arrive = 3;
+                    book.arrived = None;
                 }
             }
-            Step::Contents => guide.contents = !guide.contents,
+            Step::Contents => book.contents = !book.contents,
             Step::Widen => {
-                guide.view = Some(View::Book);
-                guide.contents = false;
-                guide.arrive = 3;
+                book.view = Some(View::Page);
+                book.contents = false;
+                book.arrive = 3;
             }
             Step::Narrow => {
-                guide.view = Some(View::Beside);
-                guide.arrive = 3;
+                book.view = Some(View::Beside);
+                book.arrive = 3;
             }
-            Step::Close => self.close_guide(ctx),
+            Step::Close => self.close_book(ctx),
             Step::Save => self.action = Some(Action::Dialog(Picker::Manual)),
             Step::Copy(address) => {
                 ctx.copy_text(address);
@@ -272,7 +272,7 @@ impl App {
     }
 
     /// The manual beside the page, on a sheet of its own.
-    pub(super) fn guide_beside(&mut self, root: &mut Ui, width: f32) {
+    pub(super) fn book_beside(&mut self, root: &mut Ui, width: f32) {
         let c = colors(root);
         let mut step = None;
         let running = self.running_alone();
@@ -295,16 +295,16 @@ impl App {
                 let inside = sheet.shrink(1.);
                 ui.scope_builder(egui::UiBuilder::new().max_rect(inside), |ui| {
                     ui.set_clip_rect(inside.intersect(ui.clip_rect()));
-                    step = self.shell.guide.panel(ui, !running);
+                    step = self.shell.book.panel(ui, !running);
                 });
             });
         if let Some(step) = step {
-            self.guide_step(root.ctx(), step);
+            self.book_step(root.ctx(), step);
         }
     }
 
     /// The same panel over the page of a small window, or over a dialog.
-    pub(super) fn guide_over(&mut self, ctx: &egui::Context, width: f32) {
+    pub(super) fn book_over(&mut self, ctx: &egui::Context, width: f32) {
         let window = ctx.content_rect();
         let area = egui::Modal::default_area(Id::unique("manual-over"))
             .order(Order::Foreground)
@@ -319,21 +319,21 @@ impl App {
                 let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
                 ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                     ui.set_clip_rect(rect.intersect(ui.clip_rect()));
-                    step = self.shell.guide.panel(ui, true);
+                    step = self.shell.book.panel(ui, true);
                 });
             });
         if modal.backdrop_response.clicked() {
             step = Some(Step::Close);
         }
         if let Some(step) = step {
-            self.guide_step(ctx, step);
+            self.book_step(ctx, step);
         }
     }
 
     /// The manual in the place of the page.
-    pub(super) fn guide_book(&mut self, ui: &mut Ui) {
+    pub(super) fn book_page(&mut self, ui: &mut Ui) {
         let mut step = None;
-        let guide = &mut self.shell.guide;
+        let book = &mut self.shell.book;
         let edges = Edges {
             left: PAGE_MARGIN,
             right: 14.,
@@ -342,7 +342,7 @@ impl App {
         page_bar(
             ui,
             edges,
-            |ui| back = name_and_back(ui, &guide.back),
+            |ui| back = name_and_back(ui, &book.back),
             |ui| {
                 if icon_button(ui, Icon::Close, "Close the manual").clicked() {
                     step = Some(Step::Close);
@@ -386,11 +386,11 @@ impl App {
                         top: 14,
                         bottom: 6,
                     })
-                    .show(ui, |ui| step = guide.search_field(ui).or(step.take()));
-                let list = if guide.query.trim().is_empty() {
-                    guide.contents(ui)
+                    .show(ui, |ui| step = book.search_field(ui).or(step.take()));
+                let list = if book.query.trim().is_empty() {
+                    book.contents(ui)
                 } else {
-                    guide.results(ui)
+                    book.results(ui)
                 };
                 step = list.or(step.take());
             });
@@ -400,18 +400,18 @@ impl App {
             left: side,
             right: PAGE_MARGIN + (room - MEASURE - (side - PAGE_MARGIN)).max(0.),
         };
-        step = guide.chapter(ui, edges, true).or(step);
+        step = book.chapter(ui, edges, true).or(step);
         if let Some(step) = step {
-            self.guide_step(ui.ctx(), step);
+            self.book_step(ui.ctx(), step);
         }
     }
 
-    pub(super) fn guide_pdf() -> Vec<u8> {
+    pub(super) fn book_pdf() -> Vec<u8> {
         modelshot_guide::pdf(text(), env!("CARGO_PKG_VERSION"))
     }
 }
 
-impl Guide {
+impl Book {
     /// The narrow manual: one column with its own bar on top.
     fn panel(&mut self, ui: &mut Ui, widens: bool) -> Option<Step> {
         ui.spacing_mut().item_spacing.y = 0.;

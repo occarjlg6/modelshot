@@ -8,7 +8,7 @@
 //! - holding Ctrl for a moment outlines everything that can be asked about,
 //! - F1 opens the section for whatever the keyboard is on.
 //!
-//! `guide` draws the manual itself.
+//! `book` draws the manual itself.
 use crate::icons;
 use crate::style::*;
 use crate::widgets::line;

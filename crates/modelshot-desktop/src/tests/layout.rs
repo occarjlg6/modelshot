@@ -7,7 +7,7 @@ use egui::{FullOutput, Theme, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use std::path::Path;
 
-mod guide;
+mod book;
 mod states;
 
 const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
@@ -203,7 +203,7 @@ fn job(app: &mut App, scheduled: bool) {
 fn screens() -> Vec<Screen> {
     let mut all = usual();
     all.extend(states::screens());
-    all.extend(guide::screens());
+    all.extend(book::screens());
     all
 }
 
@@ -484,7 +484,7 @@ fn every_page_fits_every_supported_window() {
         for size in SIZES {
             let output = settle(app, &ctx, size);
             check_layout(screen, size, &output);
-            guide::check_signs(screen, size, &ctx, &output);
+            book::check_signs(screen, size, &ctx, &output);
         }
     });
 }

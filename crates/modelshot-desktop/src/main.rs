@@ -1,11 +1,11 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod answers;
+mod book;
 mod capture;
 mod charts;
 mod diff;
 mod editor;
-mod guide;
 mod help;
 mod icons;
 mod library;
@@ -358,7 +358,7 @@ impl App {
         self.restore_draft();
         self.current = Some(opened);
         self.page = Page::Inspect;
-        self.shell.guide.leave_book();
+        self.shell.book.leave_page();
         self.review = None;
         self.filter.clear();
         self.reading = Default::default();
@@ -630,7 +630,7 @@ impl App {
             }
             Picker::Manual => {
                 require_new(&path)?;
-                write_new(&path, &Self::guide_pdf())?;
+                write_new(&path, &Self::book_pdf())?;
                 self.status = Some((format!("Saved the manual to {}", path.display()), false));
             }
             Picker::Import => {
