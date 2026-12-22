@@ -1,7 +1,7 @@
 //! What the commands share: opening a snapshot by its path or its name, and
 //! saving a result without ever replacing a file.
 use crate::render;
-use modelshot_core::study::Record;
+use modelshot_core::{listing::unseen, study::Record};
 use modelshot_engine::{
     display::path as shown,
     storage::{Document, Home},
@@ -44,4 +44,17 @@ pub fn save(out: &mut impl Write, record: &Record, custom: Option<&Path>) -> Res
     let path = Home::discover()?.save(record, custom)?;
     writeln!(out, "Saved {}", shown(&path))?;
     render::summary(out, record, None, false)
+}
+
+/// A terminal obeys control characters and marks that reorder a line, so none
+/// of them gets through.
+pub fn plain(text: &str) -> String {
+    text.replace("\r\n", "\n")
+        .chars()
+        .map(|c| match c {
+            '\n' | '\t' => c,
+            c if unseen(c) => '\u{fffd}',
+            c => c,
+        })
+        .collect()
 }
