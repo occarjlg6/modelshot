@@ -14,9 +14,8 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_engine::{
-    Error, SessionKey,
-    catalog::{self, Catalog, Listed, Trouble},
-    key_in_environment, key_name,
+    Error, SessionKey, key_in_environment, key_name,
+    model_list::{self, Catalog, Listed, Trouble},
 };
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -149,7 +148,7 @@ impl Connection {
             }
             Err(e) => {
                 self.refused = provider.remote()
-                    && matches!(e, Error::Catalog(Trouble::Key) | Error::MissingKey(_));
+                    && matches!(e, Error::ModelList(Trouble::Key) | Error::MissingKey(_));
                 List::Failed {
                     key: self.refused,
                     text: trouble(provider, &self.endpoint, &e),
@@ -420,7 +419,8 @@ impl Connections {
         let endpoint = (!endpoint.is_empty()).then(|| endpoint.to_owned());
         std::thread::spawn(move || {
             let stopped = || cancel.load(Ordering::Acquire);
-            let answer = catalog::list(provider, endpoint.as_deref(), key.as_ref(), true, stopped);
+            let answer =
+                model_list::list(provider, endpoint.as_deref(), key.as_ref(), true, stopped);
             let _ = sender.send(answer);
             ctx.request_repaint();
         });
@@ -824,7 +824,7 @@ impl Connection {
         } else {
             "Exact model ID"
         };
-        let sound = name.trim().is_empty() || catalog::askable(provider, name.trim());
+        let sound = name.trim().is_empty() || model_list::askable(provider, name.trim());
         let field = checked(ui, sound, |ui| {
             ui.add(
                 input(name)
@@ -989,7 +989,7 @@ impl Connection {
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
         let who = who(provider);
         let asking = matches!(self.list, List::Asking { .. });
-        if !asking && !name.is_empty() && !catalog::askable(provider, name) {
+        if !asking && !name.is_empty() && !model_list::askable(provider, name) {
             let text = if provider == Provider::Gemini {
                 "Not a model identifier of Google Gemini. Write it without \"models/\" in front."
             } else {
@@ -1323,7 +1323,7 @@ fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
         Provider::Compatible => "Your local server",
         _ => who(provider),
     };
-    let Error::Catalog(trouble) = error else {
+    let Error::ModelList(trouble) = error else {
         return sentence(&error.to_string());
     };
     match trouble {

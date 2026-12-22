@@ -11,7 +11,7 @@ use modelshot_core::study::{
 };
 
 use crate::tests::connect::State;
-use modelshot_engine::catalog::Trouble;
+use modelshot_engine::model_list::Trouble;
 
 /// Every way a request can end without a complete answer.
 pub const OUTCOMES: [Status; 14] = [

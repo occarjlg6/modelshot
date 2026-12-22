@@ -695,7 +695,7 @@ mod tests {
         // Cancelled before the first request, so nothing leaves this test.
         assert!(matches!(
             ask(Provider::Openai, true),
-            Err(Error::Catalog(Trouble::Cancelled))
+            Err(Error::ModelList(Trouble::Cancelled))
         ));
     }
 
@@ -769,13 +769,16 @@ mod tests {
             let error = read(provider, vec![(status, body)]).0.unwrap_err();
             assert!(!error.to_string().contains("secret"), "{error}");
             assert!(
-                matches!(error, Error::Catalog(found) if found == expected),
+                matches!(error, Error::ModelList(found) if found == expected),
                 "{status}: {error}"
             );
         }
         // Nothing listens on the discard port of this computer.
         let closed = source(Provider::Openai, "http://127.0.0.1:9").read(|| false);
-        assert!(matches!(closed, Err(Error::Catalog(Trouble::Unreachable))));
+        assert!(matches!(
+            closed,
+            Err(Error::ModelList(Trouble::Unreachable))
+        ));
     }
 
     #[test]
@@ -795,7 +798,7 @@ mod tests {
             (Provider::Gemini, json!({"models":"none"})),
         ] {
             let result = read(provider, vec![("200 OK", answer)]).0;
-            assert!(matches!(result, Err(Error::Catalog(Trouble::Unreadable))));
+            assert!(matches!(result, Err(Error::ModelList(Trouble::Unreadable))));
         }
     }
 
@@ -825,7 +828,7 @@ mod tests {
             let result = source.read(|| stop && started.elapsed() > Duration::from_millis(300));
             assert!(started.elapsed() < Duration::from_secs(5));
             match result {
-                Err(Error::Catalog(trouble)) => trouble,
+                Err(Error::ModelList(trouble)) => trouble,
                 other => panic!("{other:?}"),
             }
         };
@@ -853,7 +856,7 @@ mod tests {
         let long = "x".repeat(MAX_PAGE + 10);
         let (origin, worker) = serve(vec![("200 OK", long)]);
         let result = source(Provider::Openai, &origin).read(|| false);
-        assert!(matches!(result, Err(Error::Catalog(Trouble::Unreadable))));
+        assert!(matches!(result, Err(Error::ModelList(Trouble::Unreadable))));
         worker.join().unwrap();
     }
 

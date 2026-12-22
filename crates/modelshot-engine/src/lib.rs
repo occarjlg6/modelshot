@@ -2,10 +2,10 @@
 //! Inspection, reports, regrading and comparisons have no networking dependency.
 
 mod budget;
-pub mod catalog;
 pub mod checkpoint;
 pub mod display;
 pub mod manual;
+pub mod model_list;
 mod privacy;
 mod provider;
 pub mod report;
@@ -63,7 +63,7 @@ pub enum Error {
     #[error("remote access requires explicit --allow-remote")]
     Consent,
     #[error(transparent)]
-    Catalog(#[from] catalog::Trouble),
+    ModelList(#[from] model_list::Trouble),
     #[error("could not initialize a verified HTTPS client")]
     Transport,
     #[error("refusing to use or save data containing a provider credential from {0}")]

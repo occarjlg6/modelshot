@@ -29,7 +29,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-core/src/analysis/` | Task aggregation, difficulty profiles, paired and independent comparisons, inference, power and descriptive trends |
 | `modelshot-core/src/snapshot.rs`, `benchmark.rs`, `reasoning.rs` | Version 1 demo and compatibility contracts |
 | `modelshot-engine/src/lib.rs` | Capture lifecycle, ephemeral permissions, cancellation, AI judging |
-| `modelshot-engine/src/catalog.rs` | The models a provider offers: one bounded listing request per page, on demand |
+| `modelshot-engine/src/model_list.rs` | The models a provider offers: one bounded listing request per page, on demand |
 | `modelshot-engine/src/provider.rs`, `budget.rs`, `privacy.rs` | HTTP protocol translation, timeouts, retry limits, charge evidence and credential checks |
 | `modelshot-engine/src/storage.rs`, `checkpoint.rs`, `manual.rs` | Per-user data, SQLite cache, interrupted captures and answer sheets |
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |

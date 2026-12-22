@@ -159,7 +159,7 @@ First-time users did not find where the key goes. New snapshot asked for a model
 
 List models only when **Load models** or Enter in the key field is pressed. That press is the permission, so the listing needs no consent box of its own. Asking on paste would send a key that may still be incomplete or in the wrong field, and would contact a provider for someone who only looks around. The list never fills the identifier by itself and free typing always works, because a list can be incomplete and an account can have access to unlisted models. A key that begins like the key of another provider is refused before any request.
 
-Read each documented listing API separately in `catalog.rs` instead of a common client library. Bound the pages, bytes, models and time, and follow neither redirects nor addresses in an answer. OpenAI does not say what a model is for. Sort by its name and keep the doubtful ones visible at the end, since hiding a model on a guess would leave a person without a way to find it. Do not store the list or make it evidence: it changes, and the returned model identity of each answer already belongs to the snapshot.
+Read each documented listing API separately in `model_list.rs` instead of a common client library. Bound the pages, bytes, models and time, and follow neither redirects nor addresses in an answer. OpenAI does not say what a model is for. Sort by its name and keep the doubtful ones visible at the end, since hiding a model on a guess would leave a person without a way to find it. Do not store the list or make it evidence: it changes, and the returned model identity of each answer already belongs to the snapshot.
 
 ## ADR 045 — Keep a key in the password store only on request and only if it encrypts
 

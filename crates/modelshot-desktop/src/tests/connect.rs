@@ -5,7 +5,7 @@ use super::*;
 use crate::connect::HOSTED;
 use modelshot_engine::{
     Error,
-    catalog::{Catalog, Listed, Trouble},
+    model_list::{Catalog, Listed, Trouble},
 };
 use std::{
     collections::BTreeMap,
@@ -483,7 +483,7 @@ fn a_refused_key_is_marked_where_it_is_entered() {
     let mut app = w.app();
     let ctx = test_context();
     let refuse = |app: &mut App, trouble: Trouble| {
-        let answer = Err(Error::Catalog(trouble));
+        let answer = Err(Error::ModelList(trouble));
         app.connections.answer(Provider::Anthropic, answer);
     };
     hosted(&mut app);
