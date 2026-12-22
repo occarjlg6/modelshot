@@ -15,7 +15,7 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints every question and answer without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints the credits of the file and every question and answer, without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
 
 ## What is sent and what is kept
 
@@ -43,7 +43,7 @@ In the terminal, `modelshot marketplace login` prints the code and waits. The de
 
 ### Publish
 
-Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the reuse terms, confirm that you may share the text and accept the terms of the marketplace.
+Press **Publish a benchmark**, choose one from your library and describe it. The page lists what stops it and what to look at. Text that looks like a key stops it, and so does a key that you entered in this session. Email addresses and personal paths are pointed out, and you decide. Everyone can read every question and answer once it is published. You choose the reuse terms, confirm that you may share the text and accept the terms of the marketplace.
 
 Until a moderator has approved one of your benchmarks, everything you send waits, at most three versions at a time. Your account page shows the state, and the reason if one was refused. A published version never changes. To correct it, publish a higher version number, such as 1.1 after 1.0. You can withdraw a version, but the copies that others have downloaded stay with them.
 
@@ -94,7 +94,7 @@ Each command begins with `modelshot marketplace`. Add `--from ADDRESS` to use an
 | **Publish a benchmark** | `prepare PACK …`, then `publish FILE --accept-terms DATE` |
 | Withdraw a version | `withdraw NAME VERSION --yes` |
 | Read the ratings | `ratings NAME` |
-| Rate, delete your rating | `rate NAME --stars 4 --text "…"`, `unrate NAME` |
+| Rate, delete your rating | `rate NAME --stars 4 --text "…"`, where the comment stays without `--text`, and `unrate NAME` |
 | **Report a problem** | `report NAME --reason wrong --detail "…"`, with `--nameless` to leave out your name |
 | Delete a report | `unreport NUMBER`, with the number that `account` shows |
 | Delete the account | `delete-account --yes` |

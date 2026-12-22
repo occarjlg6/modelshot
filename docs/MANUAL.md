@@ -202,7 +202,7 @@ If you do not know a word, look in [Words used in the app](#words-used-in-the-ap
 
 ### Closing Modelshot
 
-When you close the window, Modelshot asks first if that would end a schedule, or if a benchmark or a review you wrote is not saved. Otherwise it closes at once, unless a run is still in progress.
+When you close the window, Modelshot asks first if that would end a schedule or lose a benchmark, a review or a publication that you began. Otherwise it closes at once, unless a run is still in progress.
 
 **An active schedule.** A schedule runs only while Modelshot is open. The dialog **Close Modelshot?** says what would end, for example a schedule with 7 runs left.
 
@@ -214,6 +214,8 @@ If the schedule is making a run at that moment, **Close** first stops that run a
 **A review you have not saved.** The same dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
 
 **A benchmark you have not saved.** The page with your text opens and asks **Leave without saving? What you wrote will be lost.** Choose **Keep editing** to return to it and save it, or **Discard draft** to give it up. Neither closes the window, so close it again when you are ready.
+
+**A publication you have not sent.** The dialog says **A publication you began is not sent yet.** To send it, choose **Keep it open** and return to [Publish a benchmark](#publish-a-benchmark), where the form is as you left it. **Close** loses what you wrote there. The benchmark itself stays in your library.
 
 **A run that you started.** Modelshot does not ask. It stops the run and stays open to save the answers it has. Close the window again when the result is shown. An active schedule ends as well.
 
@@ -2401,6 +2403,7 @@ The page of one shared benchmark says what it tests, how its answers are graded,
 | **Grading** | How the answers get their points. A benchmark can use more than one way. |
 | **Author** | The name that the author gave. Nobody has checked it. |
 | **Reuse terms** | What you may do with the text. See [Share your own benchmark](#share-your-own-benchmark). |
+| **Earlier terms** and **Earlier author** | What the file said before its publisher described it, if there is something. Those terms can still hold for the questions and ask for more, so respect them too. |
 | **Version** | The version, the day it was added to the list and the size of the file. |
 
 After the number of questions you read one of two sentences. **The same ones in every snapshot.** means that a recheck repeats all questions and adds no new ones. **Each has variants, so a recheck can ask new ones.** means that every question exists in several versions, so you also get a [Fresh score](#fresh-score).
@@ -2533,6 +2536,8 @@ Choose **Your account** on the **Marketplace** page. It has up to three lists:
 - **Your ratings** has your stars and comments.
 - **Your reports** has the reports you sent with your name, and whether a moderator has closed them.
 
+**Delete…** beside a rating or a report asks once more before it deletes it. For a rating that a moderator has hidden, **Delete its text…** takes its place and leaves the hidden stars.
+
 **Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public stays in your list and cannot be used again, so a correction needs a higher version number, such as 1.1 after 1.0. A rating that a moderator hid also stays in the list after you delete it.
 
 **Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest.
@@ -2563,7 +2568,7 @@ Nothing leaves this computer until you choose **Publish** at the end.
 | **What others may do with it** | The terms of reuse. See [the five you can choose](#share-your-own-benchmark). |
 | **Name** and **Version** | Letters without accents, digits, hyphens, underscores and dots. The name belongs to you once it is published. |
 
-**Look at this first** lists email addresses, personal paths and text that looks like a key. A key stops the publication. The rest is for you to judge. No check finds everything.
+**Look at this first** lists email addresses, personal paths and text that looks like a key. A key stops the publication. So does an API key that you entered since you started Modelshot, whatever it looks like. The rest is for you to judge. No check finds everything.
 
 If the benchmark names another author, that credit stays in the file. Tick **This is my own work** only if the earlier name is yours too.
 
@@ -2610,13 +2615,13 @@ Moderators read new benchmarks before they appear, and answer the reports of oth
 
 Choose **Moderation** in **Your account**. The page has two lists.
 
-**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason.
+**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
 
 **Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
 
 Modelshot cannot undo that. A hidden benchmark comes back only if its publisher sends a corrected version and you approve it.
 
-**Hide…** beside a rating in the marketplace hides that one.
+**Hide…** beside a rating in the marketplace hides that one. Modelshot cannot undo that either.
 
 A reason has at least 10 characters, and the person it concerns reads it. Say what is wrong and what would make it right.
 
@@ -3773,7 +3778,7 @@ modelshot marketplace get read-sql
 | `--language CODE` | All | For `list`. Keeps one language, by its code in small letters, such as `en` or `es`. |
 | `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `downloads` or `rating`. |
 | `--version V` | The newest | For `show` and `get`. Chooses an earlier version. |
-| `--questions` | Off | For `show`. Prints every question with its expected answer and keeps nothing. |
+| `--questions` | Off | For `show`. Prints the credits of the file and every question with its expected answer, and keeps nothing. |
 | `--out FILE` | Your library | For `get`. Writes a new file instead of adding it to the library. |
 | `--from PLACE` | The marketplace of Modelshot | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
 
@@ -3812,7 +3817,7 @@ modelshot marketplace list --from my-marketplace
 | `--name NAME` | The one in the file | Another short name |
 | `--version V` | The one in the file | Another version |
 | `--own-work` | Off | Leaves out an earlier author that the file names, because it was you |
-| `--terms NAME` | `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0` |
+| `--terms NAME` | `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the file already has others, they stay in it and in the list. |
 | `--out FILE` | Required | Name of the new file |
 
 `prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer. The file is saved all the same, so correct the benchmark and prepare it again under a new name.
@@ -3851,12 +3856,12 @@ The last command publishes nothing yet. It says where to read the terms and whic
 | --- | --- |
 | `login` | Shows a code to [sign in](#sign-in-to-a-marketplace) and waits |
 | `logout` | Signs out here, or on all your computers with `--everywhere` |
-| `account` | Shows everything the marketplace keeps about [your account](#marketplace-account) |
+| `account` | Shows your benchmarks, ratings and reports in [your account](#marketplace-account) |
 | `publish FILE` | [Publishes](#publish-a-benchmark) a file that `prepare` has written |
 | `withdraw NAME VERSION` | Takes back a version, with `--yes` |
 | `ratings NAME` | Shows the ratings of a benchmark |
-| `rate NAME` | [Rates](#rate-a-shared-benchmark) it with `--stars N`, and a comment in `--text` |
-| `unrate NAME` | Deletes your rating |
+| `rate NAME` | [Rates](#rate-a-shared-benchmark) it with `--stars N`, and a comment in `--text`. Without `--text` an earlier comment stays, and `--text ""` deletes it. |
+| `unrate NAME` | Deletes your rating. Only the text goes if a moderator has hidden it. |
 | `report NAME` | [Reports](#report-a-shared-benchmark) a problem with `--reason` and `--detail` |
 | `unreport NUMBER` | Deletes your report. `account` shows its number. |
 | `delete-account` | Deletes the account and what it published, with `--yes` |
@@ -3870,10 +3875,12 @@ The last command publishes nothing yet. It says where to read the terms and whic
 | `--reason NAME` | `wrong`, `copied`, `private`, `harmful` or `other` |
 | `--detail TEXT` | What the moderators should know, at least 10 characters |
 | `--nameless` | Leaves your GitHub name out of the report |
-| `--yes` | Does what cannot be undone. Without it the command only says what would happen. |
-| `--from ADDRESS` | Uses another marketplace, by its `https` address |
+| `--yes` | Confirms `withdraw`, `delete-account` and `moderate close-account`. Without it they only say what would happen. |
+| `--from ADDRESS` | Uses another marketplace, by its `https` address. The commands that a message suggests then have it too. |
 
-Moderators first use `moderate list`. `moderate read NAME VERSION` prints every question, and at the end the command that approves exactly that file, with its `--sha256`. `moderate hide NAME` needs `--version` or `--every-version`, and the reason in `--note`. `moderate ratings NAME` shows the number of each account, which `moderate hide-rating NAME` takes in `--account`. `moderate close-reports NAME VERSION` closes the reports up to the number in `--report`. `moderate close-account NUMBER` needs `--yes`.
+Moderators first use `moderate list`. `moderate read NAME VERSION` prints the credits of the file and every question, and at the end the command that approves exactly that file, with its `--sha256`. `moderate hide NAME` needs `--version` or `--every-version`, and the reason in `--note`. It also closes the open reports about what it hides. `moderate ratings NAME` shows the number of each account, which `moderate hide-rating NAME` takes in `--account`. Modelshot cannot undo hiding, and neither command asks again. `moderate close-reports NAME VERSION` closes the reports up to the number in `--report`. `moderate close-account NUMBER` needs `--yes`.
+
+> If you read **The answer did not arrive, so this may have been done.**, the connection broke after your request had left. Look with `account` before you repeat it. After `delete-account` do not sign in to look, because that would make a new account.
 
 ### Study design commands
 
