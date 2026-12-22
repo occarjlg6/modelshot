@@ -414,6 +414,8 @@ impl App {
                 // One step back from an empty draft, and out of a written one.
                 let written = self.library.draft.take().is_some_and(|d| d.changed());
                 self.library.beginning &= !written;
+                // A note such as "Finish or discard the open draft first."
+                self.status = None;
             }
             Outcome::Save => {
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;

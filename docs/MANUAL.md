@@ -140,7 +140,7 @@ A run that you start takes the place of the page. Until it ends, only **Manual**
 
 One search for the whole application: pages, settings, snapshots, models, benchmarks and answers. Type a few letters and press Enter to go there.
 
-Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Mac, press Command instead of Ctrl. A list opens over the page, with a field to type in. With an empty field it shows the pages, all saved snapshots, the common actions and the color themes. As you type, it shows only what fits.
+Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Mac, press Command instead of Ctrl. A list opens over the page, with a field to type in. With an empty field it shows the pages, all saved snapshots, the common actions and the color themes. As you type, it shows only what fits, and a name with your words comes first.
 
 | Group | What it holds |
 | --- | --- |
@@ -2096,7 +2096,7 @@ Pick your question before you look. If you search many rows for the largest chan
 
 Lists what can make this comparison misleading, as found in the two files. Each line names something to check before you trust the difference.
 
-It is in the **Analysis** tab, below the table. In a wide window it stands beside the table under **How to read this**. First you read how many answers were paired, such as **25/25 Replay attempts paired.**, and why an interval is missing. The usual reasons are too few questions, or answers that hardly vary. The advice **Try the thorough preset** means the size **Thorough**. It does not help with graded [extra tasks](#extra-tasks), because each is a Fresh group of one.
+It is in the **Analysis** tab under **How to read this**, beside the table or, in a window that is not wide, below it. First you read how many answers were paired, such as **25/25 Replay attempts paired.**, and why an interval is missing. The usual reasons are too few questions, or answers that hardly vary. The advice **Try the thorough preset** means the size **Thorough**. It does not help with graded [extra tasks](#extra-tasks), because each is a Fresh group of one.
 
 Then **Limits of this comparison** lists what applies:
 
@@ -2251,7 +2251,7 @@ Every snapshot keeps its own copy of the questions and answers it used. So you c
 
 Opens a benchmark file from another person or computer, or a text file with questions from a spreadsheet. You see everything first. Nothing is saved, sent or run.
 
-1. On the **Benchmarks** page choose **Import benchmark…**. You can also type `import` in [Find anything](#find-anything) and choose **Import benchmark…** in its list. Or drop the file on the window and go on with step 3.
+1. On the **Benchmarks** page choose **Import benchmark…**. You can also type `import` in [Find anything](#find-anything) and press Enter. Or drop the file on the window and go on with step 3.
 2. The window **Import benchmark** opens in your downloads folder, or in your personal folder if there is none. After the first time it opens in the folder you used last, until you close Modelshot. Select the file and choose **Open**.
 3. Look at what opens, and decide there if you want to keep it.
 
@@ -3249,7 +3249,8 @@ Modelshot also looks for the keys it knows in your texts and files:
 - If an answer repeats your key, the answer is discarded.
 - A run whose questions or system prompt contain the key does not start.
 - A benchmark, a saved model, a settings profile or saved defaults that contain the key are refused.
-- A snapshot that contains the key is not opened, and its report is not saved. This works only for a key in an [environment variable](#api-key). A key that you typed or that Modelshot remembers is not looked for there.
+- A report that contains a key is not saved, whether you typed the key, Modelshot remembers it, or an [environment variable](#api-key) holds it.
+- A snapshot that contains the key of an environment variable is not opened. A key that you typed or that Modelshot remembers is not looked for there.
 
 This finds only a complete key of at least 8 characters, not a part of it or a changed form. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
 

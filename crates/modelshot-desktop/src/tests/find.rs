@@ -250,6 +250,21 @@ fn a_name_that_was_typed_comes_before_what_is_only_about_it() {
     assert_eq!(app.page, Page::Snapshots);
 }
 
+#[test]
+fn a_note_about_a_draft_goes_with_the_draft() {
+    let w = Workspace::new("find-draft");
+    let ctx = test_context();
+    let mut app = w.app();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    app.go_to_entry(&ctx, None, "BIG-Bench Extra Hard");
+    let note = "Finish or discard the open draft first.";
+    assert!(visible(&mut app, &ctx).contains(note));
+    click(&mut app, &ctx, "Back");
+    assert!(app.library.draft.is_none());
+    assert!(!visible(&mut app, &ctx).contains(note));
+}
+
 /// Go to a setting and return what is pointed at.
 fn go(app: &mut App, ctx: &Context, name: &str) -> (Rect, Vec<String>) {
     let place = PLACES.iter().find(|place| place.name == name).unwrap();
