@@ -31,6 +31,8 @@ pub(super) struct Shelf {
     profile: Option<ProfileForm>,
     /// The entry deleted last, while the dialog stays open.
     deleted: Option<Deleted>,
+    /// It was deleted with the keyboard, which goes on at Undo.
+    undoing: bool,
     error: Option<String>,
 }
 
@@ -99,12 +101,12 @@ impl ProfileForm {
         }
         Ok(Profile {
             name: self.name.trim().into(),
-            max_output_tokens: value(&self.output, "Output token cap")?,
-            max_requests: value(&self.requests, "Max requests")?,
+            max_output_tokens: value(&ungrouped(&self.output), "Output token cap")?,
+            max_requests: value(&ungrouped(&self.requests), "Max requests")?,
             retries: value(&self.retries, "Retries")?,
             timeout_seconds: value(&self.timeout, "Timeout")?,
-            temperature: value(&self.temperature, "Temperature")?,
-            top_p: value(&self.top_p, "Top p")?,
+            temperature: value(&decimal(&self.temperature), "Temperature")?,
+            top_p: value(&decimal(&self.top_p), "Top p")?,
             reasoning_effort: (!self.effort.is_empty()).then(|| self.effort.clone()),
             system_prompt: self.include.then(|| self.system.clone()),
         })
@@ -245,6 +247,9 @@ impl App {
                         }
                     }
                     help::explains(ui, ui.min_rect(), Topic::SavedModels);
+                    if chosen.is_some() {
+                        ui.close();
+                    }
                 });
             help::sign(ui, Topic::SavedModels);
             manage = quiet(ui, "Manage…").clicked();
@@ -285,7 +290,7 @@ impl App {
                 edit = quiet(ui, "Edit…").clicked();
             }
             None => {
-                let named = !now.id.is_empty() && !crate::connect::is_key(&now.id);
+                let named = !now.id.is_empty() && !modelshot_engine::looks_like_key(&now.id);
                 ui.add_enabled_ui(named, |ui| {
                     save = Push::new(Look::Quiet, "Save this model")
                         .icon(Icon::Plus)
@@ -302,7 +307,10 @@ impl App {
                 .free_of_keys(|key| key.check(&now))
                 .and_then(|()| Ok(self.home.save_model(now)?));
             match result {
-                Ok(data) => self.shelf.data = data,
+                Ok(data) => {
+                    self.shelf.data = data;
+                    self.status = None;
+                }
                 Err(e) => self.status = Some((sentence(&e.to_string()), true)),
             }
         }
@@ -376,6 +384,9 @@ impl App {
                         }
                     }
                     help::explains(ui, ui.min_rect(), Topic::Profiles);
+                    if chosen.is_some() {
+                        ui.close();
+                    }
                 });
             keep = secondary(ui, "Save as profile…").clicked();
             manage = quiet(ui, "Manage…").clicked();
@@ -429,7 +440,8 @@ impl App {
             ui,
             "Exact identifiers for later runs. Keys and permissions are never saved.",
         );
-        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let cursor = std::mem::take(&mut self.shelf.undoing);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
         let mut ask = help::about(ui, Topic::SavedModels, notices);
         if self.shelf.problem.is_none() && self.shelf.data.models().is_empty() {
             nothing(
@@ -443,14 +455,16 @@ impl App {
         scrolling(ui, Topic::SavedModels, |ui| {
             let mut first = true;
             for provider in PROVIDERS {
-                for (i, model) in data.models().iter().enumerate() {
+                for model in data.models() {
                     if model.provider != provider {
                         continue;
                     }
                     if !std::mem::take(&mut first) {
                         list_divider(ui);
                     }
-                    ui.push_id(("model", i), |ui| {
+                    // Named after the model. With a number, the row that moves
+                    // up after a deletion would take the next click.
+                    ui.push_id(("model", row_key(model)), |ui| {
                         if let Some(asked) = model_row(ui, model, model.same(&now)) {
                             ask = Some(asked);
                         }
@@ -459,7 +473,7 @@ impl App {
             }
         });
         if let Some(ask) = ask {
-            self.ask(ask);
+            self.ask_from(ui, ask);
         }
     }
 
@@ -475,7 +489,8 @@ impl App {
             ui,
             "Settings for any model and benchmark. Keys and permissions are never saved.",
         );
-        let notices = |ui: &mut Ui| self.shelf_notices(ui);
+        let cursor = std::mem::take(&mut self.shelf.undoing);
+        let notices = |ui: &mut Ui| self.shelf_notices(ui, cursor);
         let mut ask = help::about(ui, Topic::Profiles, notices);
         if self.shelf.problem.is_none() && self.shelf.data.profiles().is_empty() {
             nothing(
@@ -548,7 +563,7 @@ impl App {
         }
         if let Some(ask) = ask {
             let used = matches!(ask, Ask::UseProfile(_));
-            self.ask(ask);
+            self.ask_from(ui, ask);
             if used {
                 // Show what it did. The choice and its notices are folded away
                 // in a form that was not opened for them.
@@ -560,7 +575,7 @@ impl App {
     }
 
     /// What went wrong, and the way back from the last deletion.
-    fn shelf_notices(&self, ui: &mut Ui) -> Option<Ask> {
+    fn shelf_notices(&self, ui: &mut Ui, cursor: bool) -> Option<Ask> {
         let mut ask = None;
         if let Some(problem) = &self.shelf.problem {
             ui.add_space(space::XS);
@@ -579,13 +594,25 @@ impl App {
                 Deleted::Profile(profile) => &profile.name,
             };
             callout_with(ui, Tone::Neutral, &format!("Deleted {name}."), |ui| {
-                if quiet(ui, "Undo").clicked() {
+                let undo = quiet(ui, "Undo");
+                if cursor {
+                    undo.request_focus();
+                }
+                if undo.clicked() {
                     ask = Some(Ask::Undo);
                 }
             });
         }
         ui.add_space(space::XS);
         ask
+    }
+
+    /// The same from a list. A button that was pressed with the keyboard is
+    /// gone after a deletion, so the cursor goes to the way back.
+    fn ask_from(&mut self, ui: &Ui, ask: Ask) {
+        self.ask(ask);
+        let mouse = ui.input(|i| i.pointer.any_released());
+        self.shelf.undoing = self.shelf.deleted.is_some() && !mouse;
     }
 
     fn ask(&mut self, ask: Ask) {
@@ -669,6 +696,7 @@ impl App {
                 if self.shelf.problem.is_some() {
                     self.home.reset_saved()?;
                     self.shelf.refresh(&self.home);
+                    self.status = None;
                 }
             }
         }
@@ -684,6 +712,7 @@ impl App {
             Page::Schedule if self.schedule_gap().is_none() => self.page = Page::Schedule,
             _ => self.navigate(Page::New),
         }
+        self.shell.book.leave_page();
         self.status = None;
     }
 }
@@ -735,6 +764,7 @@ fn nothing(ui: &mut Ui, title: &str, detail: &str) {
 fn scrolling(ui: &mut Ui, topic: Topic, contents: impl FnOnce(&mut Ui)) {
     let room = (ui.ctx().content_rect().height() - 330.).max(200.);
     egui::ScrollArea::vertical()
+        .id_salt(("saved", topic))
         .max_height(room)
         .min_scrolled_height(room)
         .auto_shrink([false, true])
@@ -913,7 +943,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 let valid = |text: &str, set: fn(&mut Model, f64)| {
                     let mut m = Model::new(Provider::Compatible, "model".into());
                     text.trim().is_empty()
-                        || text.trim().parse().is_ok_and(|value| {
+                        || decimal(text).parse().is_ok_and(|value| {
                             set(&mut m, value);
                             m.validate().is_ok()
                         })
@@ -987,7 +1017,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
 
 /// Whether a field is empty or holds a whole number within these limits.
 fn number_in(text: &str, limits: std::ops::RangeInclusive<u32>) -> bool {
-    let text = text.trim();
+    let text = ungrouped(text);
     text.is_empty() || text.parse().is_ok_and(|n| limits.contains(&n))
 }
 

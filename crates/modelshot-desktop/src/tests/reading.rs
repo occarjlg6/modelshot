@@ -246,7 +246,12 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     jump(&mut app, "dark");
     app.adapt(&ctx);
     assert_eq!(ctx.theme(), egui::Theme::Dark);
-    for query in ["capture", "authorize", "start schedule", "delete"] {
+    // Words of an option lead to the option. Nothing starts.
+    let shown = jump(&mut app, "start schedule");
+    assert!(shown.contains("First run"), "{shown}");
+    assert_eq!(app.page, Page::Schedule);
+    assert!(app.job.is_none() && app.timer.is_none());
+    for query in ["capture", "authorize", "delete"] {
         let shown = jump(&mut app, query);
         // At most the manual says something about it.
         let (_, found) = shown.split_once(&format!("{query}\n")).unwrap();
@@ -259,7 +264,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         assert!(app.shell.jump.is_none());
     }
     jump(&mut app, "how sure a comparison");
-    assert_eq!(app.page, Page::Settings);
+    assert_eq!(app.page, Page::Schedule);
     let place = app.shell.book.place;
     let read = modelshot_guide::manual().section(place).unwrap();
     assert!(app.shell.book.is_open() && read.title == "How sure a comparison is");

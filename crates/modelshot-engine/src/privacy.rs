@@ -44,6 +44,13 @@ pub fn key_owner(text: &str) -> Option<Provider> {
         .map(|(_, owner)| *owner)
 }
 
+/// Whether a key was put where a name belongs. Names are saved as they are
+/// and shown, so a key must not get into one.
+pub fn looks_like_key(name: &str) -> bool {
+    let name = name.trim();
+    name.len() >= 16 && key_owner(name).is_some()
+}
+
 /// The same key, if it can be one of this provider. A value with white space
 /// inside is some other text, and one that starts like the key of another
 /// provider belongs to that one. Nobody else should receive either.

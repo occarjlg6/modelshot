@@ -230,6 +230,21 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
         Some("not a verdict")
     );
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
+    let why = |record: &Record| {
+        let (_, obs) = record.run().find("replay-007", 1).unwrap();
+        modelshot_engine::unjudged(&obs.failed_judgments[0].judge)
+    };
+    assert_eq!(why(&revised), None);
+
+    // A judge that reasons can use up its tokens before it writes anything.
+    let cut = response("").replace("\"stop\"", "\"length\"");
+    let (url, handle) = server(vec![(200, cut)]);
+    let mut m = Model::new(Provider::Compatible, "judge".into());
+    m.endpoint = Some(url);
+    let revised = judge(&record, "replay-007", 1, m, false).unwrap();
+    handle.join().unwrap();
+    let why = why(&revised).unwrap();
+    assert!(why.contains("output token cap"), "{why}");
 }
 #[test]
 fn http_auth_or_excessive_retry_after_stops_before_another_call() {
@@ -413,6 +428,8 @@ fn a_failed_run_names_its_own_reason() {
     for (reply, words) in [
         ((200, cut), "output token cap"),
         ((404, String::new()), "HTTP 404"),
+        ((400, String::new()), "Check the model identifier"),
+        ((402, String::new()), "no credit left (HTTP 402)"),
         ((401, String::new()), "API key (HTTP 401)"),
         ((429, String::new()), "rate limit"),
         ((500, String::new()), "HTTP 500"),
@@ -421,4 +438,56 @@ fn a_failed_run_names_its_own_reason() {
         assert!(why.contains(words), "{words} in {why}");
     }
     assert!(failed(vec![(200, response("hello"))]).is_none());
+}
+
+#[test]
+fn a_run_given_up_after_some_answers_says_why() {
+    let hello = || (200, response("hello"));
+    for (replies, words) in [
+        (
+            vec![hello(), (401, String::new())],
+            ["10 of 12 were", "HTTP 401"],
+        ),
+        (
+            vec![
+                hello(),
+                hello(),
+                (429, String::new()),
+                (429, String::new()),
+                (429, String::new()),
+            ],
+            ["7 of 12 were", "rate limit"],
+        ),
+        // The model answered before, so its name and options are right.
+        (
+            vec![
+                hello(),
+                (400, String::new()),
+                (400, String::new()),
+                (400, String::new()),
+            ],
+            ["8 of 12 were", "refused this question (HTTP 400)"],
+        ),
+    ] {
+        let (url, handle) = server(replies);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        handle.join().unwrap();
+        assert!(modelshot_engine::failure(&record).is_none());
+        let why = modelshot_engine::ended_early(&record).unwrap();
+        assert!(why.starts_with("The run ended early. "), "{why}");
+        for words in words {
+            assert!(why.contains(words), "{words} in {why}");
+        }
+    }
+    let (a, _) = modelshot_engine::example(7).unwrap();
+    assert!(modelshot_engine::ended_early(&a).is_none());
 }

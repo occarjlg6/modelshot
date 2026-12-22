@@ -5,7 +5,7 @@
 //! The file holds choices only. A key, a permission, a benchmark or a result
 //! has no field here, and a credential typed into one of the texts is refused.
 //! Snapshots never refer to this file: each one keeps the settings it used.
-use crate::{Error, ensure_private, storage::Home};
+use crate::{Error, ensure_private, looks_like_key, storage::Home};
 use modelshot_core::study::{Model, Provider, read_bounded};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -256,6 +256,14 @@ impl Saved {
         &self.profiles
     }
 
+    /// Everything that a person types to tell the entries apart.
+    fn names(&self) -> impl Iterator<Item = &str> {
+        let models = self.models.iter();
+        let models = models.flat_map(|m| [Some(m.id.as_str()), m.alias.as_deref()]);
+        let profiles = self.profiles.iter().map(|p| p.name.as_str());
+        models.flatten().chain(profiles)
+    }
+
     pub fn profile(&self, name: &str) -> Option<&Profile> {
         self.profiles.iter().find(|p| p.name == name)
     }
@@ -381,14 +389,24 @@ impl Home {
         change: impl FnOnce(&mut Saved) -> Result<(), Error>,
     ) -> Result<Saved, Error> {
         let mut saved = self.saved()?;
+        let before = saved.clone();
         change(&mut saved)?;
         saved.validate()?;
+        // Only what is new. An entry of before can still be corrected.
+        if saved
+            .names()
+            .any(|name| looks_like_key(name) && !before.names().any(|n| n == name))
+        {
+            return Err(Error::Saved(
+                "this looks like an API key, and names are saved as plain text. Type a name instead",
+            ));
+        }
         let bytes = serde_json::to_vec_pretty(&saved)?;
         // A larger file could be written, but never read again.
         if bytes.len() as u64 > MAX_FILE {
             return Err(Error::Saved("delete an entry first. The list is full"));
         }
-        self.replace(&self.saved_path(), &bytes)?;
+        self.keep(&self.saved_path(), "your models and profiles", &bytes)?;
         Ok(saved)
     }
 
@@ -411,6 +429,43 @@ impl Home {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn a_failed_write_names_what_was_not_kept() {
+        let folder = Folder::new("kept");
+        let missing = folder.0.0.join("missing").join("saved.json");
+        let failed = folder.0.keep(&missing, "your defaults", b"{}");
+        let text = failed.unwrap_err().to_string();
+        assert!(text.starts_with("could not save your defaults: "), "{text}");
+    }
+
+    #[test]
+    fn a_key_kept_before_can_be_corrected_but_no_new_one_is_taken() {
+        let folder = Folder::new("key-names");
+        let key = SavedModel::new(Provider::Openai, "sk-ant-qa-synthetic-for-tests");
+        let old = Saved {
+            models: vec![key.clone()],
+            ..Default::default()
+        };
+        fs::create_dir_all(&folder.0.0).unwrap();
+        fs::write(folder.0.saved_path(), serde_json::to_vec(&old).unwrap()).unwrap();
+        let alias = |name: &str| {
+            let named = SavedModel {
+                alias: Some(name.into()),
+                ..key.clone()
+            };
+            folder.0.change_saved(|s| {
+                s.keep_model(named);
+                Ok(())
+            })
+        };
+        assert!(alias("sk-or-qa-synthetic-for-tests").is_err());
+        assert!(alias("Daily").is_ok());
+        let fixed = SavedModel::new(Provider::Openai, "example-mini");
+        let now = folder.0.saved().unwrap().models()[0].clone();
+        let changed = folder.0.change_saved(|s| s.change_model(&now, Some(fixed)));
+        assert_eq!(changed.unwrap().models()[0].id, "example-mini");
+    }
 
     #[test]
     fn a_file_too_large_to_be_read_again_is_not_written() {

@@ -24,7 +24,7 @@ use modelshot_core::{
     },
 };
 pub use privacy::{
-    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner,
+    SessionKey, check as ensure_private, key_in_environment, key_name, key_owner, looks_like_key,
     unusable_in_environment,
 };
 use provider::ClientSession;
@@ -42,6 +42,8 @@ pub enum Error {
     Incompatible,
     #[error("local storage error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("could not save {0}: {1}")]
+    Kept(&'static str, std::io::Error),
     #[error("MODELSHOT_HOME must be an absolute path")]
     RelativeHome,
     #[error("could not find a user data folder. Set MODELSHOT_HOME")]
@@ -190,6 +192,16 @@ pub struct Capture {
     pub plan: Plan,
     pub parent_id: Option<String>,
     pub answers: Option<Vec<Option<String>>>,
+}
+
+/// Whether a request to this model could be sent, before anybody waits for
+/// the first one. Contacts nobody.
+pub fn ready(model: &Model, allow_remote: bool) -> Result<(), Error> {
+    budget::sendable(model)?;
+    if model.provider.local() || model.provider.remote() {
+        ClientSession::with_key(model, allow_remote, None)?;
+    }
+    Ok(())
 }
 
 impl Capture {
@@ -419,17 +431,82 @@ pub fn failure(record: &Record) -> Option<String> {
         return None;
     }
     let run = record.run();
-    let remote = run.model.provider.remote();
-    let sent = |r: &&Response| {
-        !matches!(
-            r.status,
-            Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
-        )
-    };
     let first = run.observations.iter().map(|o| &o.response).find(sent)?;
+    let why = trouble(first, run.model.provider.remote(), false);
+    Some(format!("No answer could be graded. {why}"))
+}
+
+/// Why a run with some answers was given up before its last question. The
+/// request before the first one that was not sent says it. A limit that was
+/// reached is no reason, but one that could not be watched any more is.
+pub fn ended_early(record: &Record) -> Option<String> {
+    if no_completions(record) {
+        return None;
+    }
+    let run = record.run();
+    let responses: Vec<_> = run.observations.iter().map(|o| &o.response).collect();
+    let unsent = |r: &Response| matches!(r.status, Status::NotSent | Status::BudgetSkipped);
+    let end = responses.iter().position(|r| unsent(r))?;
+    let last = responses[..end].iter().copied().rev().find(sent)?;
+    let left = responses.iter().filter(|r| unsent(r)).count();
+    let cause = || trouble(last, run.model.provider.remote(), true);
+    let failed = matches!(
+        last.status,
+        Status::Timeout | Status::RateLimited | Status::TransportError | Status::ProviderError
+    );
+    let why = if responses[end].status == Status::NotSent {
+        cause()
+    } else {
+        run.model.stop_at_usd?;
+        match last.usage.charge {
+            None if failed => {
+                return Some(format!(
+                    "The run ended early. {} {} A request without a known cost ends a run with a limit in USD.",
+                    not_sent(left, responses.len()),
+                    cause()
+                ));
+            }
+            None => "The last request reported no cost, so the limit in USD could not be watched.",
+            Some(charge) if charge.upstream_byok == Some(true) => {
+                "This model is billed to your own account at its provider, so the limit in USD could not be watched. Remove that limit and set Max requests instead."
+            }
+            Some(_) => return None,
+        }
+        .into()
+    };
+    Some(format!(
+        "The run ended early. {} {why}",
+        not_sent(left, responses.len())
+    ))
+}
+
+fn not_sent(left: usize, of: usize) -> String {
+    let verb = if left == 1 { "was" } else { "were" };
+    format!("{left} of {of} {verb} not sent.")
+}
+
+/// Why an answer of a judge that did not arrive in full gave no verdict.
+pub fn unjudged(judge: &JudgeEvidence) -> Option<String> {
+    let remote = judge.model.provider.remote();
+    (judge.response.status != Status::Complete).then(|| trouble(&judge.response, remote, false))
+}
+
+fn sent(response: &&Response) -> bool {
+    !matches!(
+        response.status,
+        Status::NotSent | Status::BudgetSkipped | Status::Cancelled | Status::Missing
+    )
+}
+
+/// What went wrong with one request, and what to check. If the same model
+/// answered other questions of the run, its name and options are right.
+fn trouble(response: &Response, remote: bool, answered: bool) -> String {
     // The recorded reason is "HTTP 404" for an answer that was an error.
-    let http = first.finish_reason.as_deref().unwrap_or("no HTTP status");
-    let why = match first.status {
+    let http = response
+        .finish_reason
+        .as_deref()
+        .unwrap_or("no HTTP status");
+    match response.status {
         Status::Truncated => {
             "The answers were cut off at the output token cap. Raise it to give the model room."
                 .into()
@@ -451,8 +528,23 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::ProviderError if provider::KEY_REFUSED.contains(&http) => {
             format!("The provider did not accept the API key ({http}).")
         }
-        Status::ProviderError if http == "HTTP 404" => {
+        Status::ProviderError if answered && http == "HTTP 400" => {
+            format!(
+                "The provider refused this question ({http}). It may be too long for the model."
+            )
+        }
+        Status::ProviderError if !answered && http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")
+        }
+        // OpenRouter answers a wrong model with this one, and other providers
+        // an option that the model does not take.
+        Status::ProviderError if http == "HTTP 400" => {
+            format!(
+                "The provider refused the request ({http}). Check the model identifier, and leave options empty that this model does not take."
+            )
+        }
+        Status::ProviderError if http == "HTTP 402" => {
+            format!("The account at the provider has no credit left ({http}).")
         }
         Status::ProviderError => format!("The provider returned an error ({http})."),
         Status::CredentialBlocked => {
@@ -462,8 +554,7 @@ pub fn failure(record: &Record) -> Option<String> {
             "The provider did not confirm that its answer was complete.".into()
         }
         _ => "The reply could not be read as an answer. Check the provider and the address.".into(),
-    };
-    Some(format!("No answer could be graded. {why}"))
+    }
 }
 
 /// A judge is a separate, explicitly authorized request. Store the exact

@@ -966,7 +966,7 @@ fn placeholder_keys_do_not_break_offline_work_and_invalid_inputs_name_the_field(
                 "--reasoning-effort",
                 "high",
             ],
-            "reasoning-effort",
+            "reasoning effort",
         ),
         (
             vec![
@@ -1473,4 +1473,39 @@ fn the_manual_names_every_command_and_option_and_no_others() {
         .filter(|o| !["--locked", "--frozen", "--path"].contains(&o.as_str()))
         .collect();
     assert!(invented.is_empty(), "only in the manual: {invented:?}");
+}
+
+#[test]
+fn a_watch_without_its_key_ends_before_it_waits() {
+    let dir = Workspace::new();
+    let baseline = "a.modelshot";
+    dir.cli(
+        &["snapshot", "--model", "mock:perfect", "--out", baseline],
+        true,
+    );
+    let mut watch = Command::new(env!("CARGO_BIN_EXE_modelshot"));
+    watch
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env_remove("OPENROUTER_API_KEY")
+        .args(["watch", baseline, "--every", "1d", "--runs", "2"])
+        .args(["--provider", "openrouter", "--model", "example/model"]);
+    let refused = watch.output().unwrap();
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("--allow-remote"));
+    let refused = watch.arg("--allow-remote").output().unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("OPENROUTER_API_KEY"));
+
+    // Neither does one with a setting that its provider refuses.
+    let mut watch = Command::new(env!("CARGO_BIN_EXE_modelshot"));
+    watch
+        .current_dir(&dir.0)
+        .env("MODELSHOT_HOME", dir.0.join("personal"))
+        .env("ANTHROPIC_API_KEY", "sk-ant-synthetic-key-for-tests")
+        .args(["watch", baseline, "--every", "1d", "--runs", "2"])
+        .args(["--provider", "anthropic", "--model", "example"])
+        .args(["--temperature", "1.5", "--allow-remote"]);
+    let refused = watch.output().unwrap();
+    assert!(!refused.status.success());
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("between 0 and 1"));
 }

@@ -422,6 +422,9 @@ fn capture(
     if let Some(why) = modelshot_engine::failure(&result) {
         return Err(format!("{why} Evidence saved at {path:?}").into());
     }
+    if let Some(why) = modelshot_engine::ended_early(&result) {
+        writeln!(out, "{why}")?;
+    }
     Ok(Some(result))
 }
 
@@ -637,9 +640,8 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         } => {
             let mut last = study(&baseline)?;
             let mut model = target.resolve(&Home::discover()?.settings()?, Some(&last))?;
-            if model.provider.remote() && !target.allow_remote {
-                return Err(modelshot_engine::Error::Consent.into());
-            }
+            // Not when the first run is due, which may be a day later.
+            modelshot_engine::ready(&model, target.allow_remote)?;
             if analysis::summarize(&last, None).coverage().partial()
                 || last.run().kind == study::Kind::Recovery
             {
@@ -852,10 +854,15 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
                 modelshot_engine::judge(&item, &task, attempt, model, target.allow_remote)?;
             save(out, &revised, path.as_deref())?;
             if revised.run().kind == study::Kind::FailedJudgment {
-                return Err(
-                    "judge returned no usable verdict. Evidence saved and previous grade retained"
-                        .into(),
-                );
+                let (_, observed) = revised.run().find(&task, attempt)?;
+                let last = observed.failed_judgments.last();
+                let why = last
+                    .and_then(|failed| modelshot_engine::unjudged(&failed.judge))
+                    .unwrap_or_else(|| "Its reply was not in the form that was asked for.".into());
+                return Err(format!(
+                    "judge returned no usable verdict. {why} Evidence saved and previous grade retained"
+                )
+                .into());
             }
         }
         Command::Export {

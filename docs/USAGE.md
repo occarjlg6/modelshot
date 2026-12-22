@@ -221,7 +221,7 @@ modelshot review prose.modelshot --task replay-007 --reviewer fixture --verdict 
 modelshot inspect reviewed.modelshot --method human
 ```
 
-Use one boolean `pass` and nonempty `evidence` per rubric criterion. A deterministic answer can receive a human override using a single holistic mark. AI-assisted grading is a separate CLI operation limited to completed written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. Failed verdicts preserve the prior grade and write diagnostic evidence. The command then exits unsuccessfully to signal the missing verdict.
+Use one boolean `pass` and nonempty `evidence` per rubric criterion. A deterministic answer can receive a human override using a single holistic mark. AI-assisted grading is a separate CLI operation limited to completed written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. A model that reasons before it answers often needs a higher `--max-output-tokens` than the default of 512, for example 2048. Failed verdicts preserve the prior grade and write diagnostic evidence. The command then exits unsuccessfully to signal the missing verdict.
 
 ## Check the difficulty levels
 

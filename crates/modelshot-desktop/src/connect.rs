@@ -13,7 +13,7 @@ use eframe::egui::{
     self, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2, vec2,
 };
 use modelshot_engine::{
-    Error, SessionKey, key_in_environment, key_name, key_owner,
+    Error, SessionKey, key_in_environment, key_name, key_owner, looks_like_key,
     model_list::{self, Catalog, Listed, Trouble},
     unusable_in_environment,
 };
@@ -883,8 +883,8 @@ impl Connection {
         } else {
             "Exact model ID"
         };
-        let sound =
-            name.trim().is_empty() || model_list::askable(provider, name.trim()) && !is_key(name);
+        let sound = name.trim().is_empty()
+            || model_list::askable(provider, name.trim()) && !looks_like_key(name);
         let field = checked(ui, sound, |ui| {
             ui.add(
                 input(name)
@@ -911,7 +911,7 @@ impl Connection {
             let waiting = [Some(id), Some(key_id(provider)), self.button];
             let focused = ui.memory(|m| m.focused());
             let elsewhere = focused.is_some_and(|other| !waiting.contains(&Some(other)));
-            if !elsewhere && self.listed(name.trim()).is_none() {
+            if !elsewhere && self.listed(provider, name.trim()).is_none() {
                 show(&mut self.open, &mut self.typed, &mut self.index);
                 field.request_focus();
             } else if focused.is_none() {
@@ -1050,11 +1050,16 @@ impl Connection {
         }
     }
 
-    fn listed(&self, id: &str) -> Option<&Listed> {
-        match &self.list {
-            List::Known(catalog) => catalog.models.iter().find(|model| model.id == id),
-            _ => None,
-        }
+    /// Ollama takes a name without a tag as the one tagged `latest`.
+    fn listed(&self, provider: Provider, id: &str) -> Option<&Listed> {
+        let List::Known(catalog) = &self.list else {
+            return None;
+        };
+        let find = |id: &str| catalog.models.iter().find(|model| model.id == id);
+        find(id).or_else(|| {
+            let untagged = provider == Provider::Ollama && !id.is_empty() && !id.contains(':');
+            untagged.then(|| find(&format!("{id}:latest")))?
+        })
     }
 
     /// One line under the identifier: what the button does, how the request
@@ -1062,7 +1067,7 @@ impl Connection {
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
         let who = who(provider);
         let asking = matches!(self.list, List::Asking { .. });
-        if is_key(name) {
+        if looks_like_key(name) {
             problem(
                 ui,
                 "This looks like an API key. Every snapshot shows the name of its model, so type that here and the key in its own field.",
@@ -1115,7 +1120,7 @@ impl Connection {
                 );
             }
             List::Known(catalog) => {
-                let Some(model) = self.listed(name) else {
+                let Some(model) = self.listed(provider, name) else {
                     let count = counted(catalog.models.len(), "model");
                     small(
                         ui,
@@ -1320,13 +1325,6 @@ fn key_page(provider: Provider) -> (&'static str, &'static str) {
         _ => "https://platform.claude.com/keys/api-keys",
     };
     (address.trim_start_matches("https://"), address)
-}
-
-/// Whether a key was put where the name of a model belongs. Snapshots and
-/// saved models hold that name, so a key must not get into it.
-pub fn is_key(name: &str) -> bool {
-    let name = name.trim();
-    name.len() >= 16 && key_owner(name).is_some()
 }
 
 /// Why a key cannot be used as it was typed. A key that names another provider

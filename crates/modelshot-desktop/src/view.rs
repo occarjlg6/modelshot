@@ -186,15 +186,15 @@ impl View {
                 row.sign = match (row.before, after) {
                     (Some(x), Some(y)) if y < x => Sign::Lower,
                     (Some(x), Some(y)) if y > x => Sign::Higher,
-                    (Some(_), None) => Sign::Lost,
+                    (Some(_), None) if !waiting => Sign::Lost,
                     (None, Some(_)) => Sign::Gained,
                     _ => plain,
                 };
-                if row.before.is_some() && after.is_none() {
+                if row.before.is_some() && after.is_none() && !waiting {
                     row.note = Some("Newly ungraded".into());
                 } else if row.before.is_none() && after.is_some() {
                     row.note = Some("Newly graded".into());
-                } else if another {
+                } else if another && !waiting {
                     row.note = Some("Grading method changed".into());
                 }
             }
@@ -249,7 +249,7 @@ pub fn outcome(status: Status) -> (&'static str, &'static str) {
         ),
         Status::NotSent => (
             "Not sent",
-            "Not sent, because an earlier request failed at the endpoint or credentials.",
+            "Not sent, because the run was given up after the failures before it.",
         ),
         Status::CredentialBlocked => (
             "Discarded",

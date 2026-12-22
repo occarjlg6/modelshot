@@ -224,6 +224,22 @@ fn findable(answer: &str) -> Option<String> {
     (!plain.is_empty() && found(plain)).then(|| plain.to_owned())
 }
 
+/// Whether `label` keeps something to read, and not only signs.
+fn legible(text: &str) -> bool {
+    label(text).chars().any(|c| c.is_ascii_alphanumeric())
+}
+
+/// Why an answer is not `findable`.
+fn unfindable(answer: &str) -> &'static str {
+    if answer.trim().contains(['\n', '\r']) {
+        "This cannot be checked as a short answer. Write it on one line."
+    } else if answer.to_lowercase().contains("answer is") {
+        "Write only the answer, without “The answer is”."
+    } else {
+        "This cannot be checked as a short answer. Choose Exact text for it."
+    }
+}
+
 /// A question for the real grader that belongs to no benchmark.
 fn trial(rubric: Rubric, prompt: String, reference: String, rationale: String) -> Task {
     Task {
@@ -375,10 +391,16 @@ impl Draft {
         }
     }
 
+    /// What the library holds now. Something may have been added since the
+    /// draft was opened.
+    pub fn compare(&mut self, saved: Vec<(String, String)>) {
+        self.saved = saved;
+    }
+
     /// Keep clear of what the library holds. The version of a copy goes up
     /// until it is free.
     pub fn beside(mut self, saved: Vec<(String, String)>) -> Self {
-        self.saved = saved;
+        self.compare(saved);
         // One more than there are can always be free.
         for _ in 0..=self.saved.len() {
             if self.existing && self.taken() {
@@ -573,12 +595,16 @@ impl Draft {
         }
         if content.name.trim().is_empty() {
             gap(Place::Name, "Name", "Give the benchmark a name.");
-        } else if label(&content.name).is_empty() {
+        } else if !legible(&content.name) {
             let text = "Use at least one letter from A to Z or one digit.";
             gap(Place::Name, "Name", text);
         }
         if !content.questions.iter().any(|q| q.selected) {
-            let text = "Select at least one question.";
+            let text = if content.questions.is_empty() {
+                "Add a question."
+            } else {
+                "Select at least one question."
+            };
             gap(Place::Questions, "Questions", text);
         }
         let mut asked: HashMap<String, usize> = HashMap::new();
@@ -629,8 +655,7 @@ impl Draft {
                 } else if answer.len() > 8192 {
                     gap(Part::Answer, "Shorten the answer to 8 KiB.");
                 } else if q.grading == Grading::Final && findable(answer).is_none() {
-                    let text = "This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text.";
-                    gap(Part::Answer, text);
+                    gap(Part::Answer, unfindable(answer));
                 } else if q.grading == Grading::Fields
                     && let Some(text) = fields_gap(answer, &used[0].reference)
                 {
@@ -657,18 +682,17 @@ impl Draft {
             }
             let text = "Use at least one letter from A to Z or one digit.";
             for (part, value) in [(Part::Topic, &q.topic), (Part::Skill, &q.skill)] {
-                if label(value).is_empty() {
+                if !legible(value) {
                     gap(part, text);
                 }
             }
-            let id = label(&q.id);
-            if id.is_empty() {
+            if !legible(&q.id) {
                 gap(Part::Id, text);
-            } else if let Some(other) = ids.insert(id, n) {
+            } else if let Some(other) = ids.insert(label(&q.id), n) {
                 gap(Part::Id, &format!("Question {other} has the same ID."));
             }
         }
-        if label(&content.version).is_empty() {
+        if !legible(&content.version) {
             gap(Place::Version, "Version", "Give it a version, such as 1.");
         } else if self.taken() {
             let text = "Your library already has this version. Write another one.";
@@ -780,6 +804,12 @@ fn known(key: usize, id: String, family: Family) -> Question {
 /// What is wrong with an answer that has to be a JSON object.
 fn fields_gap(answer: &str, first: &str) -> Option<String> {
     let Some(object) = json_object(answer) else {
+        // Any other mistake stops this one too.
+        let last = serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(answer);
+        if last.is_ok() {
+            // The grader takes no field twice.
+            return Some("The same field stands there twice. Keep one.".into());
+        }
         return Some(r#"Write the answer as JSON, such as {"city": "Paris"}."#.into());
     };
     if !(1..=12).contains(&object.len()) {
@@ -1177,6 +1207,46 @@ mod tests {
         let mut draft = written(Draft::new(Grading::Final));
         draft.content.questions[0].versions[0].reference = answer.into();
         draft
+    }
+
+    #[test]
+    fn a_message_says_what_to_change() {
+        let first = |draft: &Draft| {
+            draft
+                .gaps()
+                .first()
+                .map_or(String::new(), |g| g.text.clone())
+        };
+        for (answer, says) in [
+            ("The answer is Paris", "without “The answer is”"),
+            ("Paris\nFrance", "Write it on one line."),
+            ("2**3", "Choose Exact text"),
+        ] {
+            let text = first(&answered(answer));
+            assert!(text.contains(says), "{answer:?}: {text}");
+        }
+        let twice = fields_gap(r#"{"a": 1, "a": 2}"#, r#"{"a": 1}"#).unwrap();
+        assert!(twice.contains("twice"), "{twice}");
+        // Other text that cannot be used is not that.
+        for other in [r#"{"n": 1e999}"#, r#"{"icon": "\ud83d"}"#, r#"{"a": 1"#] {
+            let gap = fields_gap(other, other).unwrap();
+            assert!(gap.contains("as JSON"), "{gap}");
+        }
+        assert!(fields_gap("{a: 1}", "{}").unwrap().contains("as JSON"));
+
+        let mut draft = answered("Paris");
+        draft.content.questions.clear();
+        assert_eq!(first(&draft), "Add a question.");
+        // A name needs something to read, and so does everything like it.
+        let mut draft = answered("Paris");
+        for (name, version) in [("---", "1"), ("...", "."), ("Quiz", ".")] {
+            draft.content.name = name.into();
+            draft.content.version = version.into();
+            assert!(draft.pack().is_err(), "{name} {version}");
+        }
+        draft.content.version = "1".into();
+        draft.content.questions[0].topic = "--".into();
+        assert!(draft.pack().is_err());
     }
 
     #[test]

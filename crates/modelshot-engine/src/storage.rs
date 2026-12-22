@@ -89,7 +89,7 @@ impl Preferences {
         }
         if !(1..=32768).contains(&self.max_output_tokens) {
             return Err(modelshot_core::study::Error::Settings(
-                "max-output-tokens must be between 1 and 32768",
+                "max output tokens must be between 1 and 32768",
             )
             .into());
         }
@@ -266,7 +266,22 @@ impl Home {
         prefs.validate()?;
         // Never silently replace unreadable settings after a fallback.
         self.settings()?;
-        self.replace(&self.preferences_path(), &serde_json::to_vec_pretty(prefs)?)
+        self.keep(
+            &self.preferences_path(),
+            "your defaults",
+            &serde_json::to_vec_pretty(prefs)?,
+        )
+    }
+
+    /// The same as `replace` for what a person asked to keep. An error names
+    /// that and not a snapshot.
+    pub(crate) fn keep(&self, path: &Path, what: &'static str, bytes: &[u8]) -> Result<(), Error> {
+        self.replace(path, bytes).map_err(|e| match e {
+            Error::Io(io) | Error::Core(modelshot_core::study::Error::Io(io)) => {
+                Error::Kept(what, io)
+            }
+            e => e,
+        })
     }
 
     /// Write a file of this folder in one step, so a reader finds either the

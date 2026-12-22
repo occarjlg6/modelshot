@@ -258,7 +258,7 @@ fn a_note_about_a_draft_goes_with_the_draft() {
     app.write_benchmark();
     click(&mut app, &ctx, "Each question has one short answer");
     app.go_to_entry(&ctx, None, "BIG-Bench Extra Hard");
-    let note = "Finish or discard the open draft first.";
+    let note = library::OPEN_DRAFT;
     assert!(visible(&mut app, &ctx).contains(note));
     click(&mut app, &ctx, "Back");
     assert!(app.library.draft.is_none());
@@ -401,6 +401,44 @@ fn a_search_from_the_keyboard_never_brings_a_permission_along() {
         );
         assert!(!app.editor.consent && !app.editor.execute, "{name}");
         assert!(app.job.is_none() && app.timer.is_none(), "{name}");
+    }
+}
+
+#[test]
+fn every_setting_is_found_by_the_words_beside_its_control() {
+    for place in PLACES {
+        // What stands in brackets explains the control and is not its name.
+        let label = place.label.split(" (").next().unwrap().to_lowercase();
+        for word in label.split_whitespace() {
+            assert!(place.matches(word), "{} by {word:?}", place.name);
+        }
+    }
+}
+
+#[test]
+fn enter_opens_what_the_letters_before_it_found() {
+    let w = Workspace::new("find-fast");
+    let ctx = test_context();
+    let mut app = w.app();
+    let enter = Input::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    };
+    for (typed, theme) in [("dark", Theme::Dark), ("light", Theme::Light)] {
+        shortcut(&mut app, &ctx, Key::K);
+        // On a slow computer all of it arrives in one frame.
+        frame(
+            &mut app,
+            &ctx,
+            vec![Input::Text(typed.into()), enter.clone()],
+        );
+        frame(&mut app, &ctx, vec![]);
+        assert!(app.shell.jump.is_none(), "{typed}");
+        app.adapt(&ctx);
+        assert_eq!(ctx.theme(), theme);
     }
 }
 
@@ -768,4 +806,33 @@ fn selected(app: &mut App, ctx: &Context) -> Vec<String> {
         _ => None,
     });
     texts.collect()
+}
+
+#[test]
+fn new_benchmark_and_enter_lead_to_its_page() {
+    let w = Workspace::new("find-new-benchmark");
+    let mut app = w.app();
+    let ctx = test_context();
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert!(visible(&mut app, &ctx).contains("How can you tell that an answer is right?"));
+    // Its other words still find the setting.
+    app.library.leave();
+    app.page = Page::Settings;
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("csv spreadsheet".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert_eq!(app.page, Page::Library);
+
+    // An open draft comes first, and the list says so.
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    app.page = Page::Settings;
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    let first = selected(&mut app, &ctx);
+    assert!(first.iter().any(|t| t == library::OPEN_DRAFT), "{first:?}");
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert!(visible(&mut app, &ctx).contains(library::OPEN_DRAFT));
 }

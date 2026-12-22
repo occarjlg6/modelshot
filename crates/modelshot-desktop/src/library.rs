@@ -84,6 +84,8 @@ pub(super) struct Saved {
     pub questions: Option<usize>,
     changed_ms: u64,
     fingerprint: String,
+    /// Another one here has this name and version, and other questions.
+    twin: bool,
 }
 
 impl Saved {
@@ -101,6 +103,7 @@ impl Saved {
                 name: pack.name,
                 version: pack.version,
                 changed_ms,
+                twin: false,
                 path,
             },
             Err(_) => Self {
@@ -113,6 +116,7 @@ impl Saved {
                 questions: None,
                 changed_ms,
                 fingerprint: String::new(),
+                twin: false,
                 path,
             },
         }
@@ -120,14 +124,32 @@ impl Saved {
 
     /// The version and the size, beside the name.
     pub fn detail(&self) -> String {
-        match self.questions {
-            Some(n) => format!(
-                "{} · {}",
-                editor::version_name(&self.version),
-                counted(n, "question")
-            ),
-            None => "This file cannot be read".into(),
+        let Some(n) = self.questions else {
+            return "This file cannot be read".into();
+        };
+        let detail = format!(
+            "{} · {}",
+            editor::version_name(&self.version),
+            counted(n, "question")
+        );
+        match self.fingerprint.get(..8) {
+            Some(start) if self.twin => format!("{detail} · SHA-256 {start}…"),
+            _ => detail,
         }
+    }
+
+    /// The same for a menu, which has room for little beside the name.
+    pub fn brief(&self) -> String {
+        match self.fingerprint.get(..8) {
+            Some(start) if self.twin => {
+                format!("{} · {start}…", editor::version_name(&self.version))
+            }
+            _ => self.detail(),
+        }
+    }
+
+    fn same_name(&self, other: &Self) -> bool {
+        self.questions.is_some() && self.name == other.name && self.version == other.version
     }
 }
 
@@ -149,7 +171,8 @@ fn pack_row(ui: &mut Ui, id: egui::Id, name: &str, detail: &str, note: &str) -> 
         egui::Sides::new().shrink_left().truncate().show(
             ui,
             |ui| {
-                ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                let room = figures(ui, detail, &regular(size::SMALL), c.muted).size().x;
+                yielding(ui, words(name, Weight::Medium, size::BODY, c.ink), room);
                 small(ui, detail);
             },
             |ui| {
@@ -170,7 +193,7 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
             if i > 0 {
                 list_divider(ui);
             }
-            let row = egui::Id::unique(("pack-question", i));
+            let row = egui::Id::unique(("pack-question", &pack.name, &pack.version, i));
             let several = f.variants.len() > 1;
             fold(
                 ui,
@@ -183,7 +206,10 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
                         |ui| {
                             let number = (i + 1).to_string();
                             ui.label(words(number, Weight::Medium, size::BODY, c.muted));
+                            // A row that is cut off shows its text on hover, and
+                            // some questions are one line of a whole page.
                             let line = f.variants.first().map_or("", |v| first_line(&v.prompt));
+                            let line: String = line.chars().take(200).collect();
                             ui.label(words(line, Weight::Medium, size::BODY, c.ink));
                         },
                         |ui| {
@@ -230,14 +256,24 @@ pub(super) fn kind(path: &std::path::Path) -> String {
     ending.to_string_lossy().to_lowercase()
 }
 
+/// Why a second benchmark cannot begin.
+pub(super) const OPEN_DRAFT: &str = "Finish or discard the open draft first.";
+
 /// Files that `import_benchmark` reads, or knows a way for.
 pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
 
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 fn decode(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
+    let (little, big) = (
+        bytes.strip_prefix(&[0xff, 0xfe]),
+        bytes.strip_prefix(&[0xfe, 0xff]),
+    );
+    if let Some(rest) = little.or(big) {
         let (pairs, _) = rest.as_chunks::<2>();
-        let units = pairs.iter().map(|pair| u16::from_le_bytes(*pair));
+        let units = pairs.iter().map(|pair| match little {
+            Some(_) => u16::from_le_bytes(*pair),
+            None => u16::from_be_bytes(*pair),
+        });
         return char::decode_utf16(units)
             .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
             .collect();
@@ -273,7 +309,7 @@ pub(super) fn own_benchmarks() -> [&'static str; 4] {
 
 /// A file takes the place of the text on the spreadsheet page.
 fn keep_rows(draft: &Draft) -> Result<()> {
-    if draft.pending() {
+    if draft.typed() {
         return Err(
             "Add the questions you pasted or clear their text first. A file would replace them."
                 .into(),
@@ -324,6 +360,11 @@ impl App {
                 let after = sorted.iter().rposition(|s| s.name == saved.name);
                 sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
             }
+            for i in 0..sorted.len() {
+                let twin =
+                    |s: &Saved| s.same_name(&sorted[i]) && s.fingerprint != sorted[i].fingerprint;
+                sorted[i].twin = sorted.iter().any(twin);
+            }
             self.library.saved = Some(sorted);
         }
         self.library.saved()
@@ -340,8 +381,10 @@ impl App {
     /// Ask how a new benchmark begins. An unfinished one stays.
     pub(super) fn write_benchmark(&mut self) {
         self.page = Page::Library;
+        self.shell.book.leave_page();
         self.library.review = None;
         self.library.beginning = true;
+        self.status.take_if(|(_, error)| *error);
     }
 
     fn begin(&mut self, chosen: Begin) {
@@ -365,7 +408,8 @@ impl App {
 
     /// Open a file someone shares, or questions from a spreadsheet.
     pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
-        match kind(path).as_str() {
+        let ending = kind(path);
+        match ending.as_str() {
             "csv" | "tsv" | "txt" => {
                 if path.metadata().is_ok_and(|file| file.len() > MAX_ROWS) {
                     return Err("This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.".into());
@@ -383,7 +427,7 @@ impl App {
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
-                    draft.pasted(&name.to_string_lossy(), text);
+                    draft.pasted(&name.to_string_lossy(), ending == "csv", text);
                 }
                 self.library.review = None;
             }
@@ -398,6 +442,7 @@ impl App {
         }
         self.status = None;
         self.page = Page::Library;
+        self.shell.book.leave_page();
         Ok(())
     }
 
@@ -418,7 +463,11 @@ impl App {
                 self.status = None;
             }
             Outcome::Save => {
+                // Another window or a copied file may have added one since.
+                self.library.reread();
+                let saved = self.taken_versions();
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
+                draft.compare(saved);
                 if !draft.check() {
                     return Ok(());
                 }
@@ -496,72 +545,80 @@ impl App {
                     .clicked();
             },
         );
-        scroll_page(ui, "pack-preview", WIDTH, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S;
-            selectable(ui, |ui| headline(ui, &pack.name));
-            ui.label(words(
-                format!(
-                    "{} · {}",
-                    editor::version_name(&pack.version),
-                    counted(pack.families.len(), "question")
-                ),
-                Weight::Medium,
-                size::BODY,
-                c.secondary,
-            ));
-            if let Some(m) = &pack.manifest {
-                selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
-            }
-            hint(
-                ui,
-                if pack.fixed() {
-                    "Each snapshot asks the same questions."
-                } else {
-                    "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
-                },
-            );
-            ui.add_space(space::XS);
-            if let Some(m) = &pack.manifest {
-                let source = ("Source and verification", Topic::Preview);
-                disclosure(ui, "pack-source", source, |ui| {
-                    selectable(ui, |ui| {
-                        hint(ui, &m.source);
-                        hint(
-                            ui,
-                            format!(
-                                "{} · Sampling seed {}",
-                                m.selection,
-                                m.seed
-                                    .map_or_else(|| "unspecified".into(), |x| x.to_string())
-                            ),
-                        );
-                        ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
-                    });
-                    hint(ui, "Check authorship and redistribution rights separately.");
-                });
-            } else {
-                callout(
+        scroll_page(
+            ui,
+            ("pack-preview", &pack.name, &pack.version),
+            WIDTH,
+            |ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                selectable(ui, |ui| headline(ui, &pack.name));
+                ui.label(words(
+                    format!(
+                        "{} · {}",
+                        editor::version_name(&pack.version),
+                        counted(pack.families.len(), "question")
+                    ),
+                    Weight::Medium,
+                    size::BODY,
+                    c.secondary,
+                ));
+                if let Some(m) = &pack.manifest {
+                    selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
+                }
+                hint(
                     ui,
-                    Tone::Warn,
-                    "This file has no checksum of its own. Check the author and the terms of reuse.",
-                );
-            }
-            let copy = ("Share a copy", Topic::ExportPack);
-            disclosure(ui, "pack-share", copy, |ui| {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
-                    |ui| {
-                        share = secondary(ui, "Export benchmark…")
-                            .about(ui, Topic::ExportPack)
-                            .clicked();
+                    if pack.fixed() {
+                        "Each snapshot asks the same questions."
+                    } else {
+                        "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
                     },
                 );
-            });
-            section(ui, ("Questions", Topic::Preview));
-            help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
-        });
+                ui.add_space(space::XS);
+                if let Some(m) = &pack.manifest {
+                    let source = ("Source and verification", Topic::Preview);
+                    disclosure(ui, "pack-source", source, |ui| {
+                        selectable(ui, |ui| {
+                            hint(ui, &m.source);
+                            hint(
+                                ui,
+                                format!(
+                                    "{} · Sampling seed {}",
+                                    m.selection,
+                                    m.seed
+                                        .map_or_else(|| "unspecified".into(), |x| x.to_string())
+                                ),
+                            );
+                            ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
+                        });
+                        hint(ui, "Check authorship and redistribution rights separately.");
+                    });
+                } else {
+                    callout(
+                        ui,
+                        Tone::Warn,
+                        "This file has no checksum of its own. Check the author and the terms of reuse.",
+                    );
+                    selectable(ui, |ui| {
+                        ui.label(mono(format!("Calculated SHA-256 · {fingerprint}"), c.ink));
+                    });
+                }
+                let copy = ("Share a copy", Topic::ExportPack);
+                disclosure(ui, "pack-share", copy, |ui| {
+                    callout_with(
+                        ui,
+                        Tone::Warn,
+                        "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
+                        |ui| {
+                            share = secondary(ui, "Export benchmark…")
+                                .about(ui, Topic::ExportPack)
+                                .clicked();
+                        },
+                    );
+                });
+                section(ui, ("Questions", Topic::Preview));
+                help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
+            },
+        );
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
@@ -727,6 +784,10 @@ impl App {
                 "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",
             );
         });
+        if refresh || example || open.is_some() {
+            // What failed before is tried again, and says so if it must.
+            self.status.take_if(|(_, error)| *error);
+        }
         if refresh {
             self.library.reread();
         }
@@ -833,6 +894,10 @@ mod tests {
             [0xff, 0xfe]
                 .into_iter()
                 .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_le_bytes))
+                .collect(),
+            [0xfe, 0xff]
+                .into_iter()
+                .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_be_bytes))
                 .collect(),
         ] {
             assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");

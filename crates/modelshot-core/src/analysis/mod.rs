@@ -169,7 +169,12 @@ impl Coverage {
         }
         let marker = if self.partial() { "PARTIAL " } else { "" };
         let details = if self.format_only > 0 {
-            format!(", {} format-only misses", self.format_only)
+            let misses = if self.format_only == 1 {
+                "miss"
+            } else {
+                "misses"
+            };
+            format!(", {} format-only {misses}", self.format_only)
         } else {
             String::new()
         };

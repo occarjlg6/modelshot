@@ -359,6 +359,11 @@ pub static PLACES: &[Place] = &[
         "password secret token temporary remember environment",
     ),
     place(
+        At::Model,
+        "Simulated responses",
+        "all correct some incorrect unstable offline",
+    ),
+    place(
         At::Benchmark,
         "Benchmark",
         "quick standard thorough own file questions preset",
@@ -406,10 +411,10 @@ pub static PLACES: &[Place] = &[
         At::Schedule,
         "Schedule interval",
         "Every",
-        "hour day week time",
+        "every hour day week time",
     ),
     labelled(At::Schedule, "Number of runs", "Runs", "schedule count"),
-    place(At::Schedule, "First run", "schedule now"),
+    place(At::Schedule, "First run", "schedule start now"),
     place(
         At::Library,
         "New benchmark",
@@ -640,6 +645,7 @@ impl App {
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
         self.status = None;
         self.page = hit.page;
+        self.shell.book.leave_page();
         self.filter.clear();
         let answer = (hit.id.clone(), hit.attempt);
         self.reading.open(Some(Filter::All), Some(answer));
@@ -714,6 +720,9 @@ impl App {
             (At::Model, "Model identifier") if provider == Provider::Mock => {
                 gap(format!("{who} needs no model."), "Model")
             }
+            (At::Model, "Simulated responses") if provider != Provider::Mock => {
+                gap("Only for Simulation (offline).", "Model")
+            }
             (At::Model, "API key") if !provider.remote() => {
                 gap(format!("{who} needs no key."), "Model")
             }
@@ -768,10 +777,9 @@ impl App {
                 gap("Correct the settings first.", "Model identifier")
             }
             (At::Schedule, _) => self.schedule_gap(),
-            (At::Library, _) if let Some(draft) = &self.library.draft => gap(
-                "Finish or discard the open draft first.",
-                draft.save_label(),
-            ),
+            (At::Library, _) if let Some(draft) = &self.library.draft => {
+                gap(crate::library::OPEN_DRAFT, draft.save_label())
+            }
             _ => None,
         }
     }
@@ -807,6 +815,7 @@ impl App {
             }
             self.page = page;
         }
+        self.shell.book.leave_page();
         self.library.leave();
         self.status = missing.as_ref().map(|gap| (gap.reason.clone(), false));
         let form = (page == Page::Schedule, self.editor.paired);
@@ -817,7 +826,10 @@ impl App {
             ("Model identifier", _) if self.editor.provider == Provider::Manual => "Model name",
             (label, _) => label,
         };
-        if matches!(label, "Model identifier" | "Model name") {
+        if matches!(
+            label,
+            "Model identifier" | "Model name" | "Simulated responses"
+        ) {
             unfold(ctx, disclosure_id(("change-model", form)));
         }
         let seed = matches!(label, "Seed" | "Fresh seed");
@@ -855,7 +867,7 @@ impl App {
                 self.navigate(Page::Library);
                 self.library.leave();
                 if self.library.draft.is_some() {
-                    let wait = "Finish or discard the open draft first.";
+                    let wait = crate::library::OPEN_DRAFT;
                     self.status = Some((wait.into(), false));
                 }
                 point_at(ctx, name);

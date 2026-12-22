@@ -460,3 +460,222 @@ fn a_save_that_fails_forgets_nothing() {
     let used = app.editor.settings.pack.as_ref().unwrap();
     assert_eq!(used.version, "2");
 }
+
+#[test]
+fn a_double_click_never_takes_two_versions_or_two_points() {
+    let w = Workspace::new("double-cut");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "I will judge the answers myself");
+    let points = |app: &App| draft(app).content.questions[0].criteria.clone();
+    let names = |n: usize| (1..=n).map(|i| format!("P{i}")).collect::<Vec<_>>();
+    app.library.draft.as_mut().unwrap().content.questions[0].criteria = names(5);
+    let line = at(&mut app, &ctx, "P2");
+    let cross = last_in_line(&ctx, line);
+    press_at(&mut app, &ctx, WINDOW, cross);
+    frame(&mut app, &ctx, vec![]);
+    press_again(&mut app, &ctx, WINDOW, cross);
+    assert_eq!(points(&app), ["P1", "P3", "P4", "P5"]);
+
+    let content = &mut app.library.draft.as_mut().unwrap().content;
+    content.questions[0].criteria = names(1);
+    content.rotating = true;
+    while content.questions[0].versions.len() < 6 {
+        content.questions[0].add_version();
+    }
+    for (i, version) in content.questions[0].versions.iter_mut().enumerate() {
+        version.prompt = format!("V{i}");
+    }
+    let remove = place(&mut app, &ctx, "Remove version");
+    press_at(&mut app, &ctx, WINDOW, remove);
+    frame(&mut app, &ctx, vec![]);
+    press_again(&mut app, &ctx, WINDOW, remove);
+    assert_eq!(draft(&app).content.questions[0].versions.len(), 5);
+}
+
+#[test]
+fn a_double_click_on_save_stays_on_the_page_of_the_benchmark() {
+    let w = Workspace::new("double-save");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    let save = place(&mut app, &ctx, "Save benchmark");
+    press_at(&mut app, &ctx, WINDOW, save);
+    frame(&mut app, &ctx, vec![]);
+    press_again(&mut app, &ctx, WINDOW, save);
+    assert_eq!(app.page, Page::Library);
+    assert!(app.library.review.is_some() && app.library.draft.is_none());
+
+    // From a file, the button to keep it gives its place to another one.
+    let file = app.home.library().unwrap().remove(0);
+    let shared = w.0.join("shared.modelshot-pack");
+    fs::rename(&file, &shared).unwrap();
+    app.library.reread();
+    app.import_benchmark(&shared).unwrap();
+    let keep = place(&mut app, &ctx, "Add to library") + vec2(20., 0.);
+    press_at(&mut app, &ctx, WINDOW, keep);
+    frame(&mut app, &ctx, vec![]);
+    press_again(&mut app, &ctx, WINDOW, keep);
+    assert_eq!(app.home.library().unwrap().len(), 1);
+    assert!(app.library.review.is_some() && app.library.draft.is_none());
+}
+
+#[test]
+fn two_benchmarks_with_one_name_and_version_can_be_told_apart() {
+    let w = Workspace::new("twins");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    // Another one with this name arrives while the draft is open.
+    let mut other = draft(&app).pack().unwrap();
+    other.families.pop();
+    other.manifest.as_mut().unwrap().ids.pop();
+    other.seal().unwrap();
+    // Its list was read before that, as with a second window.
+    app.saved_benchmarks();
+    app.home.add_pack(&other).unwrap();
+    click(&mut app, &ctx, "Save benchmark");
+    let page = visible(&mut app, &ctx);
+    let taken = "Your library already has this version. Write another one.";
+    assert!(page.contains(taken), "{page}");
+    assert_eq!(app.home.library().unwrap().len(), 1);
+
+    // A file from outside is kept as it is, and both rows say which one.
+    other.families.pop();
+    other.manifest.as_mut().unwrap().ids.pop();
+    other.seal().unwrap();
+    app.home.add_pack(&other).unwrap();
+    app.library.reread();
+    let rows: Vec<_> = app.saved_benchmarks().iter().map(|s| s.detail()).collect();
+    assert_eq!(rows.len(), 2);
+    let start = &other.fingerprint().unwrap()[..8];
+    assert!(rows.iter().all(|row| row.contains("SHA-256")), "{rows:?}");
+    assert!(rows.iter().any(|row| row.contains(start)), "{rows:?}");
+    // The menu of the form has less room, and the name needs it.
+    let menu: Vec<_> = app.saved_benchmarks().iter().map(|s| s.brief()).collect();
+    assert!(menu.iter().all(|row| row.len() < 20), "{menu:?}");
+    assert!(menu.iter().any(|row| row.contains(start)), "{menu:?}");
+}
+
+#[test]
+fn an_error_of_the_library_leaves_with_the_next_try() {
+    let w = Workspace::new("library-error");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Back");
+    let file = app.home.library().unwrap().remove(0);
+    let away = file.with_extension("away");
+    fs::rename(&file, &away).unwrap();
+    click(&mut app, &ctx, "Everyday-questions");
+    assert!(app.status.as_ref().is_some_and(|(_, error)| *error));
+    fs::rename(&away, &file).unwrap();
+    click(&mut app, &ctx, "Refresh");
+    frame(&mut app, &ctx, vec![]);
+    assert_eq!(app.status, None);
+    // The other ways out of the list do not take it with them either.
+    for (way, found) in [
+        ("Everyday-questions", true),
+        (library::EXAMPLE, true),
+        ("New benchmark", false),
+    ] {
+        fs::rename(&file, &away).unwrap();
+        click(&mut app, &ctx, "Everyday-questions");
+        assert!(app.status.is_some(), "{way}");
+        fs::rename(&away, &file).unwrap();
+        click(&mut app, &ctx, way);
+        assert_eq!(app.status, None, "{way}");
+        assert_eq!(app.library.review.is_some(), found, "{way}");
+        click(&mut app, &ctx, "Back");
+    }
+}
+
+#[test]
+fn questions_of_a_file_wait_like_pasted_ones_and_another_file_may_replace_them() {
+    let w = Workspace::new("file-waits");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    let file = |name: &str, text: &str| {
+        let path = w.0.join(name);
+        fs::write(&path, text).unwrap();
+        path
+    };
+    app.dropped(file(
+        "one.csv",
+        "Capital of Peru?;Lima\nCapital of Chile?;Santiago",
+    ))
+    .unwrap();
+    click(&mut app, &ctx, "Back");
+    let waiting = "2 questions of the file are not added yet.";
+    assert!(visible(&mut app, &ctx).contains(waiting));
+    // Other lines in the place of those are in no file.
+    click(&mut app, &ctx, "Show");
+    let whole = "Capital of Peru?;Lima\nCapital of Chile?;Santiago";
+    click(&mut app, &ctx, whole);
+    shortcut(&mut app, &ctx, egui::Key::A);
+    frame(
+        &mut app,
+        &ctx,
+        vec![Input::Paste("Capital of Peru?\tLima".into())],
+    );
+    click(&mut app, &ctx, "Back");
+    let pasted = "1 pasted question is not added yet.";
+    assert!(visible(&mut app, &ctx).contains(pasted));
+    click(&mut app, &ctx, "Discard");
+    app.dropped(w.0.join("one.csv")).unwrap();
+    click(&mut app, &ctx, "Back");
+    assert!(visible(&mut app, &ctx).contains(waiting));
+    click(&mut app, &ctx, "Save benchmark");
+    assert!(app.home.library().unwrap().is_empty());
+    app.dropped(file("two.csv", "Capital of Cuba?;Havana"))
+        .unwrap();
+    assert!(visible(&mut app, &ctx).contains("1 question found"));
+    click(&mut app, &ctx, "Back");
+    click(&mut app, &ctx, "Discard");
+    click(&mut app, &ctx, "Save benchmark");
+    assert_eq!(app.home.library().unwrap().len(), 1);
+}
+
+#[test]
+fn the_list_stays_where_it_is_while_its_marks_change() {
+    let w = Workspace::new("marks");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Edit");
+    let first = draft(&app).content.questions[0].versions[0].prompt.clone();
+    let first = first.lines().next().unwrap().to_owned();
+    let before = at(&mut app, &ctx, &first);
+    for selected in [[false; 3], [true, false, false], [true; 3]] {
+        let content = &mut app.library.draft.as_mut().unwrap().content;
+        for (question, selected) in content.questions.iter_mut().zip(selected) {
+            question.selected = selected;
+        }
+        assert_eq!(at(&mut app, &ctx, &first), before, "{selected:?}");
+    }
+}
+
+#[test]
+fn a_note_below_one_label_leaves_the_others_in_line() {
+    let w = Workspace::new("labels-in-line");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "I will judge the answers myself");
+    click(&mut app, &ctx, "Topic, level and ID");
+    let names = ["Topic", "Skill", "ID", "Level"];
+    let places = |app: &mut App| names.map(|name| at(app, &ctx, name));
+    let before = places(&mut app);
+    app.library.draft.as_mut().unwrap().content.questions[0].topic = "Historia Antigua".into();
+    assert!(visible(&mut app, &ctx).contains("Saved as Historia-Antigua."));
+    assert_eq!(places(&mut app), before);
+}
