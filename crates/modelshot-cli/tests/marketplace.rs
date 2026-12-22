@@ -299,9 +299,117 @@ fn another_version_in_the_library_is_named() {
     publish("2");
     assert!(run(&["list"]).contains("Hard puzzles · version 1 is in your library\n"));
     assert!(run(&["show", "puzzles"]).contains("In library   no, but version 1 is\n"));
-    assert!(run(&["get", "puzzles"]).ends_with("--pack puzzles\n"));
+    let second = run(&["get", "puzzles"]);
+    assert!(second.ends_with("--pack puzzles\n"));
+    let told = "\npuzzles means this benchmark from now on. The earlier one is puzzles@1\n";
+    assert!(second.contains(told), "{second}");
     // The name alone means the highest version.
     assert!(run(&["get", "puzzles@1"]).ends_with("--pack puzzles@1\n"));
+}
+
+#[test]
+fn earlier_authors_and_terms_are_told_before_and_after_it_is_shared() {
+    let dir = Workspace::new();
+    let get = ["get", "read-sql", "--out", "sql.modelshot-pack"];
+    market(&dir, &get, true);
+    let prepare = |file: &str, more: &[&str]| {
+        let args = [
+            "marketplace",
+            "prepare",
+            file,
+            "--title",
+            " SQL again ",
+            "--summary",
+            "Reading queries once more. ",
+            "--topics",
+            "sql",
+            "--author",
+            "Bob",
+        ];
+        dir.cli(&[&args, more].concat(), true)
+    };
+    let free = ["--terms", "CC0-1.0", "--out", "again.json"];
+    let told = prepare("sql.modelshot-pack", &free);
+    assert!(!told.contains("without conditions"), "{told}");
+    let warning = "Check before you share it: the file already has the terms “CC-BY-4.0” of the author “Modelshot”. They still apply";
+    assert!(told.contains(warning), "{told}");
+
+    // A mark that some editors add is no part of the file.
+    let text = fs::read_to_string(dir.0.join("again.json")).unwrap();
+    fs::write(dir.0.join("again.json"), format!("\u{feff}{text}")).unwrap();
+    let accept = ["marketplace", "accept", "again.json", "--catalog", "shelf"];
+    assert!(dir.cli(&accept, false).contains("Create this folder first"));
+    let index = ["marketplace", "index", "--catalog", "shelf"];
+    assert!(dir.cli(&index, false).contains("Create this folder first"));
+    fs::create_dir(dir.0.join("shelf")).unwrap();
+    dir.cli(&accept, true);
+    let kept = fs::read_to_string(dir.0.join("shelf/listings/read-sql@1.json"));
+    assert_eq!(kept.unwrap(), text);
+    let show = |more: &[&str]| {
+        let args = ["marketplace", "show", "read-sql", "--from", "shelf"];
+        dir.cli(&[&args, more].concat(), true)
+    };
+    let [short, long] = [show(&[]), show(&["--questions"])];
+    for shown in [&short, &long] {
+        assert!(!shown.contains("without conditions"), "{shown}");
+        for line in [
+            "Author       Bob · earlier author: Modelshot\n",
+            "Terms        CC0-1.0. The earlier terms still apply: CC-BY-4.0\n",
+        ] {
+            assert!(shown.contains(line), "{line}: {shown}");
+        }
+    }
+    // A list from before says nothing about it, and the file does.
+    let path = dir.0.join("shelf/index.json");
+    let mut old: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let entry = old["entries"][0].as_object_mut().unwrap();
+    assert!(entry.remove("earlier_author").is_some() && entry.remove("earlier_terms").is_some());
+    fs::write(&path, old.to_string()).unwrap();
+    assert_eq!(show(&["--questions"]), long);
+
+    // Terms that let nobody else use it are repeated, too.
+    dir.cli(
+        &["benchmark", "new", "--example", "--out", "mine.json"],
+        true,
+    );
+    let sheet = fs::read_to_string(dir.0.join("mine.json")).unwrap();
+    for (terms, warning) in [
+        ("Private", "the file says “Private” about its terms."),
+        (
+            "All rights reserved",
+            "the file already has the terms “All rights reserved”.",
+        ),
+    ] {
+        let name = terms.replace(' ', "-");
+        let sheet = sheet
+            .replace("\"Private\"", &format!("\"{terms}\""))
+            .replace("Everyday questions", &name);
+        fs::write(dir.0.join("mine.json"), sheet).unwrap();
+        dir.cli(&["benchmark", "save", "mine.json"], true);
+        let told = prepare(&name, &["--dry-run"]);
+        assert!(told.contains(warning), "{told}");
+    }
+    // Nothing is left to say about a file with terms that others can use.
+    let args = ["--author", "Modelshot", "--dry-run"];
+    let told = dir.cli(
+        &[
+            &[
+                "marketplace",
+                "prepare",
+                "sql.modelshot-pack",
+                "--title",
+                "SQL",
+                "--summary",
+                "Reading queries once more.",
+                "--topics",
+                "sql",
+            ],
+            &args[..],
+        ]
+        .concat(),
+        true,
+    );
+    assert!(!told.contains("Check before"), "{told}");
 }
 
 #[test]
@@ -389,6 +497,15 @@ fn preparing_says_everything_that_is_missing_and_can_only_check() {
         false,
     );
     assert!(refused.contains("\"missing\" does not exist"), "{refused}");
+    // The file holds JSON, whatever its name says.
+    let refused = prepare(&[&good[..], &["--out", "sent.pdf"]].concat(), false);
+    assert!(refused.contains("such as \"sent.json\""), "{refused}");
+    let unseen = ["--title", "Puzzles\u{200b}", "--topics", "logic"];
+    let refused = prepare(&[&unseen[..], &out].concat(), false);
+    assert!(
+        refused.contains("--title  The title has a character that nobody can see"),
+        "{refused}"
+    );
     let checked = prepare(&[&good[..], &["--dry-run"], &out].concat(), true);
     assert!(checked.contains("nothing was saved"), "{checked}");
     // The benchmark already names its author and its terms.

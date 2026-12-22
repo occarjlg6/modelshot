@@ -1,7 +1,7 @@
 //! Writing a benchmark: a sheet that a person changes with a text editor of
 //! their own, the rows of a spreadsheet, and the way into the library. What
 //! is missing or refused is decided by the draft that the application uses.
-use super::{called, keep, line, place, short, show, size, used};
+use super::{called, folder, keep, line, place, short, show, size, used};
 use crate::common::{Result, plain, preflight_output};
 use clap::Args;
 use modelshot_core::{
@@ -14,6 +14,7 @@ use modelshot_engine::{
     draft::{Content, Draft, Gap, Grading, Part, Place, Problem, QUESTIONS, Question, label},
     ensure_private,
     library::{self, taken},
+    load_pack,
     rows::Rows,
     sheet::{self, Opened, Rule},
     storage::Home,
@@ -63,7 +64,7 @@ pub struct New {
     /// Do not add the line that asks the model to end with "The answer is: X"
     #[arg(long)]
     no_finish: bool,
-    /// Write a sheet to this new file instead of saving to your library
+    /// Write a sheet to this new .json file instead of saving to your library
     #[arg(long, value_name = "SHEET")]
     out: Option<PathBuf>,
     /// Show what would be made and what is missing, and write nothing
@@ -107,7 +108,7 @@ impl New {
         let draft = self.draft(out)?;
         if path.is_none() {
             varied(&draft)?;
-            if known(out, home, &draft)? {
+            if known(out, home, &draft, self.next_version)? {
                 if self.dry_run {
                     writeln!(out, "Nothing was written, because of --dry-run.")?;
                 }
@@ -167,6 +168,14 @@ impl New {
 
 /// Where a sheet goes, checked before anything is made.
 fn new_sheet(path: &Path) -> Result<PathBuf> {
+    if folder(path) {
+        return Err(format!(
+            "{} is a folder. Add the name of the new file, such as {}",
+            shown(path),
+            shown(&path.join("quiz.json"))
+        )
+        .into());
+    }
     let path = if path.extension().is_none() {
         path.with_extension("json")
     } else {
@@ -213,7 +222,7 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
         )?;
     }
     if found == 0 {
-        return Err("there is no question in these rows. Every line needs a question and its answer, in two columns, and maybe the reason in a third".into());
+        return Err("there is no question in these rows. Every line needs a question and its answer, in the first two columns, and maybe the reason in a third".into());
     }
     if room == 0 {
         return Err("a benchmark holds up to 50 questions, and this one has them already".into());
@@ -432,12 +441,21 @@ fn write(
 }
 
 /// Whether the library has exactly this benchmark, which is no reason to
-/// refuse it for its name.
-fn known(out: &mut impl Write, home: &Home, draft: &Draft) -> Result<bool> {
-    let Ok(pack) = draft.pack() else {
+/// refuse it for its name. Whoever wants the next version gets none when the
+/// newest one only differs in its number.
+fn known(out: &mut impl Write, home: &Home, draft: &Draft, next_version: bool) -> Result<bool> {
+    let Ok(mut pack) = draft.pack() else {
         return Ok(false);
     };
     let saved = home.benchmarks()?;
+    let newest = library::named(&saved, &pack.name).filter(|_| next_version);
+    if let Some(newest) = newest.and_then(|s| load_pack(&s.path).ok()) {
+        let mut same = pack.clone();
+        same.version.clone_from(&newest.version);
+        if same.seal().is_ok() && same == newest {
+            pack = same;
+        }
+    }
     let known = library::same(&saved, &pack).is_some();
     if known {
         writeln!(out, "Already in your library · {}", line(&pack))?;
@@ -475,7 +493,7 @@ pub struct Edit {
     /// NAME or NAME@VERSION of your library, example or a file
     #[arg(value_name = "BENCHMARK")]
     benchmark: PathBuf,
-    /// Write a sheet to this new file instead of saving to your library
+    /// Write a sheet to this new .json file instead of saving to your library
     #[arg(long, value_name = "SHEET")]
     out: Option<PathBuf>,
     /// Keep only these questions, by number or ID, such as 1-10,15
@@ -632,7 +650,7 @@ impl Check {
         match sheet::open(&path) {
             Ok(Opened::Benchmark(pack)) => usable(out, pack),
             Ok(Opened::Sheet(draft)) => {
-                if known(out, home, &draft)? {
+                if known(out, home, &draft, false)? {
                     return Ok(());
                 }
                 let draft = beside(home, *draft, false)?;
@@ -651,7 +669,7 @@ impl Check {
             }
             Ok(Opened::Rows(_)) => {
                 let draft = New::of(&path).draft(out)?;
-                if known(out, home, &draft)? {
+                if known(out, home, &draft, false)? {
                     return Ok(());
                 }
                 let draft = beside(home, draft, false)?;
@@ -704,7 +722,7 @@ impl Save {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
         match sheet::open(&self.sheet)? {
             Opened::Sheet(draft) => {
-                if known(out, home, &draft)? {
+                if known(out, home, &draft, self.next_version)? {
                     return Ok(());
                 }
                 let placed = draft.placed;
@@ -734,7 +752,7 @@ pub struct Try {
     /// The question, by its number or its ID
     #[arg(long, value_name = "NUMBER")]
     question: String,
-    /// The reply to try
+    /// The reply to try. Needed unless you give --answer-file
     #[arg(
         long,
         value_name = "TEXT",
@@ -743,7 +761,8 @@ pub struct Try {
         conflicts_with = "answer_file"
     )]
     answer: Option<String>,
-    /// Read the reply from a file, or from standard input with -. One line break at its end is dropped
+    /// Read the reply from a file, or from standard input with -. Needed unless you give --answer.
+    /// One line break at its end is dropped
     #[arg(long, value_name = "FILE")]
     answer_file: Option<PathBuf>,
     /// Which version of a question that has several, counted from 1
@@ -753,14 +772,18 @@ pub struct Try {
 
 impl Try {
     pub fn run(self, out: &mut impl Write, home: &Home) -> Result<()> {
-        let (draft, finished) = match home.benchmark_file(&self.benchmark)? {
+        let file = home.benchmark_file(&self.benchmark)?;
+        let (draft, finished) = match &file {
             None => (sheet::finished(library::example()?), true),
-            Some(path) => match sheet::open(&path)? {
+            Some(path) => match sheet::open(path)? {
                 Opened::Benchmark(pack) => (sheet::finished(pack), true),
                 Opened::Sheet(draft) => (*draft, false),
-                Opened::Rows(_) => return Err(Error::Rows(path).into()),
+                Opened::Rows(_) => return Err(Error::Rows(path.clone()).into()),
             },
         };
+        // A command takes a name that starts with a hyphen for an option.
+        let option = |_: &PathBuf| self.benchmark.to_string_lossy().starts_with('-');
+        let name = typed_path(file.filter(option).as_ref().unwrap_or(&self.benchmark));
         let questions = &draft.content.questions;
         let ids: Vec<&str> = questions.iter().map(|q| q.id.as_str()).collect();
         let at = place(&ids, &self.question)?;
@@ -777,7 +800,6 @@ impl Try {
         )?;
         if question.grading == Grading::Written {
             let place = if finished {
-                let name = shown(&self.benchmark);
                 format!("modelshot benchmark show {name} --question {}", at + 1)
             } else {
                 "the field criteria of the sheet".into()
@@ -800,7 +822,7 @@ impl Try {
             return Err("the reply is empty".into());
         }
         match question.try_out() {
-            None => Err(format!("the answer of this question is not finished. See what is missing with modelshot benchmark check {}", shown(&self.benchmark)).into()),
+            None => Err(format!("the answer of this question is not finished. See what is missing with modelshot benchmark check {name}").into()),
             Some(Ok(())) => {
                 writeln!(out, "Right. It gets full credit.")?;
                 Ok(())
