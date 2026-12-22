@@ -129,7 +129,9 @@ pub(super) struct Desk {
     /// The account that a moderator is about to close.
     pub ban: Option<(u64, String)>,
     /// What waits for a second click.
-    sure: Option<Task>,
+    pub sure: Option<Task>,
+    /// Someone deleted the account, and no answer says whether it is gone.
+    pub gone: bool,
 }
 
 /// The rating that someone is giving.
@@ -222,6 +224,11 @@ impl Form {
         self.listing.as_mut().unwrap().title = title.into();
     }
 
+    #[cfg(test)]
+    pub fn license(&mut self, terms: &str) {
+        self.listing.as_mut().unwrap().license = terms.into();
+    }
+
     /// Everything that a listing needs.
     #[cfg(test)]
     pub fn describe(&mut self, title: &str) {
@@ -291,6 +298,21 @@ fn author(listing: &Listing) -> &str {
     manifest.map_or("", |m| m.author.as_str())
 }
 
+/// The terms that a file keeps beside the chosen ones, as the marketplace will
+/// show them.
+fn earlier_terms(before: &Manifest, listing: &Listing) -> Option<String> {
+    let mut file = listing.clone();
+    file.pack.manifest = Some(before.clone());
+    // It writes the credits first. What else is missing does not matter here.
+    let _ = file.credit(author(listing));
+    file.entry(&[], "").ok()?.earlier_terms
+}
+
+/// Whether the answer to a change was lost, which may have been made then.
+fn unanswered(error: &Error) -> bool {
+    matches!(error, Error::Service(refusal) if refusal.code.starts_with("unanswered"))
+}
+
 impl Desk {
     /// The marketplace says that it has accounts.
     pub fn connect(&mut self, service: Option<Service>, home: &Home) {
@@ -355,8 +377,9 @@ impl Desk {
     }
 
     /// The buttons at the top of a page stand where those of the page before
-    /// stood, so a second click there must not press them.
-    fn settling(&self) -> bool {
+    /// stood, so a second click there must not press them. In moderation the
+    /// next entry moves to the place of the one that was decided.
+    pub fn settling(&self) -> bool {
         self.opened.is_some_and(|at| at.elapsed() < SETTLE)
     }
 
@@ -406,6 +429,17 @@ impl Desk {
         self.old_profile = true;
     }
 
+    /// The same with everything that a change without an answer may have
+    /// touched, so that the page shows whether it was made.
+    fn look_again(&mut self) {
+        self.refresh();
+        self.tasks
+            .retain(|(t, ..)| !matches!(t, Task::Ratings(_) | Task::Pending));
+        self.old_ratings = true;
+        self.old_pending = true;
+        self.problem = None;
+    }
+
     fn forget(&mut self) {
         // What was asked for this account must not appear in the next one.
         self.tasks.retain(|(t, ..)| {
@@ -447,6 +481,7 @@ impl Desk {
         self.tasks.retain(|(t, ..)| !matches!(t, Task::Ratings(_)));
         self.ratings = None;
         self.session = Some(session);
+        self.gone = false;
     }
 
     /// Show the form of a benchmark, as it was left if it was open before.
@@ -502,6 +537,22 @@ fn asked(ui: &mut Ui, sure: &mut Option<Task>, text: &str, answers: (&str, &str)
     });
     let task = answer.and_then(|_| sure.take());
     task.filter(|_| answer == Some(true))
+}
+
+/// What to ask before a rating is deleted.
+fn delete_question(given: &Given) -> String {
+    let name = &given.name;
+    if given.hidden {
+        t!(
+            "Delete the text of your rating of {name}? It cannot be brought back.",
+            name
+        )
+    } else {
+        t!(
+            "Delete your rating of {name}? It cannot be brought back.",
+            name
+        )
+    }
 }
 
 /// Text that someone wrote, on as many lines as it needs.
@@ -562,7 +613,12 @@ impl App {
             if let Some(view) = desk.view {
                 desk.open(view);
             }
-            t!("Your session has ended. Sign in again.")
+            if desk.gone {
+                // The page that signs in says what that would do now.
+                t!("Your session has ended.")
+            } else {
+                t!("Your session has ended. Sign in again.")
+            }
         };
         self.status = Some((text.into(), true));
     }
@@ -577,6 +633,11 @@ impl App {
             _ => told(error),
         };
         let desk = &mut self.market.desk;
+        let lost = unanswered(error);
+        if lost {
+            desk.look_again();
+            desk.gone |= *task == Task::Leave;
+        }
         match task {
             Task::SignOut(false) if matches!(error, Error::Io(_)) => {
                 let text = t!(
@@ -591,7 +652,7 @@ impl App {
                 );
                 self.status = Some((text.into(), false));
             }
-            Task::SignOut(true) => {
+            Task::SignOut(true) if !lost => {
                 let text = t!(
                     "Your other computers are still signed in. {detail}",
                     detail = text
@@ -655,12 +716,16 @@ impl App {
                 }
                 desk.profile = Some(profile);
                 desk.old_profile = false;
+                desk.gone = false;
             }
             (Task::Ratings(name), Reply::Ratings(found)) => {
                 desk.ratings = Some((name, found));
                 desk.old_ratings = false;
             }
             (_, Reply::Pending(pending)) => {
+                if desk.pending.is_some() && desk.view == Some(View::Moderation) {
+                    desk.opened = Some(Instant::now());
+                }
                 desk.pending = Some(pending);
                 desk.old_pending = false;
             }
@@ -766,6 +831,7 @@ impl App {
             }
             (Task::Leave, _) => {
                 desk.leave();
+                desk.gone = false;
                 changed = true;
                 told =
                     Some(t!("Your account and everything you published there are deleted.").into());
@@ -854,6 +920,15 @@ impl App {
         let mut page = None;
         scroll_page(ui, "sign-in", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
+            if desk.gone {
+                callout(
+                    ui,
+                    Tone::Warn,
+                    t!(
+                        "You asked to delete your account and no answer arrived, so it may be gone already. Signing in would then make a new one."
+                    ),
+                );
+            }
             if let Some(code) = &code {
                 headline(ui, t!("Enter this code on GitHub"));
                 ui.add_space(space::S);
@@ -922,7 +997,7 @@ impl App {
             ui.ctx().copy_text(code);
             ui.ctx().open_url(egui::OpenUrl::new_tab(DEVICE_PAGE));
         }
-        if start {
+        if start && !desk.settling() {
             self.status = None;
             desk.ask(Task::Code, |service, _| service.start().map(Reply::Code));
         }
@@ -1098,17 +1173,7 @@ impl App {
                             });
                         }
                         if sure.as_ref() == Some(&task) {
-                            let text = if given.hidden {
-                                t!(
-                                    "Delete the text of your rating of {name}? It cannot be brought back.",
-                                    name
-                                )
-                            } else {
-                                t!(
-                                    "Delete your rating of {name}? It cannot be brought back.",
-                                    name
-                                )
-                            };
+                            let text = delete_question(given);
                             let answers = (t!("Delete it"), t!("Keep it"));
                             act = asked(ui, &mut sure, &text, answers);
                         }
@@ -1429,6 +1494,7 @@ impl App {
             desk.about.clone_from(name);
             desk.problem = None;
             desk.complaint = Default::default();
+            desk.sure = None;
         }
         let old = desk.old_ratings || desk.ratings.as_ref().is_none_or(|(n, _)| n != name);
         if old && desk.problem.is_none() {
@@ -1766,6 +1832,16 @@ impl Form {
                     help::explains(ui, ui.min_rect(), Topic::Publish);
                 });
         });
+        let before = self.pack.as_ref().and_then(|p| p.manifest.as_ref());
+        if let Some(terms) = before.and_then(|m| earlier_terms(m, listing)) {
+            hint(
+                ui,
+                t!(
+                    "The file also names its earlier terms, {terms}. They can still hold for the questions and ask for more.",
+                    terms
+                ),
+            );
+        }
 
         section(ui, t!("Name and version"));
         let valid = wrong(Part::Name).is_none();
@@ -1867,13 +1943,11 @@ impl Desk {
             callout_with(ui, Tone::Neutral, &text, |ui| {
                 if !given.text.is_empty() {
                     let button =
-                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete its text")));
+                        ui.add_enabled_ui(!busy, |ui| secondary(ui, t!("Delete its text…")));
                     delete = button.inner.clicked();
                 }
             });
-            if delete {
-                self.unrate(name.into());
-            }
+            self.unrate_after_question(ui, name, given, delete);
             return;
         }
         let Some(opinion) = &mut self.opinion else {
@@ -1913,7 +1987,7 @@ impl Desk {
                     .add_enabled_ui(fresh, |ui| secondary(ui, text))
                     .inner
                     .clicked();
-                delete = given.is_some() && quiet(ui, t!("Delete it")).clicked();
+                delete = given.is_some() && quiet(ui, t!("Delete…")).clicked();
                 hint(ui, t!("Your GitHub name appears beside it."));
             });
         });
@@ -1927,8 +2001,27 @@ impl Desk {
                 },
             );
         }
+        if let Some(given) = &given {
+            self.unrate_after_question(ui, name, given, delete);
+        }
+    }
+
+    /// Ask below the rating that is about to be deleted, once `delete` has
+    /// been pressed there.
+    fn unrate_after_question(&mut self, ui: &mut Ui, name: &str, given: &Given, delete: bool) {
+        let task = Task::Rate(name.into(), None);
         if delete {
-            self.unrate(name.into());
+            self.sure = Some(task.clone());
+        }
+        if self.sure.as_ref() != Some(&task) {
+            return;
+        }
+        let answers = (t!("Delete it"), t!("Keep it"));
+        if let Some(yes) = confirm(ui, Topic::Ratings, &delete_question(given), answers) {
+            self.sure = None;
+            if yes {
+                self.unrate(name.into());
+            }
         }
     }
 

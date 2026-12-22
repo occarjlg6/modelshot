@@ -19,7 +19,7 @@ fn section(app: &App) -> &'static str {
 }
 
 /// Where a text is painted, the last one if it is there more than once.
-fn find(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) -> Rect {
+pub fn find(app: &mut App, ctx: &Context, size: Vec2, wanted: &str) -> Rect {
     frame_at(app, ctx, size, vec![]);
     let output = frame_at(app, ctx, size, vec![]);
     let found = output.shapes.iter().rev().find_map(|s| match &s.shape {

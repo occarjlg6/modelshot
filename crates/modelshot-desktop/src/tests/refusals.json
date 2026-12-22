@@ -33,6 +33,6 @@
   "too-new": "Your GitHub account must be at least {days} days old to rate.",
   "unfit": "This benchmark cannot be published: {reason}.",
   "unseen": "The text contains characters that cannot be shown.",
-  "version-used": "You have already sent {name} {version}. Give it a new version.",
+  "version-used": "You have already sent {name} {version}. Give it a higher version, such as 1.1 after 1.",
   "withdrawn": "This version was withdrawn."
 }

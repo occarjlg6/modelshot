@@ -137,6 +137,8 @@ struct Pressed {
     /// What this moderator has opened, and may approve.
     opened: Vec<File>,
     decisions: Vec<Decision>,
+    /// The list has just changed under the pointer.
+    settling: bool,
     read: Option<modelshot_core::listing::Entry>,
     refusal: Option<Refusal>,
     /// The account to close, with its name.
@@ -156,7 +158,7 @@ impl Pressed {
             return;
         }
         let text = t!(
-            "Close the account of {login}? Everything it has published and rated is hidden, and it can no longer take part.",
+            "Close the account of {login}? Everything it has published and rated is hidden, and it can no longer take part. Modelshot cannot undo this.",
             login
         );
         let answers = (t!("Close the account"), t!("Cancel"));
@@ -206,7 +208,7 @@ impl Pressed {
                 .add_enabled_ui(read, |ui| secondary(ui, t!("Approve")))
                 .inner
                 .on_disabled_hover_text(t!("Read all questions first."));
-            if approve.clicked() {
+            if approve.clicked() && !self.settling {
                 self.decisions.push(Decision::Approve {
                     name: e.name.clone(),
                     version: e.version.clone(),
@@ -260,7 +262,8 @@ impl Pressed {
             } else {
                 t!("Close the reports")
             };
-            if let Some(report) = last.filter(|_| quiet(ui, text).clicked()) {
+            let close = quiet(ui, text).clicked() && !self.settling;
+            if let Some(report) = last.filter(|_| close) {
                 self.decisions.push(Decision::Close {
                     name: first.name.clone(),
                     version: first.version.clone(),
@@ -303,6 +306,7 @@ impl App {
             opened: std::mem::take(&mut desk.read),
             refusal: desk.refusal.take(),
             ban: desk.ban.take(),
+            settling: desk.settling(),
             ..Default::default()
         };
         scroll_page(ui, "moderation", WIDTH, |ui| {
@@ -316,8 +320,8 @@ impl App {
                 if pending.waiting.is_empty() {
                     hint(ui, t!("Nothing is waiting."));
                 }
-                for (i, new) in pending.waiting.iter().enumerate() {
-                    ui.push_id(("waiting", i), |ui| {
+                for new in &pending.waiting {
+                    ui.push_id(("waiting", &new.entry.name, &new.entry.version), |ui| {
                         help::about(ui, Topic::Moderation, |ui| {
                             card(ui, |ui| pressed.candidate(ui, new));
                         });
@@ -327,8 +331,8 @@ impl App {
                 if pending.reports.is_empty() {
                     hint(ui, t!("Nothing is reported."));
                 }
-                for (i, group) in grouped(&pending.reports).iter().enumerate() {
-                    ui.push_id(("reports", i), |ui| {
+                for group in &grouped(&pending.reports) {
+                    ui.push_id(("reports", &group[0].name, &group[0].version), |ui| {
                         help::about(ui, Topic::Moderation, |ui| {
                             card(ui, |ui| pressed.reports(ui, group));
                         });

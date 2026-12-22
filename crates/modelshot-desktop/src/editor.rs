@@ -927,7 +927,9 @@ pub enum Own {
 
 fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
     let mut chosen = None;
-    ui.set_width(280.);
+    // Two of the same name need room for what tells them apart.
+    let twins = saved.iter().any(Saved::has_twin);
+    ui.set_width(if twins { 440. } else { 280. });
     ui.spacing_mut().item_spacing.y = 1.;
     if !saved.is_empty() {
         egui::ScrollArea::vertical()

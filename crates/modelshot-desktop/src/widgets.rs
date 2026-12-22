@@ -1072,20 +1072,15 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
         if response.has_focus() {
             focus_ring(painter, rect.shrink(1.), 6, c);
         }
-        let note = painter.text(
-            pos2(rect.right() - 10., rect.center().y),
-            egui::Align2::RIGHT_CENTER,
-            shortcut,
-            regular(size::SMALL),
-            c.muted,
-        );
-        let room = rect.width()
-            - 20.
-            - if shortcut.is_empty() {
-                0.
-            } else {
-                note.width() + 12.
-            };
+        let mut room = rect.width() - 20.;
+        if !shortcut.is_empty() {
+            let font = regular(size::SMALL);
+            let note = truncated(ui, shortcut, font, c.muted, room * 0.7);
+            let size = note.size();
+            let at = pos2(rect.right() - 10. - size.x, rect.center().y - size.y / 2.);
+            painter.galley(at, note, c.muted);
+            room -= size.x + 12.;
+        }
         let name = truncated(ui, text, medium(size::BODY), c.ink, room);
         let at = pos2(rect.left() + 10., rect.center().y - name.size().y / 2.);
         painter.galley(at, name, c.ink);

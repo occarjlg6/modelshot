@@ -303,6 +303,16 @@ fn a_schedule_ends_only_with_an_answer() {
         page.contains("This ends the schedule. 7 runs are left."),
         "{page}"
     );
+    // The sign for help stands beside the title, not below it.
+    let title = help::find(&mut app, &ctx, WINDOW, "Close Modelshot?");
+    let sign = crate::help::targets(&ctx).into_iter().find(|t| {
+        t.kind == crate::help::Kind::Sign && t.topic == Topic::Closing && t.rect.left() > 0.
+    });
+    let sign = sign.unwrap().rect;
+    assert!(
+        title.y_range().contains(sign.center().y) && sign.left() > title.right(),
+        "{sign:?} beside {title:?}"
+    );
     key(&mut app, &ctx, Key::Escape);
     assert!(app.timer.is_some() && app.shell.closing.is_none());
 
