@@ -410,11 +410,8 @@ impl App {
             ui.spacing_mut().item_spacing = vec2(space::M, space::S);
             field(ui, "Every", |ui| {
                 ui.horizontal(|ui| {
-                    let mut every = Some(self.every.trim().to_owned());
-                    let names = ["1h", "6h", "24h", "7d"];
-                    let mut index = names
-                        .iter()
-                        .position(|name| every.as_deref() == Some(*name));
+                    const COMMON: [&str; 4] = ["1h", "6h", "24h", "7d"];
+                    let mut index = COMMON.iter().position(|name| self.every.trim() == *name);
                     let before = index;
                     segmented(
                         ui,
@@ -426,13 +423,10 @@ impl App {
                             (Some(3), "Week".into()),
                         ],
                     );
-                    if index != before {
-                        every = index.map(|i| names[i].to_owned());
-                    }
-                    if let Some(every) = every
-                        && index != before
+                    if index != before
+                        && let Some(i) = index
                     {
-                        self.every = every;
+                        self.every = COMMON[i].into();
                     }
                     ui.add(input(&mut self.every).desired_width(64.))
                         .on_hover_text("Any interval, such as 30m, 6h or 7d.");

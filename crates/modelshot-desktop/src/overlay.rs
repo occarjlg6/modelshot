@@ -161,12 +161,15 @@ impl App {
         let import = Action::Dialog(Picker::ImportPack);
         found.extend(
             [
-                (Icon::Folder, "Open snapshot…", open),
-                (Icon::Folder, "Import benchmark…", import),
-                (Icon::Simulation, "Run offline example", Action::Demo),
-                (Icon::Recheck, "Rebuild index", Action::Refresh),
+                (Icon::Folder, "Open snapshot…", "", open),
+                (Icon::Folder, "Import pack…", "Benchmarks", import),
+                (Icon::Simulation, "Run offline example", "", Action::Demo),
+                (Icon::Recheck, "Rebuild index", "", Action::Refresh),
             ]
-            .map(|(icon, name, action)| Choice::new(ACTIONS, icon, name, Target::Act(action))),
+            .map(|(icon, name, place, action)| Choice {
+                detail: place.into(),
+                ..Choice::new(ACTIONS, icon, name, Target::Act(action))
+            }),
         );
         found.extend(
             [
@@ -307,7 +310,9 @@ impl App {
                             if on && moved {
                                 response.scroll_to_me(None);
                             }
-                            jump_row(ui, rect, choice, on);
+                            if ui.is_rect_visible(rect) {
+                                jump_row(ui, rect, choice, on);
+                            }
                         }
                     });
             });

@@ -32,7 +32,7 @@ pub fn logo(ui: &mut Ui, side: f32) {
 /// a comparison looks like without inventing any score.
 pub fn illustration(ui: &mut Ui, width: f32) {
     const COLUMNS: usize = 5;
-    const ROWS: usize = 4;
+    const ANSWERS: usize = 3 * COLUMNS;
     const CHANGED: [usize; 2] = [7, 13];
     let c = colors(ui);
     let unit = width / 420.;
@@ -71,11 +71,11 @@ pub fn illustration(ui: &mut Ui, width: f32) {
         Rect::from_min_size(rect.min + vec2(17., 38.) * unit + at, vec2(30., 30.) * unit)
     };
     let before = panel(r.min + vec2(4., 6.) * unit, "Before");
-    for i in 0..COLUMNS * ROWS - 5 {
+    for i in 0..ANSWERS {
         Sign::Full.paint(&p, slot(before, i), c);
     }
     let after = panel(r.min + vec2(194., 58.) * unit, "After");
-    for i in 0..COLUMNS * ROWS - 5 {
+    for i in 0..ANSWERS {
         let sign = if CHANGED.contains(&i) {
             Sign::Lower
         } else {
@@ -128,7 +128,7 @@ pub fn meter(ui: &mut Ui, width: f32, value: Option<f64>, before: Option<f64>) {
     }
 }
 
-/// How often equal odds would give a split this uneven, from 0 to 100%,
+/// How often equal odds would give a split at least this uneven, from 0 to 100%,
 /// against the 5% threshold. It is not the chance that nothing changed.
 pub fn chance_scale(ui: &mut Ui, p_value: f64) {
     let c = colors(ui);

@@ -416,7 +416,7 @@ fn certainty(ui: &mut Ui, d: &Delta, repeats: u8) {
                 "Inconclusive"
             },
             format!(
-                "{} lost full credit and {gained} gained it. With losses and gains equally likely, a split this uneven appears {} of the time (McNemar, {}).",
+                "{} lost full credit and {gained} gained it. With losses and gains equally likely, a split at least this uneven appears {} of the time (McNemar, {}).",
                 counted(lost, "answer"),
                 share(p),
                 p_value(p)

@@ -155,6 +155,15 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
+    // "Import benchmark" is what someone may type. The name is the one on
+    // the Benchmarks page.
+    let shown = {
+        shortcut(&mut app, &ctx, Key::K);
+        frame(&mut app, &ctx, vec![Input::Text("import benchmark".into())]);
+        visible(&mut app, &ctx)
+    };
+    key(&mut app, &ctx, Key::Escape);
+    assert!(shown.contains("Import pack…"), "{shown}");
     // Whatever the Tools menu offers is found here under the same name.
     let offered = [
         "Open snapshot…",
@@ -207,6 +216,23 @@ fn missing_answers_are_explained_and_never_called_wrong() {
         !answer.contains("Below full credit") && !answer.contains("0.0%"),
         "{answer}"
     );
+}
+
+#[test]
+fn long_evidence_says_how_much_there_is_to_open() {
+    let ctx = test_context();
+    for (text, offer) in [
+        ("a line\n".repeat(40), "Show all 40 lines"),
+        // One paragraph without a break is as long and has a single line.
+        ("some words ".repeat(400), "Show the whole text"),
+    ] {
+        let mut output = ctx.run_ui(RawInput::default(), |ui| {
+            reader::code(ui, Id::unique("long"), &text, None);
+        });
+        output.textures_delta.clear();
+        let shown = texts(output);
+        assert!(shown.iter().any(|s| s == offer), "{offer:?} in {shown:?}");
+    }
 }
 
 #[test]

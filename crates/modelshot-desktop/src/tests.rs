@@ -989,7 +989,8 @@ fn comparison_states_reliability_beside_the_observed_change() {
     for text in [
         "How sure is this?",
         "Inconclusive",
-        "McNemar",
+        // A p value counts splits at least as uneven, not this one alone.
+        "a split at least this uneven appears 50% of the time (McNemar, p = 0.5000)",
         "Simulated data",
         "6/6 graded in each run",
         "−33.3 pp",

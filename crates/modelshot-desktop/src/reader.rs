@@ -168,8 +168,10 @@ pub fn code(ui: &mut Ui, id: Id, text: &str, marks: Option<&[Line]>) {
             if long {
                 let label = if expanded {
                     "Show less".to_owned()
-                } else {
+                } else if lines > PREVIEW_LINES {
                     format!("Show all {lines} lines")
+                } else {
+                    "Show the whole text".to_owned()
                 };
                 if ui
                     .link(words(label, Weight::Medium, size::SMALL, c.accent))
