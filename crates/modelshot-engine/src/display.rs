@@ -23,6 +23,11 @@ pub fn path(path: &Path) -> String {
     }
 }
 
+/// One thing or several, such as `1 answer` and `2 answers`.
+pub fn counted(n: usize, thing: &str) -> String {
+    format!("{n} {thing}{}", if n == 1 { "" } else { "s" })
+}
+
 pub fn value(s: Option<&str>) -> String {
     s.map_or_else(|| "unknown".into(), |v| format!("{v:?}"))
 }
