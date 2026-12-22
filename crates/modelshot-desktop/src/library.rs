@@ -170,7 +170,7 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
             if i > 0 {
                 list_divider(ui);
             }
-            let row = egui::Id::unique(("pack-question", i));
+            let row = egui::Id::unique(("pack-question", &pack.name, &pack.version, i));
             let several = f.variants.len() > 1;
             fold(
                 ui,
@@ -183,7 +183,10 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
                         |ui| {
                             let number = (i + 1).to_string();
                             ui.label(words(number, Weight::Medium, size::BODY, c.muted));
+                            // A row that is cut off shows its text on hover, and
+                            // some questions are one line of a whole page.
                             let line = f.variants.first().map_or("", |v| first_line(&v.prompt));
+                            let line: String = line.chars().take(200).collect();
                             ui.label(words(line, Weight::Medium, size::BODY, c.ink));
                         },
                         |ui| {
@@ -496,72 +499,77 @@ impl App {
                     .clicked();
             },
         );
-        scroll_page(ui, "pack-preview", WIDTH, |ui| {
-            ui.spacing_mut().item_spacing.y = space::S;
-            selectable(ui, |ui| headline(ui, &pack.name));
-            ui.label(words(
-                format!(
-                    "{} · {}",
-                    editor::version_name(&pack.version),
-                    counted(pack.families.len(), "question")
-                ),
-                Weight::Medium,
-                size::BODY,
-                c.secondary,
-            ));
-            if let Some(m) = &pack.manifest {
-                selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
-            }
-            hint(
-                ui,
-                if pack.fixed() {
-                    "Each snapshot asks the same questions."
-                } else {
-                    "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
-                },
-            );
-            ui.add_space(space::XS);
-            if let Some(m) = &pack.manifest {
-                let source = ("Source and verification", Topic::Preview);
-                disclosure(ui, "pack-source", source, |ui| {
-                    selectable(ui, |ui| {
-                        hint(ui, &m.source);
-                        hint(
-                            ui,
-                            format!(
-                                "{} · Sampling seed {}",
-                                m.selection,
-                                m.seed
-                                    .map_or_else(|| "unspecified".into(), |x| x.to_string())
-                            ),
-                        );
-                        ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
-                    });
-                    hint(ui, "Check authorship and redistribution rights separately.");
-                });
-            } else {
-                callout(
+        scroll_page(
+            ui,
+            ("pack-preview", &pack.name, &pack.version),
+            WIDTH,
+            |ui| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                selectable(ui, |ui| headline(ui, &pack.name));
+                ui.label(words(
+                    format!(
+                        "{} · {}",
+                        editor::version_name(&pack.version),
+                        counted(pack.families.len(), "question")
+                    ),
+                    Weight::Medium,
+                    size::BODY,
+                    c.secondary,
+                ));
+                if let Some(m) = &pack.manifest {
+                    selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
+                }
+                hint(
                     ui,
-                    Tone::Warn,
-                    "This file has no checksum of its own. Check the author and the terms of reuse.",
-                );
-            }
-            let copy = ("Share a copy", Topic::ExportPack);
-            disclosure(ui, "pack-share", copy, |ui| {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
-                    |ui| {
-                        share = secondary(ui, "Export benchmark…")
-                            .about(ui, Topic::ExportPack)
-                            .clicked();
+                    if pack.fixed() {
+                        "Each snapshot asks the same questions."
+                    } else {
+                        "Each snapshot repeats one version of every question and asks another one that changes. The versions should be equally hard."
                     },
                 );
-            });
-            section(ui, ("Questions", Topic::Preview));
-            help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
-        });
+                ui.add_space(space::XS);
+                if let Some(m) = &pack.manifest {
+                    let source = ("Source and verification", Topic::Preview);
+                    disclosure(ui, "pack-source", source, |ui| {
+                        selectable(ui, |ui| {
+                            hint(ui, &m.source);
+                            hint(
+                                ui,
+                                format!(
+                                    "{} · Sampling seed {}",
+                                    m.selection,
+                                    m.seed
+                                        .map_or_else(|| "unspecified".into(), |x| x.to_string())
+                                ),
+                            );
+                            ui.label(mono(format!("Verified SHA-256 · {}", m.sha256), c.ink));
+                        });
+                        hint(ui, "Check authorship and redistribution rights separately.");
+                    });
+                } else {
+                    callout(
+                        ui,
+                        Tone::Warn,
+                        "This file has no checksum of its own. Check the author and the terms of reuse.",
+                    );
+                }
+                let copy = ("Share a copy", Topic::ExportPack);
+                disclosure(ui, "pack-share", copy, |ui| {
+                    callout_with(
+                        ui,
+                        Tone::Warn,
+                        "The file includes every question, answer, explanation and criterion. Check for private text and reuse restrictions.",
+                        |ui| {
+                            share = secondary(ui, "Export benchmark…")
+                                .about(ui, Topic::ExportPack)
+                                .clicked();
+                        },
+                    );
+                });
+                section(ui, ("Questions", Topic::Preview));
+                help::about(ui, Topic::Preview, |ui| pack_questions(ui, &pack));
+            },
+        );
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }

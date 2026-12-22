@@ -676,10 +676,13 @@ impl App {
         }
         match opened {
             Some((true, path)) => {
+                // Whoever reads this snapshot by itself stays there, also
+                // with the second click of a double click.
+                let alone = self.page == Page::Inspect;
                 // Leaving a recheck form brings the earlier baseline back.
                 self.navigate(Page::Inspect);
                 let itself = self.baseline.as_ref().is_some_and(|b| b.entry.path == path);
-                if self.comparison.is_some() && !itself {
+                if self.comparison.is_some() && !itself && !alone {
                     self.page = Page::Compare;
                 }
             }

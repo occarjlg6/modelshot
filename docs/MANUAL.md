@@ -1317,7 +1317,7 @@ A recheck starts with the amount of the snapshot it repeats. If that one came fr
 
 > For a firm limit, set one in your account at the provider as well.
 
-A wrong entry shows **Stop threshold must be a positive USD amount.** or **Stop-at must be greater than zero USD.** A change clears your consent.
+A wrong entry shows **Stop threshold must be a positive USD amount, such as 0.05.** or **Stop-at must be greater than zero USD.** A change clears your consent.
 
 | Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
 | --- | --- | --- | --- |
@@ -1605,7 +1605,7 @@ To change either snapshot later, choose the title of the comparison, which has a
 
 The folder buttons, **Choose baseline file…** and **Choose latest file…**, open a file from another place. As a baseline it stays pinned only until you close the application.
 
-The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
+The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they wait for your [judgment](#review-an-answer), lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
 
 An amber box warns you: **Both selections are the same snapshot.** or **Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.**
 
@@ -1792,9 +1792,9 @@ The filters stand under the search field, each with its number of answers:
 
 A comparison lists only Replay answers, because Fresh questions differ between runs. To read the Fresh answers, choose **This snapshot**.
 
-**Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**.
+**Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**. If only the filter hides what fits, you read **No matching answers here** and can choose **Search all answers**.
 
-Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2**, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
+Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2** or **2/3** in a narrow list, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
 
 To move through the list:
 

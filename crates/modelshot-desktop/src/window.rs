@@ -23,7 +23,8 @@ const STEP: u16 = 10;
 /// How long a value has to rest before it is written.
 const REST: Duration = Duration::from_millis(700);
 /// How long the new size stays on screen after a change.
-const BADGE: Duration = Duration::from_millis(1400);
+// A busy machine can take seconds between two pictures of a test.
+const BADGE: Duration = Duration::from_millis(if cfg!(test) { 60_000 } else { 1400 });
 
 /// The size of text a display asks for, from its height in points.
 ///

@@ -436,7 +436,12 @@ pub fn compare(
     }
     let lost = paired.iter().map(|p| p.lost_attempts.len()).sum::<usize>();
     if lost > 0 {
-        warnings.push(format!("PARTIAL. {lost} previously graded replay attempts are now ungraded. Inspect availability and grading before interpreting the score."));
+        let attempts = if lost == 1 {
+            "attempt is"
+        } else {
+            "attempts are"
+        };
+        warnings.push(format!("PARTIAL. {lost} previously graded replay {attempts} now ungraded. Inspect availability and grading before interpreting the score."));
     }
     if excluded > 0 {
         warnings.push(format!("Excluded {excluded} unmatched or unscored replay pairs and/or fresh responses. Missing data can bias results."));

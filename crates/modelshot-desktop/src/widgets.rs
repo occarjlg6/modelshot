@@ -1466,6 +1466,20 @@ pub fn ungrouped(text: &str) -> std::borrow::Cow<'_, str> {
     }
 }
 
+/// A number with a comma as its decimal sign, as many languages write it.
+/// `1,500` could be either, so it stays as it is and is refused.
+pub fn decimal(text: &str) -> std::borrow::Cow<'_, str> {
+    let text = text.trim();
+    match text.split_once(',') {
+        Some((whole, rest))
+            if (rest.len() != 3 || whole == "0") && !text.contains('.') && !rest.contains(',') =>
+        {
+            format!("{whole}.{rest}").into()
+        }
+        _ => text.into(),
+    }
+}
+
 /// A numeric field with a button at each end, so it needs no explanation.
 /// The number in the middle can still be typed or dragged.
 pub fn number<N: egui::emath::Numeric>(

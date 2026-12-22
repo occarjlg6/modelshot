@@ -1467,18 +1467,24 @@ impl App {
         }
         self.display(ui);
         let ctx = ui.ctx();
+        let choosing = self.picker.is_some();
         if let Some(action) = self.action.take() {
             let reviewing = matches!(action, Action::SubmitReview);
             if let Err(e) = self.perform(action) {
                 self.editor.clear_permissions();
                 if reviewing && let Some(form) = &mut self.review {
-                    form.error = Some(e.to_string());
+                    form.error = Some(sentence(&e.to_string()));
                 } else {
                     self.fail(&*e);
                 }
             }
         }
         if self.picker.is_some() {
+            if !choosing {
+                // The Enter that opened the dialog does not also accept the
+                // name it suggests.
+                ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter));
+            }
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());

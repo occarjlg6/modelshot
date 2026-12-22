@@ -1,8 +1,8 @@
 //! What the result screens say, and that each control opens what it names.
 use super::*;
-use modelshot_core::bench::{Plan, Preset, Settings};
+use modelshot_core::bench::{Plan, Preset, Settings, Track};
 use results::Tab;
-use view::Filter;
+use view::{Filter, Row, View};
 
 /// Every place a text is painted beside the rail, from the top.
 fn places(app: &mut App, ctx: &Context, text: &str) -> Vec<Pos2> {
@@ -307,4 +307,187 @@ fn a_pair_without_a_common_grade_explains_the_missing_test() {
         page.contains("No question was graded the same way in both runs."),
         "{page}"
     );
+}
+
+/// A plan with one written answer per track, which a person has to judge.
+fn essays() -> Plan {
+    let settings = Settings {
+        preset: Preset::Quick,
+        writing: true,
+        ..Default::default()
+    };
+    Plan::new(settings, 5, 1).unwrap()
+}
+
+fn row<'a>(view: &'a View, test: impl Fn(&Row) -> bool) -> &'a Row {
+    view.rows.iter().find(|row| test(row)).unwrap()
+}
+
+#[test]
+fn a_review_goes_on_under_the_filter_that_the_list_opened_with() {
+    let w = Workspace::new("review-opening");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, record) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.reading.tab = Tab::Answers;
+    // Nobody chose a filter. The list opened with the answers below full credit.
+    let below = listed(&mut app, &ctx);
+    assert_eq!(app.reading.filter, None);
+    assert!(below.len() > 1, "{below:?}");
+    review(&mut app, &below[0], true);
+    assert_eq!(listed(&mut app, &ctx), below[1..]);
+    assert_eq!(app.reading.filter, Some(Filter::Below));
+    assert_eq!(selected(&app), below[1]);
+}
+
+#[test]
+fn a_recheck_with_written_answers_offers_to_judge_them() {
+    let w = Workspace::new("judge-recheck");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = essays();
+    let sheets = ["before", "after"].map(|name| sheet(&plan, name, |_| format!("Text {name}.")));
+    let first = app.home.save(&sheets[0], None).unwrap();
+    app.perform(Action::Open(first)).unwrap();
+    let view = app.view().unwrap();
+    let essay = row(&view, |row| row.waiting && row.track == Track::Replay)
+        .id
+        .clone();
+    review(&mut app, &essay, true);
+    let judged = app.current.as_ref().unwrap().entry.path.clone();
+    let second = app.home.save(&sheets[1], None).unwrap();
+    app.perform(Action::Pin(judged)).unwrap();
+    app.perform(Action::CompareWith(second)).unwrap();
+    let page = visible(&mut app, &ctx);
+    let sentence = "1 answer waits for your judgment and is left out.";
+    assert!(page.contains(sentence), "{page}");
+    assert!(!page.contains("lost its grade"), "{page}");
+    app.read(Some(Filter::Changed), Some((essay.clone(), 1)));
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("To judge") && !page.contains("Newly ungraded"),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Judge this answer");
+    assert_eq!(app.review.as_ref().unwrap().task, essay);
+    // The other one that waits comes next, not a program or a lost answer.
+    review(&mut app, &essay, true);
+    visible(&mut app, &ctx);
+    let view = app.view().unwrap();
+    assert!(row(&view, |row| row.id == selected(&app)).waiting);
+}
+
+#[test]
+fn a_long_answer_scrolls_with_the_keyboard() {
+    let w = Workspace::new("answer-keys");
+    let mut app = w.app();
+    let ctx = test_context();
+    let record = sheet(&quick(), "long", |_| "a line of the answer\n".repeat(20));
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.read(Some(Filter::All), None);
+    let title = "Model response";
+    let height = |app: &mut App| text_place(&frame(app, &ctx, vec![]), title).map(|r| r.top());
+    height(&mut app);
+    let top = height(&mut app).unwrap();
+    let chosen = selected(&app).to_owned();
+    key(&mut app, &ctx, egui::Key::PageDown);
+    assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
+    assert_eq!(selected(&app), chosen);
+    key(&mut app, &ctx, egui::Key::Home);
+    assert_eq!(height(&mut app), Some(top));
+}
+
+#[test]
+fn a_filter_that_hides_the_search_says_so() {
+    let w = Workspace::new("hidden-match");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (_, record) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.read(Some(Filter::Below), None);
+    let view = app.view().unwrap();
+    let right = row(&view, |row| !row.below && !row.ungraded).id.clone();
+    app.filter = right.clone();
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The filter hides 1 answer that matches."),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Search all answers");
+    assert_eq!(listed(&mut app, &ctx), [right]);
+}
+
+#[test]
+fn a_second_click_in_recent_stays_on_the_snapshot() {
+    let w = Workspace::new("recent-twice");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, b) = modelshot_engine::example(17).unwrap();
+    let [first, _] = [&a, &b].map(|r| app.home.save(r, None).unwrap());
+    app.perform(Action::Refresh).unwrap();
+    app.perform(Action::Pin(first)).unwrap();
+    app.navigate(Page::Snapshots);
+    let name = crate::model_name(app.history.entries.last().unwrap()).to_owned();
+    for _ in 0..2 {
+        frame(&mut app, &ctx, vec![]);
+        let output = frame(&mut app, &ctx, vec![]);
+        let recent = output.shapes.iter().find_map(|s| match &s.shape {
+            Shape::Text(t) if t.galley.text() == name && t.pos.x < 150. => {
+                Some(t.visual_bounding_rect().center())
+            }
+            _ => None,
+        });
+        press_at(&mut app, &ctx, WINDOW, recent.unwrap());
+        frame(&mut app, &ctx, vec![]);
+        assert!(app.comparison.is_some());
+        assert_eq!(app.page, Page::Inspect);
+    }
+}
+
+#[test]
+fn a_cut_line_says_that_the_difference_is_further_down() {
+    let ctx = test_context();
+    let long = "the same words again ".repeat(200);
+    let difference = diff::compare(&format!("{long}first"), &format!("{long}second"));
+    let mut output = ctx.run_ui(RawInput::default(), |ui| {
+        let text = format!("{long}first");
+        reader::code(ui, egui::Id::unique("cut"), &text, Some(&difference.before));
+    });
+    output.textures_delta.clear();
+    let shown = texts(output);
+    let offer = "Show the whole text  ·  more differences below";
+    assert!(shown.iter().any(|s| s == offer), "{shown:?}");
+}
+
+#[test]
+fn enter_on_an_export_button_leaves_the_choice_of_the_name() {
+    let w = Workspace::new("export-enter");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (a, _) = modelshot_engine::example(17).unwrap();
+    let path = app.home.save(&a, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let folder = app.home.exports().unwrap();
+    click(&mut app, &ctx, "Export report");
+    let button = place(&mut app, &ctx, "Export snapshot HTML…");
+    // Tab until the keyboard is on the button.
+    for _ in 0..60 {
+        key(&mut app, &ctx, egui::Key::Tab);
+        frame(&mut app, &ctx, vec![]);
+        let focused = ctx.memory(|m| m.focused());
+        let rect = focused.and_then(|id| ctx.viewport(|v| Some(v.prev_pass.widgets.get(id)?.rect)));
+        if rect.is_some_and(|rect| rect.contains(button)) {
+            break;
+        }
+    }
+    key(&mut app, &ctx, egui::Key::Enter);
+    for _ in 0..3 {
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(app.picker.is_some(), "{:?}", app.status);
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
 }

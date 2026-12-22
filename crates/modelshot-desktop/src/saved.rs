@@ -103,8 +103,8 @@ impl ProfileForm {
             max_requests: value(&ungrouped(&self.requests), "Max requests")?,
             retries: value(&self.retries, "Retries")?,
             timeout_seconds: value(&self.timeout, "Timeout")?,
-            temperature: value(&self.temperature, "Temperature")?,
-            top_p: value(&self.top_p, "Top p")?,
+            temperature: value(&decimal(&self.temperature), "Temperature")?,
+            top_p: value(&decimal(&self.top_p), "Top p")?,
             reasoning_effort: (!self.effort.is_empty()).then(|| self.effort.clone()),
             system_prompt: self.include.then(|| self.system.clone()),
         })
@@ -920,7 +920,7 @@ fn profile_form(ui: &mut Ui, form: &mut ProfileForm, error: Option<&str>) -> Opt
                 let valid = |text: &str, set: fn(&mut Model, f64)| {
                     let mut m = Model::new(Provider::Compatible, "model".into());
                     text.trim().is_empty()
-                        || text.trim().parse().is_ok_and(|value| {
+                        || decimal(text).parse().is_ok_and(|value| {
                             set(&mut m, value);
                             m.validate().is_ok()
                         })

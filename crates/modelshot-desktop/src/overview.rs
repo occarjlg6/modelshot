@@ -66,12 +66,16 @@ impl Moves {
                 .filter(|p| matches!((p.before, p.after), (Some(x), Some(y)) if test(x, y)))
                 .count()
         };
+        let judged = |row: &&view::Row| row.waiting && row.before.is_some();
+        let lost: usize = cmp.paired.iter().map(|p| p.lost_attempts.len()).sum();
         Self {
+            waiting: view.waiting().count(),
             lower: count(|x, y| y < x),
             higher: count(|x, y| y > x),
             same: count(|x, y| x == y),
             matched: cmp.paired.iter().filter(|p| p.matched_attempts > 0).count(),
-            lost: cmp.paired.iter().map(|p| p.lost_attempts.len()).sum(),
+            // One that a person has to judge again did not lose anything.
+            lost: lost.saturating_sub(view.rows.iter().filter(judged).count()),
             regraded: view.rows.iter().filter(|row| row.regraded).count(),
         }
     }
@@ -93,6 +97,13 @@ impl Moves {
             1 => Some("1 answer lost its grade and is left out.".to_owned()),
             n => Some(format!("{n} answers lost their grade and are left out.")),
         };
+        let waiting = match self.waiting {
+            0 => None,
+            1 => Some("1 answer waits for your judgment and is left out.".to_owned()),
+            n => Some(format!(
+                "{n} answers wait for your judgment and are left out."
+            )),
+        };
         let regraded = match self.regraded {
             0 => None,
             1 => Some("1 answer was graded in another way and is left out.".to_owned()),
@@ -101,8 +112,12 @@ impl Moves {
             )),
         };
         let quiet = self.matched > 0 && self.lower + self.higher == 0;
-        let outcome = (!quiet || self.lost + self.regraded == 0).then(|| self.outcome());
-        let parts: Vec<String> = [outcome, lost, regraded].into_iter().flatten().collect();
+        let outcome =
+            (!quiet || self.lost + self.waiting + self.regraded == 0).then(|| self.outcome());
+        let parts: Vec<String> = [outcome, waiting, lost, regraded]
+            .into_iter()
+            .flatten()
+            .collect();
         parts.join(" ")
     }
 

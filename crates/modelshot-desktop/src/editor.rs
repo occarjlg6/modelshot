@@ -379,12 +379,12 @@ impl Editor {
             m.retries = self.retries;
             m.timeout_seconds = self.timeout;
             m.temperature = read(
-                &self.temperature,
+                &decimal(&self.temperature),
                 "Temperature must be a number from 0 to 2",
                 &mut problem,
             );
             m.top_p = read(
-                &self.top_p,
+                &decimal(&self.top_p),
                 "Top-p must be a number from 0 to 1",
                 &mut problem,
             );
@@ -399,8 +399,8 @@ impl Editor {
                 );
                 if self.provider == Provider::Openrouter {
                     m.stop_at_usd = read(
-                        &self.stop_at,
-                        "Stop threshold must be a positive USD amount",
+                        &decimal(&self.stop_at),
+                        "Stop threshold must be a positive USD amount, such as 0.05",
                         &mut problem,
                     );
                 }
@@ -816,11 +816,11 @@ impl Editor {
                 cell(ui, 140., ("Timeout (s)", Topic::Timeout), |ui| {
                     number(ui, &mut self.timeout, 1..=900, 10.);
                 });
-                let valid = self.accepts(&self.temperature, |m, v| m.temperature = v);
+                let valid = self.accepts(&decimal(&self.temperature), |m, v| m.temperature = v);
                 cell(ui, 140., ("Temperature", Topic::Temperature), |ui| {
                     setting(ui, &mut self.temperature, "Default", valid);
                 });
-                let valid = self.accepts(&self.top_p, |m, v| m.top_p = v);
+                let valid = self.accepts(&decimal(&self.top_p), |m, v| m.top_p = v);
                 cell(ui, 140., ("Top p", Topic::TopP), |ui| {
                     setting(ui, &mut self.top_p, "Default", valid);
                 });
@@ -856,7 +856,7 @@ impl Editor {
                 }
             });
             if self.provider == Provider::Openrouter {
-                let valid = self.accepts(&self.stop_at, |m, v| m.stop_at_usd = v);
+                let valid = self.accepts(&decimal(&self.stop_at), |m, v| m.stop_at_usd = v);
                 cell(
                     ui,
                     190.,

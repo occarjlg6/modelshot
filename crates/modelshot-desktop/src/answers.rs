@@ -22,12 +22,16 @@ use modelshot_engine::{display, storage::utc};
 const ROW: f32 = 50.;
 
 impl App {
-    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
-        let filter = self
-            .reading
+    /// The chosen filter, or the one that the list opens with.
+    pub(super) fn shown_filter(&self, view: &View) -> Filter {
+        self.reading
             .filter
             .filter(|f| *f == Filter::All || view.count(*f) > 0)
-            .unwrap_or_else(|| view.opening());
+            .unwrap_or_else(|| view.opening())
+    }
+
+    pub(super) fn answers_tab(&mut self, ui: &mut Ui, view: &View) {
+        let filter = self.shown_filter(view);
         let listed = view.listed(filter, &self.filter);
         let is_selected = |row: &&Row| {
             self.reading
@@ -83,6 +87,18 @@ impl App {
             ui.scope_builder(egui::UiBuilder::new().max_rect(shown), |ui| {
                 // A filter without answers is never offered, so only the
                 // search can leave this list empty.
+                let all = view.listed(Filter::All, &self.filter).len();
+                if all > 0 {
+                    let detail = match all {
+                        1 => "The filter hides 1 answer that matches.".to_owned(),
+                        n => format!("The filter hides {n} answers that match."),
+                    };
+                    empty(ui, Icon::Search, "No matching answers here", &detail);
+                    if help::about(ui, Topic::Answers, |ui| way_out(ui, "Search all answers")) {
+                        self.reading.filter = Some(Filter::All);
+                    }
+                    return;
+                }
                 empty(
                     ui,
                     Icon::Search,
@@ -106,6 +122,7 @@ impl App {
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                shell::page_keys(ui);
                 egui::Frame::new()
                     .inner_margin(Margin {
                         left: 22,
@@ -234,16 +251,18 @@ impl App {
                                 ))
                                 .truncate(),
                             );
-                            let mut detail = readable(&row.category);
+                            // What tells the answers apart comes first,
+                            // because a narrow window cuts off the end.
+                            let mut detail = row.id.clone();
+                            if view.repeats > 1 {
+                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
+                            }
+                            detail.push_str("  ·  ");
+                            detail.push_str(&readable(&row.category));
                             // Built-in identifiers already name their track.
                             if !row.id.starts_with(row.track.label()) {
                                 detail.push_str("  ·  ");
                                 detail.push_str(track_name(row.track));
-                            }
-                            detail.push_str("  ·  ");
-                            detail.push_str(&row.id);
-                            if view.repeats > 1 {
-                                detail.push_str(&format!("  ·  attempt {}", row.attempt));
                             }
                             ui.add(
                                 egui::Label::new(words(
@@ -270,7 +289,7 @@ impl App {
                         });
                         ui.add_space(space::XS);
                         small(ui, format!("{} of {count}", active + 1));
-                        if !view.pair() && self.reviewable(row) {
+                        if (!view.pair() || row.waiting) && self.reviewable(row) {
                             ui.add_space(6.);
                             let judge = if row.waiting {
                                 primary(ui, "Judge this answer")
@@ -594,18 +613,25 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         right - taken - 10. - left,
     );
     painter.galley(pos2(left, upper - name.size().y / 2.), name, c.ink);
-    let detail = if view.repeats > 1 {
-        format!("{} · attempt {}", row.id, row.attempt)
+    // The attempt is all that tells two rows of one question apart, so it
+    // gets shorter before it would be cut off.
+    let details = if view.repeats > 1 {
+        let (id, attempt) = (&row.id, row.attempt);
+        vec![
+            format!("{id} · attempt {attempt}"),
+            format!("{id} · {attempt}/{}", view.repeats),
+        ]
     } else {
-        row.id.clone()
+        vec![row.id.clone()]
     };
-    let detail = truncated(
-        ui,
-        &detail,
-        regular(size::TINY),
-        c.muted,
-        right - noted - 10. - left,
-    );
+    let room = right - noted - 10. - left;
+    let fits = |text: &&String| {
+        let whole = truncated(ui, text, regular(size::TINY), c.muted, f32::INFINITY);
+        whole.size().x <= room
+    };
+    let detail = details.iter().find(fits).or(details.last());
+    let detail = detail.map(String::as_str).unwrap_or_default();
+    let detail = truncated(ui, detail, regular(size::TINY), c.muted, room);
     painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
 }
 
@@ -808,6 +834,7 @@ impl<'a> Side<'a> {
                 criterion(ui, index);
             }
             if first < lost.len() {
+                // At least four, because a short list is shown whole.
                 let more = format!("{} more criteria lost points", lost.len() - first);
                 disclosure(ui, ("lost", id), &more, |ui| {
                     ui.spacing_mut().item_spacing.y = space::S;
@@ -821,7 +848,10 @@ impl<'a> Side<'a> {
                 disclosure(
                     ui,
                     ("kept", id),
-                    &format!("{} criteria earned full points", kept.len()),
+                    &match kept.len() {
+                        1 => "1 criterion earned full points".to_owned(),
+                        n => format!("{n} criteria earned full points"),
+                    },
                     |ui| {
                         for &index in &kept {
                             criterion(ui, index);
