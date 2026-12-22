@@ -361,3 +361,17 @@ The owner expects many readers of Reddit among the users and asked for a button 
 **Shape.** The image is 1,920 pixels wide and about as high as it is wide. No text is smaller than 30 units of 1,200, which are about 10 points where a phone shows the image across its whole screen. A name that is too long for a line takes up to three, because names of models often differ at their end. It is in English in every language of the application, like the reports, since the readers of a post are not the person who made it.
 
 On Linux the program that copied an image hands it over each time it is pasted. The window therefore keeps the clipboard open and asks people to paste before they close it, and `modelshot share --copy` leaves a small process behind that ends when something else is copied.
+
+## ADR 057 — Show how a shared benchmark is received without calling it good
+
+The owner found the marketplace condensed and asked for the author, the date and charts of the latest downloads, to see at a glance which benchmarks are worth a look. He showed a page of npm for the kind of information, not for its style.
+
+**Rows and not cards.** Three designs were drawn with the real list and with an imagined one three months later: rows, cards and a list beside a reading pane. Rows won in the app, because numbers in one column can be compared by eye and a card puts them in different places. The website keeps its cards, where a visitor reads one after another. Both show the same numbers with the same rules.
+
+**One scale for the list.** Every small chart with a scale of its own would make 3 downloads look like 3,000. All rows share one scale, which stands above the column. It follows the usual day of the more popular benchmarks, because the first day of a single one would flatten all others. A bar beyond the scale has a gap and its number. The scale never ends below 20, so the first downloads of a benchmark stay small. There is no line, no percentage and no arrow, because a few days do not make a trend. The page of a benchmark has a scale of its own with its numbers.
+
+**Three kinds of nothing.** A day before a benchmark was published is a dot, a day without a download is only the line, and a marketplace that does not count days has no chart. The difference is in the shape and not in the color.
+
+**Grey and not green.** Green means a good result everywhere else in Modelshot. Downloads say that somebody took a benchmark, so the bars and the stars are grey, and no order is called the best. An average appears from 5 ratings on. Below that a single five would stand above everything else, so those benchmarks come last in the order by rating.
+
+**Only sums.** The server counts downloads by benchmark and day. It keeps no address, account or time for them, and the first count was written from the totals that it already had.

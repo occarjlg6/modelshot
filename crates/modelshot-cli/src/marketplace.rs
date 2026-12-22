@@ -11,17 +11,17 @@ use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
     bench::{Manifest, Pack},
     listing::{
-        Entry, LICENSES, Listing, Order, Part, earlier_author, grading_detail, grading_name,
-        language_code, language_name, topic, topics,
+        Entry, LICENSES, Listing, Order, Part, RECENT, earlier_author, grading_detail,
+        grading_name, language_code, language_name, topic, topics,
     },
     study::now_ms,
 };
 use modelshot_engine::{
     Error,
-    catalog::{self, Catalog, Filter, Shelf, Source, library_path, owned, tally},
+    catalog::{self, Catalog, Filter, Recent, Shelf, Source, library_path, owned, tally},
     display::{counted, path as shown, typed, typed_path},
     library, load_pack,
-    names::{grouped, sentence},
+    names::{self, grouped, sentence},
     storage::{Home, save_pack, utc},
 };
 use std::io::{self, Write};
@@ -243,9 +243,11 @@ fn terms(license: &str, [author, terms]: [Option<&str>; 2]) -> String {
 enum Sort {
     /// The latest additions first
     Newest,
-    /// The most downloaded first
+    /// The most downloaded in the last 30 days first
+    RecentDownloads,
+    /// The most downloaded of all time first
     Downloads,
-    /// The best rated first. A few ratings count little
+    /// The best rated first. Those with fewer than 5 ratings come last
     Rating,
 }
 
@@ -253,6 +255,7 @@ impl Sort {
     fn order(self) -> Order {
         match self {
             Self::Newest => Order::Newest,
+            Self::RecentDownloads => Order::Lately,
             Self::Downloads => Order::Downloads,
             Self::Rating => Order::Rating,
         }
@@ -364,40 +367,64 @@ fn line(out: &mut impl Write, e: &Entry, catalog: &Catalog, home: &Home) -> Resu
     };
     writeln!(
         out,
-        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {}{}",
+        "{} {}  {}{mark}\n    {}\n    {} · {} · {} · {} · {}",
         e.name,
         e.version,
         e.title,
         e.summary,
+        e.author,
+        published(e),
         counted(e.questions as usize, "question"),
         language(&e.language),
         e.license,
-        e.author,
-        opinion(e)
     )?;
+    // Only a marketplace with accounts knows what people think of it.
+    if let Some(community) = &e.community {
+        let rating = rating(e).unwrap_or_else(|| "not rated yet".into());
+        let downloads = if community.downloads == 1 {
+            "1 download".into()
+        } else {
+            format!("{} downloads", grouped(community.downloads))
+        };
+        let lately = community.lately().map_or_else(String::new, |n| {
+            format!(" · {} in the last 30 days", grouped(n))
+        });
+        writeln!(out, "    {rating} · {downloads}{lately}")?;
+    }
     Ok(())
 }
 
-/// What people think of it, only where a marketplace with accounts knows it.
-fn opinion(entry: &Entry) -> String {
-    let Some(community) = &entry.community else {
-        return String::new();
-    };
-    let rating = rating(entry).unwrap_or_else(|| "not rated yet".into());
-    let downloads = if community.downloads == 1 {
-        "1 download".into()
-    } else {
-        format!("{} downloads", grouped(community.downloads))
-    };
-    format!(" · {rating} · {downloads}")
+/// When the benchmark became public, and since when it is as it is now.
+fn published(entry: &Entry) -> String {
+    let since = entry.community.as_ref().and_then(|c| c.since.as_ref());
+    match since {
+        Some(since) if *since != entry.added => {
+            format!("published {since}, updated {}", entry.added)
+        }
+        _ => format!("published {}", entry.added),
+    }
 }
 
-/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`.
+/// One sign for each day that a chart shows. A dot is a day without a download.
+fn chart(recent: &Recent) -> String {
+    const SIGNS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    let scale = u128::from(recent.scale());
+    let sign = |n: &u64| match (u128::from(*n) * 8).div_ceil(scale) as usize {
+        0 => '·',
+        height => SIGNS[height.min(8) - 1],
+    };
+    recent.days.iter().map(sign).collect()
+}
+
+/// The average with its number of ratings, such as `4.5 of 5, 12 ratings`. A
+/// few have no average.
 fn rating(entry: &Entry) -> Option<String> {
     let community = entry.community.as_ref()?;
-    let average = community.average()?;
     let count = counted(community.ratings as usize, "rating");
-    Some(format!("{average:.1} of 5, {count}"))
+    match community.average() {
+        Some(average) => Some(format!("{average:.1} of 5, {count}")),
+        None => (community.ratings > 0).then_some(count),
+    }
 }
 
 /// Another version of a benchmark that the library has.
@@ -559,11 +586,29 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
     ];
     if let Some(community) = &e.community {
         let rated = rating(e).unwrap_or_else(|| "Not rated yet".into());
+        let all = grouped(community.downloads);
+        // A young one has no more than those of the last 30 days.
+        let lately = community.lately().filter(|n| *n != community.downloads);
+        let downloads = lately.map_or_else(
+            || format!("{all} in total"),
+            |n| format!("{} in the last 30 days, {all} in total", grouped(n)),
+        );
         rows.extend([
             ("Published by", format!("{} on GitHub", community.publisher)),
             ("Rating", rated),
-            ("Downloads", grouped(community.downloads)),
+            ("Downloads", downloads),
         ]);
+        if let Some(recent) = Recent::of(community) {
+            let first = recent.date(recent.before());
+            let last = recent.date(RECENT - 1);
+            let days = if first == last {
+                first
+            } else {
+                let most = grouped(recent.peak());
+                format!("{first} to {last}, at most {most} a day")
+            };
+            rows.push(("", format!("{}  {days}", chart(&recent))));
+        }
     }
     rows.extend([
         ("Terms", terms(&e.license, earlier)),
@@ -575,6 +620,10 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
             format!("{easy} easy, {medium} medium, {hard} hard"),
         ),
     ]);
+    let skills = names::apart(&e.skills);
+    if !skills.is_empty() {
+        rows.push(("Skills", skills.join(", ")));
+    }
     for (i, key) in e.grading.iter().enumerate() {
         let text = format!("{}. {}", grading_name(key), grading_detail(key));
         rows.push((if i == 0 { "Grading" } else { "" }, text));
@@ -586,8 +635,12 @@ fn facts(e: &Entry, catalog: &Catalog, home: &Home) -> Vec<(&'static str, String
     } else {
         "no".into()
     };
+    let since = e.community.as_ref().and_then(|c| c.since.clone());
+    let since = since.unwrap_or_else(|| e.added.clone());
+    let updated = (since != e.added).then(|| ("Updated", e.added.clone()));
+    rows.push(("Published", since));
+    rows.extend(updated);
     rows.extend([
-        ("Added", e.added.clone()),
         ("Size", format!("{} KB", e.bytes.div_ceil(1000))),
         ("In library", library),
         ("SHA-256", e.sha256.clone()),

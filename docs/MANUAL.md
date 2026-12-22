@@ -2543,7 +2543,15 @@ A public list of community benchmarks. View their descriptions and download them
 
 A benchmark is a set of questions with expected answers. To open the list, choose **Marketplace** in the sidebar or press Ctrl and 4. **Browse the marketplace** on the [Benchmarks](#benchmarks-page) page leads here too.
 
-Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. In a marketplace with accounts it also has the rating and the number of downloads. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#benchmark-details).
+Each row shows the title of a benchmark, the author, the date, the language and a short description. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version, and **Updated** stands before its date. Choose a row to [look at it](#benchmark-details).
+
+| Column | What it shows |
+| --- | --- |
+| **Questions** | How many questions the benchmark has, with one tile for each. An outline is an easy question, a soft fill a medium one and a strong fill a hard one. In a narrow window only the number is shown, beside the date. |
+| **Downloads** | How often it was downloaded in the last 30 days, with one bar for each day. A day without a download shows only the line, and a day before the benchmark was published only a dot. All rows have the same scale, which stands above them. A bar that goes beyond it has a gap near its top, and the highest number stands beside it. |
+| **Rating** | The average and the number of ratings. An average appears from 5 ratings on. |
+
+Only a marketplace with accounts knows downloads and ratings. The column **Rating** is missing until somebody has rated a benchmark. Downloads say how many people took a benchmark, not how good it is.
 
 | Button | What it does |
 | --- | --- |
@@ -2557,7 +2565,7 @@ A [list of your own](#share-your-own-benchmark) has no accounts, so the last two
 
 Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time. If you are signed in to a marketplace, that signs you out on this computer.
 
-> The list, the files and the ratings come from `api.modelshot.dev`, the server of the marketplace. It sees your network address and what you ask for, and it counts how often each benchmark is downloaded, but not by whom. Looking around sends no key, snapshot or benchmark of yours.
+> The list, the files and the ratings come from `api.modelshot.dev`, the server of the marketplace. It sees your network address and what you ask for, and it counts how often each benchmark is downloaded on each day, but not by whom. Looking around sends no key, snapshot or benchmark of yours.
 
 | Message | What it means |
 | --- | --- |
@@ -2581,7 +2589,7 @@ Filters the marketplace by text, language and topic. Filtering happens on your c
 | **Search benchmarks** | Keeps the benchmarks that contain every word you type | Empty |
 | **Any language** | Keeps one language of the questions | All languages |
 | **Any topic** | Keeps one topic, such as **Planning** | All topics |
-| **Newest first** | Changes the order to **Most downloaded** or **Highest rated**. It appears only in a marketplace with accounts. | Newest first |
+| **Newest first** | Changes the order to **Most downloaded, 30 days**, **Most downloaded, all time** or **Highest rated**. It appears only in a marketplace with accounts, and **Highest rated** only when there are ratings. | Newest first |
 
 The search reads the title, the description, the author, the language in English, the topics, the skills and the short name of each benchmark. It does not read the questions. The order of the words, capital letters and accents do not matter, and a part of a word is enough. For example, `sql english` finds a benchmark about SQL in English, and `comprension` finds a title with the Spanish word “comprensión”.
 
@@ -2591,23 +2599,37 @@ The three filters work together. A row stays only if it meets all of them. **Not
 
 The filters stay as they are while you look at a benchmark and come back. They are empty again after the next start.
 
-In the terminal, use `modelshot marketplace list --search WORDS`, `--topic NAME` or `--language en`.
+In the order **Most downloaded, all time**, the numbers of the column **Downloads** count all downloads.
+
+In the terminal, use `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` or `--sort recent-downloads`.
 
 ### Benchmark details
 
-Shows the description, grading methods, author, license and a sample question of a benchmark before you download it.
+Shows the author, the questions, the downloads, the ratings, the license and a sample question of a benchmark before you download it.
+
+| Part | What it says |
+| --- | --- |
+| **Author** | The name that the author gave. Nobody has checked it. |
+| **Published by** | The person on GitHub who sent the benchmark. |
+| **Published** | The day of the first version. |
+| **Version** | The newest version. If there was an earlier one, the day of the update stands beside it. |
+| **Questions** | How many there are, and how many the author calls easy, medium and hard. These are the [levels](#difficulty) 1, 2 and 3. |
+| **Downloads** | How often the benchmark was downloaded in the last 30 days, and in total. Each bar is one day. Point at it to read its date and its number. |
+| **Rating** | The average from 5 ratings on, and how many people gave each number of stars. |
+| **Skills tested** | What the questions are about, in the words of the author. |
+| **Sample question** | One question as a model gets it, without its answer. A long one is cut. The button beside the title copies it. |
+| **Grading** | How the answers get their points. A benchmark can use more than one way. |
+
+Under **Details** you find what is left:
 
 | Line | What it says |
 | --- | --- |
-| **Questions** | How many there are, and how many the author calls easy, medium and hard. These are the [levels](#difficulty) 1, 2 and 3. |
 | **Language** | The language of the questions. |
-| **Grading** | How the answers get their points. A benchmark can use more than one way. |
-| **Author** | The name that the author gave. Nobody has checked it. |
-| **Earlier author** | Who wrote the questions before, if the file says it. |
+| **Topics** | Up to five words that the author chose. The list can be [filtered](#find-a-shared-benchmark) by them. |
+| **Questions** | One of two sentences. **The same ones in every snapshot.** means that a recheck repeats all questions and adds no new ones. **Each has variants, so a recheck can ask new ones.** means that every question exists in several versions, so you also get a [Fresh score](#fresh-score). |
 | **License** | What you may do with the text. See [Share your own benchmark](#share-your-own-benchmark). Terms that the questions had before still apply and stand here too. |
-| **Version** | The version, the day it was added to the list and the size of the file. |
-
-After the number of questions you read one of two sentences. **The same ones in every snapshot.** means that a recheck repeats all questions and adds no new ones. **Each has variants, so a recheck can ask new ones.** means that every question exists in several versions, so you also get a [Fresh score](#fresh-score).
+| **Earlier author** | Who wrote the questions before, if the file says it. |
+| **Size** | The size of the file. |
 
 The ways of grading are the ones that you can choose when you [write a benchmark](#grading-method):
 
@@ -2618,9 +2640,7 @@ The ways of grading are the ones that you can choose when you [write a benchmark
 | **Short answer** | Only the last answer counts, so a model can reason first and end with “The answer is:”. |
 | **Written answer** | You or a judge model grade each answer by its criteria. |
 
-**Published by** names the person on GitHub who sent the benchmark, and **Downloads** counts how often people have taken it. What they think of it stands below, under **Ratings**. A [list of your own](#share-your-own-benchmark) has no accounts, so all this is missing there. With an account you can also [rate](#rate-a-shared-benchmark) a benchmark on this page.
-
-Below the lines stands **Sample question**, without its answer. A long question is cut. The button beside the title copies it.
+What people wrote about the benchmark stands under **Ratings**. With an account you can also [rate](#rate-a-shared-benchmark) it there. A [list of your own](#share-your-own-benchmark) has no accounts, so **Published by**, **Downloads**, **Rating** and **Ratings** are missing.
 
 - **View all questions** opens every question with its expected answer in the [preview](#preview-a-benchmark). If the benchmark is not in your library, Modelshot downloads the file for this and does not keep it. **Back** returns to this page.
 - **Download** adds the benchmark to your library. See [Download a shared benchmark](#download-a-shared-benchmark).
@@ -2643,7 +2663,7 @@ The benchmark then works without a connection. You also find it under [Your libr
 
 Before Modelshot saves anything, it compares the checksum of the file with the one in the list. A checksum is a code that reveals a changed file. The file may have at most 4 MiB, has to match its description and has to pass the same checks as an [imported benchmark](#import-a-benchmark). It holds questions, answers and grading rules, never a program.
 
-Open **Name and verification** at the end of the page to see three details:
+**Terminal command** on the same page is the command that downloads this benchmark in a terminal. The button beside it copies it. Open **Name and verification** below it to see three details:
 
 - The short name, such as `read-sql`. The [command line](#marketplace-commands) uses it, and your library and your snapshots show it instead of the title.
 - The version.
@@ -2797,7 +2817,7 @@ Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose 
 - Your GitHub account must be at least 30 days old.
 - A moderator can hide a comment that breaks the terms. You see the reason in its place, and in **Your account**.
 
-The list of benchmarks shows a new rating within about ten minutes. **Highest rated** also counts how many ratings there are, so one rating of five stars weighs less than many good ones.
+The list of benchmarks shows a new rating within about ten minutes. An average appears from 5 ratings on, because a single one says little. **Highest rated** puts benchmarks with fewer ratings last. Among the others it also counts how many ratings there are, so a few very good ones weigh less than many good ones.
 
 Ratings are opinions. Read the questions yourself before you rely on a score.
 
@@ -4227,8 +4247,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` shows the benchmarks on offer, each with its short name, version, title, summary, number of questions, language, terms and author.
-- `show NAME` describes one benchmark, with its author, its versions and its first question. It names an earlier author or earlier terms when the file has them.
+- `list` shows the benchmarks on offer, each with its short name, version, title, summary, author, date, number of questions, language and terms. In a marketplace with accounts it also shows the rating and the downloads.
+- `show NAME` describes one benchmark, with its author, its versions, its skills and its first question. It draws the downloads of the last 30 days as a row of blocks, one for each day. It names an earlier author or earlier terms when the file has them.
 - `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the app finds it too. Doing it twice changes nothing.
 
 `NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
@@ -4241,7 +4261,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | All | For `list`. Keeps one language, by its code or its English name, such as `es` or `Spanish`. |
 | `--topic NAME` | All | For `list`. Keeps one topic. Repeat it for several at once. |
 | `--topics` | Off | For `list`. Shows the languages and topics with the number of benchmarks. |
-| `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `downloads` or `rating`. |
+| `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `recent-downloads` of the last 30 days, all `downloads` or the best `rating`. |
 | `--json` | Off | For `list`. Prints the list for other programs. |
 | `--version V` | The newest | For `show` and `get`. Chooses an earlier version, like `NAME@V`. |
 | `--questions` | Off | For `show`. Downloads the benchmark, prints the credits of the file and every question with its expected answer, and saves nothing. |

@@ -589,7 +589,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | `field` | `modelshot marketplace list --search WORDS` |
-| `list` | `modelshot marketplace list --topic TOPIC --language en`, `modelshot marketplace list --sort rating` |
+| `list` | `modelshot marketplace list --topic TOPIC --language en`, `modelshot marketplace list --sort recent-downloads` |
 | `Clear the filters` | `modelshot marketplace list` |
 | Show N more | `modelshot marketplace list` shows them all |
 
@@ -605,7 +605,7 @@ control, add its command and a line here.
 
 | In the window | In the terminal |
 | --- | --- |
-| `Download` | `modelshot marketplace get NAME` |
+| `Download` `Copy terminal command` | `modelshot marketplace get NAME` |
 | `Name and verification` | `modelshot marketplace show NAME` |
 
 ## [Share your own benchmark](MANUAL.md#share-your-own-benchmark)

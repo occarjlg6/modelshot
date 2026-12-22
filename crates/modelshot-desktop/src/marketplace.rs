@@ -2,6 +2,7 @@
 //! public address and are read only from this page. Nothing is captured or
 //! paid for here. `community` holds what needs an account.
 use super::*;
+use crate::charts::{self, Daily, level_tile};
 use crate::community::{Desk, View};
 use crate::icons::Icon;
 use crate::reader::passage;
@@ -9,14 +10,18 @@ use crate::refusals::told;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
 use egui::Ui;
 use library::Origin;
-use modelshot_core::listing::{Community, Entry as Item, LICENSES, Listing, Order, language_name};
+use modelshot_core::listing::{
+    Community, ENOUGH, Entry as Item, LICENSES, Listing, Order, language_name,
+};
 use modelshot_engine::{
-    catalog::{self, Catalog, Source},
-    load_pack,
+    catalog::{self, Catalog, Recent, Source},
+    display::typed_path,
+    load_pack, names,
 };
 use modelshot_lang::folded;
 use std::collections::BTreeMap;
 
+/// Of the forms. The list and the page of a benchmark take more.
 pub(super) const WIDTH: f32 = 920.;
 /// An open window reads the list again on its own after this time.
 const AGAIN: Duration = Duration::from_secs(24 * 60 * 60);
@@ -61,9 +66,10 @@ struct Filter {
     order: Order,
 }
 
-const ORDERS: [(Order, &str); 3] = [
+const ORDERS: [(Order, &str); 4] = [
     (Order::Newest, mark!("Newest first")),
-    (Order::Downloads, mark!("Most downloaded")),
+    (Order::Lately, mark!("Most downloaded, 30 days")),
+    (Order::Downloads, mark!("Most downloaded, all time")),
     (Order::Rating, mark!("Highest rated")),
 ];
 
@@ -95,6 +101,8 @@ struct Offer {
     latest: Vec<Item>,
     languages: Vec<(String, usize)>,
     topics: Vec<(String, usize)>,
+    /// What a bar of full height stands for in every row, if days are known.
+    scale: Option<u64>,
     /// The filter that `found` answers to, and how many rows are open.
     filter: Filter,
     found: Vec<usize>,
@@ -106,11 +114,15 @@ impl Offer {
         let latest: Vec<Item> = catalog.latest().into_iter().cloned().collect();
         let mut topics = tally(latest.iter().flat_map(|e| &e.tags));
         topics.truncate(TOPICS);
+        let counted = latest.iter().filter_map(|e| e.community.as_ref());
+        let counted: Vec<_> = counted.filter_map(Recent::of).collect();
+        let scale = (!counted.is_empty()).then(|| Recent::common(&counted));
         Self {
             fetched_ms: catalog.fetched_ms,
             skipped: catalog.skipped,
             languages: tally(latest.iter().map(|e| &e.language)),
             topics,
+            scale,
             filter: Filter::default(),
             found: (0..latest.len()).collect(),
             rows: ROWS,
@@ -131,6 +143,18 @@ impl Offer {
             let latest = &self.latest;
             self.found
                 .sort_by_key(|i| std::cmp::Reverse(order.score(&latest[*i])));
+        }
+    }
+
+    /// Whether the list has what an order goes by.
+    fn knows(&self, order: Order) -> bool {
+        match order {
+            Order::Lately => self.scale.is_some(),
+            Order::Rating => {
+                let mut told = self.latest.iter().filter_map(|e| e.community.as_ref());
+                told.any(|c| c.ratings > 0)
+            }
+            _ => true,
         }
     }
 }
@@ -157,6 +181,23 @@ impl Market {
     #[cfg(test)]
     pub fn first(&self) -> Item {
         self.offer.as_ref().unwrap().latest[0].clone()
+    }
+
+    #[cfg(test)]
+    pub fn titles(&self) -> Vec<String> {
+        let listed = self.offer.iter().flat_map(|o| &o.latest);
+        listed.map(|e| e.title.clone()).collect()
+    }
+
+    #[cfg(test)]
+    pub fn order(&mut self, order: Order) {
+        self.filter.order = order;
+    }
+
+    #[cfg(test)]
+    pub fn named(&self, name: &str) -> Item {
+        let mut listed = self.offer.iter().flat_map(|o| &o.latest);
+        listed.find(|e| e.name == name).unwrap().clone()
     }
 
     pub fn show(&mut self, catalog: &Catalog, home: &Home) {
@@ -364,6 +405,10 @@ fn tally<'a>(values: impl Iterator<Item = &'a String>) -> Vec<(String, usize)> {
     found
 }
 
+/// How wide the lists beside the search are.
+const CHOICE_WIDTH: f32 = 170.;
+const ORDER_WIDTH: f32 = 200.;
+
 fn choose(
     ui: &mut Ui,
     salt: &str,
@@ -373,7 +418,7 @@ fn choose(
     name: impl Fn(&str) -> String,
 ) {
     combo(salt)
-        .width(170.)
+        .width(CHOICE_WIDTH)
         .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
         .show_list(ui, |ui| {
             option(ui, chosen, None, any);
@@ -383,17 +428,6 @@ fn choose(
             }
             help::explains(ui, ui.min_rect(), Topic::MarketFilters);
         });
-}
-
-/// The average with its number of ratings, "4.5 of 5, 12 ratings".
-pub(super) fn rating(community: &Community) -> Option<String> {
-    let average = community.average()?;
-    Some(plural!(
-        community.ratings,
-        "{average} of 5, 1 rating",
-        "{average} of 5, {n} ratings",
-        average = decimal(average.into(), 1)
-    ))
 }
 
 /// When a list was read that is shown because a newer one did not arrive, or
@@ -415,57 +449,328 @@ fn read_on(ms: u64, now: u64) -> String {
     }
 }
 
-/// The first lines of a text. The whole of it is on the next page.
-fn opening(ui: &mut Ui, text: &str, lines: usize) {
-    let ink = colors(ui).secondary;
-    let font = regular(size::BODY);
-    let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, ink, ui.available_width());
-    job.wrap.max_rows = lines;
-    let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
-    ui.label(galley);
+/// What the columns of the list are about.
+#[derive(Clone, Copy, PartialEq)]
+enum Column {
+    About,
+    Questions,
+    Downloads,
+    Rating,
+}
+
+/// The columns, which have their names once above the first row.
+struct Grid {
+    columns: Vec<Column>,
+    widths: Vec<f32>,
+    gap: f32,
+    /// How the downloads of a day are drawn, where they are known.
+    daily: Option<Daily>,
+    /// The numbers count all downloads, because the rows stand in that order.
+    all: bool,
+}
+
+impl Grid {
+    /// From the edge of the list to the words in a row.
+    const INSET: f32 = 16.;
+    /// What a title and a summary need at least.
+    const ABOUT: f32 = 280.;
+    /// The three tiles that explain the levels.
+    const LEVELS: f32 = 34.;
+
+    fn new(ui: &Ui, offer: &Offer) -> Self {
+        let room = ui.available_width() - 2. * Self::INSET;
+        let daily = offer.scale.map(|scale| Daily {
+            bar: 3.,
+            gap: 2.,
+            height: 40.,
+            scale,
+        });
+        // The words of the head and of the rows stay on one line.
+        let tiny = |text: &str| text_width(ui, text, regular(size::TINY)).ceil();
+        let small = |text: &str| text_width(ui, text, regular(size::SMALL)).ceil();
+        let questions = tiny(t!("easy to hard")) + Self::LEVELS;
+        let all = offer.filter.order == Order::Downloads;
+        let mut columns = vec![(Column::Questions, questions.max(90.))];
+        let told = || offer.latest.iter().filter_map(|e| e.community.as_ref());
+        if told().next().is_some() {
+            let legend = legend(daily.map(|d| d.scale), all);
+            let wide = daily.map_or(100., Daily::width).max(tiny(&legend));
+            columns.push((Column::Downloads, wide));
+        }
+        if let Some(most) = told().map(|c| c.ratings).max().filter(|n| *n > 0) {
+            let least = tiny(&t!("from {least} ratings", least = ENOUGH));
+            columns.push((Column::Rating, least.max(small(&ratings(most))).max(72.)));
+        }
+        let gap = if room > 800. { 36. } else { 20. };
+        let rest = |columns: &[(Column, f32)]| {
+            room - columns.iter().map(|(_, wide)| wide + gap).sum::<f32>()
+        };
+        if rest(&columns) < Self::ABOUT {
+            // The line about the author has the number then.
+            columns.retain(|(column, _)| *column != Column::Questions);
+        }
+        columns.insert(0, (Column::About, 0.));
+        columns[0].1 = rest(&columns[1..]);
+        let (columns, widths) = columns.into_iter().unzip();
+        Self {
+            columns,
+            widths,
+            gap,
+            daily,
+            all,
+        }
+    }
+
+    fn show(&self, ui: &mut Ui, mut cell: impl FnMut(&mut Ui, Column)) {
+        arranged(ui, &self.widths, self.gap, |ui, i| {
+            let column = self.columns[i];
+            let align = match column {
+                Column::About | Column::Questions => egui::Align::Min,
+                Column::Downloads | Column::Rating => egui::Align::Max,
+            };
+            ui.with_layout(egui::Layout::top_down(align), |ui| cell(ui, column));
+        });
+    }
+
+    /// The names of the columns, and how to read the drawings below them.
+    fn head(&self, ui: &mut Ui, count: usize) {
+        let c = colors(ui);
+        let margin = egui::Margin::symmetric(Self::INSET as i8, 0);
+        let name = |ui: &mut Ui, text: &str| {
+            ui.label(words(text, Weight::Medium, size::SMALL, c.secondary));
+        };
+        let note = |ui: &mut Ui, text: &str| {
+            ui.label(words(text, Weight::Regular, size::TINY, c.muted));
+        };
+        egui::Frame::new().inner_margin(margin).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 1.;
+            ui.spacing_mut().interact_size.y = 0.;
+            self.show(ui, |ui, column| match column {
+                Column::About => {
+                    name(ui, &plural!(count, "1 benchmark", "{n} benchmarks"));
+                }
+                Column::Questions => {
+                    name(ui, t!("Questions"));
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.;
+                        for level in 0..3 {
+                            let (tile, _) =
+                                ui.allocate_exact_size(egui::vec2(7., 14.), egui::Sense::hover());
+                            let at = tile.left_center() - egui::vec2(0., 3.5);
+                            level_tile(ui.painter(), at, 7., level, c);
+                        }
+                        note(ui, t!("easy to hard"));
+                    });
+                }
+                Column::Downloads => {
+                    name(ui, t!("Downloads" as count));
+                    note(ui, &legend(self.daily.map(|d| d.scale), self.all));
+                }
+                Column::Rating => {
+                    name(ui, t!("Rating"));
+                    note(ui, &t!("from {least} ratings", least = ENOUGH));
+                }
+            });
+        });
+    }
+}
+
+/// What the numbers of the downloads count, and how high their bars are.
+fn legend(scale: Option<u64>, all: bool) -> String {
+    match scale.map(whole) {
+        Some(top) if all => t!("in total, 0–{top} a day", top),
+        Some(top) => t!("30 days, 0–{top} a day", top),
+        None => t!("in total").into(),
+    }
 }
 
 /// One benchmark of the list. True when it was chosen.
-fn entry_row(ui: &mut Ui, entry: &Item, owned: bool) -> bool {
+fn entry_row(ui: &mut Ui, entry: &Item, grid: &Grid, owned: bool) -> bool {
     let c = colors(ui);
     let id = egui::Id::unique(("market-entry", &entry.name));
+    let community = entry.community.as_ref();
+    let number = |ui: &mut Ui, n: u64| {
+        let galley = figures(ui, &whole(n), &medium(size::TITLE), c.ink);
+        ui.label(galley);
+    };
     row(ui, id, &entry.title, |ui| {
         ui.vertical(|ui| {
             ui.set_width(ui.available_width());
-            ui.spacing_mut().item_spacing.y = 4.;
-            ui.add_space(3.);
-            egui::Sides::new()
-                .height(20.)
-                .shrink_left()
-                .truncate()
-                .show(
-                    ui,
-                    |ui| ui.label(words(&entry.title, Weight::Semibold, size::BODY, c.ink)),
-                    |ui| {
+            ui.spacing_mut().interact_size.y = 0.;
+            ui.add_space(10.);
+            grid.show(ui, |ui, column| match column {
+                Column::About => {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    let mark = t!("In your library");
+                    ui.horizontal_top(|ui| {
+                        let room = ui.available_width();
+                        let mark_width = if owned { tag_width(ui, mark) + 8. } else { 0. };
+                        let title = Lines {
+                            text: &entry.title,
+                            font: semibold(size::HEADING),
+                            ink: c.ink,
+                            most: 2,
+                        };
+                        title.show(ui, room - mark_width);
                         if owned {
-                            tag(ui, t!("In your library"), Tone::Good);
+                            tag(ui, mark, Tone::Good);
                         }
-                    },
-                );
-            opening(ui, &entry.summary, 2);
-            let mut facts = vec![
-                plural!(entry.questions, "1 question", "{n} questions"),
-                language(&entry.language),
-            ];
-            facts.extend(entry.community.as_ref().and_then(rating));
-            let downloads = entry.community.as_ref().map_or(0, |c| c.downloads);
-            if downloads > 0 {
-                facts.push(plural!(downloads, "1 download", "{n} downloads"));
-            }
-            facts.push(entry.author.clone());
-            let text = words(facts.join("  ·  "), Weight::Regular, size::SMALL, c.muted);
-            ui.add(egui::Label::new(text).truncate());
-            ui.add_space(3.);
+                    });
+                    ui.add_space(2.);
+                    byline(ui, entry, !grid.columns.contains(&Column::Questions));
+                    ui.add_space(8.);
+                    let summary = Lines {
+                        text: &entry.summary,
+                        font: regular(size::BODY),
+                        ink: c.secondary,
+                        most: 2,
+                    };
+                    summary.show(ui, ui.available_width().min(620.));
+                }
+                Column::Questions => {
+                    ui.spacing_mut().item_spacing.y = 12.;
+                    number(ui, entry.questions.into());
+                    charts::questions(ui, entry.levels, 7., 60);
+                }
+                Column::Downloads => {
+                    let Some(community) = community else {
+                        return;
+                    };
+                    ui.spacing_mut().item_spacing.y = 12.;
+                    let lately = community.lately().filter(|_| !grid.all);
+                    number(ui, lately.unwrap_or(community.downloads));
+                    if let (Some(daily), Some(recent)) = (grid.daily, Recent::of(community)) {
+                        daily.show(ui, &recent);
+                    }
+                }
+                Column::Rating => {
+                    ui.spacing_mut().item_spacing.y = 2.;
+                    if let Some(community) = community {
+                        rated_so_far(ui, community, size::TITLE);
+                    }
+                }
+            });
+            ui.add_space(10.);
         });
     })
     .about(ui, Topic::MarketEntry)
     .on_hover_cursor(egui::CursorIcon::PointingHand)
     .clicked()
+}
+
+/// Text that ends after a number of lines. All of it is on the next page.
+struct Lines<'a> {
+    text: &'a str,
+    font: egui::FontId,
+    ink: egui::Color32,
+    most: usize,
+}
+
+impl Lines<'_> {
+    fn show(self, ui: &mut Ui, width: f32) {
+        let mut job =
+            egui::text::LayoutJob::simple(self.text.to_owned(), self.font, self.ink, width);
+        job.wrap.max_rows = self.most;
+        let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+        ui.label(galley);
+    }
+}
+
+/// Who made it, who published it and when. The names give way when there is
+/// no room for all of it.
+fn byline(ui: &mut Ui, entry: &Item, questions: bool) {
+    let c = colors(ui);
+    let mut facts = vec![published(entry)];
+    if questions {
+        facts.push(plural!(entry.questions, "1 question", "{n} questions"));
+    }
+    facts.push(language(&entry.language));
+    let login = entry.community.as_ref().map(|c| c.publisher.as_str());
+    let same = login.is_some_and(|login| entry.author.eq_ignore_ascii_case(login));
+    let mut job = egui::text::LayoutJob::default();
+    if !same {
+        let format = egui::TextFormat::simple(regular(size::SMALL), c.secondary);
+        job.append(&entry.author, 0., format);
+    }
+    if let Some(login) = login {
+        let format = egui::TextFormat::simple(regular(size::SMALL), c.muted);
+        let space = if same { 0. } else { 6. };
+        job.append(&format!("@{login}"), space, format);
+    }
+    let mark = "  ·  ";
+    let facts_text = facts.join(mark);
+    let room = ui.available_width();
+    let beside = room - text_width(ui, &format!("{mark}{facts_text}"), regular(size::SMALL)).ceil();
+    // Where little of a name would be left, it has a line of its own.
+    let one = beside >= 110.;
+    job.wrap.max_width = if one { beside } else { room };
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    let names = ui.fonts_mut(|fonts| fonts.layout_job(job));
+    let facts = |ui: &mut Ui, facts: String| {
+        let facts = words(facts, Weight::Regular, size::SMALL, c.muted);
+        ui.add(egui::Label::new(facts).truncate());
+    };
+    if one {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.;
+            ui.label(names);
+            facts(ui, format!("{mark}{facts_text}"));
+        });
+    } else {
+        ui.label(names);
+        facts(ui, facts_text);
+    }
+}
+
+/// The date of the first version, or of the one in the list if it is newer.
+fn published(entry: &Item) -> String {
+    let since = entry.community.as_ref().and_then(|c| c.since.as_ref());
+    let date = day(&entry.added);
+    match since {
+        Some(since) if *since != entry.added => t!("Updated {date}", date),
+        _ => date,
+    }
+}
+
+fn ratings(count: u32) -> String {
+    plural!(count, "1 rating", "{n} ratings")
+}
+
+/// The average with a star, and below it how many ratings there are. A few of
+/// them have no average.
+fn rated_so_far(ui: &mut Ui, community: &Community, height: f32) {
+    let c = colors(ui);
+    // The star stands at the middle of the number.
+    let digits = ui.fonts_mut(|fonts| fonts.row_height(&semibold(height)));
+    ui.spacing_mut().interact_size.y = digits;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 5.;
+        let Some(average) = community.average() else {
+            ui.label(words("–", Weight::Regular, height, c.muted));
+            return;
+        };
+        let weight = if height > size::TITLE {
+            Weight::Semibold
+        } else {
+            Weight::Medium
+        };
+        let number = words(decimal(average.into(), 1), weight, height, c.ink);
+        let star = |ui: &mut Ui| {
+            crate::icons::icon(ui, Icon::StarSet, height * 0.75, c.muted);
+        };
+        // At the right edge the numbers stand one above the other.
+        if ui.layout().prefer_right_to_left() {
+            ui.label(number);
+            star(ui);
+        } else {
+            star(ui);
+            ui.label(number);
+        }
+    });
+    if community.ratings > 0 {
+        small(ui, ratings(community.ratings));
+    }
 }
 
 impl App {
@@ -575,7 +880,7 @@ impl App {
         let desk = &self.market.desk;
         page_bar(
             ui,
-            Edges::column(ui, WIDTH),
+            Edges::column(ui, PAGE_WIDTH),
             |ui| titled(ui, t!("Marketplace"), Topic::Marketplace),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
@@ -619,26 +924,25 @@ impl App {
             return;
         };
         let mut chosen = None;
-        scroll_page(ui, "marketplace", WIDTH, |ui| {
+        scroll_page(ui, "marketplace", PAGE_WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
-            hint(
-                ui,
-                t!(
-                    "Benchmarks shared by the community. Select one to see its description and a sample question."
-                ),
-            );
             let filter = &mut self.market.filter;
             ui.horizontal_wrapped(|ui| {
-                // The lists beside it keep their sign on the same line.
+                let ordered = offer.latest.iter().any(|e| e.community.is_some());
                 let lists = [offer.languages.len(), offer.topics.len()];
                 let lists = lists.iter().filter(|n| **n > 1).count() as f32;
-                let room = ui.available_width() - lists * 200. - 30.;
-                search(
-                    ui,
-                    &mut filter.query,
-                    t!("Search benchmarks"),
-                    room.clamp(180., 300.),
-                );
+                let gap = ui.spacing().item_spacing.x;
+                let order = if ordered { ORDER_WIDTH + gap } else { 0. };
+                let all = ui.available_width() - gap - help::SIDE;
+                let room = all - lists * (CHOICE_WIDTH + gap) - order;
+                // The sign ends the first line, whatever else stands on it.
+                let prompt = t!("Search benchmarks");
+                let alone = room < text_width(ui, prompt, regular(size::BODY)) + 44.;
+                let room = if alone { all } else { room };
+                search(ui, &mut filter.query, prompt, room);
+                if alone {
+                    help::sign(ui, Topic::MarketFilters);
+                }
                 if offer.languages.len() > 1 {
                     let (chosen, options) = (&mut filter.language, &offer.languages);
                     let salt = "market-language";
@@ -655,19 +959,23 @@ impl App {
                         readable,
                     );
                 }
-                if offer.latest.iter().any(|e| e.community.is_some()) {
+                if ordered {
                     let name = ORDERS.iter().find(|(o, _)| *o == filter.order);
                     combo("market-order")
-                        .width(150.)
+                        .width(ORDER_WIDTH)
                         .selected_text(name.map_or("".into(), |(_, name)| say(name)))
                         .show_list(ui, |ui| {
                             for (order, name) in ORDERS {
-                                option(ui, &mut filter.order, order, say(name));
+                                if offer.knows(order) {
+                                    option(ui, &mut filter.order, order, say(name));
+                                }
                             }
                             help::explains(ui, ui.min_rect(), Topic::MarketFilters);
                         });
                 }
-                help::sign(ui, Topic::MarketFilters);
+                if !alone {
+                    help::sign(ui, Topic::MarketFilters);
+                }
             })
             .response
             .about(ui, Topic::MarketFilters);
@@ -706,13 +1014,19 @@ impl App {
                 }
                 return;
             }
+            ui.add_space(space::S);
+            let grid = Grid::new(ui, &offer);
+            help::about(ui, Topic::Marketplace, |ui| {
+                grid.head(ui, offer.found.len())
+            });
+            ui.add_space(2.);
             list(ui, |ui| {
                 for (i, at) in offer.found.iter().take(offer.rows).enumerate() {
                     let entry = &offer.latest[*at];
                     if i > 0 {
                         list_divider(ui);
                     }
-                    if entry_row(ui, entry, self.owned(entry)) {
+                    if entry_row(ui, entry, &grid, self.owned(entry)) {
                         chosen = Some(entry.clone());
                     }
                 }
@@ -779,7 +1093,6 @@ impl App {
     }
 
     fn market_entry(&mut self, ui: &mut Ui, entry: &Item) -> Result<()> {
-        let c = colors(ui);
         let owned = self.owned(entry);
         let mut fetches = self.market.fetches.iter();
         let busy = fetches.find(|f| f.sha256 == entry.sha256).map(|f| f.keep);
@@ -795,7 +1108,7 @@ impl App {
         let mut download = false;
         let back = page_bar_back(
             ui,
-            Edges::column(ui, WIDTH),
+            Edges::column(ui, PAGE_WIDTH),
             (t!("Marketplace"), Topic::MarketEntry),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
@@ -829,123 +1142,38 @@ impl App {
                 });
             },
         );
-        scroll_page(ui, ("market-entry", &entry.sha256), WIDTH, |ui| {
+        self.hear(&entry.name);
+        scroll_page(ui, ("market-entry", &entry.sha256), PAGE_WIDTH, |ui| {
+            const SIDE: f32 = 288.;
+            const GAP: f32 = 44.;
             ui.spacing_mut().item_spacing.y = space::S;
-            selectable(ui, |ui| {
-                headline(ui, &entry.title);
-                ui.label(words(
-                    &entry.summary,
-                    Weight::Regular,
-                    size::HEADING,
-                    c.secondary,
-                ));
-            });
-            ui.horizontal_wrapped(|ui| {
-                if owned {
-                    tag(ui, t!("In your library"), Tone::Good);
-                }
-                for topic in &entry.tags {
-                    tag(ui, &readable(topic), Tone::Neutral);
-                }
-            });
-            ui.add_space(space::S);
-            let facts = |ui: &mut Ui| {
-                ui.spacing_mut().item_spacing.y = 6.;
-                let mut line = |key, value: String| {
-                    let text = words(value, Weight::Regular, size::BODY, c.ink);
-                    fact(ui, key, text);
-                };
-                let [easy, medium, hard] = entry.levels;
-                let questions = entry.questions;
-                let text = if entry.fixed {
-                    t!(
-                        "{questions} ({easy} easy, {medium} medium, {hard} hard). The same ones in every snapshot.",
-                        questions,
-                        easy,
-                        medium,
-                        hard
-                    )
+            let room = ui.available_width();
+            // They stay themselves when a wider window puts them elsewhere.
+            let part = |name: &str| egui::Id::unique((name, &entry.name));
+            let (file, opinions) = (part("market-file"), part("market-opinions"));
+            if room < 880. {
+                self.market_story(ui, entry, owned);
+                ui.add_space(space::L);
+                details(ui, entry, 2);
+                sample(ui, entry);
+                ui.add_space(space::L);
+                fixed(ui, file, |ui| self.market_file(ui, entry));
+                fixed(ui, opinions, |ui| self.opinions(ui, entry));
+                return;
+            }
+            arranged(ui, &[room - SIDE - GAP, SIDE], GAP, |ui, i| {
+                if i == 0 {
+                    self.market_story(ui, entry, owned);
+                    sample(ui, entry);
+                    fixed(ui, opinions, |ui| self.opinions(ui, entry));
                 } else {
-                    t!(
-                        "{questions} ({easy} easy, {medium} medium, {hard} hard). Each has variants, so a recheck can ask new ones.",
-                        questions,
-                        easy,
-                        medium,
-                        hard
-                    )
-                };
-                line(t!("Questions"), text);
-                line(t!("Language"), language(&entry.language));
-                for (i, key) in entry.grading.iter().enumerate() {
-                    let text = format!("{}. {}", grading_name(key), grading_detail(key));
-                    line(if i == 0 { t!("Grading") } else { "" }, text);
+                    // On the line of the title.
+                    ui.add_space(6.);
+                    details(ui, entry, 1);
+                    ui.add_space(space::S);
+                    fixed(ui, file, |ui| self.market_file(ui, entry));
                 }
-                line(t!("Author"), entry.author.clone());
-                if let Some(before) = &entry.earlier_author {
-                    line(t!("Earlier author"), before.clone());
-                }
-                if let Some(community) = &entry.community {
-                    line(
-                        t!("Published by" as benchmark),
-                        t!("{account} on GitHub", account = community.publisher),
-                    );
-                    line(t!("Downloads" as count), whole(community.downloads));
-                }
-                // Who wrote it before can have asked for more, so then nothing
-                // is promised.
-                let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
-                let license = &entry.license;
-                let terms = match (&entry.earlier_terms, &entry.earlier_author) {
-                    (Some(terms), _) => t!(
-                        "{license}. The earlier terms still apply: {terms}",
-                        license,
-                        terms
-                    ),
-                    (None, Some(_)) => t!("{license}. Credit the earlier author too.", license),
-                    _ => {
-                        let terms = terms.map_or("", |(_, text)| text);
-                        format!("{license}. {}", sentence(terms))
-                    }
-                };
-                line(t!("License"), terms);
-                line(
-                    t!("Version"),
-                    t!(
-                        "{version}, added on {date} ({size})",
-                        version = entry.version,
-                        date = day(&entry.added),
-                        size = kilobytes(entry.bytes)
-                    ),
-                );
-            };
-            help::about(ui, Topic::MarketEntry, |ui| selectable(ui, facts));
-            ui.add_space(space::S);
-            let id = egui::Id::unique(("market-sample", &entry.sha256));
-            help::about(ui, Topic::MarketEntry, |ui| {
-                passage(ui, id, t!("Sample question"), &entry.sample, None);
             });
-            hint(
-                ui,
-                t!(
-                    "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score."
-                ),
-            );
-            let file = (t!("Name and verification"), Topic::MarketDownload);
-            disclosure(ui, "market-file", file, |ui| {
-                selectable(ui, |ui| {
-                    hint(
-                        ui,
-                        t!(
-                            "{benchmark}, version {version}",
-                            benchmark = entry.name,
-                            version = entry.version
-                        ),
-                    );
-                    let digest = format!("{} {}", same!("SHA-256"), entry.sha256);
-                    ui.add(egui::Label::new(mono(digest, c.ink)).wrap());
-                });
-            });
-            self.opinions(ui, entry);
         });
         if back {
             self.market.open = None;
@@ -976,5 +1204,295 @@ impl App {
             }
         }
         Ok(())
+    }
+
+    /// What decides whether a benchmark is worth a download, the most telling
+    /// parts first.
+    fn market_story(&mut self, ui: &mut Ui, entry: &Item, owned: bool) {
+        let c = colors(ui);
+        selectable(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                headline(ui, &entry.title);
+                if owned {
+                    tag(ui, t!("In your library"), Tone::Good);
+                }
+            });
+            ui.label(words(
+                &entry.summary,
+                Weight::Regular,
+                size::HEADING,
+                c.secondary,
+            ));
+        });
+        ui.add_space(space::S);
+        help::about(ui, Topic::MarketEntry, |ui| {
+            selectable(ui, |ui| origin(ui, entry));
+        });
+        ui.add_space(space::M);
+        let heard = self.market.desk.heard(entry);
+        help::about(ui, Topic::MarketEntry, |ui| {
+            card(ui, |ui| figures_of(ui, entry, heard));
+        });
+        let skills = names::apart(&entry.skills);
+        if !skills.is_empty() {
+            section(ui, t!("Skills tested"));
+            let count = if ui.available_width() < 560. { 2 } else { 3 };
+            let high = skills.len().div_ceil(count);
+            help::about(ui, Topic::MarketEntry, |ui| {
+                selectable(ui, |ui| {
+                    beside(ui, count, 20., |ui, i| {
+                        ui.spacing_mut().item_spacing.y = 5.;
+                        for skill in skills.iter().skip(i * high).take(high) {
+                            let text =
+                                words(readable(skill), Weight::Regular, size::BODY, c.secondary);
+                            ui.add(egui::Label::new(text).wrap());
+                        }
+                    });
+                });
+            });
+        }
+    }
+
+    /// The command for the same file, and what it is checked against.
+    fn market_file(&self, ui: &mut Ui, entry: &Item) {
+        let c = colors(ui);
+        let place = self.market.source.as_ref();
+        let place = place.filter(|s| s.name() != catalog::OFFICIAL);
+        let place = place.map_or_else(String::new, |s| {
+            format!("{}{}", same!(" --from "), typed_path(s.name()))
+        });
+        let command = format!(
+            "{}{}{place}",
+            same!("modelshot marketplace get "),
+            entry.name
+        );
+        let id = egui::Id::unique(("market-command", &entry.name));
+        help::about(ui, Topic::MarketDownload, |ui| {
+            passage(ui, id, t!("Terminal command"), &command, None);
+        });
+        let file = (t!("Name and verification"), Topic::MarketDownload);
+        disclosure(ui, "market-file", file, |ui| {
+            selectable(ui, |ui| {
+                hint(
+                    ui,
+                    t!(
+                        "{benchmark}, version {version}",
+                        benchmark = entry.name,
+                        version = entry.version
+                    ),
+                );
+                let digest = format!("{} {}", same!("SHA-256"), entry.sha256);
+                ui.add(egui::Label::new(mono(digest, c.ink)).wrap());
+            });
+        });
+    }
+}
+
+/// A question as the model gets it, and how its answer is graded.
+fn sample(ui: &mut Ui, entry: &Item) {
+    let c = colors(ui);
+    ui.add_space(space::L);
+    let id = egui::Id::unique(("market-sample", &entry.sha256));
+    help::about(ui, Topic::MarketEntry, |ui| {
+        passage(ui, id, t!("Sample question"), &entry.sample, None);
+    });
+    hint(
+        ui,
+        t!(
+            "A benchmark holds questions and answers, never programs. Modelshot verifies the file, not whether every answer is right, so read the questions before you rely on a score."
+        ),
+    );
+    section(ui, t!("Grading"));
+    help::about(ui, Topic::MarketEntry, |ui| {
+        for key in &entry.grading {
+            selectable(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 4.;
+                    let name = format!("{}.", grading_name(key));
+                    ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                    let detail = grading_detail(key);
+                    ui.label(words(detail, Weight::Regular, size::BODY, c.secondary));
+                });
+            });
+        }
+    });
+}
+
+/// What somebody looks up, beside the page or, in a narrow one, in it.
+fn details(ui: &mut Ui, entry: &Item, columns: usize) {
+    let c = colors(ui);
+    headed(ui, t!("Details"), Topic::MarketEntry);
+    ui.add_space(2.);
+    let mut facts: Vec<(&str, String)> = Vec::new();
+    let mut line = |key, value| facts.push((key, value));
+    if long(&entry.author) {
+        line(t!("Author"), entry.author.clone());
+    }
+    line(t!("Language"), language(&entry.language));
+    if !entry.tags.is_empty() {
+        let topics: Vec<_> = entry.tags.iter().map(|tag| readable(tag)).collect();
+        line(t!("Topics"), topics.join(", "));
+    }
+    let set = if entry.fixed {
+        t!("The same ones in every snapshot.")
+    } else {
+        t!("Each has variants, so a recheck can ask new ones.")
+    };
+    line(t!("Questions"), set.into());
+    // Who wrote it before can have asked for more, so then nothing
+    // is promised.
+    let terms = LICENSES.iter().find(|(id, _)| *id == entry.license);
+    let license = &entry.license;
+    let terms = match (&entry.earlier_terms, &entry.earlier_author) {
+        (Some(terms), _) => t!(
+            "{license}. The earlier terms still apply: {terms}",
+            license,
+            terms
+        ),
+        (None, Some(_)) => t!("{license}. Credit the earlier author too.", license),
+        _ => {
+            let terms = terms.map_or("", |(_, text)| text);
+            format!("{license}. {}", sentence(terms))
+        }
+    };
+    line(t!("License"), terms);
+    if let Some(before) = &entry.earlier_author {
+        line(t!("Earlier author"), before.clone());
+    }
+    line(t!("Size"), kilobytes(entry.bytes));
+    let high = facts.len().div_ceil(columns);
+    help::about(ui, Topic::MarketEntry, |ui| {
+        selectable(ui, |ui| {
+            beside(ui, columns, 36., |ui, i| {
+                ui.spacing_mut().item_spacing.y = space::S;
+                for (key, value) in facts.iter().skip(i * high).take(high) {
+                    fact(ui, key, words(value, Weight::Regular, size::BODY, c.ink));
+                }
+            });
+        });
+    });
+}
+
+/// Whether credits need more room than there is under the title of a page.
+fn long(author: &str) -> bool {
+    author.chars().count() > 40
+}
+
+/// Who made the benchmark and when. Long credits are complete in the details.
+fn origin(ui: &mut Ui, entry: &Item) {
+    let c = colors(ui);
+    let community = entry.community.as_ref();
+    let since = community.and_then(|c| c.since.as_ref());
+    let since = since.unwrap_or(&entry.added);
+    let mut facts = vec![(t!("Author"), entry.author.clone())];
+    if let Some(community) = community {
+        // The author is any text. Only this name has been verified.
+        let publisher = t!("{account} on GitHub", account = community.publisher);
+        facts.push((t!("Published by" as benchmark), publisher));
+    }
+    facts.push((t!("Published" as date), day(since)));
+    let version = if *since == entry.added {
+        entry.version.clone()
+    } else {
+        t!(
+            "{version}, updated {date}",
+            version = entry.version,
+            date = day(&entry.added)
+        )
+    };
+    facts.push((t!("Version"), version));
+    beside(ui, facts.len(), 20., |ui, i| {
+        let (name, value) = &facts[i];
+        ui.spacing_mut().item_spacing.y = 2.;
+        small(ui, *name);
+        let value = Lines {
+            text: value,
+            font: medium(size::BODY),
+            ink: c.ink,
+            most: if i == 0 && long(value) { 2 } else { 4 },
+        };
+        value.show(ui, ui.available_width());
+    });
+}
+
+/// The numbers of a benchmark: its questions and, in a marketplace with
+/// accounts, its downloads and its ratings.
+fn figures_of(ui: &mut Ui, entry: &Item, heard: (Option<Community>, Option<[u32; 5]>)) {
+    const GAP: f32 = 36.;
+    const EACH: f32 = 168.;
+    let c = colors(ui);
+    let (community, counts) = heard;
+    let name = |ui: &mut Ui, text: &str| {
+        ui.label(words(text, Weight::Semibold, size::BODY, c.ink));
+    };
+    let number = |ui: &mut Ui, n: u64| {
+        let galley = figures(ui, &whole(n), &semibold(size::HEADLINE), c.ink);
+        ui.label(galley);
+    };
+    let room = ui.available_width();
+    let widths = match &community {
+        Some(_) => vec![EACH, room - 2. * (EACH + GAP), EACH],
+        None => vec![room],
+    };
+    let (area, gaps) = arranged(ui, &widths, GAP, |ui, i| {
+        ui.spacing_mut().item_spacing.y = 3.;
+        ui.spacing_mut().interact_size.y = 0.;
+        if i == 0 {
+            name(ui, t!("Questions"));
+            number(ui, entry.questions.into());
+            ui.add_space(space::M);
+            charts::questions(ui, entry.levels, 10., 60);
+            ui.add_space(space::S);
+            let names = [t!("Easy"), t!("Medium"), t!("Hard")];
+            for (level, name) in names.into_iter().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = space::S;
+                    let (tile, _) =
+                        ui.allocate_exact_size(egui::vec2(10., 16.), egui::Sense::hover());
+                    let at = tile.left_center() - egui::vec2(0., 5.);
+                    level_tile(ui.painter(), at, 10., level, c);
+                    small(ui, name);
+                    let count = whole(entry.levels[level]);
+                    ui.label(words(count, Weight::Medium, size::SMALL, c.ink));
+                });
+            }
+            return;
+        }
+        let Some(community) = &community else {
+            return;
+        };
+        if i == 1 {
+            name(ui, t!("Downloads" as count));
+            let recent = Recent::of(community);
+            let lately = community.lately();
+            number(ui, lately.unwrap_or(community.downloads));
+            let all = whole(community.downloads);
+            // A young one has no more than these.
+            let text = match (&recent, lately) {
+                (Some(_), Some(lately)) if lately != community.downloads => {
+                    t!("in the last 30 days, {all} in total", all)
+                }
+                _ => t!("in total").into(),
+            };
+            small(ui, text);
+            if let Some(recent) = recent {
+                ui.add_space(space::M);
+                charts::downloads(ui, &recent, 96.);
+            }
+        } else {
+            name(ui, t!("Rating"));
+            rated_so_far(ui, community, size::HEADLINE);
+            if community.ratings == 0 {
+                small(ui, t!("Not rated yet"));
+            }
+            if let Some(counts) = counts.filter(|c| c.iter().any(|n| *n > 0)) {
+                ui.add_space(space::S);
+                charts::ratings(ui, counts);
+            }
+        }
+    });
+    for x in gaps {
+        let stroke = egui::Stroke::new(1.0_f32, c.line);
+        ui.painter().vline(x, area.y_range(), stroke);
     }
 }

@@ -1532,7 +1532,10 @@ fn what_a_file_said_before_is_shown_and_one_is_no_plural() {
         market(&["list", "--from", "shelf"])
     };
     // Short, and without what the file said before.
-    let expected = "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    1 question · English (en) · CC0-1.0 · Bob · 4.0 of 5, 1 rating · 1 download\n1 benchmark\n";
+    let added = list["entries"][0]["added"].as_str().unwrap();
+    let expected = format!(
+        "one-sum 1  One sum · in your library\n    A single sum that is not hard.\n    Bob · published {added} · 1 question · English (en) · CC0-1.0\n    1 rating · 1 download\n1 benchmark\n"
+    );
     let origin = "The list comes from the folder ";
     for (n, needs) in [
         (0, ""),
@@ -1677,7 +1680,7 @@ fn list_with_accounts() -> serde_json::Value {
         let popular = entry["name"] == "read-sql";
         entry["community"] = serde_json::json!({
             "publisher": "someone", "downloads": if popular { 40 } else { 2 },
-            "ratings": 2, "stars": if popular { 9 } else { 4 },
+            "ratings": 6, "stars": if popular { 27 } else { 12 },
         });
     }
     list
@@ -1834,6 +1837,8 @@ fn an_account_rates_reports_and_leaves_from_the_terminal() {
     // Reading and reporting need no account.
     let ratings = market.run(&["ratings", "read-sql"], true);
     assert!(ratings.contains("4 of 5  bob  2025-12-22"), "{ratings}");
+    let bars = "5 of 5  ░░░░░░░░░░  0\n4 of 5  ██████████  1\n3 of 5  ░░░░░░░░░░  0\n";
+    assert!(ratings.starts_with(bars), "{ratings}");
     assert!(
         ratings.contains("      Clear.\n      And short.\n"),
         "{ratings}"
@@ -2221,12 +2226,12 @@ fn a_list_with_accounts_shows_and_sorts_by_what_people_think() {
     for sort in ["downloads", "rating"] {
         let list = market.run(&["list", "--sort", sort], true);
         assert!(list.starts_with("read-sql 1"), "{list}");
-        assert!(list.contains("4.5 of 5, 2 ratings · 40 downloads"));
+        assert!(list.contains("4.5 of 5, 6 ratings · 40 downloads"));
     }
     assert!(!market.run(&["list"], true).starts_with("read-sql 1"));
     let show = market.run(&["show", "read-sql"], true);
     assert!(show.contains(
-        "Published by someone on GitHub\nRating       4.5 of 5, 2 ratings\nDownloads    40\n"
+        "Published by someone on GitHub\nRating       4.5 of 5, 6 ratings\nDownloads    40 in total\n"
     ));
     assert!(!show.contains(ANSWER));
     let report = "modelshot marketplace report read-sql@1 --from ";

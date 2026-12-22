@@ -1,7 +1,7 @@
 //! The marketplace read from the folder in this repository, or from an
 //! address on this computer where nobody listens. Nothing is sent out.
 use super::*;
-use modelshot_core::listing::{self, Community, Entry as Item};
+use modelshot_core::listing::{self, Community, Entry as Item, Order};
 use modelshot_engine::catalog::Source;
 
 /// The catalog of this repository, which is also what the project publishes.
@@ -56,6 +56,57 @@ pub fn crowded(app: &mut App) {
             downloads: 1_234_567,
             ratings: 1_234,
             stars: 5_555,
+            since: Some("2026-09-30".into()),
+            until: Some("2026-12-22".into()),
+            days: (0..30).map(|n| 41_151 + n % 7 * 1_000).collect(),
+        });
+        assert!(entry.sane(), "{entry:?}");
+    }
+    let home = app.home.clone();
+    app.market.show(&catalog, &home);
+}
+
+/// The list on its first day, or three months later with other publishers, all
+/// kinds of histories and every number of ratings.
+pub fn counted(app: &mut App, later: bool) {
+    let mut catalog = shelf().cached(&app.home).unwrap();
+    catalog.accounts = true;
+    let until = if later { "2027-03-22" } else { "2026-12-22" };
+    for (i, entry) in catalog.entries.iter_mut().enumerate() {
+        let steady = |most: u64| (0..30).map(|day| (day * 7 + 3) % 5 * most / 4).collect();
+        let (publisher, since, days, before, rated): (_, _, Vec<u64>, u64, (u32, u32)) =
+            match (later, i) {
+                (false, _) => ("occarjlg6", until, vec![1 + i as u64 % 5], 0, (0, 0)),
+                (_, 0) => ("occarjlg6", "2026-12-22", steady(74), 3000, (140, 672)),
+                (_, 1) => ("occarjlg6", "2026-12-22", steady(55), 2000, (212, 975)),
+                // A first week that is far above everything else.
+                (_, 2) => {
+                    let days = vec![500, 360, 230, 158, 136, 64, 60, 55, 22, 22, 28, 19, 8];
+                    ("jhakimi", "2027-03-10", days, 0, (1, 5))
+                }
+                (_, 3) => ("moliveira", "2027-02-12", steady(20), 100, (31, 121)),
+                (_, 4) => (
+                    "dev-tools-guild",
+                    "2027-03-19",
+                    vec![29, 0, 10, 7],
+                    0,
+                    (4, 18),
+                ),
+                (_, 5) => ("occarjlg6", "2026-12-22", steady(3), 40, (9, 42)),
+                _ => ("occarjlg6", "2026-12-22", steady(1), 2, (0, 0)),
+            };
+        entry.added = if i == 1 && later { "2027-03-04" } else { since }.into();
+        if publisher != "occarjlg6" {
+            entry.author = publisher.into();
+        }
+        entry.community = Some(Community {
+            publisher: publisher.into(),
+            downloads: before + days.iter().sum::<u64>(),
+            ratings: rated.0,
+            stars: rated.1,
+            since: Some(since.into()),
+            until: Some(until.into()),
+            days,
         });
         assert!(entry.sane(), "{entry:?}");
     }
@@ -70,8 +121,17 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
     let ctx = test_context();
     visit(&mut app, &ctx);
     let list = visible(&mut app, &ctx);
-    for text in ["Reading SQL queries", "18 questions", "Spanish", "GitHub"] {
-        assert_eq!(list.contains(text), text != "GitHub", "{text}: {list}");
+    for text in [
+        "Reading Python code",
+        "easy to hard",
+        "Spanish",
+        "Modelshot",
+    ] {
+        assert!(list.contains(text), "{text}: {list}");
+    }
+    // A folder has no accounts, so nobody is verified and nothing is counted.
+    for text in ["Downloads", "Rating", "@", "Most downloaded"] {
+        assert!(!list.contains(text), "{text}: {list}");
     }
     app.market.search("matematicas numeros");
     let found = visible(&mut app, &ctx);
@@ -86,8 +146,18 @@ fn a_benchmark_is_found_read_downloaded_and_used() {
 
     click(&mut app, &ctx, "Reading SQL queries");
     let entry = visible(&mut app, &ctx);
-    for text in ["Sample question", "CC-BY-4.0", "Short answer", "Download"] {
+    for text in ["Modelshot", "Skills tested", "CC-BY-4.0", "Download"] {
         assert!(entry.contains(text), "{text}: {entry}");
+    }
+    let tall = vec2(1160., 2600.);
+    frame_at(&mut app, &ctx, tall, vec![]);
+    let all = texts(frame_at(&mut app, &ctx, tall, vec![])).join("\n");
+    for text in [
+        "Sample question",
+        "Short answer",
+        "modelshot marketplace get read-sql",
+    ] {
+        assert!(all.contains(text), "{text}: {all}");
     }
 
     // Reading the questions keeps nothing, and Back returns here.
@@ -378,7 +448,8 @@ fn a_page_shows_the_credits_that_a_file_had_before() {
     entry.earlier_terms = Some("CC-BY-SA-3.0".into());
     let page = visible(&mut app, &ctx);
     for lines in [
-        "\nAuthor\nModelshot\nEarlier author\nGrace, before Ada\n",
+        "\nAuthor\nModelshot\n",
+        "\nEarlier author\nGrace, before Ada\n",
         "\nLicense\nCC-BY-4.0. The earlier terms still apply: CC-BY-SA-3.0\n",
     ] {
         assert!(page.contains(lines), "{lines}: {page}");
@@ -609,4 +680,75 @@ fn earlier_terms_of_a_benchmark_are_shown_and_nothing_is_promised() {
         assert_eq!(page.contains(promise), author.is_none(), "{page}");
         assert_eq!(page.contains("Earlier author"), author.is_some(), "{page}");
     }
+}
+
+/// The rows of the list from the top.
+fn rows(app: &mut App, ctx: &Context) -> Vec<String> {
+    let names: Vec<_> = app.market.titles();
+    let tall = vec2(1440., 2600.);
+    frame_at(app, ctx, tall, vec![]);
+    let shown = texts(frame_at(app, ctx, tall, vec![]));
+    let row = |text: &String| names.contains(text);
+    shown.into_iter().filter(row).collect()
+}
+
+#[test]
+fn the_list_says_who_made_a_benchmark_when_and_how_it_is_received() {
+    let w = Workspace::new("market-counted");
+    let mut app = w.app();
+    let ctx = test_context();
+    visit(&mut app, &ctx);
+    counted(&mut app, true);
+    let tall = vec2(1440., 2600.);
+    let page = |app: &mut App| {
+        frame_at(app, &ctx, tall, vec![]);
+        texts(frame_at(app, &ctx, tall, vec![])).join("\n")
+    };
+    let list = page(&mut app);
+    for text in [
+        "Modelshot@occarjlg6\n  ·  Updated 4 Mar 2027  ·  Spanish",
+        // The author is the account, which is said once.
+        "\n@jhakimi\n  ·  10 Mar 2027  ·  English",
+        "30 days, 0–100 a day",
+        "\n816\n4.6\n212 ratings\n",
+        // One rating of five stars is no average.
+        "\n–\n1 rating\n",
+    ] {
+        assert!(list.contains(text), "{text}: {list}");
+    }
+    assert!(!list.contains("5.0"), "{list}");
+
+    // The list stands in the order that its numbers show.
+    let newest = rows(&mut app, &ctx);
+    assert_eq!(newest[0], "Problemas cotidianos con números");
+    app.market.order(Order::Lately);
+    let lately = rows(&mut app, &ctx);
+    assert_eq!(lately[0], "Dates and calendars");
+    app.market.order(Order::Downloads);
+    let all = rows(&mut app, &ctx);
+    assert_eq!(all[0], "Hard reasoning, 30 questions");
+    let list = page(&mut app);
+    assert!(list.contains("in total, 0–100 a day"), "{list}");
+    assert!(list.contains("\n4,104\n"), "{list}");
+    app.market.order(Order::Rating);
+    let rated = rows(&mut app, &ctx);
+    assert_eq!(rated[0], "Hard reasoning, 30 questions");
+    let one = rated.iter().position(|t| t == "Dates and calendars");
+    let low = rated.iter().position(|t| t == "Follow the format exactly");
+    assert!(
+        low < one,
+        "3.9 from 31 ratings come before a single 5: {rated:?}"
+    );
+
+    // On the first day nobody has rated anything, and the list leaves it out.
+    counted(&mut app, false);
+    app.market.order(Order::Newest);
+    let list = page(&mut app);
+    assert!(!list.contains("Rating") && !list.contains("–\n"), "{list}");
+    app.market.open = Some(app.market.first());
+    let entry = page(&mut app);
+    for text in ["Published 22 Dec", "in total", "Not rated yet"] {
+        assert!(entry.contains(text), "{text}: {entry}");
+    }
+    assert!(!entry.contains("in the last 30 days"), "{entry}");
 }

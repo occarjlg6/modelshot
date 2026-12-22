@@ -86,13 +86,17 @@ fn click(app: &mut App, ctx: &Context, title: &str) {
     press_at(app, ctx, WINDOW, pos);
 }
 
-/// Where a button with this text is.
+/// Where a button with this text is, also further down on the page.
 fn place(app: &mut App, ctx: &Context, title: &str) -> Pos2 {
     frame(app, ctx, vec![]);
-    let output = frame(app, ctx, vec![]);
-    text_place(&output, title)
-        .unwrap_or_else(|| panic!("Cannot find button {title} on {:?}", app.page))
-        .center()
+    for distance in [100_000.].into_iter().chain([-300.; 12]) {
+        let output = frame(app, ctx, vec![]);
+        if let Some(found) = text_place(&output, title) {
+            return found.center();
+        }
+        turn_wheel(app, ctx, WINDOW, distance);
+    }
+    panic!("Cannot find button {title} on {:?}", app.page)
 }
 
 /// Where a picture of the window shows a text.

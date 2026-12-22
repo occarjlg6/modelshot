@@ -2543,7 +2543,15 @@ Eine öffentliche Liste von Benchmarks aus der Community. Sie können die Beschr
 
 Ein Benchmark besteht aus Fragen mit erwarteten Antworten. Um die Liste zu öffnen, wählen Sie **Marketplace** in der Seitenleiste oder drücken Sie Strg+4. Auch **Marketplace durchsuchen** auf der [Seite „Benchmarks“](#benchmarks-page) führt hierher.
 
-Jede Zeile zeigt den Titel eines Benchmarks, eine kurze Beschreibung, die Zahl seiner Fragen, ihre Sprache und den Autor. Bei einem Marketplace mit Konten stehen dort auch die Bewertung und die Zahl der Downloads. Die Kennzeichnung **In Ihrer Bibliothek** markiert die bereits vorhandenen. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat nur eine Zeile, für die neueste Version. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#benchmark-details).
+Jede Zeile zeigt den Titel eines Benchmarks, den Autor, das Datum, die Sprache und eine kurze Beschreibung. Die Kennzeichnung **In Ihrer Bibliothek** markiert die bereits vorhandenen. Die neuesten stehen zuerst. Ein Benchmark mit mehreren Versionen hat nur eine Zeile, für die neueste Version, und vor dem Datum steht dann **Aktualisiert am**. Wählen Sie eine Zeile, um den Benchmark [anzusehen](#benchmark-details).
+
+| Spalte | Inhalt |
+| --- | --- |
+| **Fragen** | Die Zahl der Fragen, mit einem Kästchen für jede. Ein Umriss ist eine leichte Frage, eine schwache Füllung eine mittlere und eine kräftige Füllung eine schwere. In einem schmalen Fenster steht nur die Zahl, neben dem Datum. |
+| **Downloads** | Die Downloads der letzten 30 Tage, mit einem Balken für jeden Tag. Ein Tag ohne Download zeigt nur die Linie, ein Tag vor der Veröffentlichung nur einen Punkt. Alle Zeilen haben dieselbe Skala, die darüber angegeben ist. Ein Balken, der darüber hinausgeht, hat nahe der Spitze eine Lücke, und die höchste Zahl steht daneben. |
+| **Bewertung** | Der Durchschnitt und die Zahl der Bewertungen. Einen Durchschnitt gibt es ab 5 Bewertungen. |
+
+Nur ein Marketplace mit Konten kennt Downloads und Bewertungen. Die Spalte **Bewertung** fehlt, bis jemand einen Benchmark bewertet hat. Downloads zeigen, wie oft ein Benchmark heruntergeladen wurde, nicht, wie gut er ist.
 
 | Schaltfläche | Funktion |
 | --- | --- |
@@ -2557,7 +2565,7 @@ Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlen 
 
 Modelshot liest nichts aus dem Marketplace, bevor Sie diese Seite öffnen. Dann ruft es die Liste ab, wenn es noch keine hat oder die letzte älter als ein Tag ist. Die letzte Liste bleibt im Ordner `marketplace` im [Datenordner](#data-folder), sodass Sie die Seite auch ohne Verbindung lesen können. Sie können diesen Ordner jederzeit löschen. Sind Sie bei einem Marketplace angemeldet, werden Sie dadurch auf diesem Computer abgemeldet.
 
-> Die Liste, die Dateien und die Bewertungen kommen von `api.modelshot.dev`, dem Server des Marketplace. Er sieht Ihre Netzwerkadresse und was Sie abrufen, und er zählt, wie oft jeder Benchmark heruntergeladen wird, aber nicht, von wem. Beim Ansehen wird kein Schlüssel, Snapshot oder Benchmark von Ihnen gesendet.
+> Die Liste, die Dateien und die Bewertungen kommen von `api.modelshot.dev`, dem Server des Marketplace. Er sieht Ihre Netzwerkadresse und was Sie abrufen, und er zählt, wie oft jeder Benchmark an jedem Tag heruntergeladen wird, aber nicht, von wem. Beim Ansehen wird kein Schlüssel, Snapshot oder Benchmark von Ihnen gesendet.
 
 | Meldung | Bedeutung |
 | --- | --- |
@@ -2581,7 +2589,7 @@ Filtert den Marketplace nach Text, Sprache und Thema. Das Filtern geschieht auf 
 | **Benchmarks durchsuchen** | Zeigt nur Benchmarks, die alle eingegebenen Wörter enthalten | Leer |
 | **Alle Sprachen** | Zeigt nur Benchmarks mit Fragen in der gewählten Sprache | Alle Sprachen |
 | **Alle Themen** | Zeigt nur Benchmarks zum gewählten Thema, etwa **Planning** | Alle Themen |
-| **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten. | Neueste zuerst |
+| **Neueste zuerst** | Ändert die Reihenfolge in **Meiste Downloads, 30 Tage**, **Meiste Downloads, gesamt** oder **Beste Bewertung**. Die Option erscheint nur bei einem Marketplace mit Konten, und **Beste Bewertung** nur, wenn es Bewertungen gibt. | Neueste zuerst |
 
 Die Suche berücksichtigt Titel, Beschreibung, Autor, den englischen Namen der Sprache, Themen, Fähigkeiten und den Kurznamen jedes Benchmarks, nicht aber die Fragen. Reihenfolge, Groß- und Kleinschreibung und Akzente spielen keine Rolle, und ein Teil eines Wortes genügt. `sql english` findet zum Beispiel einen Benchmark über SQL auf Englisch, und `comprension` findet einen Titel mit dem spanischen Wort „comprensión“.
 
@@ -2591,23 +2599,37 @@ Die drei Filter wirken zusammen. Eine Zeile bleibt nur, wenn sie alle erfüllt. 
 
 Die Filter bleiben erhalten, wenn Sie einen Benchmark ansehen und zurückkehren. Nach einem Neustart sind sie wieder leer.
 
-Im Terminal verwenden Sie `modelshot marketplace list --search WORDS`, `--topic NAME` oder `--language en`.
+In der Reihenfolge **Meiste Downloads, gesamt** zählen die Zahlen in der Spalte **Downloads** alle Downloads.
+
+Im Terminal verwenden Sie `modelshot marketplace list --search WORDS`, `--topic NAME`, `--language en` oder `--sort recent-downloads`.
 
 ### Details zum Benchmark
 
-Zeigt Beschreibung, Bewertungsarten, Autor, Lizenz und eine Beispielfrage eines Benchmarks, bevor Sie ihn herunterladen.
+Zeigt Autor, Fragen, Downloads, Bewertungen, Lizenz und eine Beispielfrage eines Benchmarks, bevor Sie ihn herunterladen.
+
+| Teil | Bedeutung |
+| --- | --- |
+| **Autor** | Der Name, den der Autor angegeben hat. Er wurde nicht geprüft. |
+| **Veröffentlicht von** | Die Person auf GitHub, die den Benchmark eingesendet hat. |
+| **Veröffentlicht am** | Der Tag der ersten Version. |
+| **Version** | Die neueste Version. Gab es eine frühere, steht der Tag der Aktualisierung daneben. |
+| **Fragen** | Die Zahl der Fragen und wie viele davon der Autor als leicht, mittel und schwer einstuft. Das sind die [Stufen](#difficulty) 1, 2 und 3. |
+| **Downloads** | Wie oft der Benchmark in den letzten 30 Tagen und insgesamt heruntergeladen wurde. Jeder Balken ist ein Tag. Zeigen Sie mit der Maus darauf, um Datum und Zahl zu lesen. |
+| **Bewertung** | Der Durchschnitt ab 5 Bewertungen und wie viele Personen jede Zahl von Sternen vergeben haben. |
+| **Getestete Fähigkeiten** | Worum es in den Fragen geht, in den Worten des Autors. |
+| **Beispielfrage** | Eine Frage, wie ein Modell sie erhält, ohne ihre Antwort. Eine lange Frage wird gekürzt. Die Schaltfläche neben dem Titel kopiert sie. |
+| **Bewertungsart** | Wie die Antworten ihre Punkte erhalten. Ein Benchmark kann mehrere Arten verwenden. |
+
+Unter **Details** steht der Rest:
 
 | Zeile | Bedeutung |
 | --- | --- |
-| **Fragen** | Die Zahl der Fragen und wie viele davon der Autor als leicht, mittel und schwer einstuft. Das sind die [Stufen](#difficulty) 1, 2 und 3. |
 | **Sprache** | Die Sprache der Fragen. |
-| **Bewertungsart** | Wie die Antworten ihre Punkte erhalten. Ein Benchmark kann mehrere Arten verwenden. |
-| **Autor** | Der Name, den der Autor angegeben hat. Er wurde nicht geprüft. |
-| **Früherer Autor** | Wer die Fragen vorher geschrieben hat, sofern die Datei es angibt. |
+| **Themen** | Bis zu fünf Wörter, die der Autor gewählt hat. Danach lässt sich die Liste [filtern](#find-a-shared-benchmark). |
+| **Fragen** | Einer von zwei Sätzen. **In jedem Snapshot dieselben.** heißt, dass ein erneuter Test alle Fragen wiederholt und keine neuen hinzufügt. **Jede hat Varianten, deshalb kann ein erneuter Test neue stellen.** heißt, dass es jede Frage in mehreren Varianten gibt. Sie erhalten dann auch einen [Score für neue Fragen](#fresh-score). |
 | **Lizenz** | Was Sie mit dem Text tun dürfen. Siehe [Eigenen Benchmark teilen](#share-your-own-benchmark). Bedingungen, die für die Fragen vorher galten, gelten weiter und stehen ebenfalls hier. |
-| **Version** | Die Version, der Tag, an dem sie in die Liste aufgenommen wurde, und die Größe der Datei. |
-
-Nach der Zahl der Fragen steht einer von zwei Sätzen. **In jedem Snapshot dieselben.** heißt, dass ein erneuter Test alle Fragen wiederholt und keine neuen hinzufügt. **Jede hat Varianten, deshalb kann ein erneuter Test neue stellen.** heißt, dass es jede Frage in mehreren Varianten gibt. Sie erhalten dann auch einen [Score für neue Fragen](#fresh-score).
+| **Früherer Autor** | Wer die Fragen vorher geschrieben hat, sofern die Datei es angibt. |
+| **Größe** | Die Größe der Datei. |
 
 Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#grading-method) wählen können:
 
@@ -2618,9 +2640,7 @@ Die Bewertungsarten sind dieselben, die Sie beim [Schreiben eines Benchmarks](#g
 | **Kurze Antwort** | Nur die Antwort am Ende zählt. Ein Modell kann also zuerst überlegen und mit „The answer is:“ enden. |
 | **Freitextantwort** | Sie oder ein Judge-Modell beurteilen jede Antwort anhand ihrer Kriterien. |
 
-**Veröffentlicht von** nennt die Person auf GitHub, die den Benchmark eingesendet hat, und **Downloads** zählt, wie oft er heruntergeladen wurde. Darunter steht unter **Bewertungen**, was andere davon halten. Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlt dort all das. Mit einem Konto können Sie einen Benchmark auf dieser Seite auch [bewerten](#rate-a-shared-benchmark).
-
-Unter den Zeilen steht eine **Beispielfrage**, ohne ihre Antwort. Eine lange Frage wird gekürzt. Die Schaltfläche neben dem Titel kopiert sie.
+Was andere über den Benchmark geschrieben haben, steht unter **Bewertungen**. Mit einem Konto können Sie ihn dort auch [bewerten](#rate-a-shared-benchmark). Eine [eigene Liste](#share-your-own-benchmark) hat keine Konten, deshalb fehlen dort **Veröffentlicht von**, **Downloads**, **Bewertung** und **Bewertungen**.
 
 - **Alle Fragen ansehen** öffnet jede Frage mit ihrer erwarteten Antwort in der [Vorschau](#preview-a-benchmark). Ist der Benchmark nicht in Ihrer Bibliothek, lädt Modelshot die Datei dafür herunter und behält sie nicht. **Zurück** führt wieder auf diese Seite.
 - **Herunterladen** fügt den Benchmark Ihrer Bibliothek hinzu. Siehe [Geteilten Benchmark herunterladen](#download-a-shared-benchmark).
@@ -2643,7 +2663,7 @@ Danach funktioniert der Benchmark ohne Verbindung. Sie finden ihn auch unter [Ih
 
 Bevor Modelshot etwas speichert, vergleicht es die Prüfsumme der Datei mit der in der Liste. Eine Prüfsumme ist ein Code, an dem sich eine geänderte Datei erkennen lässt. Die Datei darf höchstens 4 MiB groß sein, muss zu ihrer Beschreibung passen und dieselben Prüfungen bestehen wie ein [importierter Benchmark](#import-a-benchmark). Sie enthält Fragen, Antworten und Bewertungsregeln, nie ein Programm.
 
-Unter **Name und Prüfung** am Ende der Seite stehen drei Angaben:
+**Terminalbefehl** auf derselben Seite ist der Befehl, der diesen Benchmark im Terminal herunterlädt. Die Schaltfläche daneben kopiert ihn. Darunter stehen unter **Name und Prüfung** drei Angaben:
 
 - Der Kurzname, etwa `read-sql`. Die [Befehlszeile](#marketplace-commands) verwendet ihn, und Ihre Bibliothek und Ihre Snapshots zeigen ihn statt des Titels.
 - Die Version.
@@ -2797,7 +2817,7 @@ Geben Sie einem Benchmark einen bis fünf Sterne und sagen Sie in wenigen Worten
 - Ihr GitHub-Konto muss mindestens 30 Tage alt sein.
 - Die Moderation kann einen Kommentar ausblenden, der gegen die Nutzungsbedingungen verstößt. An seiner Stelle und unter **Ihr Konto** sehen Sie dann den Grund.
 
-Die Liste der Benchmarks zeigt eine neue Bewertung innerhalb von etwa zehn Minuten. **Beste Bewertung** berücksichtigt auch, wie viele Bewertungen es gibt. Eine einzige mit fünf Sternen wiegt deshalb weniger als viele gute.
+Die Liste der Benchmarks zeigt eine neue Bewertung innerhalb von etwa zehn Minuten. Einen Durchschnitt gibt es ab 5 Bewertungen, weil eine einzige wenig aussagt. **Beste Bewertung** stellt Benchmarks mit weniger Bewertungen ans Ende. Bei den übrigen berücksichtigt diese Reihenfolge auch, wie viele Bewertungen es gibt. Wenige sehr gute wiegen deshalb weniger als viele gute.
 
 Bewertungen sind Meinungen. Lesen Sie die Fragen selbst, bevor Sie sich auf einen Score verlassen.
 
@@ -4227,8 +4247,8 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` zeigt die angebotenen Benchmarks, jeden mit Kurzname, Version, Titel, Zusammenfassung, Anzahl der Fragen, Sprache, Lizenz und Autor.
-- `show NAME` beschreibt einen Benchmark, mit seinem Autor, seinen Versionen und seiner ersten Frage. Der Befehl nennt einen früheren Autor oder frühere Bedingungen, wenn die Datei sie enthält.
+- `list` zeigt die angebotenen Benchmarks, jeden mit Kurzname, Version, Titel, Zusammenfassung, Autor, Datum, Anzahl der Fragen, Sprache und Lizenz. In einem Marketplace mit Konten zeigt der Befehl auch die Bewertung und die Downloads.
+- `show NAME` beschreibt einen Benchmark, mit seinem Autor, seinen Versionen, seinen Fähigkeiten und seiner ersten Frage. Die Downloads der letzten 30 Tage zeichnet der Befehl als Reihe von Blöcken, einen für jeden Tag. Er nennt einen früheren Autor oder frühere Bedingungen, wenn die Datei sie enthält.
 - `get NAME` lädt einen Benchmark herunter, prüft ihn und fügt ihn [Ihrer Bibliothek](#your-library) hinzu, wo ihn auch die App findet. Ein zweites Mal ändert nichts.
 
 `NAME` kann eine Version haben, etwa `read-sql@1`. Ohne sie erhalten Sie die neueste.
@@ -4241,7 +4261,7 @@ modelshot marketplace get read-sql
 | `--language NAME` | Alle | Für `list`. Zeigt nur eine Sprache, nach ihrem Code oder ihrem englischen Namen, etwa `es` oder `Spanish`. |
 | `--topic NAME` | Alle | Für `list`. Zeigt nur ein Thema. Wiederholen Sie die Option für mehrere auf einmal. |
 | `--topics` | Aus | Für `list`. Zeigt die Sprachen und Themen mit der Anzahl der Benchmarks. |
-| `--sort ORDER` | `newest` | Für `list`. Beginnt mit den neuesten (`newest`) oder in einem Marketplace mit Konten mit `downloads` oder `rating`. |
+| `--sort ORDER` | `newest` | Für `list`. Beginnt mit den neuesten (`newest`) oder in einem Marketplace mit Konten mit `recent-downloads` (Downloads der letzten 30 Tage), `downloads` (alle Downloads) oder `rating` (Bewertung). |
 | `--json` | Aus | Für `list`. Gibt die Liste für andere Programme aus. |
 | `--version V` | Die neueste | Für `show` und `get`. Wählt eine frühere Version, wie `NAME@V`. |
 | `--questions` | Aus | Für `show`. Lädt den Benchmark herunter, gibt die Herkunftsangaben der Datei und jede Frage mit ihrer erwarteten Antwort aus und speichert nichts. |

@@ -65,6 +65,15 @@ The owner expects many readers of Reddit and asked for a button that makes an im
 
 **Not verified.** Nobody has pasted an image on Reddit yet, and its editor may accept only an uploaded file. KDE was not tried. The checks on macOS and Windows use the command and not the window.
 
+## Marketplace that can be read at a glance, under review
+
+The owner found the list of shared benchmarks too condensed and asked for the author, the date and a chart of the latest downloads. [ADR 057](DECISIONS.md#adr-057--show-how-a-shared-benchmark-is-received-without-calling-it-good) explains the decisions and [the manual](MANUAL.md#marketplace-page) the pages.
+
+- Each row of the list has the author, the date, the number and difficulty of the questions, the downloads of the last 30 days as bars and the rating. All rows share one scale.
+- The page of a benchmark shows the same with labels, the skills it tests, a sample question, how answers are graded and what people wrote.
+- `modelshot marketplace list` and `show` print the same data, and `--sort recent-downloads` is new. The pages of the website under `/marketplace/` use it too.
+- The marketplace server counts downloads by day since 22 December 2026, after the owner agreed. It keeps one number for each benchmark and day, and nothing about who downloads.
+
 ## Manual and help under review
 
 The owner asked for a complete manual and for a click beside each option that opens the exact place that explains it. Both read the same text, [MANUAL.md](MANUAL.md), as described in [ADR 046](DECISIONS.md#adr-046--keep-one-manual-and-give-every-option-an-address-in-it) and [the user guide](USAGE.md#ask-about-an-option).

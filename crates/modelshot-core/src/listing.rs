@@ -815,15 +815,51 @@ pub struct Community {
     pub ratings: u32,
     /// The sum of all ratings, of 1 to 5 stars each.
     pub stars: u32,
+    /// The day when the first version became public.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    /// The last day that `days` counts, in UTC.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<String>,
+    /// The downloads of each day, the oldest first, and none from before the
+    /// benchmark was public. Empty where only the total is known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub days: Vec<u64>,
 }
+
+/// How many days of downloads a reader sees.
+pub const RECENT: usize = 30;
+
+/// Fewer ratings than these have no average. A single one of five stars would
+/// look like the best benchmark of all.
+pub const ENOUGH: u32 = 5;
 
 impl Community {
     pub fn average(&self) -> Option<f32> {
-        (self.ratings > 0).then(|| self.stars as f32 / self.ratings as f32)
+        (self.ratings >= ENOUGH).then(|| self.stars as f32 / self.ratings as f32)
+    }
+
+    /// The downloads of the last 30 days and the last of these days. A younger
+    /// benchmark has fewer days, which is not the same as days without any.
+    pub fn recent(&self) -> Option<(&[u64], &str)> {
+        let until = self.until.as_deref()?;
+        let first = self.days.len().saturating_sub(RECENT);
+        (!self.days.is_empty()).then(|| (&self.days[first..], until))
+    }
+
+    /// All downloads of the last 30 days, if they are known.
+    pub fn lately(&self) -> Option<u64> {
+        let (days, _) = self.recent()?;
+        Some(days.iter().fold(0, |sum, n| sum.saturating_add(*n)))
     }
 
     fn sane(&self) -> bool {
         login(&self.publisher)
+            && [&self.since, &self.until]
+                .into_iter()
+                .flatten()
+                .all(|d| date(d))
+            && self.days.len() <= 400
             && (u64::from(self.ratings)..=5 * u64::from(self.ratings))
                 .contains(&u64::from(self.stars))
     }
@@ -834,20 +870,25 @@ impl Community {
 pub enum Order {
     #[default]
     Newest,
+    /// Of the last 30 days.
+    Lately,
+    /// Of all time.
     Downloads,
     Rating,
 }
 
 impl Order {
-    /// The higher, the earlier. The first ratings move a benchmark little,
-    /// or a single one of five stars would lead the list.
+    /// The higher, the earlier. Those without an average come last, and few
+    /// ratings move a benchmark less than many.
     pub fn score(self, entry: &Entry) -> u64 {
         let Some(community) = &entry.community else {
             return 0;
         };
         match self {
             Self::Newest => 0,
+            Self::Lately => community.lately().unwrap_or(0),
             Self::Downloads => community.downloads,
+            Self::Rating if community.average().is_none() => community.ratings.into(),
             Self::Rating => {
                 let (stars, count) = (u64::from(community.stars), u64::from(community.ratings));
                 1000 * (stars + 15) / (count + 5)

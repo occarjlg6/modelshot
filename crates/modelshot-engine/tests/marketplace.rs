@@ -471,7 +471,7 @@ fn nobody_is_verified_without_accounts() {
     let path = folder.shelf().join("index.json");
     let mut list: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     list["entries"][0]["community"] =
-        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 9});
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 6, "stars": 27});
     fs::write(&path, list.to_string()).unwrap();
     assert_eq!(folder.list().entries[0].community, None);
 
@@ -487,6 +487,7 @@ fn nobody_is_verified_without_accounts() {
         serde_json::json!({"publisher": "a b", "downloads": 9, "ratings": 2, "stars": 9}),
         serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 11}),
         serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 2, "stars": 1}),
+        serde_json::json!({"publisher": "famous", "downloads": 9, "ratings": 0, "stars": 0, "since": "yesterday"}),
     ] {
         list["entries"][0]["community"] = impossible;
         fs::write(&path, list.to_string()).unwrap();
@@ -497,8 +498,20 @@ fn nobody_is_verified_without_accounts() {
         downloads: 0,
         ratings: 0,
         stars: 0,
+        since: None,
+        until: None,
+        days: Vec::new(),
     };
     assert_eq!(none.average(), None);
+    assert_eq!((none.recent(), none.lately()), (None, None));
+    let counted = Community {
+        until: Some("2027-01-31".into()),
+        days: (0..40).collect(),
+        ..none
+    };
+    let (days, until) = counted.recent().unwrap();
+    assert_eq!((days.len(), days[0], until), (30, 10, "2027-01-31"));
+    assert_eq!(counted.lately(), Some((10..40).sum()));
 }
 
 #[test]

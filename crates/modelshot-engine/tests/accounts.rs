@@ -427,7 +427,7 @@ fn an_answer_is_cleaned_before_anyone_reads_it() {
     let ratings =
         json!({ "ratings": [{ "login": "bob", "stars": 5, "text": long, "written_ms": 1 }] });
     let server = Server::always(200, &ratings);
-    let found = server.service().ratings(None, "read-sql").unwrap();
+    let found = server.service().ratings(None, "read-sql").unwrap().ratings;
     assert!(found[0].text.lines().count() <= 12, "{:?}", found[0].text);
     assert!(found[0].text.starts_with("a\n\nb\nc"));
 
@@ -441,10 +441,25 @@ fn an_answer_is_cleaned_before_anyone_reads_it() {
     ]});
     let server = Server::always(200, &ratings);
     let found = server.service().ratings(None, "read-sql").unwrap();
+    // Counted here, because an older server does not say it.
+    assert_eq!(found.counts, Some([1, 0, 0, 0, 1]));
+    let found = found.ratings;
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].text, clean);
     assert_eq!(found[1].text.len(), 500);
     assert_eq!(server.sessions(), [None]);
+
+    // More ratings than a marketplace sends are only known if it counts them.
+    let many: Vec<_> = (0..50).map(|_| rating("bob", 4, "")).collect();
+    let counts = [0, 1, 2, 90, 7];
+    for (answer, known) in [
+        (json!({ "ratings": many }), None),
+        (json!({ "ratings": many, "counts": counts }), Some(counts)),
+    ] {
+        let server = Server::always(200, &answer);
+        let found = server.service().ratings(None, "read-sql").unwrap();
+        assert_eq!((found.counts, found.ratings.len()), (known, 50));
+    }
 
     let index: Value = serde_json::from_str(INDEX).unwrap();
     let mut wrong = index["entries"][0].clone();

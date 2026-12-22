@@ -201,6 +201,13 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
         entry["community"] = serde_json::json!({
             "publisher": "ana-lab", "downloads": 1234, "ratings": 12 * rated, "stars": 54 * rated,
         });
+        // One has a history, and the others come from a marketplace without it.
+        if rated > 0 {
+            entry["added"] = "2026-12-20".into();
+            entry["community"]["since"] = "2026-12-18".into();
+            entry["community"]["until"] = "2026-12-22".into();
+            entry["community"]["days"] = serde_json::json!([1, 0, 0, 5, 1000]);
+        }
     }
     fs::create_dir(dir.0.join("shelf")).unwrap();
     fs::write(dir.0.join("shelf/index.json"), index.to_string()).unwrap();
@@ -212,21 +219,34 @@ fn what_other_people_think_of_a_benchmark_is_shown() {
     for text in [
         "Published by ana-lab on GitHub\n",
         "Rating       4.5 of 5, 12 ratings\n",
-        "Downloads    1,234\n",
+        "Downloads    1,006 in the last 30 days, 1,234 in total\n",
+        "Skills       filter, order-limit, distinct, join, left-join, ",
+        "             ▁··▁█  2026-12-18 to 2026-12-22, at most 1,000 a day\n",
+        "Published    2026-12-18\nUpdated      2026-12-20\n",
     ] {
         assert!(show.contains(text), "{text}: {show}");
     }
     let list = run(&["list"]);
     assert_eq!(
-        list.matches(" · 4.5 of 5, 12 ratings · 1,234 downloads\n")
+        list.matches(" · published 2026-12-18, updated 2026-12-20 · ")
             .count(),
-        1
+        1,
+        "{list}"
     );
+    let known = "\n    4.5 of 5, 12 ratings · 1,234 downloads · 1,006 in the last 30 days\n";
+    assert_eq!(list.matches(known).count(), 1, "{list}");
+    let unknown = "\n    not rated yet · 1,234 downloads\n";
+    let count = index["entries"].as_array().unwrap().len();
+    assert_eq!(list.matches(unknown).count(), count - 1, "{list}");
+    // The one with a history comes first, because the others have no number.
+    let list = run(&["list", "--sort", "recent-downloads"]);
+    assert!(list.starts_with("read-sql "), "{list}");
     assert_eq!(list.matches(" of 5, ").count(), 1, "{list}");
     let other = index["entries"].as_array().unwrap();
     let other = other.iter().find(|e| e["name"] != "read-sql").unwrap();
     let show = run(&["show", other["name"].as_str().unwrap()]);
-    assert!(show.contains("Rating       Not rated yet\n"), "{show}");
+    let expected = "Rating       Not rated yet\nDownloads    1,234 in total\nTerms ";
+    assert!(show.contains(expected), "{show}");
 }
 
 #[test]

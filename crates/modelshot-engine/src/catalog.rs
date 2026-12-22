@@ -12,7 +12,7 @@ use crate::{
 };
 use modelshot_core::{
     bench::Pack,
-    listing::{self, Entry, Listing, MAX_LISTING, SCHEMA, file_name, fold},
+    listing::{self, Community, Entry, Listing, MAX_LISTING, RECENT, SCHEMA, file_name, fold},
     study::{now_ms, read_bounded, write_new},
 };
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
@@ -126,6 +126,93 @@ pub fn owned(home: &Home, entry: &Entry) -> bool {
 /// also while another one is in use.
 pub fn public(home: &Home) -> Option<Catalog> {
     Source::parse(OFFICIAL).ok()?.cached(home)
+}
+
+/// The downloads of the last 30 days, ready to be drawn. The window and the
+/// terminal draw the same picture.
+#[derive(Clone, Copy, Debug)]
+pub struct Recent<'a> {
+    /// The oldest first. A benchmark that is younger has fewer.
+    pub days: &'a [u64],
+    until: time::Date,
+}
+
+impl<'a> Recent<'a> {
+    /// Nothing where a marketplace only knows the total.
+    pub fn of(community: &'a Community) -> Option<Self> {
+        let (days, until) = community.recent()?;
+        let mut parts = until.splitn(3, '-').map(|p| p.parse::<u16>().ok());
+        let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
+        let month = time::Month::try_from(u8::try_from(month).ok()?).ok()?;
+        let day = u8::try_from(day).ok()?;
+        let until = time::Date::from_calendar_date(year.into(), month, day).ok()?;
+        Some(Self { days, until })
+    }
+
+    /// How many of the 30 days passed before the benchmark was public.
+    pub fn before(&self) -> usize {
+        RECENT - self.days.len()
+    }
+
+    /// The date of one of the 30 days, also of one before it was public.
+    pub fn date(&self, place: usize) -> String {
+        let back = (RECENT - 1).saturating_sub(place) as i64;
+        let day = self.until.saturating_sub(time::Duration::days(back));
+        let month = u8::from(day.month());
+        format!("{:04}-{month:02}-{:02}", day.year(), day.day())
+    }
+
+    /// The downloads of one of the 30 days, or None before it was public.
+    pub fn on(&self, place: usize) -> Option<u64> {
+        let place = place.checked_sub(self.before())?;
+        self.days.get(place).copied()
+    }
+
+    pub fn peak(&self) -> u64 {
+        self.days.iter().max().copied().unwrap_or(0)
+    }
+
+    /// How many downloads the highest bar of a chart stands for, when the
+    /// chart stands alone.
+    pub fn scale(&self) -> u64 {
+        round(self.peak())
+    }
+
+    /// One scale for the charts of a whole list, so that they can be compared.
+    /// The usual day of the most downloaded ones sets it. The first day of one
+    /// can be far above that, and would flatten all others.
+    pub fn common(all: &[Self]) -> u64 {
+        let known = all.iter().filter(|r| r.days.len() >= 7);
+        let mut usual: Vec<u64> = known
+            .map(|recent| {
+                let mut days = recent.days.to_vec();
+                days.sort_unstable();
+                days[days.len() / 2]
+            })
+            .collect();
+        usual.sort_unstable();
+        // Nor does one benchmark that is far more popular than nine others.
+        let place = usual.len().saturating_sub(1) * 9 / 10;
+        round(match usual.get(place) {
+            Some(usual) => usual.saturating_add(usual / 2),
+            None => all.iter().map(Self::peak).max().unwrap_or(0),
+        })
+    }
+}
+
+/// The end of a scale: 20, 50, 100, 200 and so on. It never ends below 20.
+/// Otherwise the first download would be a bar of full height.
+fn round(value: u64) -> u64 {
+    let mut unit = 10_u64;
+    loop {
+        for step in [2, 5, 10] {
+            let end = unit.saturating_mul(step);
+            if end >= value {
+                return end;
+            }
+        }
+        unit = unit.saturating_mul(10);
+    }
 }
 
 /// What somebody looks for in the list. Every part has to match.
@@ -784,5 +871,69 @@ mod tests {
         let later = Instant::now() + Duration::from_secs(60);
         assert!(body(Drip, 1000, later).is_err());
         assert_eq!(body(&b"1234"[..], 4, later).unwrap(), b"1234");
+    }
+
+    fn community(until: &str, days: &[u64]) -> Community {
+        serde_json::from_value(serde_json::json!({
+            "publisher": "ada", "downloads": 9, "ratings": 0, "stars": 0,
+            "since": "2026-12-01", "until": until, "days": days,
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn a_day_before_the_benchmark_is_not_a_day_without_downloads() {
+        let young = community("2027-01-02", &[4, 0, 1]);
+        let recent = Recent::of(&young).unwrap();
+        assert_eq!(recent.before(), 27);
+        assert_eq!(
+            [26, 27, 28, 29].map(|i| recent.on(i)),
+            [None, Some(4), Some(0), Some(1)]
+        );
+        assert_eq!(recent.date(0), "2026-12-04");
+        assert_eq!(recent.date(27), "2026-12-31");
+        assert_eq!(recent.date(29), "2027-01-02");
+
+        // More than 30 days are more than the chart shows.
+        let days: Vec<u64> = (0..40).collect();
+        let old = community("2027-03-01", &days);
+        let recent = Recent::of(&old).unwrap();
+        assert_eq!(
+            (recent.before(), recent.on(0), recent.on(29)),
+            (0, Some(10), Some(39))
+        );
+        assert_eq!(old.lately(), Some((10..40).sum()));
+
+        // Without the days there is nothing to draw.
+        assert!(Recent::of(&community("2027-01-02", &[])).is_none());
+        assert!(Recent::of(&community("2027-02-30", &[1])).is_none());
+    }
+
+    #[test]
+    fn a_scale_never_makes_a_few_downloads_look_like_many() {
+        assert_eq!(
+            [0, 1, 20, 21, 50, 51, 170, 999].map(round),
+            [20, 20, 20, 50, 50, 100, 200, 1000]
+        );
+        assert!(round(u64::MAX) >= u64::MAX / 2);
+
+        let scale = |all: &[Vec<u64>]| {
+            let all: Vec<_> = all
+                .iter()
+                .map(|days| community("2027-01-30", days))
+                .collect();
+            let all: Vec<_> = all.iter().filter_map(Recent::of).collect();
+            Recent::common(&all)
+        };
+        // On the first day the highest one sets it.
+        assert_eq!(scale(&[vec![5], vec![1]]), 20);
+        assert_eq!(scale(&[vec![64], vec![1]]), 100);
+        // Later it is a usual day, so neither one first day nor one benchmark
+        // that is far above ten others flattens the rest.
+        let mut all = vec![vec![10; 30]; 10];
+        all.push([vec![5000], vec![12; 9]].concat());
+        assert_eq!(scale(&all), 20);
+        all.push(vec![900; 30]);
+        assert_eq!(scale(&all), 20);
     }
 }
