@@ -5,6 +5,7 @@ use super::*;
 use crate::community::{Desk, View};
 use crate::icons::Icon;
 use crate::reader::passage;
+use crate::refusals::told;
 use crate::shell::{Edges, page_bar, page_bar_back, scroll_page};
 use egui::Ui;
 use library::Origin;
@@ -13,7 +14,6 @@ use modelshot_engine::{
     catalog::{self, Catalog, Source},
     load_pack,
 };
-use crate::refusals::told;
 use modelshot_lang::folded;
 use std::collections::BTreeMap;
 
