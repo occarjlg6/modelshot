@@ -650,6 +650,25 @@ pub fn fold<R>(
     state.show_body_unindented(ui, body).map(|r| r.inner)
 }
 
+/// Open what a `fold` or a `disclosure` keeps closed, to show something in it.
+pub fn unfold(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, true);
+    state.set_open(true);
+    state.store(ctx);
+}
+
+/// Close it again.
+pub fn fold_away(ctx: &egui::Context, id: Id) {
+    let mut state = CollapsingState::load_with_default_open(ctx, id, false);
+    state.set_open(false);
+    state.store(ctx);
+}
+
+/// The identity of a `disclosure`, for `unfold`.
+pub fn disclosure_id(salt: impl std::hash::Hash + std::fmt::Debug) -> Id {
+    Id::unique(("disclosure", salt))
+}
+
 /// A quiet text toggle for optional detail. Closed by default, so the
 /// ordinary path stays short and the advanced path stays one click away.
 pub fn disclosure<R>(
@@ -659,7 +678,7 @@ pub fn disclosure<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let c = colors(ui);
-    let id = Id::unique(("disclosure", salt));
+    let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
     let galley = ui
@@ -942,30 +961,23 @@ pub fn menu_item(ui: &mut Ui, text: &str, shortcut: &str) -> Response {
         if response.has_focus() {
             focus_ring(painter, rect.shrink(1.), 6, c);
         }
-        for (x, align, text, font, ink) in [
-            (
-                10.,
-                egui::Align2::LEFT_CENTER,
-                text,
-                medium(size::BODY),
-                c.ink,
-            ),
-            (
-                rect.width() - 10.,
-                egui::Align2::RIGHT_CENTER,
-                shortcut,
-                regular(size::SMALL),
-                c.muted,
-            ),
-        ] {
-            painter.text(
-                pos2(rect.left() + x, rect.center().y),
-                align,
-                text,
-                font,
-                ink,
-            );
-        }
+        let note = painter.text(
+            pos2(rect.right() - 10., rect.center().y),
+            egui::Align2::RIGHT_CENTER,
+            shortcut,
+            regular(size::SMALL),
+            c.muted,
+        );
+        let room = rect.width()
+            - 20.
+            - if shortcut.is_empty() {
+                0.
+            } else {
+                note.width() + 12.
+            };
+        let name = truncated(ui, text, medium(size::BODY), c.ink, room);
+        let at = pos2(rect.left() + 10., rect.center().y - name.size().y / 2.);
+        painter.galley(at, name, c.ink);
     }
     response
 }

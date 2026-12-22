@@ -405,9 +405,9 @@ fn card_tip(ui: &mut Ui, row: &Row, lines: &[String]) {
     small(
         ui,
         if row.attempt > 1 {
-            format!("{} · attempt {}", readable(&row.skill), row.attempt)
+            format!("{} · attempt {}", row.title, row.attempt)
         } else {
-            readable(&row.skill)
+            row.title.clone()
         },
     );
     ui.label(words(

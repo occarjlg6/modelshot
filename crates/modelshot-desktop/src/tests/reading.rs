@@ -186,7 +186,7 @@ fn a_page_follows_the_keyboard_and_then_leaves_the_wheel_alone() {
     let mut app = w.app();
     let ctx = test_context();
     app.navigate(Page::Library);
-    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
     let place = || {
         let id = ctx.memory(|m| m.focused())?;
         ctx.viewport(|v| Some((id, v.prev_pass.widgets.get(id)?.rect)))
@@ -252,15 +252,13 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
         key(&mut app, &ctx, Key::Escape);
         assert!(app.shell.jump.is_none());
     }
-    // "Import benchmark" is what someone may type. The name is the one on
-    // the Benchmarks page.
     let shown = {
         shortcut(&mut app, &ctx, Key::K);
         frame(&mut app, &ctx, vec![Input::Text("import benchmark".into())]);
         visible(&mut app, &ctx)
     };
     key(&mut app, &ctx, Key::Escape);
-    assert!(shown.contains("Import pack…"), "{shown}");
+    assert!(shown.contains("Import benchmark…"), "{shown}");
     // Whatever the Tools menu offers is found here under the same name.
     let offered = [
         "Open snapshot…",

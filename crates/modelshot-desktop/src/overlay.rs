@@ -31,6 +31,8 @@ enum Target {
     Act(Action),
     Dialog(Dialog),
     Theme(Theme),
+    Benchmark(PathBuf),
+    NewBenchmark,
 }
 
 struct Choice {
@@ -97,6 +99,7 @@ pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
 impl App {
     pub(super) fn overlays(&mut self, ctx: &egui::Context) {
         if self.shell.jump.is_some() {
+            self.saved_benchmarks();
             self.jump_list(ctx);
         }
         let Some(dialog) = self.shell.dialog else {
@@ -160,12 +163,27 @@ impl App {
                 Target::Act(Action::Open(entry.path.clone())),
             )
         }));
+        found.extend(self.library.saved().iter().map(|saved| Choice {
+            detail: saved.detail(),
+            ..Choice::new(
+                "Your benchmarks",
+                Icon::Benchmarks,
+                &saved.name,
+                Target::Benchmark(saved.path.clone()),
+            )
+        }));
         let open = Action::Dialog(Picker::Open);
         let import = Action::Dialog(Picker::ImportPack);
+        found.push(Choice::new(
+            ACTIONS,
+            Icon::Plus,
+            "New benchmark",
+            Target::NewBenchmark,
+        ));
         found.extend(
             [
                 (Icon::Folder, "Open snapshot…", "", open),
-                (Icon::Folder, "Import pack…", "Benchmarks", import),
+                (Icon::Folder, "Import benchmark…", "", import),
                 (Icon::Simulation, "Run offline example", "", Action::Demo),
                 (Icon::Recheck, "Rebuild index", "", Action::Refresh),
             ]
@@ -242,7 +260,7 @@ impl App {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)
                         .id(id.with("query"))
-                        .hint_text("Jump to a page, a snapshot or an action")
+                        .hint_text("Jump to a page, a snapshot, a benchmark or an action")
                         .font(regular(size::HEADING))
                         .desired_width(f32::INFINITY)
                         .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -331,6 +349,13 @@ impl App {
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
             Target::Theme(theme) => self.interface.theme = theme,
+            Target::NewBenchmark => self.write_benchmark(),
+            Target::Benchmark(path) => {
+                self.navigate(Page::Library);
+                if let Err(e) = self.import_benchmark(&path) {
+                    self.status = Some((e.to_string(), true));
+                }
+            }
         }
     }
 

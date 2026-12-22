@@ -4,6 +4,7 @@ mod answers;
 mod capture;
 mod charts;
 mod diff;
+mod draft;
 mod editor;
 mod icons;
 mod library;
@@ -13,6 +14,7 @@ mod overview;
 mod pages;
 mod reader;
 mod results;
+mod rows;
 mod settings;
 mod shell;
 mod stats;
@@ -22,6 +24,7 @@ mod tests;
 mod view;
 mod widgets;
 mod window;
+mod writer;
 
 use charts::*;
 use editor::Editor;
@@ -36,7 +39,7 @@ use modelshot_engine::{
     interface::{Interface, Start},
     manual, no_completions, report, require_new,
     schedule::{self, Schedule},
-    storage::{Document, Entry, History, Home},
+    storage::{Document, Entry, History, Home, downloads},
 };
 use std::path::PathBuf;
 use std::sync::{
@@ -47,6 +50,9 @@ use std::sync::{
 use std::time::{Duration, Instant};
 use style::*;
 use widgets::*;
+
+/// The extension of a benchmark file.
+const PACK: &str = "modelshot-pack";
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -272,6 +278,8 @@ struct App {
     timer: Option<Timer>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
+    /// Where the last benchmark was opened from, for the next one.
+    folder: Option<PathBuf>,
     action: Option<Action>,
     search: String,
     filter: String,
@@ -316,6 +324,7 @@ impl App {
             timer: None,
             file_dialog: FileDialog::new(),
             picker: None,
+            folder: None,
             action: None,
             search: String::new(),
             filter: String::new(),
@@ -521,22 +530,23 @@ impl App {
     }
 
     fn show_dialog(&mut self, picker: Picker) -> Result<()> {
-        let destination = if matches!(
-            picker,
-            Picker::Export | Picker::ExportPack | Picker::Prepare | Picker::Import
-        ) {
-            self.home.exports()?
-        } else {
-            self.home.snapshots()
+        let destination = match picker {
+            Picker::Open | Picker::Pin => self.home.snapshots(),
+            // These come from someone else, or from another program.
+            Picker::SelectPack | Picker::ImportPack => match &self.folder {
+                Some(folder) => folder.clone(),
+                None => downloads().unwrap_or_else(|| self.home.snapshots()),
+            },
+            _ => self.home.exports()?,
         };
         self.picker = Some(picker);
         let title = match picker {
             Picker::Open => "Open snapshot",
             Picker::Pin => "Choose baseline snapshot",
             Picker::Export => "Export report",
-            Picker::SelectPack => "Choose benchmark pack",
-            Picker::ImportPack => "Import benchmark pack",
-            Picker::ExportPack => "Export benchmark pack",
+            Picker::SelectPack => "Choose benchmark file",
+            Picker::ImportPack => "Import benchmark",
+            Picker::ExportPack => "Export benchmark",
             Picker::Prepare => "Save answer sheet",
             Picker::Import => "Import answer sheet",
         };
@@ -546,7 +556,29 @@ impl App {
             .anchor(egui::Align2::CENTER_CENTER, [0., 0.])
             .modal_overlay_color(LIGHT.backdrop)
             .initial_directory(destination)
-            .allow_file_overwrite(false);
+            .allow_file_overwrite(false)
+            .add_quick_access("Modelshot", |places| {
+                for (name, folder) in [
+                    ("Snapshots", "snapshots"),
+                    ("Benchmarks", "benchmarks"),
+                    ("Exports", "exports"),
+                ] {
+                    let folder = self.home.0.join(folder);
+                    if folder.is_dir() {
+                        places.add_path(name, folder);
+                    }
+                }
+            });
+        let known = match picker {
+            Picker::ImportPack => Some(("Benchmarks, CSV files", vec![PACK, "csv", "tsv", "txt"])),
+            Picker::SelectPack => Some(("Benchmarks", vec![PACK])),
+            _ => None,
+        };
+        if let Some((name, extensions)) = known {
+            self.file_dialog = std::mem::take(&mut self.file_dialog)
+                .add_file_filter_extensions(name, extensions)
+                .default_file_filter(name);
+        }
         match picker {
             Picker::Export | Picker::ExportPack | Picker::Prepare => {
                 self.file_dialog =
@@ -563,6 +595,9 @@ impl App {
     }
 
     fn picked(&mut self, picker: Picker, path: PathBuf) -> Result<()> {
+        if matches!(picker, Picker::ImportPack | Picker::SelectPack) {
+            self.folder = path.parent().map(Into::into);
+        }
         match picker {
             Picker::Open => {
                 self.perform(if self.page == Page::Compare {
@@ -572,18 +607,13 @@ impl App {
                 })?;
             }
             Picker::Pin => self.perform(Action::Pin(path))?,
-            Picker::ImportPack => {
-                let pack = modelshot_engine::load_pack(&path)?;
-                self.guard_pack(&pack)?;
-                self.library.review = Some(pack);
-                self.page = Page::Library;
-            }
+            Picker::ImportPack => self.import_benchmark(&path)?,
             Picker::ExportPack => {
                 let pack = self
                     .library
                     .review
                     .as_ref()
-                    .ok_or("Preview the pack before exporting.")?;
+                    .ok_or("Open a benchmark before exporting it.")?;
                 self.guard_pack(pack)?;
                 modelshot_engine::storage::save_pack(&path, pack)?;
                 self.status = Some((format!("Saved benchmark to {}", path.display()), false));
@@ -651,6 +681,20 @@ impl App {
             }
         }
         Ok(())
+    }
+
+    /// A file dropped on the window opens as what it is.
+    fn dropped(&mut self, path: PathBuf) -> Result<()> {
+        let benchmark = path.extension().is_some_and(|e| {
+            [PACK, "csv", "tsv", "xlsx", "ods"]
+                .iter()
+                .any(|known| e == *known)
+        });
+        if benchmark {
+            self.import_benchmark(&path)
+        } else {
+            self.perform(Action::Open(path))
+        }
     }
 
     fn permissions(&self) -> Permissions {
@@ -995,7 +1039,7 @@ impl App {
         if self.job.is_none()
             && let Some(path) =
                 ctx.input(|i| i.raw.dropped_files.first().map(|f| f.path().to_owned()))
-            && let Err(e) = self.perform(Action::Open(path))
+            && let Err(e) = self.dropped(path)
         {
             self.status = Some((e.to_string(), true));
         }

@@ -95,6 +95,14 @@ impl Preferences {
 #[derive(Debug, Clone)]
 pub struct Home(pub PathBuf);
 
+/// Where a browser or a mail program leaves the files that someone wants to
+/// open, or else the personal folder.
+pub fn downloads() -> Option<PathBuf> {
+    let dirs = directories::UserDirs::new()?;
+    let usual = dirs.download_dir().filter(|dir| dir.is_dir());
+    Some(usual.unwrap_or_else(|| dirs.home_dir()).to_owned())
+}
+
 fn private_directory(recursive: bool) -> fs::DirBuilder {
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]

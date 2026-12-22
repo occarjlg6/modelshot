@@ -220,7 +220,7 @@ impl App {
                             ui.spacing_mut().item_spacing.y = 2.;
                             ui.add(
                                 egui::Label::new(words(
-                                    readable(&row.skill),
+                                    &row.title,
                                     Weight::Semibold,
                                     size::HEADING,
                                     c.ink,
@@ -569,7 +569,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
-        &readable(&row.skill),
+        &row.title,
         medium(size::BODY),
         c.ink,
         right - taken - 10. - left,

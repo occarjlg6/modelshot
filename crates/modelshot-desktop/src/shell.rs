@@ -186,6 +186,18 @@ pub(super) fn page_bar_back(
     back
 }
 
+/// Something to decide before going on, under the page bar and above what
+/// scrolls.
+pub(super) fn page_notice(ui: &mut Ui, edges: Edges, contents: impl FnOnce(&mut Ui)) {
+    let mut bounds = ui.available_rect_before_wrap();
+    bounds.min += vec2(edges.left, space::M);
+    bounds.max.x -= edges.right;
+    ui.scope_builder(egui::UiBuilder::new().max_rect(bounds), |ui| {
+        ui.set_width(bounds.width());
+        contents(ui);
+    });
+}
+
 /// One line of the sidebar.
 struct Item<'a> {
     icon: Icon,
@@ -287,7 +299,7 @@ impl App {
         if page == Page::Library && self.page == page {
             // Choosing the open section again leaves a preview, like Back.
             // An unfinished draft stays.
-            self.library.review = None;
+            self.library.leave();
         }
         self.page = page;
         self.restore_draft();

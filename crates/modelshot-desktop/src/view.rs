@@ -2,9 +2,9 @@
 //! snapshot or a pair is opened instead of on every frame.
 //!
 //! This only reads grades the engine already recorded. It computes no score.
-use crate::widgets::Sign;
+use crate::{style::readable, widgets::Sign, writer::first_line};
 use modelshot_core::{
-    bench::Track,
+    bench::{Task, Track},
     study::{Record, Status},
 };
 
@@ -28,6 +28,8 @@ pub struct Row {
     pub attempt: u8,
     pub category: String,
     pub skill: String,
+    /// What names the question in a list.
+    pub title: String,
     pub sign: Sign,
     pub before: Option<f64>,
     pub after: Option<f64>,
@@ -69,7 +71,7 @@ impl View {
             .filter(|row| row.matches(filter))
             .filter(|row| {
                 query.is_empty()
-                    || format!("{} {} {}", row.id, row.category, row.skill)
+                    || format!("{} {} {} {}", row.id, row.category, row.skill, row.title)
                         .to_lowercase()
                         .contains(&query)
             })
@@ -113,6 +115,7 @@ impl View {
     }
 
     pub fn new(baseline: Option<&Record>, latest: &Record) -> Self {
+        let own = latest.run().plan.settings.pack.is_some();
         let mut previous = baseline.map(|record| record.run().rows());
         let mut rows = Vec::new();
         for (index, (task, new)) in latest.run().rows().enumerate() {
@@ -136,6 +139,7 @@ impl View {
                 attempt: new.attempt,
                 category: task.category.clone(),
                 skill: task.skill.clone(),
+                title: question_title(task, own),
                 sign: plain,
                 before: None,
                 after,
@@ -181,6 +185,15 @@ impl View {
             repeats: latest.run().plan.repeats,
             rows,
         }
+    }
+}
+
+/// A built-in question is known by its kind, because its text is generated.
+/// One that a person wrote is known by its first words.
+pub fn question_title(task: &Task, own: bool) -> String {
+    match first_line(&task.prompt) {
+        line if own && !line.is_empty() => line.chars().take(200).collect(),
+        _ => readable(&task.skill),
     }
 }
 

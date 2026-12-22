@@ -4,6 +4,7 @@ use egui::{
 };
 use std::fs;
 
+mod benchmarks;
 mod forms;
 mod interface;
 mod layout;
@@ -519,7 +520,7 @@ fn community_pack_crosses_homes_without_capture_or_consent() {
     let ctx = Context::default();
     install(&ctx);
     click(&mut a, &ctx, "Benchmarks");
-    click(&mut a, &ctx, "BBEH · Modelshot subset");
+    click(&mut a, &ctx, "BIG-Bench Extra Hard");
     let path = alice.0.join("exchange.modelshot-pack");
     a.picked(Picker::ExportPack, path.clone()).unwrap();
     assert!(a.picked(Picker::ExportPack, path.clone()).is_err());
@@ -1019,28 +1020,6 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     );
     assert!(app.review.is_none());
     assert!(app.history.entries.is_empty());
-}
-
-#[test]
-fn leaving_a_benchmark_draft_asks_before_discarding_it() {
-    let w = Workspace::new("discard-draft");
-    let mut app = w.app();
-    let ctx = test_context();
-    click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "New collection");
-    let editor = visible(&mut app, &ctx);
-    assert!(editor.contains("Edit benchmark") && editor.contains("1 of 1 selected"));
-    assert!(!editor.contains("Discard draft"));
-    click(&mut app, &ctx, "Back");
-    assert!(visible(&mut app, &ctx).contains("Discard this draft?"));
-    click(&mut app, &ctx, "Keep editing");
-    let kept = visible(&mut app, &ctx);
-    assert!(kept.contains("Edit benchmark") && !kept.contains("Discard this draft?"));
-    click(&mut app, &ctx, "Back");
-    click(&mut app, &ctx, "Discard draft");
-    let library = visible(&mut app, &ctx);
-    assert!(library.contains("Your library") && !library.contains("Edit benchmark"));
-    assert!(app.home.library().unwrap().is_empty());
 }
 
 #[test]

@@ -24,7 +24,7 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     let mut app = w.app();
     let ctx = test_context();
     click(&mut app, &ctx, "Benchmarks");
-    click(&mut app, &ctx, "BBEH · Modelshot subset");
+    click(&mut app, &ctx, "BIG-Bench Extra Hard");
     assert!(visible(&mut app, &ctx).contains("Use in new snapshot"));
     // Coming back from elsewhere finds the preview as it was left.
     click(&mut app, &ctx, "Schedule");
@@ -33,11 +33,18 @@ fn choosing_the_open_section_goes_back_to_its_list_and_keeps_a_draft() {
     click(&mut app, &ctx, "Benchmarks");
     assert!(visible(&mut app, &ctx).contains("Your library"));
 
-    click(&mut app, &ctx, "New collection");
+    // Choosing how to begin is not a draft yet.
+    click(&mut app, &ctx, "New benchmark");
+    assert!(!visible(&mut app, &ctx).contains("Your library"));
+    click(&mut app, &ctx, "Benchmarks");
+    assert!(visible(&mut app, &ctx).contains("Your library"));
+
+    click(&mut app, &ctx, "New benchmark");
+    click(&mut app, &ctx, "Each question has one short answer");
     for _ in 0..2 {
         click(&mut app, &ctx, "Benchmarks");
         let page = visible(&mut app, &ctx);
-        assert!(page.contains("Edit benchmark") && !page.contains("Your library"));
+        assert!(page.contains("Add question") && !page.contains("Your library"));
     }
 }
 

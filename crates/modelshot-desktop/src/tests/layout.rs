@@ -273,16 +273,23 @@ fn usual() -> Vec<Screen> {
         screen("scheduled run", "Stop after request", |_, app, _| {
             job(app, true);
         }),
-        screen("benchmarks", "New collection", |_, app, _| {
+        screen("benchmarks", "New benchmark", |_, app, _| {
             app.page = Page::Library;
         }),
         screen("benchmark", "Use in new snapshot", |_, app, ctx| {
             app.page = Page::Library;
-            click(app, ctx, "BBEH · Modelshot subset");
+            click(app, ctx, "BIG-Bench Extra Hard");
         }),
-        screen("benchmark draft", "Validate and preview", |_, app, ctx| {
-            app.page = Page::Library;
-            click(app, ctx, "New rotating collection");
+        screen(
+            "new benchmark",
+            "How can you tell that an answer is right?",
+            |_, app, _| {
+                app.write_benchmark();
+            },
+        ),
+        screen("benchmark draft", "Save benchmark", |_, app, ctx| {
+            app.write_benchmark();
+            click(app, ctx, "Each question has one short answer");
         }),
         screen("comparison", "Read 2 changed answers", |f, app, _| {
             compare(app, &f.pair);

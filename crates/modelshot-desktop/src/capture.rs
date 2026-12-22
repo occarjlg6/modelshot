@@ -4,6 +4,7 @@
 //! Each of them is a form beside a panel. The form holds the choices. The
 //! panel sums up what will happen and keeps the next step in view.
 use super::*;
+use crate::editor::Own;
 use crate::icons::{self, Icon};
 use crate::reader::code;
 use crate::shell::{Edges, page_bar, page_bar_back};
@@ -358,8 +359,16 @@ impl App {
             self.timing(ui);
         } else if !paired {
             section(ui, "Benchmark");
-            if self.editor.benchmark_ui(ui) {
-                self.action = Some(Action::Dialog(Picker::SelectPack));
+            self.saved_benchmarks();
+            match self.editor.benchmark_ui(ui, self.library.saved()) {
+                Some(Own::Saved(path)) => {
+                    if let Err(e) = self.editor.select_pack(path) {
+                        self.status = Some((e.to_string(), true));
+                    }
+                }
+                Some(Own::Write) => self.write_benchmark(),
+                Some(Own::File) => self.action = Some(Action::Dialog(Picker::SelectPack)),
+                None => {}
             }
         }
         let fixed = if paired {

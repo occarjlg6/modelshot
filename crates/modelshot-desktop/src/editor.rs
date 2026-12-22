@@ -1,6 +1,6 @@
 use crate::icons::{self, Icon};
-use crate::{Result, style::*, widgets::*};
-use eframe::egui::Ui;
+use crate::{Result, library::Saved, style::*, widgets::*};
+use eframe::egui::{self, Ui};
 use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
@@ -395,8 +395,9 @@ impl Editor {
         self.settings.preset = preset;
     }
 
-    /// True when the reader wants to choose a benchmark file.
-    pub fn benchmark_ui(&mut self, ui: &mut Ui) -> bool {
+    /// The built-in sizes and a place for the reader's own questions. Returns
+    /// where those should come from, once chosen.
+    pub fn benchmark_ui(&mut self, ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
         const GAP: f32 = 8.;
         let extras = [
             self.settings.code,
@@ -414,8 +415,8 @@ impl Editor {
             .settings
             .pack
             .as_ref()
-            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "problem")));
-        let mut pick = false;
+            .map(|pack| (pack.name.clone(), counted(pack.families.len(), "question")));
+        let mut pick = None;
         let mut preset = None;
         let choices = [
             Some(Preset::Quick),
@@ -434,7 +435,7 @@ impl Editor {
                             (selected, name.to_owned(), detail)
                         }
                         (None, Some((name, detail))) => (true, name.clone(), detail.clone()),
-                        (None, None) => (false, "Your own".into(), "Choose a file…".into()),
+                        (None, None) => (false, "Your own".into(), "Choose one…".into()),
                     };
                     let tile = Tile {
                         width,
@@ -446,13 +447,11 @@ impl Editor {
                     .show(ui);
                     match choice {
                         Some(option) if tile.clicked() => preset = Some(option),
-                        None if tile
-                            .on_hover_text("Use a benchmark file instead of a built-in one.")
-                            .clicked() =>
-                        {
-                            pick = true;
+                        Some(_) => {}
+                        None => {
+                            let tile = tile.on_hover_text("Ask your own questions.");
+                            egui::Popup::menu(&tile).show(|ui| pick = own_menu(ui, saved));
                         }
-                        _ => {}
                     }
                 }
             });
@@ -464,20 +463,17 @@ impl Editor {
             Some(pack) => hint(
                 ui,
                 format!(
-                    "{} v{}, {}. Choose a built-in benchmark to stop using this file.",
+                    "{} v{}{}. Choose a built-in size to stop using it.",
                     pack.name,
                     pack.version,
                     if pack.fixed() {
-                        "fixed questions"
+                        ""
                     } else {
-                        "rotating variants"
+                        ", with several versions of each question"
                     }
                 ),
             ),
-            None => hint(
-                ui,
-                "More questions take longer and give narrower uncertainty.",
-            ),
+            None => hint(ui, "More questions take longer and show smaller changes."),
         }
         pick
     }
@@ -702,6 +698,38 @@ impl Editor {
             },
         );
     }
+}
+
+/// Where the reader's own questions come from.
+pub enum Own {
+    Saved(std::path::PathBuf),
+    Write,
+    File,
+}
+
+fn own_menu(ui: &mut Ui, saved: &[Saved]) -> Option<Own> {
+    let mut chosen = None;
+    ui.set_width(280.);
+    ui.spacing_mut().item_spacing.y = 1.;
+    if !saved.is_empty() {
+        egui::ScrollArea::vertical()
+            .max_height(7. * CONTROL)
+            .show(ui, |ui| {
+                for saved in saved.iter().filter(|s| s.questions.is_some()) {
+                    if menu_item(ui, &saved.name, &saved.detail()).clicked() {
+                        chosen = Some(Own::Saved(saved.path.clone()));
+                    }
+                }
+            });
+        setting_divider(ui);
+    }
+    if menu_item(ui, "Write a new benchmark", "").clicked() {
+        chosen = Some(Own::Write);
+    }
+    if menu_item(ui, "Choose a file…", "").clicked() {
+        chosen = Some(Own::File);
+    }
+    chosen
 }
 
 /// What the engine accepts as reasoning effort, in the words it records.
