@@ -2013,15 +2013,12 @@ dependencies = [
  "eframe",
  "egui-file-dialog",
  "find-msvc-tools",
- "keyring-core",
  "modelshot-core",
  "modelshot-engine",
  "modelshot-guide",
  "modelshot-lang",
- "secret-service",
  "serde_json",
  "wgpu",
- "windows-native-keyring-store",
  "xkbcommon-dl",
  "zeroize",
 ]
@@ -2032,14 +2029,17 @@ version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "directories",
+ "keyring-core",
  "modelshot-core",
  "reqwest",
  "rusqlite",
+ "secret-service",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "time",
+ "windows-native-keyring-store",
  "zeroize",
 ]
 

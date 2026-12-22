@@ -4,17 +4,26 @@
 mod budget;
 pub mod catalog;
 pub mod checkpoint;
+pub mod diff;
 pub mod display;
+pub mod draft;
 pub mod interface;
+pub mod keys;
+pub mod library;
 pub mod manual;
 pub mod model_list;
+pub mod names;
 mod privacy;
 mod provider;
 pub mod report;
+pub mod rows;
 pub mod sandbox;
 pub mod saved;
 pub mod schedule;
+pub mod search;
 pub mod storage;
+pub mod vault;
+pub mod view;
 
 pub use budget::{Estimate, billing_note, estimate, sendable};
 use modelshot_core::{
@@ -105,6 +114,14 @@ pub enum Error {
     Judge,
     #[error("invalid simulation or provider settings")]
     Options,
+    #[error(
+        "Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark."
+    )]
+    Spreadsheet,
+    #[error(
+        "This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows."
+    )]
+    ManyRows,
     #[error("could not read the marketplace. {0}")]
     Marketplace(&'static str),
     #[error(

@@ -8,6 +8,7 @@ use eframe::egui::{
     self, Color32, FontData, FontDefinitions, FontFamily, FontId, FontTweak, RichText, Stroke, Ui,
     epaint::text::VariationCoords, vec2,
 };
+use modelshot_engine::names;
 use modelshot_lang::{decimal, percent, plural, same, say, t};
 use std::sync::{Arc, LazyLock};
 
@@ -626,26 +627,10 @@ pub fn track_name(track: modelshot_core::bench::Track) -> &'static str {
     }
 }
 
-/// A category or skill key as words: "multistep_arithmetic" reads as
-/// "Multistep arithmetic". The recorded key stays in tooltips and exports.
-/// Those of the built-in benchmarks are translated.
+/// A category or skill key as words. Those of the built-in benchmarks are
+/// translated. The recorded key stays in tooltips and exports.
 pub fn readable(key: &str) -> String {
-    let words: Vec<String> = key
-        .split(['_', '-', ' '])
-        .enumerate()
-        .map(|(i, word)| {
-            let mut letters = word.chars();
-            match word {
-                "api" | "css" | "csv" | "html" | "json" | "sql" | "xml" => word.to_uppercase(),
-                _ if i > 0 => word.to_owned(),
-                _ => letters
-                    .next()
-                    .map(|first| first.to_uppercase().chain(letters).collect())
-                    .unwrap_or_default(),
-            }
-        })
-        .collect();
-    say(&words.join(" ")).into_owned()
+    say(&names::readable(key)).into_owned()
 }
 
 /// How far a column of this width moves in to stand in the middle of the room.

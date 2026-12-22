@@ -1,14 +1,14 @@
 //! Questions and answers copied from a spreadsheet or read from a CSV file.
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub(super) struct Row {
+pub struct Row {
     pub question: String,
     pub answer: String,
     pub why: String,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct Rows {
+pub struct Rows {
     pub found: Vec<Row>,
     /// Lines with something in them that lack a question or an answer.
     pub incomplete: usize,
@@ -40,7 +40,7 @@ const HEADINGS: [&str; 12] = [
 ///
 /// A line that cannot be understood is counted and left out. Guessing would
 /// give a question the wrong answer.
-pub(super) fn read(text: &str) -> Rows {
+pub fn read(text: &str) -> Rows {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = cells(text, separator(text));
     let heading = |cell: Option<&String>| {

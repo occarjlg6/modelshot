@@ -1,0 +1,106 @@
+//! What people call the providers, the benchmarks and their parts, in both
+//! clients. The recorded names stay as they are in every file.
+use modelshot_core::{
+    bench::{Plan, Preset},
+    study::Provider,
+};
+
+pub fn provider(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Mock => "Simulation (offline)",
+        Provider::Manual => "Manual import",
+        Provider::Compatible => "Local OpenAI-compatible",
+        Provider::Ollama => "Ollama",
+        Provider::Openai => "OpenAI",
+        Provider::Gemini => "Google Gemini",
+        Provider::Openrouter => "OpenRouter",
+        Provider::Anthropic => "Anthropic",
+    }
+}
+
+/// Where a server on this computer listens unless it was told otherwise.
+pub fn usual_address(provider: Provider) -> &'static str {
+    match provider {
+        Provider::Ollama => "http://127.0.0.1:11434",
+        _ => "http://127.0.0.1:8080",
+    }
+}
+
+/// The scripted answers of the simulation. Their recorded names say nothing
+/// to a person.
+pub fn simulation(name: &str) -> &str {
+    match name {
+        "perfect" => "All correct",
+        "regressed" => "Some incorrect",
+        "flaky" => "Some unavailable",
+        _ => name,
+    }
+}
+
+pub fn preset(preset: Preset) -> &'static str {
+    match preset {
+        Preset::Quick => "Quick",
+        Preset::Standard => "Standard",
+        Preset::Thorough => "Thorough",
+    }
+}
+
+/// A version as people write it, once with its v.
+pub fn version(version: &str) -> String {
+    let mut signs = version.chars();
+    let marked =
+        matches!(signs.next(), Some('v' | 'V')) && signs.next().is_some_and(|c| c.is_ascii_digit());
+    if marked {
+        version.to_owned()
+    } else {
+        format!("v{version}")
+    }
+}
+
+/// The name of a benchmark, as its author or the form calls it.
+pub fn benchmark(plan: &Plan) -> String {
+    match &plan.settings.pack {
+        Some(pack) => format!("{} {}", pack.name, version(&pack.version)),
+        None => preset(plan.settings.preset).into(),
+    }
+}
+
+/// A category or skill key as words: "multistep_arithmetic" reads as
+/// "Multistep arithmetic". The recorded key stays in tooltips and exports.
+pub fn readable(key: &str) -> String {
+    let words: Vec<String> = key
+        .split(['_', '-', ' '])
+        .enumerate()
+        .map(|(i, word)| {
+            let mut letters = word.chars();
+            match word {
+                "api" | "css" | "csv" | "html" | "json" | "sql" | "xml" => word.to_uppercase(),
+                _ if i > 0 => word.to_owned(),
+                _ => letters
+                    .next()
+                    .map(|first| first.to_uppercase().chain(letters).collect())
+                    .unwrap_or_default(),
+            }
+        })
+        .collect();
+    words.join(" ")
+}
+
+/// The first line of a question names it in every list.
+pub fn first_line(text: &str) -> &str {
+    text.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .unwrap_or_default()
+}
+
+/// A message about a setting, as a sentence of its own.
+pub fn sentence(message: &str) -> String {
+    let mut letters = message.trim().chars();
+    let first = letters.next().map(char::to_uppercase);
+    let mut text: String = first.into_iter().flatten().chain(letters).collect();
+    if !text.ends_with(['.', '!', '?']) {
+        text.push('.');
+    }
+    text
+}

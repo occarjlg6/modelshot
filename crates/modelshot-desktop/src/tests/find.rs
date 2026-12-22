@@ -2,10 +2,11 @@
 //! pointing at it after a second.
 use super::layout::{contrast, inks};
 use super::*;
-use crate::find::{At, FADE, HOLD, Needle, PLACES};
+use crate::find::{At, FADE, HOLD, PLACES};
 use egui::{Key, Theme};
 use modelshot_core::bench::{Plan, Settings};
 use modelshot_engine::saved::{Profile, SavedModel};
+use modelshot_engine::search::Needle;
 
 /// One frame at an exact time.
 fn at(app: &mut App, ctx: &Context, time: f64) -> egui::FullOutput {

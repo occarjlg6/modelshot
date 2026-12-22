@@ -4,11 +4,9 @@
 //! K or the pointer, so ten answers take ten key presses and no scrolling
 //! back and forth.
 use super::*;
-use crate::diff::{self, Line};
 use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
-use crate::view::{Filter, Row, View, outcome};
 use eframe::egui::{
     self, CursorIcon, EventFilter, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense,
     Stroke, Ui, WidgetInfo, pos2, vec2,
@@ -17,7 +15,12 @@ use modelshot_core::{
     bench::Task,
     study::{Criterion, Diagnostic, Grade, Method, Observation, Status},
 };
-use modelshot_engine::{display, storage::utc};
+use modelshot_engine::{
+    diff::{self, Line},
+    display::{self, outcome},
+    storage::utc,
+    view::{Filter, Note, Row, View},
+};
 
 const ROW: f32 = 50.;
 
@@ -561,6 +564,19 @@ fn answer_list(
     picked
 }
 
+/// The note beside an answer, in a few words.
+pub(super) fn noted(note: Note) -> &'static str {
+    match note {
+        Note::Unanswered(status) => outcome(status).0,
+        Note::ToJudge => "To judge",
+        Note::Ungraded => "Ungraded",
+        Note::FormatOnly => "Format-only",
+        Note::NewlyUngraded => "Newly ungraded",
+        Note::NewlyGraded => "Newly graded",
+        Note::MethodChanged => "Grading method changed",
+    }
+}
+
 fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let painter = ui.painter();
     let sign = Rect::from_center_size(pos2(rect.left() + 20., rect.center().y), vec2(20., 20.));
@@ -576,15 +592,15 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let score = figures(ui, &score, &medium(size::SMALL), ink);
     let taken = score.size().x;
     painter.galley(pos2(right - taken, upper - score.size().y / 2.), score, ink);
-    let (note, tint) = match &row.note {
-        Some(note) if row.ungraded => (note.clone(), c.warn),
-        Some(note) => (note.clone(), c.muted),
+    let (note, tint) = match row.note {
+        Some(note) if row.ungraded => (noted(note).to_owned(), c.warn),
+        Some(note) => (noted(note).to_owned(), c.muted),
         None if view.pair() && row.changed => (format!("was {}", pct(row.before)), c.muted),
         None => (String::new(), c.muted),
     };
     let note = truncated(ui, &note, regular(size::TINY), tint, rect.width() * 0.46);
-    let noted = note.size().x;
-    painter.galley(pos2(right - noted, lower - note.size().y / 2.), note, tint);
+    let width = note.size().x;
+    painter.galley(pos2(right - width, lower - note.size().y / 2.), note, tint);
     let left = rect.left() + 40.;
     let name = truncated(
         ui,
@@ -604,7 +620,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
         &detail,
         regular(size::TINY),
         c.muted,
-        right - noted - 10. - left,
+        right - width - 10. - left,
     );
     painter.galley(pos2(left, lower - detail.size().y / 2.), detail, c.muted);
 }

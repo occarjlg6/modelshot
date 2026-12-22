@@ -19,3 +19,12 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 time = { version = "0.3", features = ["formatting", "parsing"] }
 sha2 = "0.10"
 base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+# Credential Manager, for a key that a person asked to keep.
+keyring-core = "1"
+windows-native-keyring-store = { version = "1.1", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# The password store of the session, for a key that a person asked to keep.
+secret-service = { version = "6", features = ["crypto-rust"] }
