@@ -278,6 +278,19 @@ fn find_digest(tags: &Value, requested: &str) -> Option<String> {
     (id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("sha256:{id}"))
 }
 
+/// How the finish reasons of a request with a refused key read.
+pub(crate) const KEY_REFUSED: [&str; 3] = ["HTTP 401", "HTTP 403", "HTTP 400 API_KEY_INVALID"];
+
+/// Google answers a wrong key with HTTP 400 and a fixed reason code. That
+/// code is the only part of an error body that is looked at.
+pub(crate) fn names_a_wrong_key(body: &[u8]) -> bool {
+    serde_json::from_slice::<Value>(body).is_ok_and(|v| {
+        v["error"]["details"]
+            .as_array()
+            .is_some_and(|all| all.iter().any(|d| d["reason"] == "API_KEY_INVALID"))
+    })
+}
+
 /// Count actual attempts, including retries, across adjacent prompts.
 #[derive(Default)]
 struct FailureLimit {
@@ -289,10 +302,11 @@ struct FailureLimit {
 impl FailureLimit {
     fn observe(&mut self, response: &Response) {
         if response.status == Status::CredentialBlocked
-            || matches!(
-                response.finish_reason.as_deref(),
-                Some("HTTP 401" | "HTTP 403")
-            ) && response.status == Status::ProviderError
+            || response.status == Status::ProviderError
+                && response
+                    .finish_reason
+                    .as_deref()
+                    .is_some_and(|reason| KEY_REFUSED.contains(&reason))
         {
             self.stopped = true;
             return;
@@ -354,6 +368,14 @@ fn receive(model: &Model, request: RequestBuilder) -> (Response, bool, Option<Du
             .get(reqwest::header::RETRY_AFTER)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| retry_after(v, time::OffsetDateTime::now_utc()));
+        if model.provider == Provider::Gemini && status.as_u16() == 400 {
+            let mut body = Vec::new();
+            // Without a readable body the number has to do.
+            let _ = resp.take(64 * 1024).read_to_end(&mut body);
+            if names_a_wrong_key(&body) {
+                failure.finish_reason = Some("HTTP 400 API_KEY_INVALID".into());
+            }
+        }
         return (
             failure,
             status.is_server_error() || matches!(status.as_u16(), 408 | 429),
@@ -615,6 +637,28 @@ mod tests {
                     .unwrap()
                     .contains(token)
             );
+        }
+    }
+
+    #[test]
+    fn a_wrong_key_at_google_ends_the_run_and_says_so() {
+        for (code, reason, stopped) in [
+            ("API_KEY_INVALID", "HTTP 400 API_KEY_INVALID", true),
+            ("BAD_TEMPERATURE", "HTTP 400", false),
+        ] {
+            let body = json!({"error":{"code":400,"message":"detail","details":[{"reason":code}]}});
+            let replies = vec![("400 Bad Request", body.to_string())];
+            let (origin, worker) = crate::model_list::tests::serve(replies);
+            let model = Model::new(Provider::Gemini, "synthetic".into());
+            let client = client(true, Duration::from_secs(5)).unwrap();
+            let (response, again, _) = receive(&model, client.post(origin));
+            worker.join().unwrap();
+            assert_eq!(response.status, Status::ProviderError);
+            assert_eq!(response.finish_reason.as_deref(), Some(reason));
+            assert!(!again && response.validate(&model).is_ok());
+            let mut limit = FailureLimit::default();
+            limit.observe(&response);
+            assert_eq!(limit.stopped, stopped);
         }
     }
 

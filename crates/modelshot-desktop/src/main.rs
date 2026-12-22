@@ -575,6 +575,8 @@ impl App {
         if capture.model.provider.remote() && !permissions.allow_remote {
             return Err("Enable provider access explicitly for this run.".into());
         }
+        // The engine only knows the key of this run and those of the environment.
+        self.free_of_keys(|key| key.check(&(&capture.model, &capture.plan, &capture.answers)))?;
         let key = if scheduled {
             self.timer.as_ref().and_then(|t| t.key.clone())
         } else {

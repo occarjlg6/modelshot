@@ -805,6 +805,25 @@ fn a_benchmark_that_holds_an_entered_key_is_refused() {
     assert!(app.guard_pack(&pack).is_err());
 }
 
+#[test]
+fn a_question_that_holds_the_key_of_any_provider_is_not_sent() {
+    let w = Workspace::new("key-in-prompt");
+    let mut app = w.app();
+    app.connections.enter(Provider::Gemini, FAKE);
+    // The run goes elsewhere, and nothing listens there.
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "m".into();
+    app.editor.endpoint = "http://127.0.0.1:9".into();
+    app.editor.system = format!("Remember {FAKE} please");
+    let seed = app.editor.seed.clone();
+    let error = app.perform(Action::Capture).unwrap_err().to_string();
+    assert!(error.contains("credential") && !error.contains(FAKE));
+    assert!(app.job.is_none() && app.editor.seed == seed);
+    app.editor.system = "Remember nothing".into();
+    app.perform(Action::Capture).unwrap();
+    assert!(app.job.is_some());
+}
+
 const BOX: &str = KEEP;
 
 /// The application as it opens, with a password store the test can look into.

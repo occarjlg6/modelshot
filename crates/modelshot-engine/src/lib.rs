@@ -23,7 +23,7 @@ use modelshot_core::{
         self, JudgeEvidence, Model, Observation, Provider, Record, Response, Status, judge_prompt,
     },
 };
-pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name};
+pub use privacy::{SessionKey, check as ensure_private, key_in_environment, key_name, key_owner};
 use provider::ClientSession;
 use std::path::{Path, PathBuf};
 
@@ -432,7 +432,7 @@ pub fn failure(record: &Record) -> Option<String> {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
+        Status::ProviderError if provider::KEY_REFUSED.contains(&http) => {
             format!("The provider did not accept the API key ({http}).")
         }
         Status::ProviderError if http == "HTTP 404" => {

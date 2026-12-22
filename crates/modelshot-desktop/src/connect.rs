@@ -14,7 +14,7 @@ use eframe::egui::{
     vec2,
 };
 use modelshot_engine::{
-    Error, SessionKey, key_in_environment, key_name,
+    Error, SessionKey, key_in_environment, key_name, key_owner,
     model_list::{self, Catalog, Listed, Trouble},
 };
 use std::collections::BTreeMap;
@@ -1254,20 +1254,11 @@ fn key_page(provider: Provider) -> (&'static str, &'static str) {
     (address.trim_start_matches("https://"), address)
 }
 
-/// How the keys of each provider start.
-const MARKS: [(&str, Provider); 4] = [
-    ("sk-ant-", Provider::Anthropic),
-    ("sk-or-", Provider::Openrouter),
-    ("AIza", Provider::Gemini),
-    // Last, because the first two start the same way.
-    ("sk-", Provider::Openai),
-];
-
 /// Whether a key was put where the name of a model belongs. Snapshots and
 /// saved models hold that name, so a key must not get into it.
 pub fn is_key(name: &str) -> bool {
     let name = name.trim();
-    name.len() >= 16 && MARKS.iter().any(|(mark, _)| name.starts_with(mark))
+    name.len() >= 16 && key_owner(name).is_some()
 }
 
 /// Why a key cannot be used as it was typed. A key that names another provider
@@ -1277,11 +1268,10 @@ fn flaw(provider: Provider, typed: &str) -> Option<String> {
         return None;
     }
     let typed = typed.trim();
-    let owner = MARKS.iter().find(|(mark, _)| typed.starts_with(mark));
-    if let Some((_, owner)) = owner.filter(|(_, owner)| *owner != provider) {
+    if let Some(owner) = key_owner(typed).filter(|owner| *owner != provider) {
         return Some(format!(
             "This looks like a key for {}, not for {}.",
-            editor::provider_label(*owner),
+            editor::provider_label(owner),
             editor::provider_label(provider)
         ));
     }
