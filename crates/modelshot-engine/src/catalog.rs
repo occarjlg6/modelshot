@@ -10,14 +10,17 @@ use reqwest::{blocking::Client, header::HeaderValue};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashSet;
-use std::io::Read;
-use std::time::Duration;
+use std::io::{ErrorKind, Read};
+use std::time::{Duration, Instant};
 
 /// Several hundred models with long descriptions fit in one page.
-const MAX_PAGE: u64 = 8 * 1024 * 1024;
+const MAX_PAGE: usize = 8 * 1024 * 1024;
 const MAX_PAGES: usize = 20;
 const MAX_MODELS: usize = 5000;
 const PAGE: u32 = 1000;
+/// Every wait for the next part of an answer has a limit of its own. This is
+/// the one for a whole page, so that a server cannot trickle for ever.
+const PAGE_TIME: Duration = Duration::from_secs(60);
 
 /// Why a provider gave no list. Its own words are never repeated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
@@ -66,7 +69,8 @@ pub struct Catalog {
 }
 
 /// List the models of a provider. Hosted ones need the same explicit
-/// permission as a run. `cancelled` is asked before every page.
+/// permission as a run. `cancelled` is asked before every page and while one
+/// arrives.
 pub fn list(
     provider: Provider,
     endpoint: Option<&str>,
@@ -97,6 +101,7 @@ pub fn list(
         origin,
         client: provider::client(provider.local(), wait)?,
         secret: provider::credential(provider, key)?,
+        time: PAGE_TIME,
     };
     let catalog = source.read(cancelled)?;
     privacy::check(&catalog.models)?;
@@ -111,6 +116,8 @@ struct Source<'a> {
     origin: &'a str,
     client: Client,
     secret: Option<HeaderValue>,
+    /// How long one page may take.
+    time: Duration,
 }
 
 /// What follows a page.
@@ -132,13 +139,8 @@ impl Source<'_> {
             if cancelled() {
                 return Err(Trouble::Cancelled.into());
             }
-            let answer = self.page(cursor.as_deref())?;
-            let rows = answer[match self.provider {
-                Provider::Gemini | Provider::Ollama => "models",
-                _ => "data",
-            }]
-            .as_array()
-            .ok_or(Trouble::Unreadable)?;
+            let answer = self.page(cursor.as_deref(), &cancelled)?;
+            let rows = self.rows(&answer).ok_or(Trouble::Unreadable)?;
             for row in rows {
                 if let Some(model) = listed(self.provider, row)
                     && known.insert(model.id.clone())
@@ -170,7 +172,23 @@ impl Source<'_> {
         })
     }
 
-    fn page(&self, cursor: Option<&str>) -> Result<Value, Trouble> {
+    /// The models of a page, or nothing when it is not a list of models.
+    fn rows<'v>(&self, answer: &'v Value) -> Option<&'v [Value]> {
+        let answer = answer.as_object()?;
+        let rows = match self.provider {
+            // Google leaves an empty field out.
+            Provider::Gemini => answer.get("models").unwrap_or(&Value::Null),
+            Provider::Ollama => answer.get("models")?,
+            _ => answer.get("data")?,
+        };
+        // Some servers write an empty list as null.
+        if rows.is_null() {
+            return Some(&[]);
+        }
+        rows.as_array().map(Vec::as_slice)
+    }
+
+    fn page(&self, cursor: Option<&str>, cancelled: impl Fn() -> bool) -> Result<Value, Trouble> {
         let path = match self.provider {
             Provider::Gemini => "/v1beta/models",
             Provider::Ollama => "/api/tags",
@@ -193,25 +211,38 @@ impl Source<'_> {
                 request = request.query(&[(after, cursor)]);
             }
         }
-        let answer = provider::signed(self.provider, request, self.secret.as_ref())
+        let started = Instant::now();
+        let mut answer = provider::signed(self.provider, request, self.secret.as_ref())
             .send()
-            .map_err(|e| {
-                if e.is_timeout() {
-                    Trouble::Timeout
-                } else {
-                    Trouble::Unreachable
-                }
-            })?;
+            .map_err(|e| unanswered(&e))?;
         let status = answer.status();
         let mut bytes = Vec::new();
-        let read = answer.take(MAX_PAGE + 1).read_to_end(&mut bytes);
+        let read = loop {
+            if cancelled() {
+                break Err(Trouble::Cancelled);
+            }
+            if started.elapsed() > self.time {
+                break Err(Trouble::Timeout);
+            }
+            if bytes.len() > MAX_PAGE {
+                break Err(Trouble::Unreadable);
+            }
+            let mut part = [0; 16 * 1024];
+            match answer.read(&mut part) {
+                Ok(0) => break Ok(()),
+                Ok(n) => bytes.extend_from_slice(&part[..n]),
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                Err(e) => {
+                    let cause = e.get_ref().and_then(|e| e.downcast_ref());
+                    break Err(cause.map_or(Trouble::Unreachable, unanswered));
+                }
+            }
+        };
+        // The status says what is wrong even when its explanation is cut.
         if !status.is_success() {
             return Err(refusal(self.provider, status.as_u16(), &bytes));
         }
-        read.map_err(|_| Trouble::Unreachable)?;
-        if bytes.len() as u64 > MAX_PAGE {
-            return Err(Trouble::Unreadable);
-        }
+        read?;
         serde_json::from_slice(&bytes).map_err(|_| Trouble::Unreadable)
     }
 
@@ -232,6 +263,14 @@ impl Source<'_> {
             Some(text) if !text.is_empty() && text.len() <= 4096 => Next::Page(text.to_owned()),
             _ => Next::Lost,
         }
+    }
+}
+
+fn unanswered(error: &reqwest::Error) -> Trouble {
+    if error.is_timeout() {
+        Trouble::Timeout
+    } else {
+        Trouble::Unreachable
     }
 }
 
@@ -256,6 +295,13 @@ fn refusal(provider: Provider, status: u16, body: &[u8]) -> Trouble {
     }
 }
 
+/// Whether a request can name a model like this. It says nothing about
+/// whether the provider has one.
+pub fn askable(provider: Provider, id: &str) -> bool {
+    let model = Model::new(provider, id.to_owned());
+    model.validate().is_ok() && provider::endpoint(&model).is_ok()
+}
+
 /// One row of a list, or nothing when Modelshot could not ask that model.
 fn listed(provider: Provider, row: &Value) -> Option<Listed> {
     let text = |key: &str| row[key].as_str();
@@ -264,11 +310,9 @@ fn listed(provider: Provider, row: &Value) -> Option<Listed> {
         Provider::Ollama => text("name")?,
         _ => text("id")?,
     };
-    // Checked like a typed one. Invisible characters would make two
-    // different models look the same.
-    let model = Model::new(provider, id.to_owned());
-    if id.chars().any(invisible) || model.validate().is_err() || provider::endpoint(&model).is_err()
-    {
+    // Checked like a typed one, whose outer spaces are cut. Invisible
+    // characters would make two different models look the same.
+    if id != id.trim() || id.chars().any(invisible) || !askable(provider, id) {
         return None;
     }
     if provider == Provider::Gemini
@@ -354,15 +398,33 @@ fn named_for_another_use(id: &str) -> bool {
     // Local models often call their ordinary chat variant "instruct".
     let old = base.starts_with("gpt-3.5");
     base.split(|c: char| !c.is_ascii_alphanumeric())
-        .any(|part| USES.contains(&part) && (part != "instruct" || old))
+        .map(str::to_ascii_lowercase)
+        .any(|part| USES.contains(&part.as_str()) && (part != "instruct" || old))
 }
 
+/// Characters that show nothing or change the order of the others.
 fn invisible(c: char) -> bool {
     c.is_control()
-        || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{feff}')
+        || matches!(
+            c,
+            '\u{ad}'
+                | '\u{34f}'
+                | '\u{61c}'
+                | '\u{115f}'
+                | '\u{1160}'
+                | '\u{17b4}'
+                | '\u{17b5}'
+                | '\u{180e}'
+                | '\u{2800}'
+                | '\u{3164}'
+                | '\u{feff}'
+                | '\u{ffa0}'
+        )
         || ('\u{200b}'..='\u{200f}').contains(&c)
         || ('\u{2028}'..='\u{202e}').contains(&c)
         || ('\u{2060}'..='\u{206f}').contains(&c)
+        || ('\u{fe00}'..='\u{fe0f}').contains(&c)
+        || ('\u{e0000}'..='\u{e0fff}').contains(&c)
 }
 
 /// A display name on one line, without characters that hide or reorder text.
@@ -446,6 +508,7 @@ mod tests {
             origin,
             client: provider::client(true, Duration::from_secs(5)).unwrap(),
             secret: key.and_then(|key| provider::credential(provider, Some(&key)).unwrap()),
+            time: PAGE_TIME,
         }
     }
 
@@ -605,6 +668,21 @@ mod tests {
     }
 
     #[test]
+    fn a_name_tells_other_uses_in_any_spelling() {
+        for (id, other) in [
+            ("nomic-embed-text:v1", true),
+            ("Qwen/Qwen3-Embedding-0.6B", true),
+            ("hf.co/Qwen/Qwen3-Embedding-0.6B-GGUF:Q8_0", true),
+            ("Qwen/Qwen-Image", true),
+            ("Qwen/Qwen2.5-7B-Instruct", false),
+            ("gpt-3.5-turbo-instruct", true),
+            ("ft:gpt-4o:me:image-captions:a1", false),
+        ] {
+            assert_eq!(named_for_another_use(id), other, "{id}");
+        }
+    }
+
+    #[test]
     fn a_hosted_list_needs_permission_and_a_key_of_that_provider() {
         let key = privacy::SessionKey::new(Provider::Openai, KEY).unwrap();
         let ask = |provider, allowed| list(provider, None, Some(&key), allowed, || true);
@@ -701,6 +779,64 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_list_is_no_mistake() {
+        for (provider, answer) in [
+            (Provider::Compatible, json!({"object":"list","data":null})),
+            (Provider::Ollama, json!({"models":null})),
+            (Provider::Gemini, json!({})),
+            (Provider::Openai, json!({"data":[]})),
+        ] {
+            let catalog = read(provider, vec![("200 OK", answer)]).0.unwrap();
+            assert!(catalog.models.is_empty() && catalog.complete);
+        }
+        for (provider, answer) in [
+            (Provider::Compatible, json!({})),
+            (Provider::Gemini, json!([])),
+            (Provider::Gemini, json!({"models":"none"})),
+        ] {
+            let result = read(provider, vec![("200 OK", answer)]).0;
+            assert!(matches!(result, Err(Error::Catalog(Trouble::Unreadable))));
+        }
+    }
+
+    #[test]
+    fn an_answer_that_only_trickles_ends() {
+        // Starts to answer and then sends a byte now and then, or nothing.
+        let slow = |every: Option<Duration>, wait: u64, time: u64, stop: bool| {
+            let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+            let origin = format!("http://{}", socket.local_addr().unwrap());
+            std::thread::spawn(move || {
+                let (mut stream, _) = socket.accept().unwrap();
+                let _ = stream.read(&mut [0; 4096]);
+                let head = "HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\n{";
+                let _ = stream.write_all(head.as_bytes());
+                let end = Instant::now() + Duration::from_secs(8);
+                while Instant::now() < end {
+                    std::thread::sleep(every.unwrap_or(Duration::from_secs(8)));
+                    if stream.write_all(b" ").is_err() {
+                        break;
+                    }
+                }
+            });
+            let mut source = source(Provider::Openai, &origin);
+            source.client = provider::client(true, Duration::from_millis(wait)).unwrap();
+            source.time = Duration::from_millis(time);
+            let started = Instant::now();
+            let result = source.read(|| stop && started.elapsed() > Duration::from_millis(300));
+            assert!(started.elapsed() < Duration::from_secs(5));
+            match result {
+                Err(Error::Catalog(trouble)) => trouble,
+                other => panic!("{other:?}"),
+            }
+        };
+        let now_and_then = Some(Duration::from_millis(50));
+        assert_eq!(slow(now_and_then, 3000, 400, false), Trouble::Timeout);
+        assert_eq!(slow(now_and_then, 3000, 60_000, true), Trouble::Cancelled);
+        // It did answer, so it is slow and not out of reach.
+        assert_eq!(slow(None, 300, 60_000, false), Trouble::Timeout);
+    }
+
+    #[test]
     fn a_list_that_never_ends_or_is_too_long_stops() {
         // The cursor does not move.
         let stuck = json!({"data":[{"id":"model-a"}],"has_more":true,"last_id":"model-a"});
@@ -714,7 +850,7 @@ mod tests {
         let catalog = read(Provider::Anthropic, vec![("200 OK", lost)]).0.unwrap();
         assert!(!catalog.complete);
         // One page over the limit is refused, not cut.
-        let long = "x".repeat(MAX_PAGE as usize + 10);
+        let long = "x".repeat(MAX_PAGE + 10);
         let (origin, worker) = serve(vec![("200 OK", long)]);
         let result = source(Provider::Openai, &origin).read(|| false);
         assert!(matches!(result, Err(Error::Catalog(Trouble::Unreadable))));
@@ -725,7 +861,9 @@ mod tests {
     fn names_that_mislead_or_cannot_be_asked_are_left_out() {
         let long = "m".repeat(257);
         let rows = json!({"data":[{"id":"good"},{"id":"go\u{200b}od"},{"id":"bad\nline"},{"id":"\u{202e}doog"},
-            {"id":""},{"id":long},{"id":7},{"name":"no id"},null]});
+            {"id":""},{"id":long},{"id":7},{"name":"no id"},null,
+            // Typed by hand, these would name another model.
+            {"id":" good"},{"id":"good "},{"id":"good\u{a0}"},{"id":"good\u{2800}"},{"id":"good\u{fe0f}"}]});
         let catalog = read(Provider::Openai, vec![("200 OK", rows)]).0.unwrap();
         assert_eq!(ids(&catalog), ["good"]);
         let rows = json!({"models":[

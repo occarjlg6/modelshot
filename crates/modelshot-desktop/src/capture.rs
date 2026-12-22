@@ -344,14 +344,14 @@ impl App {
                     "Not the model of the baseline. The result will compare two models."
                 },
             );
-            if self.editor.provider.remote() {
-                ui.add_space(space::XS);
+            let unfolded = disclosure(ui, ("change-model", form), "Change model", |ui| {
+                let chosen = self.editor.provider_ui(ui);
+                self.model_ui(ui, chosen);
+            });
+            // Below the line that unfolds, which stays where it was pressed.
+            if unfolded.is_none() && self.editor.provider.remote() {
                 self.key_ui(ui, false);
             }
-            disclosure(ui, ("change-model", form), "Change model", |ui| {
-                let chosen = self.editor.provider_ui(ui);
-                self.identify(ui, chosen);
-            });
         } else {
             heading(ui, "Model");
             let chosen = self.editor.provider_ui(ui);
@@ -585,7 +585,7 @@ impl App {
             if simulated {
                 "Next: check the plan. Simulated runs send nothing."
             } else {
-                "Next: check requests and limits. Nothing is sent yet."
+                "Next: check requests and limits. No question is sent yet."
             }
         };
         if let Some(refusal) = refusal {
@@ -658,6 +658,13 @@ impl App {
                     when(timer.previous.entry.time_ms)
                 ),
             );
+            if timer.key.is_some() {
+                fact(
+                    ui,
+                    "API key",
+                    "Its own copy, in memory until the schedule stops.",
+                );
+            }
             if let Some(remaining) = timer.clock.remaining() {
                 fact(
                     ui,
@@ -718,7 +725,7 @@ impl App {
                 );
             },
             |ui| {
-                small(ui, "Nothing has been sent yet");
+                small(ui, "No question has been sent yet");
             },
         );
         if back {
@@ -1045,7 +1052,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
         ),
         p => (
             format!("Goes to {}", editor::provider_label(p)),
-            "The provider may charge your account. You review requests and limits before anything is sent.",
+            "The provider may charge your account. You review requests and limits before any question is sent.",
         ),
     };
     ui.horizontal_top(|ui| {

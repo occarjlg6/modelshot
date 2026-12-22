@@ -3,8 +3,9 @@
 //!
 //! The store encrypts what it holds while the person is signed out. It does
 //! not hide a key from a program that runs with the account of the person, and
-//! no page may say that it does. Linux has a case in which a store writes
-//! plain text, so a made-up value goes first and the files are searched for it.
+//! no page may say that it does. On Linux the store may be any program, and the
+//! usual one writes plain text when it has no password. So a made-up value goes
+//! first, and a key follows only once a file shows that it was encrypted.
 use modelshot_core::study::Provider;
 use std::sync::Arc;
 use zeroize::Zeroizing;
@@ -19,6 +20,8 @@ pub(super) enum Trouble {
     Locked,
     /// It would keep the key as readable text.
     Readable,
+    /// Nothing shows that it encrypts what it keeps.
+    Unproven,
     Refused,
 }
 
@@ -67,12 +70,12 @@ mod system {
     use super::{Found, Store, Trouble, label};
     use modelshot_core::study::Provider;
     use secret_service::{
-        EncryptionType, Error,
+        EncryptionType, Error, SearchItemsResult,
         blocking::{Item, SecretService},
     };
     use std::{
-        collections::HashMap,
-        path::{Path, PathBuf},
+        collections::{BTreeMap, HashMap},
+        path::PathBuf,
         time::{SystemTime, UNIX_EPOCH},
     };
     use zeroize::Zeroizing;
@@ -99,12 +102,34 @@ mod system {
         HashMap::from([("application", "Modelshot"), ("key", what)])
     }
 
+    /// The entries of a provider. A locked store may hide what it has, so
+    /// having none counts only once it is there and open.
+    fn search<'a>(
+        service: &'a SecretService<'_>,
+        provider: Provider,
+        unlock: bool,
+    ) -> Result<SearchItemsResult<Item<'a>>, Trouble> {
+        let found = service.search_items(named(provider.name()))?;
+        if !found.unlocked.is_empty() || !found.locked.is_empty() {
+            return Ok(found);
+        }
+        let store = service.get_default_collection()?;
+        if !store.is_locked()? {
+            return Ok(found);
+        }
+        if !unlock {
+            return Err(Trouble::Locked);
+        }
+        store.unlock()?;
+        Ok(service.search_items(named(provider.name()))?)
+    }
+
     fn read(item: &Item<'_>) -> Result<Found, Trouble> {
         let secret = Zeroizing::new(item.get_secret()?);
         let key = std::str::from_utf8(&secret).map_err(|_| Trouble::Refused)?;
         Ok(Found::Key {
             key: Zeroizing::new(key.to_owned()),
-            readable: in_plain_text(&folders(), key),
+            readable: shown(&files(&folders()), key),
         })
     }
 
@@ -112,15 +137,19 @@ mod system {
         fn keep(&self, provider: Provider, key: &str) -> Result<(), Trouble> {
             let service = connect()?;
             let store = service.get_default_collection()?;
+            let folders = folders();
+            if files(&folders).is_empty() {
+                return Err(Trouble::Unproven);
+            }
             store.ensure_unlocked().or_else(|_| store.unlock())?;
-            // GNOME Keyring writes plain text when it has no password, and
-            // does not say so. Try it with a value that opens nothing.
+            // Try it with a value that opens nothing.
             let now = SystemTime::now().duration_since(UNIX_EPOCH);
             let trial = format!(
                 "modelshot-trial-{}-{}",
                 std::process::id(),
                 now.unwrap_or_default().as_nanos()
             );
+            let before = files(&folders);
             let item = store.create_item(
                 "Modelshot: check before saving",
                 named("trial"),
@@ -128,25 +157,30 @@ mod system {
                 true,
                 "text/plain",
             )?;
-            let readable = in_plain_text(&folders(), &trial);
+            let after = files(&folders);
             item.delete()?;
-            if readable {
-                return Err(Trouble::Readable);
-            }
+            proof(&before, &after, &trial)?;
             let attributes = named(provider.name());
-            store.create_item(
+            let item = store.create_item(
                 &label(provider),
                 attributes,
                 key.as_bytes(),
                 true,
                 "text/plain",
             )?;
+            if shown(&files(&folders), key) {
+                item.delete()?;
+                return Err(Trouble::Readable);
+            }
             Ok(())
         }
 
         fn find(&self, provider: Provider, unlock: bool) -> Result<Found, Trouble> {
             let service = connect()?;
-            let found = service.search_items(named(provider.name()))?;
+            let found = match search(&service, provider, unlock) {
+                Err(Trouble::Locked) if !unlock => return Ok(Found::Locked),
+                found => found?,
+            };
             if let Some(item) = found.unlocked.first() {
                 return read(item);
             }
@@ -162,7 +196,7 @@ mod system {
 
         fn forget(&self, provider: Provider) -> Result<(), Trouble> {
             let service = connect()?;
-            let found = service.search_items(named(provider.name()))?;
+            let found = search(&service, provider, true)?;
             for item in &found.locked {
                 item.unlock()?;
             }
@@ -173,37 +207,60 @@ mod system {
         }
     }
 
-    /// Where GNOME Keyring keeps its files, now and before 2010.
+    type Files = BTreeMap<PathBuf, Zeroizing<Vec<u8>>>;
+
+    /// Where GNOME Keyring keeps its files, now and before 2010. It may have
+    /// been started with another data folder than Modelshot, so both count.
     fn folders() -> Vec<PathBuf> {
-        let home = std::env::var_os("HOME").map(PathBuf::from);
-        let data = std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .or_else(|| home.as_ref().map(|home| home.join(".local/share")));
+        let path = |name| std::env::var_os(name).map(PathBuf::from);
+        let data = path("XDG_DATA_HOME").filter(|path| path.is_absolute());
+        let home = path("HOME");
+        let usual = home.as_ref().map(|home| home.join(".local/share"));
         let old = home.map(|home| home.join(".gnome2"));
-        let parents = data.into_iter().chain(old);
+        let parents = [data, usual, old].into_iter().flatten();
         parents.map(|parent| parent.join("keyrings")).collect()
     }
 
-    pub(super) fn in_plain_text(folders: &[PathBuf], secret: &str) -> bool {
-        let holds = |path: &Path| {
-            // Far above any collection of passwords.
-            const LIMIT: u64 = 64 << 20;
-            let small = path
-                .metadata()
-                .is_ok_and(|m| m.is_file() && m.len() <= LIMIT);
-            let bytes = small.then(|| std::fs::read(path).ok()).flatten();
-            let bytes = Zeroizing::new(bytes.unwrap_or_default());
+    pub(super) fn files(folders: &[PathBuf]) -> Files {
+        // Far above any collection of passwords.
+        const LIMIT: u64 = 64 << 20;
+        let entries = folders.iter().filter_map(|folder| folder.read_dir().ok());
+        entries
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.metadata()
+                    .is_ok_and(|m| m.is_file() && m.len() <= LIMIT)
+            })
+            .filter_map(|path| {
+                let bytes = Zeroizing::new(std::fs::read(&path).ok()?);
+                Some((path, bytes))
+            })
+            .collect()
+    }
+
+    pub(super) fn shown(files: &Files, secret: &str) -> bool {
+        let secret = secret.as_bytes();
+        files.values().any(|bytes| {
             bytes
                 .windows(secret.len().max(1))
-                .any(|part| part == secret.as_bytes())
-        };
-        folders
+                .any(|part| part == secret)
+        })
+    }
+
+    /// Whether the trial value ended up in an encrypted file. GNOME Keyring
+    /// starts one with a mark of its own, which it leaves out of the readable
+    /// file it writes when it has no password.
+    pub(super) fn proof(before: &Files, after: &Files, trial: &str) -> Result<(), Trouble> {
+        const MARK: &[u8] = b"GnomeKeyring\n\r\0\n";
+        if shown(after, trial) {
+            return Err(Trouble::Readable);
+        }
+        let encrypted = after
             .iter()
-            .filter_map(|folder| std::fs::read_dir(folder).ok())
-            .flatten()
-            .flatten()
-            .any(|entry| holds(&entry.path()))
+            .any(|(path, bytes)| before.get(path) != Some(bytes) && bytes.starts_with(MARK));
+        encrypted.then_some(()).ok_or(Trouble::Unproven)
     }
 }
 
@@ -263,18 +320,31 @@ mod system {
 
 #[cfg(all(test, target_os = "linux"))]
 #[test]
-fn a_key_is_found_in_a_file_that_shows_it() {
+fn a_store_has_to_prove_that_it_encrypts() {
+    use system::{files, proof, shown};
     let folder = std::env::temp_dir().join(format!("modelshot-vault-{}", std::process::id()));
     std::fs::create_dir(&folder).unwrap();
-    let folders = [folder.join("missing"), folder.clone()];
-    let shows = |secret| system::in_plain_text(&folders, secret);
-    std::fs::write(
-        folder.join("login.keyring"),
-        b"GnomeKeyring\n\r\0\n\xff\x00",
-    )
-    .unwrap();
-    assert!(!shows("synthetic-key"));
-    std::fs::write(folder.join("blank.keyring"), "[1]\nsecret=synthetic-key\n").unwrap();
-    assert!(shows("synthetic-key") && !shows("synthetic-kez"));
+    let all = || files(&[folder.join("missing"), folder.clone()]);
+    let write = |name: &str, bytes: &[u8]| std::fs::write(folder.join(name), bytes).unwrap();
+    let nothing = all();
+    assert!(nothing.is_empty());
+    assert_eq!(proof(&nothing, &nothing, "trial"), Err(Trouble::Unproven));
+    // Encrypted, and written while the trial was kept.
+    write("login.keyring", b"GnomeKeyring\n\r\0\n\x01");
+    let first = all();
+    assert_eq!(proof(&nothing, &first, "trial"), Ok(()));
+    // The same file as before says nothing about the trial.
+    assert_eq!(proof(&first, &first, "trial"), Err(Trouble::Unproven));
+    write("login.keyring", b"GnomeKeyring\n\r\0\n\x02");
+    assert_eq!(proof(&first, &all(), "trial"), Ok(()));
+    // Nor does a file of another kind.
+    let second = all();
+    write("other.wallet", b"KWALLET\n\r\0\r\n");
+    assert_eq!(proof(&second, &all(), "trial"), Err(Trouble::Unproven));
+    // Readable text is found, whatever else was written.
+    write("blank.keyring", b"[1]\nsecret=trial\n");
+    write("login.keyring", b"GnomeKeyring\n\r\0\n\x03");
+    assert_eq!(proof(&second, &all(), "trial"), Err(Trouble::Readable));
+    assert!(shown(&all(), "trial") && !shown(&all(), "trail"));
     std::fs::remove_dir_all(folder).unwrap();
 }

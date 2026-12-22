@@ -4,8 +4,8 @@
 //! that provider, until it is removed or the application closes. It outlives
 //! that only if the person ticks the box beside it, and then in the password
 //! store of the system, never in a file of Modelshot. A model list is asked
-//! for by a press of its button and by nothing else, and it carries no question
-//! of a benchmark.
+//! for by a press of its button or by Enter in the key field above it, and by
+//! nothing else. It carries no question of a benchmark.
 use super::vault::{Found, Store};
 use super::*;
 use crate::icons::{self, Icon};
@@ -62,6 +62,8 @@ struct Connection {
     typed: bool,
     /// The row the keyboard is on.
     index: Option<usize>,
+    /// The button that asks for the list, to know whether it has the focus.
+    button: Option<Id>,
     kept: Kept,
     work: Option<Work>,
     /// What the password store could not do.
@@ -87,12 +89,18 @@ struct Work {
     done: mpsc::Receiver<Done>,
     /// The key was edited since.
     edited: bool,
+    /// What the person asked for meanwhile. It follows as soon as this ends.
+    next: Option<Order>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Order {
     Keep,
-    Open { unlock: bool },
+    /// `asked` by the person, who may have to unlock the store for it and
+    /// wants the key in the field. The start of the application is not.
+    Open {
+        asked: bool,
+    },
     Forget,
 }
 
@@ -183,7 +191,7 @@ impl Connections {
     /// The key entered for a provider, or nothing when the environment has to
     /// supply it. An unusable one is an error and never a silent fallback.
     pub fn key(&self, provider: Provider) -> Result<Option<SessionKey>> {
-        let Some(typed) = self.all.get(&provider).map(|c| c.key.trim()) else {
+        let Some(typed) = self.all.get(&provider).map(|c| c.key.as_str()) else {
             return Ok(None);
         };
         if typed.is_empty() {
@@ -192,7 +200,7 @@ impl Connections {
         if let Some(flaw) = flaw(provider, typed) {
             return Err(flaw.into());
         }
-        Ok(Some(SessionKey::new(provider, typed)?))
+        Ok(Some(SessionKey::new(provider, typed.trim())?))
     }
 
     /// Whether a request to this provider would have a key.
@@ -237,11 +245,16 @@ impl Connections {
                     order: Order::Keep,
                     done,
                     edited: false,
+                    next: None,
                 });
             }
             State::Saved => connection.kept = Kept::This { readable: false },
             State::Readable => connection.kept = Kept::This { readable: true },
             State::Earlier => connection.kept = Kept::Earlier,
+            State::Undeleted => {
+                connection.kept = Kept::Earlier;
+                connection.trouble = Some(UNDELETED.into());
+            }
             State::Locked => connection.kept = Kept::Locked,
             State::Refused => connection.trouble = Some(unkept(vault::Trouble::Readable)),
         }
@@ -264,7 +277,7 @@ impl Connections {
         if !std::mem::replace(&mut self.opened, true) {
             for provider in self.home.kept_keys() {
                 if provider.remote() {
-                    self.order(ctx, provider, Order::Open { unlock: false });
+                    self.order(ctx, provider, Order::Open { asked: false });
                 }
             }
         }
@@ -281,30 +294,54 @@ impl Connections {
         }
         let mut done = Vec::new();
         for (provider, connection) in &mut self.all {
-            let Some(work) = &connection.work else {
+            let Some(work) = connection.work.take() else {
                 continue;
             };
             let result = match work.done.try_recv() {
                 Ok(result) => result,
-                Err(mpsc::TryRecvError::Empty) => continue,
+                Err(mpsc::TryRecvError::Empty) => {
+                    connection.work = Some(work);
+                    continue;
+                }
                 Err(mpsc::TryRecvError::Disconnected) => match work.order {
                     Order::Keep => Done::Kept(Err(vault::Trouble::Refused)),
                     Order::Open { .. } => Done::Found(Err(vault::Trouble::Refused)),
                     Order::Forget => Done::Forgotten(Err(vault::Trouble::Refused)),
                 },
             };
-            let edited = work.edited;
-            connection.work = None;
-            done.push((*provider, connection.settle(result, edited)));
+            let loaded = connection.settle(result, &work);
+            let next = work.next.filter(|next| match next {
+                Order::Keep => usable(*provider, &connection.key),
+                _ => connection.kept != Kept::Nothing,
+            });
+            done.push((*provider, loaded, next));
         }
-        for (provider, _) in &done {
+        for (provider, _, next) in &done {
             // The note follows what the store has, whatever just happened.
             if self.of(*provider).kept == Kept::Nothing {
                 let _ = self.note(*provider, false);
             }
+            if let Some(next) = next {
+                self.order(ctx, *provider, *next);
+            }
         }
-        done.retain(|(_, loaded)| *loaded);
-        done.into_iter().map(|(provider, _)| provider).collect()
+        done.retain(|(_, loaded, _)| *loaded);
+        done.into_iter().map(|(provider, ..)| provider).collect()
+    }
+
+    /// Let a deletion that is under way end before the application does. That
+    /// takes a moment, unless the system waits for a password.
+    pub fn finish(&mut self) {
+        let ctx = egui::Context::default();
+        let end = Instant::now() + Duration::from_secs(2);
+        let deleting = |c: &Connection| {
+            let work = c.work.as_ref();
+            work.is_some_and(|w| w.order == Order::Forget || w.next == Some(Order::Forget))
+        };
+        while self.all.values().any(deleting) && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(5));
+            self.poll(&ctx);
+        }
     }
 
     /// Write down whether the store has a key of this provider, so that it is
@@ -344,12 +381,13 @@ impl Connections {
             order,
             done,
             edited: false,
+            next: None,
         });
         let ctx = ctx.clone();
         std::thread::spawn(move || {
             let result = match order {
                 Order::Keep => Done::Kept(store.keep(provider, &key)),
-                Order::Open { unlock } => Done::Found(store.find(provider, unlock)),
+                Order::Open { asked } => Done::Found(store.find(provider, asked)),
                 Order::Forget => Done::Forgotten(store.forget(provider)),
             };
             let _ = sender.send(result);
@@ -372,6 +410,12 @@ impl Connections {
             answer,
             cancel: cancel.clone(),
         };
+        // No test may contact a provider, whatever it presses.
+        #[cfg(test)]
+        if provider.remote() {
+            std::mem::forget(sender);
+            return;
+        }
         let ctx = ctx.clone();
         let endpoint = (!endpoint.is_empty()).then(|| endpoint.to_owned());
         std::thread::spawn(move || {
@@ -385,7 +429,8 @@ impl Connections {
     /// The key of a hosted provider and what is known about it.
     ///
     /// `offer` adds the box that keeps it. The review leaves it out, so that
-    /// the only box to tick there is the one that allows the run.
+    /// the only box to tick there is the one that allows the run. What the
+    /// store could not do is said on every page.
     fn key_ui(&mut self, ui: &mut Ui, provider: Provider, focus: bool, offer: bool) -> Typed {
         let store = self.store.is_some();
         let mut order = None;
@@ -441,11 +486,14 @@ impl Connections {
                 field.response.request_focus();
             }
             result.changed = field.response.changed();
-            result.entered = entered;
             if result.changed {
                 connection.edited();
             }
-            let typed = !connection.key.trim().is_empty();
+            let typed = !connection.key.is_empty();
+            result.entered = entered && typed;
+            // Whoever removes a key expects no copy of it to stay.
+            let copied = matches!(connection.kept, Kept::This { .. })
+                || matches!(&connection.work, Some(w) if w.order == Order::Keep && !w.edited);
             let mut remove = false;
             egui::Sides::new().height(18.).shrink_left().wrap().show(
                 ui,
@@ -482,20 +530,37 @@ impl Connections {
                         small(ui, "Paste another key to use it in this session instead.");
                     }
                 },
-                |ui| remove = typed && action(ui, "Remove key").clicked(),
+                |ui| {
+                    if !typed {
+                        return;
+                    }
+                    remove = if copied {
+                        action(ui, "Remove and delete")
+                            .on_hover_text("Empties the field and deletes the saved copy.")
+                    } else {
+                        action(ui, "Remove key")
+                    }
+                    .clicked();
+                },
             );
             if remove {
-                // Whoever removes a key expects no copy of it to stay.
-                order = (connection.kept != Kept::Nothing).then_some(Order::Forget);
+                if copied {
+                    order = connection.want(Order::Forget);
+                }
                 connection.key = Default::default();
                 connection.edited();
                 result.changed = true;
+                // The action is gone. The next key goes here.
+                field.response.request_focus();
             }
-            let locked = connection.kept == Kept::Locked && !typed;
-            let ask = offer && (typed || !environment || connection.kept != Kept::Nothing);
-            if store && (connection.work.is_some() || locked || ask) {
-                let usable = self::flaw(provider, &connection.key).is_none();
-                order = order.or(connection.keep_ui(ui, usable));
+            if store {
+                let usable = usable(provider, &connection.key);
+                let offer = offer && (typed || !environment || connection.kept != Kept::Nothing);
+                let (wish, gone) = connection.keep_ui(ui, usable, offer);
+                order = order.or(wish.and_then(|wish| connection.want(wish)));
+                if gone {
+                    field.response.request_focus();
+                }
             }
         });
         if let Some(order) = order {
@@ -537,6 +602,7 @@ impl Connections {
                 };
                 ui.add_enabled_ui(ready || asking, |ui| {
                     let button = Push::new(Look::Secondary, text).width(ASK).show(ui);
+                    connection.button = Some(button.id);
                     if button.clicked() {
                         if asking {
                             connection.forget_list();
@@ -568,13 +634,24 @@ impl Connection {
         }
     }
 
+    /// Give the password store something to do, now or after what it does.
+    fn want(&mut self, order: Order) -> Option<Order> {
+        let Some(work) = &mut self.work else {
+            return Some(order);
+        };
+        work.next = (work.order != order).then_some(order);
+        None
+    }
+
     /// Take in what the password store did. Returns whether it gave a key.
-    fn settle(&mut self, done: Done, edited: bool) -> bool {
+    fn settle(&mut self, done: Done, work: &Work) -> bool {
         match done {
-            Done::Kept(Ok(())) if edited => self.kept = Kept::Earlier,
+            Done::Kept(Ok(())) if work.edited => self.kept = Kept::Earlier,
             Done::Kept(Ok(())) => self.kept = Kept::This { readable: false },
             Done::Found(Ok(Found::Key { key, readable })) => {
-                if !self.key.trim().is_empty() {
+                // Only the person can put it over what is in the field.
+                let asked = work.order == Order::Open { asked: true };
+                if work.edited || !asked && !self.key.is_empty() {
                     self.kept = Kept::Earlier;
                     return false;
                 }
@@ -593,21 +670,55 @@ impl Connection {
                 self.trouble = Some(unread(trouble));
             }
             Done::Forgotten(Err(_)) => {
-                self.trouble = Some(format!(
-                    "The saved copy could not be deleted. Look for Modelshot in {STORE} to delete it."
-                ));
+                self.trouble = Some(UNDELETED.into());
             }
         }
         false
     }
 
     /// The box that keeps the key after the application closes, and the only
-    /// way to do so. It starts empty.
-    fn keep_ui(&mut self, ui: &mut Ui, usable: bool) -> Option<Order> {
-        let mut order = None;
-        let typed = !self.key.trim().is_empty();
-        if let Some(work) = &self.work {
+    /// way to do so. It starts empty. Below it, what the store has or does.
+    ///
+    /// Returns what the person wants from the store, and whether the control
+    /// that had the keyboard is gone.
+    fn keep_ui(&mut self, ui: &mut Ui, usable: bool, offer: bool) -> (Option<Order>, bool) {
+        let typed = !self.key.is_empty();
+        let mut wish = None;
+        let mut gone = false;
+        let mut press = |ui: &mut Ui, text: &str, order: Order| {
+            let button = action(ui, text);
+            if button.clicked() {
+                wish = Some(order);
+                gone = button.has_focus();
+            }
+        };
+        let closed = self.kept == Kept::Locked && !typed;
+        let mut keep = None;
+        if offer && !closed {
+            // Shows what was asked for, also while the store works on it.
+            let before = match &self.work {
+                Some(work) => match work.next.unwrap_or(work.order) {
+                    Order::Keep => true,
+                    Order::Forget => false,
+                    Order::Open { .. } => matches!(self.kept, Kept::This { .. }),
+                },
+                None => matches!(self.kept, Kept::This { .. }),
+            };
+            let mut ticked = before;
             line(ui, 18., |ui| {
+                ui.spacing_mut().item_spacing.x = 7.;
+                ui.add_enabled_ui(usable, |ui| {
+                    ui.checkbox(&mut ticked, "Remember this key on this computer");
+                });
+                explain(ui, PROTECTION);
+            });
+            if ticked != before {
+                keep = Some(if ticked { Order::Keep } else { Order::Forget });
+            }
+        }
+        if let Some(work) = &self.work {
+            // As high as the text it stands in for.
+            line(ui, 15., |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add(egui::Spinner::new().size(13.).color(colors(ui).accent));
                 small(
@@ -617,55 +728,23 @@ impl Connection {
                         Order::Open { .. } => {
                             "Reading your saved key. Your system may ask for your password."
                         }
-                        Order::Forget => "Deleting the saved key…",
+                        Order::Forget => {
+                            "Deleting the saved key. Your system may ask for your password."
+                        }
                     },
                 );
             });
-            return None;
+            return (keep, false);
         }
-        if self.kept == Kept::Locked && !typed {
-            egui::Sides::new().height(18.).shrink_left().wrap().show(
-                ui,
-                |ui| match &self.trouble {
-                    Some(trouble) => problem(ui, trouble),
-                    None => {
-                        small(ui, "Your key is saved. The password store is locked.");
-                    }
-                },
-                |ui| {
-                    let text = if self.trouble.is_some() {
-                        "Try again"
-                    } else {
-                        "Unlock"
-                    };
-                    if action(ui, text).clicked() {
-                        order = Some(Order::Open { unlock: true });
-                    }
-                },
-            );
-            return order;
-        }
-        ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 7.;
-            let before = matches!(self.kept, Kept::This { .. });
-            let mut keep = before;
-            // The review has a narrow column, where the text needs two lines.
-            ui.vertical(|ui| {
-                ui.set_max_width(ui.available_width() - 23.);
-                ui.add_enabled_ui(typed && usable, |ui| {
-                    ui.checkbox(&mut keep, "Remember this key on this computer");
-                });
-            });
-            explain(ui, PROTECTION);
-            if keep != before {
-                order = Some(if keep { Order::Keep } else { Order::Forget });
-            }
-        });
-        if let Some(trouble) = &self.trouble {
+        if let Some(trouble) = self.trouble.as_ref().filter(|_| !closed) {
             problem(ui, trouble);
-            return order;
         }
         match self.kept {
+            Kept::Nothing | Kept::This { .. } if !offer => {}
+            Kept::Nothing | Kept::This { readable: false } if self.trouble.is_some() => {}
+            Kept::Nothing if !usable => {
+                small(ui, "Enter your key first. Then you can choose to keep it.");
+            }
             Kept::Nothing => {
                 small(
                     ui,
@@ -680,23 +759,41 @@ impl Connection {
                 "Your password store has no password any more, so its file shows this key. Untick it to delete it.",
             ),
             Kept::Earlier | Kept::Locked => {
+                let open = Order::Open { asked: true };
                 egui::Sides::new().height(18.).shrink_left().wrap().show(
                     ui,
-                    |ui| {
-                        small(
-                            ui,
-                            "An earlier key is still saved. Tick the box to replace it.",
-                        )
+                    |ui| match &self.trouble {
+                        Some(trouble) if closed => problem(ui, trouble),
+                        _ => {
+                            small(
+                                ui,
+                                if closed {
+                                    "Your key is saved. The password store is locked."
+                                } else if !typed {
+                                    "Your saved key is not in use."
+                                } else if usable && offer {
+                                    "An earlier key is still saved. Tick the box to replace it."
+                                } else {
+                                    "An earlier key is still saved."
+                                },
+                            );
+                        }
                     },
                     |ui| {
-                        if action(ui, "Delete it").clicked() {
-                            order = Some(Order::Forget);
+                        if !closed {
+                            press(ui, "Delete it", Order::Forget);
+                            ui.add_space(space::S);
+                            press(ui, "Use it", open);
+                        } else if self.trouble.is_some() {
+                            press(ui, "Try again", open);
+                        } else {
+                            press(ui, "Unlock", open);
                         }
                     },
                 );
             }
         }
-        order
+        (keep.or(wish), gone)
     }
 
     /// The text field and, once a list is known, the list that opens below it.
@@ -727,26 +824,30 @@ impl Connection {
         } else {
             "Exact model ID"
         };
-        let field = ui.add(
-            input(name)
-                .id(id)
-                .hint_text(hint)
-                .margin(Margin {
-                    left: 9,
-                    right: if known { 30 } else { 9 },
-                    top: 7,
-                    bottom: 7,
-                })
-                .desired_width(width),
-        );
+        let sound = name.trim().is_empty() || catalog::askable(provider, name.trim());
+        let field = checked(ui, sound, |ui| {
+            ui.add(
+                input(name)
+                    .id(id)
+                    .hint_text(hint)
+                    .margin(Margin {
+                        left: 9,
+                        right: if known { 30 } else { 9 },
+                        top: 7,
+                        bottom: 7,
+                    })
+                    .desired_width(width),
+            )
+        });
         if focus {
             field.request_focus();
         }
         if std::mem::take(&mut self.arrived) && known {
             // Open it for whoever is waiting, not for whoever went on.
+            let waiting = [Some(id), Some(key_id(provider)), self.button];
             let elsewhere = ui
                 .memory(|m| m.focused())
-                .is_some_and(|other| other != id && other != key_id(provider));
+                .is_some_and(|other| !waiting.contains(&Some(other)));
             if !elsewhere && self.listed(name.trim()).is_none() {
                 show(&mut self.open, &mut self.typed, &mut self.index);
                 field.request_focus();
@@ -763,6 +864,10 @@ impl Connection {
             self.index = None;
         } else if field.clicked() || step != 0 && !self.open {
             show(&mut self.open, &mut self.typed, &mut self.index);
+        }
+        if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            // What was typed is meant as it is.
+            self.open = false;
         }
         let c = colors(ui);
         let arrow = Rect::from_min_max(
@@ -883,6 +988,16 @@ impl Connection {
     /// went, or what the provider says about the chosen model.
     fn note(&self, ui: &mut Ui, provider: Provider, name: &str, ready: bool) {
         let who = who(provider);
+        let asking = matches!(self.list, List::Asking { .. });
+        if !asking && !name.is_empty() && !catalog::askable(provider, name) {
+            let text = if provider == Provider::Gemini {
+                "Not a model identifier of Google Gemini. Write it without \"models/\" in front."
+            } else {
+                "Not a model identifier. It is too long or has a hidden character."
+            };
+            problem(ui, text);
+            return;
+        }
         match &self.list {
             List::Unasked if !ready => {
                 small(
@@ -891,10 +1006,16 @@ impl Connection {
                 );
             }
             List::Unasked => {
-                small(
-                    ui,
-                    format!("Load models asks {who} for its list. No question is sent."),
-                );
+                let mut text = if provider.remote() {
+                    format!("Load models sends the key to {who} to get its list.")
+                } else {
+                    format!("Load models asks {who} for its list.")
+                };
+                text.push_str(" No question is sent.");
+                if !self.key.is_empty() {
+                    text.push_str(" Enter in the key field does the same.");
+                }
+                small(ui, text);
             }
             List::Asking { .. } => {
                 line(ui, 18., |ui| {
@@ -1110,15 +1231,17 @@ fn key_page(provider: Provider) -> (&'static str, &'static str) {
 /// Why a key cannot be used as it was typed. A key that names another provider
 /// is never sent to this one.
 fn flaw(provider: Provider, typed: &str) -> Option<String> {
-    const MARKS: [(&str, Provider); 3] = [
+    const MARKS: [(&str, Provider); 4] = [
         ("sk-ant-", Provider::Anthropic),
         ("sk-or-", Provider::Openrouter),
         ("AIza", Provider::Gemini),
+        // Last, because the first two start the same way.
+        ("sk-", Provider::Openai),
     ];
-    let typed = typed.trim();
     if typed.is_empty() {
         return None;
     }
+    let typed = typed.trim();
     let owner = MARKS.iter().find(|(mark, _)| typed.starts_with(mark));
     if let Some((_, owner)) = owner.filter(|(_, owner)| *owner != provider) {
         return Some(format!(
@@ -1132,6 +1255,11 @@ fn flaw(provider: Provider, typed: &str) -> Option<String> {
         .then(|| "This is not a whole key. Copy it again, without spaces.".into())
 }
 
+/// Whether there is a key and nothing speaks against it.
+fn usable(provider: Provider, typed: &str) -> bool {
+    !typed.is_empty() && flaw(provider, typed).is_none()
+}
+
 /// The place that keeps a key, in the middle of a sentence.
 const STORE: &str = if cfg!(windows) {
     "Windows Credential Manager"
@@ -1139,20 +1267,27 @@ const STORE: &str = if cfg!(windows) {
     "the password store of your system"
 };
 
+const UNDELETED: &str = if cfg!(windows) {
+    "The saved copy could not be deleted. Look for Modelshot in Windows Credential Manager to delete it."
+} else {
+    "The saved copy could not be deleted. Look for Modelshot in the password settings of your system to delete it."
+};
+
 /// What keeping a key protects from, and what it does not.
 const PROTECTION: &str = if cfg!(windows) {
     "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
      Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
-     your disk or a backup. It does not protect it from a program that runs with your account, \
-     which can ask for it as Modelshot does. Leave it off on an account you share.\n\nUntick it to \
-     delete the saved copy."
-} else {
-    "Off until you tick it. The password store of your system, such as GNOME Keyring, then keeps \
-     the key, encrypted with your password. Modelshot never writes it to a file of its own. It \
-     first tries the store with a made-up value and saves nothing if that can be read in the \
-     files.\n\nThis protects the key if someone gets your disk or a backup. It does not protect it \
+     your disk or a backup, as long as your Windows account has a password. It does not protect it \
      from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
      off on an account you share.\n\nUntick it to delete the saved copy."
+} else {
+    "Off until you tick it. GNOME Keyring, the password store of most Linux desktops, then keeps \
+     the key, encrypted with its password. That is usually the one you sign in with. Modelshot \
+     never writes the key to a file of its own. It first tries the store with a made-up value, and \
+     saves nothing unless the file of the store shows that it was encrypted.\n\nThis protects the \
+     key if someone gets your disk or a backup, as well as that password does. It does not protect \
+     it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
+     it off on an account you share.\n\nUntick it to delete the saved copy."
 };
 
 /// Why a key was not kept. It stays in memory in every case.
@@ -1164,6 +1299,9 @@ fn unkept(trouble: vault::Trouble) -> String {
         vault::Trouble::Locked => "The password store stayed locked, so the key was not saved.",
         vault::Trouble::Readable => {
             "Your password store has no password, so it would keep the key as readable text. The key was not saved."
+        }
+        vault::Trouble::Unproven => {
+            "Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring."
         }
         vault::Trouble::Refused => "The password store did not accept the key. It was not saved.",
     }
@@ -1202,7 +1340,9 @@ fn trouble(provider: Provider, endpoint: &str, error: &Error) -> String {
         Trouble::Unreachable if provider.local() => {
             let usual = editor::usual_address(provider);
             let at = if endpoint.is_empty() { usual } else { endpoint };
-            format!("Nothing answers at {at}. Start the server and try again.")
+            format!(
+                "Nothing answers at {at}. Start the server, or change its address in Advanced settings."
+            )
         }
         Trouble::Unreachable => {
             format!("Could not reach {name}. Check the internet connection and try again.")
@@ -1231,14 +1371,19 @@ impl App {
         let provider = self.editor.provider;
         let unkeyed = provider.remote() && !self.connections.ready(provider);
         if provider.remote() {
-            self.key_ui(ui, chosen && unkeyed);
+            let entered = self.key_ui(ui, chosen && unkeyed);
+            if entered && self.connections.ready(provider) {
+                let ctx = ui.ctx().clone();
+                self.connections.ask(&ctx, provider, "");
+            }
             ui.add_space(space::XS);
         }
         self.identify(ui, chosen && !unkeyed);
     }
 
-    /// The key field on its own, for the pages that do not choose a model.
-    pub(super) fn key_ui(&mut self, ui: &mut Ui, focus: bool) {
+    /// The key field on its own, for a page or a moment without the model.
+    /// Returns whether Enter was pressed on a key.
+    pub(super) fn key_ui(&mut self, ui: &mut Ui, focus: bool) -> bool {
         let provider = self.editor.provider;
         let review = matches!(self.page, Page::Confirm { .. });
         let typed = self.connections.key_ui(ui, provider, focus, !review);
@@ -1246,12 +1391,17 @@ impl App {
             // A permission was given for the key that was there.
             self.editor.clear_permissions();
         }
-        if typed.entered && !review {
-            let ctx = ui.ctx().clone();
-            if self.connections.ready(provider) {
-                self.connections.ask(&ctx, provider, "");
-            }
+        if self
+            .timer
+            .as_ref()
+            .is_some_and(|t| t.key.is_some() && t.model.provider == provider)
+        {
+            small(
+                ui,
+                "The running schedule uses its own copy of the key it started with, until you stop it.",
+            );
         }
+        typed.entered
     }
 
     /// What names the model: an identifier, a label or a simulated profile.

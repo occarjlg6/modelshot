@@ -23,7 +23,7 @@ jobs:
       - run: cargo +stable fmt --all --check
       - run: python3 scripts/ci.py cargo +stable clippy --workspace --all-targets --frozen -- -D warnings
       - run: python3 scripts/ci.py cargo +stable test --workspace --frozen
-      # Ordinary tests never open the passwords of whoever runs them. These two
+      # Ordinary tests never open the passwords of whoever runs them. These
       # keep a made-up key in the store of the disposable runner and delete it.
       - name: Keep and delete a made-up key in GNOME Keyring
         if: runner.os == 'Linux'
@@ -31,6 +31,21 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y gnome-keyring dbus
           dbus-run-session -- sh -c 'printf synthetic | gnome-keyring-daemon --unlock --components=secrets && python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store'
+      - name: Keep no key in a GNOME Keyring without a password
+        if: runner.os == 'Linux'
+        env:
+          MODELSHOT_STORE: readable
+          # Not the folder of the keyring, which has to be found all the same.
+          XDG_DATA_HOME: ${{ runner.temp }}/elsewhere
+          XDG_RUNTIME_DIR: ${{ runner.temp }}/runtime
+        run: |
+          mkdir -m 700 "$XDG_RUNTIME_DIR"
+          folder=~/.local/share/keyrings
+          rm -rf "$folder" && mkdir -p "$folder"
+          printf '[keyring]\ndisplay-name=Open\nctime=0\nmtime=0\nlock-on-idle=false\nlock-after=false\n' > "$folder/Open.keyring"
+          printf Open > "$folder/default"
+          dbus-run-session -- sh -c 'env -u XDG_DATA_HOME gnome-keyring-daemon --start --components=secrets && python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store'
+          ! grep -r synthetic-key "$folder"
       - name: Keep and delete a made-up key in Windows Credential Manager
         if: runner.os == 'Windows'
         run: python3 scripts/ci.py cargo +stable test --frozen -p modelshot-desktop -- --ignored system_store

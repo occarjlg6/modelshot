@@ -14,7 +14,7 @@ Modelshot protects the user's machine, credentials, private evaluation material,
 | Display and export | Terminal quoting for raw data. Inert JSON with HTML-sensitive characters escaped, DOM text insertion, hashed script policy and no external assets in generated reports. Aggregate export omits raw evidence and private group names. | Unicode lookalikes and misleading text remain possible. A malicious author can edit an HTML attachment. Aggregate statistics can disclose business information. |
 | Extensions | The application loads versioned data packs. Third-party generator code stays outside the process. | Building a community tool or executing pasted code requires a separate trust decision. Inspect data before disclosing it to a provider. |
 
-Version 1 accepts up to 1 MiB. Version 2 and checkpoint readers cap input at 64 MiB. Private packs are limited to 4 MiB on input. HTTP bodies are bounded at 2 MiB. Limits constrain serialized data. In-memory copies and validation may require more space.
+Version 1 accepts up to 1 MiB. Version 2 and checkpoint readers cap input at 64 MiB. Private packs are limited to 4 MiB on input. HTTP bodies are bounded at 2 MiB, and each page of a model list at 8 MiB and 60 seconds. Limits constrain serialized data. In-memory copies and validation may require more space.
 
 ## Optional Rust execution
 
@@ -40,8 +40,21 @@ A container shares the host kernel. Runtime vulnerabilities, side channels and r
 
 See [security guidance](../SECURITY.md) for reporting and [format limits](SNAPSHOT_FORMAT.md) for validation details.
 
-## Community exchange and temporary keys
+## Community exchange and provider keys
 
 Treat authorship and license text as user claims. Inspect every variant before remote scheduling. A valid digest cannot prevent a malicious prompt, a leaked reference or an incorrect answer key. Imported packs never select a model, authorize a request, install software or carry executable rubrics. Local versions are written exclusively under `benchmarks/`. Avoid sharing private files even when their names look harmless.
 
-A temporary desktop credential overrides the environment for its provider and operation only. The engine checks outgoing records, model settings and the plan for accidental verbatim echoes before opening a checkpoint. It rejects returned credential echoes before recording a response. These checks cannot reliably detect transformed secrets. Zeroizing the owned buffer cannot erase copies in the clipboard, operating system, HTTP stack, transient UI memory or swap. Use scoped, revocable provider keys.
+A key entered in the desktop application overrides the environment for its provider only and stays in memory until it is removed or the application closes. This is longer than before, when leaving a page cleared it. Permissions still clear on every page. The gain is that a model list and the run that follows need one paste instead of several, each of which would leave the key on the clipboard again. The engine checks outgoing records, model settings and the plan for accidental verbatim echoes before opening a checkpoint. It rejects returned credential echoes before recording a response. These checks cannot reliably detect transformed secrets. Zeroizing the owned buffer cannot erase copies in the clipboard, operating system, HTTP stack, transient UI memory or swap. Use scoped, revocable provider keys.
+
+A key outlives the application only after its box is ticked, and then in the password store of the system.
+
+| Threat | Control | Residual risk |
+| --- | --- | --- |
+| Someone reads the disk, a backup or a synced folder | The Secret Service or Credential Manager encrypts the key. `kept-keys.json` holds provider names only. | A weak password of the store or the account. A Windows account without a password, which Modelshot cannot detect. The form names the condition. |
+| A store on Linux writes plain text, as GNOME Keyring does without a password | A made-up value goes first. The key follows only if a file in the encrypted format of GNOME Keyring has just changed and no file shows the value. Any other store, and a keyring whose files are not in the usual folders, is refused. The files are searched again after saving and on every read. | A person who removes the password of the keyring later exposes a key that is already there. Modelshot warns at the next start. |
+| Another program with the same account asks the store | None. The operating systems allow it. The form and the guide say so. | The key is exposed to malware of the same user, as it is in the environment, in the clipboard and in memory. |
+| Another account or another computer | The store belongs to the account. The Windows entry has local persistence and does not roam. | An administrator of the computer. |
+| The key crosses the session bus on Linux | An encrypted session of the Secret Service. | A program with the same account can take the place of the service. |
+| Modelshot opens passwords unasked | The store is only opened for a provider named in `kept-keys.json` or after a press. A locked store is never unlocked on its own. | |
+
+**Load models** sends the key to the fixed origin of its provider, or nothing but the request to a server on this computer. It follows no redirect and no address in an answer, and it bounds the size, the pages and the time. Identifiers with control or invisible characters are left out. A provider or a local server can still offer a misleading name. The identifier is shown in full on the review page.
