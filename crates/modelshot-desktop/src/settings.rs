@@ -162,7 +162,7 @@ impl App {
             setting(
                 ui,
                 ("First steps", Topic::FirstSteps),
-                "A short list on Snapshots, until every step is done.",
+                "A short list on Snapshots, up to the fifth snapshot.",
                 |ui| {
                     let mut show = !interface.steps_hidden;
                     switch(ui, "First steps", &mut show);

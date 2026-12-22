@@ -187,7 +187,7 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
         .iter()
         .map(|r| (&r.question, &r.answer, &r.why))
         .collect();
-    ensure_private(&(texts, &rows.first))?;
+    ensure_private(&(texts, &rows.first, &rows.numbers, &rows.other))?;
     let written = draft.content.questions.iter().filter(|q| !q.untouched());
     let room = QUESTIONS.saturating_sub(written.count());
     let found = rows.found.len();
@@ -200,6 +200,13 @@ fn fill(out: &mut impl Write, draft: &mut Draft, from: &Path, finish: bool) -> R
         writeln!(
             out,
             "The first column{named} is left out. If the questions need it, write it into them."
+        )?;
+    }
+    if let Some(heading) = &rows.other {
+        writeln!(
+            out,
+            "The column “{}” is read as the reason and not sent to the model. If the questions need it, write it into them.",
+            short(heading, 40)
         )?;
     }
     if rows.wide > 0 {

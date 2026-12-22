@@ -415,6 +415,21 @@ fn every_setting_is_found_by_the_words_beside_its_control() {
             assert!(place.matches(word), "{} by {word:?}", place.name);
         }
     }
+    // The words of a choice, and of the box below the key.
+    for (name, words) in [
+        ("Simulated responses", "some unavailable"),
+        ("API key", crate::connect::KEEP),
+    ] {
+        let place = PLACES.iter().find(|place| place.name == name).unwrap();
+        for word in words
+            .to_lowercase()
+            .split_whitespace()
+            .filter(|w| w.len() > 3)
+        {
+            let known = ["this", "macos", "gnome", "windows"].contains(&word);
+            assert!(place.matches(word) || known, "{name} by {word:?}");
+        }
+    }
 }
 
 #[test]

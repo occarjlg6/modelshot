@@ -76,6 +76,7 @@ pub(super) struct Tour {
     /// What was open, to put it back when the tour is over.
     page: Page,
     tab: results::Tab,
+    alone: bool,
     current: Option<Arc<Opened>>,
     baseline: Option<Arc<Opened>>,
     /// The baseline of a simulated example, until the reader leaves it.
@@ -179,6 +180,7 @@ impl App {
             step: 0,
             page,
             tab: self.reading.tab,
+            alone: self.shell.alone,
             current: self.current.clone(),
             baseline: self.baseline.clone(),
             example,
@@ -344,6 +346,7 @@ impl App {
                 self.baseline = tour.baseline;
                 self.replaced = None;
                 self.reading = Default::default();
+                self.shell.alone = tour.alone;
             }
             if had && !finished {
                 self.page = tour.page;

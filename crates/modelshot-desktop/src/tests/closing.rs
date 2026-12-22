@@ -683,3 +683,35 @@ fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
     key(&mut app, Key::Escape);
     assert!(app.shell.closing.is_none());
 }
+
+#[test]
+fn a_review_goes_on_where_it_was_once_the_question_is_answered() {
+    let w = Workspace::new("closing-review-cursor");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (record, _) = modelshot_engine::example(4).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    app.perform(Action::PrepareReview("replay-001".into(), 1))
+        .unwrap();
+    click(&mut app, &ctx, "Your name or initials");
+    let mut written = String::new();
+    for (letter, answer) in [("a", ""), ("b", "Escape"), ("c", "Keep it open")] {
+        if !answer.is_empty() {
+            assert!(stays(&mut app, &ctx));
+            frame(&mut app, &ctx, vec![]);
+            if answer == "Escape" {
+                key(&mut app, &ctx, Key::Escape);
+            } else {
+                click(&mut app, &ctx, answer);
+            }
+            assert_eq!(app.shell.closing, None);
+        }
+        for _ in 0..3 {
+            frame(&mut app, &ctx, vec![]);
+        }
+        frame(&mut app, &ctx, vec![Input::Text(letter.into())]);
+        written += letter;
+        assert_eq!(app.review.as_ref().unwrap().name, written);
+    }
+}

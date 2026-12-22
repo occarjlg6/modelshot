@@ -229,7 +229,7 @@ impl App {
                 .truncate()
                 .selected_text(shown)
                 .height(320.)
-                .show_ui(ui, |ui| {
+                .show_list(ui, |ui| {
                     ui.set_max_width(room);
                     for provider in PROVIDERS {
                         let models = self.shelf.data.models().iter();
@@ -369,7 +369,7 @@ impl App {
                 .truncate()
                 .selected_text(&shown)
                 .height(320.)
-                .show_ui(ui, |ui| {
+                .show_list(ui, |ui| {
                     ui.set_max_width(320.);
                     let named = |p: &Profile| self.editor.profile.as_ref() == Some(p) && follows;
                     let plain = self.editor.profile.is_none() && self.editor.plain();

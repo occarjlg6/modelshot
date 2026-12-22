@@ -721,6 +721,7 @@ impl App {
             .and_then(|record| record.run().find(&form.task, form.attempt).ok());
         let mut close = false;
         let mut submit = false;
+        let snapshot = current.as_ref().map(|open| open.entry.id.clone());
         let limit = ctx.content_rect().size();
         let beside = answer.is_some() && limit.x >= 860.;
         let width = if beside {
@@ -729,7 +730,7 @@ impl App {
             (limit.x - 80.).min(560.)
         };
         let room = (limit.y - 250.).max(160.);
-        egui::Modal::new(Id::unique("human-review"))
+        egui::Modal::new(review_id())
             .frame(surface(ctx, 22))
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
@@ -741,13 +742,18 @@ impl App {
                 hint(ui, format!("{} · attempt {}", form.task, form.attempt));
                 ui.add_space(6.);
                 columns(ui, if beside { 2 } else { 1 }, 40., |ui, i| {
+                    // Another answer starts at its first line, also the one to
+                    // the same question in another snapshot.
                     egui::ScrollArea::vertical()
-                        .id_salt(("review", i))
+                        .id_salt(("review", i, &snapshot, &form.task, form.attempt))
                         .max_height(room)
                         .min_scrolled_height(room)
                         .auto_shrink([false, true])
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.y = space::S;
+                            if i == 0 {
+                                shell::page_keys(ui);
+                            }
                             match answer.filter(|_| beside && i == 0) {
                                 Some((task, observation)) => {
                                     follow_focus(ui, |ui| answers::judged(ui, task, observation));
@@ -801,6 +807,11 @@ impl App {
             }
         }
     }
+}
+
+/// The dialog of a review, to tell it from what covers it.
+pub(super) fn review_id() -> Id {
+    Id::unique("human-review")
 }
 
 /// One decision with its evidence for every criterion.

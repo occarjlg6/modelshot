@@ -1,4 +1,5 @@
 """Optional end-to-end report test with Playwright, Chromium and offline mock captures."""
+import json
 import os
 from pathlib import Path
 import re
@@ -44,9 +45,40 @@ def exercise(page, folder, width):
     assert "N/A" in page.locator("#cards").inner_text()
     assert "Fresh" not in page.locator("#track option").all_text_contents()
     assert page.locator(".item").count() == 30
+    open_report("written.html")
+    # One answer was judged before and waits now, the other one never came.
+    states = page.locator(".item summary").all_text_contents()
+    assert sum("To judge" in s for s in states) == 1, states
+    assert sum("Newly ungraded" in s for s in states) == 1, states
+    assert "PARTIAL. 1 replay answer that had a grade waits for a judgment now." in page.content()
+    page.select_option("#outcome", "Unscored")
+    assert page.locator(".item").count() == 2
     open_report("aggregate.html")
     assert not page.locator("#evidence").is_visible()
     print(f"Passed report controls and evidence at {width}px")
+
+
+def written(folder, run):
+    """Two questions for a person. Both answers are judged first. Later one waits and one is missing."""
+    (folder / "rows.csv").write_text("Say hello.,It greets\nSay goodbye.,It takes leave\n", encoding="utf-8")
+    run("benchmark", "new", "--from", "rows.csv", "--rule", "written", "--name", "Words")
+
+    def answers(sheet, texts, out, *source):
+        run("prepare", *source, "--out", sheet)
+        filled = json.loads((folder / sheet).read_text(encoding="utf-8"))
+        for slot, text in zip(filled["responses"], texts):
+            slot["answer"] = text
+        (folder / sheet).write_text(json.dumps(filled), encoding="utf-8")
+        run("import", sheet, "--model", "Chat", "--out", out)
+
+    answers("first.json", ("Hello.", "Goodbye."), "read.modelshot", "--pack", "Words")
+    judged = "read.modelshot"
+    for question in ("1", "2"):
+        out = f"judged-{question}.modelshot"
+        run("review", judged, "--task", question, "--reviewer", "Tester", "--mark", "pass:it does", "--out", out)
+        judged = out
+    answers("second.json", ("Hello again.", None), "later.modelshot", "--baseline", judged)
+    run("export", "later.modelshot", "--baseline", judged, "--out", "written.html")
 
 
 def main():
@@ -66,6 +98,7 @@ def main():
         run("export", "demo/latest.modelshot", "--redact", "--out", "aggregate.html")
         run("snapshot", "--model", "mock:perfect", "--pack", public, "--out", "fixed.modelshot")
         run("export", "fixed.modelshot", "--out", "fixed.html")
+        written(Path(work), run)
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(offline=True)
         page.set_default_timeout(4000)

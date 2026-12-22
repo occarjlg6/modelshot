@@ -369,7 +369,7 @@ fn choose(
     combo(salt)
         .width(170.)
         .selected_text(chosen.as_deref().map_or_else(|| any.to_owned(), &name))
-        .show_ui(ui, |ui| {
+        .show_list(ui, |ui| {
             option(ui, chosen, None, any);
             for (value, count) in options {
                 let label = format!("{} ({count})", name(value));

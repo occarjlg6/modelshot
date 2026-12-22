@@ -412,6 +412,8 @@ struct App {
     clipboard: Option<share::Clipboard>,
     /// The keyboard is on a control of the file dialog that takes no text.
     on_button: bool,
+    /// Nothing was typed or pressed in the file dialog since it opened.
+    untouched: bool,
     /// Where the last benchmark was opened from, for the next one.
     folder: Option<PathBuf>,
     action: Option<Action>,
@@ -469,6 +471,7 @@ impl App {
             sharing: None,
             clipboard: None,
             on_button: false,
+            untouched: false,
             folder: None,
             action: None,
             search: String::new(),
@@ -678,7 +681,10 @@ impl App {
             self.shell.closing = None;
         }
         // Its own page already says it. Said twice it reads as two problems.
-        if self.page != Page::Schedule {
+        if self.page == Page::Schedule {
+            // At the top of the form, which may have been left scrolled.
+            self.shell.forms += 1;
+        } else {
             self.status = Some((why.clone(), failed));
         }
         self.schedule_end = Some((why, failed));
@@ -694,6 +700,9 @@ impl App {
             Ok(path) => path,
             Err(why) => return Err(self.unsaved_run(&job, &why)),
         };
+        if !job.scheduled {
+            self.editor.renew();
+        }
         // Nothing is in flight any more. A panic below must not say so.
         let (scheduled, base) = (job.scheduled, job.base.take());
         let provider = job.provider;
@@ -701,8 +710,9 @@ impl App {
         let opened = Arc::new(Opened::load(path)?);
         self.history = self.home.history(false)?;
         let failed = opened.study().is_some_and(no_completions);
-        if !scheduled && opened.study().is_some_and(modelshot_engine::key_refused) {
-            self.connections.refused(provider);
+        let refused = opened.study().is_some_and(modelshot_engine::key_refused);
+        if !scheduled && (refused || !failed) {
+            self.connections.answered(provider, refused);
         }
         if scheduled {
             // Advance the watch's private parent only. A scheduled
@@ -753,7 +763,7 @@ impl App {
         if stopped {
             let text = match (scheduled, failed) {
                 (true, _) if self.timer.is_some() => {
-                    "The schedule before this one has ended. Its last run is saved in Snapshots."
+                    "The schedule you stopped has ended. Its last run is saved in Snapshots."
                 }
                 (false, true) => {
                     "Stopped before an answer arrived. The snapshot lists every question as unanswered."
@@ -791,6 +801,7 @@ impl App {
             return why.into();
         }
         if !job.scheduled {
+            self.editor.renew();
             self.navigate(Page::Snapshots);
         }
         format!(
@@ -839,6 +850,7 @@ impl App {
             _ => self.home.exports()?,
         };
         self.picker = Some(picker);
+        self.untouched = true;
         let title = match picker {
             Picker::Open => "Open snapshot",
             Picker::Pin => "Choose baseline snapshot",
@@ -907,7 +919,7 @@ impl App {
                     }
                     Picker::Manual => free_name(&destination, "modelshot-manual", "pdf"),
                     Picker::Picture => timed_name(&destination, now_ms()?, "png")?,
-                    _ => "answers.json".into(),
+                    _ => manual::free_name(&destination),
                 };
                 self.file_dialog = std::mem::take(&mut self.file_dialog).default_file_name(&name);
                 self.file_dialog.save_file();
@@ -1236,7 +1248,6 @@ impl App {
                     None
                 };
                 self.start(job, self.permissions(), base, false)?;
-                self.editor.renew();
                 if !note.is_empty() {
                     self.status = Some((note, false));
                 }
@@ -1256,6 +1267,8 @@ impl App {
                     );
                 }
                 modelshot_engine::estimate(&model, &base.run().plan)?;
+                // Said now, and not when the first run is due.
+                self.free_of_keys(|key| key.check(&(&model, &base.run().plan)))?;
                 let clock = Schedule::new(
                     Instant::now(),
                     schedule::interval(&self.every)?,
@@ -1353,6 +1366,7 @@ impl App {
                     verdict: Verdict { marks },
                     judge: None,
                 };
+                self.free_of_keys(|key| key.check(&review))?;
                 let updated = record.review(&form.task, form.attempt, review)?;
                 let answer = (form.task.clone(), form.attempt);
                 let path = self.home.save(&updated, None)?;
@@ -1365,6 +1379,19 @@ impl App {
             }
         }
         Ok(())
+    }
+}
+
+/// Whether somebody did something in a dialog that is more than leaving it.
+fn used(event: &egui::Event) -> bool {
+    use egui::Event as E;
+    match event {
+        E::Key { key, pressed, .. } => *pressed && *key != egui::Key::Escape,
+        E::PointerButton { pressed, .. } => *pressed,
+        E::Text(_) | E::Paste(_) | E::Cut => true,
+        // Letters that an input method put together.
+        E::Ime(egui::ImeEvent::Commit(text)) => !text.is_empty(),
+        _ => false,
     }
 }
 
@@ -1495,6 +1522,10 @@ impl App {
             let layer = egui::LayerId::new(egui::Order::Middle, window);
             ui.ctx().memory_mut(|m| m.set_modal_layer(layer));
         }
+        if matches!(self.page, Page::New | Page::Schedule) {
+            let held = self.free_of_keys(|key| key.check(&self.editor.system));
+            self.editor.leak = held.err().map(|e| e.to_string());
+        }
         self.display(ui);
         let ctx = ui.ctx();
         let choosing = self.picker.is_some();
@@ -1523,13 +1554,17 @@ impl App {
                 _ => false,
             };
             ctx.input_mut(|i| i.events.retain(|event| !still(event)));
+            if choosing && ctx.input(|i| i.events.iter().any(used)) {
+                self.untouched = false;
+            }
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());
             // The dialog spends an Escape on leaving the control in use. Only
-            // a text field needs that.
+            // a text field needs that, and only once something was typed.
             let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
-            let closes = escape && self.on_button && !egui::Popup::is_any_open(ctx);
+            let left = self.on_button || self.untouched;
+            let closes = escape && left && !egui::Popup::is_any_open(ctx);
             if !closes {
                 self.file_dialog.update(ctx);
                 overlay::recolor_dialog(ctx, self.file_dialog.get_window_id());

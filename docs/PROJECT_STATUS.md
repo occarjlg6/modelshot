@@ -141,6 +141,19 @@ On 2026-12-22 the desktop window and every command were driven offline on Linux 
 - *The keyboard.* A list that was opened with the keyboard closes after the choice and gives the cursor back. After a deletion the cursor is on **Undo**.
 - *The window.* A fullscreen window does not replace the size to come back to, also with a second display. The tour can go back from its last steps.
 
+**Third round, on the corrections.** Five testers repeated 101 corrected points in the real window and in the terminal. 82 were gone, 13 were corrected only in part, 2 were still there and 4 were not meant to change. They also found 47 further points, one critical, 10 medium and 36 low. The critical one, older snapshots with an unsent answer that could not be opened, was corrected before the join. A later change corrects what a person notices first of the rest.
+
+- *Models and keys.* Two models with long names and a day of retirement can be told apart in the list. A key pasted into a review, a schedule or a system prompt is refused where it stands. A refused key is told apart from other failures.
+- *Coming back.* The open snapshot, a review and the form return to the place where they were left. The end of a schedule is visible also when its form was scrolled.
+- *The keyboard.* A long list follows the arrow keys. One Escape leaves a Save dialog that was only opened.
+- *Words.* Written answers that wait for a person are no longer called ungraded in a comparison, and the exported report shows **To judge**. A number typed as `4k` leaves the value as it was and has a red outline meanwhile.
+
+An independent reading of that change found 13 faults in it, all corrected. Three testers then repeated 22 points in the real window with a release build. 14 were gone, 8 were corrected only in part and none was still there. Of 13 further points, none serious, 10 are corrected as well. Another reader found two faults in the new search for headings below a title, which are corrected too.
+
+- *Spreadsheets.* Headings are also found below a title. A third column such as **Options** is named, because it is read as the reason and never sent to the model.
+- *The keyboard.* The title of a comparison gets the cursor after another snapshot was chosen in it.
+- *Lists.* Snapshots of the same hour show their exact time in a schedule. The end of a long OpenRouter identifier stays readable.
+
 **Real providers.** With the consent of the owner, 20 trials used real models of Anthropic, OpenAI, Google and Mistral through OpenRouter, 14 from the terminal and 6 from the window. They covered a snapshot of 50 questions, rechecks, comparisons, a schedule of two runs, a USD limit, a request limit, a cut answer, a judge, the list of models and two model names that do not exist. OpenRouter reported 0.40293529 USD in all. Models that are billed to an account linked at OpenRouter report no charge, so a USD limit ends such a run after its first answer, as the application now says.
 
 **Not tested.** Isolated Rust execution, because the test machine has cgroup v1 and Modelshot refuses it as intended. macOS and Windows by hand, Wayland, a physical GPU, screen readers, files dragged onto the window by hand, and direct connections to Anthropic, OpenAI and Google with a key of their own.
@@ -149,6 +162,7 @@ On 2026-12-22 the desktop window and every command were driven offline on Linux 
 
 - BBEH v1 compares the reference as written, so a reference such as `Paris.` or `$5$` can never match, not even with the same text. The editor accepts it without a warning.
 - JSON numbers above 64 bits, or with more digits than a double holds, are compared after rounding. Two different values can count as equal.
+- A JSON answer that repeats a field at its outer level is refused. Inside a nested object the last one counts.
 - The bundled fonts have no Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai or emoji shapes. Such text appears as empty boxes. The stored text is not affected.
 - The System theme is always light on Linux. The file dialog names a file that exists already only when the pointer rests on its button.
 
