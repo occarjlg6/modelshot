@@ -11,33 +11,51 @@ pub struct Hit {
     pub whole: bool,
 }
 
-/// Words that say nothing about what is sought.
-const FILLERS: [&str; 39] = [
-    "a", "an", "and", "are", "at", "be", "can", "did", "do", "does", "for", "from", "get", "how",
-    "i", "in", "is", "it", "its", "me", "my", "of", "on", "or", "put", "s", "should", "t", "the",
-    "this", "to", "what", "when", "where", "which", "why", "with", "you", "your",
-];
+/// A small letter without its accent, because people leave accents out when
+/// they search. Two letters in one count as two.
+fn fold(c: char, into: &mut String) {
+    match c {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => into.push('a'),
+        'ç' => into.push('c'),
+        'é' | 'è' | 'ê' | 'ë' => into.push('e'),
+        'í' | 'ì' | 'î' | 'ï' => into.push('i'),
+        'ñ' => into.push('n'),
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' => into.push('o'),
+        'ú' | 'ù' | 'û' | 'ü' => into.push('u'),
+        'ý' | 'ÿ' => into.push('y'),
+        'œ' => into.push_str("oe"),
+        'æ' => into.push_str("ae"),
+        'ß' => into.push_str("ss"),
+        c => into.push(c),
+    }
+}
 
-/// The words of a text in small letters, without any punctuation.
+/// The words of a text in small letters, without accents and punctuation.
 fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric())
         .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
+        .map(|word| {
+            let mut plain = String::with_capacity(word.len());
+            for c in word.chars().flat_map(char::to_lowercase) {
+                fold(c, &mut plain);
+            }
+            plain
+        })
         .collect()
 }
 
 /// The words that say something, or all of them where none does. Without the
 /// others "write my own questions" is the same as "write your own questions".
-fn telling(text: &str) -> Vec<String> {
+fn telling(text: &str, fillers: &[&str]) -> Vec<String> {
     let all = words(text);
-    let tells = |word: &&String| !FILLERS.contains(&word.as_str());
+    let tells = |word: &&String| !fillers.contains(&word.as_str());
     let telling: Vec<String> = all.iter().filter(tells).cloned().collect();
     if telling.is_empty() { all } else { telling }
 }
 
 /// What to look for. The plural finds the singular as well.
-fn wanted(query: &str) -> Vec<String> {
-    let mut wanted = telling(query);
+fn wanted(query: &str, fillers: &[&str]) -> Vec<String> {
+    let mut wanted = telling(query, fillers);
     for word in &mut wanted {
         if word.chars().count() > 3 && word.ends_with('s') {
             word.pop();
@@ -74,8 +92,9 @@ impl Manual {
     /// paragraph and anywhere else. The words in the same order, as in a
     /// message that somebody copied, count more than the same words apart.
     pub fn search(&self, query: &str) -> Vec<Hit> {
-        let wanted = wanted(query);
-        let phrase = telling(query);
+        let fillers = self.language.fillers;
+        let wanted = wanted(query, fillers);
+        let phrase = telling(query, fillers);
         let mut found = Vec::new();
         for (place, section) in self.sections() {
             let title = words(&section.title);
@@ -85,7 +104,7 @@ impl Manual {
             for block in &section.blocks {
                 block.lines(&mut lines);
             }
-            let read: Vec<Vec<String>> = lines.iter().map(|line| telling(line)).collect();
+            let read: Vec<Vec<String>> = lines.iter().map(|line| telling(line, fillers)).collect();
             let mut held = 0;
             let mut rank = 0;
             for word in &wanted {
@@ -107,7 +126,7 @@ impl Manual {
             if held == 0 {
                 continue;
             }
-            if says(&telling(&section.title), &phrase) {
+            if says(&telling(&section.title, fillers), &phrase) {
                 rank -= 6;
             } else if read.iter().any(|line| says(line, &phrase)) {
                 rank -= 5;
@@ -123,7 +142,9 @@ impl Manual {
                     best = i;
                 }
             }
-            let excerpt = lines.get(best).map(|line| around(line, &wanted, &phrase));
+            let excerpt = lines
+                .get(best)
+                .map(|line| around(line, &wanted, &phrase, fillers));
             let excerpt = excerpt.unwrap_or_default();
             let whole = held == wanted.len();
             let hit = Hit {
@@ -143,11 +164,11 @@ impl Manual {
 
 /// About a line of a paragraph, with the first word that was searched for, or
 /// the whole phrase where it is there.
-fn around(paragraph: &str, wanted: &[String], phrase: &[String]) -> String {
+fn around(paragraph: &str, wanted: &[String], phrase: &[String], fillers: &[&str]) -> String {
     const LENGTH: usize = 130;
     let all: Vec<&str> = paragraph.split_whitespace().collect();
     let begins = |i: &usize| {
-        let rest = telling(&all[*i..].join(" "));
+        let rest = telling(&all[*i..].join(" "), fillers);
         phrase.len() > 1 && rest.len() >= phrase.len() && says(&rest[..phrase.len()], phrase)
     };
     let holds = |word: &&str| {

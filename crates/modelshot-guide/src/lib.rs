@@ -6,10 +6,12 @@
 //! A heading is also an address. `### Output token cap` is found at
 //! `output-token-cap`, which is the rule of GitHub, so the same link works in
 //! all four places.
+mod language;
 mod pdf;
 mod search;
 mod text;
 
+pub use language::{ENGLISH, Language};
 pub use pdf::pdf;
 pub use search::Hit;
 pub use text::{Block, Span, address, plain};
@@ -32,6 +34,7 @@ pub struct Manual {
     pub title: String,
     pub intro: Vec<Block>,
     pub chapters: Vec<Chapter>,
+    pub language: &'static Language,
     /// Every address, so that a screen full of signs is cheap to draw.
     places: BTreeMap<String, Place>,
 }
@@ -39,6 +42,7 @@ pub struct Manual {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Chapter {
     pub title: String,
+    pub address: String,
     pub intro: Vec<Block>,
     pub sections: Vec<Section>,
 }
@@ -65,14 +69,11 @@ fn printed(title: &str, blocks: &[Block]) -> String {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Section {
     pub title: String,
+    pub address: String,
     pub blocks: Vec<Block>,
 }
 
 impl Section {
-    pub fn address(&self) -> String {
-        address(&self.title)
-    }
-
     /// The first paragraph, which answers the question in a sentence or two.
     pub fn summary(&self) -> String {
         match self.blocks.first() {
@@ -97,17 +98,81 @@ pub struct Place {
 impl Manual {
     pub fn read(source: &str) -> Self {
         let mut manual = text::read(source);
-        let mut places = BTreeMap::new();
-        for (chapter, c) in manual.chapters.iter().enumerate() {
-            let named = std::iter::once((None, address(&c.title)));
-            let sections = c.sections.iter().enumerate();
-            for (section, address) in named.chain(sections.map(|(i, s)| (Some(i), s.address()))) {
-                // The first one keeps an address that is used twice.
-                places.entry(address).or_insert(Place { chapter, section });
+        manual.index();
+        manual
+    }
+
+    /// A translation. Its headings stand in the order of the original and
+    /// keep the addresses of the original, so every "?" and every link leads
+    /// to the same section in all languages. A heading more or less would
+    /// send readers to the wrong one, so that is an error, and so is a link
+    /// that leads nowhere.
+    pub fn translated(
+        source: &str,
+        original: &Manual,
+        language: &'static Language,
+    ) -> Result<Self, String> {
+        let mut manual = text::read(source);
+        manual.language = language;
+        let (has, needs) = (manual.chapters.len(), original.chapters.len());
+        if has != needs {
+            return Err(format!("{has} chapters instead of {needs}"));
+        }
+        for (chapter, from) in manual.chapters.iter_mut().zip(&original.chapters) {
+            let (has, needs) = (chapter.sections.len(), from.sections.len());
+            if has != needs {
+                return Err(format!(
+                    "{:?} has {has} sections, and {:?} has {needs}",
+                    chapter.title, from.title
+                ));
+            }
+            chapter.address.clone_from(&from.address);
+            for (section, from) in chapter.sections.iter_mut().zip(&from.sections) {
+                section.address.clone_from(&from.address);
             }
         }
-        manual.places = places;
-        manual
+        manual.index();
+        match manual.broken_link() {
+            Some(link) => Err(link),
+            None => Ok(manual),
+        }
+    }
+
+    fn index(&mut self) {
+        self.places.clear();
+        for (chapter, c) in self.chapters.iter().enumerate() {
+            let named = std::iter::once((None, &c.address));
+            let sections = c.sections.iter().enumerate();
+            for (section, address) in named.chain(sections.map(|(i, s)| (Some(i), &s.address))) {
+                // The first one keeps an address that is used twice.
+                let place = Place { chapter, section };
+                self.places.entry(address.clone()).or_insert(place);
+            }
+        }
+    }
+
+    /// The first link that leads neither to a section nor to the web.
+    fn broken_link(&self) -> Option<String> {
+        let mut all = vec![(&self.title, &self.intro)];
+        for chapter in &self.chapters {
+            all.push((&chapter.title, &chapter.intro));
+            all.extend(chapter.sections.iter().map(|s| (&s.title, &s.blocks)));
+        }
+        for (title, blocks) in all {
+            for span in blocks.iter().flat_map(Block::runs).flatten() {
+                let Span::Link { text, target } = span else {
+                    continue;
+                };
+                let known = match target.strip_prefix('#') {
+                    Some(name) => self.find(name).is_some(),
+                    None => target.starts_with("https://"),
+                };
+                if !known {
+                    return Some(format!("{title:?}: the link {text:?} leads to {target:?}"));
+                }
+            }
+        }
+        None
     }
 
     /// The place with an address, with or without its number sign.
