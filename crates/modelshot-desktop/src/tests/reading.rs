@@ -264,6 +264,27 @@ fn snapshots_that_cannot_be_paired_name_what_differs() {
 }
 
 #[test]
+fn a_baseline_kept_elsewhere_is_not_mistaken_for_a_saved_snapshot() {
+    let w = Workspace::new("elsewhere");
+    let mut app = w.app();
+    let ctx = test_context();
+    let plan = Plan::new(Settings::default(), 13, 1).unwrap();
+    let path = app.home.save(&mock(plan, "perfect"), None).unwrap();
+    app.perform(Action::Refresh).unwrap();
+    // The example has a folder of its own, so the list does not count it.
+    app.perform(Action::Demo).unwrap();
+    app.navigate(Page::Snapshots);
+    let shown = visible(&mut app, &ctx);
+    for text in ["1 saved on this computer", "Baseline, from another folder"] {
+        assert!(shown.contains(text), "missing {text:?} in {shown}");
+    }
+    app.perform(Action::Pin(path)).unwrap();
+    app.navigate(Page::Snapshots);
+    let shown = visible(&mut app, &ctx);
+    assert!(shown.lines().any(|line| line == "Baseline"), "{shown}");
+}
+
+#[test]
 fn first_version_snapshots_stay_readable() {
     let w = Workspace::new("first-version");
     let mut app = w.app();

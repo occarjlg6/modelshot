@@ -259,7 +259,15 @@ impl App {
         let baseline = self.baseline.as_ref().map(|b| &b.entry);
         let mut groups: Vec<(&str, Vec<&Entry>)> = Vec::new();
         if let Some(base) = baseline.filter(|e| matches(e)) {
-            groups.push(("Baseline", vec![base]));
+            // The count beside the title covers this list only. The example, or
+            // a file opened from elsewhere, can be the baseline without being in it.
+            let saved = self.history.entries.iter().any(|e| e.id == base.id);
+            let name = if saved {
+                "Baseline"
+            } else {
+                "Baseline, from another folder"
+            };
+            groups.push((name, vec![base]));
         }
         let mut from = 0;
         for (name, until) in AGES {
