@@ -1126,8 +1126,12 @@ impl App {
                 self.timer = None;
             }
         }
+        let manual = self.job.as_ref().is_some_and(|job| !job.scheduled);
         if let Err(e) = self.poll(ctx) {
-            self.timer = None;
+            // A run started by hand fails alone. The schedule goes on.
+            if !manual {
+                self.timer = None;
+            }
             self.status = Some((e.to_string(), true));
             // Nobody would see it in a window that closes.
             self.shell.closing = None;

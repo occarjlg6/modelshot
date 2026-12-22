@@ -535,8 +535,18 @@ impl App {
         if submit {
             self.action = Some(Action::SubmitReview);
         }
-        if close || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        if close {
             self.review = None;
+        } else if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // A key pressed in passing never discards what was written.
+            if let Some(form) = self.review.take_if(|form| form.begun()) {
+                self.review = Some(ReviewForm {
+                    error: Some("Save this review, or choose Cancel to discard it.".into()),
+                    ..form
+                });
+            } else {
+                self.review = None;
+            }
         }
     }
 }

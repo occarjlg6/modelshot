@@ -266,13 +266,50 @@ impl Draft {
 
     /// Whether leaving would lose anything.
     pub fn changed(&self) -> bool {
+        self.pending() || self.written()
+    }
+
+    /// Whether the spreadsheet page holds text that was not added, also while
+    /// that page is closed.
+    pub fn pending(&self) -> bool {
+        self.view.paste.as_ref().is_some_and(Paste::changed)
+    }
+
+    /// What was left on the spreadsheet page, and what can be done with it.
+    fn waiting(&mut self, ui: &mut Ui, edges: Edges) {
         let paste = self.view.paste.as_ref();
-        paste.is_some_and(|paste| paste.open && paste.changed()) || self.written()
+        let mut text = match paste.map_or(0, |paste| paste.rows.found.len()) {
+            0 => "The text you pasted is not added yet.".into(),
+            1 => "1 pasted question is not added yet.".into(),
+            n => format!("{n} pasted questions are not added yet."),
+        };
+        let mut tone = Tone::Neutral;
+        if self.view.tried {
+            tone = Tone::Warn;
+            text = format!("1 thing left before it can be saved. {text}");
+        }
+        let rotating = self.content.rotating;
+        if rotating {
+            text += " Switch off “Write several versions of each question” to add them.";
+        }
+        page_notice(ui, edges, |ui| {
+            callout_with(ui, tone, &text, |ui| {
+                ui.horizontal(|ui| {
+                    if !rotating && secondary(ui, "Show them").clicked() {
+                        self.pasting(false);
+                    }
+                    if quiet(ui, "Discard them").clicked() {
+                        self.view.paste = None;
+                    }
+                });
+            });
+        });
     }
 
     /// The contents of a file, to look at before anything is added.
     pub fn pasted(&mut self, name: &str, text: String) {
         self.pasting(false);
+        self.view.leaving = false;
         if let Some(paste) = &mut self.view.paste {
             paste.rows = rows::read(&text);
             paste.text.clone_from(&text);
@@ -296,8 +333,9 @@ impl Draft {
     /// Show what is missing and go to the first gap. True if there is none.
     pub fn check(&mut self) -> bool {
         self.view.tried = true;
+        self.view.leaving = false;
         self.view.go = self.gaps().first().map(|gap| gap.place);
-        self.view.go.is_none()
+        self.view.go.is_none() && !self.pending()
     }
 
     /// Show the question whether to leave this draft.
@@ -378,6 +416,8 @@ impl Draft {
                     );
                 });
             });
+        } else if self.pending() {
+            self.waiting(ui, edges);
         }
         scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -715,6 +755,7 @@ impl Draft {
             }
         });
         if add && let Some(paste) = self.view.paste.take() {
+            self.view.leaving = false;
             self.filled(paste.rows.found, paste.finish);
             self.view.closed = true;
             if self.content.name.trim().is_empty() {
@@ -724,7 +765,10 @@ impl Draft {
         } else if back {
             let written = self.written();
             match &mut self.view.paste {
-                Some(paste) if !paste.first || written => paste.open = false,
+                Some(paste) if !paste.first || written => {
+                    paste.open = false;
+                    self.view.leaving = false;
+                }
                 Some(paste) if paste.changed() => self.view.leaving = true,
                 _ => return Outcome::Leave,
             }

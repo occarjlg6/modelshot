@@ -665,6 +665,16 @@ fn lists_and_menus() -> Vec<Screen> {
             );
             press(app, ctx, "Back");
         }),
+        screen("draft, rows waiting", "Discard them", |_, app, ctx| {
+            app.write_benchmark();
+            press(app, ctx, "Change a finished example");
+            app.library.draft.as_mut().unwrap().pasting(false);
+            settle(app, ctx, WINDOW);
+            let row = Input::Paste("Capital of France?\tParis".into());
+            frame(app, ctx, vec![row]);
+            press(app, ctx, "Back");
+            press(app, ctx, "Save benchmark");
+        }),
         screen("draft, long topics", "Save new version", |_, app, ctx| {
             let mut pack = pack();
             for (i, family) in pack.families.iter_mut().enumerate() {
