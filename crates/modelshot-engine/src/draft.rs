@@ -10,7 +10,11 @@ use modelshot_core::{
     bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
     study::{Response, grade},
 };
-use std::collections::{HashMap, HashSet, hash_map::Entry};
+use serde_json::value::RawValue;
+use std::{
+    collections::{BTreeMap, HashMap, HashSet, hash_map::Entry},
+    fmt,
+};
 
 /// How many questions, and versions of one question, a file can hold.
 pub const QUESTIONS: usize = 50;
@@ -84,8 +88,8 @@ pub struct Draft {
     before: Content,
     seed: Option<u64>,
     next: usize,
-    /// Every ID this draft has given or found. A question that was taken out
-    /// can come back, and its ID means that question in earlier versions.
+    /// Every ID given or found while this draft is open. A question that was
+    /// taken out can come back, and its ID still means that question.
     given: HashSet<String>,
     /// Names and versions in the library, which a new file must not repeat.
     saved: Vec<(String, String)>,
@@ -168,7 +172,9 @@ pub enum Problem {
     NoAnswer,
     #[error("Shorten the answer to 8 KiB.")]
     LongAnswer,
-    #[error("No reply could match this. Write a short answer on one line.")]
+    #[error(
+        "This cannot be checked as a short answer. Write it on one line. For an answer made only of signs, choose Exact text."
+    )]
     Unmatched,
     #[error("Shorten the explanation to 4 KiB.")]
     LongReason,
@@ -216,6 +222,24 @@ pub enum Lost {
     Answer,
     #[error("The reply has to be only the answer, or end with “The answer is: …”.")]
     Unmarked,
+}
+
+/// What a tried answer got, and why that is not everything.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shortfall {
+    pub got: u32,
+    pub most: u32,
+    pub lost: Vec<Lost>,
+}
+
+impl fmt::Display for Shortfall {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self.got {
+            0 => write!(f, "No credit.")?,
+            got => write!(f, "{got} of {} points.", self.most)?,
+        }
+        self.lost.iter().try_for_each(|why| write!(f, " {why}"))
+    }
 }
 
 fn blank() -> Example {
@@ -294,14 +318,16 @@ fn following(version: &str) -> String {
 
 /// An answer the way the grader can find it. It reads the end of a reply
 /// without its bold signs, dollar signs and final dot, so an answer that
-/// keeps them would never match. `None` when nothing would.
+/// keeps them would never match. `None` when nothing would, or when a reply
+/// without any answer would match as well.
 fn findable(answer: &str) -> Option<String> {
-    let found = |answer: &str| {
+    let right = |answer: &str, given: &str| {
         let task = trial(Rubric::BbehV1, String::new(), answer.into(), String::new());
-        let reply = Response::answer(format!("The answer is: {answer}"));
+        let reply = Response::answer(format!("The answer is: {given}"));
         let given = grade(&task, &reply, None).ok();
         given.is_some_and(|g| g.criteria.iter().all(|c| c.awarded == c.maximum))
     };
+    let found = |answer: &str| right(answer, answer) && !right(answer, "");
     if found(answer) {
         return Some(answer.to_owned());
     }
@@ -311,7 +337,7 @@ fn findable(answer: &str) -> Option<String> {
         plain = inside.unwrap_or(plain).trim();
     }
     let plain = plain.strip_suffix('.').unwrap_or(plain).trim();
-    found(plain).then(|| plain.to_owned())
+    (!plain.is_empty() && found(plain)).then(|| plain.to_owned())
 }
 
 /// A question for the real grader that belongs to no benchmark.
@@ -339,7 +365,8 @@ impl Question {
             difficulty: 2,
             grading,
             criteria: vec![String::new()],
-            finish: grading == Grading::Final,
+            // It counts once the answer is read from the end of a reply.
+            finish: true,
             versions: vec![blank()],
             selected: true,
             trial: String::new(),
@@ -399,7 +426,7 @@ impl Question {
 
     /// What the real grader says about the answer that is tried. `None` for
     /// an empty answer, an unfinished question or one that a person judges.
-    pub fn try_out(&self) -> Option<Result<(), Vec<Lost>>> {
+    pub fn try_out(&self) -> Option<Result<(), Shortfall>> {
         let version = self.versions.first()?;
         let fields = || json_object(&version.reference).is_some_and(|o| !o.is_empty());
         if self.trial.trim().is_empty()
@@ -435,7 +462,15 @@ impl Question {
                 }
             })
             .collect();
-        Some(if lost.is_empty() { Ok(()) } else { Err(lost) })
+        let points = given.criteria.iter();
+        let (got, most) = points.fold((0, 0), |(got, most), c| {
+            (got + u32::from(c.awarded), most + u32::from(c.maximum))
+        });
+        Some(if lost.is_empty() {
+            Ok(())
+        } else {
+            Err(Shortfall { got, most, lost })
+        })
     }
 }
 
@@ -543,7 +578,7 @@ impl Draft {
                 break;
             }
             let question = self.add(grading);
-            question.finish = finish && grading == Grading::Final;
+            question.finish = finish;
             let mut answer = row.answer;
             if grading == Grading::Written {
                 question.criteria = vec![std::mem::take(&mut answer)];
@@ -631,8 +666,8 @@ impl Draft {
         }
     }
 
-    /// Whether leaving would lose anything.
-    pub fn changed(&self) -> bool {
+    /// Whether the benchmark is another one than at the start.
+    pub fn written(&self) -> bool {
         self.content != self.before
     }
 
@@ -829,9 +864,10 @@ fn known(key: usize, id: String, family: Family) -> Question {
     };
     let ending = format!("\n\n{FINISH}");
     let mut versions = family.variants;
-    let finish = grading == Grading::Final && versions.iter().all(|v| v.prompt.ends_with(&ending));
+    let read = grading == Grading::Final;
+    let finish = !read || versions.iter().all(|v| v.prompt.ends_with(&ending));
     for version in &mut versions {
-        if finish {
+        if read && finish {
             version.prompt.truncate(version.prompt.len() - ending.len());
         }
         if version.rationale == NO_REASON {
@@ -870,23 +906,37 @@ fn fields_gap(answer: &str, first: &str) -> Option<Problem> {
     {
         return Some(Problem::FieldName(name.clone()));
     }
-    if let Some((name, _)) = object.iter().find(|(_, value)| vast(value)) {
+    let written: BTreeMap<String, Box<RawValue>> = serde_json::from_str(answer).unwrap_or_default();
+    if let Some((name, _)) = written.iter().find(|(_, value)| vast(value.get())) {
         return Some(Problem::LongNumber(name.clone()));
     }
     let same = json_object(first).is_none_or(|other| other.keys().eq(object.keys()));
     (!same).then_some(Problem::OtherFields)
 }
 
-/// Whether a whole number in here has more digits than the grader keeps.
-fn vast(value: &serde_json::Value) -> bool {
-    use serde_json::Value;
-    match value {
-        // Everything that fits is read as a whole number of 64 bits.
-        Value::Number(n) => n.is_f64() && n.as_f64().is_some_and(|n| n.abs() >= 2_f64.powi(63)),
-        Value::Array(items) => items.iter().any(vast),
-        Value::Object(items) => items.values().any(vast),
-        _ => false,
-    }
+/// Whether a whole number in this JSON has more digits than the grader keeps.
+/// One with an exponent, such as 6.022e23, is compared as it is written.
+fn vast(json: &str) -> bool {
+    let mut quoted = false;
+    let mut escaped = false;
+    let outside = json.chars().map(|c| {
+        let inside = quoted;
+        match c {
+            _ if escaped => escaped = false,
+            '\\' => escaped = quoted,
+            '"' => quoted = !quoted,
+            _ => {}
+        }
+        if inside { ' ' } else { c }
+    });
+    let outside: String = outside.collect();
+    outside
+        .split(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
+        .filter(|number| {
+            let digits = number.trim_start_matches('-');
+            !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+        })
+        .any(|number| number.parse::<i64>().is_err() && number.parse::<u64>().is_err())
 }
 
 #[cfg(test)]
@@ -989,7 +1039,7 @@ mod tests {
             };
             let pack = draft.pack().unwrap();
             let again = Draft::edit(pack.clone());
-            assert!(!again.changed());
+            assert!(!again.written());
             let (one, other) = (&draft.content.questions[0], &again.content.questions[0]);
             assert_eq!(one.versions, other.versions, "{grading:?}");
             assert_eq!(one.finish, other.finish, "{grading:?}");
@@ -1081,8 +1131,60 @@ mod tests {
             );
             assert!(draft.pack().is_err());
         }
-        draft.content.questions[0].versions[0].reference = r#"{"pais": "España"}"#.into();
-        assert!(draft.pack().is_ok());
+        // Digits that the grader would round away are refused, also inside.
+        for answer in [
+            r#"{"n": 123456789012345678901}"#,
+            r#"{"n": -9223372036854775809}"#,
+            r#"{"list": [1, {"deep": 99999999999999999999}]}"#,
+        ] {
+            draft.content.questions[0].versions[0].reference = answer.into();
+            let found = missing(&draft);
+            assert!(
+                found.len() == 1 && found[0].1.contains("too long to be compared exactly"),
+                "{answer}: {found:?}"
+            );
+        }
+        for answer in [
+            r#"{"pais": "España"}"#,
+            r#"{"avogadro": 6.022e23, "large": 1E19, "small": -1.5e-40}"#,
+            r#"{"most": 18446744073709551615, "least": -9223372036854775808}"#,
+            r#"{"text": "say \"12345678901234567890123\" or 98765432109876543210", "ok": true}"#,
+        ] {
+            draft.content.questions[0].versions[0].reference = answer.into();
+            assert!(draft.pack().is_ok(), "{answer}: {:?}", missing(&draft));
+        }
+    }
+
+    #[test]
+    fn a_part_of_the_points_is_not_called_no_credit() {
+        let mut draft = written(Draft::new(Grading::Fields));
+        let question = &mut draft.content.questions[0];
+        question.versions[0].reference = r#"{"city": "Paris", "river": "Seine"}"#.into();
+        let mut tried = |answer: &str| {
+            question.trial = answer.into();
+            question.try_out().unwrap()
+        };
+        assert_eq!(tried(r#"{"river": "Seine", "city": "Paris"}"#), Ok(()));
+        let part = tried(r#"{"city": "Paris", "river": "Rhône"}"#).unwrap_err();
+        let part = part.to_string();
+        assert!(part.starts_with("2 of 3 points. river should be"), "{part}");
+        let none = tried("Paris").unwrap_err().to_string();
+        assert!(none.starts_with("No credit."), "{none}");
+    }
+
+    #[test]
+    fn a_question_changed_to_a_short_answer_asks_the_model_to_end_with_it() {
+        for grading in [Grading::Written, Grading::Fields, Grading::Exact] {
+            let mut draft = Draft::new(grading);
+            draft.content.questions[0].grading = Grading::Final;
+            assert!(draft.content.questions[0].finish, "{grading:?}");
+        }
+        // Someone who took the mark away keeps it so.
+        let mut draft = Draft::new(Grading::Final);
+        draft.content.questions[0].finish = false;
+        draft.content.questions[0].grading = Grading::Exact;
+        draft.content.questions[0].grading = Grading::Final;
+        assert!(!draft.content.questions[0].finish);
     }
 
     #[test]
@@ -1099,7 +1201,9 @@ mod tests {
             tried(2, "Let me see.\n\nThe answer is: carla."),
             Some(Ok(()))
         );
-        assert_eq!(tried(2, "Anna"), Some(Err(vec![Lost::Answer])));
+        let anna = tried(2, "Anna").unwrap().unwrap_err();
+        assert_eq!(anna.lost, [Lost::Answer]);
+        assert_eq!(anna.to_string(), "No credit. The final answer differs.");
         assert_eq!(tried(1, "The answer is: (B)"), Some(Ok(())));
         let question = &mut draft.content.questions[0];
         question.grading = Grading::Fields;
@@ -1109,14 +1213,18 @@ mod tests {
         question.versions[0].reference = r#"{"city": "Paris"}"#.into();
         assert_eq!(
             question.try_out(),
-            Some(Err(vec![Lost::Field {
-                name: "city".into(),
-                expected: "\"Paris\"".into(),
-            }]))
+            Some(Err(Shortfall {
+                got: 1,
+                most: 2,
+                lost: vec![Lost::Field {
+                    name: "city".into(),
+                    expected: "\"Paris\"".into(),
+                }],
+            }))
         );
         question.trial = "Paris".into();
         let lost = question.try_out().unwrap().unwrap_err();
-        assert_eq!(lost[0], Lost::Shape);
+        assert_eq!(lost.lost[0], Lost::Shape);
         question.grading = Grading::Written;
         assert_eq!(question.try_out(), None);
     }
@@ -1146,7 +1254,7 @@ mod tests {
         let saved = ["1", "2"].map(|v| ("Quiz".to_owned(), v.to_owned()));
         let mut copy = Draft::edit(pack).beside(saved.to_vec());
         assert_eq!(copy.content.version, "3");
-        assert!(!copy.changed());
+        assert!(!copy.written());
         copy.content.version = "2".into();
         assert_eq!(missing(&copy)[0].0, Place::Version);
     }
@@ -1190,8 +1298,20 @@ mod tests {
                 assert_eq!(given, Some(Ok(())), "{typed}");
             }
         }
-        let gaps = missing(&answered("Paris\nor Lyon"));
-        assert!(gaps[0].1.starts_with("No reply could match this."));
+        // The first grader takes the last sign away, so nothing would be left.
+        // The last two stay, but a reply without an answer would match them.
+        for typed in ["Paris\nor Lyon", ".", "$$", "****", "$.$", "[]", "'"] {
+            let gaps = missing(&answered(typed));
+            assert_eq!(gaps.len(), 1, "{typed}: {gaps:?}");
+            assert!(
+                gaps[0]
+                    .1
+                    .starts_with("This cannot be checked as a short answer.")
+            );
+            let mut draft = answered(typed);
+            draft.content.questions[0].grading = Grading::Exact;
+            assert!(draft.pack().is_ok(), "{typed} is fine as the whole reply");
+        }
     }
 
     #[test]

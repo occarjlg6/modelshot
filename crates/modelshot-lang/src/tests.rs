@@ -114,7 +114,7 @@ fn a_message_is_recognized_by_its_words() {
         "unknown field" => Some("campo desconocido"),
         _ => None,
     };
-    let say = |message| translated(message, &templates, &known, 0);
+    let say = |message: &str| translated(message, &templates, &known, 0);
     assert_eq!(
         say(r#"could not read "/a. b/c.json". input exceeds the 4 MiB limit"#).unwrap(),
         "no se pudo leer /a. b/c.json. el archivo supera 4 MiB"
@@ -134,6 +134,13 @@ fn a_message_is_recognized_by_its_words() {
         "no se pudo leer unknown field. nothing"
     );
     assert_eq!(say("something else"), None);
+    // One that its crate made into a sentence.
+    assert_eq!(say("Unknown field."), None);
+    assert_eq!(
+        messages::unmade("Unknown field.", &say).unwrap(),
+        "Campo desconocido."
+    );
+    assert_eq!(messages::unmade("Something else.", &say), None);
 }
 
 #[test]

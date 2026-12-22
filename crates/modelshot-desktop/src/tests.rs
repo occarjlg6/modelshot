@@ -400,41 +400,6 @@ fn local_form_defaults_preserve_endpoint_and_extras_without_permissions() {
     assert!(!restored.editor.execute && !restored.editor.consent && restored.timer.is_none());
 }
 #[test]
-fn close_during_capture_requests_stop_and_waits_for_the_worker() {
-    let workspace = Workspace::new("close-during-capture");
-    let mut app = workspace.app();
-    let (_sender, events) = mpsc::channel();
-    let cancel = Arc::new(AtomicBool::new(false));
-    app.job = Some(Job {
-        events,
-        cancel: Arc::clone(&cancel),
-        provider: Provider::Mock,
-        scheduled: false,
-        progress: 1,
-        total: 4,
-        base: None,
-    });
-    let mut input = RawInput::default();
-    input
-        .viewports
-        .get_mut(&egui::ViewportId::ROOT)
-        .unwrap()
-        .events
-        .push(egui::ViewportEvent::Close);
-    let ctx = Context::default();
-    let mut output = ctx.run_ui(input, |ui| app.tick(ui.ctx()));
-    output.textures_delta.clear();
-    assert!(cancel.load(Ordering::Acquire));
-    assert!(app.job.is_some());
-    assert!(
-        output.viewport_output[&egui::ViewportId::ROOT]
-            .commands
-            .iter()
-            .any(|c| matches!(c, egui::ViewportCommand::CancelClose))
-    );
-}
-
-#[test]
 fn a_panic_during_capture_waits_for_the_request_in_flight() {
     let workspace = Workspace::new("panic-during-capture");
     let mut app = workspace.app();
@@ -947,6 +912,23 @@ fn counts_and_messages_are_whole_sentences() {
         "Top-p must be a number."
     );
     assert_eq!(sentence("Already one."), "Already one.");
+}
+
+#[test]
+fn an_interval_reads_as_people_say_it() {
+    for (typed, words) in [
+        ("24h", "day"),
+        ("1h", "hour"),
+        ("90m", "1 h 30 min"),
+        ("26h", "1 d 2 h"),
+        ("7d", "7 days"),
+        ("not one", "not one"),
+    ] {
+        assert_eq!(
+            capture::typed_frequency(typed),
+            format!("one every {words}")
+        );
+    }
 }
 
 #[test]

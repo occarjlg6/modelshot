@@ -2,7 +2,7 @@
 //! the about box and the human review form.
 use super::*;
 use crate::brands::Mark;
-use crate::find::{Hit, PLACES, Place};
+use crate::find::{Hit, PLACES, Place, named};
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -242,7 +242,12 @@ impl App {
                 Choice::new(t!("Settings profiles"), Icon::Format, &profile.name, target)
             }));
             kept.extend(library::own_benchmarks().into_iter().map(|name| Choice {
-                detail: t!("Benchmark").into(),
+                detail: if name == library::EXAMPLE {
+                    // Its file and its results use the short name.
+                    format!("{}  ·  {}", same!("BBEH"), t!("Benchmark"))
+                } else {
+                    t!("Benchmark").into()
+                },
                 ..Choice::new(
                     t!("Benchmarks"),
                     Icon::Benchmarks,
@@ -365,6 +370,16 @@ impl App {
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
         });
+        if !query.is_empty() {
+            // Enter opens the first row, so a group with this name comes
+            // before one that is only about it.
+            let first: Vec<_> = choices
+                .iter()
+                .filter(|choice| named(&choice.name, &query))
+                .map(|choice| choice.group)
+                .collect();
+            choices.sort_by_key(|choice| !first.contains(&choice.group));
+        }
         // Typed text is folded letter by letter like the text it is sought in.
         let typed = jump.query.trim();
         let read = self.searched();
@@ -559,17 +574,34 @@ impl App {
         }
     }
 
-    /// What ends when the window closes, and whether to close it anyway.
-    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
-        if self.shell.closing.is_none() {
-            return;
-        }
+    /// What is lost or ends when the window closes.
+    pub(super) fn ends_with_window(&self) -> Vec<String> {
         let mut facts = Vec::new();
+        if let Some(draft) = self.library.draft.as_ref().filter(|draft| draft.changed()) {
+            let name = short(draft.content.name.trim(), 40);
+            facts.push(match (name.is_empty(), draft.existing) {
+                (true, _) => t!("The benchmark you are writing is not saved yet.").to_owned(),
+                (_, false) => t!("Your benchmark “{name}” is not saved yet.", name),
+                (_, true) => t!("Your changes to “{name}” are not saved yet.", name),
+            });
+        }
+        let by_hand = |job: &&Job| !job.scheduled && !job.stopping();
+        if self.job.as_ref().is_some_and(|job| by_hand(&job)) {
+            facts.push(
+                t!("This stops the run. The answers that have arrived are saved.").to_owned(),
+            );
+        }
         if let Some(timer) = &self.timer {
             let left = self.count.saturating_sub(timer.clock.count());
-            facts.push(match left {
-                0 => t!("This ends the schedule and the run it is making.").to_owned(),
-                n => plural!(
+            facts.push(match (timer.clock.running(), left) {
+                (true, 0) => t!("This ends the schedule and the run it is making.").to_owned(),
+                (true, n) => plural!(
+                    n,
+                    "This ends the schedule and the run it is making. 1 run is left.",
+                    "This ends the schedule and the run it is making. {n} runs are left."
+                ),
+                (false, 0) => t!("This ends the schedule.").to_owned(),
+                (false, n) => plural!(
                     n,
                     "This ends the schedule. 1 run is left.",
                     "This ends the schedule. {n} runs are left."
@@ -579,12 +611,36 @@ impl App {
         if self.review.as_ref().is_some_and(ReviewForm::begun) {
             facts.push(t!("Your judgment of an answer is not saved yet.").to_owned());
         }
-        if facts.is_empty() {
-            // A last run finished in the meantime.
-            self.shell.closing = None;
+        facts
+    }
+
+    /// The question whether to close the window, and what ends with it. After
+    /// a yes it may have to wait for a request in progress.
+    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
+        let Some(closing) = &mut self.shell.closing else {
+            return;
+        };
+        let sure = match closing {
+            Closing::Sure | Closing::Now => true,
+            Closing::Asked(seen) => {
+                seen.get_or_insert_with(Instant::now);
+                false
+            }
+        };
+        let facts = if sure {
+            vec![
+                t!("The request in progress ends first, so its answer is saved. Then the window closes by itself.").to_owned(),
+            ]
+        } else {
+            self.ends_with_window()
+        };
+        if facts.is_empty() || sure && self.job.is_none() {
+            // A last run finished in the meantime, or the window is closing.
+            if !sure {
+                self.shell.closing = None;
+            }
             return;
         }
-        self.shell.closing = Some(true);
         let (mut stay, mut close) = (false, false);
         let modal = egui::Modal::new(Id::unique("closing"))
             .frame(surface(ctx, 22))
@@ -592,7 +648,12 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(380.);
                 ui.spacing_mut().item_spacing.y = space::S;
-                titled(ui, t!("Close Modelshot?"), Topic::Closing);
+                let name = if sure {
+                    t!("Closing Modelshot")
+                } else {
+                    t!("Close Modelshot?")
+                };
+                line(ui, 26., |ui| titled(ui, name, Topic::Closing));
                 for fact in facts {
                     ui.label(words(
                         fact,
@@ -602,21 +663,26 @@ impl App {
                     ));
                 }
                 ui.add_space(space::XS);
-                egui::Sides::new().height(CONTROL + 2.).show(
+                let quit = |ui: &mut Ui, text: &str| {
+                    companion(ui, text).about(ui, Topic::Closing).clicked()
+                };
+                let (now, yes) = egui::Sides::new().height(CONTROL + 2.).show(
                     ui,
-                    |_| {},
+                    // Away from "Close", where a double click would hit it.
+                    |ui| sure && quit(ui, t!("Close now")),
                     |ui| {
                         stay = primary(ui, t!("Keep it open"))
                             .about(ui, Topic::Closing)
                             .clicked();
-                        close = companion(ui, t!("Close"))
-                            .about(ui, Topic::Closing)
-                            .clicked();
+                        !sure && quit(ui, t!("Close"))
                     },
                 );
+                close = now || yes;
                 help::page(ui, ui.min_rect(), Topic::Closing);
             });
         if close {
+            // A run in progress is stopped first.
+            self.shell.closing = Some(if sure { Closing::Now } else { Closing::Sure });
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else if stay || modal.should_close() {
             self.shell.closing = None;

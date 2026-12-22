@@ -707,9 +707,9 @@ impl Connection {
             line(ui, 18., |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 ui.add_enabled_ui(usable, |ui| {
-                    ui.checkbox(&mut ticked, t!("Remember this key on this computer"));
+                    ui.checkbox(&mut ticked, say(KEEP));
                 });
-                help::sign_saying(ui, Topic::RememberKey, &say(PROTECTION));
+                help::sign_saying(ui, Topic::RememberKey, &say(PLACE));
             });
             if ticked != before {
                 keep = Some(if ticked { Order::Keep } else { Order::Forget });
@@ -749,28 +749,11 @@ impl Connection {
             Kept::Nothing => {
                 small(
                     ui,
-                    if cfg!(windows) {
-                        t!(
-                            "Your choice. If you tick it, Windows Credential Manager keeps the key encrypted."
-                        )
-                    } else {
-                        t!(
-                            "Your choice. If you tick it, the password store of your system keeps the key encrypted."
-                        )
-                    },
+                    t!("Optional. Without it, Modelshot forgets the key when it closes."),
                 );
             }
             Kept::This { readable: false } => {
-                small(
-                    ui,
-                    if cfg!(windows) {
-                        t!("Encrypted in Windows Credential Manager. Untick it to delete it.")
-                    } else {
-                        t!(
-                            "Encrypted in the password store of your system. Untick it to delete it."
-                        )
-                    },
-                );
+                small(ui, t!("Saved and encrypted. Untick it to delete it."));
             }
             Kept::This { readable: true } => problem(
                 ui,
@@ -1309,25 +1292,23 @@ fn key_id(provider: Provider) -> Id {
     Id::unique(("api key", provider.name()))
 }
 
-/// What keeping a key protects from, and what it does not.
-const PROTECTION: &str = if cfg!(windows) {
-    mark!(
-        "Off until you tick it. Windows Credential Manager then keeps the key, encrypted with your \
-         Windows sign-in. Modelshot never writes it to a file.\n\nThis protects the key if someone gets \
-         your disk or a backup, as long as your Windows account has a password. It does not protect it \
-         from a program that runs with your account, which can ask for it as Modelshot does. Leave it \
-         off on an account you share.\n\nUntick it to delete the saved copy."
-    )
+/// The box that keeps a key names the place where it goes. A Mac shows no box
+/// until the builds are signed.
+pub(crate) const KEEP: &str = if cfg!(windows) {
+    mark!("Save this key securely in Windows Credential Manager")
+} else if cfg!(target_os = "macos") {
+    mark!("Save this key securely in the macOS Keychain")
 } else {
-    mark!(
-        "Off until you tick it. GNOME Keyring, the password store of most Linux desktops, then keeps \
-         the key, encrypted with its password. That is usually the one you sign in with. Modelshot \
-         never writes the key to a file of its own. It first tries the store with a made-up value, and \
-         saves nothing unless the file of the store shows that it was encrypted.\n\nThis protects the \
-         key if someone gets your disk or a backup, as well as that password does. It does not protect \
-         it from a program that runs with your account, which can ask for it as Modelshot does. Leave \
-         it off on an account you share.\n\nUntick it to delete the saved copy."
-    )
+    mark!("Save this key securely in GNOME Keyring")
+};
+
+/// What that place is. The guide tells what it protects from.
+const PLACE: &str = if cfg!(windows) {
+    mark!("Credential Manager is the password store of Windows.")
+} else if cfg!(target_os = "macos") {
+    mark!("Keychain is the password store of macOS.")
+} else {
+    mark!("GNOME Keyring is the password store of most Linux desktops.")
 };
 
 /// What went wrong with a list and what to do about it.

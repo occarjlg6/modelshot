@@ -511,7 +511,7 @@ impl App {
         match self.market.open.clone() {
             Some(entry) => {
                 if let Err(e) = self.market_entry(ui, &entry) {
-                    self.status = Some((say(&e.to_string()).into_owned(), true));
+                    self.fail(&*e);
                 }
             }
             None => self.market_list(ui),

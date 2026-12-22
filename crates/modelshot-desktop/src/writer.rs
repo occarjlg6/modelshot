@@ -7,7 +7,10 @@ use crate::icons::{self, Icon};
 use crate::shell::{Edges, page_bar_back, page_notice, scroll_page};
 use egui::{Id, Role, Ui, WidgetInfo};
 use modelshot_engine::{draft::*, names::first_line};
-use std::ops::{Deref, DerefMut};
+use std::{
+    borrow::Cow,
+    ops::{Deref, DerefMut},
+};
 
 const WIDTH: f32 = 760.;
 const START_WIDTH: f32 = FORM_WIDTH;
@@ -47,8 +50,6 @@ struct View {
     token: usize,
     /// The author asked to leave and has not confirmed yet.
     leaving: bool,
-    /// That question was on the screen.
-    asked: bool,
     /// The author asked to save, so what is missing is shown from now on.
     tried: bool,
     /// The control to take the author to.
@@ -56,7 +57,7 @@ struct View {
     paste: Option<Paste>,
     /// How often something moved up into the place of a text that was
     /// removed. Undo in a text box must not bring back that other text.
-    turn: usize,
+    pub turn: usize,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -67,7 +68,6 @@ impl Default for View {
         Self {
             token: DRAFTS.fetch_add(1, Ordering::Relaxed),
             leaving: false,
-            asked: false,
             tried: false,
             go: None,
             paste: None,
@@ -79,12 +79,22 @@ impl Default for View {
 
 struct Paste {
     text: String,
+    /// The same as it is in the file it came from. Nothing of that is lost.
+    file: String,
     rows: rows::Rows,
     finish: bool,
     /// The draft was opened for this, so the way back leaves it.
     first: bool,
+    /// Its page is on the screen. The way back keeps the text for later.
+    open: bool,
     /// The name of the file it came from.
     name: String,
+}
+
+impl Paste {
+    fn changed(&self) -> bool {
+        !self.text.trim().is_empty() && self.text != self.file
+    }
 }
 
 /// How a new benchmark begins.
@@ -235,7 +245,7 @@ impl Guide<'_> {
         let gap = self.gap(place);
         let response = checked(ui, gap.is_none(), |ui| ui.add(edit));
         if let Some(gap) = gap {
-            problem(ui, &say(&gap.problem.to_string()));
+            problem(ui, &lacking(&gap.problem));
         }
         if *self.go == Some(place) {
             *self.go = None;
@@ -262,7 +272,7 @@ fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
             t!(
-                "Modelshot reads what follows “The answer is:” at the end of the reply. Capital letters, bold text and a final dot do not matter. Accents do."
+                "Modelshot reads what follows “The answer is:”, written exactly like that and not in bold. In the answer itself, capital letters and a final dot do not matter. Accents do."
             )
         }
         Grading::Exact => {
@@ -281,26 +291,114 @@ fn grading_hint(grading: Grading) -> &'static str {
     }
 }
 
+/// What a gap is about.
+fn whose(whose: Whose) -> Cow<'static, str> {
+    match whose {
+        Whose::Question(number) => t!("Question {number}", number).into(),
+        Whose::Variant(number, version) => {
+            t!("Question {number}, version {version}", number, version).into()
+        }
+        other => say(&other.to_string()).into_owned().into(),
+    }
+}
+
+/// What to do about a gap.
+fn lacking(problem: &Problem) -> String {
+    match problem {
+        Problem::File(detail) => sentence(detail),
+        other => say(&other.to_string()).into_owned(),
+    }
+}
+
+/// What a tried answer got, and why that is not everything.
+fn shortfall(given: &Shortfall) -> String {
+    let lost = given.lost.iter();
+    let why: Vec<_> = lost.map(|why| say(&why.to_string()).into_owned()).collect();
+    let reason = why.join(" ");
+    match given.got {
+        0 => t!("No credit. {reason}", reason),
+        got => t!(
+            "{got} of {most} points. {reason}",
+            got,
+            most = given.most,
+            reason
+        ),
+    }
+}
+
 impl Writing {
-    /// Start at the paste page.
+    /// Open the paste page, with what was left on it.
     pub fn pasting(&mut self, first: bool) {
-        self.view.paste = Some(Paste {
+        let paste = self.view.paste.get_or_insert_with(|| Paste {
             text: String::new(),
+            file: String::new(),
             rows: Default::default(),
             finish: true,
             first,
+            open: true,
             name: String::new(),
+        });
+        paste.open = true;
+    }
+
+    /// Whether leaving would lose anything.
+    pub fn changed(&self) -> bool {
+        self.pending() || self.written()
+    }
+
+    /// Whether the spreadsheet page holds text that was not added, also while
+    /// that page is closed.
+    pub fn pending(&self) -> bool {
+        self.view.paste.as_ref().is_some_and(Paste::changed)
+    }
+
+    /// What was left on the spreadsheet page, and what can be done with it.
+    fn waiting(&mut self, ui: &mut Ui, edges: Edges) {
+        let paste = self.view.paste.as_ref();
+        let mut text = match paste.map_or(0, |paste| paste.rows.found.len()) {
+            0 => t!("The text you pasted is not added yet.").to_owned(),
+            n => plural!(
+                n,
+                "1 pasted question is not added yet.",
+                "{n} pasted questions are not added yet."
+            ),
+        };
+        let mut tone = Tone::Neutral;
+        if self.view.tried {
+            tone = Tone::Warn;
+            text = t!(
+                "1 thing left before it can be saved. {reason}",
+                reason = text
+            );
+        }
+        let rotating = self.draft.content.rotating;
+        if rotating {
+            text += " ";
+            text += t!("Switch off “Write several versions of each question” to add them.");
+        }
+        page_notice(ui, edges, |ui| {
+            let answer = |ui: &mut Ui| {
+                ui.horizontal(|ui| {
+                    if !rotating && secondary(ui, t!("Show")).clicked() {
+                        self.pasting(false);
+                    }
+                    if quiet(ui, t!("Discard")).clicked() {
+                        self.view.paste = None;
+                    }
+                });
+            };
+            help::about(ui, Topic::Paste, |ui| callout_with(ui, tone, &text, answer));
         });
     }
 
     /// The contents of a file, to look at before anything is added.
     pub fn pasted(&mut self, name: &str, text: String) {
-        if self.view.paste.is_none() {
-            self.pasting(false);
-        }
+        self.pasting(false);
+        self.view.leaving = false;
         if let Some(paste) = &mut self.view.paste {
             paste.rows = rows::read(&text);
-            paste.text = text;
+            paste.text.clone_from(&text);
+            paste.file = text;
             paste.name = name.into();
         }
     }
@@ -322,25 +420,38 @@ impl Writing {
     /// Show what is missing and go to the first gap. True if there is none.
     pub fn check(&mut self) -> bool {
         self.view.tried = true;
+        self.view.leaving = false;
         self.view.go = self.gaps().first().map(|gap| gap.place);
-        self.view.go.is_none()
+        self.view.go.is_none() && !self.pending()
     }
 
-    /// Ask before what was written is lost. False when nothing would be, or
-    /// when the question is on screen already.
-    pub fn hold(&mut self) -> bool {
-        let ask = self.changed() && !(self.view.leaving && self.view.asked);
-        if ask {
-            // A copy of what is in the spreadsheet. The question comes first.
-            self.view.paste = None;
-            self.view.leaving = true;
-            self.view.asked = false;
-        }
-        ask
+    /// Show the question whether to leave this draft.
+    pub fn ask(&mut self) {
+        self.view.leaving = true;
+    }
+
+    /// That question, where it was asked.
+    fn leaving(&mut self, ui: &mut Ui, edges: Edges, outcome: &mut Outcome) {
+        page_notice(ui, edges, |ui| {
+            let text = t!("Leave without saving? What you wrote will be lost.");
+            let answer = |ui: &mut Ui| {
+                ui.horizontal(|ui| {
+                    if secondary(ui, t!("Discard draft")).clicked() {
+                        *outcome = Outcome::Leave;
+                    }
+                    if quiet(ui, t!("Keep editing")).clicked() {
+                        self.view.leaving = false;
+                    }
+                });
+            };
+            help::about(ui, Topic::SavePack, |ui| {
+                callout_with(ui, Tone::Warn, text, answer);
+            });
+        });
     }
 
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
-        if self.view.paste.is_some() {
+        if self.view.paste.as_ref().is_some_and(|paste| paste.open) {
             return self.paste_page(ui);
         }
         let mut outcome = Outcome::Stay;
@@ -368,32 +479,16 @@ impl Writing {
             Vec::new()
         };
         // Both stay in sight while the page scrolls.
-        self.view.asked = self.view.leaving;
         if self.view.leaving {
-            page_notice(ui, edges, |ui| {
-                let text = t!("Leave without saving? What you wrote will be lost.");
-                let answer = |ui: &mut Ui| {
-                    ui.horizontal(|ui| {
-                        if secondary(ui, t!("Discard draft")).clicked() {
-                            outcome = Outcome::Leave;
-                        }
-                        if quiet(ui, t!("Keep editing")).clicked() {
-                            self.view.leaving = false;
-                        }
-                    });
-                };
-                help::about(ui, Topic::SavePack, |ui| {
-                    callout_with(ui, Tone::Warn, text, answer);
-                });
-            });
+            self.leaving(ui, edges, &mut outcome);
         } else if let Some(next) = gaps.first() {
             page_notice(ui, edges, |ui| {
                 let text = plural!(
                     gaps.len(),
                     "1 thing left before it can be saved. {place}: {problem}",
                     "{n} things left before it can be saved. {place}: {problem}",
-                    place = say(&next.whose.to_string()),
-                    problem = say(&next.problem.to_string())
+                    place = whose(next.whose),
+                    problem = lacking(&next.problem)
                 );
                 let ink = colors(ui).ink;
                 callout_frame(ui, Tone::Warn, |ui| {
@@ -409,6 +504,8 @@ impl Writing {
                     );
                 });
             });
+        } else if self.pending() {
+            self.waiting(ui, edges);
         }
         scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
@@ -428,9 +525,9 @@ impl Writing {
         cell(ui, width, (t!("Name"), Topic::Editor), |ui| {
             guide.control(ui, Place::Name, name);
         });
-        let saved = label(&self.draft.content.name);
-        if !saved.is_empty() && saved != self.draft.content.name.trim() {
-            small(ui, t!("Its file will be named {file}.", file = saved));
+        let shown = label(&self.draft.content.name);
+        if !shown.is_empty() && shown != self.draft.content.name.trim() {
+            small(ui, t!("It will be shown as “{name}”.", name = shown));
         }
 
         section(ui, (t!("Questions"), Topic::Editor));
@@ -638,7 +735,7 @@ impl Writing {
                 });
             }
             if let Some(gap) = guide.gap(Place::Credits) {
-                problem(ui, &say(&gap.problem.to_string()));
+                problem(ui, &lacking(&gap.problem));
             }
         });
         self.view.go = go;
@@ -677,6 +774,12 @@ impl Writing {
                 });
             },
         );
+        if self.view.leaving {
+            self.leaving(ui, edges, &mut outcome);
+        }
+        let Some(paste) = &mut self.view.paste else {
+            return outcome;
+        };
         let id = Id::unique(("paste", self.view.token));
         scroll_page(ui, id, WIDTH, |ui| {
             let c = colors(ui);
@@ -793,6 +896,7 @@ impl Writing {
             }
         });
         if add && let Some(paste) = self.view.paste.take() {
+            self.view.leaving = false;
             self.filled(paste.rows.found, paste.finish);
             self.view.closed = true;
             if self.draft.content.name.trim().is_empty() {
@@ -800,20 +904,17 @@ impl Writing {
                 self.view.go = Some(Place::Name);
             }
         } else if back {
-            let first = self.view.paste.take().is_some_and(|paste| paste.first);
-            if first && !self.changed() {
-                return Outcome::Leave;
+            let written = self.written();
+            match &mut self.view.paste {
+                Some(paste) if !paste.first || written => {
+                    paste.open = false;
+                    self.view.leaving = false;
+                }
+                Some(paste) if paste.changed() => self.view.leaving = true,
+                _ => return Outcome::Leave,
             }
         }
         outcome
-    }
-}
-
-/// The start of a text, cut at a letter.
-fn short(text: &str, most: usize) -> String {
-    match text.char_indices().nth(most) {
-        Some((end, _)) => format!("{}…", text[..end].trim_end()),
-        None => text.to_owned(),
     }
 }
 
@@ -933,7 +1034,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
     if several {
         cut |= checking(ui, q, guide);
         if let Some(gap) = guide.gap(at(0, Part::Versions)) {
-            problem(ui, &say(&gap.problem.to_string()));
+            problem(ui, &lacking(&gap.problem));
         }
     }
     let shown = if several {
@@ -1013,14 +1114,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
                 Tone::Good,
                 t!("Right. It gets full credit."),
             ),
-            Some(Err(lost)) => {
-                let why: Vec<String> = lost
-                    .iter()
-                    .map(|lost| say(&lost.to_string()).into_owned())
-                    .collect();
-                let text = t!("No credit. {reason}", reason = why.join(" "));
-                verdict(ui, Icon::Cross, Tone::Bad, &text);
-            }
+            Some(Err(why)) => verdict(ui, Icon::Cross, Tone::Bad, &shortfall(&why)),
             None => {}
         }
     }

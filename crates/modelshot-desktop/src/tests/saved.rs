@@ -783,6 +783,25 @@ fn the_sign_names_the_endpoint_and_not_the_maker_of_the_model() {
 }
 
 #[test]
+fn an_exported_benchmark_is_offered_a_name_that_is_free() {
+    let w = Workspace::new("pack-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.library.review = Some(modelshot_engine::draft::Draft::example().pack().unwrap());
+    let folder = app.home.exports().unwrap();
+    for name in [
+        "Everyday-questions-1.modelshot-pack",
+        "Everyday-questions-1-2.modelshot-pack",
+    ] {
+        app.perform(Action::Dialog(Picker::ExportPack)).unwrap();
+        let dialog = visible(&mut app, &ctx);
+        assert!(dialog.lines().any(|line| line == name), "{dialog}");
+        app.picked(Picker::ExportPack, folder.join(name)).unwrap();
+    }
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 2);
+}
+
+#[test]
 fn each_report_gets_a_name_of_its_own_and_none_is_replaced() {
     use modelshot_engine::storage::report_name;
     let w = Workspace::new("report-names");
@@ -824,6 +843,36 @@ fn each_report_gets_a_name_of_its_own_and_none_is_replaced() {
     assert_eq!(name.len(), first.len());
     let today = modelshot_engine::storage::utc(now_ms().unwrap());
     assert!(name.contains(&today[..10]), "{name} on {today}");
+}
+
+#[test]
+fn a_report_with_a_key_of_this_session_is_not_written() {
+    let w = Workspace::new("report-key");
+    let mut app = w.app();
+    let secret = "synthetic-key-for-tests-only";
+    let plan = Plan::new(Settings::default(), 5, 1).unwrap();
+    let rows = plan.tasks.iter().map(|task| {
+        let answer = modelshot_core::study::Response::answer(format!("My key is {secret}."));
+        modelshot_core::study::Observation::new(task, 1, answer, None).unwrap()
+    });
+    let rows = rows.collect();
+    let model = Model::new(Provider::Manual, "example".into());
+    let record = Record::new(model, plan, None, rows).unwrap();
+    let path = app.home.save(&record, None).unwrap();
+    app.perform(Action::Open(path)).unwrap();
+    let folder = app.home.exports().unwrap();
+    app.picked(Picker::Export, folder.join("before.html"))
+        .unwrap();
+
+    app.connections.enter(Provider::Anthropic, secret);
+    let refused = folder.join("refused.html");
+    let error = app.picked(Picker::Export, refused.clone()).unwrap_err();
+    assert!(error.to_string().contains("credential"), "{error}");
+    assert!(!error.to_string().contains(secret) && !refused.exists());
+    // Without the answers there is nothing to hide.
+    app.redact = true;
+    app.picked(Picker::Export, refused.clone()).unwrap();
+    assert!(!fs::read_to_string(&refused).unwrap().contains(secret));
 }
 
 #[test]

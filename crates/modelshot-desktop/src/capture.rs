@@ -374,8 +374,10 @@ impl App {
                             small(ui, format!("{}  ·  {age}", editor::asked(entry)));
                         },
                         |ui| {
-                            if entry.partial() {
+                            if entry.gaps() {
                                 tag(ui, t!("Partial" as snapshot), Tone::Warn);
+                            } else if entry.partial() {
+                                tag(ui, t!("Recovered" as snapshot), Tone::Neutral);
                             }
                             if entry.simulated {
                                 tag(ui, t!("Simulated" as snapshot), Tone::Neutral);
@@ -607,7 +609,7 @@ impl App {
             hint(
                 ui,
                 t!(
-                    "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped."
+                    "Runs only while Modelshot is open, because closing it ends the schedule. If the computer sleeps, one missed run starts after it wakes up, and the others are skipped."
                 ),
             );
         } else {
@@ -700,6 +702,13 @@ impl App {
             let typed = self.editor.as_saved();
             self.navigate(Page::New);
             self.editor.use_model(&typed);
+            // So do the questions, or the schedule would repeat other ones.
+            if let Some(base) = self.baseline.as_deref().and_then(Opened::study) {
+                let plan = &base.run().plan;
+                self.editor.settings = plan.settings.clone();
+                self.editor.repeats = plan.repeats;
+                self.editor.seed.clear();
+            }
         }
     }
 
@@ -837,7 +846,8 @@ impl App {
             ui.set_max_width(FORM_WIDTH);
             ui.spacing_mut().item_spacing.y = space::S;
             ui.add_space(space::S);
-            let running = self.job.as_ref().is_some_and(|job| job.scheduled);
+            // Not the last request of a schedule that was stopped.
+            let running = timer.clock.running();
             let next = timer.clock.wait(Instant::now());
             small(
                 ui,
@@ -859,12 +869,13 @@ impl App {
             ));
             ui.add_space(space::S);
             beads(ui, planned, Some(done));
-            if let Some(job) = self.job.as_ref().filter(|job| job.scheduled) {
+            if let Some(job) = self.job.as_ref().filter(|_| running) {
+                // The answer under way counts, as in a run started by hand.
                 small(
                     ui,
                     t!(
                         "Answer {number} of {total}",
-                        number = job.progress,
+                        number = (job.progress + 1).min(job.total.max(1)),
                         total = job.total
                     ),
                 );
@@ -894,7 +905,7 @@ impl App {
             fact(
                 ui,
                 t!("Compared with" as run),
-                if done == 0 {
+                if done == u32::from(running) {
                     format!(
                         "{}, {}",
                         model_name(&timer.previous.entry),
@@ -1434,7 +1445,7 @@ fn frequency(every: Duration) -> String {
 }
 
 /// The same for a typed interval, such as "6h".
-fn typed_frequency(every: &str) -> String {
+pub(super) fn typed_frequency(every: &str) -> String {
     match schedule::interval(every) {
         Ok(interval) => frequency(interval),
         Err(_) => t!("one every {duration}", duration = every.trim()),
@@ -1739,6 +1750,26 @@ fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
                 &task.prompt,
                 None,
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_interval_reads_well_after_one_every() {
+        for (typed, words) in [
+            ("1d", "day"),
+            ("24h", "day"),
+            ("1m", "minute"),
+            ("90m", "1 h 30 min"),
+            ("26h", "1 d 2 h"),
+            ("90s", "1:30 min"),
+            ("6h", "6 hours"),
+        ] {
+            assert_eq!(typed_frequency(typed), format!("one every {words}"));
         }
     }
 }

@@ -5,7 +5,7 @@
 //!
 //! `texts/messages.txt` lists those with parts that change, such as
 //! `could not read "{path}". {detail}`. The rest are found as they are.
-use crate::{Language, Piece, current, fill, pieces, texts};
+use crate::{Language, Piece, closed, current, fill, pieces, texts};
 use std::{borrow::Cow, fmt::Display, sync::LazyLock};
 
 const LIST: &str = include_str!("../texts/messages.txt");
@@ -32,8 +32,22 @@ pub fn say(message: &str) -> Cow<'_, str> {
     if let Some(text) = texts.plain(message) {
         return text.into();
     }
-    translated(message, &TEMPLATES, &|english| texts.plain(english), 0)
+    let find = |message: &str| translated(message, &TEMPLATES, &|english| texts.plain(english), 0);
+    find(message)
+        .or_else(|| unmade(message, &find))
         .map_or(Cow::Borrowed(message), Cow::Owned)
+}
+
+/// An error that its crate made into a sentence, with a capital letter and a
+/// period that the list does not have.
+pub(crate) fn unmade(message: &str, find: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    let message = message.strip_suffix('.')?;
+    let mut letters = message.chars();
+    let small = letters.next()?.to_lowercase();
+    let small: String = small.chain(letters).collect();
+    find(&small)
+        .or_else(|| find(message))
+        .map(|text| closed(&text))
 }
 
 /// The same for a name that the program gives and a person can give as well,

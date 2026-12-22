@@ -370,8 +370,11 @@ const fn same(text: &[u8], from: usize, to: usize, value: &[u8]) -> bool {
 
 /// A text with its first letter as at the start of a sentence, and a period.
 pub fn sentence(message: &str) -> String {
-    let said = say(message.trim());
-    let mut letters = said.chars();
+    closed(&say(message.trim()))
+}
+
+fn closed(text: &str) -> String {
+    let mut letters = text.chars();
     let first = letters.next().map(char::to_uppercase);
     let mut text: String = first.into_iter().flatten().chain(letters).collect();
     if !text.ends_with(['.', '!', '?', '…']) {

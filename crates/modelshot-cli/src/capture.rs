@@ -18,7 +18,7 @@ use modelshot_engine::{
 };
 use std::io::{self, Write};
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant, SystemTime};
 
 #[derive(Args)]
 pub struct Snapshot {
@@ -148,12 +148,17 @@ impl Watch {
                 timer.count()
             )?;
             out.flush()?;
-            if stop::sleep(wait) {
-                writeln!(out, "Stopped.")?;
-                return Ok(());
-            }
-            if !timer.start(Instant::now()) {
-                continue;
+            // Short steps, because the computer may sleep in between.
+            loop {
+                timer.follow(Instant::now(), SystemTime::now());
+                if timer.start(Instant::now()) {
+                    break;
+                }
+                let left = timer.wait(Instant::now()).unwrap_or_default();
+                if stop::sleep(left.min(Duration::from_secs(1))) {
+                    writeln!(out, "Stopped.")?;
+                    return Ok(());
+                }
             }
             let plan = last.run().plan.recheck(now_ms()?)?;
             model.stop_at_usd = timer.remaining();

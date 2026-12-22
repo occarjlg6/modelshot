@@ -288,8 +288,13 @@ impl App {
             )
         };
         let sentence = if waiting > 0 && coverage.graded == 0 {
-            t!("Read each one and say whether it does what you asked for. Then it has a score.")
-                .into()
+            // The number is in the headline.
+            if waiting == 1 {
+                t!("Read it and say whether it does what you asked for. Then it has a score.")
+            } else {
+                t!("Read each one and say whether it does what you asked for. Then it has a score.")
+            }
+            .into()
         } else if waiting > 0 {
             plural!(
                 waiting,
@@ -309,8 +314,9 @@ impl App {
         } else {
             t!("Recheck later to see whether that still holds.").into()
         };
+        // Without a judgment the scores are not final, so it comes first.
         let next = match below {
-            0 if waiting > 0 => plural!(waiting, "Judge 1 answer", "Judge {n} answers"),
+            _ if waiting > 0 => plural!(waiting, "Judge 1 answer", "Judge {n} answers"),
             0 if ungraded > 0 => {
                 plural!(
                     ungraded,
@@ -322,7 +328,7 @@ impl App {
             n => plural!(n, "Read the answer", "Read {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
-            match view.waiting().next().filter(|_| below == 0) {
+            match view.waiting().next() {
                 Some(row) => {
                     let key = (row.id.clone(), row.attempt);
                     self.read(Some(Filter::Ungraded), Some(key));

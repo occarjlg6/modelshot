@@ -425,6 +425,13 @@ fn said(english: &'static str) -> Cow<'static, str> {
     }
 }
 
+/// Whether a word of a name starts like this.
+pub fn named(name: &str, query: &str) -> bool {
+    let name = folded(name);
+    name.match_indices(&folded(query))
+        .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(', '\'']))
+}
+
 impl Place {
     /// Its name in the language of the moment.
     pub fn shown(&self) -> Cow<'static, str> {
@@ -440,9 +447,7 @@ impl Place {
 
     /// Whether a word of its name starts like this. Those come first.
     pub fn starts(&self, query: &str) -> bool {
-        let name = folded(&self.shown());
-        name.match_indices(&folded(query))
-            .any(|(at, _)| at == 0 || name[..at].ends_with([' ', '-', '(', '\'']))
+        named(&self.shown(), query)
     }
 
     /// The page and the part of it, as the list shows them.

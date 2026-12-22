@@ -83,6 +83,8 @@ pub struct Editor {
     /// A prompt that stayed out when the provider changed, and the provider
     /// it was written for.
     left_behind: Option<(Provider, String)>,
+    /// The extra tasks and the seed that an own benchmark took the place of.
+    built_in: Option<(Settings, String)>,
 }
 
 impl Editor {
@@ -120,6 +122,7 @@ impl Editor {
             followed: true,
             typed: BTreeMap::new(),
             left_behind: None,
+            built_in: None,
         }
     }
 
@@ -462,6 +465,9 @@ impl Editor {
 
     pub fn use_pack(&mut self, pack: modelshot_core::bench::Pack) {
         self.paired = false;
+        if self.settings.pack.is_none() {
+            self.built_in = Some((self.settings.clone(), self.seed.clone()));
+        }
         if pack.fixed() {
             self.seed.clear();
         }
@@ -654,6 +660,12 @@ impl Editor {
     pub fn use_preset(&mut self, preset: Preset) {
         if self.settings.pack.take().is_some() {
             self.clear_permissions();
+            if let Some((settings, seed)) = self.built_in.take() {
+                self.settings = settings;
+                if self.seed.is_empty() {
+                    self.seed = seed;
+                }
+            }
         }
         self.settings.preset = preset;
     }
