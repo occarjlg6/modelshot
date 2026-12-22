@@ -95,6 +95,31 @@ fn a_model_is_saved_renamed_corrected_deleted_and_brought_back() {
 }
 
 #[test]
+fn numbers_are_typed_as_in_the_window() {
+    let dir = Workspace::new();
+    let add = |temperature, requests, success| {
+        let args = ["saved", "profile", "add", "Comma", "--temperature"];
+        let rest = [temperature, "--max-requests", requests];
+        dir.cli(&[&args[..], &rest].concat(), success)
+    };
+    // This one could mean two things, and the others mean none.
+    assert!(add("1,500", "5", false).contains("'1,500'"));
+    assert!(add("0,7", "1,00", false).contains("use a whole number"));
+    assert!(add("0,7", "99999999999", false).contains("too large"));
+    assert_eq!(json(&dir, "profile"), json!([]));
+    add("0,7", "1,000", true);
+    let kept = json!([{"name": "Comma", "max_requests": 1000, "temperature": 0.7}]);
+    assert_eq!(json(&dir, "profile"), kept);
+
+    let run = ["snapshot", "--provider", "openrouter", "--model", "a/b"];
+    let more = ["--top-p", "0,9", "--stop-at", "0,05", "--dry-run"];
+    let told = dir.cli(&[&run[..], &more].concat(), true);
+    for part in ["top-p 0.9", "Stop after USD 0.05"] {
+        assert!(told.contains(part), "{told}");
+    }
+}
+
+#[test]
 fn a_profile_is_saved_changed_copied_deleted_and_brought_back() {
     let dir = Workspace::new();
     let run = |args: &[&str], success| dir.cli(&[&["saved", "profile"], args].concat(), success);

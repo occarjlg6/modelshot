@@ -43,7 +43,7 @@
   $("title").textContent = redacted ? "Evaluation summary" :
     old ? old.name + " → " + run.name : run.name;
   $("subtitle").textContent = redacted ? "Aggregate results only. Source text, identity, billing and configuration omitted." :
-    [changed("provider"), changed("time"), run.meta.generator, run.meta.grader].join("   ·   ");
+    [run.meta.pack?.[0], changed("provider"), changed("time"), run.meta.generator, run.meta.grader].filter(Boolean).join("   ·   ");
   function card(name,main,description,compact=false) {
     const el = node($("cards"), "article", null, "card");
     node(el, "span", name, "label");
@@ -347,8 +347,12 @@
     const el=node($("items"),"details",null,"item");
     const head=node(el,"summary");
     node(head,"span",status,"badge "+(status==="Regressed"||status==="Failure"?"bad":status==="Pass"||status==="Improved"?"green":""));
-    const name=node(head,"div",task.category+" / "+task.skill,"name");
-    node(name,"span",task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
+    // Somebody's own questions often share one category, so their words tell
+    // them apart. The category stands below then.
+    const kind=task.category+" / "+task.skill;
+    const words=run.meta.pack?(task.prompt.split("\n").map(l=>l.trim()).find(Boolean)||"").slice(0,200):"";
+    const name=node(head,"div",words||kind,"name");
+    node(name,"span",(words?kind+"  ·  ":"")+task.id+"  ·  attempt "+second.attempt+(first?"":"  ·  "+tag)+(task.difficulty?"  ·  level "+task.difficulty:""),"small");
     node(head,"span",(first?percent(fraction(first))+" → ":"")+percent(score),"mono");
     el.addEventListener("toggle",()=>{
       if(!el.open||el.children.length>1)return;

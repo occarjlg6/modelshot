@@ -13,6 +13,7 @@ use eframe::egui::{
     self, Color32, Id, Margin, Painter, Rect, Response, Role, Sense, Shape, Stroke, StrokeKind, Ui,
     WidgetInfo, collapsing_header::CollapsingState, pos2, vec2,
 };
+pub use modelshot_engine::numbers::{decimal, ungrouped};
 pub use modelshot_engine::view::Sign;
 
 /// A semantic tone. Components pair it with an icon or a word.
@@ -1039,6 +1040,24 @@ pub fn ends(
     fits
 }
 
+/// One entry of a list. The toolkit closes the list after a click of the
+/// mouse only, and Enter is a choice as well.
+pub fn option<T: PartialEq>(ui: &mut Ui, chosen: &mut T, value: T, text: impl Into<String>) {
+    if ui.selectable_value(chosen, value, text.into()).clicked() {
+        ui.close();
+    }
+}
+
+/// A name in a line. It is cut where what follows it would lose its room,
+/// because that tells entries with the same name apart.
+pub fn yielding(ui: &mut Ui, name: egui::RichText, follows: f32) {
+    let most = ui.available_width() - follows - ui.spacing().item_spacing.x;
+    ui.scope(|ui| {
+        ui.set_max_width(most.max(80.));
+        ui.add(egui::Label::new(name).truncate());
+    });
+}
+
 /// The start of a text that may be long, for use inside a sentence.
 pub fn short(text: &str, most: usize) -> String {
     match text.char_indices().nth(most) {
@@ -1513,7 +1532,12 @@ pub fn number<N: egui::emath::Numeric>(
         look.bg_stroke = Stroke::NONE;
     }
     let mut response = middle
-        .add(egui::DragValue::new(value).range(range).speed(step / 10.))
+        .add(
+            egui::DragValue::new(value)
+                .range(range)
+                .speed(step / 10.)
+                .custom_parser(|text| ungrouped(text).parse().ok()),
+        )
         .on_hover_text("Click to type a value, or drag to change it.");
     for (name, area, direction) in [
         ("Decrease", edge(rect.left()), -1.),

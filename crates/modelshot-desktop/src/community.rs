@@ -1396,6 +1396,7 @@ impl App {
                                     let label = told_apart(path, &files);
                                     if ui.selectable_label(false, &label).clicked() {
                                         chosen = Some((path.clone(), label));
+                                        ui.close();
                                     }
                                 }
                                 help::explains(ui, ui.min_rect(), Topic::Publish);
@@ -1753,7 +1754,7 @@ impl Form {
                     .show_ui(ui, |ui| {
                         for code in LANGUAGES {
                             let name = language_name(code);
-                            ui.selectable_value(&mut listing.language, code.into(), name);
+                            option(ui, &mut listing.language, code.into(), name);
                         }
                         help::explains(ui, ui.min_rect(), Topic::Publish);
                     });
@@ -1828,7 +1829,7 @@ impl Form {
                 .selected_text(named(&listing.license))
                 .show_ui(ui, |ui| {
                     for (id, _) in LICENSES {
-                        ui.selectable_value(&mut listing.license, id.into(), named(id));
+                        option(ui, &mut listing.license, id.into(), named(id));
                     }
                     help::explains(ui, ui.min_rect(), Topic::Publish);
                 });
@@ -2049,7 +2050,7 @@ impl Desk {
                         .selected_text(say(REASONS[*reason].1))
                         .show_ui(ui, |ui| {
                             for (i, (_, text)) in REASONS.iter().enumerate() {
-                                ui.selectable_value(reason, i, say(text));
+                                option(ui, reason, i, say(text));
                             }
                             help::explains(ui, ui.min_rect(), Topic::Report);
                         });

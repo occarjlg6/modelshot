@@ -251,7 +251,7 @@ modelshot inspect reviewed.modelshot --method human
 
 `modelshot review prose.modelshot` lists the answers that wait for a person. With `--task` it shows one and its criteria. Instead of a file you can type the verdict: one `--mark "pass:REASON"` or `--mark "fail:REASON"` for each criterion, in their order. In a file, use one boolean `pass` and nonempty `evidence` per criterion. An answer with an automatic grade takes a single mark.
 
-An AI judge works only in a terminal and only for complete written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. `--dry-run` shows what would be sent. Without a usable verdict the grade stays as it was, the reply is saved as evidence and the command says why and ends with exit code 1.
+An AI judge works only in a terminal and only for complete written answers. For a local judge already available in Ollama, use `modelshot judge prose.modelshot --task replay-007 --provider ollama --model LOCAL_ID --out judged.modelshot`. This sends the prompt, reference, rubric and answer to the judge. `--dry-run` shows what would be sent. A model that reasons before it answers often needs a higher `--max-output-tokens` than the default, for example 2048. Without a usable verdict the grade stays as it was, the reply is saved as evidence and the command says why and ends with exit code 1.
 
 ## Check the difficulty levels
 

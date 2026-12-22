@@ -230,6 +230,18 @@ fn malformed_judge_is_a_saved_failed_attempt_with_no_grade_change() {
         Some("not a verdict")
     );
     assert_eq!(revised.run().kind, Kind::FailedJudgment);
+
+    // A judge that reasons can use up its tokens before it writes anything.
+    let cut = response("").replace("\"stop\"", "\"length\"");
+    let (url, handle) = server(vec![(200, cut)]);
+    let mut m = Model::new(Provider::Compatible, "judge".into());
+    m.endpoint = Some(url);
+    let revised = judge(&record, "replay-007", 1, m, false, None, &|| false).unwrap();
+    handle.join().unwrap();
+    let (_, obs) = revised.run().find("replay-007", 1).unwrap();
+    let cut = &obs.failed_judgments[0].judge.response;
+    let why = modelshot_engine::unanswered(Provider::Compatible, cut, false);
+    assert!(why.contains("output token cap"), "{why}");
 }
 #[test]
 fn http_auth_or_excessive_retry_after_stops_before_another_call() {
@@ -420,7 +432,7 @@ fn a_failed_run_names_its_own_reason() {
         ((429, String::new()), "rate limit"),
         (
             (400, String::new()),
-            "(HTTP 400). Check the settings, because not every model takes all of them.",
+            "(HTTP 400). Check the model identifier, and leave out the settings that this model does not take.",
         ),
         (
             (500, String::new()),
@@ -435,7 +447,7 @@ fn a_failed_run_names_its_own_reason() {
     let hosted = |code: &str| {
         let mut response = Response::unavailable(Status::ProviderError);
         response.finish_reason = Some(code.into());
-        modelshot_engine::unanswered(Provider::Openai, &response)
+        modelshot_engine::unanswered(Provider::Openai, &response, false)
     };
     assert!(hosted("HTTP 401").contains("a new one at https://platform.openai.com/api-keys "));
     assert!(hosted("HTTP 503").ends_with("Try again later."));
@@ -498,5 +510,58 @@ fn a_limit_does_not_hide_the_failure_that_ended_a_run() {
     assert!(told(answer.clone(), limited, true).is_none());
     // Somebody else's bill is no part of this charge.
     answer.usage.charge.as_mut().unwrap().upstream_byok = Some(true);
-    assert_eq!(told(answer, limited, true), Some(unknown));
+    let linked = told(answer, limited, true).unwrap();
+    assert!(linked.contains("billed to your own account"), "{linked}");
+}
+
+#[test]
+fn a_run_given_up_after_some_answers_says_why() {
+    let hello = || (200, response("hello"));
+    for (replies, words) in [
+        (
+            vec![hello(), (401, String::new())],
+            ["10 of 12 requests were", "HTTP 401"],
+        ),
+        (
+            vec![
+                hello(),
+                hello(),
+                (429, String::new()),
+                (429, String::new()),
+                (429, String::new()),
+            ],
+            ["7 of 12 requests were", "rate limit"],
+        ),
+        // The model answered before, so its name and options are right.
+        (
+            vec![
+                hello(),
+                (400, String::new()),
+                (400, String::new()),
+                (400, String::new()),
+            ],
+            ["8 of 12 requests were", "refused this question (HTTP 400)"],
+        ),
+    ] {
+        let (url, handle) = server(replies);
+        let mut m = Model::new(Provider::Compatible, "local".into());
+        m.endpoint = Some(url);
+        let record = Capture {
+            model: m,
+            plan: Plan::new(Settings::default(), 42, 1).unwrap(),
+            parent_id: None,
+            answers: None,
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        handle.join().unwrap();
+        assert!(modelshot_engine::failure(&record).is_none());
+        let why = modelshot_engine::gave_up(&record).unwrap();
+        assert!(why.starts_with("Modelshot gave up "), "{why}");
+        for words in words {
+            assert!(why.contains(words), "{words} in {why}");
+        }
+    }
+    let (a, _) = modelshot_engine::example(7).unwrap();
+    assert!(modelshot_engine::gave_up(&a).is_none());
 }

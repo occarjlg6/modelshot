@@ -104,7 +104,8 @@ pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
         (0, _) => "No answer has a score yet".into(),
         (1, 1..) => "The only graded answer fell below full credit".into(),
         (n, 1..) => format!("{below} of {n} answers fell below full credit"),
-        (1, 0) => "The only graded answer earned full credit".into(),
+        (1, 0) if coverage.partial() => "The only graded answer earned full credit".into(),
+        (1, 0) => "The only answer earned full credit".into(),
         (n, 0) if coverage.partial() => format!("All {n} graded answers earned full credit"),
         (n, 0) => format!("All {n} answers earned full credit"),
     };
@@ -150,6 +151,11 @@ pub fn comparison(moves: &Moves) -> Finding {
         "lost its grade and is left out",
         "lost their grade and are left out",
     );
+    let waiting = out(
+        moves.waiting,
+        "waits for your judgment and is left out",
+        "wait for your judgment and are left out",
+    );
     let regraded = out(
         moves.regraded,
         "was graded in another way and is left out",
@@ -157,9 +163,13 @@ pub fn comparison(moves: &Moves) -> Finding {
     );
     let quiet = n > 0 && moves.lower + moves.higher == 0;
     let alone = n == 1 && !quiet;
-    let rest = !alone && (!quiet || moves.lost + moves.regraded == 0);
+    let left = moves.lost + moves.waiting + moves.regraded;
+    let rest = !alone && (!quiet || left == 0);
     let rest = rest.then(|| others(moves));
-    let parts: Vec<String> = [rest, lost, regraded].into_iter().flatten().collect();
+    let parts: Vec<String> = [rest, waiting, lost, regraded]
+        .into_iter()
+        .flatten()
+        .collect();
     Finding {
         title,
         detail: parts.join(" "),
@@ -337,6 +347,7 @@ mod tests {
     #[test]
     fn a_comparison_says_what_moved_and_what_is_left_out() {
         let none = Moves {
+            waiting: 0,
             lower: 0,
             higher: 0,
             same: 6,

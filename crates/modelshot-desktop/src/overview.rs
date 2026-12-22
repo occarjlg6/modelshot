@@ -75,6 +75,13 @@ impl Told for Moves {
             1 => Some("1 answer lost its grade and is left out.".to_owned()),
             n => Some(format!("{n} answers lost their grade and are left out.")),
         };
+        let waiting = match self.waiting {
+            0 => None,
+            1 => Some("1 answer waits for your judgment and is left out.".to_owned()),
+            n => Some(format!(
+                "{n} answers wait for your judgment and are left out."
+            )),
+        };
         let regraded = match self.regraded {
             0 => None,
             1 => Some("1 answer was graded in another way and is left out.".to_owned()),
@@ -85,9 +92,13 @@ impl Told for Moves {
         let quiet = self.matched > 0 && self.lower + self.higher == 0;
         // The headline has said all about a single question that moved.
         let alone = self.matched == 1 && !quiet;
-        let outcome = !alone && (!quiet || self.lost + self.regraded == 0);
+        let left = self.lost + self.waiting + self.regraded;
+        let outcome = !alone && (!quiet || left == 0);
         let outcome = outcome.then(|| self.outcome());
-        let parts: Vec<String> = [outcome, lost, regraded].into_iter().flatten().collect();
+        let parts: Vec<String> = [outcome, waiting, lost, regraded]
+            .into_iter()
+            .flatten()
+            .collect();
         parts.join(" ")
     }
 
@@ -266,7 +277,7 @@ impl App {
             }
         } else {
             match coverage.total {
-                1 => "The only graded answer earned full credit".into(),
+                1 => "The only answer earned full credit".into(),
                 n => format!("All {n} answers earned full credit"),
             }
         };
@@ -802,13 +813,16 @@ mod tests {
         for (lower, higher, same) in
             few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
         {
-            for (lost, regraded) in few().flat_map(|a| few().map(move |b| (a, b))) {
+            for (lost, waiting, regraded) in
+                few().flat_map(|a| few().flat_map(move |b| few().map(move |c| (a, b, c))))
+            {
                 let moves = Moves {
                     lower,
                     higher,
                     same,
                     matched: lower + higher + same,
                     lost,
+                    waiting,
                     regraded,
                 };
                 let told = told::comparison(&moves);
