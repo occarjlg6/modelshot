@@ -4,6 +4,8 @@ The desktop application speaks English, Spanish, French, German, Portuguese and 
 
 English is also the default. The application never takes the language of the system. A person chooses another one on the welcome page or in the settings, and it is kept with the other settings of the interface.
 
+![The same comparison in English, Spanish, French, German, Portuguese and Italian](images/languages.png)
+
 The command line, exported data, file names, logs and error messages on the command line stay in English. Scripts read them, and a snapshot has to mean the same on every computer.
 
 ## What never changes with the language

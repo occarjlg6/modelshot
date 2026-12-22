@@ -65,8 +65,8 @@ impl Canvas {
             };
             let picture = &pictures.0[&mesh.texture_id];
             let clip = *clip_rect * SCALE;
-            for corners in mesh.indices.chunks_exact(3) {
-                self.triangle(mesh, [corners[0], corners[1], corners[2]], clip, picture);
+            for corners in mesh.indices.as_chunks::<3>().0 {
+                self.triangle(mesh, *corners, clip, picture);
             }
         }
     }

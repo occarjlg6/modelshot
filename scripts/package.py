@@ -38,7 +38,7 @@ GUIDES = (
     "scripts/notices/README.md", "scripts/notices/sources.json",
     "docs/images/comparison.png", "docs/images/desktop.png", "docs/images/editor.png",
     "docs/images/manual.png", "docs/images/new-benchmark.png", "docs/images/settings.png",
-    "docs/images/tour.png",
+    "docs/images/tour.png", "docs/images/share.png", "docs/images/languages.png",
 )
 
 

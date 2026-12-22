@@ -657,6 +657,7 @@ control, add its command and a line here.
 | In the window | In the terminal |
 | --- | --- |
 | What others say | `modelshot marketplace ratings NAME` |
+| `Try again` | `modelshot marketplace ratings NAME` |
 | `Sign in to rate it` | `modelshot marketplace login` |
 | `star` `stars` `field` `Change my rating` | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
 | Publish my rating | `modelshot marketplace rate NAME --stars NUMBER --text TEXT` |
