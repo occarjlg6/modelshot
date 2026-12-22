@@ -807,3 +807,19 @@ fn selected(app: &mut App, ctx: &Context) -> Vec<String> {
     });
     texts.collect()
 }
+
+#[test]
+fn new_benchmark_and_enter_lead_to_its_page() {
+    let w = Workspace::new("find-new-benchmark");
+    let mut app = w.app();
+    let ctx = test_context();
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("new benchmark".into())]);
+    key(&mut app, &ctx, egui::Key::Enter);
+    assert!(visible(&mut app, &ctx).contains("How can you tell that an answer is right?"));
+    // Its other words still find the setting.
+    app.library.leave();
+    shortcut(&mut app, &ctx, egui::Key::K);
+    frame(&mut app, &ctx, vec![Input::Text("csv spreadsheet".into())]);
+    assert!(visible(&mut app, &ctx).contains("New benchmark"));
+}

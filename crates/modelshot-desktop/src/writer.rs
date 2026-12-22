@@ -62,8 +62,14 @@ struct Paste {
 }
 
 impl Paste {
+    /// Whether it would be lost with this page.
     fn changed(&self) -> bool {
         !self.text.trim().is_empty() && self.text != self.file
+    }
+
+    /// Whether somebody still expects it in the benchmark.
+    fn waiting(&self) -> bool {
+        self.changed() || !self.rows.found.is_empty()
     }
 }
 
@@ -281,22 +287,30 @@ impl Draft {
 
     /// Whether leaving would lose anything.
     pub fn changed(&self) -> bool {
-        self.pending() || self.written()
+        self.typed() || self.written()
     }
 
-    /// Whether the spreadsheet page holds text that was not added, also while
-    /// that page is closed.
-    pub fn pending(&self) -> bool {
+    /// Whether the spreadsheet page holds text that stands nowhere else, also
+    /// while that page is closed.
+    pub fn typed(&self) -> bool {
         self.view.paste.as_ref().is_some_and(Paste::changed)
+    }
+
+    /// Whether questions of that page were not added yet.
+    fn pending(&self) -> bool {
+        self.view.paste.as_ref().is_some_and(Paste::waiting)
     }
 
     /// What was left on the spreadsheet page, and what can be done with it.
     fn waiting(&mut self, ui: &mut Ui, edges: Edges) {
         let paste = self.view.paste.as_ref();
+        let pasted = paste.is_none_or(|paste| paste.file.is_empty());
         let mut text = match paste.map_or(0, |paste| paste.rows.found.len()) {
             0 => "The text you pasted is not added yet.".into(),
-            1 => "1 pasted question is not added yet.".into(),
-            n => format!("{n} pasted questions are not added yet."),
+            1 if pasted => "1 pasted question is not added yet.".into(),
+            n if pasted => format!("{n} pasted questions are not added yet."),
+            1 => "1 question of the file is not added yet.".into(),
+            n => format!("{n} questions of the file are not added yet."),
         };
         let mut tone = Tone::Neutral;
         if self.view.tried {
@@ -502,16 +516,23 @@ impl Draft {
             })
             .response
             .about(ui, Topic::Editor);
-            if (1..count).contains(&chosen) {
+            // Always one line, so the list stays where it is while its marks
+            // change.
+            let (text, ink) = if (1..count).contains(&chosen) {
                 let left = counted(count - chosen, "question");
-                callout(
-                    ui,
-                    Tone::Warn,
-                    &format!(
+                (
+                    format!(
                         "The new version leaves out {left}. The earlier version keeps every one."
                     ),
-                );
-            }
+                    c.warn,
+                )
+            } else {
+                (
+                    "The new version keeps the questions with a mark.".into(),
+                    c.secondary,
+                )
+            };
+            ui.label(words(text, Weight::Regular, size::SMALL, ink));
         }
         let mut remove = None;
         let mut up = None;
@@ -1022,7 +1043,9 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             ui,
             "Results are grouped by topic. The ID tells the question apart in files.",
         );
-        ui.horizontal_wrapped(|ui| {
+        // A note below one of them leaves the others where they are.
+        let row = egui::Layout::left_to_right(egui::Align::TOP).with_main_wrap(true);
+        ui.with_layout(row, |ui| {
             ui.spacing_mut().item_spacing.x = space::M;
             for (part, name, value) in [
                 (Part::Topic, "Topic", &mut q.topic),

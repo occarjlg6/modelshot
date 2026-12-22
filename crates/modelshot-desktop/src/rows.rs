@@ -18,42 +18,47 @@ pub(super) struct Rows {
     pub wide: usize,
 }
 
-/// What people write above the two columns.
-const HEADINGS: [&str; 12] = [
-    "question",
-    "questions",
-    "prompt",
+/// What people write above the columns.
+const QUESTIONS: [&str; 5] = ["question", "questions", "prompt", "pregunta", "preguntas"];
+const ANSWERS: [&str; 11] = [
     "answer",
     "answers",
     "correct answer",
     "expected",
+    "expected answer",
     "reference",
-    "pregunta",
-    "preguntas",
+    "solution",
+    "solución",
     "respuesta",
     "respuestas",
+    "respuesta correcta",
 ];
+/// A number for each line, which says nothing about the question.
+const NUMBERS: [&str; 7] = ["id", "no", "no.", "nr", "#", "n.º", "nº"];
 
 /// Read two columns, the question and its answer, and perhaps a third with
 /// the reason. Tabs, commas and semicolons separate them, and a cell in
-/// double quotes can hold any of these and more than one line.
+/// double quotes can hold any of these and more than one line. A line of
+/// headings says which column is which. Without one, the question is first.
 ///
 /// A line that cannot be understood is counted and left out. Guessing would
 /// give a question the wrong answer.
 pub(super) fn read(text: &str) -> Rows {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = cells(text, separator(text));
-    let heading = |cell: Option<&String>| {
-        cell.is_some_and(|c| HEADINGS.contains(&c.trim().to_lowercase().as_str()))
-    };
-    if lines
-        .first()
-        .is_some_and(|line| heading(line.first()) && heading(line.get(1)))
-    {
+    let order = lines.first().and_then(|line| columns(line));
+    if order.is_some() {
         lines.remove(0);
     }
     let mut rows = Rows::default();
     for mut line in lines {
+        if let Some(order) = &order {
+            // Cells beyond the last heading keep their place at the end.
+            let beyond = line.split_off(line.len().min(order.width));
+            let mut cell = |i: &usize| line.get_mut(*i).map(std::mem::take).unwrap_or_default();
+            line = order.cells.iter().map(&mut cell).collect();
+            line.extend(beyond);
+        }
         while line.last().is_some_and(|cell| cell.trim().is_empty()) {
             line.pop();
         }
@@ -83,6 +88,30 @@ pub(super) fn read(text: &str) -> Rows {
     rows
 }
 
+/// Where the cells of a line stand.
+struct Columns {
+    /// How many headings there are.
+    width: usize,
+    /// The question, the answer and whatever is left, in this order.
+    cells: Vec<usize>,
+}
+
+/// The columns by their headings, if this line names a question and an answer.
+fn columns(line: &[String]) -> Option<Columns> {
+    let names: Vec<_> = line.iter().map(|c| c.trim().to_lowercase()).collect();
+    let place = |known: &[&str]| names.iter().position(|name| known.contains(&name.as_str()));
+    let (question, answer) = (place(&QUESTIONS)?, place(&ANSWERS)?);
+    let mut cells = vec![question, answer];
+    cells.extend((0..names.len()).filter(|i| {
+        let number = NUMBERS.contains(&names[*i].as_str());
+        *i != question && *i != answer && !number
+    }));
+    Some(Columns {
+        width: names.len(),
+        cells,
+    })
+}
+
 /// What stands between two cells.
 #[derive(Clone, Copy)]
 struct Separator {
@@ -94,7 +123,8 @@ struct Separator {
 /// A spreadsheet copies tabs. A file uses the sign that splits the largest
 /// part of its lines in two or three, because a question often has commas of
 /// its own. Between equals it is the semicolon: programs write it where the
-/// comma belongs to the numbers.
+/// comma belongs to the numbers. A table with more columns than that has no
+/// such line, and then the sign without spaces that splits more of them.
 fn separator(text: &str) -> Separator {
     if text.contains('\t') {
         return Separator {
@@ -119,6 +149,14 @@ fn separator(text: &str) -> Separator {
         }
     };
     let (semicolon, comma) = (best(';'), best(','));
+    if semicolon.0 == 0 && comma.0 == 0 {
+        let wide = |sign| {
+            let lines = cells(text, Separator { sign, tight: true });
+            lines.iter().filter(|line| line.len() > 3).count()
+        };
+        let sign = if wide(',') > wide(';') { ',' } else { ';' };
+        return Separator { sign, tight: true };
+    }
     // Parts of a whole, compared without a division.
     let (a, b) = (comma.0 * semicolon.1, semicolon.0 * comma.1);
     let more = a > b || a == b && comma.2.tight && !semicolon.2.tight;
@@ -359,6 +397,42 @@ mod tests {
     fn lines_with_too_many_columns_are_left_out_and_counted() {
         let rows = read("Which is a mammal?\tPenguin\tDolphin\tShark\tDolphin\nTwo?\t2\t\t\t");
         assert_eq!((rows.found.len(), rows.wide, rows.incomplete), (1, 1, 0));
+    }
+
+    #[test]
+    fn a_line_of_headings_says_which_column_is_which() {
+        let wanted = [pair("Capital of France?", "Paris"), pair("2 + 2?", "4")];
+        for text in [
+            "Answer,Question\nParis,Capital of France?\n4,2 + 2?",
+            "Respuesta;Pregunta\nParis;Capital of France?\n4;2 + 2?",
+            "ID,Question,Answer\n1,Capital of France?,Paris\n2,2 + 2?,4",
+            "#\tExpected\tPrompt\n1\tParis\tCapital of France?\n2\t4\t2 + 2?",
+        ] {
+            assert_eq!(pairs(text), wanted, "{text:?}");
+        }
+        // Whatever is left is the reason, and a line may end before it.
+        let rows = read("Why,Answer,Question\nIt is,Paris,Capital of France?\n,4,2 + 2?");
+        assert_eq!(rows.found[0].why, "It is");
+        assert_eq!(rows.found[1].why, "");
+        let rows = read("ID,Question,Answer,Why\n1,Capital of France?,Paris,It is\n2,2 + 2?,4");
+        assert_eq!((rows.found.len(), rows.wide), (2, 0));
+        assert_eq!(rows.found[0].why, "It is");
+        // A question about answers is not a heading.
+        let rows = read("Question\tWhat you ask\nAnswer\tWhat you get");
+        assert_eq!(rows.found.len(), 2);
+    }
+
+    #[test]
+    fn a_table_with_too_many_columns_says_so_whatever_separates_it() {
+        let table = "Question,Answer,Why,Topic\nCapital of France?,Paris,It is,geo\nCapital of Spain?,Madrid,It is,geo";
+        for sign in [",", ";", "\t"] {
+            let rows = read(&table.replace(',', sign));
+            let seen = (rows.found.len(), rows.wide, rows.incomplete);
+            assert_eq!(seen, (0, 2, 0), "{sign:?}");
+        }
+        // The commas of a sentence are no columns.
+        let rows = read("Of these, which, if any, is a fruit?");
+        assert_eq!((rows.wide, rows.incomplete), (0, 1));
     }
 
     #[test]

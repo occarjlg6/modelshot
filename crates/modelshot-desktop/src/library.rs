@@ -84,6 +84,8 @@ pub(super) struct Saved {
     pub questions: Option<usize>,
     changed_ms: u64,
     fingerprint: String,
+    /// Another one here has this name and version, and other questions.
+    twin: bool,
 }
 
 impl Saved {
@@ -101,6 +103,7 @@ impl Saved {
                 name: pack.name,
                 version: pack.version,
                 changed_ms,
+                twin: false,
                 path,
             },
             Err(_) => Self {
@@ -113,6 +116,7 @@ impl Saved {
                 questions: None,
                 changed_ms,
                 fingerprint: String::new(),
+                twin: false,
                 path,
             },
         }
@@ -120,14 +124,22 @@ impl Saved {
 
     /// The version and the size, beside the name.
     pub fn detail(&self) -> String {
-        match self.questions {
-            Some(n) => format!(
-                "{} · {}",
-                editor::version_name(&self.version),
-                counted(n, "question")
-            ),
-            None => "This file cannot be read".into(),
+        let Some(n) = self.questions else {
+            return "This file cannot be read".into();
+        };
+        let detail = format!(
+            "{} · {}",
+            editor::version_name(&self.version),
+            counted(n, "question")
+        );
+        match self.fingerprint.get(..8) {
+            Some(start) if self.twin => format!("{detail} · SHA-256 {start}…"),
+            _ => detail,
         }
+    }
+
+    fn same_name(&self, other: &Self) -> bool {
+        self.questions.is_some() && self.name == other.name && self.version == other.version
     }
 }
 
@@ -238,9 +250,16 @@ pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "
 
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 fn decode(bytes: &[u8]) -> String {
-    if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
+    let (little, big) = (
+        bytes.strip_prefix(&[0xff, 0xfe]),
+        bytes.strip_prefix(&[0xfe, 0xff]),
+    );
+    if let Some(rest) = little.or(big) {
         let (pairs, _) = rest.as_chunks::<2>();
-        let units = pairs.iter().map(|pair| u16::from_le_bytes(*pair));
+        let units = pairs.iter().map(|pair| match little {
+            Some(_) => u16::from_le_bytes(*pair),
+            None => u16::from_be_bytes(*pair),
+        });
         return char::decode_utf16(units)
             .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
             .collect();
@@ -276,7 +295,7 @@ pub(super) fn own_benchmarks() -> [&'static str; 4] {
 
 /// A file takes the place of the text on the spreadsheet page.
 fn keep_rows(draft: &Draft) -> Result<()> {
-    if draft.pending() {
+    if draft.typed() {
         return Err(
             "Add the questions you pasted or clear their text first. A file would replace them."
                 .into(),
@@ -326,6 +345,11 @@ impl App {
             for saved in found {
                 let after = sorted.iter().rposition(|s| s.name == saved.name);
                 sorted.insert(after.map_or(sorted.len(), |i| i + 1), saved);
+            }
+            for i in 0..sorted.len() {
+                let twin =
+                    |s: &Saved| s.same_name(&sorted[i]) && s.fingerprint != sorted[i].fingerprint;
+                sorted[i].twin = sorted.iter().any(twin);
             }
             self.library.saved = Some(sorted);
         }
@@ -423,7 +447,9 @@ impl App {
                 self.status = None;
             }
             Outcome::Save => {
+                let saved = self.taken_versions();
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
+                draft.compare(saved);
                 if !draft.check() {
                     return Ok(());
                 }
@@ -737,6 +763,10 @@ impl App {
                 "An unofficial selection from a public benchmark: arithmetic in several steps, positions in space and order in time. A model may have seen public questions before.",
             );
         });
+        if refresh || open.is_some() {
+            // What failed before is tried again, and says so if it must.
+            self.status.take_if(|(_, error)| *error);
+        }
         if refresh {
             self.library.reread();
         }
@@ -843,6 +873,10 @@ mod tests {
             [0xff, 0xfe]
                 .into_iter()
                 .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_le_bytes))
+                .collect(),
+            [0xfe, 0xff]
+                .into_iter()
+                .chain("¿Año?;1 €".encode_utf16().flat_map(u16::to_be_bytes))
                 .collect(),
         ] {
             assert_eq!(decode(&bytes), "¿Año?;1 €", "{bytes:?}");

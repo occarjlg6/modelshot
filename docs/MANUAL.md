@@ -2242,7 +2242,7 @@ A benchmark gets here in three ways:
 
 Before the first one, the list says **No benchmarks of your own yet**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
+A row shows the name, the version, the number of questions and how long ago the file was written. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row. If two different benchmarks have the same name and version, their rows also show the start of their SHA-256, the checksum under **Source and verification**.
 
 | Control | What it does |
 | --- | --- |
@@ -2749,7 +2749,7 @@ How the lines are read:
 - One line of the spreadsheet is one question. Empty lines are skipped.
 - Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count. Otherwise Modelshot takes the sign that splits the largest part of the lines into two or three columns.
 - A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. Any other heading is taken for a question, so remove it.
+- A first line with headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`, says which column is which, in any order. A column headed `ID` or `#` is left out, and one that remains is the reason. Without such a line, the question comes first. Any other heading is taken for a question, so remove it.
 
 New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
 
@@ -2762,7 +2762,7 @@ For short answers, **Ask the model to end with “The answer is: …”** adds a
 | **1 line with more than three columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. |
 | **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
 
-Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
+Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** or, for a file, **3 questions of the file are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
 
 ### Several versions of a question
 
@@ -2840,9 +2840,11 @@ If something is missing, a line at the top says how much, and names the first th
 | **This asks the same as question 1.** | Two questions are equal. Change or remove one. |
 | **This repeats another version of the same question.** | Change the facts in one of the versions. |
 | **Add the correct answer.** | Only a question that you judge yourself can do without one. |
-| **This cannot be checked as a short answer. Write it on one line.** | The answer has a line break, or only signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **This cannot be checked as a short answer.** and what to do | The answer has a line break, or signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
+| **Write only the answer, without “The answer is”.** | Those words mark the answer in a reply, so they cannot be part of it. |
 | **2 pasted questions are not added yet.** | You left the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) without adding them. **Show** returns to them. **Discard** forgets them. |
 | **Write the answer as JSON, such as {"city": "Paris"}.** | Check the braces, the quotes and the commas. |
+| **The same field stands there twice. Keep one.** | Two fields have one name, so only one of them could count. |
 | **Use 1 to 12 fields.** | Remove some, or ask for them in a second question. |
 | **Rename the field** and more | A field name has a space, an accent or another sign, or is too long. |
 | **The number in** a field **is too long to be compared exactly. Put it in quotes.** | Write it as text, and ask the model for text too. |
@@ -2851,6 +2853,7 @@ If something is missing, a line at the top says how much, and names the first th
 | **Say what a good answer must do.** | A point is empty. Fill it in, or remove it with its cross. |
 | **Question 1 has the same ID.** | Change one of the two under [Topic, level and ID](#topic-level-and-id). |
 | **Select at least one question.** | Every box is empty. Set a mark. |
+| **Add a question.** | The list is empty. Choose **Add question**. |
 | **A benchmark holds up to 50 questions. Remove some.** | Write the rest as a second benchmark. |
 | **Give it a version, such as 1.** | The version is empty, or it has no plain letter and no digit. |
 | **Your library already has this version. Write another one.** | A benchmark with this name and version exists. Change one of the two. |
@@ -4006,11 +4009,11 @@ While you write a benchmark, the [benchmark editor](#benchmark-editor) names the
 | Message | What to do |
 | --- | --- |
 | **Give the benchmark a name.** | Fill in the name. It needs at least one letter from A to Z or one digit. |
-| **Select at least one question.** | Tick a question in the list, or write one. |
+| **Select at least one question.** or **Add a question.** | Tick a question in the list, or write one. |
 | **A benchmark holds up to 50 questions. Remove some.** | Divide the questions between two benchmarks. |
 | **This asks the same as question 3.** | Change or remove one of the two. |
 | **Add the correct answer.** | The [check of the reply](#how-to-check-the-reply) needs something to compare with. |
-| **This cannot be checked as a short answer. Write it on one line.** | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
+| **This cannot be checked as a short answer.** and what to do | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
 | **Shorten the question to 96 KiB.** | The text is too long. The limits are 8 KiB for the answer, 4 KiB for the explanation and 1 KiB for each criterion. |
 | **Write 3 to 128 versions of this question.** | See [Several versions of a question](#several-versions-of-a-question). |
 | **Say what a good answer must do.** | A question that a person or an AI judges needs 1 to 12 criteria. |

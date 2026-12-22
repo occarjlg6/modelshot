@@ -92,6 +92,9 @@ enum Target {
     Answer(usize),
 }
 
+/// The heading above everything that is done at once.
+const ACTIONS: &str = "Actions";
+
 struct Choice {
     group: &'static str,
     mark: Mark,
@@ -219,7 +222,6 @@ impl App {
     /// Everything that can be reached by its name. The settings and what is
     /// saved apart from snapshots wait for a query, so the first list is short.
     fn choices(&mut self, query: &str) -> Vec<Choice> {
-        const ACTIONS: &str = "Actions";
         let mut kept = Vec::new();
         if !query.is_empty() {
             let shelf = &self.shelf.data;
@@ -359,6 +361,15 @@ impl App {
             let text = format!("{} {}", choice.name, choice.detail).to_lowercase();
             matches!(choice.target, Target::Setting(_))
                 || query.split_whitespace().all(|word| text.contains(word))
+        });
+        // An action does what a setting with the same name only points at.
+        let actions: Vec<_> = choices
+            .iter()
+            .filter(|choice| choice.group == ACTIONS)
+            .map(|choice| choice.name.clone())
+            .collect();
+        choices.retain(|choice| {
+            !matches!(choice.target, Target::Setting(_)) || !actions.contains(&choice.name)
         });
         if !query.is_empty() {
             // Enter opens the first row, so a group with this name comes
