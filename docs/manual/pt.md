@@ -129,7 +129,7 @@ A barra lateral contém, de cima para baixo:
 
 Em **Recentes**, selecione um snapshot para abri-lo. O que está aberto aparece em primeiro lugar quando é mais antigo ou quando seu arquivo está em outra pasta. Um marcador indica a [referência](#baseline). A idade fica à direita, como **agora**, **5 min** para minutos, **3 h** para horas, **2 d** para dias ou **1 a** para anos. Pare o ponteiro sobre uma linha para ver o benchmark, o provedor e a hora exata em UTC.
 
-Em uma janela estreita, a barra lateral vira uma faixa de ícones. Isso acontece quando sobram menos de 940 pontos para a janela, sem contar este manual ao lado da página. Um ponto é uma unidade que cresce com o tamanho do texto, por isso um texto maior exige uma janela mais larga. Pare o ponteiro sobre um ícone para ver o nome e o atalho dele. Uma bolinha indica um agendamento ativo, e dos snapshots recentes só aparece o que está aberto. Você também pode recolher a barra lateral em qualquer largura, com o botão ao lado do nome Modelshot ou com Ctrl+B. Veja [Barra lateral](#sidebar).
+Em uma janela estreita, a barra lateral vira uma faixa de ícones. Isso acontece quando sobram menos de 940 pontos para a janela, sem contar este manual ao lado da página. Um ponto é uma unidade que cresce com o tamanho do texto, por isso um texto maior exige uma janela mais larga. Pare o ponteiro sobre um ícone para ver o nome e o atalho dele. Uma bolinha indica um agendamento ativo, e dos snapshots recentes só aparece o que está aberto. Quando ela mostra os nomes, você também pode recolhê-la, com o botão ao lado do nome Modelshot ou com Ctrl+B. Veja [Barra lateral](#sidebar).
 
 Para ampliar ou reduzir a interface, segure Ctrl e pressione `+` ou `-`. Veja [Tamanho do texto](#text-size). Em um Mac, use Command onde este manual indica Ctrl. Veja também [Atalhos de teclado](#keyboard-shortcuts).
 
@@ -146,7 +146,7 @@ No terminal, `modelshot --help` lista os comandos. Eles usam os mesmos arquivos 
 
 Pesquisa páginas, configurações, snapshots, modelos, benchmarks e respostas. Digite algumas letras e pressione Enter para abrir o resultado selecionado.
 
-Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um Mac, use Command em vez de Ctrl. Uma lista com um campo de texto é aberta sobre a página. Com o campo vazio, ela mostra as páginas, todos os snapshots salvos, as ações comuns e os temas de cores. Conforme você digita, ficam só os itens correspondentes, e os nomes que contêm suas palavras vêm primeiro.
+Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um Mac, use Command em vez de Ctrl. Uma lista com um campo de texto é aberta sobre a página. Com o campo vazio, ela mostra as páginas, todos os snapshots salvos, as ações comuns, os temas de cores e a barra lateral. Conforme você digita, ficam só os itens correspondentes, e os nomes que contêm suas palavras vêm primeiro.
 
 | Grupo | O que contém |
 | --- | --- |
@@ -157,7 +157,7 @@ Selecione **Pesquisar…** na barra lateral ou pressione Ctrl+K ou Ctrl+F. Em um
 | **Perfis de configurações** | Seus grupos de opções salvos. Veja [Perfis de configurações](#settings-profiles). |
 | **Benchmarks** | Os incluídos no aplicativo e os da sua biblioteca. |
 | **Ações** | Ações como **Novo benchmark**, **Abrir snapshot…** e **Reconstruir índice**. |
-| **Aparência** | **Tema claro**, **Tema escuro** e **Tema do sistema**, aplicados imediatamente. |
+| **Aparência** | **Tema claro**, **Tema escuro** e **Tema do sistema**, aplicados imediatamente, e **Recolher barra lateral** ou **Expandir barra lateral**. |
 | **No manual** | Até cinco seções deste manual que contêm o texto digitado. Uma pergunta inteira também funciona. Digite pelo menos três letras. |
 | **Respostas no snapshot aberto** | Até 50 respostas que contêm suas palavras. Digite pelo menos duas letras. |
 
@@ -3338,7 +3338,7 @@ Mostra a barra lateral com nomes e ícones, ou só com ícones, para deixar mais
 
 **Recolher barra lateral**, o botão ao lado do nome Modelshot, seleciona **Só ícones**. **Expandir barra lateral**, acima dos ícones, volta para **Automático**. Ctrl+B faz o mesmo. Em um Mac, use Command em vez de Ctrl. A escolha é mantida depois de reiniciar.
 
-Com **Automático**, um [tamanho do texto](#text-size) maior e este manual ao lado da página também ocupam espaço. Por isso, os nomes podem desaparecer sem que você tenha mudado a janela. Aumente a largura da janela, use um texto menor ou feche o manual para vê-los de novo. Até lá, o botão não aparece, e Ctrl+B mostra o que é preciso fazer.
+Com **Automático**, um [tamanho do texto](#text-size) maior e este manual ao lado da página também ocupam espaço. Por isso, os nomes podem desaparecer sem que você tenha mudado a janela. Aumente a largura da janela, use um texto menor ou feche o manual para vê-los de novo. Até lá, o botão não aparece, e Ctrl+B seleciona **Automático** e mostra o que é preciso fazer.
 
 Quando só os ícones aparecem:
 
@@ -3486,7 +3486,7 @@ Outros detalhes:
 
 - As teclas 1, 2, 3, J e K não têm efeito enquanto você digita em um campo. As setas para cima e para baixo ainda percorrem a lista de respostas enquanto você pesquisa nela.
 - A linha entre a lista de respostas e a resposta também é um controle. Vá até ela com Tab e pressione a seta para a esquerda ou para a direita para mudar a largura da lista. Você também pode arrastá-la. Um clique duplo restaura a largura original.
-- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página. Ctrl+B também funciona durante uma execução.
+- As teclas da primeira tabela e as de **Configurações** e da lista de atalhos ficam sem efeito enquanto uma execução iniciada por você está em andamento. O mesmo vale enquanto o formulário **Revisar resposta**, uma caixa de seleção de arquivo, a pesquisa ou outro painel está aberto e enquanto este manual cobre a página. Ctrl+B fica sem efeito nos mesmos casos, exceto durante uma execução.
 - Um atalho segue o caractere que a tecla digita, seja qual for o layout do teclado. Em um teclado espanhol, Ctrl+`/` é Ctrl, Shift e 7. Com outro alfabeto, como o grego ou o russo, vale a tecla que está na mesma posição em um teclado americano.
 - As teclas de 1 a 4 e 0 contam como números mesmo onde precisam de Shift para isso, como na França. Se uma delas digita `+`, `-` ou `/`, como na Tchéquia, use o teclado numérico para esse sinal.
 - Durante o [Tour guiado](#guided-tour), as setas para a esquerda e para a direita mudam o passo, e Esc o encerra.

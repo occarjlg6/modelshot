@@ -18,7 +18,7 @@ To look around on your own, choose **Tools → Run offline example**. Two simula
 
 After your first snapshot, **Snapshots** lists the first steps: the tour, a snapshot, a recheck and a benchmark of your own. Each one is ticked when it is done. **Hide** puts the list away.
 
-The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. The button beside the name, or Ctrl+B, collapses it at any width. [**Search…**](#search) finds pages, settings, snapshots, answers and sections of the manual.
+The sidebar holds **New snapshot**, **Search…**, the four destinations **Snapshots**, **Benchmarks**, **Schedule** and **Marketplace**, the latest files under **Recent**, **Manual**, **Settings** and **Tools**. In a narrow window it becomes an icon rail with tooltips. In a wider one, the button beside the name, or Ctrl+B, collapses it. [**Search…**](#search) finds pages, settings, snapshots, answers and sections of the manual.
 
 | Keys | Action |
 | --- | --- |

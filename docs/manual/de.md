@@ -129,7 +129,7 @@ Die Seitenleiste enthält von oben nach unten:
 
 Unter **Zuletzt** öffnen Sie einen Snapshot mit einem Klick. Der geöffnete steht zuerst, wenn er älter ist oder seine Datei in einem anderen Ordner liegt. Ein Lesezeichen kennzeichnet die [Vergleichsbasis](#baseline). Rechts steht das Alter, etwa **jetzt**, **5 min**, **3 h**, **2 d** für Tage oder **1 J** für Jahre. Zeigen Sie mit der Maus auf eine Zeile, um den Benchmark, den Anbieter und den genauen Zeitpunkt in UTC zu sehen.
 
-In einem schmalen Fenster wird die Seitenleiste zu einer Symbolleiste. Das geschieht, wenn das Fenster weniger als 940 Punkte breit ist. Steht dieses Handbuch neben der Seite, zählt seine Breite nicht mit. Ein Punkt ist eine Einheit, die mit der Textgröße wächst, daher braucht größerer Text ein breiteres Fenster. Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen und seine Tasten zu sehen. Ein kleiner Kreis kennzeichnet einen aktiven Zeitplan, und von den letzten Snapshots wird nur der geöffnete angezeigt. Sie können die Seitenleiste auch bei jeder Breite einklappen, mit der Schaltfläche neben dem Namen Modelshot oder mit Strg+B. Siehe [Seitenleiste](#sidebar).
+In einem schmalen Fenster wird die Seitenleiste zu einer Symbolleiste. Das geschieht, wenn das Fenster weniger als 940 Punkte breit ist. Steht dieses Handbuch neben der Seite, zählt seine Breite nicht mit. Ein Punkt ist eine Einheit, die mit der Textgröße wächst, daher braucht größerer Text ein breiteres Fenster. Zeigen Sie mit der Maus auf ein Symbol, um seinen Namen und seine Tasten zu sehen. Ein kleiner Kreis kennzeichnet einen aktiven Zeitplan, und von den letzten Snapshots wird nur der geöffnete angezeigt. Zeigt sie die Namen, können Sie sie auch selbst einklappen, mit der Schaltfläche neben dem Namen Modelshot oder mit Strg+B. Siehe [Seitenleiste](#sidebar).
 
 Um die Oberfläche zu vergrößern oder zu verkleinern, halten Sie Strg gedrückt und drücken Sie `+` oder `-`. Siehe [Textgröße](#text-size). Auf einem Mac verwenden Sie überall die Befehlstaste, wo in diesem Handbuch Strg steht. Weitere Tasten finden Sie unter [Tastenkombinationen](#keyboard-shortcuts).
 
@@ -146,7 +146,7 @@ Im Terminal listet `modelshot --help` die Befehle auf. Sie lesen und schreiben d
 
 Durchsucht Seiten, Einstellungen, Snapshots, Modelle, Benchmarks und Antworten. Geben Sie einige Buchstaben ein und drücken Sie die Eingabetaste, um den ausgewählten Treffer zu öffnen.
 
-Wählen Sie **Suchen…** in der Seitenleiste oder drücken Sie Strg+K oder Strg+F. Auf einem Mac drücken Sie statt Strg die Befehlstaste. Über der Seite öffnet sich eine Liste mit einem Eingabefeld. Ist das Feld leer, zeigt sie die Seiten, alle gespeicherten Snapshots, häufige Aktionen und die Farbdesigns. Während der Eingabe zeigt sie nur passende Einträge, zuerst die mit Ihren Wörtern im Namen.
+Wählen Sie **Suchen…** in der Seitenleiste oder drücken Sie Strg+K oder Strg+F. Auf einem Mac drücken Sie statt Strg die Befehlstaste. Über der Seite öffnet sich eine Liste mit einem Eingabefeld. Ist das Feld leer, zeigt sie die Seiten, alle gespeicherten Snapshots, häufige Aktionen, die Farbdesigns und die Seitenleiste. Während der Eingabe zeigt sie nur passende Einträge, zuerst die mit Ihren Wörtern im Namen.
 
 | Gruppe | Inhalt |
 | --- | --- |
@@ -157,7 +157,7 @@ Wählen Sie **Suchen…** in der Seitenleiste oder drücken Sie Strg+K oder Strg
 | **Einstellungsprofile** | Ihre gespeicherten Gruppen von Optionen. Siehe [Einstellungsprofile](#settings-profiles). |
 | **Benchmarks** | Die mitgelieferten und die in Ihrer Bibliothek. |
 | **Aktionen** | Befehle wie **Neuer Benchmark**, **Snapshot öffnen…** und **Index neu aufbauen**. |
-| **Darstellung** | **Helles Design**, **Dunkles Design** und **Design des Systems**. Sie ändern die Farben sofort. |
+| **Darstellung** | **Helles Design**, **Dunkles Design** und **Design des Systems**. Sie ändern die Farben sofort. Außerdem **Seitenleiste einklappen** oder **Seitenleiste ausklappen**. |
 | **Im Handbuch** | Bis zu fünf Abschnitte dieses Handbuchs, die Ihre Eingabe enthalten. Auch eine ganze Frage ist möglich. Geben Sie mindestens drei Buchstaben ein. |
 | **Antworten im geöffneten Snapshot** | Bis zu 50 Antworten, die Ihre Wörter enthalten. Geben Sie mindestens zwei Buchstaben ein. |
 
@@ -3338,7 +3338,7 @@ Zeigt die Seitenleiste mit Namen und Symbolen oder nur mit Symbolen, damit mehr 
 
 **Seitenleiste einklappen**, die Schaltfläche neben dem Namen Modelshot, wählt **Nur Symbole**. **Seitenleiste ausklappen** über den Symbolen kehrt zu **Automatisch** zurück. Strg+B bewirkt dasselbe. Auf einem Mac drücken Sie statt Strg die Befehlstaste. Die Auswahl bleibt nach einem Neustart erhalten.
 
-Bei **Automatisch** brauchen auch eine größere [Textgröße](#text-size) und dieses Handbuch neben der Seite Platz. Die Namen können also verschwinden, obwohl Sie das Fenster nicht geändert haben. Um sie wieder zu sehen, machen Sie das Fenster breiter, wählen Sie eine kleinere Textgröße oder schließen Sie das Handbuch. Bis dahin fehlt die Schaltfläche, und Strg+B zeigt, was nötig ist.
+Bei **Automatisch** brauchen auch eine größere [Textgröße](#text-size) und dieses Handbuch neben der Seite Platz. Die Namen können also verschwinden, obwohl Sie das Fenster nicht geändert haben. Um sie wieder zu sehen, machen Sie das Fenster breiter, wählen Sie eine kleinere Textgröße oder schließen Sie das Handbuch. Bis dahin fehlt die Schaltfläche, und Strg+B wählt **Automatisch** und zeigt, was nötig ist.
 
 Solange Sie nur Symbole sehen:
 
@@ -3486,7 +3486,7 @@ Weitere Einzelheiten:
 
 - Die Tasten 1, 2, 3, J und K haben keine Wirkung, während Sie in einem Feld tippen. Mit den Pfeiltasten nach oben und unten bewegen Sie sich auch dann durch die Liste der Antworten, wenn Sie darin suchen.
 - Die Linie zwischen der Liste der Antworten und der Antwort ist ebenfalls ein Bedienelement. Gehen Sie mit der Tabulatortaste dorthin und ändern Sie die Breite der Liste mit den Pfeiltasten nach links und rechts. Sie können die Linie auch ziehen. Ein Doppelklick stellt die Anfangsbreite wieder her.
-- Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt. Strg+B funktioniert auch während eines Durchlaufs.
+- Die Tasten der ersten Tabelle und die für **Einstellungen** und für die Liste der Tastenkombinationen sind gesperrt, solange ein von Ihnen gestarteter Durchlauf läuft. Das gilt auch, solange das Formular **Antwort beurteilen**, ein Dateidialog, die Suche oder ein anderer Bereich offen ist und solange dieses Handbuch die Seite verdeckt. Strg+B ist in denselben Fällen gesperrt, außer während eines Durchlaufs.
 - Entscheidend ist das Zeichen, das eine Taste schreibt, unabhängig vom Tastaturlayout. Auf einer spanischen Tastatur ist Strg+`/` also Strg, Umschalttaste und 7. Bei einem anderen Alphabet, etwa dem griechischen oder russischen, zählt die Taste an derselben Stelle wie auf einer US-Tastatur.
 - Die Tasten 1 bis 4 und 0 gelten auch dort als Ziffern, wo dafür die Umschalttaste nötig ist, etwa in Frankreich. Schreibt eine von ihnen `+`, `-` oder `/`, etwa in Tschechien, nehmen Sie für dieses Zeichen den Ziffernblock.
 - Im [Rundgang](#guided-tour) wechseln Sie mit den Pfeiltasten nach links und rechts den Schritt, und Esc beendet ihn.

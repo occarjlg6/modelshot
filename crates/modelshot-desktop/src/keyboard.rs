@@ -11,7 +11,7 @@
 //! are keys that type a sign where a shortcut means a digit or another sign.
 //! They are settled here, before anything reads the input, so the rest of the
 //! application compares keys as if there were one layout.
-use eframe::egui::{self, Context, Event, Key, RawInput};
+use eframe::egui::{self, Context, Event, Key, Modifiers, RawInput};
 
 pub fn install(ctx: &Context) {
     ctx.add_plugin(Keyboard);
@@ -41,16 +41,16 @@ impl egui::Plugin for Keyboard {
             if *pressed && modifiers.command && modifiers.alt && character(*key) {
                 return false;
             }
-            *key = meant(*key, *physical_key, modifiers.shift);
+            *key = meant(*key, *physical_key, modifiers);
             true
         });
     }
 }
 
 /// The key that a shortcut knows. `place` is where it is on a US keyboard.
-fn meant(key: Key, place: Option<Key>, shift: bool) -> Key {
+fn meant(key: Key, place: Option<Key>, held: &Modifiers) -> Key {
     // With Shift a key types its other character, and that one was asked for.
-    if shift || !sign(key) {
+    if held.shift || !sign(key) {
         return key;
     }
     match place {
@@ -60,7 +60,9 @@ fn meant(key: Key, place: Option<Key>, shift: bool) -> Key {
         // such as the minus of a French keyboard.
         Some(digit @ (Key::Num0 | Key::Num1 | Key::Num2 | Key::Num3 | Key::Num4)) => digit,
         // Cyrillic keyboards have the slash printed here and type a period.
-        Some(Key::Slash) if key == Key::Period => Key::Slash,
+        // Without Ctrl it stays one, or the file dialog would take the first
+        // letter of a search like ".json" for its own shortcut.
+        Some(Key::Slash) if key == Key::Period && held.command => Key::Slash,
         _ => key,
     }
 }

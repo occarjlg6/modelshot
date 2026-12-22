@@ -45,14 +45,15 @@ pub(super) fn keys_label(ui: &Ui, shortcut: &KeyboardShortcut) -> String {
 const TOO_NARROW: &str = mark!("Widen the window or reduce the text size to expand the sidebar.");
 const BESIDE_MANUAL: &str = mark!("Close the manual to expand the sidebar.");
 
-/// Whether a shortcut was pressed. Held down, it still counts once.
+/// Whether a shortcut was pressed. Held down, it still counts once, also when
+/// a slow frame brings the press together with its repeats.
 fn pressed_once(ctx: &egui::Context, shortcut: &KeyboardShortcut) -> bool {
     ctx.input_mut(|i| {
-        let held = i.events.iter().any(|event| {
-            matches!(event, egui::Event::Key { key, repeat: true, .. }
-                if *key == shortcut.logical_key)
+        let first = i.events.iter().any(|event| {
+            matches!(event, egui::Event::Key { key, pressed: true, repeat: false, modifiers, .. }
+                if *key == shortcut.logical_key && modifiers.matches_logically(shortcut.modifiers))
         });
-        i.consume_shortcut(shortcut) && !held
+        i.consume_shortcut(shortcut) && first
     })
 }
 
@@ -508,11 +509,15 @@ impl App {
     }
 
     /// Show icons alone, or the names again. It is the same choice as in the
-    /// settings, so it is kept. Without room for the names nothing would
-    /// happen on the screen, so the reason is said instead.
+    /// settings, so it is kept. Without room there are icons already, so the
+    /// key can only ask for the names. They come back as soon as they fit, and
+    /// a note says what that takes, unless a failure is still to be read.
     pub(super) fn toggle_sidebar(&mut self, ctx: &egui::Context) {
         if let Some(needs) = self.squeezed(ctx) {
-            self.status = Some((say(needs).into(), false));
+            self.interface.sidebar = Sidebar::Automatic;
+            if !matches!(self.status, Some((_, true))) {
+                self.status = Some((say(needs).into(), false));
+            }
             return;
         }
         self.interface.sidebar = match self.interface.sidebar {
@@ -524,29 +529,31 @@ impl App {
     /// The name of the application, and the button that collapses the sidebar
     /// to its icons or expands it again.
     fn masthead(&mut self, ui: &mut Ui, rail: bool) {
-        const HEIGHT: f32 = 26.;
         // Without room for the names there is nothing to choose.
         let choice = self.squeezed(ui.ctx()).is_none();
-        let width = ui.available_width();
-        let row = ui.horizontal(|ui| {
-            ui.set_min_size(vec2(width, HEIGHT));
-            if rail && choice {
-                // The button takes the place of the logo, so nothing below it
-                // moves up or down.
-                return;
-            }
-            ui.add_space(if rail { 7. } else { 5. });
-            logo(ui, HEIGHT);
-            if !rail {
-                ui.add_space(1.);
-                ui.label(words(
-                    same!("Modelshot"),
-                    Weight::Semibold,
-                    size::HEADING,
-                    colors(ui).ink,
-                ));
-            }
-        });
+        // The same height with the name and without it, so nothing below moves
+        // up or down when the sidebar collapses.
+        let size = vec2(ui.available_width(), 29.);
+        let (row, _) = ui.allocate_exact_size(size, Sense::hover());
+        let place = egui::UiBuilder::new()
+            .max_rect(row)
+            .layout(Layout::left_to_right(Align::Center));
+        let mut left = ui.new_child(place);
+        // The button takes the place of the logo above the icons.
+        if !(rail && choice) {
+            left.add_space(if rail { 7. } else { 5. });
+            logo(&mut left, 26.);
+        }
+        if !rail {
+            left.add_space(1.);
+            let ink = colors(ui).ink;
+            left.label(words(
+                same!("Modelshot"),
+                Weight::Semibold,
+                size::HEADING,
+                ink,
+            ));
+        }
         if !choice {
             // What follows keeps its identity.
             ui.skip_ahead_auto_ids(1);
@@ -558,7 +565,6 @@ impl App {
                 .map(say)
                 .contains(&(&**text).into())
         });
-        let row = row.response.rect;
         let middle = if rail {
             row.center()
         } else {
@@ -833,7 +839,11 @@ impl App {
             if pinned {
                 tip = format!("{tip}\n{}", t!("Baseline"));
             }
-            if item.show(ui, &tip).about(ui, Topic::Window).clicked() {
+            // The open one stays on the screen when the sidebar collapses, and
+            // so does the cursor on it.
+            let id = Id::unique(("recent", &entry.id));
+            let line = crate::widgets::fixed(ui, id, |ui| item.show(ui, &tip));
+            if line.about(ui, Topic::Window).clicked() {
                 opened = Some((is_open, entry.path.clone()));
             }
         }

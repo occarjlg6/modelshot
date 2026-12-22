@@ -129,7 +129,7 @@ La barra lateral contiene, de arriba abajo:
 
 En **Recientes**, elige una instantánea para abrirla. La que está abierta aparece en primer lugar si es más antigua o si su archivo está en otra carpeta. Un marcador señala la [referencia](#baseline). El texto de la derecha es la antigüedad, como **ahora**, **5 min**, **3 h**, **2 d** para los días o **1 a** para los años. Deja el puntero sobre una línea para ver su benchmark, su proveedor y la hora exacta en UTC.
 
-En una ventana estrecha, la barra lateral se reduce a una tira de iconos. Ocurre cuando a la ventana le quedan menos de 940 puntos de ancho, sin contar el manual si está abierto junto a la página. Un punto es una unidad que crece con el tamaño del texto, así que un texto más grande necesita una ventana más ancha. Deja el puntero sobre un icono para ver su nombre y sus teclas. Un punto de color indica una programación activa, y de las instantáneas recientes solo aparece la que está abierta. También puedes contraer la barra lateral a cualquier ancho, con el botón junto al nombre Modelshot o con Ctrl y B. Consulta [Barra lateral](#sidebar).
+En una ventana estrecha, la barra lateral se reduce a una tira de iconos. Ocurre cuando a la ventana le quedan menos de 940 puntos de ancho, sin contar el manual si está abierto junto a la página. Un punto es una unidad que crece con el tamaño del texto, así que un texto más grande necesita una ventana más ancha. Deja el puntero sobre un icono para ver su nombre y sus teclas. Un punto de color indica una programación activa, y de las instantáneas recientes solo aparece la que está abierta. Cuando muestra los nombres, también puedes contraerla tú, con el botón junto al nombre Modelshot o con Ctrl y B. Consulta [Barra lateral](#sidebar).
 
 Para ampliar o reducir toda la interfaz, mantén pulsada la tecla Ctrl y pulsa `+` o `-`. Consulta [Tamaño del texto](#text-size). En un Mac, pulsa Comando donde este manual diga Ctrl. Para otras teclas, consulta [Atajos de teclado](#keyboard-shortcuts).
 
@@ -146,7 +146,7 @@ En la terminal, `modelshot --help` muestra la lista de comandos. Leen y escriben
 
 Busca páginas, ajustes, instantáneas, modelos, benchmarks y respuestas. Escribe unas letras y pulsa Intro para abrir el resultado seleccionado.
 
-Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac, pulsa Comando en lugar de Ctrl. Sobre la página se abre una lista con un campo de texto. Con el campo vacío, muestra las páginas, todas las instantáneas guardadas, las acciones más comunes y los temas de color. Al escribir, solo quedan las coincidencias, y los nombres que contienen tus palabras aparecen primero.
+Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac, pulsa Comando en lugar de Ctrl. Sobre la página se abre una lista con un campo de texto. Con el campo vacío, muestra las páginas, todas las instantáneas guardadas, las acciones más comunes, los temas de color y la barra lateral. Al escribir, solo quedan las coincidencias, y los nombres que contienen tus palabras aparecen primero.
 
 | Grupo | Qué contiene |
 | --- | --- |
@@ -157,7 +157,7 @@ Elige **Buscar…** en la barra lateral, o pulsa Ctrl y K, o Ctrl y F. En un Mac
 | **Perfiles de ajustes** | Tus grupos de opciones guardados. Consulta [Perfiles de ajustes](#settings-profiles). |
 | **Benchmarks** | Los integrados y los de tu biblioteca. |
 | **Acciones** | Operaciones como **Nuevo benchmark**, **Abrir instantánea…** y **Reconstruir índice**. |
-| **Apariencia** | **Tema claro**, **Tema oscuro** y **Tema del sistema**, que cambian los colores al momento. |
+| **Apariencia** | **Tema claro**, **Tema oscuro** y **Tema del sistema**, que cambian los colores al momento, y **Contraer barra lateral** o **Expandir barra lateral**. |
 | **En el manual** | Hasta cinco secciones de este manual que contienen el texto buscado. También puedes escribir una pregunta completa. Escribe al menos tres letras. |
 | **Respuestas de la instantánea abierta** | Hasta 50 respuestas que contienen tus palabras. Escribe al menos dos letras. |
 
@@ -3338,7 +3338,7 @@ Muestra la barra lateral con nombres e iconos, o solo con iconos para dejar más
 
 **Contraer barra lateral**, el botón situado junto al nombre Modelshot, elige **Solo iconos**. **Expandir barra lateral**, encima de los iconos, vuelve a **Automático**. Ctrl y B hacen lo mismo. En un Mac, pulsa Comando en lugar de Ctrl. La elección se conserva al reiniciar.
 
-Con **Automático**, un [tamaño del texto](#text-size) mayor y este manual junto a la página también ocupan espacio. Por eso los nombres pueden desaparecer aunque no hayas cambiado la ventana. Ensancha la ventana, elige un texto más pequeño o cierra el manual para volver a verlos. Mientras tanto no hay botón, y Ctrl y B muestran qué hace falta.
+Con **Automático**, un [tamaño del texto](#text-size) mayor y este manual junto a la página también ocupan espacio. Por eso los nombres pueden desaparecer aunque no hayas cambiado la ventana. Ensancha la ventana, elige un texto más pequeño o cierra el manual para volver a verlos. Mientras tanto no hay botón, y Ctrl y B eligen **Automático** y muestran qué hace falta.
 
 Mientras solo se muestran iconos:
 
@@ -3486,7 +3486,7 @@ Ten en cuenta también:
 
 - Las teclas 1, 2, 3, J y K no hacen nada mientras escribes en un campo. Las flechas hacia arriba y hacia abajo siguen moviendo la lista de respuestas mientras buscas en ella.
 - La línea que separa la lista de respuestas de la respuesta también es un control. Llega a ella con Tab y pulsa la flecha izquierda o derecha para cambiar el ancho de la lista. También puedes arrastrarla. Un doble clic recupera su ancho inicial.
-- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B también funcionan durante una ejecución.
+- Las teclas de la primera tabla, y las de **Ajustes** y de la lista de atajos, no responden mientras haya en curso una ejecución iniciada por ti. Tampoco responden mientras estén abiertos el formulario **Evaluar respuesta**, un cuadro de diálogo de archivos, la búsqueda u otro panel, ni mientras este manual cubra la página. Ctrl y B dejan de responder en los mismos casos, salvo durante una ejecución.
 - Un atajo depende del carácter que escribe la tecla, sea cual sea la distribución del teclado. En un teclado español, Ctrl y `/` son Ctrl, Mayús y 7. Con otro alfabeto, como el griego o el ruso, cuenta la tecla que ocupa el mismo lugar que en un teclado estadounidense.
 - Las teclas 1 a 4 y 0 cuentan como números aunque necesiten Mayús para escribirlos, como en Francia. Si una de ellas escribe `+`, `-` o `/`, como en Chequia, usa el teclado numérico para ese signo.
 - Durante la [visita guiada](#guided-tour), las flechas izquierda y derecha cambian de paso y Esc la termina.

@@ -2,7 +2,7 @@
 //! collapses.
 use super::*;
 use crate::shell::*;
-use egui::{Key, KeyboardShortcut, Modifiers, gui_zoom::kb_shortcuts::*};
+use egui::{Id, Key, KeyboardShortcut, Modifiers, gui_zoom::kb_shortcuts::*};
 use modelshot_engine::interface::Sidebar;
 
 /// The keys of a US keyboard from left to right and from top to bottom, in the
@@ -289,6 +289,11 @@ fn command() -> Modifiers {
     Modifiers::CTRL | Modifiers::COMMAND
 }
 
+/// The command key of a Mac, which is not Ctrl.
+fn on_a_mac() -> Modifiers {
+    Modifiers::MAC_CMD | Modifiers::COMMAND
+}
+
 /// A key of a layout that is pressed, the way the window reports it: by the
 /// character it types, or by its place if the toolkit has no such character.
 fn report(layout: usize, place: usize, shift: bool, held: Modifiers) -> Input {
@@ -385,30 +390,43 @@ fn answers(ctx: &Context, press: Input) -> Vec<&'static str> {
 fn every_shortcut_works_on_every_keyboard() {
     let ctx = test_context();
     let mut wrong = Vec::new();
-    for (i, (country, plain, shifted)) in LAYOUTS.iter().enumerate() {
-        assert_eq!(plain.chars().count(), PLACES.len(), "{country}");
-        assert_eq!(shifted.chars().count(), PLACES.len(), "{country}");
-        for (character, name, _) in &SHORTCUTS {
-            // They have it outside of the 47 keys, or behind one more level.
-            if *character == '/' && ["Brazil", "Germany, Neo"].contains(country) {
-                let press = Input::Key {
-                    key: Key::Slash,
-                    physical_key: None,
-                    pressed: true,
-                    repeat: false,
-                    modifiers: command(),
-                };
-                assert_eq!(answers(&ctx, press), [*name], "{country}");
-                continue;
-            }
-            for (place, shift) in presses(i, *character) {
-                let found = answers(&ctx, report(i, place, shift, command()));
-                if found != [*name] {
-                    let key = &PLACES[place..=place];
-                    let shift = if shift { "Shift and " } else { "" };
-                    wrong.push(format!(
-                        "{country}: Ctrl and {character} is {name}, but {shift}the key {key} gives {found:?}"
-                    ));
+    // A key of its own, such as those of the numeric keypad.
+    let alone = |key, modifiers| Input::Key {
+        key,
+        physical_key: Some(key),
+        pressed: true,
+        repeat: false,
+        modifiers,
+    };
+    for held in [command(), on_a_mac()] {
+        for (key, name) in [
+            (Key::Plus, "larger text"),
+            (Key::Minus, "smaller text"),
+            (Key::Slash, "list of shortcuts"),
+        ] {
+            assert_eq!(answers(&ctx, alone(key, held)), [name], "keypad");
+        }
+        for (i, (country, plain, shifted)) in LAYOUTS.iter().enumerate() {
+            assert_eq!(plain.chars().count(), PLACES.len(), "{country}");
+            assert_eq!(shifted.chars().count(), PLACES.len(), "{country}");
+            for (character, name, _) in &SHORTCUTS {
+                // They have it outside of the 47 keys, or behind one more level.
+                if *character == '/' && ["Brazil", "Germany, Neo"].contains(country) {
+                    continue;
+                }
+                let keys = presses(i, *character);
+                // Only the plus may be missing. It is on the keypad, and the
+                // equals sign does the same.
+                assert!(!keys.is_empty() || *character == '+', "{country}: {name}");
+                for (place, shift) in keys {
+                    let found = answers(&ctx, report(i, place, shift, held));
+                    if found != [*name] {
+                        let key = &PLACES[place..=place];
+                        let shift = if shift { "Shift and " } else { "" };
+                        wrong.push(format!(
+                            "{country}: Ctrl and {character} is {name}, but {shift}the key {key} gives {found:?}"
+                        ));
+                    }
                 }
             }
         }
@@ -432,9 +450,10 @@ fn the_window_follows_keyboards_that_type_signs_for_digits() {
         ("Czechia", '1', Page::Snapshots),
         ("Thailand", '2', Page::Library),
         ("Thailand", '3', Page::Schedule),
+        // Never the page that is already open.
         ("Spain", ',', Page::Settings),
-        ("France", 'M', Page::Settings),
         ("Greece", 'N', Page::New),
+        ("France", 'M', Page::Settings),
         ("US, Dvorak", 'L', Page::New),
     ] {
         press(&mut app, country, place, false, command());
@@ -457,6 +476,23 @@ fn the_window_follows_keyboards_that_type_signs_for_digits() {
     // The sign that belongs to Shift is not the digit below it.
     let plus = report(layout("Switzerland, German"), 0, true, command());
     assert_eq!(answers(&ctx, plus), ["larger text"]);
+    // A period without Ctrl is one, although the slash is printed beside it.
+    let period = report(
+        layout("Russia"),
+        PLACES.find('/').unwrap(),
+        false,
+        Modifiers::NONE,
+    );
+    let input = RawInput {
+        events: vec![period],
+        ..Default::default()
+    };
+    let mut seen = [false; 2];
+    let mut output = ctx.run_ui(input, |ui| {
+        seen = [Key::Period, Key::Slash].map(|key| ui.input(|i| i.key_pressed(key)));
+    });
+    output.textures_delta.clear();
+    assert_eq!(seen, [true, false]);
 
     // The tabs of a result have the digits without Ctrl.
     app.perform(Action::Demo).unwrap();
@@ -503,6 +539,11 @@ fn ctrl_with_alt_types_a_character_and_goes_nowhere() {
 
 /// The button of the sidebar, by the name it reports, and where it is.
 fn toggle(app: &mut App, ctx: &Context, size: Vec2) -> Option<(String, Rect)> {
+    control(app, ctx, size, "sidebar")
+}
+
+/// A control by a part of its name, which it has without a text as well.
+fn control(app: &mut App, ctx: &Context, size: Vec2, part: &str) -> Option<(String, Rect)> {
     ctx.enable_accesskit();
     frame_at(app, ctx, size, vec![]);
     let output = frame_at(app, ctx, size, vec![]);
@@ -510,7 +551,7 @@ fn toggle(app: &mut App, ctx: &Context, size: Vec2) -> Option<(String, Rect)> {
     tree.nodes.into_iter().find_map(|(_, node)| {
         let name = node.label()?;
         let area = node.bounds()?;
-        name.contains("sidebar").then(|| {
+        name.contains(part).then(|| {
             let corner = |x: f64, y: f64| Pos2::new(x as f32, y as f32);
             let area = Rect::from_min_max(corner(area.x0, area.y0), corner(area.x1, area.y1));
             (name.to_owned(), area / ctx.pixels_per_point())
@@ -552,7 +593,7 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
         let shown = texts(frame(app, &ctx, vec![]));
         ["Modelshot", "Search…", "Schedule"].map(|name| shown.iter().any(|text| text == name))
     };
-    let search = |app: &mut App| place(app, &ctx, "Search…").y;
+    let search = |app: &mut App| control(app, &ctx, WINDOW, "Search…").unwrap().1;
     assert_eq!(names(&mut app), [true; 3]);
     let beside = search(&mut app);
     let (name, area) = toggle(&mut app, &ctx, WINDOW).unwrap();
@@ -563,6 +604,9 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
     assert_eq!(app.interface.sidebar, Sidebar::Compact);
     assert!(app.rail(&ctx));
     assert_eq!(names(&mut app), [false; 3]);
+    let icon = search(&mut app);
+    assert!(icon.width() < beside.width());
+    assert_eq!(icon.y_range(), beside.y_range(), "nothing moved up or down");
     assert_eq!(app.page, Page::Snapshots);
 
     let (name, area) = toggle(&mut app, &ctx, WINDOW).unwrap();
@@ -571,7 +615,7 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
     press_at(&mut app, &ctx, WINDOW, area.center());
     assert_eq!(app.interface.sidebar, Sidebar::Automatic);
     assert_eq!(names(&mut app), [true; 3]);
-    assert_eq!(search(&mut app), beside, "nothing below the button moved");
+    assert_eq!(search(&mut app), beside);
 
     // Held down, the key counts once.
     for _ in 0..4 {
@@ -580,6 +624,18 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
     assert_eq!(app.interface.sidebar, Sidebar::Compact);
     press_b(&mut app, &ctx, WINDOW, false);
     press_b(&mut app, &ctx, WINDOW, false);
+    assert_eq!(app.interface.sidebar, Sidebar::Automatic);
+    // Also when a slow frame brings the press and its first repeat together.
+    let place = PLACES.find('B').unwrap();
+    let mut events: Vec<_> = (0..3)
+        .map(|_| report(0, place, false, on_a_mac()))
+        .collect();
+    if let Input::Key { pressed, .. } = &mut events[2] {
+        *pressed = false;
+    }
+    frame(&mut app, &ctx, events.clone());
+    assert_eq!(app.interface.sidebar, Sidebar::Compact);
+    frame(&mut app, &ctx, events);
     assert_eq!(app.interface.sidebar, Sidebar::Automatic);
 
     // With the keyboard on the button, it stays there for the way back.
@@ -610,6 +666,34 @@ fn the_sidebar_collapses_with_its_button_and_its_key() {
     assert_eq!(app.editor.name, "abc");
     press_b(&mut app, &ctx, WINDOW, false);
     assert_eq!(app.interface.sidebar, Sidebar::Automatic);
+
+    // The open snapshot is in both sidebars, and the cursor stays on it.
+    app.perform(Action::Demo).unwrap();
+    app.navigate(Page::Snapshots);
+    frame(&mut app, &ctx, vec![]);
+    let recent = app.current.as_ref().unwrap().entry.id.clone();
+    let recent = Id::unique(("recent", &recent));
+    let on_it = |ctx: &Context| {
+        let focused = ctx.memory(|m| m.focused());
+        let control = focused.and_then(|id| ctx.read_response(id));
+        control.is_some_and(|control| {
+            let line = ctx.read_response(recent).map(|line| line.rect);
+            line.is_some_and(|line| line.contains(control.rect.center()))
+        })
+    };
+    for _ in 0..40 {
+        if !on_it(&ctx) {
+            key(&mut app, &ctx, Key::Tab);
+            frame(&mut app, &ctx, vec![]);
+        }
+    }
+    for sidebar in [Sidebar::Compact, Sidebar::Automatic] {
+        assert!(on_it(&ctx), "before {sidebar:?}");
+        press_b(&mut app, &ctx, WINDOW, false);
+        frame(&mut app, &ctx, vec![]);
+        assert_eq!(app.interface.sidebar, sidebar);
+        assert!(on_it(&ctx), "{sidebar:?}");
+    }
 
     // The search has it too, by the name of what it does.
     for (query, sidebar) in [
@@ -651,6 +735,18 @@ fn a_sidebar_without_room_says_what_it_needs() {
     assert_eq!(said(&app), None);
     assert!(!app.rail(&ctx));
 
+    // What the note asks for is enough, also after the sidebar was collapsed.
+    app.interface.sidebar = Sidebar::Compact;
+    press_b(&mut app, &ctx, narrow, false);
+    assert!(said(&app).unwrap().starts_with("Widen the window"));
+    frame(&mut app, &ctx, vec![]);
+    assert!(!app.rail(&ctx));
+
+    // A failure stays until somebody has read it.
+    app.status = Some(("The run was not saved.".into(), true));
+    press_b(&mut app, &ctx, narrow, false);
+    assert_eq!(said(&app).unwrap(), "The run was not saved.");
+
     // Another message is not taken away with it.
     app.status = Some(("Schedule stopped.".into(), false));
     press_b(&mut app, &ctx, WINDOW, false);
@@ -678,6 +774,12 @@ fn the_sidebar_collapses_during_a_run_but_not_below_a_dialog() {
     let (_, area) = toggle(&mut app, &ctx, WINDOW).unwrap();
     press_at(&mut app, &ctx, WINDOW, area.center());
     assert_eq!(app.interface.sidebar, Sidebar::Automatic);
+    // Every other shortcut waits.
+    for key in [Key::N, Key::Num2, Key::O, Key::K, Key::Comma, Key::Slash] {
+        shortcut(&mut app, &ctx, key);
+    }
+    assert_eq!(app.page, Page::Snapshots);
+    assert!(app.picker.is_none() && app.shell.jump.is_none() && app.shell.dialog.is_none());
     app.job = None;
     app.shell.dialog = Some(overlay::Dialog::Keys);
     press_b(&mut app, &ctx, WINDOW, false);
