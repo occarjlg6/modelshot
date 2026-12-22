@@ -98,6 +98,10 @@ fn a_benchmark_is_written_in_a_sheet_checked_saved_and_asked() {
     );
     sheet["questions"][0]["answer"] = "Goya".into();
     fs::write(dir.0.join("quiz.json"), sheet.to_string()).unwrap();
+    holds(
+        &refused(&dir, &["verify", "quiz.json"]).1,
+        &["modelshot benchmark check quiz.json"],
+    );
     let (gaps, _) = refused(&dir, &["benchmark", "save", "quiz.json"]);
     holds(
         &gaps,
@@ -701,12 +705,6 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
     new("Example", true);
     assert_eq!([answer("example"), answer("Example")], ["10828", "1"]);
 
-    // One with exactly that name needs its version, and the list says so.
-    let made = new("example", true);
-    holds(&made, &["benchmark show example@1\n", "--pack example@1\n"]);
-    holds(&dir.cli(&["benchmark", "list"], true), &["example@1 · "]);
-    assert_eq!([answer("example"), answer("example@1")], ["10828", "1"]);
-
     // What the program prints to type works as it stands.
     for name in ["ends.modelshot-pack", "-x"] {
         let name = format!("--name={name}");
@@ -715,6 +713,22 @@ fn a_benchmark_never_answers_to_the_name_of_another() {
         let typed = typed.lines().next().unwrap().trim_matches('"');
         assert_eq!(answer(typed), "1", "{made}");
     }
+}
+
+#[test]
+fn no_benchmark_takes_the_name_of_the_public_example() {
+    let dir = Workspace::new();
+    let new = ["benchmark", "new", "--example", "--name", "example"];
+    let made = dir.cli(&new, true);
+    holds(&made, &["benchmark show example@1\n", "--pack example@1\n"]);
+    let list = dir.cli(&["benchmark", "list"], true);
+    holds(
+        &list,
+        &["  example · BIG-Bench", "  example@1 · v1 · 3 questions"],
+    );
+    let show = |name: &str| dir.cli(&["benchmark", "show", name], true);
+    holds(&show("example"), &["BBEH-Modelshot-30"]);
+    holds(&show("example@1"), &["example v1 · 3 questions"]);
 }
 
 #[test]

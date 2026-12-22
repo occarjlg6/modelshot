@@ -10,6 +10,7 @@ use modelshot_engine::{
     Error,
     display::{path as shown, typed},
     library::{KINDS, kind},
+    load_pack,
     storage::{Document, Home},
 };
 use std::io::{ErrorKind, Write};
@@ -24,15 +25,14 @@ pub const DEFAULT_THRESHOLD: f64 = 0.05;
 pub fn load(name: &Path) -> Result<Document> {
     let path = modelshot_engine::lookup::snapshot(name)?;
     Document::load(&path).map_err(|e| {
-        let file = shown(&path);
-        if kind(&path) == KINDS[0] {
-            return format!(
-                "{file} is a benchmark, not a snapshot. Read it with modelshot benchmark show {}",
-                typed(&path)
-            )
-            .into();
+        let (file, name) = (shown(&path), typed(&path));
+        match load_pack(&path) {
+            Ok(_) => format!("{file} is a benchmark, not a snapshot. Read it with modelshot benchmark show {name}"),
+            Err(Error::Unfinished(_)) => format!("{file} is a benchmark that is still being written, not a snapshot. See what is missing with modelshot benchmark check {name}"),
+            Err(_) if kind(&path) == KINDS[0] => format!("{file} is a benchmark, not a snapshot. See what is wrong with it with modelshot benchmark check {name}"),
+            Err(_) => format!("cannot read {file}. {}", unread(&e)),
         }
-        format!("cannot read {file}. {}", unread(&e)).into()
+        .into()
     })
 }
 

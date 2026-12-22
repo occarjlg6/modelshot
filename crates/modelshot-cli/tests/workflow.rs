@@ -1388,7 +1388,7 @@ fn a_benchmark_is_prepared_published_and_downloaded_from_a_folder() {
     let name = name.split('@').next().unwrap();
     let from = ["--from", "shelf"];
     let show = dir.cli(&[&["marketplace", "show", name][..], &from].concat(), true);
-    assert!(show.contains("First question") && show.contains("Versions   1\n"));
+    assert!(show.contains("First question") && show.contains("Versions     1\n"));
     let missing = ["marketplace", "show", name, "--version", "7"];
     let missing = dir.cli(&[&missing[..], &from].concat(), false);
     assert!(missing.contains("Available: 1"), "{missing}");

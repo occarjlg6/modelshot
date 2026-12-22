@@ -109,7 +109,8 @@ pub fn snapshot(view: &View, coverage: Coverage) -> Finding {
         (n, 0) => format!("All {n} answers earned full credit"),
     };
     let detail = if waiting > 0 && graded == 0 {
-        "Read each one and say whether it does what you asked for. Then it has a score.".into()
+        let read = if waiting == 1 { "it" } else { "each one" };
+        format!("Read {read} and say whether it does what you asked for. Then it has a score.")
     } else if waiting > 0 {
         let them = if waiting == 1 { "it" } else { "them" };
         format!("{judge}. Scores leave {them} out until then.")

@@ -4,6 +4,18 @@
 
 This page lists every command of the terminal program and every option. The manual explains the same commands with examples under [Command line basics](MANUAL.md#command-line-basics).
 
+- [Set up](#set-up): [init](#modelshot-init), [config](#modelshot-config), [paths](#modelshot-paths), [demo](#modelshot-demo), [manual](#modelshot-manual)
+- [Keys, models and settings](#keys-models-and-settings): [key list](#modelshot-key-list), [key save](#modelshot-key-save), [key check](#modelshot-key-check), [key unlock](#modelshot-key-unlock), [key forget](#modelshot-key-forget), [models](#modelshot-models), [saved model list](#modelshot-saved-model-list), [saved model add](#modelshot-saved-model-add), [saved model edit](#modelshot-saved-model-edit), [saved model delete](#modelshot-saved-model-delete), [saved profile list](#modelshot-saved-profile-list), [saved profile show](#modelshot-saved-profile-show), [saved profile add](#modelshot-saved-profile-add), [saved profile edit](#modelshot-saved-profile-edit), [saved profile copy](#modelshot-saved-profile-copy), [saved profile delete](#modelshot-saved-profile-delete), [saved reset](#modelshot-saved-reset)
+- [Benchmarks](#benchmarks): [benchmark list](#modelshot-benchmark-list), [benchmark show](#modelshot-benchmark-show), [benchmark check](#modelshot-benchmark-check), [benchmark new](#modelshot-benchmark-new), [benchmark edit](#modelshot-benchmark-edit), [benchmark try](#modelshot-benchmark-try), [benchmark save](#modelshot-benchmark-save), [benchmark add](#modelshot-benchmark-add), [benchmark export](#modelshot-benchmark-export), [marketplace list](#modelshot-marketplace-list), [marketplace show](#modelshot-marketplace-show), [marketplace get](#modelshot-marketplace-get), [marketplace prepare](#modelshot-marketplace-prepare), [marketplace accept](#modelshot-marketplace-accept), [marketplace index](#modelshot-marketplace-index)
+- [Ask a model](#ask-a-model): [snapshot](#modelshot-snapshot), [recheck](#modelshot-recheck), [watch](#modelshot-watch), [prepare](#modelshot-prepare), [import](#modelshot-import), [recover](#modelshot-recover)
+- [Read and compare results](#read-and-compare-results): [history](#modelshot-history), [baseline](#modelshot-baseline), [trend](#modelshot-trend), [inspect](#modelshot-inspect), [compare](#modelshot-compare), [find](#modelshot-find), [verify](#modelshot-verify)
+- [Grade answers](#grade-answers): [regrade](#modelshot-regrade), [review](#modelshot-review), [judge](#modelshot-judge)
+- [Share results](#share-results): [export](#modelshot-export)
+- [Plan a study](#plan-a-study): [calibrate](#modelshot-calibrate), [power](#modelshot-power), [sandbox](#modelshot-sandbox)
+- [Options for the model](#options-for-the-model)
+- [Environment variables](#environment-variables)
+- [Exit codes](#exit-codes)
+
 ## Set up
 
 Prepare this computer, keep your defaults and find the manual.
@@ -28,14 +40,16 @@ modelshot config [OPTIONS]
 | --- | --- | --- |
 | `--reset` | Off | Put the old file aside and go back to the offline defaults. |
 | `--provider PROVIDER` |  | Ask this provider unless a command names another. |
-| `--model MODEL` |  | Ask this model unless a command names another. |
+| `--model MODEL` |  | Ask this model unless a command names another. It takes the exact ID. |
+| `--saved-model NAME` |  | Take the provider, the ID and the address of a model you saved, by its name or ID. |
 | `--endpoint URL` |  | Where Ollama or your local server listens, or usual for its usual address. |
-| `--preset SIZE` |  | How many built-in questions: quick, standard or thorough. |
+| `--preset SIZE` |  | How many built-in questions: quick has 12, standard 50 and thorough 100. |
 | `--repeats NUMBER` |  | Attempts per question, 1 to 10. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use, 1 to 32768. |
 | `--code BOOL` |  | Whether to add the Rust programs: true or false. |
 | `--writing BOOL` |  | Whether to add the open questions that a person grades: true or false. |
 | `--repository BOOL` |  | Whether to add the repair of a small repository: true or false. |
+
+It also takes these [options for the model](#options-for-the-model): `--max-output-tokens`.
 
 ### modelshot paths
 
@@ -47,7 +61,7 @@ modelshot paths [OPTIONS]
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `--only NAME` |  | Print one path and nothing else, for scripts: data, preferences, snapshots, index, benchmarks, saved or exports. |
+| `--only NAME` |  | Print one path and nothing else, for scripts.<br>`data`: The data folder, which holds all the others.<br>`preferences`: The file with your defaults.<br>`snapshots`: The folder of your snapshots.<br>`index`: The file that makes the history fast. It can be deleted.<br>`benchmarks`: The folder of your benchmarks.<br>`saved`: The file with your saved models and profiles.<br>`exports`: The folder of your reports. |
 
 ### modelshot demo
 
@@ -61,7 +75,7 @@ modelshot demo [OPTIONS]
 | --- | --- | --- |
 | `--legacy` | Off | Make the example of the first version, with three questions. |
 | `--seed NUMBER` | `42` | The number that decides the questions. |
-| `--out FILE` |  | New folder for the pair (default: one named by the time, inside modelshot-runs). |
+| `--out FOLDER` |  | New folder for the pair (default: one named by the time, inside modelshot-runs). |
 
 ### modelshot manual
 
@@ -76,7 +90,7 @@ modelshot manual [OPTIONS] [TOPIC]...
 | `TOPIC` |  | Name of a section or a chapter, or words to look for (default: the contents). |
 | `--search` | Off | List the sections with these words, even if one has them as its name. |
 | `--all` | Off | Print the whole manual. |
-| `--out FILE` |  | New PDF file with the whole manual. |
+| `--out FILE` |  | New PDF file with the whole manual. Its name ends in .pdf. |
 
 ## Keys, models and settings
 
@@ -126,7 +140,7 @@ modelshot key check [OPTIONS] <PROVIDER>
 | --- | --- | --- |
 | `PROVIDER` | Required | anthropic, openai, gemini or openrouter. |
 | `--allow-remote` | Off | Allow sending the key to this provider. No question goes with it. |
-| `--key-from WHERE` | `auto` | Where to take the key from.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+| `--key-from WHERE` | `auto` | Where to take the key from.<br>`auto`: The environment variable, such as OPENAI_API_KEY, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
 
 ### modelshot key unlock
 
@@ -166,7 +180,7 @@ modelshot models [OPTIONS]
 | `--model ID` |  | Say whether this exact ID is in the list. The exit code is 1 when it is not. |
 | `--json` | Off | Print the list as JSON. |
 | `--allow-remote` | Off | Allow sending your key to a hosted provider. No question goes with it. |
-| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from.<br>`auto`: The environment variable, such as OPENAI_API_KEY, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
 
 A hosted provider gets your key and a request for its list. A server on this computer gets the request alone. No question of a benchmark is sent, and the request does not count toward --max-requests. The providers do not say whether it is free of charge.
 
@@ -221,7 +235,7 @@ modelshot saved model edit [OPTIONS] <NAME>
 | `--name ALIAS` |  | The new short name. |
 | `--id ID` |  | The new exact ID. |
 | `--endpoint URL` |  | Where your local server listens now. |
-| `--unset SETTING` |  | Take away the short name with name, or go back to the usual address with endpoint. |
+| `--unset SETTING` |  | Take something away from the saved model. Repeat this for both.<br>`name`: The short name.<br>`endpoint`: The address, so that the usual one counts again. |
 
 ### modelshot saved model delete
 
@@ -279,15 +293,8 @@ modelshot saved profile add [OPTIONS] <NAME>
 | `NAME` | Required | The name of the new profile. |
 | `--from SNAPSHOT` |  | Start with the settings of this snapshot: a file, the start of an ID, latest or baseline. |
 | `--with-system-prompt` | Off | Keep the system prompt of that snapshot too. Every run with this profile sends it. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason: minimal, low, medium, high or xhigh. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use, 1 to 32768. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer, 1 to 900. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one run, retries included. |
-| `--system TEXT` |  | The system prompt. It is sent with every question of a run. |
-| `--system-file FILE` |  | Read the system prompt from a UTF-8 file. |
+
+It also takes these [options for the model](#options-for-the-model): `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--system`, `--system-file`.
 
 ### modelshot saved profile edit
 
@@ -301,16 +308,9 @@ modelshot saved profile edit [OPTIONS] <NAME>
 | --- | --- | --- |
 | `NAME` | Required | The profile to change. |
 | `--name NEW` |  | The new name. |
-| `--unset SETTING` |  | Let a setting go back to its default, such as temperature or system. Repeat it for several.<br>One of `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `timeout-seconds`, `retries`, `max-requests`, `system`. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason: minimal, low, medium, high or xhigh. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use, 1 to 32768. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer, 1 to 900. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one run, retries included. |
-| `--system TEXT` |  | The system prompt. It is sent with every question of a run. |
-| `--system-file FILE` |  | Read the system prompt from a UTF-8 file. |
+| `--unset SETTING` |  | Let a setting go back to its default. Repeat this for several.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: 512 tokens for each answer.<br>`timeout-seconds`: 90 seconds for each answer.<br>`retries`: No request is repeated.<br>`max-requests`: No limit.<br>`system`: The profile brings no system prompt. |
+
+It also takes these [options for the model](#options-for-the-model): `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--system`, `--system-file`.
 
 ### modelshot saved profile copy
 
@@ -416,7 +416,7 @@ modelshot benchmark new [OPTIONS]
 | `--from ROWS` |  | Take the questions from a CSV or TSV file, or from standard input with -. |
 | `--example` | Off | Start from three finished questions. |
 | `--rule RULE` | `short` | How replies are checked: short, exact, json or written<br>short looks for the answer at the end of the reply. exact wants the whole reply letter by letter. json wants an object with the same fields and values. written is for a person, who scores each reply afterwards. In a sheet every question has a rule of its own. |
-| `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. |
+| `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. It needs --out, because you write the other versions in the sheet. |
 | `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X". |
 | `--out SHEET` |  | Write a sheet to this new file instead of saving to your library. |
 | `--dry-run` | Off | Show what would be made and what is missing, and write nothing. |
@@ -440,7 +440,7 @@ modelshot benchmark edit [OPTIONS] <BENCHMARK>
 | `--from ROWS` |  | Add the rows of a CSV or TSV file, or of standard input with -, as further questions. They are checked like the last one. |
 | `--no-finish` | Off | Do not add the line that asks the model to end with "The answer is: X" to those rows. |
 | `--name TEXT` |  | Give the new version another name. |
-| `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. |
+| `--rotating` | Off | Give each question several versions, so that a snapshot also asks one that changes. A benchmark with one version of each needs --out, because you write the others in the sheet. |
 | `--fixed` | Off | Keep only the first version of each question, so that every snapshot asks the same. |
 
 ### modelshot benchmark try
@@ -496,7 +496,7 @@ modelshot benchmark export --out <FILE> <BENCHMARK>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `BENCHMARK` | Required | NAME or NAME@VERSION of your library, example or a file. |
-| `--out FILE` | Required | The new file. The ending .modelshot-pack is added when it is missing. |
+| `--out FILE` | Required | The new file. The ending .modelshot-pack is added when it is missing. In a folder, the file gets the name and the version of the benchmark. |
 
 ### modelshot marketplace
 
@@ -533,6 +533,8 @@ modelshot marketplace show [OPTIONS] <NAME>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `NAME` | Required | The name in the list, or NAME@VERSION. |
+| `--version VERSION` |  | An earlier version instead of the newest one. |
+| `--questions` | Off | Print every question with its answer. It downloads the benchmark and saves nothing. |
 | `--offline` | Off | Read the copy of the last list and contact nobody. |
 | `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
@@ -547,7 +549,9 @@ modelshot marketplace get [OPTIONS] <NAME>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `NAME` | Required | The name in the list, or NAME@VERSION. |
+| `--version VERSION` |  | An earlier version instead of the newest one. |
 | `--out FILE` |  | Write the benchmark to a new file instead of the library. |
+| `--keep-both` | Off | Add it although another benchmark has the same name and version. |
 | `--from PLACE` |  | Another marketplace: a folder, an https address or an http address on this computer. Without it, the public one, or the one that MODELSHOT_MARKETPLACE names. |
 
 ### modelshot marketplace prepare
@@ -568,6 +572,7 @@ modelshot marketplace prepare [OPTIONS] --title <TITLE> --summary <SUMMARY> --to
 | `--language LANGUAGE` | `en` | The language of the questions, by its code or its English name, such as es or Spanish. |
 | `--terms TERMS` |  | CC-BY-4.0, CC0-1.0, CC-BY-SA-4.0, MIT or Apache-2.0. Without it, the terms of the benchmark, or CC-BY-4.0 when it has none of these. |
 | `--name NAME` |  | Publish it under this name instead of its own. |
+| `--version VERSION` |  | Publish it as this version, for example for a correction. |
 | `--out FILE` |  | The new file to write. |
 | `--dry-run` | Off | Check everything and write nothing. |
 
@@ -621,30 +626,13 @@ modelshot snapshot [OPTIONS]
 | `--no-writing` | Off | Leave the open-ended questions out, also when your defaults add them. |
 | `--repository` | Off | Add two tasks that repair and trace a small repository in Rust. |
 | `--no-repository` | Off | Leave the repair tasks out, also when your defaults add them. |
-| `--pack BENCHMARK` |  | Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example. |
-| `--provider PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic, gemini or mock<br>On this computer, where nothing else is contacted:<br>mock: scripted answers that cost nothing, to try Modelshot out<br>ollama: the Ollama server<br>compatible: any other server with an OpenAI-compatible interface<br>Cloud services, which may charge your account and need --allow-remote:<br>openai, openrouter, anthropic and gemini<br>For answers you collect by hand see prepare and import. |
-| `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
-| `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
-| `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
-| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
-| `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
-| `--system TEXT` |  | Send this text before every question. An empty one sends none. |
-| `--system-file FILE` |  | Read that text from a UTF-8 file of up to 16 KiB. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason, in the words of its provider, such as low or high. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one snapshot, retries included. |
-| `--stop-at USD` |  | Stop once OpenRouter has reported this many USD. The last request can go over it. |
-| `--budget USD` |  | A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent. |
-| `--allow-remote` | Off | Allow sending the questions to a cloud service, which can charge your account. |
-| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from. A saved key never replaces --allow-remote.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+| `--pack BENCHMARK` |  | Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example.<br>`--benchmark` is the same. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 | `--execute-code` | Off | Run the Rust programs of the answers in a closed Docker container. |
 | `--dry-run` | Off | Show what would be asked and what is still missing, without contacting a model. |
 | `--show-questions` | Off | List the system prompt and every question as they will be sent. Needs --dry-run. |
+
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -671,30 +659,13 @@ modelshot recheck [OPTIONS] <SNAPSHOT>
 | `SNAPSHOT` | Required | The snapshot to repeat: a file, the start of an ID, latest or baseline. |
 | `--fresh-seed NUMBER` |  | The number that decides the Fresh questions, generated if omitted. |
 | `--keep-system-prompt` | Off | Send the system prompt of the snapshot to another provider too. |
-| `--unset SETTING` |  | Do without a setting that the snapshot recorded. Repeat this for several.<br>One of `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests`, `stop-at`. |
-| `--provider PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic, gemini or mock<br>On this computer, where nothing else is contacted:<br>mock: scripted answers that cost nothing, to try Modelshot out<br>ollama: the Ollama server<br>compatible: any other server with an OpenAI-compatible interface<br>Cloud services, which may charge your account and need --allow-remote:<br>openai, openrouter, anthropic and gemini<br>For answers you collect by hand see prepare and import. |
-| `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
-| `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
-| `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
-| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
-| `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
-| `--system TEXT` |  | Send this text before every question. An empty one sends none. |
-| `--system-file FILE` |  | Read that text from a UTF-8 file of up to 16 KiB. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason, in the words of its provider, such as low or high. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one snapshot, retries included. |
-| `--stop-at USD` |  | Stop once OpenRouter has reported this many USD. The last request can go over it. |
-| `--budget USD` |  | A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent. |
-| `--allow-remote` | Off | Allow sending the questions to a cloud service, which can charge your account. |
-| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from. A saved key never replaces --allow-remote.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+| `--unset SETTING` |  | Do without a setting that the snapshot recorded. Repeat this for several.<br>`system`: Send no system prompt.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: Take the number of your defaults.<br>`max-requests`: No limit.<br>`stop-at`: No stop at an amount of USD. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 | `--execute-code` | Off | Run the Rust programs of the answers in a closed Docker container. |
 | `--dry-run` | Off | Show what would be asked and what is still missing, without contacting a model. |
 | `--show-questions` | Off | List the system prompt and every question as they will be sent. Needs --dry-run. |
+
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -726,26 +697,9 @@ modelshot watch [OPTIONS] --every <TIME> <SNAPSHOT>
 | `--dry-run` | Off | Show the runs, requests and dates of the whole schedule and end. |
 | `--show-questions` | Off | List the system prompt and the questions that every run repeats. Needs --dry-run. |
 | `--keep-system-prompt` | Off | Send the system prompt of the snapshot to another provider too. |
-| `--unset SETTING` |  | Do without a setting that the snapshot recorded. Repeat this for several.<br>One of `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests`, `stop-at`. |
-| `--provider PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic, gemini or mock<br>On this computer, where nothing else is contacted:<br>mock: scripted answers that cost nothing, to try Modelshot out<br>ollama: the Ollama server<br>compatible: any other server with an OpenAI-compatible interface<br>Cloud services, which may charge your account and need --allow-remote:<br>openai, openrouter, anthropic and gemini<br>For answers you collect by hand see prepare and import. |
-| `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
-| `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
-| `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
-| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
-| `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
-| `--system TEXT` |  | Send this text before every question. An empty one sends none. |
-| `--system-file FILE` |  | Read that text from a UTF-8 file of up to 16 KiB. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason, in the words of its provider, such as low or high. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one snapshot, retries included. |
-| `--stop-at USD` |  | Stop once OpenRouter has reported this many USD. The last request can go over it. |
-| `--budget USD` |  | A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent. |
-| `--allow-remote` | Off | Allow sending the questions to a cloud service, which can charge your account. |
-| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from. A saved key never replaces --allow-remote.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+| `--unset SETTING` |  | Do without a setting that the snapshot recorded. Repeat this for several.<br>`system`: Send no system prompt.<br>`temperature`: The provider decides.<br>`top-p`: The provider decides.<br>`reasoning-effort`: The provider decides.<br>`max-output-tokens`: Take the number of your defaults.<br>`max-requests`: No limit.<br>`stop-at`: No stop at an amount of USD. |
+
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 Replay questions stay the same in every recheck, so their answers can be compared one by one. Fresh questions are new each time, which shows whether a model only knows the old ones. A fixed benchmark has Replay questions only.
 
@@ -778,7 +732,7 @@ modelshot prepare [OPTIONS] --out <FILE>
 | `--no-writing` | Off | Leave the open-ended questions out, also when your defaults add them. |
 | `--repository` | Off | Add two tasks that repair and trace a small repository in Rust. |
 | `--no-repository` | Off | Leave the repair tasks out, also when your defaults add them. |
-| `--pack BENCHMARK` |  | Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example. |
+| `--pack BENCHMARK` |  | Your own benchmark: a file, a NAME or NAME@VERSION of your library, or example.<br>`--benchmark` is the same. |
 | `--baseline SNAPSHOT` |  | Ask the questions of this snapshot again: a file, the start of an ID, latest or baseline. |
 | `--out FILE` | Required | New file for the questions. |
 
@@ -795,7 +749,7 @@ modelshot import [OPTIONS] <SHEET>
 | `SHEET` | Required | The sheet that prepare wrote, with your answers. |
 | `--model MODEL` |  | The name of the model that answered. |
 | `--saved-model NAME` |  | The same, by the name of a model you saved. |
-| `--subject SUBJECT` | `unknown` | Where the answers come from: consumer, local, agent, api or unknown. |
+| `--subject SUBJECT` | `unknown` | Where the answers come from: consumer (a chat application), local (a model on your computer), agent (a program that works in several steps), api (a direct connection) or unknown. |
 | `--execute-code` | Off | Run the Rust programs of the answers in a closed Docker container. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
 
@@ -831,7 +785,7 @@ modelshot history [OPTIONS]
 | `--model MODEL` |  | Show one model only, by its exact name. |
 | `--search WORDS` |  | Show only snapshots whose model, provider, benchmark, kind and date hold all these words. |
 | `--since TIME` |  | Show only what was saved since then: an age such as 7d or 12h, or a UTC date such as 2026-12-01. |
-| `--last N` |  | Show only the newest ones, this many. |
+| `--last NUMBER` |  | Show only the newest ones, this many. |
 | `--json` | Off | Write one JSON array for programs, with the full ID and the path of each snapshot. |
 | `--threshold NUMBER` | `0.05` | Change of the Replay score that a trend reports as abrupt (0–1). |
 
@@ -873,15 +827,15 @@ modelshot inspect [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | Show one question only, by its ID. |
-| `--attempt N` |  | Show one attempt of that question only, counted from 1. |
-| `--only KIND` |  | Show only one kind of answer: changed (in compare), below full credit, ungraded, waiting for a person, or all. |
+| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
+| `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
 | `--list` | Off | Show one line for each answer. |
 | `--text` | Off | Show the question, the expected answer and the answer with their own line breaks. |
-| `--field PART` |  | Print one text exactly as recorded and nothing else: the question, the expected answer, the answer, or in compare the answer before. |
+| `--field PART` |  | Print one text exactly as recorded and nothing else.<br>`question`: What the model was asked.<br>`expected`: The expected answer.<br>`answer`: What the model answered, in compare the later time.<br>`before`: What the model answered the time before. Only for compare. |
 | `--skills` | Off | Show the score of every skill instead of the answers. |
-| `--method METHOD` |  | Count only one kind of grade: deterministic, ai or human. |
+| `--method METHOD` |  | Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person). |
 | `--failures` | Off | Leave out the answers with full credit. |
 
 ### modelshot compare
@@ -896,19 +850,20 @@ modelshot compare [OPTIONS] <BASELINE> <LATEST>
 | --- | --- | --- |
 | `BASELINE` | Required | The earlier snapshot: a file, the start of an ID, latest or baseline. |
 | `LATEST` | Required | The later snapshot, named the same way. |
-| `--task ID` |  | Show one question only, by its ID. |
-| `--attempt N` |  | Show one attempt of that question only, counted from 1. |
-| `--only KIND` |  | Show only one kind of answer: changed (in compare), below full credit, ungraded, waiting for a person, or all. |
+| `--task ID` |  | Show one question only, by its ID.<br>`--question` is the same. |
+| `--attempt NUMBER` |  | Show one attempt of that question only, counted from 1. |
+| `--only KIND` |  | Show only one kind of answer.<br>`changed`: Answers whose score or kind of grade changed. Only for compare.<br>`below`: Answers below full credit.<br>`ungraded`: Answers without a grade.<br>`waiting`: Answers that wait for a person to grade them.<br>`all`: Every answer. |
 | `--search WORDS` |  | Show only questions with these words in their ID, category, skill or title. |
 | `--list` | Off | Show one line for each answer. |
 | `--text` | Off | Show the question, the expected answer and the answer with their own line breaks. |
-| `--field PART` |  | Print one text exactly as recorded and nothing else: the question, the expected answer, the answer, or in compare the answer before. |
+| `--field PART` |  | Print one text exactly as recorded and nothing else.<br>`question`: What the model was asked.<br>`expected`: The expected answer.<br>`answer`: What the model answered, in compare the later time.<br>`before`: What the model answered the time before. Only for compare. |
 | `--skills` | Off | Show the score of every skill instead of the answers. |
 | `--diff` | Off | Show line by line how the two answers to a question differ. |
+| `--details` | Off | Show everything: the scores of every category, how each run went, the settings that differ and the answers that did not change. |
 | `--fresh` | Off | Show the Fresh answers of the later snapshot too, which have no earlier answer. |
 | `--fail-on-regression` | Off | End with exit code 1 if any Replay question scored lower, or if none can be compared. |
 | `--failures` | Off | Show only Replay answers below full credit, and those that lost their grade. |
-| `--method METHOD` |  | Count only one kind of grade: deterministic, ai or human. |
+| `--method METHOD` |  | Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person). |
 | `--threshold NUMBER` | `0.05` | The smallest change of the score that matters to you, 0 to 1. |
 
 ### modelshot find
@@ -924,7 +879,7 @@ modelshot find [OPTIONS] <SNAPSHOT> <WORDS>...
 | `SNAPSHOT` | Required | The snapshot to look in: a file, the start of an ID, latest or baseline. |
 | `WORDS` | Required | The words to look for, in upper or lower case and with or without accents. An answer has to hold all of them. |
 | `--baseline SNAPSHOT` |  | Look in the answers of this earlier snapshot too, to the same questions. |
-| `--limit N` | `50` | Show at most this many answers. |
+| `--limit NUMBER` | `50` | Show at most this many answers. |
 
 ### modelshot verify
 
@@ -967,7 +922,7 @@ modelshot review [OPTIONS] <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` |  | The ID of the question to read or to grade. Without it you see which answers wait for a person. |
+| `--task ID` |  | The ID of the question to read or to grade. Without it you see which answers wait for a person.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
 | `--reviewer NAME` |  | Who gives the grade. It is saved with it. |
 | `--mark MARK` |  | Your mark and the reason, as pass:REASON or fail:REASON. Repeat it for each criterion, in their order. An automatic grade can be corrected too, with one mark. |
@@ -993,28 +948,11 @@ modelshot judge [OPTIONS] --task <ID> <SNAPSHOT>
 | Option | Default | What it does |
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
-| `--task ID` | Required | The ID of the question, as inspect shows it. |
+| `--task ID` | Required | The ID of the question, as inspect shows it.<br>`--question` is the same. |
 | `--attempt NUMBER` | `1` | Which answer, when the question was asked more than once. |
-| `--provider PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic, gemini or mock<br>On this computer, where nothing else is contacted:<br>mock: scripted answers that cost nothing, to try Modelshot out<br>ollama: the Ollama server<br>compatible: any other server with an OpenAI-compatible interface<br>Cloud services, which may charge your account and need --allow-remote:<br>openai, openrouter, anthropic and gemini<br>For answers you collect by hand see prepare and import. |
-| `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
-| `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
-| `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
-| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
-| `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
-| `--system TEXT` |  | Send this text before every question. An empty one sends none. |
-| `--system-file FILE` |  | Read that text from a UTF-8 file of up to 16 KiB. |
-| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
-| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
-| `--reasoning-effort LEVEL` |  | How much the model should reason, in the words of its provider, such as low or high. |
-| `--max-output-tokens NUMBER` |  | The most tokens one answer may use. |
-| `--timeout-seconds SECONDS` |  | How long to wait for one answer. |
-| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
-| `--max-requests NUMBER` |  | The most requests of one snapshot, retries included. |
-| `--stop-at USD` |  | Stop once OpenRouter has reported this many USD. The last request can go over it. |
-| `--budget USD` |  | A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent. |
-| `--allow-remote` | Off | Allow sending the questions to a cloud service, which can charge your account. |
-| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from. A saved key never replaces --allow-remote.<br>`auto`: The environment variable, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
 | `--out FILE` |  | Save to a new file instead of your snapshots. |
+
+It also takes these [options for the model](#options-for-the-model): `--provider`, `--model`, `--saved-model`, `--endpoint`, `--settings-profile`, `--default-settings`, `--system`, `--system-file`, `--temperature`, `--top-p`, `--reasoning-effort`, `--max-output-tokens`, `--timeout-seconds`, `--retries`, `--max-requests`, `--stop-at`, `--budget`, `--allow-remote`, `--key-from`.
 
 ## Share results
 
@@ -1032,11 +970,11 @@ modelshot export [OPTIONS] <SNAPSHOT>
 | --- | --- | --- |
 | `SNAPSHOT` | Required | Snapshot: a file, the start of an ID, latest or baseline. |
 | `--baseline SNAPSHOT` |  | Earlier run to compare against. |
-| `--format FORMAT` | `html` | html to read, or json for programs. |
+| `--format FORMAT` |  | html to read, or json for programs. Without it the ending of --out decides, and html is the default. |
 | `--redact` | Off | Leave out questions, answers, names and settings, and keep the totals. |
 | `--with-history` | Off | Add the scores of your earlier snapshots of the same model and questions. |
-| `--method METHOD` |  | Count only one kind of grade: deterministic, ai or human. |
-| `--out FILE` |  | New report file, or a folder for one with a name by the time. A name without an ending gets .html or .json (default: beside a snapshot named by its file, otherwise in the exports folder). |
+| `--method METHOD` |  | Count only one kind of grade: deterministic (by a rule), ai (by a judge) or human (by a person). |
+| `--out FILE` |  | New report file, or a folder for one with a name by the time. A name without the ending .html or .json gets it (default: beside a snapshot named by its file, otherwise in the exports folder). |
 
 ## Plan a study
 
@@ -1047,13 +985,13 @@ Estimate how many questions you need and check what this computer can run.
 See whether the harder questions really were harder for a model.
 
 ```sh
-modelshot calibrate [OPTIONS] <FILES>...
+modelshot calibrate [OPTIONS] <SNAPSHOT>...
 ```
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `FILES` | Required | Snapshots of the same model. Of a question that appears twice, the first counts. |
-| `--method METHOD` | `deterministic` | Which grades count: deterministic, ai or human. |
+| `SNAPSHOT` | Required | One or more snapshots of the same model: files, starts of an ID, latest or baseline. Of a question that appears twice, the first counts. |
+| `--method METHOD` | `deterministic` | Which grades count: deterministic (by a rule), ai (by a judge) or human (by a person). |
 | `--json` | Off | Print the score of every question as JSON, without its text. |
 
 ### modelshot power
@@ -1077,3 +1015,54 @@ Say whether this computer can run Rust programs in a closed container.
 ```sh
 modelshot sandbox
 ```
+
+## Options for the model
+
+These options say which model is asked, with which settings and up to which limits. [snapshot](#modelshot-snapshot), [recheck](#modelshot-recheck), [watch](#modelshot-watch) and [judge](#modelshot-judge) take all of them. [saved profile add](#modelshot-saved-profile-add) keeps some of them under a name, and [saved profile edit](#modelshot-saved-profile-edit) changes them. What you leave out comes from your defaults, or from the snapshot that you repeat. A judge has no default, so it needs `--provider` and `--model`, or `--saved-model`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--provider PROVIDER` |  | ollama, compatible, openai, openrouter, anthropic, gemini or mock<br>On this computer, where nothing else is contacted:<br>mock: scripted answers that cost nothing, to try Modelshot out<br>ollama: the Ollama server<br>compatible: any other server with an OpenAI-compatible interface<br>Cloud services, which may charge your account and need --allow-remote:<br>openai, openrouter, anthropic and gemini<br>For answers you collect by hand see prepare and import. |
+| `--model MODEL` |  | Model ID. Of mock: perfect (all correct), regressed (some incorrect) or flaky (some unavailable). |
+| `--saved-model NAME` |  | A model you saved, by its name or ID, instead of --provider, --model and --endpoint. |
+| `--endpoint URL` |  | Address of a server on this computer, or usual: port 11434 for ollama, 8080 for compatible. |
+| `--settings-profile NAME` |  | Take the limits and settings of a profile you saved. An option you type wins over it. |
+| `--default-settings` | Off | Take the default limits and settings instead of those of the snapshot or your defaults. A system prompt and a spending stop stay. |
+| `--system TEXT` |  | The system prompt: a text that is sent before every question. An empty one sends none. |
+| `--system-file FILE` |  | Read the system prompt from a UTF-8 file of up to 16 KiB. |
+| `--temperature NUMBER` |  | How freely the model chooses its words, 0 to 2. Not every model takes it. |
+| `--top-p NUMBER` |  | Choose only among the likeliest words that add up to this share, 0 to 1. |
+| `--reasoning-effort LEVEL` |  | How much the model should reason: minimal, low, medium, high or xhigh. |
+| `--max-output-tokens NUMBER` |  | The most tokens one answer may use, 1 to 32768. |
+| `--timeout-seconds SECONDS` |  | How long to wait for one answer, 1 to 900. |
+| `--retries NUMBER` |  | How often to repeat a request that failed for a passing reason, 0 to 3. |
+| `--max-requests NUMBER` |  | The most requests of one run, retries included. |
+| `--stop-at USD` |  | Stop once OpenRouter has reported this many USD. The last request can go over it. |
+| `--budget USD` |  | A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent. |
+| `--allow-remote` | Off | Allow sending the questions to a cloud service, which can charge your account. |
+| `--key-from WHERE` | `auto` | Where to take the key of a hosted provider from. A saved key never replaces --allow-remote.<br>`auto`: The environment variable, such as OPENAI_API_KEY, or else the key you saved.<br>`env`: Only the environment variable.<br>`saved`: Only the saved key, unlocking the password store if it asks for it.<br>`ask`: Type it now. It is not shown or saved.<br>`stdin`: One line of standard input. |
+
+## Environment variables
+
+Set a variable before you start Modelshot. The application reads the same ones. [key list](#modelshot-key-list) says which key a run would use, and [paths](#modelshot-paths) shows your folders.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `MODELSHOT_HOME` | The usual folder of your system | Where Modelshot keeps your snapshots, benchmarks and defaults. It needs a full path. |
+| `MODELSHOT_MARKETPLACE` | The public marketplace | Another marketplace: a folder, an https address or an http address on this computer. |
+| `ANTHROPIC_API_KEY` | The key you saved | Your key for Anthropic. A run takes it before a saved one. |
+| `OPENAI_API_KEY` | The key you saved | Your key for OpenAI. A run takes it before a saved one. |
+| `GEMINI_API_KEY` | The key you saved | Your key for Google Gemini. A run takes it before a saved one. |
+| `OPENROUTER_API_KEY` | The key you saved | Your key for OpenRouter. A run takes it before a saved one. |
+
+## Exit codes
+
+A script can read from the exit code how a command ended. The reason goes to standard error.
+
+| Exit code | What it means | For example |
+| --- | --- | --- |
+| `0` | The command did its work. | A snapshot is saved, also when some of its answers are missing. |
+| `1` | The command failed, or a check that you asked for did not pass. | [compare](#modelshot-compare) with `--fail-on-regression` found a lower score, or a run got no answer. |
+| `2` | The command was not understood, and nothing was done. | An option is misspelled or missing. |
+| `101` | Modelshot stopped by its own mistake. | Please report what you typed and what you saw. |
+| `130` | You stopped a run with Ctrl+C. | The answers that arrived are saved, and the message says how to go on. |

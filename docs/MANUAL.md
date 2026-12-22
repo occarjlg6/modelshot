@@ -3789,7 +3789,7 @@ Neither command sends anything. What you type into the page of a model goes to i
 These commands show what a snapshot holds, check that its file is intact and compare two snapshots. They send nothing and change nothing.
 
 - `inspect` shows the settings, the scores and every question with its answer and grade.
-- `compare` shows what changed between two snapshots. The older one comes first.
+- `compare` says what changed between two snapshots and how sure that is. The older one comes first.
 - `find` looks for words in the questions and answers.
 - `verify` checks the checksum, the questions and the automatic scores.
 
@@ -3817,6 +3817,7 @@ modelshot verify latest
 
 | Option of `compare` | Default | What it does |
 | --- | --- | --- |
+| `--details` | Off | Shows everything: the scores and tests of every category, how each run went, the settings that differ and the answers that stayed the same |
 | `--diff` | Off | Shows line by line how the two answers to a question differ |
 | `--fresh` | Off | Shows the Fresh answers of the newer snapshot too. They have no earlier answer. |
 | `--threshold N` | 0.05 | The smallest change that you would care about, 0 to 1. The value 0.05 is 5 percentage points. |
@@ -3896,11 +3897,11 @@ modelshot export latest --baseline baseline --out report.html
 | Option of `export` | Default | What it does |
 | --- | --- | --- |
 | `--baseline SNAPSHOT` | None | Adds a comparison with this earlier snapshot |
-| `--format NAME` | `html` | `html` for reading in a browser, `json` for other programs |
+| `--format NAME` | From the name of the file, or `html` | `html` for reading in a browser, `json` for other programs |
 | `--redact` | Off | Leaves out questions, answers, names and settings |
 | `--with-history` | Off | Adds the scores of earlier comparable snapshots from your list. Not together with `--redact` or `--method`. |
 | `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades |
-| `--out FILE` | See below | The new report, or a folder for it |
+| `--out FILE` | See below | The new report, or a folder for it. A name without `.html` or `.json` gets the ending. |
 
 Without `--out`, the report of a snapshot that you named by its file goes beside it. Any other goes to the `exports` folder of your data folder.
 
@@ -3918,7 +3919,7 @@ Without `--out`, the report of a snapshot that you named by its file goes beside
 | `--threshold N` | 0.05 | How far the Replay score must move to be called a change, 0 to 1 |
 | `--rebuild` | Off | [Rebuilds the index](#rebuild-index) first |
 
-The list shows the snapshots in your `snapshots` folder, the oldest first, with the scores, the ID and the path of each file. A snapshot that you saved elsewhere with `--out` is missing there. Files that cannot be read, copies and interrupted runs have lines of their own.
+The list shows the snapshots in your `snapshots` folder, the oldest first. Each has one line with the start of its ID, the time, the scores and the model. `inspect` and `--json` show the path of a file. A snapshot that you saved elsewhere with `--out` is missing there. Files that cannot be read, copies and interrupted runs have lines of their own.
 
 `trend` follows the runs of the same model, settings and questions and shows how the score moved from one to the next. Without a name it takes the newest complete run. It has the options `--threshold` and `--json`. It does not explain why a score moved.
 
@@ -4009,7 +4010,7 @@ modelshot marketplace get read-sql
 ```
 
 - `list` shows the benchmarks on offer, each with its short name, version, title, summary, number of questions, language, terms and author.
-- `show NAME` describes one benchmark and prints its first question without the answer. It also lists the versions on offer.
+- `show NAME` describes one benchmark, with its author, its versions and its first question. `--questions` prints every question with its answer and saves nothing.
 - `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the application finds it too. Doing it twice changes nothing.
 
 `NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
@@ -4023,8 +4024,10 @@ modelshot marketplace get read-sql
 | `--topic NAME` | All | For `list`. Keeps one topic. Repeat it for several at once. |
 | `--topics` | Off | For `list`. Shows the languages and topics with the number of benchmarks. |
 | `--json` | Off | For `list`. Prints the list for other programs. |
+| `--questions` | Off | For `show`. Downloads the benchmark, prints all its questions and saves nothing. |
 | `--offline` | Off | For `list` and `show`. Reads the copy of the last list and contacts nobody. |
 | `--out FILE` | Your library | For `get`. Writes a new file instead of adding it to the library. |
+| `--keep-both` | Off | For `get`. Adds it although your library has another benchmark with this name and version. |
 | `--from PLACE` | The public list | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
 
 Try a benchmark with a simulation before you ask a real model:
