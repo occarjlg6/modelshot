@@ -755,7 +755,7 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
             .painter()
             .layout_no_wrap(name.to_owned(), medium(size::SMALL), c.muted);
         let number = figures(ui, &number, &semibold(size::BODY), c.ink);
-        least.max(name.size().x.max(number.size().x) + 12.)
+        least.max(name.size().x.max(number.size().x) + 16.)
     };
     // Right edges of the number columns, then the chart, then the test.
     let name_room = (width * 0.2).clamp(120., 200.);
@@ -795,7 +795,9 @@ fn effects(ui: &mut Ui, cmp: &Comparison) {
                 rect.y_range(),
             )
         };
-        axis.header(ui.painter(), lane(head), c);
+        if drawn {
+            axis.header(ui.painter(), lane(head), c);
+        }
         for d in &cmp.groups {
             let (rect, response) = ui.allocate_exact_size(vec2(width, ROW), Sense::hover());
             if !ui.is_rect_visible(rect) {

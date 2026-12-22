@@ -786,11 +786,17 @@ pub fn disclosure<'a, R>(
     let id = disclosure_id(salt);
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
+    // A long name goes on below and leaves the sign its room.
+    let aside = topic.map_or(0., |_| ui.spacing().item_spacing.x + help::SIDE);
+    let room = (ui.available_width() - 26. - aside).max(60.);
     let galley = ui
         .painter()
-        .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
+        .layout(text.to_owned(), medium(size::BODY), c.secondary, room);
     let spot = find::spot(ui, text);
-    let size = vec2(18. + galley.size().x + 8., CONTROL - 2.);
+    let size = vec2(
+        18. + galley.size().x + 8.,
+        (galley.size().y + 10.).max(CONTROL - 2.),
+    );
     let toggle = |ui: &mut Ui| {
         let (_, rect) = ui.allocate_space(size);
         find::reach(ui, spot, rect);

@@ -37,5 +37,6 @@ Remove credentials, personal paths and private answers. A full snapshot or repor
 - Test success, missing data and corrupted inputs. Add an end-to-end test for each new user workflow. Use reviewed fixtures and account for Windows paths and file locks.
 - Preserve historical v1 and v2 evidence. Treat generator order, wording, references, grading, serialization and omission of optional fields as compatibility decisions. Check golden assertions independently before updating them.
 - Review [security boundaries](docs/THREAT_MODEL.md), [statistical assumptions](docs/METHODOLOGY.md) and [provider accounting](docs/PROVIDERS.md). Never guess billing or model revision data. Report unscored and incomplete observations.
+- Mark every new text of the desktop and translate it into the five other languages, as described in [languages of the interface](docs/TRANSLATION.md).
 - Explain every new option in [the manual](docs/MANUAL.md) and connect it as described in the [extension rules](docs/ARCHITECTURE.md#extension-rules).
 - Update the user guide, [decision log](docs/DECISIONS.md), status and verification evidence when behavior changes. For a distribution review follow [the release guide](docs/RELEASE.md).

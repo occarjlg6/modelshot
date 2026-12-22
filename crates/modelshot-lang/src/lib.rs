@@ -233,6 +233,15 @@ pub fn counted(count: u64, one: &'static str, other: &'static str) -> &'static s
     if single { &forms.one } else { &forms.other }
 }
 
+/// Every translation of the moment beside the key it is found at. Tests compare
+/// screens with them.
+#[doc(hidden)]
+pub fn translations() -> impl Iterator<Item = (&'static str, &'static str)> {
+    texts::of(current())
+        .into_iter()
+        .flat_map(|texts| texts.all())
+}
+
 /// Put values in the place of their names in braces.
 #[doc(hidden)]
 pub fn fill(text: &str, values: &[(&str, &dyn Display)]) -> String {

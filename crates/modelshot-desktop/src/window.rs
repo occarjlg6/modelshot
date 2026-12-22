@@ -207,6 +207,7 @@ impl App {
         self.shell.caution = None;
         self.schedule_end = None;
         self.shell.jump = None;
+        self.shell.book.turn();
     }
 
     fn resize_text(&mut self, ctx: &egui::Context) {

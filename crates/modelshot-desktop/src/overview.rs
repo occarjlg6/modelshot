@@ -416,6 +416,19 @@ fn panel(ui: &mut Ui, scores: &[Score], aside: impl FnOnce(&mut Ui)) {
     });
 }
 
+/// The size for the number that leads a column. It gets smaller where a
+/// language writes more beside or behind it than the column has room for.
+fn leading(ui: &Ui, number: &str, beside: f32) -> f32 {
+    let room = ui.available_width() - beside;
+    let ink = Color32::PLACEHOLDER;
+    let fits = |size: &f32| {
+        let font = crate::style::font(Weight::Display, *size);
+        truncated(ui, number, font, ink, f32::INFINITY).size().x <= room
+    };
+    let sizes = [size::DISPLAY, size::HEADLINE];
+    sizes.into_iter().find(fits).unwrap_or(size::TITLE)
+}
+
 fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
     let c = colors(ui);
     ui.spacing_mut().item_spacing.y = 5.;
@@ -437,7 +450,13 @@ fn score_column(ui: &mut Ui, score: &Score, topic: Topic) {
         (Some(earlier), false) => {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = space::S;
-                ui.label(words(pct(value), Weight::Display, size::DISPLAY, c.ink));
+                let change = earlier.effect.map_or(0., |effect| {
+                    let font = semibold(size::BODY);
+                    let whole = truncated(ui, &points(effect), font, c.ink, f32::INFINITY);
+                    whole.size().x + 18. + 2. + 2. * space::S
+                });
+                let size = leading(ui, &pct(value), change);
+                ui.label(words(pct(value), Weight::Display, size, c.ink));
                 if let Some(effect) = earlier.effect {
                     ui.add_space(2.);
                     mark_sized(ui, direction(effect), 18.);
@@ -512,10 +531,11 @@ fn partial_change(ui: &mut Ui, score: &Score, earlier: &Earlier) {
             return;
         };
         let sign = direction(effect);
+        let size = leading(ui, &points(effect), 18. + 2. + 2. * space::S);
         ui.label(words(
             points(effect),
             Weight::Display,
-            size::DISPLAY,
+            size,
             sign.tone().ink(c),
         ));
         ui.add_space(2.);
@@ -826,18 +846,25 @@ pub(super) fn spending(op: &Operations) -> String {
 fn map_card<'a>(ui: &mut Ui, view: &'a View, scores: &map::Scores) -> Option<&'a Row> {
     let every = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 6.;
-        flowing(ui, 22., |ui| {
+        let how = if view.pair() {
+            t!("Solid signs differ from the baseline. Select one to read it.")
+        } else {
+            t!("Select one to read it.")
+        };
+        let beside = line(ui, 22., |ui| {
             heading(ui, t!("Every answer"));
             help::sign(ui, Topic::AnswerMap);
-            small(
-                ui,
-                if view.pair() {
-                    t!("Solid signs differ from the baseline. Select one to read it.")
-                } else {
-                    t!("Select one to read it.")
-                },
-            );
+            let muted = colors(ui).muted;
+            let whole = truncated(ui, how, regular(size::SMALL), muted, f32::INFINITY);
+            let fits = whole.size().x <= ui.available_width();
+            if fits {
+                small(ui, how);
+            }
+            fits
         });
+        if !beside {
+            small(ui, how);
+        }
         map::legend(ui, view);
         ui.add_space(6.);
         map::show(ui, view, scores)

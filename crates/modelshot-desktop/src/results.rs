@@ -857,7 +857,7 @@ fn requirements(ui: &mut Ui, a: &Record, b: &Record) {
         let font = regular(size::BODY);
         truncated(ui, name, font, c.ink, f32::INFINITY).size().x + 14.
     });
-    let names = names.fold(92., f32::max).min(width * 0.34);
+    let names = names.fold(92., f32::max).min(width * 0.42);
     let verdicts = (tag_width(ui, t!("Differs")) + 10.).max(66.);
     let each = ((width - names - verdicts) / 2.).max(80.);
     let row = |ui: &mut Ui, height: f32, cells: [(&str, Weight, egui::Color32); 3]| {

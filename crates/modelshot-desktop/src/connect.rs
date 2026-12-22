@@ -9,7 +9,8 @@
 use super::*;
 use crate::icons::{self, Icon};
 use eframe::egui::{
-    self, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, Ui, WidgetInfo, pos2, vec2,
+    self, Id, Key, Margin, Modifiers, Rect, Role, ScrollArea, Sense, TextWrapMode, Ui, WidgetInfo,
+    pos2, vec2,
 };
 pub(super) use modelshot_engine::keys::HOSTED;
 use modelshot_engine::{
@@ -706,7 +707,10 @@ impl Connection {
             let mut ticked = before;
             line(ui, 18., |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
+                let room = ui.available_width() - 7. - help::SIDE;
                 ui.add_enabled_ui(usable, |ui| {
+                    ui.set_max_width(room);
+                    ui.style_mut().wrap_mode = Some(TextWrapMode::Wrap);
                     ui.checkbox(&mut ticked, say(KEEP));
                 });
                 help::sign_saying(ui, Topic::RememberKey, &say(PLACE));

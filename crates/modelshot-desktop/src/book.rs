@@ -5,7 +5,7 @@
 //! Reading never leaves the page below. A form keeps its values, a typed key
 //! and a permission stay as they are, and a run goes on.
 use super::*;
-use crate::help::{self, Topic};
+use crate::help::{self, Topic, manual as text};
 use crate::icons::Icon;
 use crate::shell::{Edges, page_bar};
 use eframe::egui::{
@@ -17,7 +17,7 @@ use eframe::egui::{
     text_selection::LabelSelectionState,
     vec2,
 };
-use modelshot_guide::{Block, Hit, Manual, Place, Span, manual as text, plain};
+use modelshot_guide::{Block, Hit, Manual, Place, Span, plain};
 
 /// The least a page needs beside the manual, which is what is left of the
 /// smallest supported window. Below that the manual lies on top of it.
@@ -82,6 +82,11 @@ enum Step {
 }
 
 impl Book {
+    /// The text is another one now. What was found is searched again.
+    pub fn turn(&mut self) {
+        self.found = Default::default();
+    }
+
     pub fn is_open(&self) -> bool {
         self.view.is_some()
     }

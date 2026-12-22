@@ -30,6 +30,18 @@ impl Texts {
         }
     }
 
+    /// Every text with its key. One with a count is there in both forms.
+    pub fn all(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.0.iter().flat_map(|(key, text)| {
+            let (one, other) = match text {
+                Text::Plain(text) => (text, None),
+                Text::Counted(forms) => (&forms.one, Some(&forms.other)),
+            };
+            let forms = [Some(one), other].into_iter().flatten();
+            forms.map(move |text| (key.as_str(), text.as_str()))
+        })
+    }
+
     pub fn forms(&self, key: &str) -> Option<&Forms> {
         match self.0.get(key)? {
             Text::Counted(forms) => Some(forms),

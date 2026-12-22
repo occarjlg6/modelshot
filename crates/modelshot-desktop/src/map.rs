@@ -175,7 +175,14 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
     let score_font = medium(size::SMALL);
     // Scores stand beside the category they belong to, and the signs after
     // them, so a wide window does not pull the two apart.
-    let score_room = if pair { 112. } else { 46. };
+    let widest = figures(ui, &pct(Some(1.)), &score_font, c.ink).size().x;
+    // The arrow between two scores, from the right edge of the second.
+    let arrow = (widest + 16.).max(56.);
+    let score_room = if pair {
+        (arrow + 9. + widest).max(112.)
+    } else {
+        widest.max(46.)
+    };
     let start = score_room + 16.;
     let gap = 28.;
     let label = categories
@@ -286,7 +293,7 @@ pub fn show<'a>(ui: &mut Ui, view: &'a View, scores: &Scores) -> Option<&'a Row>
             let at = pos2(right - galley.size().x, middle - galley.size().y / 2.);
             painter.galley(at, galley, c.ink);
             if pair {
-                let arrow = pos2(right - 56., middle);
+                let arrow = pos2(right - arrow, middle);
                 crate::icons::paint_at(painter, arrow, 11., Icon::Forward, c.muted);
                 let galley = figures(ui, &pct(before), &score_font, c.muted);
                 painter.galley(

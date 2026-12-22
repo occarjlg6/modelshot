@@ -16,7 +16,7 @@ modelshot CLI         modelshot-desktop
     modelshot-bench   versioned plans, generators, packs, oracles
 ```
 
-Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF.
+Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others. Its only dependency is `miniz_oxide`, which compresses the pages of the PDF. `modelshot-lang` holds the languages of the interface. Only the desktop depends on it, so no prompt, grade or file can change with the language.
 
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
@@ -43,6 +43,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
 | `modelshot-guide/src/lib.rs`, `text.rs`, `language.rs`, `search.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer. A translation keeps the addresses |
+| `modelshot-lang/src/`, `modelshot-lang/texts/` | The six languages of the desktop, their translations, numbers, and the messages of the other crates. See [languages of the interface](TRANSLATION.md) |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
 | `modelshot-cli/src/marketplace.rs`, `account.rs` | The marketplace in the terminal, first without and then with an account. A test in `account.rs` compares it with the desktop |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, search dialog, other dialogs, welcome and history |
@@ -60,7 +61,7 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
 | `modelshot-desktop/src/help.rs`, `book.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `brands.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons, provider signs and charts |
-| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading, forms, benchmarks, settings, the tour and the help beside each option |
+| `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading, forms, benchmarks, settings, the tour, the help beside each option and every screen in every language |
 
 ## What happens during capture
 

@@ -3,6 +3,7 @@
 use super::*;
 use crate::brands::Mark;
 use crate::find::{Hit, PLACES, Place, named};
+use crate::help::manual;
 use crate::icons::{self, Icon};
 use crate::shell::{
     FIND, GO_BENCHMARKS, GO_MARKETPLACE, GO_SCHEDULE, GO_SNAPSHOTS, JUMP, NEW_SNAPSHOT, OPEN_FILE,
@@ -14,7 +15,6 @@ use eframe::egui::{
 };
 use modelshot_core::bench::Rubric;
 use modelshot_engine::{interface::Theme, search::Needle};
-use modelshot_guide::manual;
 use modelshot_lang::folded;
 use std::ops::Range;
 
@@ -462,7 +462,7 @@ impl App {
             .backdrop_color(backdrop(ctx))
             .show(ctx, |ui| {
                 let c = colors(ui);
-                ui.set_width(540_f32.min(limit.x - 60.));
+                ui.set_width(640_f32.min(limit.x - 60.));
                 ui.spacing_mut().item_spacing.y = 6.;
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut jump.query)

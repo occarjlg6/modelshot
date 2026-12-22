@@ -666,7 +666,7 @@ fn list_row(ui: &Ui, view: &View, row: &Row, rect: Rect, c: &Palette) {
     let small = |text: &str, tint, room| truncated(ui, text, regular(size::TINY), tint, room);
     // The note takes what the detail does not need.
     let spare = right - left - 10. - small(&detail, c.muted, f32::INFINITY).size().x;
-    let note = small(&note, tint, spare.max(rect.width() * 0.46));
+    let note = small(&note, tint, spare.max(rect.width() * 0.6));
     let width = note.size().x;
     painter.galley(pos2(right - width, lower - note.size().y / 2.), note, tint);
     let name = truncated(

@@ -9,6 +9,8 @@ use modelshot_engine::interface::Sidebar;
 use std::path::Path;
 
 mod book;
+mod languages;
+mod paint;
 mod states;
 pub use states::press;
 
@@ -489,47 +491,63 @@ fn shown<'a>(
 }
 
 fn check_layout(screen: &Screen, size: Vec2, output: &FullOutput) {
+    let found = problems(screen, size, output);
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+/// What a person would see at once: text that is cut, covered or shortened,
+/// and an action out of view.
+fn problems(screen: &Screen, size: Vec2, output: &FullOutput) -> Vec<String> {
     let place = format!("{} at {}×{}", screen.name, size.x, size.y);
+    let mut found = Vec::new();
+    let mut expect = |fine: bool, what: String| {
+        if !fine {
+            found.push(format!("{place}: {what}"));
+        }
+    };
     let texts = shown(screen, output, size);
-    assert!(!texts.is_empty(), "{place} is empty");
+    expect(!texts.is_empty(), "nothing is shown".into());
     let mut parts: Vec<(&str, Rect)> = Vec::new();
     for (_, text, clip) in &texts {
         let content = text.galley.text();
-        assert!(!content.contains("use of widget ID"), "{place}: {content}");
+        expect(!content.contains("use of widget ID"), content.into());
         for section in &text.galley.job.sections {
             let points = section.format.font_id.size;
-            assert!(SCALE.contains(&points), "{place}: {content:?} at {points}");
+            expect(SCALE.contains(&points), format!("{content:?} at {points}"));
         }
         let rect = text.visual_bounding_rect();
-        assert!(
+        expect(
             rect.left() >= clip.left() - 1. && rect.right() <= clip.right() + 1.,
-            "{place}: {content:?} is cut, {rect:?} in {clip:?}"
+            format!("{content:?} is cut, {rect:?} in {clip:?}"),
         );
         // A name can give way to the room there is. Half a time or half a
         // score would read as another one.
-        let exact =
-            content.contains(" UTC") || content.contains('%') || content.starts_with("Search ");
-        assert!(
+        let exact = content.contains(" UTC")
+            || content.contains('%')
+            || content.starts_with("Search ")
+            || languages::is_label(content);
+        expect(
             !(exact && text.galley.elided),
-            "{place}: {content:?} is shortened"
+            format!("{content:?} is shortened"),
         );
         let part = rect.intersect(*clip);
         for (other, area) in &parts {
             let common = part.intersect(*area);
-            assert!(
+            expect(
                 common.width() < 2. || common.height() < 3.,
-                "{place}: {content:?} covers {other:?} by {:?}",
-                common.size()
+                format!("{content:?} covers {other:?} by {:?}", common.size()),
             );
         }
         parts.push((content, part));
     }
     if !screen.action.is_empty() {
         let whole = texts.iter().any(|(_, text, clip)| {
-            text.galley.text() == screen.action && clip.contains_rect(text.visual_bounding_rect())
+            languages::says(text.galley.text(), screen.action)
+                && clip.contains_rect(text.visual_bounding_rect())
         });
-        assert!(whole, "{place}: {:?} is out of view", screen.action);
+        expect(whole, format!("{:?} is out of view", screen.action));
     }
+    found
 }
 
 #[test]
@@ -539,7 +557,8 @@ fn every_page_fits_every_supported_window() {
         for size in SIZES {
             let output = settle(app, &ctx, size);
             check_layout(screen, size, &output);
-            book::check_signs(screen, size, &ctx, &output);
+            let signs = book::signs(screen, size, &ctx, &output);
+            assert!(signs.is_empty(), "{}", signs.join("\n"));
         }
         // Someone may want icons alone in a wide window as well.
         app.interface.sidebar = Sidebar::Compact;

@@ -242,7 +242,16 @@ pub(super) fn page_bar_back(
                 .show(ui)
                 .about(ui, topic)
                 .clicked();
-            titled(ui, name, topic);
+            // Beside long buttons there may be no room for the name. Half of it
+            // would help nobody.
+            let font = semibold(size::TITLE);
+            let width = truncated(ui, name, font, Color32::PLACEHOLDER, f32::INFINITY)
+                .size()
+                .x;
+            let sign = ui.spacing().item_spacing.x + help::SIDE;
+            if width + sign <= ui.available_width() {
+                titled(ui, name, topic);
+            }
         },
         right,
     );

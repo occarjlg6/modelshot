@@ -2,6 +2,7 @@
 use super::*;
 use egui::{Modifiers, MouseWheelUnit, ViewportCommand, ViewportId};
 use modelshot_engine::interface::{Sidebar, Theme, Window};
+use modelshot_lang::{Language, current, speak_here, t};
 
 /// A window on a display, both in points of the display.
 struct Desk {
@@ -275,6 +276,50 @@ fn every_setting_can_be_changed_on_its_page_and_restored() {
     assert_eq!(app.interface.theme, Theme::System);
     assert_eq!(app.interface.text_size, None);
     assert!(app.interface.tour_taken, "what happened is not a setting");
+}
+
+#[test]
+fn the_language_is_english_until_somebody_chooses_another() {
+    let w = Workspace::new("language");
+    let ctx = test_context();
+    let mut app = w.app();
+    let mut desk = Desk::new(WINDOW);
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
+    // The first page offers all of them, for somebody who reads no English.
+    let first = visible(&mut app, &ctx);
+    for language in Language::ALL {
+        assert!(first.contains(language.name()), "{first}");
+    }
+    click(&mut app, &ctx, "Deutsch");
+    app.status = Some(("Said in English".into(), false));
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::German);
+    assert!(app.status.is_none());
+    assert_ne!(t!("Take the tour"), "Take the tour");
+    let first = visible(&mut app, &ctx);
+    assert!(first.contains(t!("Take the tour")), "{first}");
+    assert!(!first.contains("Take the tour"), "{first}");
+
+    // The settings change it as well, and it is kept.
+    app.page = Page::Settings;
+    click(&mut app, &ctx, "Deutsch");
+    click(&mut app, &ctx, "Español");
+    desk.closing = true;
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::Spanish);
+    drop(app);
+    speak_here(Language::English);
+    let mut app = w.app();
+    assert_eq!(app.interface.language.as_deref(), Some("es"));
+    let first = visible(&mut app, &ctx);
+    assert!(first.contains(t!("Take the tour")), "{first}");
+    assert_eq!(current(), Language::Spanish, "from the first frame");
+
+    // A language that a later version knows, and one that nobody knows.
+    app.interface.language = Some("tlh".into());
+    desk.frame(&mut app, &ctx, vec![]);
+    assert_eq!(current(), Language::English);
 }
 
 /// The least size asked for, in points of the interface.

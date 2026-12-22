@@ -645,6 +645,8 @@ pub fn credit(text: &str) -> Cow<'_, str> {
     const EDITED: &str = same!("Manual selection or edit from SHA-256 ");
     match text.strip_prefix(EDITED) {
         Some(hash) => t!("Manual selection or edit from SHA-256 {hash}", hash).into(),
+        // The word is also the name of the book.
+        None if text == same!("Manual") => t!("Manual" as selection).into(),
         None => name(text),
     }
 }

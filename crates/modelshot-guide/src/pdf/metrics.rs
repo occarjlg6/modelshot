@@ -76,6 +76,7 @@ const OTHERS: [(char, u8, u16, u16); 20] = [
 /// The byte of a character in the file, or nothing when the standard letters
 /// do not have it. The tests keep such a character out of the manual.
 pub fn byte(c: char) -> Option<u8> {
+    let c = plain(c);
     if (' '..='~').contains(&c) || ('\u{a0}'..='ÿ').contains(&c) {
         return u8::try_from(c).ok();
     }
@@ -87,7 +88,19 @@ pub fn width(text: &str, font: Font, size: f32) -> f32 {
     units as f32 * size / 1000.
 }
 
+/// What the standard letters have in the place of two signs: the wide space
+/// for the narrow one that French puts before a question mark, and a dash for
+/// the minus of a number.
+fn plain(c: char) -> char {
+    match c {
+        '\u{202f}' => '\u{a0}',
+        '\u{2212}' => '–',
+        c => c,
+    }
+}
+
 fn advance(c: char, font: Font) -> u16 {
+    let c = plain(c);
     if font == Font::Mono {
         return 600;
     }

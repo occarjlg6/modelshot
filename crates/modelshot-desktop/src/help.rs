@@ -16,7 +16,7 @@ use eframe::egui::{
     self, Align2, Context, CursorIcon, Event, Id, Key, LayerId, Order, PointerButton, Pos2,
     RawInput, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2,
 };
-use modelshot_guide::{Place, manual};
+use modelshot_guide::{Manual, Place};
 use modelshot_lang::{same, t};
 
 /// The sections that some part of the application leads to, each with the
@@ -168,6 +168,11 @@ topics! {
     Keys "keyboard-shortcuts",
     RebuildIndex "rebuild-index",
     Preferences "damaged-preferences",
+}
+
+/// The manual in the language of the screen.
+pub fn manual() -> &'static Manual {
+    modelshot_guide::manual_in(modelshot_lang::current().code())
 }
 
 impl Topic {

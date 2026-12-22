@@ -255,7 +255,7 @@ People do not search with the words of a heading. The search therefore takes a w
 
 Opening the manual never changes the page. It stands beside it where the window has room, from about 1160 points, and covers a part of it below that or over a dialog. A draft, a typed key and a given permission stay as they were. A run in progress keeps its stop button in view at every size, so during a run and over a dialog the manual does not offer the view that takes the whole page, nor the dialog that saves the PDF.
 
-The manual is in English like the interface. A translation would need both. It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
+The manual is written in English and translated like the interface (ADR 054). It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
 
 ## ADR 050 — Keep accounts apart from the public list
 
@@ -272,3 +272,17 @@ A moderator's approval names the digest of the file that they read. Accounts are
 Whatever the desktop does with an account works in the terminal too. A test reads the source of both and fails when one of them does not use an action of the shared service, so nobody has to remember the rule. The terminal asks for the same consent in its own way. It takes the date of the terms in place of a checkbox, because a bare flag could accept terms that have changed since a script was written. It takes the digest that `moderate read` prints in place of a page that was opened, and `--yes` in place of a second click.
 
 Payments are left out. A snapshot embeds the whole pack, so a result that someone shares would give away a benchmark that others have paid for. Selling also changes the legal duties of whoever runs the server.
+
+## ADR 054 — Keep English in the code and translate at the screen
+
+The owner asked for the application in English, Spanish, French, German, Portuguese and Italian, with English as the default. A benchmark must not change with the language of the person who looks at it. A prompt in Spanish would measure something else, and two snapshots could not be compared.
+
+Only the desktop depends on `modelshot-lang`. The crates that ask models, grade answers and write files cannot ask for the language, and a test keeps it that way. Prompts, grades, snapshots, exports and the command line are therefore the same everywhere. Their messages are English and are recognized by their words when the desktop shows them.
+
+The English text in the code is the key of its translations. Keys with invented names were the alternative. They make the code harder to read, and a changed sentence would keep its old translation. Here a changed sentence has none until somebody translates it again, so an outdated permission can never be read in another language. A test names every text without a translation, every text that nobody marked and every translation that lost a value, a name or its period. Another one paints every screen in every language, at every size of the window, and fails when a text is cut, covered or still in English.
+
+The files are plain JSON and the crate is about 900 lines. An established format such as Fluent was considered. It solves plurals and genders that these six languages do not need here, and it would bring a syntax of its own and several dependencies.
+
+The application starts in English and never takes the language of the system, because the owner decided so. The welcome page names all six languages by the word that their speakers use, and the settings hold the choice. A number that is read follows the language. One that is typed or sent keeps its period.
+
+The words for snapshot, baseline and other terms of the product stand in `docs/glossary/`. They were chosen before the texts were translated, so one thing has one name on every screen and in the manual.
