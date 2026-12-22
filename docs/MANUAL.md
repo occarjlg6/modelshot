@@ -163,7 +163,7 @@ Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Ma
 | **In the manual** | Up to five sections of this manual that hold what you typed. A whole question works too. Type at least three letters. |
 | **Answers in the open snapshot** | Up to 50 answers that contain your words. Type at least two letters. |
 
-Type part of a name. With several words, every word has to match the name or the gray text beside it. Settings also answer to related words: `money` finds **Stop after reported USD**. **Nothing matches.** means that no line holds all your words.
+Type part of a name. With several words, every word has to match the name or the gray text beside it. Settings also answer to related words: "money" finds **Stop after reported USD**. **Nothing matches.** means that no line holds all your words.
 
 What a line does when you choose it:
 

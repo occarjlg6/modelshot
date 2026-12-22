@@ -137,6 +137,7 @@ fn check_language(language: Language) {
             let edge = reach(&settle(app, &ctx, size), size);
             app.interface.language = Some(language.code().into());
             speak_here(language);
+            app.shell.book.turn();
             let output = settle(app, &ctx, size);
             let now = reach(&output, size);
             if now > edge + 0.5 {
@@ -181,6 +182,16 @@ fn every_page_fits_in_italian() {
     check_language(Language::Italian);
 }
 
+/// Words that the manual has in English in every language, although the window
+/// translates them: the exported report and the terminal say them so.
+const ALWAYS_ENGLISH: [&str; 5] = [
+    "Overview",
+    "MODELSHOT_HOME must be an absolute path",
+    "could not find a user data folder. Set MODELSHOT_HOME",
+    "remote access requires explicit --allow-remote",
+    "reasoning-effort is unsupported by this provider",
+];
+
 /// A reader looks on the screen for the words that the manual has in bold.
 #[test]
 fn the_manual_names_the_words_of_the_screen() {
@@ -209,6 +220,7 @@ fn the_manual_names_the_words_of_the_screen() {
                 for words in bold(std::slice::from_ref(from)) {
                     if let Some(said) = known.get(words.as_str())
                         && !named.iter().any(|name| said.contains(&name.as_str()))
+                        && !(ALWAYS_ENGLISH.contains(&words.as_str()) && named.contains(&words))
                     {
                         let code = language.code();
                         let title = &original.title;

@@ -1,1266 +1,1267 @@
-# Modelshot manual
+# Guida di Modelshot
 
-Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application has a "?" that opens its section here.
+Tutte le schermate, le opzioni e le impostazioni di Modelshot, e che cosa fa ognuna con i tuoi dati e il tuo denaro. Ogni opzione dell’applicazione apre qui la sua sezione. Tieni premuto Ctrl e fai clic sull’opzione, oppure scegli il “?” che si trova accanto a quasi tutte.
 
-## Start here
+## Inizia da qui
 
-### What Modelshot does
+### Che cosa fa Modelshot
 
-Modelshot asks an AI model a set of questions and saves every answer on this computer. Ask again later, and it shows which answers changed and why each one lost or gained points.
+Modelshot fa a un modello AI una serie di domande e salva ogni risposta su questo computer. Rifai le domande più avanti: vedrai quali risposte sono cambiate e perché ognuna ha perso o guadagnato punti.
 
-A model is the program behind an AI chat or a similar service. You send it text and it answers with text. The company that offers it can change it at any time, and one model can also answer the same question differently twice. An impression from a chat cannot tell these two apart. A record of the same questions, asked twice, gives you something to check.
+Un modello è il programma che sta dietro una chat AI o un servizio simile. Gli invii un testo e lui risponde con un testo. L’azienda che lo offre può cambiarlo in qualsiasi momento, e uno stesso modello può anche rispondere in modo diverso due volte alla stessa domanda. L’impressione ricavata da una chat non permette di distinguere i due casi. Le stesse domande, poste due volte e registrate, ti danno qualcosa da verificare.
 
-The work has three steps:
+Il lavoro si divide in tre passi:
 
-1. **Take a snapshot**: pick a model and a benchmark, which is a set of questions with known answers. Modelshot asks the questions, grades the answers and saves everything in one file. See [New snapshot](#new-snapshot).
-2. **Recheck later**: Modelshot asks the same questions again, and with most benchmarks also new ones of the same kind. See [Recheck](#recheck).
-3. **Read what changed**: each changed answer stands beside the earlier one, with the reason for its score. See [Results page](#results-page).
+1. **Crea uno snapshot**: scegli un modello e un benchmark, cioè un elenco di domande di cui si conoscono le risposte. Modelshot pone le domande, valuta le risposte e salva tutto in un solo file. Vedi [Nuovo snapshot](#new-snapshot).
+2. **Ricontrolla più avanti**: Modelshot pone di nuovo le stesse domande e, con la maggior parte dei benchmark, anche domande nuove dello stesso tipo. Vedi [Ricontrolla](#recheck).
+3. **Leggi che cosa è cambiato**: ogni risposta cambiata sta accanto a quella precedente, con il motivo del suo punteggio. Vedi [Pagina dei risultati](#results-page).
 
-There are two scores, and they stay apart. **Replay** covers the questions that are repeated word for word, so each answer can be compared with the earlier one. **Fresh** covers new questions of the same kind. A benchmark that repeats all its questions has only the first.
+I punteggi sono due e restano separati. **Ripetute** riguarda le domande che vengono ripetute parola per parola, quindi ogni risposta si può confrontare con quella precedente. **Nuove** riguarda le domande nuove dello stesso tipo. Un benchmark che ripete tutte le sue domande ha solo il primo punteggio.
 
-What the results cannot tell you:
+Che cosa i risultati non possono dirti:
 
-- A lower score does not prove that the model itself changed. Chance, settings, missing answers and changes on the side of the provider can all move a score. See [How sure a comparison is](#how-sure-a-comparison-is).
-- A score covers the questions in that benchmark. It does not rate the model in general.
+- Un punteggio più basso non prova che sia cambiato il modello stesso. Un punteggio può spostarsi per il caso, per le impostazioni, per le risposte mancanti e per cambiamenti dal lato del provider. Vedi [Quanto è certo un confronto](#how-sure-a-comparison-is).
+- Un punteggio riguarda le domande di quel benchmark. Non dà un voto al modello in generale.
 
-You can use the benchmarks that come with the application, [write your own questions](#new-benchmark), or download a benchmark that somebody else shared on the [Marketplace](#marketplace-page).
+Puoi usare i benchmark inclusi nell’applicazione, [scrivere le tue domande](#new-benchmark) o scaricare un benchmark che qualcun altro ha condiviso nel [Marketplace](#marketplace-page).
 
-Your files stay on this computer. Modelshot sends questions only to a cloud provider that you authorized for that run, or to a server on this computer, which could pass them on. There is no Modelshot account. See [Where prompts go](#where-prompts-go) and [Private information](#private-information).
+I tuoi file restano su questo computer. Modelshot invia domande solo a un provider cloud che hai autorizzato per quell’esecuzione, oppure a un server su questo computer, che potrebbe inoltrarle. Non serve un account. A parte questo, lascia il computer solo ciò che scegli di [pubblicare](#publish-a-benchmark) nel marketplace. Vedi [Dove vanno i prompt](#where-prompts-go) e [Informazioni private](#private-information).
 
-This manual describes the desktop application. Everything it does also works as a typed command. A line that begins with "In the terminal" names the command. See [Command line basics](#command-line-basics).
+Questa guida descrive l’applicazione desktop. Tutto ciò che fa l’applicazione si può fare anche con un comando scritto. Una riga che comincia con “Nel terminale” indica il comando. Vedi [Nozioni di base sulla riga di comando](#command-line-basics).
 
-### Your first five minutes
+### I tuoi primi cinque minuti
 
-A first walk through the application with simulated answers. It needs no account, key or network, and it costs nothing.
+Un primo giro dell’applicazione con risposte simulate. Non servono account, chiavi o rete, e non costa nulla.
 
-While nothing is saved yet, the **Snapshots** page is a welcome page with the line **See when a model changes**. It offers four ways to begin:
+Finché non è salvato nulla, la pagina **Snapshot** è una pagina di benvenuto con la frase **Scopri quando un modello cambia**. Offre quattro modi per cominciare:
 
-| Choice | What happens |
+| Scelta | Che cosa succede |
 | --- | --- |
-| **Take the tour** | Shows the main screens on an example in about a minute. The button says **Take the tour again** once you have finished it. See [The tour](#the-tour). |
-| **New snapshot** | Opens the form for a snapshot. Nothing starts yet. |
-| **Open a snapshot file…** | Opens a file that you already have. See [Open a snapshot file](#open-a-snapshot-file). |
-| **Write your own questions** | Opens a page to start a benchmark. See [New benchmark](#new-benchmark). |
+| **Fai il tour** | Mostra le schermate principali su un esempio, in circa un minuto. Dopo che lo hai completato, il pulsante diventa **Rifai il tour**. Vedi [Il tour](#the-tour). |
+| **Nuovo snapshot** | Apre il modulo per uno snapshot. Non parte ancora nulla. |
+| **Apri un file di snapshot…** | Apre un file che hai già. Vedi [Apri un file di snapshot](#open-a-snapshot-file). |
+| **Scrivi le tue domande** | Apre una pagina per iniziare un benchmark. Vedi [Nuovo benchmark](#new-benchmark). |
 
-The welcome page goes away once your first snapshot is saved. These steps show you the whole work:
+La pagina di benvenuto scompare quando è salvato il primo snapshot. Questi passi ti mostrano tutto il lavoro:
 
-1. Choose **New snapshot**. On a new installation **Simulation**, **All correct** and **Quick** are already selected.
-2. Choose **Capture snapshot**. The result opens with **All 12 answers earned full credit**.
-3. Choose **Recheck**, open **Change model**, choose **Some incorrect** and then **Capture snapshot**. Modelshot repeats the questions, saves a second snapshot and opens both as a comparison.
-4. Read the first line: **2 of 6 Replay questions scored lower**. Below it, **Replay** is 66.7% and was 100.0% on the same questions. **Fresh** shows the same two scores on different questions. The text **6/6 graded in each run** means that no answer is missing.
-5. Look at **How sure is this?** It says **Inconclusive**. Two lost answers are too few to rule out chance.
-6. Choose **Read 2 changed answers**. The list is on the left. Beside it are the question, the expected answer, the responses **Before** and **After**, and **Why this score**. Press the down arrow key for the next answer.
-7. Choose **Analysis** to see the numbers of each group of questions.
+1. Scegli **Nuovo snapshot**. In una nuova installazione **Simulazione**, **Tutte corrette** e **Rapido** sono già selezionati.
+2. Scegli **Crea snapshot**. Il risultato si apre con **Tutte e 12 le risposte hanno ottenuto il punteggio pieno**.
+3. Scegli **Ricontrolla**, apri **Cambia modello**, scegli **Alcune errate** e poi **Crea snapshot**. Modelshot ripete le domande, salva un secondo snapshot e apre i due come confronto.
+4. Leggi la prima riga: **2 domande ripetute su 6 hanno un punteggio più basso**. Sotto, **Ripetute** è al 66,7% e prima era al 100,0% sulle stesse domande. **Nuove** mostra gli stessi due punteggi su domande diverse. Il testo **6/6 valutate in ogni esecuzione** significa che non manca nessuna risposta.
+5. Guarda **Quanto è certo?** Dice **Non conclusivo**. Due risposte perse sono troppo poche per escludere il caso.
+6. Scegli **Leggi 2 risposte cambiate**. L’elenco è a sinistra. Accanto trovi la domanda, la risposta attesa, le risposte **Prima** e **Dopo**, e **Perché questo punteggio**. Premi Freccia giù per passare alla risposta successiva.
+7. Scegli **Analisi** per vedere i numeri di ogni gruppo di domande.
 
-The numbers in these steps are simulated. They say nothing about a real model.
+I numeri di questi passi sono simulati. Non dicono nulla su un modello reale.
 
-**Run offline example**, under **Tools** at the bottom of the sidebar, opens a comparison like this one without taking snapshots of your own. Each time, it saves two small files in the `examples` folder of your [data folder](#data-folder). They are not listed in **Snapshots**.
+**Esegui esempio offline**, in **Strumenti** in fondo alla barra laterale, apre un confronto come questo senza creare snapshot tuoi. Ogni volta salva due piccoli file nella cartella `examples` della tua [cartella dei dati](#data-folder). Non compaiono nell’elenco di **Snapshot**.
 
-To ask a real model, start with [Provider](#provider). Before anything is sent, a review page shows the largest number of requests. For a cloud provider you also have to authorize the run there, because it can cost money. See [Review before sending](#review-before-sending).
+Per interrogare un modello reale, comincia da [Provider](#provider). Prima che venga inviato qualsiasi cosa, una pagina di verifica mostra il numero massimo di richieste. Per un provider cloud devi anche autorizzare lì l’esecuzione, perché può costare denaro. Vedi [Verifica prima dell’invio](#review-before-sending).
 
-In the terminal, begin with `modelshot demo`. It makes the example and prints the comparison.
+Nel terminale, comincia con `modelshot demo`. Crea l’esempio e stampa il confronto.
 
-### The tour
+### Il tour
 
-The tour shows the main parts of Modelshot in eight short steps, on a simulated example. It takes about a minute, sends nothing and costs nothing.
+Il tour mostra le parti principali di Modelshot in otto brevi passi, su un esempio simulato. Dura circa un minuto, non invia nulla e non costa nulla.
 
-Any of these starts it:
+Puoi avviarlo in uno di questi modi:
 
-- **Take the tour** on the welcome page, under **Tools**, or in [Settings](#settings-page).
-- The same name in the list of [first steps](#first-steps).
-- The same name in the [search](#find-anything).
+- Con **Fai il tour** nella pagina di benvenuto, in **Strumenti** o nelle [Impostazioni](#settings-page).
+- Con la voce dello stesso nome nell’elenco dei [primi passi](#first-steps).
+- Con la voce dello stesso nome nella [ricerca](#find-anything).
 
-Each step outlines one part of the window and dims the rest. A card beside it explains what you see. The card has these controls:
+Ogni passo mette in evidenza una parte della finestra e oscura il resto. Accanto, un riquadro spiega quello che vedi. Il riquadro ha questi controlli:
 
-| Control | Key | What it does |
+| Controllo | Tasto | Che cosa fa |
 | --- | --- | --- |
-| **Next** | Right arrow or Enter | Goes to the next step. |
-| **Previous** | Left arrow | Goes back one step. The first step has no such button. |
-| **Finish** | Right arrow or Enter | Ends the tour at the last step. |
-| The cross, **End the tour** | Escape | Ends the tour early. |
+| **Avanti** | Freccia destra o Invio | Va al passo successivo. |
+| **Indietro** | Freccia sinistra | Torna indietro di un passo. Il primo passo non ha questo pulsante. |
+| **Fine** | Freccia destra o Invio | Conclude il tour all’ultimo passo. |
+| La X, **Termina il tour** | Esc | Termina il tour in anticipo. |
 
-A number such as **1 of 8** shows how far you are. Clicks outside the card do nothing during the tour, so you cannot start or change anything by accident. The question mark on the card, or F1, opens this manual.
+Un numero come **1 di 8** indica a che punto sei. Durante il tour i clic fuori dal riquadro non fanno nulla, quindi non puoi avviare o cambiare qualcosa per errore. Il punto interrogativo sul riquadro, o F1, apre questa guida.
 
-Steps 1 to 4 explain a comparison: the result in one sentence, the two scores, the role of chance and the sign for each answer. Step 5 reads one answer. Step 6 shows **Recheck**. Steps 7 and 8 show the form for a new snapshot and what it says before anything is sent.
+I passi da 1 a 4 spiegano un confronto: il risultato in una frase, i due punteggi, il ruolo del caso e il simbolo di ogni risposta. Il passo 5 legge una risposta. Il passo 6 mostra **Ricontrolla**. I passi 7 e 8 mostrano il modulo per un nuovo snapshot e che cosa dice prima che venga inviato qualcosa.
 
-After **Finish** the form for a new snapshot stays open, with the entries you made before. The example closes, and the snapshot and the [baseline](#baseline) you had are back. If you end the tour early, you return to the page where you were. If you had nothing open and nothing saved, the example stays open so that you can look around.
+Dopo **Fine** il modulo per un nuovo snapshot resta aperto, con quello che avevi inserito prima. L’esempio si chiude, e tornano lo snapshot e lo [snapshot di riferimento](#baseline) che avevi. Se termini il tour in anticipo, torni alla pagina in cui eri. Se non avevi nulla di aperto e nulla di salvato, l’esempio resta aperto così puoi guardarti intorno.
 
-The tour takes no snapshot of your own and gives no permission to ask a model. It saves two small files in the `examples` folder of your [data folder](#data-folder) each time it starts.
+Il tour non crea nessuno snapshot tuo e non dà nessuna autorizzazione a interrogare un modello. Ogni volta che parte salva due piccoli file nella cartella `examples` della tua [cartella dei dati](#data-folder).
 
-If you end the tour early and had a form for a recheck open, you return to the snapshot instead of the form. The tour cannot start while a run that you started is in progress. A file that you drop on the window ends the tour and opens.
+Se termini il tour in anticipo e avevi aperto un modulo per un nuovo controllo, torni allo snapshot e non al modulo. Il tour non può partire mentre è in corso un’esecuzione avviata da te. Se trascini un file sulla finestra, il tour termina e il file si apre.
 
-In the terminal, there is no tour. `modelshot demo` makes the same simulated example and says what to run next.
+Nel terminale il tour non c’è. `modelshot demo` crea lo stesso esempio simulato e dice quale comando eseguire dopo.
 
-### First steps
+### Primi passi
 
-A short list for beginners at the top of the Snapshots page. It names four things worth trying once, and ticks each one when you have done it.
+Un breve elenco per chi comincia, in alto nella pagina Snapshot. Indica quattro cose che vale la pena provare una volta, e spunta ciascuna quando l’hai fatta.
 
-| Step | What it does | It is done when |
+| Passo | Che cosa fa | È completato quando |
 | --- | --- | --- |
-| **Take the tour** | Starts [the tour](#the-tour). | You reached the end and chose **Finish**. |
-| **Take a snapshot** | Nothing more to do. The list appears only after your first snapshot. | A snapshot is saved. |
-| **Recheck it** | Opens the form that repeats the newest snapshot. No question is sent until you start the run there. | A saved snapshot is a [recheck](#recheck), also one from a schedule or a terminal. |
-| **Write your own questions** | Opens the page for a [new benchmark](#new-benchmark). | You saved a benchmark that you wrote or changed in the application. |
+| **Fai il tour** | Avvia [il tour](#the-tour). | Sei arrivato all’ultimo passo e hai scelto **Fine**. |
+| **Crea uno snapshot** | Non devi fare altro. L’elenco compare solo dopo il primo snapshot. | È salvato uno snapshot. |
+| **Ricontrollalo** | Apre il modulo che ripete lo snapshot più recente. Non viene inviata nessuna domanda finché non avvii lì l’esecuzione. | Uno snapshot salvato è un [nuovo controllo](#recheck), anche creato da una pianificazione o da un terminale. |
+| **Scrivi le tue domande** | Apre la pagina per un [nuovo benchmark](#new-benchmark). | Hai salvato un benchmark scritto o modificato da te nell’applicazione. |
 
-A text such as **2 of 4 done** counts the ticks. A step that is done stays in the list, but you cannot choose it. A benchmark that you only imported or downloaded does not count as your own questions.
+Un testo come **2 di 4 completati** conta i passi spuntati. Un passo completato resta nell’elenco, ma non puoi più sceglierlo. Un benchmark che hai solo importato o scaricato non conta come domande tue.
 
-The list is there while you have one to five saved snapshots. It goes away by itself when all four steps are done, or with the sixth snapshot.
+L’elenco c’è finché hai da uno a cinque snapshot salvati. Scompare da solo quando tutti e quattro i passi sono completati, oppure con il sesto snapshot.
 
-To put it away earlier, choose **Hide**. To see it again, open [Settings](#settings-page) and turn on **First steps** under **Getting started**. [Restore defaults](#restore-defaults) also brings it back. Hiding the list changes nothing else.
+Per toglierlo prima, scegli **Nascondi**. Per rivederlo, apri le [Impostazioni](#settings-page) e attiva **Primi passi** in **Per iniziare**. Anche [Ripristina predefinite](#restore-defaults) lo fa ricomparire. Nascondere l’elenco non cambia nient’altro.
 
-In the terminal, the same steps are `modelshot snapshot`, `modelshot recheck latest` and `modelshot benchmark new --out quiz.json`.
+Nel terminale, gli stessi passi sono `modelshot snapshot`, `modelshot recheck latest` e `modelshot benchmark new --out quiz.json`.
 
-### The window
+### La finestra
 
-The sidebar on the left moves between the pages. The large sheet beside it shows one page, with its title and its buttons at the top.
+La barra laterale a sinistra serve per passare da una pagina all’altra. Il grande riquadro accanto mostra una pagina, con il titolo e i pulsanti in alto.
 
-The sidebar holds, from top to bottom:
+La barra laterale contiene, dall’alto verso il basso:
 
-| Item | What it opens |
+| Voce | Che cosa apre |
 | --- | --- |
-| **New snapshot** | The form for a [new snapshot](#new-snapshot). |
-| **Search…** | One search for pages, options, snapshots and answers. See [Find anything](#find-anything). |
-| **Snapshots** | Your saved results. See [Snapshots page](#snapshots-page). |
-| **Benchmarks** | The sets of questions. See [Benchmarks page](#benchmarks-page). |
-| **Schedule** | Repeats at a set interval. **Active** beside it means that a [schedule](#active-schedule) is set. A count such as **3/12** shows the answers of a run it is making. |
-| **Marketplace** | Benchmarks that other people shared. See [Marketplace page](#marketplace-page). |
-| **Recent** | Up to seven of your newest snapshots, fewer in a low window. |
-| **Manual** | This manual. Choose it again to close it. See [Help beside every option](#help-beside-every-option). |
-| **Settings** | Text size, colors and more. See [Settings page](#settings-page). |
-| **Tools** | A small menu for files, the tour and other actions. See [Tools menu](#tools-menu). |
+| **Nuovo snapshot** | Il modulo per un [nuovo snapshot](#new-snapshot). |
+| **Cerca…** | Un’unica ricerca per pagine, opzioni, snapshot e risposte. Vedi [Trova qualsiasi cosa](#find-anything). |
+| **Snapshot** | I tuoi risultati salvati. Vedi [Pagina Snapshot](#snapshots-page). |
+| **Benchmark** | Gli elenchi di domande. Vedi [Pagina Benchmark](#benchmarks-page). |
+| **Pianificazione** | Controlli ripetuti a intervalli stabiliti. **Attiva** accanto alla voce significa che è impostata una [pianificazione](#active-schedule). Un conteggio come **3/12** indica le risposte di un’esecuzione in corso. |
+| **Marketplace** | I benchmark condivisi da altre persone. Vedi [Pagina Marketplace](#marketplace-page). |
+| **Recenti** | I tuoi snapshot più recenti, al massimo sette, meno in una finestra bassa. |
+| **Guida** | Questa guida. Scegli di nuovo la voce per chiuderla. Vedi [Aiuto accanto a ogni opzione](#help-beside-every-option). |
+| **Impostazioni** | Dimensione del testo, colori e altro. Vedi [Pagina Impostazioni](#settings-page). |
+| **Strumenti** | Un piccolo menu per i file, il tour e altre azioni. Vedi [Menu Strumenti](#tools-menu). |
 
-Under **Recent**, choose a snapshot to open it. The open one stands first when it is older or its file is in another folder. A bookmark marks the [baseline](#baseline). The note at the right is the age, such as **now**, **5m** for minutes, **3h** for hours, **2d** for days or **1y** for years. Rest the pointer on a line to see its benchmark, its provider and the exact time in UTC, the world time.
+In **Recenti**, scegli uno snapshot per aprirlo. Quello aperto sta per primo quando è meno recente o il suo file è in un’altra cartella. Un segnalibro contrassegna lo [snapshot di riferimento](#baseline). La nota a destra è l’età, come **ora**, **5m** per i minuti, **3h** per le ore, **2g** per i giorni o **1a** per gli anni. Tieni il puntatore su una riga per vedere il benchmark, il provider e l’ora esatta in UTC, l’ora mondiale.
 
-In a narrow window the sidebar becomes a strip of icons. That happens when less than 940 points are left for the window, not counting this manual beside the page. A point is a unit that grows with the text size, so larger text needs a wider window. Rest the pointer on an icon to read its name and its keys. A dot marks an active schedule, and of the recent snapshots only the open one is shown. You can also choose the strip for every window. See [Sidebar](#sidebar).
+In una finestra stretta la barra laterale diventa una striscia di icone. Succede quando per la finestra restano meno di 940 punti, senza contare questa guida accanto alla pagina. Un punto è un’unità che cresce con la dimensione del testo, quindi un testo più grande richiede una finestra più larga. Tieni il puntatore su un’icona per leggerne il nome e i tasti. Un puntino indica una pianificazione attiva, e tra gli snapshot recenti compare solo quello aperto. Puoi anche scegliere la striscia per qualsiasi finestra. Vedi [Barra laterale](#sidebar).
 
-To make everything larger or smaller, hold Ctrl and press `+` or `-`. See [Text size](#text-size). On a Mac, press Command wherever this manual says Ctrl. For more keys, see [Keyboard shortcuts](#keyboard-shortcuts).
+Per ingrandire o ridurre tutto, tieni premuto Ctrl e premi `+` o `-`. Vedi [Dimensione testo](#text-size). Su un Mac, premi Comando ogni volta che questa guida dice Ctrl. Per altri tasti, vedi [Scorciatoie da tastiera](#keyboard-shortcuts).
 
-Messages have fixed places:
+I messaggi hanno posti fissi:
 
-- Problems and warnings stand above the page. Confirmations stand in the lower right corner. Both stay until you choose the cross, **Dismiss**, or do something else.
-- If your saved choices cannot be read at the start, a notice offers **Keep old file and reset defaults**. See [Damaged preferences](#damaged-preferences).
+- Problemi e avvisi stanno sopra la pagina. Le conferme stanno nell’angolo in basso a destra. Gli uni e le altre restano finché non scegli la X, **Chiudi**, o non fai qualcos’altro.
+- Se all’avvio non è possibile leggere le scelte salvate, un avviso propone **Conserva il vecchio file e ripristina le predefinite**. Vedi [Preferenze danneggiate](#damaged-preferences).
 
-A run that you start takes the place of the page. Until it ends, only **Manual** works in the sidebar, and most shortcuts wait too. See [A run in progress](#a-run-in-progress). A scheduled run works in the background and leaves your page as it is.
+Un’esecuzione che avvii tu prende il posto della pagina. Finché non termina, nella barra laterale funziona solo **Guida**, e anche la maggior parte delle scorciatoie deve aspettare. Vedi [Un’esecuzione in corso](#a-run-in-progress). Un’esecuzione pianificata lavora in secondo piano e lascia la tua pagina com’è.
 
-In the terminal, type `modelshot --help` to list the commands. They read and write the same files as the window.
+Nel terminale, scrivi `modelshot --help` per avere l’elenco dei comandi. Leggono e scrivono gli stessi file della finestra.
 
-### Find anything
+### Trova qualsiasi cosa
 
-One search for the whole application: pages, settings, snapshots, models, benchmarks and answers. Type a few letters and press Enter to go there.
+Un’unica ricerca per tutta l’applicazione: pagine, impostazioni, snapshot, modelli, benchmark e risposte. Scrivi qualche lettera e premi Invio per andarci.
 
-Choose **Search…** in the sidebar, or press Ctrl and K, or Ctrl and F. On a Mac, press Command instead of Ctrl. A list opens over the page, with a field to type in. With an empty field it shows the pages, all saved snapshots, the common actions and the color themes. As you type, it shows only what fits, and a name with your words comes first.
+Scegli **Cerca…** nella barra laterale, oppure premi Ctrl e K, o Ctrl e F. Su un Mac, premi Comando invece di Ctrl. Sopra la pagina si apre un elenco con un campo in cui scrivere. Con il campo vuoto mostra le pagine, tutti gli snapshot salvati, le azioni più comuni e i temi di colore. Mentre scrivi mostra solo ciò che corrisponde, e per primi i nomi che contengono le tue parole.
 
-| Group | What it holds |
+| Gruppo | Che cosa contiene |
 | --- | --- |
-| **Go to** | Every page, a comparison and this manual. |
-| **Settings** | The options of a snapshot, of a schedule and of the settings page. With a snapshot open also **Recheck**, **Export report** and the parts of its result. |
-| **Saved snapshots** | Every snapshot listed in **Snapshots**, newest first, with its benchmark, its provider and its age. |
-| **Saved models** | The models you keep in a list. See [Saved models](#saved-models). |
-| **Settings profiles** | Your saved groups of options. See [Settings profiles](#settings-profiles). |
-| **Benchmarks** | The built-in ones and your library. |
-| **Actions** | Things to do, such as **New benchmark**, **Open snapshot…** and **Rebuild index**. |
-| **Appearance** | **Light theme**, **Dark theme** and **System theme**, which change the colors at once. |
-| **In the manual** | Up to five sections of this manual that hold what you typed. A whole question works too. Type at least three letters. |
-| **Answers in the open snapshot** | Up to 50 answers that contain your words. Type at least two letters. |
+| **Vai a** | Tutte le pagine, un confronto e questa guida. |
+| **Impostazioni** | Le opzioni di uno snapshot, di una pianificazione e della pagina delle impostazioni. Con uno snapshot aperto anche **Ricontrolla**, **Esporta report** e le parti del suo risultato. |
+| **Snapshot salvati** | Tutti gli snapshot dell’elenco di **Snapshot**, dal più recente, con il benchmark, il provider e l’età. |
+| **Modelli salvati** | I modelli che tieni in un elenco. Vedi [Modelli salvati](#saved-models). |
+| **Profili di impostazioni** | I tuoi gruppi di opzioni salvati. Vedi [Profili di impostazioni](#settings-profiles). |
+| **Benchmark** | Quelli integrati e la tua libreria. |
+| **Azioni** | Cose da fare, come **Nuovo benchmark**, **Apri snapshot…** e **Ricostruisci indice**. |
+| **Aspetto** | **Tema chiaro**, **Tema scuro** e **Tema di sistema**, che cambiano subito i colori. |
+| **Nella guida** | Fino a cinque sezioni di questa guida che contengono quello che hai scritto. Funziona anche una domanda intera. Scrivi almeno tre lettere. |
+| **Risposte nello snapshot aperto** | Fino a 50 risposte che contengono le tue parole. Scrivi almeno due lettere. |
 
-Type part of a name. With several words, every word has to match the name or the gray text beside it. Settings also answer to related words: `money` finds **Stop after reported USD**. **Nothing matches.** means that no line holds all your words.
+Scrivi una parte di un nome. Se le parole sono più di una, ognuna deve corrispondere al nome o al testo grigio accanto. Le impostazioni rispondono anche a parole affini: “denaro” trova **Arresta dopo costo comunicato (USD)**. **Nessun risultato.** significa che nessuna riga contiene tutte le tue parole.
 
-What a line does when you choose it:
+Che cosa fa una riga quando la scegli:
 
-- A page or a snapshot opens. An action happens, as if you had chosen it in its menu.
-- A setting is shown where it belongs. Its page opens, scrolls to it and marks it for a moment. Its value stays as it is.
-- A setting that does not apply says why in gray, such as **Simulation (offline) sends no requests.** Choosing it leads to the option that you would have to change first.
-- An answer opens with your words marked in it.
+- Una pagina o uno snapshot si apre. Un’azione viene eseguita, come se l’avessi scelta nel suo menu.
+- Un’impostazione viene mostrata al suo posto. La sua pagina si apre, scorre fino a lei e la evidenzia per un momento. Il suo valore resta com’è.
+- Un’impostazione che non si applica spiega il motivo in grigio, per esempio **Simulazione (offline) non invia richieste.** Se la scegli, ti porta all’opzione che dovresti cambiare prima.
+- Una risposta si apre con le tue parole evidenziate.
 
-The search for answers reads the questions, the expected answers and the responses of the snapshot you opened last. In a comparison it reads both runs. It does not read the answers of other saved snapshots.
+La ricerca tra le risposte legge le domande, le risposte attese e le risposte dello snapshot che hai aperto per ultimo. In un confronto legge entrambe le esecuzioni. Non legge le risposte degli altri snapshot salvati.
 
-The up and down arrow keys move, and Enter chooses the marked line. Escape, or a click beside the list, closes it without doing anything.
+Freccia su e Freccia giù spostano la selezione, e Invio sceglie la riga evidenziata. Esc, o un clic fuori dall’elenco, lo chiude senza fare nulla.
 
-The search works on this computer only. It never sends a question to a model and never authorizes a run. It does not open while a run that you started is in progress, or while another dialog is open. To search only this manual, use the field **Search the manual** inside it.
+La ricerca lavora solo su questo computer. Non invia mai una domanda a un modello e non autorizza mai un’esecuzione. Non si apre mentre è in corso un’esecuzione avviata da te, né mentre è aperta un’altra finestra di dialogo. Per cercare solo in questa guida, usa il campo **Cerca nella guida** al suo interno.
 
-In the terminal, `modelshot find SNAPSHOT WORDS` looks in the answers of a snapshot, `modelshot history --search WORDS` in the snapshots, `modelshot benchmark list --search WORDS` in the benchmarks and `modelshot manual WORDS` in this manual.
+Nel terminale, `modelshot find SNAPSHOT WORDS` cerca tra le risposte di uno snapshot, `modelshot history --search WORDS` tra gli snapshot, `modelshot benchmark list --search WORDS` tra i benchmark e `modelshot manual WORDS` in questa guida.
 
-### Help beside every option
+### Aiuto accanto a ogni opzione
 
-Every option that this manual explains can open its own section. You can read about a control before you use it.
+Ogni opzione spiegata in questa guida può aprire la propria sezione. Così puoi leggere che cosa fa un controllo prima di usarlo.
 
-There are three ways to ask:
+Puoi chiedere aiuto in tre modi:
 
-- Choose the question mark beside an option or a title. The section that explains it opens. Rest the pointer on the sign to read a short answer first.
-- Hold Ctrl, or Command on a Mac, for a moment. Everything on the screen that has a section gets an outline, and a label such as **Manual: Provider** names the section under the pointer. With the key still held, click to open it. The control itself is not used, so you can ask about **Capture snapshot** without starting a run.
-- Press F1. It opens the section for the control the keyboard is on, or for the page. The Tab key moves the keyboard from one control to the next, and an outline shows where it is.
+- Scegli il punto interrogativo accanto a un’opzione o a un titolo. Si apre la sezione che lo spiega. Per leggere prima una risposta breve, tieni il puntatore sul simbolo.
+- Tieni premuto Ctrl, o Comando su un Mac, per un momento. Tutto ciò che sullo schermo ha una sezione viene contornato, e un’etichetta come **Guida: Provider** indica la sezione sotto il puntatore. Sempre con il tasto premuto, fai clic per aprirla. Il controllo non viene usato, quindi puoi chiedere aiuto su **Crea snapshot** senza avviare un’esecuzione.
+- Premi F1. Si apre la sezione del controllo su cui si trova la tastiera, o quella della pagina. Il tasto Tab sposta la tastiera da un controllo al successivo, e un contorno mostra dove si trova.
 
-In a wide window, from about 1160 points, the manual opens beside the page, and you can go on working there. In a narrower one it lies over the page. Click beside it to close it. In both cases the form keeps everything you typed or chose. A point is a unit that grows with the text size.
+In una finestra larga, a partire da circa 1.160 punti, la guida si apre accanto alla pagina, e lì puoi continuare a lavorare. In una finestra più stretta si apre sopra la pagina. Per chiuderla, fai clic fuori dalla guida. In entrambi i casi il modulo mantiene tutto quello che hai scritto o scelto. Un punto è un’unità che cresce con la dimensione del testo.
 
-To read the whole manual, choose **Manual** in the sidebar. It opens at the start, or at the section you opened last, and takes the place of the page, with its contents at the left. During a run that you started it stands beside the run instead. Closing it brings the page back as you left it.
+Per leggere tutta la guida, scegli **Guida** nella barra laterale. Si apre all’inizio, o alla sezione che hai aperto per ultima, e prende il posto della pagina, con il sommario a sinistra. Durante un’esecuzione avviata da te si apre invece accanto all’esecuzione. Quando la chiudi, la pagina torna come l’avevi lasciata.
 
-| Control in the manual | What it does |
+| Controllo nella guida | Che cosa fa |
 | --- | --- |
-| **Search the manual** | Finds the sections that hold all your words. You can also type a question or paste a message you saw. Enter opens the best match. |
-| **Contents** | Shows the list of all sections. |
-| **Back** | Returns to the section you came from. It appears after you follow a link. |
-| **Read the whole manual** | Gives the manual the whole page. |
-| **Read beside the page** | Makes it a panel beside your page again. |
-| **Save as PDF…** | Saves the whole manual as one file to print or share. |
-| **Close the manual** | Closes it. Escape does the same, and F1 too if the manual covers the page. |
+| **Cerca nella guida** | Trova le sezioni che contengono tutte le tue parole. Puoi anche scrivere una domanda o incollare un messaggio che hai visto. Invio apre il risultato migliore. |
+| **Sommario** | Mostra l’elenco di tutte le sezioni. |
+| **Indietro** | Torna alla sezione da cui provieni. Compare dopo che hai seguito un link. |
+| **Leggi tutta la guida** | Dà alla guida tutta la pagina. |
+| **Leggi accanto alla pagina** | La fa tornare un pannello accanto alla tua pagina. |
+| **Salva come PDF…** | Salva tutta la guida in un unico file da stampare o condividere. |
+| **Chiudi la guida** | La chiude. Esc fa lo stesso, e anche F1 se la guida copre la pagina. |
 
-**Read the whole manual** and **Save as PDF…** are not offered while a run is in progress, or while the manual lies over a panel such as **Review answer**.
+**Leggi tutta la guida** e **Salva come PDF…** non sono disponibili mentre è in corso un’esecuzione, o mentre la guida è aperta sopra un pannello come **Valuta la risposta**.
 
-The manual is part of the application, so it works without a network. A link to a website is not opened. Modelshot copies its address, and you paste it into your browser.
+La guida fa parte dell’applicazione, quindi funziona senza rete. Un link a un sito web non viene aperto. Modelshot ne copia l’indirizzo, e tu lo incolli nel browser.
 
-If you do not know a word, look in [Words used in the app](#words-used-in-the-app). If something failed, look in [When something goes wrong](#when-something-goes-wrong).
+Se non conosci una parola, cercala in [Parole usate nell’app](#words-used-in-the-app). Se qualcosa non ha funzionato, guarda in [Quando qualcosa va storto](#when-something-goes-wrong).
 
-In the terminal, `--help` after a command explains its options, and `modelshot manual WORDS` prints a section of this manual.
+Nel terminale, `--help` dopo un comando ne spiega le opzioni, e `modelshot manual WORDS` stampa una sezione di questa guida.
 
-### Closing Modelshot
+### Chiusura di Modelshot
 
-When you close the window, Modelshot asks first if that would end a run or a schedule, or lose a benchmark, a review or a publication that you began. Otherwise it closes at once.
+Quando chiudi la finestra, Modelshot chiede prima conferma se così terminerebbe un’esecuzione o una pianificazione, o se un benchmark, una valutazione o una pubblicazione che hai scritto non è stata ancora salvata o inviata. Altrimenti si chiude subito.
 
-The dialog **Close Modelshot?** lists everything that would end or be lost.
+La finestra di dialogo **Chiudere Modelshot?** elenca tutto ciò che terminerebbe o andrebbe perso.
 
-- **Keep it open** returns to the page you were on, with everything as it was. Escape does the same.
-- **Close** gives up what the dialog lists and closes the window. Closing the window a second time does the same, once the question has been there for two and a half seconds. A double click on the cross is not an answer, and neither is a key held down.
+- **Tieni aperto** torna alla pagina in cui eri, con tutto com’era. Esc fa lo stesso.
+- **Chiudi** rinuncia a ciò che la finestra di dialogo elenca e chiude la finestra. Chiudere la finestra una seconda volta fa lo stesso, quando la domanda è visibile da due secondi e mezzo. Un doppio clic sulla X non è una risposta, e nemmeno un tasto tenuto premuto.
 
-**An active schedule.** A schedule runs only while Modelshot is open. The dialog says how much would end, for example **This ends the schedule. 7 runs are left.** The snapshots it already took stay saved. To go on another day, set the [schedule](#schedule) again.
+**Una pianificazione attiva.** Una pianificazione funziona solo mentre Modelshot è aperto. La finestra di dialogo dice quanto terminerebbe, per esempio **La chiusura termina la pianificazione. Restano 7 esecuzioni.** Gli snapshot già creati restano salvati. Per continuare un altro giorno, imposta di nuovo la [pianificazione](#schedule).
 
-**A run in progress.** The dialog says **This stops the run. The answers that have arrived are saved.** For a run of a schedule it says **This ends the schedule and the run it is making.** After **Close**, the dialog changes to **Closing Modelshot**, and the window closes by itself when the request in progress has ended and its answer is saved. In the meantime:
+**Un’esecuzione in corso.** La finestra di dialogo dice **La chiusura arresta l’esecuzione. Le risposte già arrivate vengono salvate.** Per un’esecuzione di una pianificazione dice **La chiusura termina la pianificazione e la sua esecuzione in corso.** Dopo **Chiudi**, la finestra di dialogo diventa **Chiusura di Modelshot**, e la finestra si chiude da sola quando la richiesta in corso è terminata e la sua risposta è salvata. Nel frattempo:
 
-- **Keep it open** leaves the window open, but the run and the schedule have ended.
-- **Close now** does not wait for that answer. Use it if a server does not reply. You can recover the answers before it at the next start. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+- **Tieni aperto** lascia aperta la finestra, ma l’esecuzione e la pianificazione sono terminate.
+- **Chiudi ora** non aspetta quella risposta. Usalo se un server non risponde. Le risposte arrivate prima si possono recuperare al prossimo avvio. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-If the answers cannot be saved, the window stays open and tells you why.
+Se le risposte non si possono salvare, la finestra resta aperta e ti spiega il motivo.
 
-**A review you have not saved.** The dialog says **Your judgment of an answer is not saved yet.** To save it, choose **Keep it open** and finish the [review](#review-an-answer).
+**Una valutazione che non hai salvato.** La finestra di dialogo dice **Il tuo giudizio su una risposta non è ancora salvato.** Per salvarlo, scegli **Tieni aperto** e completa la [valutazione](#review-an-answer).
 
-**A benchmark you have not saved.** The dialog names it, for example **Your benchmark “Capitals” is not saved yet.** This includes text on the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) that you have not added. To save it, choose **Keep it open** and open **Benchmarks**, where your draft is still open.
+**Un benchmark che non hai salvato.** La finestra di dialogo ne indica il nome, per esempio **Il tuo benchmark “Capitals” non è ancora salvato.** Vale anche per il testo della pagina [Domande da un foglio di calcolo](#questions-from-a-spreadsheet) che non hai aggiunto. Per salvarlo, scegli **Tieni aperto** e apri **Benchmark**, dove la tua bozza è ancora aperta.
 
-**A publication you have not sent.** The dialog says **A publication you began is not sent yet.** To send it, choose **Keep it open** and return to [Publish a benchmark](#publish-a-benchmark), where the form is as you left it. **Close** loses what you wrote there. The benchmark itself stays in your library.
+**Una pubblicazione che non hai inviato.** La finestra di dialogo dice **Una pubblicazione che hai iniziato non è ancora stata inviata.** Per inviarla, scegli **Tieni aperto** e torna a [Pubblica un benchmark](#publish-a-benchmark), dove il modulo è come l’avevi lasciato. **Chiudi** fa perdere quello che avevi scritto lì. Il benchmark resta nella tua libreria.
 
-> If you close the window during a run with a cloud provider, a request that was already sent can still finish and cost money.
+> Se chiudi la finestra durante un’esecuzione con un provider cloud, una richiesta già inviata può comunque arrivare a termine e costare denaro.
 
-What stays and what goes:
+Che cosa resta e che cosa no:
 
-- Your snapshots, saved benchmarks, settings, the size of the text and the pinned [baseline](#baseline) are there at the next start.
-- What you typed into the form for a snapshot is lost, apart from the main choices if you kept them with [Save defaults](#save-defaults).
-- Permissions to run always end. So does an API key that you did not store with [Remember a key](#remember-a-key).
+- Al prossimo avvio ritrovi i tuoi snapshot, i benchmark salvati, le impostazioni, la dimensione del testo e lo [snapshot di riferimento](#baseline) impostato.
+- Quello che hai scritto nel modulo per uno snapshot va perso, tranne le scelte principali se le hai conservate con [Ricorda scelte](#save-defaults).
+- Le autorizzazioni a eseguire terminano sempre. Lo stesso vale per una chiave API che non hai conservato con [Ricorda una chiave](#remember-a-key).
 
-If the computer or the application stops without a proper close during a run, the answers that had arrived from a provider or a local server are kept. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Se il computer o l’applicazione si ferma durante un’esecuzione senza una chiusura regolare, le risposte già arrivate da un provider o da un server locale sono conservate. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-In the terminal, Ctrl and C ends a run after the request in progress and saves the answers. Pressed twice, it quits at once.
+Nel terminale, Ctrl e C terminano un’esecuzione dopo la richiesta in corso e salvano le risposte. Se li premi due volte il programma si chiude subito, e l’ultima riga dice che cosa è conservato.
 
-### Words used in the app
+### Parole usate nell’app
 
-The terms on the screens and in this manual, each in one short sentence. A term with a link has a section of its own.
+I termini delle schermate e di questa guida, ognuno in una breve frase. Un termine con un link ha una sezione propria.
 
-| Word | Meaning |
+| Parola | Significato |
 | --- | --- |
-| [API key](#api-key) | The secret code for your provider account. |
-| [Attempt](#attempts-per-task) | One of several answers to one question. |
-| [Baseline](#baseline) | The snapshot that others are compared with. |
-| [Benchmark](#benchmarks-page) | A set of questions with expected answers. |
-| Category, skill | Two labels for the kind of question. |
-| Checkpoint | The saved answers of an unfinished run. |
-| Checksum | A code that reveals a changed file. |
-| [Coverage](#graded-coverage) | How many planned answers are graded. |
-| Criterion | One rule of a grade, worth one point. |
-| [Data folder](#data-folder) | The folder with everything Modelshot saves. |
-| [Docker](#code-execution) | A program that runs code in isolation. |
-| [Endpoint](#server-address) | The address that requests go to. |
-| [Exact test, p](#how-sure-a-comparison-is) | How often chance alone looks this uneven. |
-| [Expected answer](#evidence-for-one-answer) | The known answer, also called reference. |
-| [Family](#several-versions-of-a-question) | One problem in one or more versions. |
-| Format-only | Right content in the wrong form. |
-| [Fresh](#fresh-score) | New questions of the same kind. |
-| Full credit | Every point earned. |
-| Graded, ungraded | With a score, or without one. |
-| [Grading](#how-answers-are-graded) | Giving points to an answer. |
-| [Index](#rebuild-index) | A rebuildable list of your snapshots. |
-| [Interval](#interval) | The time between scheduled runs. |
-| [Interval, 95%](#how-sure-a-comparison-is) | An estimated range for a change. |
-| [Judge](#ai-judge) | A model that grades written answers. |
-| [Judgment](#review-an-answer) | A grade that you give to an answer. |
-| Latency | How long an answer took. |
-| Latest | The snapshot compared with the baseline. |
-| [Level](#difficulty) | The planned difficulty, from 1 to 3. |
-| [Library](#your-library) | The benchmarks saved on this computer. |
-| Local server | A model program on this computer. |
-| [Marketplace](#marketplace-page) | A place on the web for shared benchmarks. |
-| Model | The program that answers. |
-| Pin | To make a snapshot the baseline. |
-| Point | A unit of length that grows with the text size. |
-| pp | Percentage points. 80% to 75% is 5 pp lower. |
-| [Preset](#benchmark-size) | A built-in size, such as **Quick**. |
-| Prompt | The text sent to a model. |
-| [Provider](#provider) | What runs the model. |
-| [Reasoning effort](#reasoning-effort) | How long some models think before answering. |
-| [Recheck](#recheck) | A repeat of an earlier snapshot. |
-| [Recovered](#simulated-and-partial-tags) | Saved from a run that was interrupted. |
-| [Regrade](#regrade-offline) | To grade saved answers again. |
-| [Replay](#replay-score) | Questions repeated word for word. |
-| [Retry](#retries) | A request repeated after a failure. |
-| [Review](#review-an-answer) | A grade from a person. |
-| [Rubric](#how-to-check-the-reply) | The rules for grading an answer. |
-| Run | One pass through the questions. |
-| [Saved model](#saved-models) | A model kept in your own list. |
-| [Schedule](#schedule) | Rechecks at a set interval. |
-| Score | The average share of points earned. |
-| [Seed](#seed) | The number that decides the generated questions. |
-| [Settings profile](#settings-profiles) | A saved group of options. |
-| [Simulated](#simulated-and-partial-tags) | Scripted answers, without a real model. |
-| Snapshot | One saved run with its grades. |
-| [Status](#response-statuses) | What happened to a request. |
-| [System prompt](#system-prompt) | An instruction sent with every question. |
-| Task | A question with its grading rules. |
-| [Temperature](#temperature) | How much a model varies its words. |
-| [Timeout](#timeout) | How long to wait for an answer. |
-| Token | A piece of text that providers count. |
-| [Top p](#top-p) | A limit on unusual words. |
-| Track | Either Replay or Fresh. |
-| UTC | World time. Your clock may show another hour. |
-| [Variant](#several-versions-of-a-question) | One version of a problem in a family. |
+| [Benchmark](#benchmarks-page) | Un elenco di domande con le risposte attese. |
+| [Cartella dei dati](#data-folder) | La cartella con tutto ciò che Modelshot salva. |
+| Categoria, abilità | Due etichette per il tipo di domanda. |
+| Checksum | Un codice che rivela se un file è cambiato. |
+| [Chiave API](#api-key) | Il codice segreto del tuo account presso un provider. |
+| Criterio | Una regola di valutazione che vale un punto. |
+| [Dimensione pronta](#benchmark-size) | Una dimensione integrata, come **Rapido**. |
+| [Docker](#code-execution) | Un programma che esegue codice in isolamento. |
+| Domanda | Una domanda con le sue regole di valutazione. |
+| [Endpoint](#server-address) | L’indirizzo a cui vanno le richieste. |
+| Esecuzione | Un passaggio attraverso le domande. |
+| [Famiglia](#several-versions-of-a-question) | Una domanda in una o più varianti. |
+| [Giudice](#ai-judge) | Un modello che valuta le risposte a testo libero. |
+| [Giudizio](#review-an-answer) | La valutazione che dai tu a una risposta. |
+| [Griglia di valutazione](#how-to-check-the-reply) | Le regole per valutare una risposta. |
+| Gruppo | Ripetute oppure Nuove. |
+| Imposta come riferimento | Fare di uno snapshot lo snapshot di riferimento. |
+| [Indice](#rebuild-index) | Un elenco dei tuoi snapshot che si può ricostruire. |
+| [Intervallo](#interval) | Il tempo tra due esecuzioni pianificate. |
+| [Intervallo di confidenza al 95%](#how-sure-a-comparison-is) | Una stima dei valori possibili di un cambiamento. |
+| [Libreria](#your-library) | I benchmark salvati su questo computer. |
+| [Livello](#difficulty) | La difficoltà prevista, da 1 a 3. |
+| [Marketplace](#marketplace-page) | Un luogo sul web per benchmark condivisi. |
+| Modello | Il programma che risponde. |
+| [Modello salvato](#saved-models) | Un modello conservato in un tuo elenco. |
+| [Nuove](#fresh-score) | Domande nuove dello stesso tipo. Nei file e nella riga di comando: Fresh. |
+| [Nuovo controllo](#recheck) | La ripetizione di uno snapshot precedente. |
+| [Nuovo tentativo](#retries) | Una richiesta ripetuta dopo un errore. |
+| [Pianificazione](#schedule) | Controlli ripetuti a intervalli stabiliti. |
+| pp | Punti percentuali. Da 80% a 75% sono 5 pp in meno. |
+| [Profilo di impostazioni](#settings-profiles) | Un gruppo di opzioni salvato. |
+| Prompt | Il testo inviato a un modello. |
+| [Prompt di sistema](#system-prompt) | Un’istruzione inviata con ogni domanda. |
+| [Prova](#attempts-per-task) | Una delle diverse risposte a una stessa domanda. |
+| [Provider](#provider) | Ciò che fa funzionare il modello. |
+| Punteggio | La quota media dei punti ottenuti. |
+| Punteggio pieno | Tutti i punti ottenuti. |
+| Punto | Un’unità di lunghezza che cresce con la dimensione del testo. |
+| Punto di salvataggio | Le risposte salvate di un’esecuzione non terminata. |
+| [Recuperato](#simulated-and-partial-tags) | Salvato da un’esecuzione che si è interrotta. |
+| [Ripetute](#replay-score) | Domande ripetute parola per parola. Nei file e nella riga di comando: Replay. |
+| [Risposta attesa](#evidence-for-one-answer) | La risposta nota, detta anche risposta corretta. |
+| [Risposte valutate](#graded-coverage) | Quante delle risposte previste hanno una valutazione. |
+| [Rivaluta](#regrade-offline) | Valutare di nuovo le risposte salvate. |
+| [Seed](#seed) | Il numero che decide quali domande vengono generate. |
+| Server locale | Un programma su questo computer che fa funzionare i modelli. |
+| [Sforzo di ragionamento](#reasoning-effort) | Quanto a lungo alcuni modelli riflettono prima di rispondere. |
+| [Simulato](#simulated-and-partial-tags) | Risposte prestabilite, senza un modello reale. |
+| Snapshot | Un’esecuzione salvata con le sue valutazioni. |
+| [Snapshot di riferimento](#baseline) | Lo snapshot con cui si confrontano gli altri. |
+| Solo formato | Contenuto giusto nella forma sbagliata. |
+| [Stato](#response-statuses) | Che cosa è successo a una richiesta. |
+| [Temperatura](#temperature) | Quanto un modello varia le parole. |
+| Tempo di risposta | Quanto tempo è servito per una risposta. |
+| [Test esatto, p](#how-sure-a-comparison-is) | Quanto spesso il solo caso produce uno squilibrio come questo. |
+| [Timeout](#timeout) | Quanto tempo aspettare una risposta. |
+| Token | Un pezzo di testo che i provider contano. |
+| [Top p](#top-p) | Un limite alle parole insolite. |
+| Ultimo | Lo snapshot che si confronta con quello di riferimento. |
+| UTC | L’ora mondiale. Il tuo orologio può segnare un’altra ora. |
+| Valutata, non valutata | Con un punteggio, o senza. |
+| [Valutazione](#how-answers-are-graded) | L’assegnazione dei punti a una risposta. |
+| [Valutazione umana](#review-an-answer) | Una valutazione data da una persona. |
+| [Variante](#several-versions-of-a-question) | Una delle versioni di una domanda in una famiglia. |
 
-## Saved snapshots
+## Snapshot salvati
 
-### Snapshots page
+### Pagina Snapshot
 
-This page lists every snapshot saved on this computer, newest first, with its two scores. Choose a row to open that snapshot.
+Questa pagina elenca tutti gli snapshot salvati su questo computer, dal più recente, con i loro due punteggi. Scegli una riga per aprire quello snapshot.
 
-With no saved snapshots the page is a welcome page instead. See [Your first five minutes](#your-first-five-minutes).
+Senza snapshot salvati, al suo posto c’è una pagina di benvenuto. Vedi [I tuoi primi cinque minuti](#your-first-five-minutes).
 
-At the top of the page:
+In alto nella pagina:
 
-| Control | What it does |
+| Controllo | Che cosa fa |
 | --- | --- |
-| **3 saved on this computer** | Counts the list. Rest the pointer on it to see the folder. |
-| **Search snapshots** | Looks for your text in the names of models, providers and benchmarks. If nothing fits, **Clear search** brings the list back. |
-| The folder icon | Opens a file from any folder. See [Open a snapshot file](#open-a-snapshot-file). |
-| **Compare** | Sets two snapshots side by side. See [Compare two snapshots](#compare-two-snapshots). |
-| **New snapshot** | Opens the form for a snapshot. The button is here only while the sidebar shows icons. |
+| **3 salvati su questo computer** | Indica quanti snapshot ci sono nell’elenco. Tieni il puntatore sul testo per vedere la cartella. |
+| **Cerca snapshot** | Cerca il tuo testo nei nomi di modelli, provider e benchmark. Se non corrisponde nulla, **Cancella ricerca** fa tornare l’elenco. |
+| L’icona della cartella | Apre un file da qualsiasi cartella. Vedi [Apri un file di snapshot](#open-a-snapshot-file). |
+| **Confronta** | Mette due snapshot fianco a fianco. Vedi [Confronta due snapshot](#compare-two-snapshots). |
+| **Nuovo snapshot** | Apre il modulo per uno snapshot. Il pulsante c’è solo mentre la barra laterale mostra le icone. |
 
-Notices about [unfinished or damaged files](#interrupted-damaged-and-duplicate-files) come next, then the list of [first steps](#first-steps), the [score history](#score-history) and the rows. The rows are grouped under **Last 24 hours**, **Last 7 days**, **Last 30 days** and **Older**. The [baseline](#baseline), the snapshot that others are compared with, has its own group at the top. It is called **Baseline, from another folder** when its file is not one of the saved ones, and **Baseline, its file is no longer here** when the file is gone.
+Seguono gli avvisi su [file non terminati o danneggiati](#interrupted-damaged-and-duplicate-files), poi l’elenco dei [primi passi](#first-steps), la [cronologia dei punteggi](#score-history) e le righe. Le righe sono raggruppate in **Ultime 24 ore**, **Ultimi 7 giorni**, **Ultimi 30 giorni** e **Meno recenti**. Lo [snapshot di riferimento](#baseline), quello con cui si confrontano gli altri, ha un gruppo tutto suo in alto. Il gruppo si chiama **Riferimento, da un’altra cartella** quando il suo file non è tra quelli salvati, e **Riferimento, il suo file non è più qui** quando il file non c’è più.
 
-Each row shows:
+Ogni riga mostra:
 
-- A sign for the source of the answers. Two letters stand for a provider, such as **An** for Anthropic or **Ol** for Ollama. A computer stands for any other server on this computer, a flask for a simulation and a sheet for imported answers.
-- The name of the model, with the tags **Simulated**, **Partial** or **Recovered** where they apply. See [Simulated and partial tags](#simulated-and-partial-tags).
-- The benchmark, the provider and the age, or the date after 30 days. Rest the pointer on them for the exact time in UTC, which may differ from your local time.
-- The **Replay** and **Fresh** scores. In a wide window a small bar shows the same score. The text **6/6 graded** counts the answers behind it. If answers are missing, the count comes first, such as **4/6 graded**, and the score of those stands below. A dash means that the snapshot has no such questions.
+- Un simbolo per l’origine delle risposte. Due lettere indicano un provider, come **An** per Anthropic o **Ol** per Ollama. Un computer indica qualsiasi altro server su questo computer, un’ampolla una simulazione e un foglio le risposte importate.
+- Il nome del modello, con le etichette **Simulato**, **Incompleto** o **Recuperato** quando valgono. Vedi [Etichette Simulato e Incompleto](#simulated-and-partial-tags).
+- Il benchmark, il provider e l’età, oppure la data dopo 30 giorni. Tieni il puntatore su questi dati per vedere l’ora esatta in UTC, che può essere diversa dalla tua ora locale.
+- I punteggi **Ripetute** e **Nuove**. In una finestra larga una piccola barra mostra lo stesso punteggio. Il testo **6/6 valutate** conta le risposte su cui si basa. Se mancano delle risposte, il conteggio viene per primo, come **4/6 valutate**, e sotto c’è il punteggio di quelle. Un trattino significa che lo snapshot non ha domande di quel tipo.
 
-At the end of a row, the bookmark pins the snapshot as the baseline, and the filled one removes the pin. The two arrows, **Compare with the baseline**, are on the other rows once there is a baseline.
+Alla fine di una riga, il segnalibro imposta lo snapshot come riferimento, e quello pieno lo rimuove come riferimento. Le due frecce, **Confronta con il riferimento**, compaiono sulle altre righe quando c’è uno snapshot di riferimento.
 
-Nothing in the application deletes a snapshot. To remove one, open it, choose **Details** and read its path beside **File**. Delete that file yourself, then choose **Rebuild index** under **Tools**.
+Nell’applicazione nulla elimina uno snapshot. Per toglierne uno, aprilo, scegli **Dettagli** e leggi il suo percorso accanto a **File**. Elimina tu quel file, poi scegli **Ricostruisci indice** in **Strumenti**.
 
-> Modelshot cannot bring back a file that you deleted. Keep a copy if you may need it again.
+> Modelshot non può recuperare un file che hai eliminato. Conservane una copia se può servirti ancora.
 
-In the terminal, `modelshot history` lists the snapshots and `modelshot inspect SNAPSHOT` shows one.
+Nel terminale, `modelshot history` elenca gli snapshot e `modelshot inspect SNAPSHOT` ne mostra uno.
 
-### Open a snapshot file
+### Apri un file di snapshot
 
-A snapshot is one file, so you can open one from any folder, such as a backup or a file a colleague sent you. Opening it only reads the file.
+Uno snapshot è un solo file, quindi puoi aprirne uno da qualsiasi cartella, per esempio una copia di sicurezza o un file che ti ha inviato un collega. L’apertura si limita a leggere il file.
 
-Any of these opens a file:
+Puoi aprire un file in uno di questi modi:
 
-- **Open snapshot…** under **Tools**, or Ctrl and O. On a Mac, press Command and O.
-- The folder icon on the [Snapshots page](#snapshots-page), or **Open a snapshot file…** on the welcome page.
-- Dropping the file on the window. If you drop several, only the first one opens.
-- Starting the application with the path of the file, as in this line for a terminal.
+- Con **Apri snapshot…** in **Strumenti**, o con Ctrl e O. Su un Mac, premi Comando e O.
+- Con l’icona della cartella nella [Pagina Snapshot](#snapshots-page), o con **Apri un file di snapshot…** nella pagina di benvenuto.
+- Trascinando il file sulla finestra. Se ne trascini più di uno, si apre solo il primo.
+- Avviando l’applicazione con il percorso del file, come in questa riga per un terminale.
 
 ```sh
 modelshot-desktop before.modelshot
 ```
 
-The file dialog starts in your `snapshots` folder and shows files of every kind. Snapshot files usually end in `.modelshot`. A file that ends in `.modelshot-pack` is a benchmark, not a snapshot. You can choose or drop it in the same way, and it opens on the **Benchmarks** page. See [Import a benchmark](#import-a-benchmark).
+La finestra per la scelta del file parte dalla tua cartella `snapshots` e mostra file di ogni tipo. I file di snapshot di solito finiscono in `.modelshot`. Un file che finisce in `.modelshot-pack` è un benchmark, non uno snapshot. Puoi sceglierlo o trascinarlo allo stesso modo, e si apre nella pagina **Benchmark**. Vedi [Importa un benchmark](#import-a-benchmark).
 
-Before anything is shown, Modelshot checks that the file is whole and works out the automatic scores again from the saved answers. Nothing is sent, and no program inside the file is run. If a check fails, a message above the page says why, and what you had open stays open. The largest size is 64 MiB. See [A file does not open](#a-file-does-not-open).
+Prima di mostrare qualcosa, Modelshot controlla che il file sia integro e ricalcola i punteggi automatici dalle risposte salvate. Non viene inviato nulla, e nessun programma contenuto nel file viene eseguito. Se un controllo non riesce, un messaggio sopra la pagina spiega il motivo, e ciò che avevi aperto resta aperto. La dimensione massima è 64 MiB. Vedi [Un file non si apre](#a-file-does-not-open).
 
-A passed check means that the file is whole and its scores fit its answers. It does not prove who made the file, or that a model really gave those answers.
+Un controllo superato significa che il file è integro e che i suoi punteggi corrispondono alle sue risposte. Non prova chi ha creato il file, né che un modello abbia davvero dato quelle risposte.
 
-The snapshot opens under **This snapshot**. If you use the dialog while a comparison is on the screen, the file becomes the later snapshot of that comparison instead.
+Lo snapshot si apre in **Questo snapshot**. Se usi la finestra per la scelta del file mentre sullo schermo c’è un confronto, il file diventa invece lo snapshot successivo di quel confronto.
 
-The file stays where it is, and it is not added to the list in **Snapshots**. To keep it there, copy it into the `snapshots` folder of your [data folder](#data-folder), under a name that is not in use and ends in `.modelshot`. Then choose **Rebuild index** under **Tools**.
+Il file resta dove si trova e non viene aggiunto all’elenco in **Snapshot**. Per tenerlo lì, copialo nella cartella `snapshots` della tua [cartella dei dati](#data-folder), con un nome non ancora usato che finisca in `.modelshot`. Poi scegli **Ricostruisci indice** in **Strumenti**.
 
-You cannot drop a file while a run that you started is in progress, or while a [review](#review-an-answer) is open. A message then asks you to drop it again later. A scheduled run does not get in the way.
+Non puoi trascinare un file mentre è in corso un’esecuzione avviata da te, o mentre è aperta una [valutazione](#review-an-answer). In quel caso un messaggio ti chiede di trascinarlo di nuovo più tardi. Un’esecuzione pianificata non è di ostacolo.
 
-Files from the first version of Modelshot open in a simpler view. You can read and export them, but not recheck them.
+I file della prima versione di Modelshot si aprono in una visualizzazione più semplice. Puoi leggerli ed esportarli, ma non ricontrollarli.
 
-In the terminal, `modelshot inspect FILE` shows a file. The first characters of an ID, `latest` and `baseline` name a snapshot too.
+Nel terminale, `modelshot inspect FILE` mostra un file. Anche i primi caratteri di un ID, `latest` e `baseline` indicano uno snapshot.
 
-### Score history
+### Cronologia dei punteggi
 
-This chart shows how the scores of comparable snapshots moved over time. It appears on the Snapshots page once you have two complete snapshots that can be compared.
+Questo grafico mostra come si sono mossi nel tempo i punteggi di snapshot confrontabili. Compare nella pagina Snapshot quando hai due snapshot completi che si possono confrontare.
 
-The title gives the model and a count such as **2 comparable snapshots**. The solid line with filled points is **Replay**, the score on the repeated questions. The dashed line with open points is **Fresh**, the score on new questions. The latest value of each stands at the right. A benchmark that repeats all its questions has no Fresh line. Where both scores are nearly equal, the open point becomes a ring around the filled one.
+Il titolo indica il modello e un conteggio come **2 snapshot confrontabili**. La linea continua con i punti pieni è **Ripetute**, il punteggio delle domande che si ripetono. La linea tratteggiata con i punti vuoti è **Nuove**, il punteggio delle domande nuove. A destra c’è l’ultimo valore di ciascuna. Un benchmark che ripete tutte le sue domande non ha la linea delle domande nuove. Dove i due punteggi sono quasi uguali, il punto vuoto diventa un anello intorno a quello pieno.
 
-The scale runs from 0% to 100%. The dates below are the first and the last run, in UTC.
+La scala va da 0% a 100%. Le date in basso sono quelle della prima e dell’ultima esecuzione, in UTC.
 
-Rest the pointer on a point to see the scores, how many answers are graded and the time. Choose the point to open that snapshot. A pale halo marks the snapshot that is open. The chart needs a pointer. With the keyboard, open the same snapshots from the list below.
+Tieni il puntatore su un punto per vedere i punteggi, quante risposte sono valutate e l’ora. Scegli il punto per aprire quello snapshot. Un alone chiaro contrassegna lo snapshot aperto. Il grafico richiede un puntatore. Con la tastiera, apri gli stessi snapshot dall’elenco sotto.
 
-Snapshots are comparable when they share the provider, the model, its settings, the benchmark, the Replay questions, the number of attempts and the grading rules. A change to any of them starts a new series, even a change to the timeout or to the request limit. A change to **Stop after reported USD** does not.
+Gli snapshot sono confrontabili quando hanno in comune il provider, il modello, le sue impostazioni, il benchmark, le domande ripetute, il numero di prove e le regole di valutazione. Se cambi una di queste cose comincia una nuova serie, anche se cambi solo il timeout o il limite di richieste. Se cambi **Arresta dopo costo comunicato (USD)**, invece, no.
 
-The chart leaves out:
+Il grafico esclude:
 
-- Partial and recovered snapshots, because missing answers could move the line.
-- Snapshots made by a [review](#review-an-answer), a [judge](#ai-judge) or a [regrade](#regrade-offline).
-- Files from the first version of Modelshot.
+- Gli snapshot incompleti e quelli recuperati, perché le risposte mancanti potrebbero spostare la linea.
+- Gli snapshot creati da una [valutazione umana](#review-an-answer), da un [giudice](#ai-judge) o da una [nuova valutazione](#regrade-offline).
+- I file della prima versione di Modelshot.
 
-The chart follows your newest snapshot that is not left out. If that one is the first of its kind, no chart appears, although older ones may belong together. Take a [recheck](#recheck) with the same settings to continue a series.
+Il grafico segue il più recente dei tuoi snapshot che non sono esclusi. Se è il primo del suo tipo, non compare nessun grafico, anche se altri meno recenti possono appartenere alla stessa serie. Per continuare una serie, fai un [nuovo controllo](#recheck) con le stesse impostazioni.
 
-Points are evenly spaced in the order of the runs. The distance between two points does not show how much time passed. A falling line is a reason to look closer. It is not proof that the model changed.
+I punti sono a distanza uguale, nell’ordine delle esecuzioni. La distanza tra due punti non indica quanto tempo è passato. Una linea che scende è un motivo per guardare meglio. Non è una prova che il modello sia cambiato.
 
-In the terminal, `modelshot trend` lists the comparable runs of the newest snapshot, with both scores and what changed from run to run. `modelshot trend SNAPSHOT` does it for another one.
+Nel terminale, `modelshot trend` elenca le esecuzioni confrontabili dello snapshot più recente, con i due punteggi e che cosa è cambiato da un’esecuzione all’altra. `modelshot trend SNAPSHOT` lo fa per un altro.
 
-### Baseline
+### Snapshot di riferimento
 
-The baseline is the snapshot that others are compared with. You have one at a time, and choosing it does not change its file.
+Lo snapshot di riferimento è quello con cui si confrontano gli altri. Ne hai uno alla volta, e sceglierlo non cambia il suo file.
 
-Choose a complete snapshot, without the **Partial** tag, of the model you want to follow. Keep the same one for as long as you want to measure against the same point.
+Scegli uno snapshot completo, senza l’etichetta **Incompleto**, del modello che vuoi seguire. Mantieni lo stesso finché vuoi misurare rispetto allo stesso punto.
 
-To make a snapshot the baseline is also called to pin it. Any of these does it:
+Fare di uno snapshot lo snapshot di riferimento si dice anche impostarlo come riferimento. Puoi farlo in uno di questi modi:
 
-- The bookmark on a row of the [Snapshots page](#snapshots-page), or at the top of an open snapshot.
-- The list **Baseline** in the title of a comparison. See [Compare two snapshots](#compare-two-snapshots).
-- The question **Which snapshot should it repeat?** on the [Schedule](#schedule) page. It offers the 12 newest snapshots, and **Choose a file…** takes one from any folder. If a baseline is set already, **Choose another** shows this list, and **Keep the current one** leaves it.
-- A [recheck](#recheck). The snapshot under **Questions to repeat** becomes the baseline once the new run is saved, also if you stopped that run early. If you leave the form without a run, your earlier baseline returns.
+- Con il segnalibro su una riga della [Pagina Snapshot](#snapshots-page), o in alto in uno snapshot aperto.
+- Con l’elenco **Riferimento** nel titolo di un confronto. Vedi [Confronta due snapshot](#compare-two-snapshots).
+- Con la domanda **Quale snapshot va ripetuto?** nella pagina [Pianificazione](#schedule). Propone i 12 snapshot più recenti, e **Scegli file…** ne prende uno da qualsiasi cartella. Se uno snapshot di riferimento è già impostato, **Scegline un altro** mostra questo elenco, e **Mantieni quello attuale** lo lascia com’è.
+- Con un [nuovo controllo](#recheck). Lo snapshot in **Domande da ripetere** diventa lo snapshot di riferimento quando la nuova esecuzione è salvata, anche se l’hai arrestata in anticipo. Se lasci il modulo senza un’esecuzione, torna lo snapshot di riferimento di prima.
 
-A filled bookmark marks the baseline. To remove it, choose the filled bookmark on its row in **Snapshots**. The same sign at the top of an open snapshot only shows the state.
+Un segnalibro pieno contrassegna lo snapshot di riferimento. Per rimuoverlo come riferimento, scegli il segnalibro pieno sulla sua riga in **Snapshot**. Lo stesso simbolo in alto in uno snapshot aperto indica soltanto lo stato.
 
-What the baseline does:
+A che cosa serve lo snapshot di riferimento:
 
-- **Compare** shows the open snapshot against it, if both asked the same questions in the same way.
-- A new schedule repeats its questions. An active schedule goes on with the snapshot it started with.
-- The form for a new snapshot keeps its entries. A permission to run that you gave there is taken back.
+- **Confronta** mette a confronto con lui lo snapshot aperto, se entrambi hanno posto le stesse domande allo stesso modo.
+- Una nuova pianificazione ripete le sue domande. Una pianificazione attiva continua con lo snapshot con cui è cominciata.
+- Il modulo per un nuovo snapshot mantiene quello che hai inserito. Un’autorizzazione a eseguire che avevi dato lì viene ritirata.
 
-**Run offline example** brings a baseline of its own. It goes when you open another snapshot or go to another page of the sidebar, and yours returns if you had one.
+**Esegui esempio offline** porta con sé un proprio snapshot di riferimento. Scompare quando apri un altro snapshot o vai a un’altra pagina della barra laterale, e se ne avevi uno tuo, torna quello.
 
-Messages about the baseline:
+Messaggi sullo snapshot di riferimento:
 
-| Message | What it means |
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **Baseline pinned. Open another run to compare or start a recheck.** | It is saved and returns the next time you start. |
-| **Pinned for this session. Only personal snapshot pins are restored on restart.** | The file is not in your saved list, so it is the baseline only until you close the application. The next start has none. |
-| **PARTIAL baseline pinned. Missing answers may bias comparisons.** | Some answers have no grade. A complete snapshot is a better choice. |
-| **The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots.** | The file was moved, deleted or altered since the last start. Pin another one. |
+| **Riferimento impostato. Apri un altro snapshot da confrontare o avvia un nuovo controllo.** | È salvato e torna al prossimo avvio. |
+| **Riferimento impostato per questa sessione. Al riavvio vengono ripristinati solo i riferimenti scelti tra i tuoi snapshot.** | Il file non è nel tuo elenco salvato, quindi fa da riferimento solo finché non chiudi l’applicazione. Al prossimo avvio non ce n’è nessuno. |
+| **Riferimento INCOMPLETO impostato. Le risposte mancanti possono falsare i confronti.** | Alcune risposte non hanno una valutazione. Uno snapshot completo è una scelta migliore. |
+| **Lo snapshot di riferimento manca o è stato modificato, quindi ora non è impostato nessun riferimento. Scegline uno in Snapshot.** | Dopo l’ultimo avvio il file è stato spostato, eliminato o modificato. Imposta un altro snapshot come riferimento. |
 
-A file from the first version of Modelshot can be pinned, but its questions cannot be asked again. Choose a newer snapshot for a recheck or a schedule.
+Un file della prima versione di Modelshot si può impostare come riferimento, ma le sue domande non si possono porre di nuovo. Per un nuovo controllo o una pianificazione, scegli uno snapshot più recente.
 
-In the terminal, `modelshot baseline SNAPSHOT` pins one, `modelshot baseline` shows it and `modelshot baseline --clear` unpins it. It is the same baseline as in the application.
+Nel terminale, `modelshot baseline SNAPSHOT` ne imposta uno, `modelshot baseline` lo mostra e `modelshot baseline --clear` lo rimuove come riferimento. È lo stesso snapshot di riferimento dell’applicazione.
 
-### Simulated and partial tags
+### Etichette Simulato e Incompleto
 
-These tags warn you before you read a score. Simulated means that no real model answered. Partial means that some answers have no grade.
+Queste etichette ti avvisano prima che tu legga un punteggio. Simulato significa che non ha risposto nessun modello reale. Incompleto significa che alcune risposte non hanno una valutazione.
 
-They stand beside the model name in lists, on forms and at the top of a result. In a comparison a tag appears when it is true for either snapshot. Rest the pointer on a tag to read what it means.
+Stanno accanto al nome del modello negli elenchi, nei moduli e in alto in un risultato. In un confronto un’etichetta compare quando vale per almeno uno dei due snapshot. Tieni il puntatore su un’etichetta per leggere che cosa significa.
 
-**Simulated**
+**Simulato**
 
-The answers were scripted by the **Simulation** provider or by the offline example. They show how the application works and say nothing about a real model. A simulated snapshot cannot be compared with a real one.
+Le risposte erano prestabilite, prodotte dal provider **Simulazione** o dall’esempio offline. Mostrano come funziona l’applicazione e non dicono nulla su un modello reale. Uno snapshot simulato non si può confrontare con uno reale.
 
-**Partial**
+**Incompleto**
 
-Some planned answers are missing or ungraded. The usual reasons are:
+Alcune risposte previste mancano o non sono valutate. I motivi più comuni sono:
 
-- Requests failed, timed out, were refused or were cut off. See [Response statuses](#response-statuses).
-- The run was stopped, or it reached its request or spending limit.
-- An imported answer was left empty.
-- A written answer waits for a grade from you or from a judge. See [Review an answer](#review-an-answer).
-- A program that the model wrote was saved without being run, or ran out of time. See [Code execution](#code-execution).
+- Alcune richieste non sono riuscite, hanno superato il timeout, sono state rifiutate, oppure la risposta è stata troncata. Vedi [Stati delle risposte](#response-statuses).
+- L’esecuzione è stata arrestata, oppure ha raggiunto il limite di richieste o la soglia di spesa.
+- Una risposta importata è stata lasciata vuota.
+- Una risposta a testo libero attende una valutazione da te o da un giudice. Vedi [Valuta una risposta](#review-an-answer).
+- Un programma scritto dal modello è stato salvato senza essere eseguito, oppure ha superato il tempo massimo. Vedi [Esecuzione del codice](#code-execution).
 
-A missing answer never counts as wrong. It is left out of the score, so a partial score can look better or worse than a complete one would. Read the count beside it, such as **4/6 graded**, before you trust the number. See [Graded coverage](#graded-coverage).
+Una risposta mancante non conta mai come sbagliata. Resta esclusa dal punteggio, quindi un punteggio incompleto può sembrare migliore o peggiore di quello che sarebbe se fosse completo. Prima di fidarti del numero, leggi il conteggio accanto, come **4/6 valutate**. Vedi [Risposte valutate](#graded-coverage).
 
-To find the gaps, open the snapshot, choose **Answers** and then **Ungraded**. Modelshot cannot ask only the missing questions. If requests failed, solve the cause first. Then recheck your baseline again, or take a new snapshot if you have no baseline yet.
+Per trovare le risposte che mancano, apri lo snapshot, scegli **Risposte** e poi **Non valutate**. Modelshot non può porre solo le domande rimaste senza risposta. Se alcune richieste non sono riuscite, risolvi prima la causa. Poi ricontrolla di nuovo il tuo snapshot di riferimento, oppure crea un nuovo snapshot se non hai ancora un riferimento.
 
-**Recovered**
+**Recuperato**
 
-The snapshot was put together from an interrupted run, and every answer has a grade. You can read and compare it like any other. If grades are missing, the tag is **Partial** instead.
+Lo snapshot è stato ricomposto da un’esecuzione che si è interrotta, e tutte le risposte hanno una valutazione. Puoi leggerlo e confrontarlo come qualsiasi altro. Se mancano delle valutazioni, l’etichetta è invece **Incompleto**.
 
-Partial and recovered snapshots do not appear in the [score history](#score-history).
+Gli snapshot incompleti e quelli recuperati non compaiono nella [cronologia dei punteggi](#score-history).
 
-In the terminal, the lists and results carry the words `SIMULATED` and `PARTIAL` in the same places.
+Nel terminale, negli stessi punti degli elenchi e dei risultati compaiono le parole `SIMULATED` e `PARTIAL`.
 
-### Interrupted, damaged and duplicate files
+### File interrotti, danneggiati e duplicati
 
-Notices at the top of the Snapshots page tell you about files that need attention. Modelshot never deletes any of them.
+Gli avvisi in alto nella pagina Snapshot segnalano i file che richiedono la tua attenzione. Modelshot non ne elimina mai nessuno.
 
-**A run was interrupted**
+**Un’esecuzione è stata interrotta**
 
-The application or the computer stopped during a run. The file named below, which ends in `.pending`, holds every answer that was saved before the stop. Only runs with a cloud provider or a server on this computer leave such a file.
+L’applicazione o il computer si è fermato durante un’esecuzione. Il file indicato sotto, che finisce in `.pending`, contiene tutte le risposte salvate prima dell’interruzione. Solo le esecuzioni con un provider cloud o con un server su questo computer lasciano un file di questo tipo.
 
-Choose **Recover offline**. It sends no request and costs nothing. The saved answers become a snapshot, which opens, usually with the tag **Partial**. The first unanswered question gets the status **Interrupted**, because that request may have been billed. The others are **Cancelled**, because they were never sent. The original file moves to the `recovered` folder of your [data folder](#data-folder), and a message shows where.
+Scegli **Recupera offline**. Non invia nessuna richiesta e non costa nulla. Le risposte salvate diventano uno snapshot, che si apre, di solito con l’etichetta **Incompleto**. La prima domanda senza risposta riceve lo stato **Interrotta**, perché quella richiesta può essere stata addebitata. Le altre sono **Annullate**, perché non sono mai state inviate. Il file originale passa nella cartella `recovered` della tua [cartella dei dati](#data-folder), e un messaggio indica dove.
 
-If it does not work, a message says why:
+Se non funziona, un messaggio spiega il motivo:
 
-| Message | What it means |
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **This run is no longer waiting. It ended or was recovered in another window, and the list is up to date now.** | There is nothing left to do. |
-| **Checkpoint is busy or this filesystem cannot lock it.** | The run is probably still going, for example in a terminal. Wait until it ends. |
-| **Invalid or damaged capture checkpoint.** | The file cannot be recovered. It stays in place. |
+| **Questa esecuzione non è più in attesa. È terminata o è stata recuperata in un’altra finestra, e ora l’elenco è aggiornato.** | Non resta nulla da fare. |
+| **Questa esecuzione è ancora in corso. Attendi che finisca oppure arrestala.** | È in corso in un’altra finestra o in un terminale. |
+| **Impossibile leggere le risposte in questo file.** | È danneggiato, oppure è stato creato da una versione più recente di Modelshot. Resta al suo posto. Aggiorna Modelshot, oppure sposta il file altrove. |
 
-**Invalid snapshot**
+**Snapshot non valido**
 
-The file could not be verified, so it is left out of the list and stays in place. It may be cut off, edited by hand, larger than 64 MiB or written by a newer version. Modelshot also refuses a file that contains a provider key set in the environment of this computer, which means a key stored in the settings of your system or terminal.
+Non è stato possibile verificare il file, quindi è escluso dall’elenco e resta al suo posto. Può essere troncato, modificato a mano, più grande di 64 MiB o scritto da una versione più recente. Modelshot rifiuta anche un file che contiene una chiave di un provider impostata nell’ambiente di questo computer, cioè una chiave conservata nelle impostazioni del sistema o del terminale.
 
-Rest the pointer on the file name to see the full path. [Open the file](#open-a-snapshot-file) to read the exact reason, and replace it from a backup if you have one.
+Tieni il puntatore sul nome del file per vederne il percorso completo. [Apri il file](#open-a-snapshot-file) per leggere il motivo esatto, e sostituiscilo con una copia di sicurezza, se ne hai una.
 
-**Duplicate files counted once**
+**File duplicati contati una sola volta**
 
-Two or more files hold the same snapshot. The list shows it once. The number in brackets counts the extra copies. Open the line to see their paths. You can keep them or delete them.
+Due o più file contengono lo stesso snapshot. L’elenco lo mostra una volta sola. Il numero tra parentesi conta le copie in più. Apri la riga per vedere i loro percorsi. Puoi tenerle o eliminarle.
 
-**Index unavailable. Reading local files directly.**
+**Indice non disponibile. I file locali vengono letti direttamente.**
 
-The list still works, but it can take longer to load. Your snapshots are not affected. See [Rebuild index](#rebuild-index).
+L’elenco funziona ancora, ma il caricamento può richiedere più tempo. I tuoi snapshot non ne risentono. Vedi [Ricostruisci indice](#rebuild-index).
 
-If you moved or replaced files yourself, choose **Rebuild index** under **Tools** to update these notices.
+Se hai spostato o sostituito tu dei file, scegli **Ricostruisci indice** in **Strumenti** per aggiornare questi avvisi.
 
-In the terminal, `modelshot history` names these files, and `modelshot recover FILE` saves the answers of an interrupted run.
+Nel terminale, `modelshot history` indica questi file, e `modelshot recover FILE` salva le risposte di un’esecuzione interrotta.
 
-## Take a snapshot
+## Crea uno snapshot
 
-### New snapshot
+### Nuovo snapshot
 
-A snapshot is one saved set of questions, answers and scores for one model. On this page you choose the model and the questions, and you see at once how many there are and where they go.
+Uno snapshot è una serie di domande, risposte e punteggi salvata per un modello. In questa pagina scegli il modello e le domande, e vedi subito quante sono e dove vanno.
 
-Open the page with **New snapshot** in the sidebar, or with Ctrl and N. On a Mac, press Command instead of Ctrl. At the first start **Simulation**, **All correct** and **Quick** are already chosen, so you can take a snapshot without an account, a network or a cost.
+Apri la pagina con **Nuovo snapshot** nella barra laterale, o con Ctrl e N. Su un Mac, premi Comando invece di Ctrl. Al primo avvio **Simulazione**, **Tutte corrette** e **Rapido** sono già scelti, quindi puoi creare uno snapshot senza account, senza rete e senza costi.
 
-The form has these parts:
+Il modulo ha queste parti:
 
-- **Model** is who answers. See [Provider](#provider) and [Model identifier](#model-identifier).
-- **Benchmark** is what gets asked. See [Benchmark size](#benchmark-size).
-- **Advanced settings** holds everything else. For a first snapshot you can leave it closed. See [Advanced settings](#advanced-settings).
-- **Review questions** shows every question before it is asked. For a cloud provider or a local server with a built-in benchmark, you find it on the next page instead. See [Questions in a run](#questions-in-a-run).
+- **Modello** è chi risponde. Vedi [Provider](#provider) e [ID modello](#model-identifier).
+- **Benchmark** è ciò che viene chiesto. Vedi [Dimensione del benchmark](#benchmark-size).
+- **Impostazioni avanzate** contiene tutto il resto. Per un primo snapshot puoi lasciarle chiuse. Vedi [Impostazioni avanzate](#advanced-settings).
+- **Rivedi domande** mostra ogni domanda prima che venga posta. Per un provider cloud o un server locale con un benchmark integrato, lo trovi invece nella pagina successiva. Vedi [Domande di un’esecuzione](#questions-in-a-run).
 
-The panel beside the form, or below it in a narrow window, sums up your choices.
+Il pannello accanto al modulo, o sotto in una finestra stretta, riassume le tue scelte.
 
-- The large number counts the questions. A filled cell is a question that will **repeat on every recheck**. An empty cell is one that will be **new on every recheck**. Answers to repeated questions can be compared one by one. The others show whether a result also holds on questions the model did not get before.
-- Below the cells you see who receives the questions. See [Where prompts go](#where-prompts-go).
-- A box for programs written by the model appears here for some choices. See [Code execution](#code-execution).
+- Il numero grande conta le domande. Una casella piena è una domanda tra quelle che **si ripetono a ogni nuovo controllo**. Una casella vuota è una domanda tra quelle **nuove a ogni nuovo controllo**. Le risposte alle domande ripetute si possono confrontare una per una. Le altre mostrano se un risultato vale anche per domande che il modello non aveva ricevuto prima.
+- Sotto le caselle vedi chi riceve le domande. Vedi [Dove vanno i prompt](#where-prompts-go).
+- Per alcune scelte compare qui una casella di controllo per i programmi scritti dal modello. Vedi [Esecuzione del codice](#code-execution).
 
-The button at the end of the panel depends on the provider:
+Il pulsante in fondo al pannello dipende dal provider:
 
-| Provider | Button | What it does |
+| Provider | Pulsante | Che cosa fa |
 | --- | --- | --- |
-| Simulation | **Capture snapshot** | Runs at once, on this computer |
-| Cloud, Ollama or Local server | **Review snapshot** | Opens the review. No question is sent yet. |
-| Manual import | **Prepare answer sheet…** and **Import answers…** | See [Manual import](#manual-import) |
+| Simulazione | **Crea snapshot** | Esegue subito, su questo computer |
+| Cloud, Ollama o Server locale | **Rivedi snapshot** | Apre la pagina di verifica. Per ora non viene inviata nessuna domanda. |
+| Importazione manuale | **Prepara foglio risposte…** e **Importa risposte…** | Vedi [Importazione manuale](#manual-import) |
 
-If the button is gray, a line near it says what is missing:
+Se il pulsante è grigio, una riga vicina dice che cosa manca:
 
-- **Enter a model identifier to continue.** The name of the model is empty.
-- **Type the name of a model instead of an API key to continue.** Your key is in the field for the name.
-- **Enter a model name to import answers.** Manual import needs a label for the answers.
-- **Correct the problem above to continue.** The red box explains it.
-- A sentence in red names a setting that cannot be used, for example a temperature above 2.
+- **Inserisci l’ID del modello per continuare.** Il nome del modello è vuoto.
+- **Scrivi il nome di un modello invece di una chiave API per continuare.** La tua chiave è nel campo del nome.
+- **Inserisci il nome di un modello per importare le risposte.** L’importazione manuale richiede un’etichetta per le risposte.
+- **Correggi il problema qui sopra per continuare.** Il riquadro rosso lo spiega.
+- Una frase in rosso indica un’impostazione che non si può usare, per esempio una temperatura superiore a 2.
 
-To get your first real answers from a cloud provider:
+Per ottenere le prime risposte reali da un provider cloud:
 
-1. Choose the provider under **Cloud** and paste your key into **API key**. See [API key](#api-key).
-2. Choose **Load models** and pick a model from the list. See [Models of a provider](#models-of-a-provider).
-3. Keep **Quick** and choose **Review snapshot**.
-4. Enter a small number such as 2 under [Max requests](#max-requests), give your consent and start. The snapshot is then **Partial**, but it shows for little money whether the key, the model and the connection work.
-5. Take a snapshot without that limit, and use it for later rechecks.
+1. Scegli il provider in **Cloud** e incolla la tua chiave in **Chiave API**. Vedi [Chiave API](#api-key).
+2. Scegli **Carica modelli** e prendi un modello dall’elenco. Vedi [Modelli di un provider](#models-of-a-provider).
+3. Lascia **Rapido** e scegli **Rivedi snapshot**.
+4. Inserisci un numero piccolo, come 2, in [Max richieste](#max-requests), dai il tuo consenso e avvia. Lo snapshot risulterà **Incompleto**, ma con poca spesa mostra se la chiave, il modello e la connessione funzionano.
+5. Crea uno snapshot senza quel limite e usalo per i controlli successivi.
 
-With **Ollama** or **Local server** you start that program first. The rest is the same without a key.
+Con **Ollama** o **Server locale** avvia prima quel programma. Il resto è uguale, senza chiave.
 
-A simulated snapshot cannot be compared with a real one, so your first real snapshot is the start of a separate line. If you try to schedule real rechecks of a simulated snapshot, the Schedule page offers **Take that snapshot**. It opens this form with the provider, the model and the server address you entered there. The other settings are not carried over.
+Uno snapshot simulato non si può confrontare con uno reale, quindi il tuo primo snapshot reale è l’inizio di una serie separata. Se provi a pianificare controlli reali di uno snapshot simulato, la pagina Pianificazione propone **Crea quello snapshot**. Apre questo modulo con il provider, il modello e l’indirizzo del server che avevi inserito lì. Le altre impostazioni non vengono riportate.
 
-The form keeps your entries while the application is open. A [recheck](#recheck) has its own form, and **Start new instead** leads from there back to this one as you left it. To start with your entries next time, use [Save defaults](#save-defaults).
+Il modulo mantiene quello che hai inserito finché l’applicazione è aperta. Un [nuovo controllo](#recheck) ha un modulo proprio, e da lì **Creane uno nuovo** ti riporta a questo, com’era quando l’hai lasciato. Per ritrovare quello che hai inserito anche la prossima volta, usa [Ricorda scelte](#save-defaults).
 
-When the run ends, the result opens. The file is in the `snapshots` folder of your [data folder](#data-folder). To measure the model again later, choose **Recheck** in the result. A second snapshot from this form normally gets other questions, and then the two cannot be compared.
+Quando l’esecuzione termina, si apre il risultato. Il file è nella cartella `snapshots` della tua [cartella dei dati](#data-folder). Per misurare di nuovo il modello più avanti, scegli **Ricontrolla** nel risultato. Un secondo snapshot creato da questo modulo di norma riceve altre domande, e allora i due non si possono confrontare.
 
-In the terminal, `modelshot snapshot` takes one with your defaults. Each part of the form has an option there.
+Nel terminale, `modelshot snapshot` ne crea uno con le tue scelte predefinite. Ogni parte del modulo ha lì un’opzione.
 
 ### Provider
 
-The provider is the service or program that runs the model you want to ask. It decides where your questions go and whether they can cost money.
+Il provider è il servizio o il programma che fa funzionare il modello a cui vuoi fare le domande. Decide dove vanno le tue domande e se possono costare denaro.
 
-If you are not sure, start with **Simulation**. It shows how everything works and costs nothing.
+Se non hai le idee chiare, comincia con **Simulazione**. Mostra come funziona tutto e non costa nulla.
 
-**Cloud** providers are online services. The form marks them with **may charge your account**. You need an account there and an [API key](#api-key).
+I provider **Cloud** sono servizi online. Il modulo li contrassegna con **può addebitare costi sul tuo account**. Ti servono un account presso di loro e una [chiave API](#api-key).
 
-- **Anthropic**, known for Claude, **OpenAI**, known for ChatGPT, and **Google Gemini** each run the models of that company.
-- **OpenRouter** passes your request on to one of many hosts. The snapshot records which host answered, if OpenRouter reports it. OpenRouter is the only provider that can report a charge for each request, so only here you can use [Stop after reported USD](#stop-after-reported-usd).
+- **Anthropic**, noto per Claude, **OpenAI**, noto per ChatGPT, e **Google Gemini** offrono ciascuno i modelli della propria azienda.
+- **OpenRouter** inoltra la tua richiesta a uno dei molti host. Lo snapshot registra quale host ha risposto, se OpenRouter lo comunica. OpenRouter è l’unico provider che può comunicare il costo di ogni richiesta, quindi solo qui puoi usare [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd).
 
-**On this computer** holds four choices that need no API key:
+**Su questo computer** contiene quattro scelte che non richiedono una chiave API:
 
-- **Simulation** produces scripted answers. No model is asked. See [Simulated responses](#simulated-responses).
-- **Ollama** is a separate program that runs models on your own computer. Install it, download a model and start it first. The snapshot records the digest, a fingerprint of the model file, if Ollama reports the same one before and after an answer.
-- **Local server** is any other program on this computer that offers an address in the format of OpenAI, called an OpenAI-compatible endpoint. Modelshot never sends a key to it, so a server that demands one cannot be used.
-- **Manual import** is for answers that you collect yourself, for example from a chat window. See [Manual import](#manual-import).
+- **Simulazione** produce risposte prestabilite. Non viene interrogato nessun modello. Vedi [Risposte simulate](#simulated-responses).
+- **Ollama** è un programma separato che fa funzionare i modelli sul tuo computer. Prima installalo, scarica un modello e avvialo. Lo snapshot registra il digest, un’impronta del file del modello, se Ollama comunica lo stesso prima e dopo una risposta.
+- **Server locale** è qualsiasi altro programma su questo computer che offre un indirizzo nel formato di OpenAI, detto endpoint compatibile con OpenAI. Modelshot non gli invia mai una chiave, quindi un server che ne esige una non si può usare.
+- **Importazione manuale** serve per le risposte che raccogli tu, per esempio dalla finestra di una chat. Vedi [Importazione manuale](#manual-import).
 
-Rest the pointer on a tile to read what it means. On a recheck, on a schedule and during a run, **Simulation** is called **Simulation (offline)**. Away from the tiles, **Local server** is called **Local OpenAI-compatible**.
+Tieni il puntatore su un riquadro per leggere che cosa significa. In un nuovo controllo, in una pianificazione e durante un’esecuzione, **Simulazione** si chiama **Simulazione (offline)**. Fuori dai riquadri, **Server locale** si chiama **Locale compatibile con OpenAI**.
 
-Modelshot sends text only. It turns no tools on, so a model cannot search the web or run programs through it.
+Modelshot invia solo testo. Non attiva nessuno strumento, quindi attraverso Modelshot un modello non può fare ricerche sul web né eseguire programmi.
 
-When you choose another provider, some entries go and others stay:
+Quando scegli un altro provider, alcuni dati se ne vanno e altri restano:
 
-| Entry | What happens |
+| Dato | Che cosa succede |
 | --- | --- |
-| Model identifier, server address, system prompt | They belong to the provider you typed them for. They leave the form with it and come back when you return to it, as long as the application is open. |
-| API key | Each provider has its own. It is not sent to any other, and it is there again when you return. |
-| Consent to send and pay, permission to run code | Removed. You give them again. |
-| Benchmark, attempts, seed, limits, temperature and the other settings | They stay. |
+| ID del modello, indirizzo del server, prompt di sistema | Appartengono al provider per cui li hai scritti. Lasciano il modulo insieme a lui e ricompaiono quando torni a quel provider, finché l’applicazione è aperta. |
+| Chiave API | Ogni provider ha la sua. Non viene inviata a nessun altro, e la ritrovi quando torni. |
+| Consenso a inviare e pagare, autorizzazione a eseguire codice | Rimossi. Devi darli di nuovo. |
+| Benchmark, prove, seed, limiti, temperatura e le altre impostazioni | Restano. |
 
-A value that stays may not suit the other provider. A temperature of 1.5 is too high for **Anthropic**, for example, and a red sentence then says so. If you use a [settings profile](#settings-profiles), it also applies to the next provider, with its own system prompt if it has one.
+Un valore che resta può non andare bene per l’altro provider. Una temperatura di 1,5, per esempio, è troppo alta per **Anthropic**, e in quel caso una frase rossa lo dice. Se usi un [profilo di impostazioni](#settings-profiles), vale anche per il provider successivo, con il proprio prompt di sistema se ne ha uno.
 
-The cloud connections were tested with prepared replies, not with paid requests. For your first cloud run, a small number under [Max requests](#max-requests) keeps a surprise small.
+Le connessioni cloud sono state provate con risposte preparate, non con richieste a pagamento. Per la tua prima esecuzione nel cloud, un numero piccolo in [Max richieste](#max-requests) limita le conseguenze di un’eventuale sorpresa.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Simulation | One of the eight | Yes | Yes |
+| Simulazione | Uno degli otto | Sì | Sì |
 
-In the terminal, write `--provider NAME` after `modelshot snapshot` or `modelshot recheck`. The names are `ollama`, `compatible`, `openai`, `openrouter`, `anthropic`, `gemini` and `mock`.
+Nel terminale, scrivi `--provider NAME` dopo `modelshot snapshot` o `modelshot recheck`. I nomi sono `ollama`, `compatible`, `openai`, `openrouter`, `anthropic`, `gemini` e `mock`.
 
-### API key
+### Chiave API
 
-The secret text that lets Modelshot use your account at a cloud provider. Whoever has it can spend your money, so Modelshot sends it only to that provider and never writes it into a file of its own.
+Il testo segreto che permette a Modelshot di usare il tuo account presso un provider cloud. Chi lo possiede può spendere il tuo denaro, quindi Modelshot lo invia solo a quel provider e non lo scrive mai in un proprio file.
 
-You create a key on the website of the provider. **Get a key** above the field opens the right page in your browser. A key is not your password, and a subscription to a chat service does not always include one. Create one only for Modelshot, so that you can revoke it alone, and set a spending limit at the provider.
+Una chiave si crea sul sito web del provider. **Ottieni una chiave** sopra il campo apre la pagina giusta nel browser. Una chiave non è la tua password, e un abbonamento a un servizio di chat non ne include sempre una. Creane una solo per Modelshot, così puoi revocare soltanto quella, e imposta un limite di spesa presso il provider.
 
-Paste it into the field **API key**, which appears as soon as you choose a cloud provider. It shows dots instead of the text. The field is also on the form for a recheck or a schedule, and on the review page. Each provider has its own key.
+Incollala nel campo **Chiave API**, che compare appena scegli un provider cloud. Al posto del testo mostra dei puntini. Il campo c’è anche nel modulo per un nuovo controllo o una pianificazione, e nella pagina di verifica. Ogni provider ha la propria chiave.
 
-What happens to the key:
+Che cosa succede alla chiave:
 
-| Place | What Modelshot does with the key |
+| Luogo | Che cosa fa Modelshot con la chiave |
 | --- | --- |
-| Memory of the application | Holds it until you choose **Remove key** or close Modelshot, also after a run. |
-| The provider it belongs to | Sends it over an encrypted connection with **Load models**, with Enter in the key field of the form, and with every request of a run you authorized. With **OpenRouter** also to ask for the charge of a request. |
-| Any other provider, or a server on this computer | Never sends it there. |
-| Snapshots, reports, preferences, saved models and profiles | Never writes it there. |
-| Password store of your system | Only if you tick a box. See [Remember a key](#remember-a-key). |
+| Memoria dell’applicazione | La tiene finché non scegli **Rimuovi chiave** o non chiudi Modelshot, anche dopo un’esecuzione. |
+| Il provider a cui appartiene | La invia tramite una connessione cifrata con **Carica modelli**, con Invio nel campo della chiave del modulo e con ogni richiesta di un’esecuzione che hai autorizzato. Con **OpenRouter** anche per chiedere il costo di una richiesta. |
+| Qualsiasi altro provider, o un server su questo computer | Non la invia mai lì. |
+| Snapshot, report, preferenze, modelli e profili salvati | Non la scrive mai lì. |
+| Archivio delle password del sistema | Solo se spunti una casella. Vedi [Ricorda una chiave](#remember-a-key). |
 
-Typing or pasting a key sends nothing. If you change or remove it, you give your consent to a run again. A schedule takes its own copy of the key when it starts and keeps it in memory until it ends, even if you remove the key from the field. Copies in the clipboard are outside the control of Modelshot.
+Scrivere o incollare una chiave non invia nulla. Se la cambi o la rimuovi, devi dare di nuovo il consenso a un’esecuzione. Una pianificazione prende una propria copia della chiave quando parte e la tiene in memoria finché non termina, anche se rimuovi la chiave dal campo. Le copie negli appunti sono fuori dal controllo di Modelshot.
 
-You can also set an environment variable before you start Modelshot. That is a named value your system hands to programs. The field then says, for example, **Using OPENAI_API_KEY from the environment**.
+Puoi anche impostare una variabile d’ambiente prima di avviare Modelshot. È un valore con un nome, che il sistema passa ai programmi. Il campo dice allora, per esempio, **Viene usata la variabile d’ambiente OPENAI_API_KEY**. Un valore che contiene uno spazio, o che comincia come la chiave di un altro provider, non viene mai usato, e la riga sotto il campo lo dice.
 
-| Provider | Environment variable |
+| Provider | Variabile d’ambiente |
 | --- | --- |
 | Anthropic | `ANTHROPIC_API_KEY` |
 | OpenAI | `OPENAI_API_KEY` |
 | Google Gemini | `GEMINI_API_KEY` |
 | OpenRouter | `OPENROUTER_API_KEY` |
 
-A key in the field wins over the variable. If you change a variable, restart Modelshot. It does not read `.env` files.
+Una chiave nel campo ha la precedenza sulla variabile. Se cambi una variabile, riavvia Modelshot. Modelshot non legge i file `.env`.
 
-The line below the field tells you how things stand:
+La riga sotto il campo ti dice a che punto sei:
 
-- **Kept in memory until you close Modelshot.** The key has not been tested yet. The line is also there while the field is empty.
-- **Anthropic accepted this key.** The provider sent its list of models. This does not prove that your account has credit.
-- **Your saved key. It is sent to this provider only.** The key comes from the password store of your system.
-- **This is not a whole key. Copy it again, without spaces.** It is shorter than 8 characters or contains a space.
-- **This looks like a key for Anthropic, not for OpenAI.** Choose the other provider or paste the other key.
-- **OpenAI did not accept this key. Copy it again or create a new one.** The provider refused it.
+- **Resta in memoria fino alla chiusura di Modelshot.** La chiave non è ancora stata provata. La riga c’è anche quando il campo è vuoto.
+- **Anthropic ha accettato questa chiave.** Il provider ha inviato il suo elenco di modelli. Questo non prova che il tuo account abbia credito.
+- **La tua chiave salvata. Viene inviata solo a questo provider.** La chiave proviene dall’archivio delle password del sistema.
+- **La chiave non è completa. Copiala di nuovo, senza spazi.** Ha meno di 8 caratteri o contiene uno spazio.
+- **Sembra una chiave di Anthropic, non di OpenAI.** Scegli l’altro provider o incolla l’altra chiave.
+- **OpenAI non ha accettato questa chiave. Copiala di nuovo o creane una nuova.** Il provider l’ha respinta.
 
-A run stops at once if the provider refuses the key with the number `HTTP 401` or `HTTP 403`, and the rest of the questions are listed as **Not sent**. The first number usually means a wrong or revoked key, the second a missing right. A provider can also refuse it with another number, and then the run stops after three failures.
+Un’esecuzione si arresta subito se il provider respinge la chiave con il numero `HTTP 401` o `HTTP 403`, e le altre domande ricevono lo stato **Non inviata**. Il primo numero di solito indica una chiave sbagliata o revocata, il secondo un permesso mancante. Google risponde invece con `HTTP 400 API_KEY_INVALID`, e anche allora l’esecuzione si arresta. Un provider può respingerla anche con un altro numero, e in quel caso l’esecuzione si arresta dopo tre errori.
 
-> Paste a key only into this field. Do not type it as a model identifier or into a system prompt, because those are saved in the snapshot. Modelshot refuses to save a text that contains a key it knows, but it cannot recognize every key.
+> Incolla una chiave solo in questo campo. Non scriverla come ID del modello né in un prompt di sistema, perché questi vengono salvati nello snapshot. Modelshot rifiuta di salvare un testo che contiene una chiave che conosce, ma non può riconoscere tutte le chiavi.
 
-If a reply repeats your key, Modelshot throws the reply away and stops the run. See also [Requests fail](#requests-fail).
+Se una risposta ripete la tua chiave, Modelshot scarta la risposta e arresta l’esecuzione. Vedi anche [Le richieste non riescono](#requests-fail).
 
-In the terminal, a run takes the key from the environment variable of the provider, or else the one you saved. `modelshot snapshot --key-from ask` asks for one and forgets it at the end.
+Nel terminale, un’esecuzione prende la chiave dalla variabile d’ambiente del provider, o altrimenti quella che hai salvato. `modelshot snapshot --key-from ask` ne chiede una e alla fine la dimentica.
 
-### Remember a key
+### Ricorda una chiave
 
-Keeps an API key after you close Modelshot, so that you need not paste it again. It goes into the password store of your system, never into a file of Modelshot, and only if you ask for it.
+Conserva una chiave API dopo la chiusura di Modelshot, così non devi incollarla di nuovo. Finisce nell’archivio delle password del sistema, mai in un file di Modelshot, e solo se lo chiedi tu.
 
-Paste a key first. Then tick **Save this key securely in GNOME Keyring** below the field. On Windows the box says **Save this key securely in Windows Credential Manager**. It is empty until you tick it, and each provider has its own. The review page shows the key without this box. At the next start Modelshot reads the key and puts it into the field, where it wins over an environment variable. While no box is ticked, Modelshot does not open the password store.
+Incolla prima una chiave. Poi spunta **Salva questa chiave in modo sicuro in GNOME Keyring** sotto il campo. In Windows la casella dice **Salva questa chiave in modo sicuro in Gestione credenziali di Windows**. È vuota finché non la spunti, e ogni provider ha la sua. La pagina di verifica mostra la chiave senza questa casella. Al prossimo avvio Modelshot legge la chiave e la mette nel campo, dove ha la precedenza su una variabile d’ambiente. Finché non è spuntata nessuna casella, Modelshot non apre l’archivio delle password.
 
-| System | Where the key is kept |
+| Sistema | Dove viene conservata la chiave |
 | --- | --- |
-| Linux | In GNOME Keyring, if it is set up, running and has a password. Modelshot refuses every other store, such as KWallet or KeePassXC, because it cannot check how they write their files. |
-| Windows | In Windows Credential Manager, for this computer only. It does not travel with a work account. |
-| macOS | Nowhere. The box is missing. A Mac ties a saved key to the signature of the program. The signature of Modelshot changes with every version, so each update could ask for your password again. |
+| Linux | In GNOME Keyring, se è configurato, in funzione e ha una password. Modelshot rifiuta qualsiasi altro archivio, come KWallet o KeePassXC, perché non può controllare come scrive i suoi file. |
+| Windows | In Gestione credenziali di Windows, solo per questo computer. Non si sposta insieme a un account di lavoro. |
+| macOS | Da nessuna parte. La casella non c’è. Un Mac lega una chiave salvata alla firma del programma. La firma di Modelshot cambia a ogni versione, quindi ogni aggiornamento potrebbe chiederti di nuovo la password. |
 
-Without the box, paste the key once after each start or set an environment variable. See [API key](#api-key).
+Senza la casella, incolla la chiave una volta dopo ogni avvio oppure imposta una variabile d’ambiente. Vedi [Chiave API](#api-key).
 
-The store keeps the key encrypted. Someone who gets your disk, a backup or a copy of your files cannot read it without your password. It is only as safe as that password, which is usually the one you sign in with. On Windows, an account without a password does not protect the key, and Modelshot cannot notice that.
+L’archivio conserva la chiave cifrata. Chi entra in possesso del tuo disco, di un backup o di una copia dei tuoi file non può leggerla senza la tua password. È sicura solo quanto quella password, che di solito è quella con cui accedi al computer. In Windows, un account senza password non protegge la chiave, e Modelshot non può accorgersene.
 
-It does not protect the key from a program that runs under your own account, because such a program can ask the store for it as Modelshot does. It also does not protect the key from an administrator of the computer.
+Non protegge la chiave da un programma che gira con il tuo stesso account, perché un programma così può chiederla all’archivio come fa Modelshot. Non protegge la chiave nemmeno da un amministratore del computer.
 
-> Leave the box empty on an account that you share with others.
+> Lascia vuota la casella su un account che condividi con altri.
 
-On Linux, Modelshot tests the store before each saving. It saves a made-up value first, looks at the files of the keyring and deletes the value again. The key follows only if an encrypted file was written and the value is not readable in it. In your list of passwords the entry is called `Modelshot: Anthropic API key`, or the same with another provider.
+In Linux, Modelshot mette alla prova l’archivio prima di ogni salvataggio. Salva prima un valore inventato, guarda i file del portachiavi ed elimina di nuovo il valore. La chiave viene salvata solo se è stato scritto un file cifrato e se il valore non vi è leggibile. Nel tuo elenco di password la voce si chiama `Modelshot: Anthropic API key`, o allo stesso modo con un altro provider.
 
-To delete a saved key:
+Per eliminare una chiave salvata:
 
-- Untick the box. The saved copy is deleted, and the key in the field works until you close Modelshot.
-- Choose **Remove and delete** beside the field. This empties the field too.
+- Togli la spunta alla casella. La copia salvata viene eliminata, e la chiave nel campo funziona finché non chiudi Modelshot.
+- Scegli **Rimuovi ed elimina** accanto al campo. Così si svuota anche il campo.
 
-What you may see below the box:
+Che cosa puoi leggere sotto la casella:
 
-- **Optional. Without it, Modelshot forgets the key when it closes.** The box is empty, and nothing is saved.
-- **Saved and encrypted. Untick it to delete it.** The store has the key that is in the field.
-- **An earlier key is still saved. Tick the box to replace it.** You typed another key. **Use it** brings the saved one back, and **Delete it** deletes it.
-- **Your key is saved. The password store is locked.** Choose **Unlock**. Your system may ask for your password. Modelshot never opens a locked store on its own.
-- **No password store answers on this computer, so the key was not saved.** Other sentences that end like this give another reason. The key works until you close Modelshot, and nothing was saved.
-- **Your password store has no password, so it would keep the key as readable text. The key was not saved.** Give your keyring a password, then tick the box again.
-- **Nothing shows that your password store would encrypt the key, so it was not saved. Modelshot can only check GNOME Keyring.** You probably use another store.
-- **Your password store has no password any more, so its file shows this key. Untick it to delete it.** The password was removed later. Also consider replacing the key at your provider.
-- **The saved copy could not be deleted.** The rest of the sentence says where to delete it by hand.
+- **Facoltativo. Se non lo fai, Modelshot dimentica la chiave alla chiusura.** La casella è vuota e non è salvato nulla.
+- **Salvata e cifrata. Togli la spunta per eliminarla.** L’archivio contiene la chiave che è nel campo.
+- **Una chiave precedente è ancora salvata. Spunta la casella per sostituirla.** Hai scritto un’altra chiave. **Usala** fa tornare quella salvata, ed **Eliminala** la elimina.
+- **La tua chiave è salvata. L’archivio delle password è bloccato.** Scegli **Sblocca**. Il sistema può chiederti la password. Modelshot non apre mai di sua iniziativa un archivio bloccato.
+- **Su questo computer non risponde nessun archivio delle password, quindi la chiave non è stata salvata.** Altre frasi con la stessa conclusione indicano un altro motivo. La chiave funziona finché non chiudi Modelshot, e non è stato salvato nulla.
+- **Il tuo archivio delle password non ha una password, quindi conserverebbe la chiave come testo leggibile. La chiave non è stata salvata.** Assegna una password al tuo portachiavi, poi spunta di nuovo la casella.
+- **Nulla indica che il tuo archivio delle password cifrerebbe la chiave, quindi non è stata salvata. Modelshot può verificare solo GNOME Keyring.** Probabilmente usi un altro archivio.
+- **Il tuo archivio delle password non ha più una password, quindi il suo file mostra questa chiave. Togli la spunta per eliminarla.** La password è stata tolta in seguito. Valuta anche se sostituire la chiave presso il provider.
+- **Impossibile eliminare la copia salvata.** Il resto della frase dice dove eliminarla a mano.
 
-The file `kept-keys.json` in your [data folder](#data-folder) lists the providers for which you ticked the box. It holds no key.
+Il file `kept-keys.json` nella tua [cartella dei dati](#data-folder) elenca i provider per cui hai spuntato la casella. Non contiene nessuna chiave.
 
-In the terminal, `modelshot key save PROVIDER` keeps a key in the same place, `modelshot key list` shows which ones are kept and `modelshot key forget PROVIDER` deletes one.
+Nel terminale, `modelshot key save PROVIDER` conserva una chiave nello stesso posto, `modelshot key list` mostra quali sono conservate e `modelshot key forget PROVIDER` ne elimina una.
 
-### Model identifier
+### ID modello
 
-The exact name by which your provider knows the model. Modelshot sends it with every question and saves it with the answers.
+Il nome esatto con cui il provider conosce il modello. Modelshot lo invia con ogni domanda e lo salva insieme alle risposte.
 
-You can type it, or choose it from the list that the provider sends. See [Models of a provider](#models-of-a-provider). The name in a chat window is often a different one.
+Puoi scriverlo, oppure sceglierlo dall’elenco che invia il provider. Vedi [Modelli di un provider](#models-of-a-provider). Il nome che compare nella finestra di una chat è spesso diverso.
 
-- **OpenRouter** uses names of the form `VENDOR/MODEL`.
-- **Google Gemini** needs the bare name, without `models/` in front.
-- **Ollama** and **Local server** use the names of the models that you installed there.
-- **Manual import** calls the field **Model name**. Any label will do.
+- **OpenRouter** usa nomi della forma `VENDOR/MODEL`.
+- **Google Gemini** richiede solo il nome, senza `models/` davanti.
+- **Ollama** e **Server locale** usano i nomi dei modelli che hai installato lì.
+- **Importazione manuale** chiama il campo **Nome del modello**. Va bene qualsiasi etichetta.
 
-On a recheck or schedule the name of the earlier snapshot is filled in. **Change model** opens the field.
+In un nuovo controllo o in una pianificazione, il nome dello snapshot precedente è già inserito. **Cambia modello** apre il campo.
 
-Without the list, Modelshot does not check the name before a run. A wrong name usually leads to the status **Provider error**, and the run stops after three identical failures. With the list, a name that is missing from it shows **Not in the list of OpenAI. It is sent exactly as typed.** You can still use it.
+Senza l’elenco, Modelshot non controlla il nome prima di un’esecuzione. Un nome sbagliato di solito porta allo stato **Errore del provider**, e l’esecuzione si arresta dopo tre errori identici. Con l’elenco, un nome che non vi compare mostra **Non è nell’elenco di OpenAI. Viene inviato esattamente come l’hai scritto.** Puoi usarlo lo stesso.
 
-Some names are aliases, which a provider can move to a newer model at any time. So Modelshot also records the name and version that an answer reports. See [Model and configuration](#model-and-configuration).
+Alcuni nomi sono alias, che un provider può spostare su un modello più recente in qualsiasi momento. Per questo Modelshot registra anche il nome e la versione comunicati con una risposta. Vedi [Modello e configurazione](#model-and-configuration).
 
-To use the same model again without typing, choose **Save this model** below the field. See [Saved models](#saved-models).
+Per usare di nuovo lo stesso modello senza scriverne il nome, scegli **Salva questo modello** sotto il campo. Vedi [Modelli salvati](#saved-models).
 
-> Never type an API key here, because the name is sent and saved with the snapshot. A text that begins like a known key is refused with **This looks like an API key.** Modelshot cannot recognize every key.
+> Non scrivere mai qui una chiave API, perché il nome viene inviato e salvato con lo snapshot. Un testo che comincia come una chiave nota viene rifiutato con **Sembra una chiave API.** Modelshot non può riconoscere tutte le chiavi.
 
-A name that cannot be used shows **Not a model identifier. It is too long or has a hidden character.** or, for Google, **Not a model identifier of Google Gemini.** with the way to correct it.
+Un nome che non si può usare mostra **Non è un ID di modello. È troppo lungo o contiene un carattere nascosto.** oppure, per Google, **Non è un ID di modello di Google Gemini.** con il modo per correggerlo.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Empty | 1 to 256 bytes, about as many letters | Yes | Yes |
+| Vuoto | Da 1 a 256 byte, circa altrettante lettere | Sì | Sì |
 
-In the terminal, write it after `--model`, as in `modelshot snapshot --provider ollama --model llama3.2`.
+Nel terminale, scrivilo dopo `--model`, come in `modelshot snapshot --provider ollama --model llama3.2`.
 
-### Models of a provider
+### Modelli di un provider
 
-Asks your provider which models you can use and lets you pick one, so that you need not know its exact name. No question of a benchmark is sent for it.
+Chiede al provider quali modelli puoi usare e te ne fa scegliere uno, così non devi conoscerne il nome esatto. Per farlo non viene inviata nessuna domanda di un benchmark.
 
-Choose **Load models** beside the model identifier. For a cloud provider you need an [API key](#api-key) first, and this request sends the key to that provider. Pressing Enter in the key field does the same. Modelshot never asks for the list on its own, neither while you type nor when you open a page. **Cancel** stops waiting, and **Refresh** asks again.
+Scegli **Carica modelli** accanto all’ID del modello. Per un provider cloud ti serve prima una [chiave API](#api-key), e questa richiesta invia la chiave a quel provider. Premere Invio nel campo della chiave fa lo stesso. Modelshot non chiede mai l’elenco di sua iniziativa, né mentre scrivi né quando apri una pagina. **Annulla** smette di aspettare, e **Aggiorna** lo chiede di nuovo.
 
-The list opens below or above the field. Type a part of the name to shorten it, move with the arrow keys and press Enter, or click a row. The arrow at the right of the field opens it again. Nothing is chosen for you.
+L’elenco si apre sotto o sopra il campo. Scrivi una parte del nome per accorciarlo, spostati con i tasti freccia e premi Invio, oppure fai clic su una riga. La freccia a destra del campo lo riapre. Nulla viene scelto al posto tuo.
 
-What a row and the line below the field can tell you depends on the provider:
+Quello che una riga e la riga sotto il campo possono dirti dipende dal provider:
 
-| Provider | Shown besides the identifier |
+| Provider | Che cosa mostra oltre all’ID |
 | --- | --- |
-| Anthropic | Name, release day, input tokens, day of retirement |
-| OpenAI | Release day, day of retirement |
-| Google Gemini | Name, input tokens |
-| OpenRouter | Name, release day, input tokens, day of retirement |
-| Ollama and Local server | Only the identifier |
+| Anthropic | Nome, giorno di rilascio, token di input, giorno di ritiro |
+| OpenAI | Giorno di rilascio, giorno di ritiro |
+| Google Gemini | Nome, token di input |
+| OpenRouter | Nome, giorno di rilascio, token di input, giorno di ritiro |
+| Ollama e Server locale | Solo l’ID |
 
-Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
+Ogni dato compare solo se il provider lo comunica. I token di input sono la quantità massima di testo che il modello può leggere in una volta. **In dismissione** o un giorno di ritiro significano che il provider intende togliere il modello, e allora un controllo successivo può non riuscire. Se vuoi seguire un modello a lungo, scegline un altro.
 
-Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, such as images, sound, embeddings or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
+Quando il provider indica le date, i modelli più recenti vengono per primi. I modelli che probabilmente non rispondono con un testo a una singola domanda stanno in fondo, in **Altri usi, come immagini, audio o batch**. L’elenco ha al massimo 5.000 voci. Se è più lungo, puoi comunque scrivere il nome esatto di qualsiasi altro modello.
 
-The request does not count toward [Max requests](#max-requests). The providers do not say whether it is free. The list stays in memory only and is not part of a snapshot. If you edit the key or the server address, it is discarded.
+La richiesta non conta per [Max richieste](#max-requests). I provider non dicono se è gratuita. L’elenco resta solo in memoria e non fa parte di uno snapshot. Se modifichi la chiave o l’indirizzo del server, viene scartato.
 
-If it does not work:
+Se non funziona:
 
-- **OpenAI did not accept this key. Copy it again or create a new one.** Correct the key.
-- **OpenAI does not let this key list models. You can still type the exact ID.** The key may still be good for questions.
-- **OpenAI is limiting requests. Wait a moment and try again.**
-- **Could not reach OpenAI. Check the internet connection and try again.**
-- **OpenAI did not answer in time. Try again.** Modelshot waits 20 seconds for a cloud provider and 5 seconds for a local server.
-- **Nothing answers at** and an address means that your local server is not running or uses another address. See [Server address](#server-address).
-- **Your local server asks for a key, and Modelshot sends none to local servers.** Turn that demand off in the server.
+- **OpenAI non ha accettato questa chiave. Copiala di nuovo o creane una nuova.** Correggi la chiave.
+- **OpenAI non permette a questa chiave di elencare i modelli. Puoi comunque scrivere l’ID esatto.** La chiave può essere comunque valida per le domande.
+- **OpenAI sta limitando le richieste. Attendi un momento e riprova.**
+- **Impossibile raggiungere OpenAI. Verifica la connessione a Internet e riprova.**
+- **OpenAI non ha risposto in tempo. Riprova.** Modelshot aspetta 20 secondi per un provider cloud e 5 secondi per un server locale.
+- **All’indirizzo** seguito da un indirizzo a cui non risponde nulla significa che il tuo server locale non è in funzione o usa un altro indirizzo. Vedi [Indirizzo del server](#server-address).
+- **Il tuo server locale chiede una chiave, ma Modelshot non invia chiavi ai server locali.** Disattiva questa richiesta nel server.
 
-These lists were tested with simulated servers, not with real accounts.
+Questi elenchi sono stati provati con server simulati, non con account reali.
 
-In the terminal, `modelshot models --provider PROVIDER` prints the same list.
+Nel terminale, `modelshot models --provider PROVIDER` stampa lo stesso elenco.
 
-### Saved models
+### Modelli salvati
 
-A list of models you use often, kept on this computer. Choosing one fills in the provider, the exact identifier and the server address, so you do not type them again.
+Un elenco dei modelli che usi spesso, conservato su questo computer. Quando ne scegli uno, vengono inseriti il provider, l’ID esatto e l’indirizzo del server, così non devi scriverli di nuovo.
 
-Enter a model in the form, then choose **Save this model** below the identifier. The line then says **Saved on this computer**, and **Edit…** beside it opens the entry. You can save models of every provider except **Simulation**. No key is saved.
+Inserisci un modello nel modulo, poi scegli **Salva questo modello** sotto l’ID. La riga dice allora **Salvato su questo computer**, e **Modifica…** accanto apre la voce. Puoi salvare modelli di tutti i provider tranne **Simulazione**. Non viene salvata nessuna chiave.
 
-Once you have one, a list stands above the providers. It names the saved model that is in the form, or says **Choose a saved model**. A choice there sends nothing. It changes the provider, the identifier and the server address, and it removes your consent, so you review the run again. The benchmark, the seed and the settings stay. A system prompt you typed for another provider does not come along.
+Quando ne hai almeno uno, sopra i provider c’è un elenco. Indica il modello salvato che è nel modulo, oppure dice **Scegli un modello salvato**. Una scelta lì non invia nulla. Cambia il provider, l’ID e l’indirizzo del server, e rimuove il tuo consenso, quindi verifichi di nuovo l’esecuzione. Il benchmark, il seed e le impostazioni restano. Un prompt di sistema che avevi scritto per un altro provider non viene riportato.
 
-**Manage…** beside the list opens the window **Saved models**. You also reach it from the [search](#find-anything).
+**Gestisci…** accanto all’elenco apre la finestra **Modelli salvati**. Ci arrivi anche dalla [ricerca](#find-anything).
 
-- **Use** puts the model into the form. The one that is there already is marked **In the form**.
-- **Edit** opens the entry. **Alias (optional)** is a short name of your own with at most 80 characters. The list then shows it in front of the identifier. Finish with **Save changes**.
-- The cross deletes the entry at once, without a question. **Undo** brings it back until you do something else or close the window.
+- **Usa** mette il modello nel modulo. Quello che c’è già è contrassegnato con **Nel modulo**.
+- **Modifica** apre la voce. **Alias (facoltativo)** è un nome breve scelto da te, di al massimo 80 caratteri. L’elenco lo mostra poi davanti all’ID. Concludi con **Salva modifiche**.
+- La X elimina subito la voce, senza chiedere conferma. **Annulla rimozione** la fa tornare finché non fai qualcos’altro o non chiudi la finestra.
 
-You can keep up to 200 models. Editing or deleting one changes no snapshot.
+Puoi conservare fino a 200 modelli. Modificarne o eliminarne uno non cambia nessuno snapshot.
 
-- **This model is already saved.** The same provider, identifier and address are in the list.
-- **Another model of this provider has the same alias.** Choose another alias.
-- **This entry was changed in another window. Open the list again.** A second Modelshot changed it first.
+- **Questo modello è già salvato.** Lo stesso provider, lo stesso ID e lo stesso indirizzo sono già nell’elenco.
+- **Un altro modello di questo provider ha lo stesso alias.** Scegli un altro alias.
+- **Nel frattempo questa voce è stata modificata altrove. Guarda di nuovo l’elenco.** Un secondo Modelshot l’ha modificata prima.
 
-The entries are in the file `saved.json` in your [data folder](#data-folder), as readable text. It also holds your [settings profiles](#settings-profiles). The command line uses the same file.
+Le voci sono nel file `saved.json` della tua [cartella dei dati](#data-folder), come testo leggibile. Il file contiene anche i tuoi [profili di impostazioni](#settings-profiles). La riga di comando usa lo stesso file.
 
-If the file is damaged, you see **The saved models and profiles cannot be read.** Everything else works, and nothing writes over the file. **Details** explains it. **Keep old file and start over** moves the file into a folder whose name starts with `saved-before-reset-` and begins an empty list.
+Se il file è danneggiato, vedi **Impossibile leggere i modelli e i profili salvati.** Tutto il resto funziona, e nulla viene scritto sopra il file. **Dettagli** spiega il problema. **Conserva il vecchio file e ricomincia** sposta il file in una cartella il cui nome comincia con `saved-before-reset-` e inizia un elenco vuoto.
 
-In the terminal, `modelshot saved model list` shows them, and `modelshot snapshot --saved-model NAME` uses one.
+Nel terminale, `modelshot saved model list` li mostra, e `modelshot snapshot --saved-model NAME` ne usa uno.
 
-### Simulated responses
+### Risposte simulate
 
-Chooses which scripted answers the simulation gives. No model is asked, so the scores show how the application works and nothing else.
+Sceglie quali risposte prestabilite dà la simulazione. Non viene interrogato nessun modello, quindi i punteggi mostrano come funziona l’applicazione e nient’altro.
 
-- **All correct** gives the expected answer to every question.
-- **Some incorrect** gives a wrong answer to the first and third of every six questions. With **Quick**, 4 of 12 answers are wrong, and both scores are 66.7%.
-- **Some unavailable** gives no answer to the first two of every six questions. They get the statuses **Timeout** and **Rate limited**. The score of the remaining answers is still 100%, but the snapshot is **Partial**. This shows why you should read the number of graded answers beside a score.
+- **Tutte corrette** dà la risposta attesa a ogni domanda.
+- **Alcune errate** dà una risposta sbagliata alla prima e alla terza di ogni sei domande. Con **Rapido**, 4 risposte su 12 sono sbagliate, e i due punteggi sono al 66,7%.
+- **Alcune non disponibili** non dà nessuna risposta alle prime due di ogni sei domande. Queste ricevono gli stati **Timeout** e **Limite del provider**. Il punteggio delle risposte rimaste è comunque del 100%, ma lo snapshot è **Incompleto**. Questo mostra perché conviene leggere quante risposte sono valutate accanto a un punteggio.
 
-To see a complete comparison, capture **All correct**, choose **Recheck** in the result, and capture again with **Some incorrect**. You find the choice under **Change model**.
+Per vedere un confronto completo, crea uno snapshot con **Tutte corrette**, scegli **Ricontrolla** nel risultato e creane un altro con **Alcune errate**. Trovi la scelta in **Cambia modello**.
 
-Two kinds of [extra tasks](#extra-tasks) get no grade at first, even with **All correct**. They need a person or a container.
+Due tipi di [domande aggiuntive](#extra-tasks) all’inizio non ricevono una valutazione, nemmeno con **Tutte corrette**. Serve una persona o un container.
 
-Every such snapshot carries the tag **Simulated** and cannot be compared with a real one. Its details, its reports and the command line call the three choices `perfect`, `regressed` and `flaky`.
+Ogni snapshot di questo tipo porta l’etichetta **Simulato** e non si può confrontare con uno reale. I suoi dettagli, i suoi report e la riga di comando chiamano le tre scelte `perfect`, `regressed` e `flaky`.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| All correct | One of the three | Yes | Yes |
+| Tutte corrette | Una delle tre scelte | Sì | Sì |
 
-In the terminal, use `modelshot snapshot --model mock:perfect`, `mock:regressed` or `mock:flaky`.
+Nel terminale, usa `modelshot snapshot --model mock:perfect`, `mock:regressed` o `mock:flaky`.
 
-### Benchmark size
+### Dimensione del benchmark
 
-Decides how many questions the model gets. More questions take longer and cost more with a paid provider, and they make a small change easier to tell from chance.
+Decide quante domande riceve il modello. Più domande richiedono più tempo e costano di più con un provider a pagamento, e permettono di distinguere meglio un piccolo cambiamento dal caso.
 
-| Choice | Questions | Input, about |
+| Scelta | Domande | Input, circa |
 | --- | --- | --- |
-| **Quick** | 6 Replay and 6 Fresh | 6,000 tokens |
-| **Standard** | 25 Replay and 25 Fresh | 39,000 tokens |
-| **Thorough** | 50 Replay and 50 Fresh | 98,000 tokens |
+| **Rapido** | 6 ripetute e 6 nuove | 6.000 token |
+| **Standard** | 25 ripetute e 25 nuove | 39.000 token |
+| **Approfondito** | 50 ripetute e 50 nuove | 98.000 token |
 
-Replay questions repeat in every recheck, and Fresh ones are different each time. A token is a piece of a word, the unit providers count. The estimate assumes four letters for each. It is for mixed difficulty and one attempt, without the answers. [Extra tasks](#extra-tasks) add to the number on the tile.
+Le domande ripetute tornano in ogni nuovo controllo, e quelle nuove sono diverse ogni volta. Un token è un pezzo di parola, l’unità che contano i provider. La stima considera quattro lettere per ogni token. Vale per la difficoltà mista e una sola prova, senza le risposte. Le [domande aggiuntive](#extra-tasks) si sommano al numero indicato nel riquadro.
 
-Use **Quick** to check that a connection works, and a larger size to follow a model over time. With enough questions, a comparison also shows a range of uncertainty. With **Mixed** difficulty, **Standard** can give it for the Replay questions and **Thorough** also for the Fresh ones. **Quick** gives none. See [How sure a comparison is](#how-sure-a-comparison-is).
+Usa **Rapido** per verificare che una connessione funzioni, e una dimensione più grande per seguire un modello nel tempo. Con abbastanza domande, un confronto mostra anche un intervallo di incertezza. Con la difficoltà **Mista**, **Standard** può indicarlo per le domande ripetute e **Approfondito** anche per quelle nuove. **Rapido** non ne dà nessuno. Vedi [Quanto è certo un confronto](#how-sure-a-comparison-is).
 
-Choose before your first snapshot. A [recheck](#recheck) keeps the size and the Replay questions, so the two can be compared.
+Scegli prima del tuo primo snapshot. Un [nuovo controllo](#recheck) mantiene la dimensione e le domande ripetute, così i due si possono confrontare.
 
-**Your own** asks your own questions instead. The tile opens a list:
+**I tuoi** pone invece le tue domande. Il riquadro apre un elenco:
 
-- Every benchmark in [your library](#your-library), with its version and number of questions. If two would look the same, each one also says what only it has, such as its author or its terms. Choose one to use it.
-- **Write a new benchmark** leads to the Benchmarks page. See [New benchmark](#new-benchmark).
-- **Choose a file…** takes a benchmark file from any folder. Its name ends in `.modelshot-pack`. This does not add it to your library.
+- Tutti i benchmark della [tua libreria](#your-library), con la versione e il numero di domande. Se due avrebbero lo stesso aspetto, ognuno indica anche ciò che ha solo lui, per esempio l’autore o le condizioni. Scegline uno per usarlo.
+- **Scrivi nuovo benchmark** porta alla pagina Benchmark. Vedi [Nuovo benchmark](#new-benchmark).
+- **Scegli file…** prende un file di benchmark da qualsiasi cartella. Il suo nome finisce in `.modelshot-pack`. Così il benchmark non viene aggiunto alla tua libreria.
 
-The tile then shows the name and the number of questions, and a line below says **Choose a built-in size to stop using it.** If its questions come in several versions, the line says that too. See [Several versions of a question](#several-versions-of-a-question). [Extra tasks](#extra-tasks), [Difficulty](#difficulty) and [Save defaults](#save-defaults) are for built-in sizes only and disappear. **Review questions** in the form shows every question of the file, for every provider.
+Il riquadro mostra poi il nome e il numero di domande, e una riga sotto dice **Per non usarlo più, scegli una delle dimensioni pronte.** Se le sue domande hanno più varianti, la riga dice anche questo. Vedi [Più varianti di una domanda](#several-versions-of-a-question). [Domande aggiuntive](#extra-tasks), [Difficoltà](#difficulty) e [Ricorda scelte](#save-defaults) valgono solo per le dimensioni pronte e scompaiono. **Rivedi domande** nel modulo mostra tutte le domande del file, per qualsiasi provider.
 
-Modelshot reads the file when you choose it. If you change the file afterwards, choose it again.
+Modelshot legge il file quando lo scegli. Se poi modifichi il file, sceglilo di nuovo.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Quick | A built-in size or your own benchmark | Only a built-in size | Yes |
+| Rapido | Una dimensione pronta o un tuo benchmark | Solo una dimensione pronta | Sì |
 
-In the terminal, use `modelshot snapshot --preset quick`, `standard` or `thorough`. `--pack NAME` uses a benchmark of your own.
+Nel terminale, usa `modelshot snapshot --preset quick`, `standard` o `thorough`. `--pack NAME` usa un tuo benchmark.
 
-### Advanced settings
+### Impostazioni avanzate
 
-The settings behind this line have good defaults, so a first snapshot needs none of them. Open it to add longer tasks, ask each question more than once, or change what is sent with every question.
+Le impostazioni dietro questa riga hanno buoni valori predefiniti, quindi per un primo snapshot non ne serve nessuna. Aprila per aggiungere domande più lunghe, per porre ogni domanda più di una volta o per cambiare ciò che viene inviato con ogni domanda.
 
-What you see depends on the provider and on the benchmark:
+Quello che vedi dipende dal provider e dal benchmark:
 
-| Option | Shown for |
+| Opzione | Quando compare |
 | --- | --- |
-| [Extra tasks](#extra-tasks), [Difficulty](#difficulty) | A new snapshot with a built-in benchmark |
-| [Attempts per task](#attempts-per-task) | A new snapshot |
-| [Seed](#seed) | A new snapshot, or a recheck as **Fresh seed**, unless the questions of the benchmark are fixed |
-| [Server address](#server-address) | Ollama and Local server |
-| [Settings profile](#settings-profiles), [Output token cap](#output-token-cap), [Retries](#retries), [Timeout](#timeout), [Temperature](#temperature), [Top p](#top-p), [System prompt](#system-prompt) | Cloud providers, Ollama and Local server |
-| [Reasoning effort](#reasoning-effort) | OpenAI, OpenRouter and Local server |
-| [Save defaults](#save-defaults) | A new snapshot with a built-in benchmark |
+| [Domande aggiuntive](#extra-tasks), [Difficoltà](#difficulty) | Un nuovo snapshot con un benchmark integrato |
+| [Prove per domanda](#attempts-per-task) | Un nuovo snapshot |
+| [Seed](#seed) | Un nuovo snapshot, o un nuovo controllo come **Seed domande nuove**, a meno che le domande del benchmark siano fisse |
+| [Indirizzo del server](#server-address) | Ollama e Server locale |
+| [Profilo di impostazioni](#settings-profiles), [Max token di output](#output-token-cap), [Nuovi tentativi](#retries), [Timeout](#timeout), [Temperatura](#temperature), [Top p](#top-p), [Prompt di sistema](#system-prompt) | Provider cloud, Ollama e Server locale |
+| [Sforzo di ragionamento](#reasoning-effort) | OpenAI, OpenRouter e Server locale |
+| [Ricorda scelte](#save-defaults) | Un nuovo snapshot con un benchmark integrato |
 
-A schedule repeats the questions of its baseline, so it offers only the settings of the requests. The line is missing when none of these options applies.
+Una pianificazione ripete le domande del suo snapshot di riferimento, quindi offre solo le impostazioni delle richieste. La riga manca quando non si applica nessuna di queste opzioni.
 
-In a number field, use the minus and plus buttons, click it to type a value, or drag it. A text field with a red outline holds a value that cannot be used.
+In un campo numerico, usa i pulsanti meno e più, fai clic per scrivere un valore, oppure trascina. Un campo di testo con il contorno rosso contiene un valore che non si può usare.
 
-A closed line can hide a wrong value. The button is then gray, and a red message near it says what is wrong, for example **Temperature must be between 0 and 2.** Open the line to correct it.
+Una riga chiusa può nascondere un valore sbagliato. In quel caso il pulsante è grigio, e un messaggio rosso vicino dice che cosa non va, per esempio **La temperatura deve essere compresa tra 0 e 2.** Apri la riga per correggerlo.
 
-In the terminal, nothing is folded. `modelshot snapshot --help` shows every setting.
+Nel terminale non c’è nulla di nascosto. `modelshot snapshot --help` mostra tutte le impostazioni.
 
-### Extra tasks
+### Domande aggiuntive
 
-Adds longer tasks to a built-in benchmark. Each one adds two questions, one that repeats in every recheck and one that is different each time.
+Aggiunge domande più lunghe a un benchmark integrato. Ogni tipo ne aggiunge due, una che si ripete in ogni nuovo controllo e una che è diversa ogni volta.
 
-- **Written rubric** asks for a short explanation under an invented company policy, worth 3 points. A person or a second model has to grade it. Until then it shows **Awaiting a human or AI rubric review.** See [Review an answer](#review-an-answer).
-- **Rust submission** asks for a complete program in the language Rust, worth 31 points. Modelshot grades it only if you let the program run in a container. See [Code execution](#code-execution).
-- **Multi-file repair** shows three small Rust files with two mistakes and asks for the repairs and the results, worth 6 points. Modelshot grades it at once and runs no code.
+- **Testo libero con criteri** chiede una breve spiegazione in base a un regolamento aziendale inventato e vale 3 punti. Deve valutarla una persona o un secondo modello. Fino ad allora mostra **In attesa della valutazione di una persona o di un giudice AI.** Vedi [Valuta una risposta](#review-an-answer).
+- **Programma in Rust** chiede un programma completo nel linguaggio Rust e vale 31 punti. Modelshot lo valuta solo se permetti di eseguire il programma in un container. Vedi [Esecuzione del codice](#code-execution).
+- **Patch su più file** mostra tre piccoli file in Rust con due errori e chiede le correzioni e i risultati. Vale 6 punti. Modelshot la valuta subito e non esegue nessun codice.
 
-An answer without a grade makes the snapshot **Partial** and keeps it out of the [score history](#score-history), even if you review it later. Add the first two only if you plan to grade them.
+Una risposta senza valutazione rende lo snapshot **Incompleto** e lo tiene fuori dalla [cronologia dei punteggi](#score-history), anche se la valuti in seguito. Aggiungi le prime due solo se hai intenzione di valutarle.
 
-A graded extra task also removes the range of uncertainty for the Fresh score, because it has no second question of its kind.
+Una domanda aggiuntiva valutata toglie anche l’intervallo di incertezza del punteggio delle domande nuove, perché non c’è una seconda domanda del suo tipo.
 
-With **Mixed** difficulty all of them are level 1 in **Quick**, level 2 in **Standard** and level 3 in **Thorough**. A fixed [difficulty](#difficulty) applies to them too.
+Con la difficoltà **Mista** sono tutte di livello 1 in **Rapido**, di livello 2 in **Standard** e di livello 3 in **Approfondito**. Una [difficoltà](#difficulty) fissa vale anche per loro.
 
-In the list of questions they are called **Grounded explanation**, **Rust stdin** and **Rust repository repair**. In the score each counts as one question, whatever its points.
+Nell’elenco delle domande si chiamano **Spiegazione fondata sul testo**, **Rust con stdin** e **Correzione di un repository Rust**. Nel punteggio ognuna conta come una domanda, qualunque sia il numero dei suoi punti.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| All off | On or off, each | Yes | Yes |
+| Tutte disattivate | Attivata o disattivata, per ciascuna | Sì | Sì |
 
-In the terminal, add `--code`, `--writing` or `--repository` to `modelshot snapshot`.
+Nel terminale, aggiungi `--code`, `--writing` o `--repository` a `modelshot snapshot`.
 
-### Difficulty
+### Difficoltà
 
-Sets how hard the questions of a built-in benchmark are, from 1 to 3. Higher levels use longer lists, more rules and longer documents.
+Stabilisce quanto sono difficili le domande di un benchmark integrato, da 1 a 3. I livelli più alti usano elenchi più lunghi, più regole e documenti più lunghi.
 
-- **Mixed** takes the three levels in turn. **Quick** then has two questions of each level among the repeated ones and two among the others. Keep it if you have no reason for another.
-- **1** is short. All questions of **Quick** together are about 1,400 tokens long.
-- **2** is in between, with about 5,900 tokens.
-- **3** contains long texts to search. All questions of **Quick** together are about 26,000 tokens long, and one alone can have 12,000. That takes more time, costs more with a paid provider, and has to fit into what your model can read at once.
+- **Mista** alterna i tre livelli. **Rapido** ha allora due domande di ogni livello tra quelle ripetute e due tra le altre. Lasciala se non hai un motivo per sceglierne un’altra.
+- **1** è breve. Tutte le domande di **Rapido** insieme sono lunghe circa 1.400 token.
+- **2** è una via di mezzo, con circa 5.900 token.
+- **3** contiene testi lunghi in cui cercare. Tutte le domande di **Rapido** insieme sono lunghe circa 26.000 token, e una sola può averne 12.000. Richiede più tempo, costa di più con un provider a pagamento e deve stare in ciò che il tuo modello può leggere in una volta.
 
-Choose a fixed level if a model solves everything at **Mixed**, or almost nothing. A score that is always 100% or 0% cannot show a change.
+Scegli un livello fisso se con la difficoltà **Mista** un modello risolve tutto, o quasi nulla. Un punteggio che è sempre 100% o 0% non può mostrare un cambiamento.
 
-The levels are steps in how the questions are built. Nobody has measured how hard they are for people or models. Level 3 is not three times as hard as level 1.
+I livelli sono gradini nel modo in cui sono costruite le domande. Nessuno ha misurato quanto siano difficili per le persone o per i modelli. Il livello 3 non è tre volte più difficile del livello 1.
 
-A [recheck](#recheck) keeps the difficulty. Snapshots with different ones cannot be compared.
+Un [nuovo controllo](#recheck) mantiene la difficoltà. Gli snapshot con difficoltà diverse non si possono confrontare.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Mixed | Mixed, 1, 2 or 3 | No | Yes |
+| Mista | Mista, 1, 2 o 3 | No | Sì |
 
-In the terminal, use `modelshot snapshot --difficulty 2`.
+Nel terminale, usa `modelshot snapshot --difficulty 2`.
 
-### Attempts per task
+### Prove per domanda
 
-How many times the model answers each question in one run. Several attempts show whether it gives the same answer every time.
+Quante volte il modello risponde a ogni domanda in un’esecuzione. Più prove mostrano se dà ogni volta la stessa risposta.
 
-A model can answer the same question differently twice. With one attempt you cannot tell a stable mistake from an unlucky one. With several, the score of a question is the average of its graded attempts, and the results show the range within a task. See [Scores by skill](#scores-by-skill).
+Un modello può rispondere in modo diverso due volte alla stessa domanda. Con una sola prova non puoi distinguere un errore stabile da uno dovuto alla sfortuna. Con più prove, il punteggio di una domanda è la media delle sue prove valutate, e i risultati mostrano lo scarto all’interno di una domanda. Vedi [Punteggi per abilità](#scores-by-skill).
 
-The number multiplies the requests, the time and the possible cost. **Quick** with 3 attempts sends 36 requests instead of 12. The panel then says **3 attempts per question, 36 in total.**
+Il numero moltiplica le richieste, il tempo e l’eventuale costo. **Rapido** con 3 prove invia 36 richieste invece di 12. Il pannello dice allora **3 prove per domanda, 36 in totale.**
 
-Each attempt is a separate request. The model does not see its earlier answers.
+Ogni prova è una richiesta separata. Il modello non vede le sue risposte precedenti.
 
-One attempt is enough for a first look. It is also the only setting with which a comparison shows the exact test. A recheck keeps the number, because snapshots with different numbers cannot be compared.
+Per un primo sguardo basta una prova. È anche l’unica impostazione con cui un confronto mostra il test esatto. Un nuovo controllo mantiene il numero, perché gli snapshot con numeri diversi non si possono confrontare.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| 1 | 1 to 10 | Yes | Yes |
+| 1 | Da 1 a 10 | Sì | Sì |
 
-In the terminal, use `modelshot snapshot --repeats 3`.
+Nel terminale, usa `modelshot snapshot --repeats 3`.
 
 ### Seed
 
-A number that decides which questions are generated. The same number gives the same questions again, and another number gives different ones.
+Un numero che decide quali domande vengono generate. Lo stesso numero dà di nuovo le stesse domande, e un altro numero ne dà di diverse.
 
-Leave the field empty. It then shows **Automatic**, and the current date and time become the seed.
+Lascia vuoto il campo. Mostra allora **Automatico**, e come seed vengono usate la data e l’ora attuali.
 
-Type a number if someone else should get your exact questions, or if you want to test two models on the same ones. For example, `42` always gives the same questions with the same size, extra tasks and difficulty, as long as the version of the question generator is the same.
+Scrivi un numero se qualcun altro deve ricevere esattamente le tue domande, o se vuoi provare due modelli con le stesse. Per esempio, `42` dà sempre le stesse domande a parità di dimensione, domande aggiuntive e difficoltà, finché la versione del generatore di domande è la stessa.
 
-The seed never reaches the model, and it does not make the answers repeat.
+Il seed non arriva mai al modello e non fa sì che le risposte si ripetano.
 
-On a recheck the field is called **Fresh seed**. It chooses only the Fresh questions, because the Replay questions stay as they are. If your number would repeat an earlier question, Modelshot takes another one. A message that starts with **Fresh seed** names your number and the one that was used.
+In un nuovo controllo il campo si chiama **Seed domande nuove**. Sceglie solo le domande nuove, perché quelle ripetute restano come sono. Se il tuo numero ripeterebbe una domanda precedente, Modelshot ne prende un altro. Un messaggio che comincia con **Il seed** indica il tuo numero e quello che è stato usato.
 
-A benchmark of your own whose questions have only one version has no seed. The snapshot shows its seeds under [Model and configuration](#model-and-configuration).
+Un tuo benchmark le cui domande hanno una sola variante non ha un seed. Lo snapshot mostra i suoi seed in [Modello e configurazione](#model-and-configuration).
 
-If the text cannot be used, the field gets a red outline and the panel shows **Seed must be a whole number from 0 to 18446744073709551615.** Correct the number or empty the field.
+Se il testo non si può usare, il campo prende un contorno rosso e il pannello mostra **Il seed deve essere un numero intero da 0 a 18446744073709551615.** Correggi il numero o svuota il campo.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Automatic | Empty, or a whole number from 0 to 18446744073709551615 | No | Yes |
+| Automatico | Vuoto, o un numero intero da 0 a 18446744073709551615 | No | Sì |
 
-In the terminal, use `modelshot snapshot --seed 42`.
+Nel terminale, usa `modelshot snapshot --seed 42`.
 
-### Settings profiles
+### Profili di impostazioni
 
-A profile keeps a set of limits and generation settings under a name. With one choice you ask any model with the same settings again, without entering each value by hand.
+Un profilo conserva sotto un nome una serie di limiti e di impostazioni di generazione. Con una sola scelta interroghi di nuovo qualsiasi modello con le stesse impostazioni, senza inserire ogni valore a mano.
 
-A profile holds these values:
+Un profilo contiene questi valori:
 
-- [Output token cap](#output-token-cap), [Max requests](#max-requests), [Retries](#retries) and [Timeout](#timeout)
-- [Temperature](#temperature), [Top p](#top-p) and [Reasoning effort](#reasoning-effort)
-- a [system prompt](#system-prompt), if you include one
+- [Max token di output](#output-token-cap), [Max richieste](#max-requests), [Nuovi tentativi](#retries) e [Timeout](#timeout)
+- [Temperatura](#temperature), [Top p](#top-p) e [Sforzo di ragionamento](#reasoning-effort)
+- un [prompt di sistema](#system-prompt), se ne includi uno
 
-It does not hold the model, the server address, the benchmark, the attempts, the seed, the spending stop, a key or any permission.
+Non contiene il modello, l’indirizzo del server, il benchmark, le prove, il seed, la soglia di spesa, una chiave né alcuna autorizzazione.
 
-To make one, set the values in the form and choose **Save as profile…** in **Advanced settings**. The window opens with the values of the form. Enter a **Profile name** of at most 80 characters, check the values and choose **Save profile**. A field you empty keeps the default that is shown in it. **Include a system prompt** is off at first. If you turn it on, the text is sent with every request that uses the profile and saved in each snapshot, so never put a key in it.
+Per crearne uno, imposta i valori nel modulo e scegli **Salva come profilo…** in **Impostazioni avanzate**. La finestra si apre con i valori del modulo. Inserisci un **Nome del profilo** di al massimo 80 caratteri, verifica i valori e scegli **Salva profilo**. Un campo che svuoti mantiene il valore predefinito che mostra. **Includi un prompt di sistema** all’inizio è disattivato. Se lo attivi, il testo viene inviato con ogni richiesta che usa il profilo e salvato in ogni snapshot, quindi non inserirvi mai una chiave.
 
-To use one, choose it in the list **Settings profile**. It sets every value of the profile, and what the profile leaves out returns to its default. There are two exceptions. A system prompt you typed stays unless the profile brings its own, and [Stop after reported USD](#stop-after-reported-usd) stays. Your consent is removed, and nothing is sent.
+Per usarne uno, sceglilo nell’elenco **Profilo di impostazioni**. Imposta tutti i valori del profilo, e ciò che il profilo non contiene torna al valore predefinito. Ci sono due eccezioni. Un prompt di sistema che hai scritto resta, a meno che il profilo ne abbia uno proprio, e resta anche [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd). Il tuo consenso viene rimosso, e non viene inviato nulla.
 
-The list shows what is in the form:
+L’elenco indica che cosa c’è nel modulo:
 
-- **Default settings** means that every value is at its default. Choose it to return there.
-- **Your own settings** means that you changed values without a profile.
-- A name means that profile. If you change a value afterwards, the name is followed by **changed**.
+- **Impostazioni predefinite** significa che tutti i valori sono quelli predefiniti. Sceglilo per tornare a quelli.
+- **Le tue impostazioni** significa che hai cambiato dei valori senza un profilo.
+- Un nome indica quel profilo. Se poi cambi un valore, il nome è seguito da **modificato**.
 
-The lines below the list say what the choice does, for example **Partial: asks at most 5 of the 12 planned questions and attempts.** or **Anthropic takes no reasoning effort, so it is left out.** Read them, because a profile can also remove or raise a limit you set.
+Le righe sotto l’elenco dicono che cosa comporta la scelta, per esempio **Esecuzione incompleta: pone al massimo 5 delle 12 domande e prove previste.** oppure **Anthropic non accetta lo sforzo di ragionamento, quindi è escluso.** Leggile, perché un profilo può anche togliere o aumentare un limite che avevi impostato.
 
-**Manage…** opens the window **Settings profiles**. You also reach it from the [search](#find-anything). **New profile** starts one with empty fields. Select a profile to see its values. **Use this profile** puts them into the form, and **Edit**, **Duplicate** and **Delete** do what they say. **Undo** brings a deleted profile back until you do something else or close the window. If you edit a profile that is in use, the form follows.
+**Gestisci…** apre la finestra **Profili di impostazioni**. Ci arrivi anche dalla [ricerca](#find-anything). **Nuovo profilo** ne inizia uno con i campi vuoti. Seleziona un profilo per vederne i valori. **Usa questo profilo** li mette nel modulo, e **Modifica**, **Duplica** ed **Elimina** fanno quello che dicono. **Annulla rimozione** fa tornare un profilo eliminato finché non fai qualcos’altro o non chiudi la finestra. Se modifichi un profilo in uso, il modulo si adegua.
 
-You can keep up to 200 profiles. They are in the file `saved.json` in your [data folder](#data-folder), as readable text. The command line uses the same ones. [Save defaults](#save-defaults) does not remember which profile you used. **Simulation** and **Manual import** send no requests, so a profile changes nothing there.
+Puoi conservare fino a 200 profili. Sono nel file `saved.json` della tua [cartella dei dati](#data-folder), come testo leggibile. La riga di comando usa gli stessi. [Ricorda scelte](#save-defaults) non ricorda quale profilo hai usato. **Simulazione** e **Importazione manuale** non inviano richieste, quindi lì un profilo non cambia nulla.
 
-In the terminal, `modelshot saved profile list` shows them, and `modelshot snapshot --saved-profile NAME` uses one.
+Nel terminale, `modelshot saved profile list` li mostra, e `modelshot snapshot --saved-profile NAME` ne usa uno.
 
-### Server address
+### Indirizzo del server
 
-Tells Modelshot where your local model server listens. You need it only if the server does not use its usual address on this computer.
+Dice a Modelshot dove è in ascolto il tuo server di modelli locale. Ti serve solo se il server non usa il suo indirizzo abituale su questo computer.
 
-The field **Server address on this computer** appears for **Ollama** and **Local server**. Leave it empty if the gray address in it is right:
+Il campo **Indirizzo del server su questo computer** compare per **Ollama** e **Server locale**. Lascialo vuoto se l’indirizzo grigio al suo interno è giusto:
 
-- `http://127.0.0.1:11434` for Ollama
-- `http://127.0.0.1:8080` for Local server
+- `http://127.0.0.1:11434` per Ollama
+- `http://127.0.0.1:8080` per Server locale
 
-The number at the end is the port, which is like the number of a door. The server usually prints its port when it starts. If yours says 1234, type `http://127.0.0.1:1234`.
+Il numero alla fine è la porta, simile al numero civico di una casa. Di solito il server indica la sua porta quando si avvia. Se il tuo dice 1234, scrivi `http://127.0.0.1:1234`.
 
-Three forms are allowed. Replace `PORT` with a number from 1 to 65535:
+Sono ammesse tre forme. Sostituisci `PORT` con un numero da 1 a 65535:
 
 - `http://127.0.0.1:PORT`
 - `http://localhost:PORT`
 - `http://[::1]:PORT`
 
-Leave out any path such as `/v1` and the slash at the end. Modelshot adds the rest. An address on another computer or on the internet is refused, and so is `https`. A message that starts with **The server address must be http://** then shows an example of a right one.
+Ometti qualsiasi percorso, come `/v1`, e la barra finale. Modelshot aggiunge il resto. Un indirizzo su un altro computer o su Internet viene rifiutato, e così anche `https`. In quel caso un messaggio che comincia con **L’indirizzo del server deve essere http://** mostra un esempio di indirizzo giusto.
 
-To check the address, choose **Load models**. If a list appears, the server answers. See [Models of a provider](#models-of-a-provider).
+Per verificare l’indirizzo, scegli **Carica modelli**. Se compare un elenco, il server risponde. Vedi [Modelli di un provider](#models-of-a-provider).
 
-The address belongs to its provider. If you choose another provider, it leaves the form and comes back when you return.
+L’indirizzo appartiene al suo provider. Se scegli un altro provider, lascia il modulo e ricompare quando torni.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| The usual address | An address on this computer | Yes | Only if you type one |
+| L’indirizzo abituale | Un indirizzo su questo computer | Sì | Solo se ne scrivi uno |
 
-In the terminal, use `modelshot snapshot --endpoint URL`.
+Nel terminale, usa `modelshot snapshot --endpoint URL`.
 
-### Output token cap
+### Max token di output
 
-The longest answer the model may give to one question, counted in tokens. It limits how much each answer can cost and cuts off an answer that runs too long.
+La lunghezza massima della risposta che il modello può dare a una domanda, contata in token. Limita quanto può costare ogni risposta e tronca una risposta che si dilunga troppo.
 
-A token is a word or a piece of one. In English it is about four letters, so 512 tokens are about 2,000 letters. Most answers here are far shorter.
+Un token è una parola o un pezzo di parola. In inglese corrisponde a circa quattro lettere, quindi 512 token sono circa 2.000 lettere. La maggior parte delle risposte qui è molto più breve.
 
-An answer that reaches the cap gets the status **Truncated**. Modelshot keeps the text but gives it no grade.
+Una risposta che raggiunge il limite riceve lo stato **Troncata**. Modelshot conserva il testo ma non lo valuta.
 
-Raise the cap if you see that status. This often happens with models that reason before they answer, because many providers count the hidden reasoning as output. Such a model can use up the whole cap and return no text at all. Try 4,096 in that case.
+Aumenta il limite se vedi quello stato. Succede spesso con i modelli che ragionano prima di rispondere, perché molti provider contano come output il ragionamento nascosto. Un modello così può consumare tutto il limite e non restituire nessun testo. In quel caso prova con 4.096.
 
-A higher cap also raises the most that a run can cost. The review page shows the cap multiplied by the number of requests as **output tokens at most**.
+Un limite più alto aumenta anche il costo massimo che un’esecuzione può avere. La pagina di verifica mostra il limite moltiplicato per il numero di richieste come **token di output al massimo**.
 
-The buttons change the value in steps of 128.
+I pulsanti cambiano il valore a passi di 128.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| 512 | 1 to 32,768 | Yes | Yes |
+| 512 | Da 1 a 32.768 | Sì | Sì |
 
-In the terminal, use `modelshot snapshot --max-output-tokens 2048`.
+Nel terminale, usa `modelshot snapshot --max-output-tokens 2048`.
 
-### Retries
+### Nuovi tentativi
 
-How many times Modelshot may ask the same question again after a temporary failure. It never repeats a question because the answer was wrong.
+Quante volte Modelshot può porre di nuovo la stessa domanda dopo un errore temporaneo. Non ripete mai una domanda perché la risposta era sbagliata.
 
-A retry follows a lost connection, a timeout, a reply that says you sent too many requests, or an error inside the server. The first one waits half a second, the second one second and the third two seconds. If the provider asks for a longer pause, Modelshot waits that long. A pause of more than 30 seconds, or longer than your [timeout](#timeout), ends the run instead.
+Un nuovo tentativo segue una connessione persa, un timeout, una risposta che segnala troppe richieste o un errore interno del server. Il primo aspetta mezzo secondo, il secondo un secondo e il terzo due secondi. Se il provider chiede una pausa più lunga, Modelshot aspetta quel tempo. Una pausa di oltre 30 secondi, o più lunga del tuo [timeout](#timeout), termina invece l’esecuzione.
 
-Use 1 or 2 for a connection or provider that fails now and then. Keep 0 if you prefer a missing answer to a second request. The result shows how many retries were used.
+Usa 1 o 2 per una connessione o un provider che ogni tanto non funziona. Lascia 0 se preferisci una risposta mancante a una seconda richiesta. Il risultato mostra quanti nuovi tentativi sono stati fatti.
 
-> A failed request can still be billed, and so can each retry.
+> Una richiesta non riuscita può comunque essere addebitata, e così anche ogni nuovo tentativo.
 
-Retries also count toward [Max requests](#max-requests).
+Anche i nuovi tentativi contano per [Max richieste](#max-requests).
 
-After three identical failures in a row, across all questions, the run stops, and the rest are listed as **Not sent**. Retries count too. An invalid, refused or cut off reply does not count. With 2 or 3 retries, one question that keeps failing in the same way ends the run.
+Dopo tre errori identici di seguito, contando tutte le domande, l’esecuzione si arresta e le altre risposte ricevono lo stato **Non inviata**. Contano anche i nuovi tentativi. Una risposta non valida, rifiutata o troncata non conta. Con 2 o 3 nuovi tentativi, una sola domanda che continua a fallire allo stesso modo termina l’esecuzione.
 
-A value in [Stop after reported USD](#stop-after-reported-usd) turns retries off.
+Un valore in [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd) disattiva i nuovi tentativi.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| 0 | 0 to 3 | No | Yes |
+| 0 | Da 0 a 3 | No | Sì |
 
-In the terminal, use `modelshot snapshot --retries 2`.
+Nel terminale, usa `modelshot snapshot --retries 2`.
 
 ### Timeout
 
-How many seconds Modelshot waits for one answer. An answer that takes longer is lost and counts as missing, not as wrong.
+Quanti secondi Modelshot aspetta una risposta. Una risposta che impiega più tempo va persa e conta come mancante, non come sbagliata.
 
-The field is called **Timeout (s)**. Modelshot asks for the whole answer in one piece, so a reply usually begins only when the answer is complete. If no reply has begun when the time is over, or if a reply begins and then pauses for that long, the status is **Timeout**. A provider can also report a timeout of its own.
+Il campo si chiama **Timeout (s)**. Modelshot chiede l’intera risposta in un unico blocco, quindi di solito i dati cominciano ad arrivare solo quando la risposta è completa. Se allo scadere del tempo non ha cominciato ad arrivare nulla, o se i dati cominciano ad arrivare e poi si interrompono per lo stesso tempo, lo stato è **Timeout**. Anche un provider può segnalare un proprio timeout.
 
-Raise it for a slow local model, or for a model that reasons for a long time before it answers. If several answers have the status **Timeout**, try 300. A model on your own computer can also need extra time for the first question, while it loads.
+Aumentalo per un modello locale lento, o per un modello che ragiona a lungo prima di rispondere. Se diverse risposte hanno lo stato **Timeout**, prova con 300. Un modello sul tuo computer può aver bisogno di più tempo anche per la prima domanda, mentre viene caricato.
 
-A long timeout makes a run with a dead connection last longer. After three timeouts in a row the run stops.
+Con un timeout lungo, un’esecuzione con una connessione caduta dura di più. Dopo tre timeout di seguito l’esecuzione si arresta.
 
-A provider can finish and bill an answer that you no longer wait for.
+Un provider può completare e addebitare una risposta che non aspetti più.
 
-The buttons change the value in steps of 10.
+I pulsanti cambiano il valore a passi di 10.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| 90 | 1 to 900 seconds | No | Yes |
+| 90 | Da 1 a 900 secondi | No | Sì |
 
-In the terminal, use `modelshot snapshot --timeout-seconds 180`.
+Nel terminale, usa `modelshot snapshot --timeout-seconds 180`.
 
-### Temperature
+### Temperatura
 
-Controls how much a model varies its words. Low values make the answers to the same question more alike, and high values make them more varied.
+Regola quanto un modello varia le parole. Con valori bassi le risposte alla stessa domanda sono più simili tra loro, e con valori alti sono più varie.
 
-Leave the field empty. It then shows **Default**, Modelshot sends no temperature, and the provider decides. That is right if you want to see the model as most people use it.
+Lascia vuoto il campo. Mostra allora **Predefinito**, Modelshot non invia nessuna temperatura e decide il provider. È la scelta giusta se vuoi vedere il modello come lo usa la maggior parte delle persone.
 
-Type `0` if you want the answers to vary as little as the model allows. It is not a guarantee. Many models can still answer differently at 0.
+Scrivi `0` se vuoi che le risposte varino il meno possibile per quel modello. Non è una garanzia. Molti modelli possono rispondere in modo diverso anche con 0.
 
-Some models refuse a temperature. Then the requests fail with **Provider error**. Modelshot never changes the value on its own to avoid this. Empty the field and run again.
+Alcuni modelli rifiutano una temperatura. In quel caso le richieste non riescono e lo stato è **Errore del provider**. Modelshot non cambia mai il valore di sua iniziativa per evitarlo. Svuota il campo e ripeti l’esecuzione.
 
-Keep the same value for snapshots that you want to compare. A change in temperature can change the score without any change in the model.
+Mantieni lo stesso valore per gli snapshot che vuoi confrontare. Un cambio di temperatura può cambiare il punteggio senza che sia cambiato nulla nel modello.
 
-Use a point for decimals, as in `0.7`. A value that cannot be used shows one of these messages:
+Per i decimali usa un punto, come in `0.7`. Un valore che non si può usare mostra uno di questi messaggi:
 
-- **Temperature must be a number from 0 to 2.**
-- **Temperature must be between 0 and 2.**
-- **Anthropic accepts a temperature between 0 and 1.**
+- **La temperatura deve essere un numero da 0 a 2.**
+- **La temperatura deve essere compresa tra 0 e 2.**
+- **Anthropic accetta una temperatura compresa tra 0 e 1.**
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Default, not sent | 0 to 2, with Anthropic 0 to 1 | No | Yes |
+| Predefinito, non inviato | Da 0 a 2, con Anthropic da 0 a 1 | No | Sì |
 
-In the terminal, use `modelshot snapshot --temperature 0`.
+Nel terminale, usa `modelshot snapshot --temperature 0`.
 
 ### Top p
 
-Limits a model to its more likely words. A low value removes unusual words, and 1 allows all of them.
+Limita un modello alle sue parole più probabili. Un valore basso esclude le parole insolite, e 1 le permette tutte.
 
-At each step a model has a list of possible next words, each with a probability. With `0.9`, it chooses only among the most likely words that together make up 90%.
+A ogni passo un modello ha un elenco di possibili parole successive, ognuna con una probabilità. Con `0.9`, sceglie solo tra le parole più probabili che insieme arrivano al 90%.
 
-Leave the field empty. It then shows **Default**, Modelshot sends no value, and the provider decides.
+Lascia vuoto il campo. Mostra allora **Predefinito**, Modelshot non invia nessun valore e decide il provider.
 
-If you want to influence how varied the answers are, change [Temperature](#temperature) or this value, but not both. Otherwise you cannot tell which of them had an effect. Some models refuse one of them or the two together, and then the requests fail.
+Se vuoi influire su quanto variano le risposte, cambia la [temperatura](#temperature) o questo valore, ma non entrambi. Altrimenti non puoi sapere quale dei due ha avuto effetto. Alcuni modelli rifiutano uno dei due, o tutti e due insieme, e in quel caso le richieste non riescono.
 
-Keep the same value for snapshots that you want to compare.
+Mantieni lo stesso valore per gli snapshot che vuoi confrontare.
 
-Use a point for decimals. Anything else shows **Top-p must be a number from 0 to 1.** or **Top-p must be between 0 and 1.**
+Per i decimali usa un punto. Qualsiasi altra cosa mostra **Top p deve essere un numero da 0 a 1.** oppure **Il valore top p deve essere compreso tra 0 e 1.**
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Default, not sent | 0 to 1 | No | Yes |
+| Predefinito, non inviato | Da 0 a 1 | No | Sì |
 
-In the terminal, use `modelshot snapshot --top-p 0.9`.
+Nel terminale, usa `modelshot snapshot --top-p 0.9`.
 
-### Reasoning effort
+### Sforzo di ragionamento
 
-Tells some models how long to think before they answer. More effort can solve harder questions, but it takes longer and usually uses more paid tokens.
+Dice ad alcuni modelli quanto a lungo riflettere prima di rispondere. Uno sforzo maggiore può risolvere domande più difficili, ma richiede più tempo e di solito consuma più token a pagamento.
 
-The field appears only for **OpenAI**, **OpenRouter** and **Local server**. For the other providers Modelshot sends no effort, even if a value from before is still in the form or a [settings profile](#settings-profiles) holds one.
+Il campo compare solo per **OpenAI**, **OpenRouter** e **Server locale**. Per gli altri provider Modelshot non invia nessuno sforzo, anche se nel modulo c’è ancora un valore di prima o se un [profilo di impostazioni](#settings-profiles) ne contiene uno.
 
-- **Default** sends nothing, and the provider decides.
-- **minimal**, **low**, **medium**, **high** and **xhigh** ask for more and more thinking.
+- **Predefinito** non invia nulla, e decide il provider.
+- **minimal**, **low**, **medium**, **high** e **xhigh** chiedono una riflessione via via maggiore.
 
-Not every model knows this setting, and not every model knows all five words. If yours does not, the provider may refuse the request or ignore the setting. Modelshot cannot tell whether it was ignored.
+Non tutti i modelli conoscono questa impostazione, e non tutti conoscono tutte e cinque le parole. Se il tuo non le conosce, il provider può rifiutare la richiesta o ignorare l’impostazione. Modelshot non può sapere se è stata ignorata.
 
-The hidden thinking can count toward the [output token cap](#output-token-cap). If you choose more effort and answers become **Truncated**, raise the cap. If they become **Timeout**, raise the [timeout](#timeout).
+La riflessione nascosta può contare per il [limite di token di output](#output-token-cap). Se scegli uno sforzo maggiore e lo stato di alcune risposte diventa **Troncata**, aumenta quel limite. Se diventa **Timeout**, aumenta il [timeout](#timeout).
 
-Two snapshots with different effort show the effect of the setting together with any change in the model. Keep it the same if you want to follow one model.
+Due snapshot con uno sforzo diverso mostrano l’effetto dell’impostazione insieme a un eventuale cambiamento del modello. Se vuoi seguire un modello, mantienilo uguale.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Default, not sent | Default or one of five levels | No | Yes |
+| Predefinito, non inviato | Predefinito o uno dei cinque livelli | No | Sì |
 
-In the terminal, use `modelshot snapshot --reasoning-effort low`.
+Nel terminale, usa `modelshot snapshot --reasoning-effort low`.
 
-### System prompt
+### Prompt di sistema
 
-An instruction that the model receives before every question, such as a role or a rule. It lets you test a model the way you use it in your own work.
+Un’istruzione che il modello riceve prima di ogni domanda, per esempio un ruolo o una regola. Ti permette di provare un modello nel modo in cui lo usi nel tuo lavoro.
 
-Leave it empty for a plain test of the model. Fill it in if your application always sends the same instruction and you want to know how the model does with it.
+Lascialo vuoto per provare il modello così com’è. Compilalo se la tua applicazione invia sempre la stessa istruzione e vuoi sapere come se la cava il modello con quella.
 
-An instruction can lower the scores without any fault of the model. The questions ask for exact forms, such as only a number. If your text says "always explain your answer", correct answers can miss the required form.
+Un’istruzione può abbassare i punteggi senza che il modello ne abbia colpa. Le domande chiedono forme precise, per esempio solo un numero. Se il tuo testo dice “spiega sempre la tua risposta”, risposte corrette possono non avere la forma richiesta.
 
-The text goes out with every question and adds to the input tokens each time. An instruction of 400 letters adds about 100 tokens to every request.
+Il testo parte con ogni domanda e ogni volta si aggiunge ai token di input. Un’istruzione di 400 lettere aggiunge circa 100 token a ogni richiesta.
 
-> The full text is stored in every snapshot, readable for anyone who gets the file. Do not put passwords, keys or private data in it.
+> Il testo completo viene salvato in ogni snapshot, leggibile da chiunque riceva il file. Non inserirvi password, chiavi o dati privati.
 
-The review page shows it again under **System prompt included**.
+La pagina di verifica lo mostra di nuovo in **Prompt di sistema incluso**.
 
-A system prompt goes only to the provider for which you typed it. If you choose another provider, the text leaves the form, and a line says, for example, **The system prompt was for Anthropic. OpenAI does not get it.** Choose **Send it here too** if the other provider may have it. If you return to the first provider, the text is there again.
+Un prompt di sistema va solo al provider per cui l’hai scritto. Se scegli un altro provider, il testo lascia il modulo, e una riga dice, per esempio, **Il prompt di sistema era per Anthropic. A OpenAI non viene inviato.** Scegli **Invialo anche qui** se l’altro provider può riceverlo. Se torni al primo provider, ritrovi il testo.
 
-To keep a system prompt for later runs, include it in a [settings profile](#settings-profiles).
+Per conservare un prompt di sistema per le prossime esecuzioni, includilo in un [profilo di impostazioni](#settings-profiles).
 
-A text that is too long shows **System prompt exceeds 16 KiB.**
+Un testo troppo lungo mostra **Il prompt di sistema supera 16 KiB.**
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Empty | Up to 16 KiB, about 16,000 letters | No | Yes |
+| Vuoto | Fino a 16 KiB, circa 16.000 lettere | No | Sì |
 
-In the terminal, use `modelshot snapshot --system TEXT`, or `--system-file FILE` for a longer one.
+Nel terminale, usa `modelshot snapshot --system TEXT`, oppure `--system-file FILE` per un testo più lungo.
 
-### Save defaults
+### Ricorda scelte
 
-Remembers the main choices of this form, so that a new snapshot starts with them the next time you open Modelshot. It never saves keys or permissions.
+Ricorda le scelte principali di questo modulo, così un nuovo snapshot parte da quelle la prossima volta che apri Modelshot. Non salva mai chiavi né autorizzazioni.
 
-| Remembered | Not remembered |
+| Ricordato | Non ricordato |
 | --- | --- |
-| Provider and model identifier | Difficulty and seed |
-| Benchmark size and extra tasks | Retries and timeout |
-| Attempts per task | Temperature, top p and reasoning effort |
-| Output token cap | System prompt and the chosen settings profile |
-| Server address, for a local server | Max requests and the spending stop |
+| Provider e ID del modello | Difficoltà e seed |
+| Dimensione del benchmark e domande aggiuntive | Nuovi tentativi e timeout |
+| Prove per domanda | Temperatura, top p e sforzo di ragionamento |
+| Max token di output | Prompt di sistema e profilo di impostazioni scelto |
+| Indirizzo del server, per un server locale | Max richieste e soglia di spesa |
 
-After you choose it, a message confirms: **Saved the model, server address, benchmark, extra tasks, attempts and token cap. Keys and permissions are never saved.**
+Dopo che l’hai scelto, un messaggio conferma: **Salvati modello, indirizzo del server, benchmark, domande aggiuntive, prove e limite di token. Le chiavi e le autorizzazioni non vengono mai salvate.**
 
-The model identifier must not be empty. Otherwise you see **Enter a model name before saving these defaults.** and nothing is saved.
+L’ID del modello non deve essere vuoto. Altrimenti vedi **Inserisci il nome di un modello prima di salvare queste impostazioni predefinite.** e non viene salvato nulla.
 
-To keep several models, or settings such as the temperature, use [Saved models](#saved-models) and [Settings profiles](#settings-profiles). An API key is kept only with its own box. See [Remember a key](#remember-a-key).
+Per conservare più modelli, o impostazioni come la temperatura, usa [Modelli salvati](#saved-models) e [Profili di impostazioni](#settings-profiles). Una chiave API viene conservata solo con la sua casella. Vedi [Ricorda una chiave](#remember-a-key).
 
-The choices go to the file `preferences.json` in your [data folder](#data-folder). The command line uses the same file.
+Le scelte finiscono nel file `preferences.json` della tua [cartella dei dati](#data-folder). La riga di comando usa lo stesso file.
 
-The button is at the end of **Advanced settings**. It is missing when you use your own benchmark, on a recheck or schedule, and while the preferences file is damaged. See [Damaged preferences](#damaged-preferences).
+Il pulsante è in fondo a **Impostazioni avanzate**. Non c’è quando usi un tuo benchmark, in un nuovo controllo o in una pianificazione, e finché il file delle preferenze è danneggiato. Vedi [Preferenze danneggiate](#damaged-preferences).
 
-In the terminal, `modelshot config --provider PROVIDER --model MODEL` saves them, and `modelshot config` shows them.
+Nel terminale, `modelshot config --provider PROVIDER --model MODEL` le salva, e `modelshot config` le mostra.
 
-### Questions in a run
+### Domande di un’esecuzione
 
-A built-in benchmark tests six skills, and every question has one known answer. Half of the questions repeat on every recheck, half are new each time, and you can read them all before you start.
+Un benchmark integrato verifica sei abilità, e ogni domanda ha una sola risposta nota. Metà delle domande si ripete a ogni nuovo controllo, metà è nuova ogni volta, e puoi leggerle tutte prima di cominciare.
 
-The repeated ones are called **Replay**. They stay the same word for word, so each answer can be compared with the earlier one. The others are called **Fresh**. They show whether a result also holds on questions that were not in the earlier snapshot. The panel beside the form draws them as filled and empty cells.
+Quelle che si ripetono si chiamano **Ripetute**. Restano uguali parola per parola, quindi ogni risposta si può confrontare con quella precedente. Le altre si chiamano **Nuove**. Mostrano se un risultato vale anche per domande che non erano nello snapshot precedente. Il pannello accanto al modulo le disegna come caselle piene e vuote.
 
-The six skills take turns:
+Le sei abilità si alternano:
 
-- **Rust iterators** asks what a few lines of a program print.
-- **Integer reasoning** asks for a calculation. At level 3 it is called **Inventory flow** and follows the stock of a warehouse over eight days.
-- **Precedence** asks for the order of some letters, given clues.
-- **JSON constraints** asks to filter and sort a list and to return it in an exact form.
-- **Two hop retrieval** asks to find a value in a long text, by way of a second table.
-- **Fictional policy** asks to apply invented rules to a case.
+- **Iteratori in Rust** chiede che cosa stampano poche righe di un programma.
+- **Ragionamento sui numeri interi** chiede un calcolo. Al livello 3 si chiama **Flusso di magazzino** e segue le scorte di un magazzino per otto giorni.
+- **Precedenze** chiede l’ordine di alcune lettere in base a degli indizi.
+- **Vincoli JSON** chiede di filtrare e ordinare un elenco e di restituirlo in una forma esatta.
+- **Ricerca in due passaggi** chiede di trovare un valore in un testo lungo, passando per una seconda tabella.
+- **Regolamento immaginario** chiede di applicare a un caso delle regole inventate.
 
-The numbers, texts and rules are generated, so knowing facts about the world does not help.
+I numeri, i testi e le regole vengono generati, quindi conoscere fatti sul mondo non aiuta.
 
-First come all Replay questions, then all Fresh ones. Modelshot sends one question at a time and waits for the answer. Each request holds one question alone. The model does not see the other questions or its earlier answers.
+Prima vengono tutte le domande ripetute, poi tutte quelle nuove. Modelshot invia una domanda alla volta e aspetta la risposta. Ogni richiesta contiene una sola domanda. Il modello non vede le altre domande né le sue risposte precedenti.
 
-**Review questions** opens the list. For a cloud provider or local server with a built-in benchmark it is on the review page, inside **Request details and questions**. The first line sums up the plan, for example **12 tasks · design levels 1/2/3 · 6 Replay (2/2/2) · 6 Fresh (2/2/2) · 12 planned attempts**. The numbers in brackets count the questions of levels 1, 2 and 3.
+**Rivedi domande** apre l’elenco. Per un provider cloud o un server locale con un benchmark integrato si trova nella pagina di verifica, dentro **Dettagli della richiesta e domande**. La prima riga riassume il piano, per esempio **12 domande · livelli di difficoltà 1/2/3 · 6 ripetute (2/2/2) · 6 nuove (2/2/2) · 12 prove previste**. I numeri tra parentesi contano le domande dei livelli 1, 2 e 3.
 
-Below it stands every question with its name, such as `replay-001`, its skill and its full text. **Show the whole text**, or a button that names the number of lines, opens a long one, and **Show less** closes it. What you see is exactly what will be asked. Changing the form can change the questions. The expected answers are not shown.
+Sotto c’è ogni domanda con il suo nome, come `replay-001`, la sua abilità e il testo completo. **Mostra tutto il testo**, o un pulsante che indica il numero di righe, ne apre una lunga, e **Mostra meno** la chiude. Quello che vedi è esattamente quello che verrà chiesto. Se cambi il modulo, le domande possono cambiare. Le risposte attese non vengono mostrate.
 
-For a schedule the list is called **Benchmark details**. It says **Replay questions repeat. Fresh questions are selected at run time.** With a built-in benchmark it shows only the Replay questions. With your own benchmark it shows every version that a run may ask.
+Per una pianificazione l’elenco si chiama **Dettagli del benchmark**. Dice **Le domande ripetute restano uguali. Le domande nuove vengono scelte al momento dell’esecuzione.** Con un benchmark integrato mostra solo le domande ripetute. Con un tuo benchmark mostra tutte le varianti che un’esecuzione può porre.
 
-The questions of your own benchmark are the ones in its file. See [Several versions of a question](#several-versions-of-a-question).
+Le domande di un tuo benchmark sono quelle contenute nel suo file. Vedi [Più varianti di una domanda](#several-versions-of-a-question).
 
-In the terminal, `modelshot snapshot --dry-run --show-questions` prints them and sends nothing.
+Nel terminale, `modelshot snapshot --dry-run --show-questions` le stampa e non invia nulla.
 
-### Where prompts go
+### Dove vanno i prompt
 
-Shows who receives your questions, before anything is sent. A prompt is the text sent to a model. The answer depends only on the provider you choose.
+Mostra chi riceve le tue domande, prima che venga inviato qualcosa. Un prompt è il testo inviato a un modello. La risposta dipende solo dal provider che scegli.
 
-The form sorts the providers into two groups. Those under **Cloud** are online services and **may charge your account**. Those under **On this computer** need no API key. The panel beside the form then says it for your choice:
+Il modulo divide i provider in due gruppi. Quelli in **Cloud** sono servizi online e ognuno **può addebitare costi sul tuo account**. Quelli in **Su questo computer** non richiedono una chiave API. Il pannello accanto al modulo lo indica poi per la tua scelta:
 
-| What the panel says | Provider | Who receives the questions |
+| Che cosa dice il pannello | Provider | Chi riceve le domande |
 | --- | --- | --- |
-| **Stays on this computer** | Simulation | Nobody. The answers are scripted. Nothing is sent and nothing is billed. |
-| **You collect the answers** | Manual import | Whoever you give them to. Modelshot sends nothing. What you paste into a chat goes to the service behind it. |
-| **Goes to a server on this computer** | Ollama, Local server | Only that server. It could pass the text on to the internet, for example if it offers cloud models. Modelshot cannot see that, so use a server you trust. |
-| **Goes to Anthropic**, or the name of another cloud provider | Cloud | That company, over an encrypted connection to its fixed address. OpenRouter passes the questions on to another host. |
+| **Restano su questo computer** | Simulazione | Nessuno. Le risposte sono prestabilite. Non viene inviato né addebitato nulla. |
+| **Le risposte le raccogli tu** | Importazione manuale | Chiunque a cui tu le dia. Modelshot non invia nulla. Quello che incolli in una chat va al servizio che la gestisce. |
+| **Vanno a un server su questo computer** | Ollama, Server locale | Solo quel server. Potrebbe inoltrare il testo su Internet, per esempio se offre modelli cloud. Modelshot non può vederlo, quindi usa un server di cui ti fidi. |
+| **Vanno a Anthropic**, o il nome di un altro provider cloud | Cloud | Quell’azienda, tramite una connessione cifrata al suo indirizzo fisso. OpenRouter inoltra le domande a un altro host. |
 
-Each request to a model contains:
+Ogni richiesta a un modello contiene:
 
-- the model identifier and the text of one question
-- your [system prompt](#system-prompt), if you entered one
-- the output token cap, and temperature, top p or reasoning effort if you set them
-- your [API key](#api-key), for cloud providers only and only for the provider it belongs to
+- l’ID del modello e il testo di una domanda
+- il tuo [prompt di sistema](#system-prompt), se ne hai inserito uno
+- il limite di token di output, e temperatura, top p o sforzo di ragionamento se li hai impostati
+- la tua [chiave API](#api-key), solo per i provider cloud e solo per il provider a cui appartiene
 
-The expected answers, the grading rules, the hidden tests and the seeds are never sent to the model you test. If you start an [AI judge](#ai-judge) later, that second model receives one written answer with its question, expected answer and rules. There is no Modelshot account, and no server of Modelshot receives your questions, answers or keys.
+Le risposte attese, le regole di valutazione, i test nascosti e i seed non vengono mai inviati al modello che stai provando. Se più tardi avvii un [giudice AI](#ai-judge), quel secondo modello riceve una risposta a testo libero con la sua domanda, la risposta attesa e le regole. Nessun server di Modelshot riceve le domande, le risposte o le chiavi di un’esecuzione.
 
-Other requests hold no question:
+Altre richieste non contengono domande:
 
-- **Load models** asks a provider or local server for its list of models. It sends your key to a cloud provider. See [Models of a provider](#models-of-a-provider).
-- For **OpenRouter**, Modelshot may ask a second time for the charge of a request.
-- For **Ollama**, it asks for the list of installed models before and after a question.
-- The [Marketplace](#marketplace-page) loads its public list, and a benchmark when you read or download it there. No key goes with it.
+- **Carica modelli** chiede a un provider o a un server locale l’elenco dei suoi modelli. A un provider cloud invia la tua chiave. Vedi [Modelli di un provider](#models-of-a-provider).
+- Per **OpenRouter**, Modelshot può chiedere una seconda volta il costo di una richiesta.
+- Per **Ollama**, chiede l’elenco dei modelli installati prima e dopo una domanda.
+- Il [Marketplace](#marketplace-page) carica il suo elenco pubblico, e un benchmark quando lì lo leggi o lo scarichi. Nessuna chiave parte con queste richieste.
+- Con un [account nel marketplace](#marketplace-account), quello che pubblichi, voti, scrivi o segnali va lì quando premi il pulsante che lo invia. Un benchmark pubblicato è pubblico con tutte le sue domande e risposte.
 
-In the terminal, add `--dry-run` to `modelshot snapshot` and read the line that starts with `Goes to`. Nothing is sent.
+Nel terminale, aggiungi `--dry-run` a `modelshot snapshot` e leggi la riga che comincia con `Goes to`. Non viene inviato nulla.
 
-### Code execution
+### Esecuzione del codice
 
-Lets Modelshot run programs that the model wrote, inside a closed container, so that they can be graded. Without it, the programs are saved without a grade.
+Permette a Modelshot di eseguire i programmi scritti dal modello, dentro un container chiuso, così da poterli valutare. Senza questa autorizzazione, i programmi vengono salvati senza una valutazione.
 
-Only the extra task **Rust submission** asks for such programs. See [Extra tasks](#extra-tasks). The box stands beside the form for **Simulation**, if the benchmark has that task, and always for **Manual import**, because an answer sheet can hold such programs. For the other providers, and for every schedule, it is on the review page if the benchmark has the task.
+Solo la domanda aggiuntiva **Programma in Rust** chiede programmi di questo tipo. Vedi [Domande aggiuntive](#extra-tasks). La casella sta accanto al modulo per **Simulazione**, se il benchmark contiene quella domanda, e sempre per **Importazione manuale**, perché un foglio risposte può contenere programmi così. Per gli altri provider, e per ogni pianificazione, è nella pagina di verifica se il benchmark contiene quella domanda.
 
-The box **Run Rust submissions only with verified Docker limits** is empty at every start. It empties again when you leave the page, change a limit or the key, or start a run. It is never saved.
+La casella **Esegui i programmi in Rust solo con limiti Docker verificati** è vuota a ogni avvio. Si svuota di nuovo quando lasci la pagina, quando cambi un limite o la chiave, o quando avvii un’esecuzione. Non viene mai salvata.
 
-A program written by a model can contain anything, so Modelshot never runs one directly on your computer. It needs Docker, a separate program that runs software in containers, which are closed off from your files. To prepare it:
+Un programma scritto da un modello può contenere qualsiasi cosa, quindi Modelshot non ne esegue mai uno direttamente sul tuo computer. Serve Docker, un programma separato che esegue software in container isolati dai tuoi file. Per prepararlo:
 
-1. Install Docker on this computer, with Linux containers. A Docker on another computer is refused.
-2. Download the one image that Modelshot accepts. An image is the ready-made content of a container. Modelshot never downloads it by itself.
-3. Check the result with `modelshot sandbox`. It names the image and then says `Docker prerequisites available`, or `sandbox unavailable` with a list of what it needs.
+1. Installa Docker su questo computer, con i container Linux. Un Docker su un altro computer viene rifiutato.
+2. Scarica l’unica immagine che Modelshot accetta. Un’immagine è il contenuto già pronto di un container. Modelshot non la scarica mai da solo.
+3. Verifica il risultato con `modelshot sandbox`. Il comando indica l’immagine e poi dice `Docker prerequisites available`, oppure `sandbox unavailable` con un elenco di ciò che serve.
 
 ```sh
 digest=996ea1f6b13cbc7c6af06cca5e109a178aadc9717bfcd58ca64240f9bbc15e7c
@@ -1268,34 +1269,34 @@ docker pull rust@sha256:$digest
 modelshot sandbox
 ```
 
-These lines are for a terminal on Linux or macOS. On Windows, type the long number directly after `sha256:`.
+Queste righe sono per un terminale in Linux o macOS. In Windows, scrivi il numero lungo subito dopo `sha256:`.
 
-Each program gets its own container without network and without access to your files. It may use one processor, 768 MiB of memory, 15 seconds to compile and 3 seconds to run.
+Ogni programma ha il proprio container, senza rete e senza accesso ai tuoi file. Può usare un processore, 768 MiB di memoria, 15 secondi per la compilazione e 3 secondi per l’esecuzione.
 
-- A program that does not compile, or that stops with an error, gets no points.
-- A program that takes too long gets no grade. The answer shows **Sandbox deadline exceeded. No correctness score.**
-- If the box was empty, the program is saved without a grade. The answer shows **Running code was not allowed for this run, so this program was saved and not run.**
-- If Docker was not ready, there is no grade either. The answer shows **No safe sandbox was available, so this program was not run. The diagnostics say what it needs.**
+- Un programma che non si compila, o che si ferma con un errore, non ottiene punti.
+- Un programma che impiega troppo tempo non riceve una valutazione. La risposta mostra **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.**
+- Se la casella era vuota, il programma viene salvato senza una valutazione. La risposta mostra **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.**
+- Anche se Docker non era pronto non c’è una valutazione. La risposta mostra **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.**
 
-**Tests and diagnostics** below the answer holds the details. If Docker was not ready, it lists what Modelshot needs. For a program that ran, it holds every test. Modelshot then runs the program once more with small inputs, to find a simple example of a mistake. That does not change the score.
+**Test e diagnostica** sotto la risposta contiene i dettagli. Se Docker non era pronto, elenca ciò che serve a Modelshot. Per un programma che è stato eseguito, contiene tutti i test. In quel caso Modelshot esegue il programma ancora una volta con input piccoli, per trovare un esempio semplice di un errore. Questo non cambia il punteggio.
 
-Decide before the run. A program that was saved without running cannot be run later. Only a person can still grade it. See [Review an answer](#review-an-answer).
+Decidi prima dell’esecuzione. Un programma salvato senza essere stato eseguito non si può eseguire in seguito. Solo una persona può ancora valutarlo. Vedi [Valuta una risposta](#review-an-answer).
 
-> A container is not a perfect barrier. It shares the core of its system with other programs, and nobody has certified this protection independently. If you are in doubt, leave the box empty.
+> Un container non è una barriera perfetta. Condivide il nucleo del sistema con gli altri programmi, e nessuno ha certificato questa protezione in modo indipendente. Se hai dubbi, lascia vuota la casella.
 
-In the terminal, `modelshot sandbox` says whether programs can run here, and `modelshot snapshot --execute-code` runs them for one snapshot.
+Nel terminale, `modelshot sandbox` dice se qui si possono eseguire programmi, e `modelshot snapshot --execute-code` li esegue per un solo snapshot.
 
-### Manual import
+### Importazione manuale
 
-For answers you collect yourself, for example from a chat or a program that Modelshot cannot reach. Modelshot writes the questions to a file, you fill in the answers, and it grades them.
+Per le risposte che raccogli tu, per esempio da una chat o da un programma che Modelshot non può raggiungere. Modelshot scrive le domande in un file, tu inserisci le risposte e lui le valuta.
 
-1. Choose **Manual import** and a benchmark. **Quick** means 12 answers to collect.
-2. Choose **Prepare answer sheet…** and save the file. The dialog starts in the `exports` folder and suggests the name `answers.json`. A second file, `answers.json.private.json`, appears beside it.
-3. Open `answers.json` in a text editor. Give the model one `prompt` at a time, best in a new chat for each, so that earlier answers do not help.
-4. Put each answer in place of `null`, between double quotes. Save the file.
-5. Return to the form, choose **Manual import**, enter a **Model name** and choose **Import answers…**. Select `answers.json`.
+1. Scegli **Importazione manuale** e un benchmark. **Rapido** significa 12 risposte da raccogliere.
+2. Scegli **Prepara foglio risposte…** e salva il file. La finestra di dialogo parte dalla cartella `exports` e propone il nome `answers.json`. Accanto compare un secondo file, `answers.json.private.json`.
+3. Apri `answers.json` in un editor di testo. Dai al modello un `prompt` alla volta, meglio se ognuno in una nuova chat, così le risposte precedenti non aiutano.
+4. Metti ogni risposta al posto di `null`, tra virgolette doppie. Salva il file.
+5. Torna al modulo, scegli **Importazione manuale**, inserisci un **Nome del modello** e scegli **Importa risposte…**. Seleziona `answers.json`.
 
-One filled entry looks like this:
+Una voce compilata si presenta così:
 
 ```json
 {
@@ -1306,1565 +1307,1570 @@ One filled entry looks like this:
 }
 ```
 
-Write a line break as `\n`, a double quote as `\"` and a backslash as `\\`. Leave `null` where you have no answer. It gets the status **Missing** and no grade. Empty quotes count as an answer and are graded as wrong.
+Scrivi un a capo come `\n`, le virgolette doppie come `\"` e una barra inversa come `\\`. Lascia `null` dove non hai una risposta. Riceve lo stato **Mancante** e nessuna valutazione. Le virgolette vuote contano come una risposta e vengono valutate come sbagliate.
 
-Change nothing else in the file, neither the order nor the questions. An answer can be up to 32 KiB long.
+Non cambiare nient’altro nel file, né l’ordine né le domande. Una risposta può essere lunga fino a 32 KiB.
 
-> The file that ends in `.private.json` holds the expected answers. Keep it beside the sheet, and never give it to the model or to anyone who answers.
+> Il file che finisce in `.private.json` contiene le risposte attese. Tienilo nella stessa cartella del foglio, e non darlo mai al modello né a chi risponde.
 
-The questions come from these two files, not from what the form shows at the time of the import. If the sheet has a program to grade, tick the box for it before the import. See [Code execution](#code-execution).
+Le domande provengono da questi due file, non da ciò che mostra il modulo al momento dell’importazione. Se il foglio contiene un programma da valutare, spunta la casella corrispondente prima dell’importazione. Vedi [Esecuzione del codice](#code-execution).
 
-Messages you may see:
+Messaggi che puoi vedere:
 
-- **Answer sheet saved. Keep the .private.json companion local and share only individual prompts.** The sheet is ready.
-- **already exists. Choose a new filename to preserve the original.** Nothing was written.
-- **has a mismatched task, prompt or attempt, or an answer over 32 KiB.** The start of the sentence names the entry to repair.
-- **invalid JSON or unexpected field type** and a line number point to a writing mistake, often a missing double quote or a line break that is not written as `\n`.
-- **It needs the file** and a name that ends in `.private.json` mean that the second file is not beside the sheet.
-- **the private file beside it do not belong together** means that the two files come from different sheets. Use the two that were saved together.
-- **has 11 entries instead of 12** means that an entry was removed or added.
+- **Foglio risposte salvato. Tieni il file abbinato .private.json su questo computer e condividi solo i singoli prompt.** Il foglio è pronto.
+- **esiste già. Scegli un nuovo nome per conservare l’originale.** Non è stato scritto nulla.
+- **ha una domanda, un prompt o una prova che non corrispondono, oppure una risposta di oltre 32 KiB.** L’inizio della frase indica la voce da correggere.
+- **JSON non valido o tipo di campo imprevisto** e un numero di riga indicano un errore di scrittura, spesso una virgoletta doppia mancante o un a capo che non è scritto come `\n`.
+- **Serve il file** e un nome che finisce in `.private.json` significano che il secondo file non è nella stessa cartella del foglio.
+- **il file privato nella stessa cartella non sono abbinati** significa che i due file provengono da fogli diversi. Usa i due che sono stati salvati insieme.
+- **il numero di voci è 11 invece di 12** significa che una voce è stata rimossa o aggiunta.
 
-Modelshot cannot check who gave the answers. To repeat such a snapshot, choose **Recheck** and prepare a sheet there. A schedule cannot do it.
+Modelshot non può controllare chi ha dato le risposte. Per ripetere uno snapshot di questo tipo, scegli **Ricontrolla** e prepara lì un foglio. Una pianificazione non può farlo.
 
-In the terminal, `modelshot prepare --out FILE` writes the sheet, and `modelshot import FILE --model NAME` reads it.
+Nel terminale, `modelshot prepare --out FILE` scrive il foglio, e `modelshot import FILE --model NAME` lo legge.
 
-## Review and run
+## Verifica ed esegui
 
-### Review before sending
+### Verifica prima dell’invio
 
-The last page before a run. It shows how many requests and tokens the run can use at most. No question leaves this computer until you choose the button on it.
+L’ultima pagina prima di un’esecuzione. Mostra quante richieste e quanti token può usare al massimo l’esecuzione. Nessuna domanda lascia questo computer finché non scegli il pulsante in questa pagina.
 
-You get here with **Review snapshot** or **Review schedule**. The page appears for cloud providers and local servers, and for every schedule. A single snapshot from a simulation starts without it, and so does [Manual import](#manual-import). The note **No question has been sent yet** stands at the top. **Back** returns to the form with everything you entered.
+Ci arrivi con **Rivedi snapshot** o **Rivedi pianificazione**. La pagina compare per i provider cloud e i server locali, e per ogni pianificazione. Un singolo snapshot di una simulazione parte senza questa pagina, e così anche l’[Importazione manuale](#manual-import). In alto c’è la nota **Ancora nessuna domanda inviata**. **Indietro** torna al modulo con tutto quello che avevi inserito.
 
-Below the model and its provider stand three amounts. This is what they say for **Quick**:
+Sotto il modello e il suo provider ci sono tre quantità. Ecco che cosa dicono con **Rapido**:
 
-- **12 requests at most** is the number of questions times the attempts. Each retry you allow adds the same number again, so with 1 retry it is 24. [Max requests](#max-requests) can lower it.
-- **6,144 output tokens at most** is that number multiplied by the [output token cap](#output-token-cap). Most answers are much shorter.
-- **input tokens** is an estimate of what is sent, with your system prompt and all possible retries. It counts four bytes of text, about four English letters, as one token. The real number can differ, above all for code and for other languages. A request limit does not lower this number.
+- **12 richieste al massimo** è il numero di domande moltiplicato per le prove. Ogni nuovo tentativo che permetti aggiunge ancora lo stesso numero, quindi con 1 nuovo tentativo sono 24. [Max richieste](#max-requests) può ridurlo.
+- **6.144 token di output al massimo** è quel numero moltiplicato per il [limite di token di output](#output-token-cap). La maggior parte delle risposte è molto più breve.
+- **token di input** è una stima di ciò che viene inviato, con il tuo prompt di sistema e tutti i nuovi tentativi possibili. Conta come un token quattro byte di testo, circa quattro lettere inglesi. Il numero reale può essere diverso, soprattutto per il codice e per altre lingue. Un limite di richieste non riduce questo numero.
 
-A schedule shows the number of runs, the requests of all runs together, and the output tokens of one run. The estimated input of one run is under **Request details and questions**. A simulated schedule shows **0 requests**, because nothing is sent.
+Una pianificazione mostra il numero di esecuzioni, le richieste di tutte le esecuzioni insieme e i token di output di una sola esecuzione. L’input stimato di un’esecuzione è in **Dettagli della richiesta e domande**. Una pianificazione simulata mostra **0 richieste**, perché non viene inviato nulla.
 
-Modelshot shows no price, because it does not know the prices of a provider. For a rough estimate of the most it can cost, look up the prices for input and for output there. Multiply each token amount by its own price and add the two. For a schedule, multiply the sum by the number of runs.
+Modelshot non mostra nessun prezzo, perché non conosce i prezzi di un provider. Per una stima approssimativa del costo massimo, cerca presso il provider i prezzi dell’input e dell’output. Moltiplica ogni quantità di token per il suo prezzo e somma i due risultati. Per una pianificazione, moltiplica la somma per il numero di esecuzioni.
 
-The rest of the page:
+Il resto della pagina:
 
-- **Destination** is the address of a local server.
-- **Limits** holds [Max requests](#max-requests) and, for OpenRouter, [Stop after reported USD](#stop-after-reported-usd). You can change both here.
-- **System prompt included** shows your instruction in full. The line is there only if you wrote one.
-- **Request details and questions** shows the settings and every question. See [Request details](#request-details).
+- **Destinazione** è l’indirizzo di un server locale.
+- **Limiti** contiene [Max richieste](#max-requests) e, per OpenRouter, [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd). Qui puoi cambiarli entrambi.
+- **Prompt di sistema incluso** mostra per intero la tua istruzione. La riga c’è solo se ne hai scritta una.
+- **Dettagli della richiesta e domande** mostra le impostazioni e tutte le domande. Vedi [Dettagli della richiesta](#request-details).
 
-The panel beside it depends on the provider:
+Il pannello accanto dipende dal provider:
 
-- **Authorize** is for cloud providers. It asks for your key and your consent. See [Authorize a run](#authorize-a-run).
-- **Ready** is for local servers and simulations. It says where the questions go. For a local server it also says **Exact spending unavailable.** Modelshot cannot see whether that server passes the questions on to a paid service.
-- **Code execution** appears if the benchmark contains programs. See [Code execution](#code-execution).
+- **Autorizza** è per i provider cloud. Chiede la tua chiave e il tuo consenso. Vedi [Autorizza un’esecuzione](#authorize-a-run).
+- **Tutto pronto** è per i server locali e le simulazioni. Dice dove vanno le domande. Per un server locale dice anche **Spesa esatta non disponibile.** Modelshot non può vedere se quel server inoltra le domande a un servizio a pagamento.
+- **Esecuzione del codice** compare se il benchmark contiene programmi. Vedi [Esecuzione del codice](#code-execution).
 
-**Capture snapshot** starts the run, and **Start schedule** starts a schedule. If a red box explains a problem, the panel says **Fix the problem beside this panel to continue.** Correct the limit on this page, or choose **Back** and correct the form.
+**Crea snapshot** avvia l’esecuzione, e **Avvia pianificazione** avvia una pianificazione. Se un riquadro rosso spiega un problema, il pannello dice **Correggi il problema accanto a questo pannello per continuare.** Correggi il limite in questa pagina, oppure scegli **Indietro** e correggi il modulo.
 
-In the terminal, add `--dry-run` to `modelshot snapshot`, `modelshot recheck` or `modelshot watch`. It prints the review and sends nothing.
+Nel terminale, aggiungi `--dry-run` a `modelshot snapshot`, `modelshot recheck` o `modelshot watch`. Stampa la verifica e non invia nulla.
 
-### Max requests
+### Max richieste
 
-The largest number of requests that one run may send. The run ends when it is reached. It does not limit money, because each request can cost a different amount.
+Il numero massimo di richieste che una singola esecuzione può inviare. Quando viene raggiunto, l’esecuzione termina. Non limita la spesa, perché ogni richiesta può avere un costo diverso.
 
-The field stands on the review page, under **Limits**. Leave it empty to ask every question. It then shows **Full plan**.
+Il campo si trova nella pagina di verifica, in **Limiti**. Lascialo vuoto per porre tutte le domande. Mostra allora **Piano completo**.
 
-Type a small number for a first test. With `2`, Modelshot sends two requests, and you learn whether the key, the model and the settings work. The other questions are listed as **Over the limit**, and the snapshot gets the tag **Partial**.
+Per una prima prova scrivi un numero piccolo. Con `2`, Modelshot invia due richieste, e così scopri se la chiave, il modello e le impostazioni funzionano. Le altre domande hanno lo stato **Limite raggiunto**, e lo snapshot riceve l’etichetta **Incompleto**.
 
-If the number is too small for the whole plan, a red box says how far it reaches, for example **PARTIAL · At most 2/12 tasks (2 Replay + 0 Fresh), 2/12 attempts. Retries consume requests. A request cap does not cap cost.** You can still start. The Replay questions, which every recheck repeats, are asked first.
+Se il numero è troppo piccolo per tutto il piano, un riquadro rosso dice fin dove arriva, per esempio **INCOMPLETO · Al massimo 2/12 domande (2 ripetute + 0 nuove), 2/12 prove. I nuovi tentativi consumano richieste. Un limite di richieste non limita il costo.** Puoi comunque avviare. Le domande ripetute, che tornano in ogni nuovo controllo, vengono poste per prime.
 
-Every [retry](#retries) counts as a request, so a run can also reach the limit without that box. In a schedule the number applies to each run and not to all runs together.
+Ogni [nuovo tentativo](#retries) conta come una richiesta, quindi un’esecuzione può raggiungere il limite anche senza quel riquadro. In una pianificazione il numero vale per ciascuna esecuzione e non per tutte le esecuzioni insieme.
 
-A recheck and a schedule start with the number of the snapshot they repeat. So empty the field after a test. A [settings profile](#settings-profiles) can hold the number too. A change on the review page clears your consent.
+Un nuovo controllo e una pianificazione partono dal numero dello snapshot che ripetono. Perciò, dopo una prova, svuota il campo. Anche un [profilo di impostazioni](#settings-profiles) può contenere il numero. Se cambi qualcosa nella pagina di verifica, il tuo consenso viene annullato.
 
-A wrong entry shows **Maximum requests must be a positive whole number.** or **Max-requests must be at least 1.**
+Un valore sbagliato mostra **Il numero massimo di richieste deve essere un intero positivo.** oppure **Il limite di richieste deve essere almeno 1.**
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Empty, the full plan | A whole number from 1 | No | Yes |
+| Vuoto, il piano completo | Un numero intero a partire da 1 | No | Sì |
 
-In the terminal, use `modelshot snapshot --max-requests 20`.
+Nel terminale, usa `modelshot snapshot --max-requests 20`.
 
-### Stop after reported USD
+### Arresta dopo costo comunicato (USD)
 
-Ends a run once the charges that OpenRouter reports reach this amount in US dollars. The last request can go above it, so it is a stop and not a guaranteed limit.
+Termina un’esecuzione quando i costi comunicati da OpenRouter raggiungono questo importo in dollari USA. L’ultima richiesta può superarlo, quindi è una soglia di arresto e non un limite garantito.
 
-The field stands on the review page, under **Limits**. It exists only for **OpenRouter**, because no other provider reports a charge for each request.
+Il campo si trova nella pagina di verifica, in **Limiti**. Esiste solo per **OpenRouter**, perché nessun altro provider comunica un costo per ogni richiesta.
 
-Modelshot adds up the charges after each answer. With `0.50` it stops before the next question once 0.50 USD or more was reported. The remaining questions are listed as **Over the limit**.
+Modelshot somma i costi dopo ogni risposta. Con `0.50` si arresta prima della domanda successiva quando sono stati comunicati 0,50 USD o più. Le domande rimanenti hanno lo stato **Limite raggiunto**.
 
-The run also stops if a charge is missing, or if OpenRouter says that another account of yours pays a part. Modelshot does not guess an amount. A request that failed has no charge, so a single failure ends the run. A higher amount does not help then.
+L’esecuzione si arresta anche se manca un costo, o se OpenRouter dice che un altro tuo account ne paga una parte. Modelshot non fa supposizioni su un importo. Una richiesta non riuscita non ha un costo comunicato, quindi un solo errore termina l’esecuzione. In quel caso un importo più alto non serve.
 
-An amount here turns [retries](#retries) off.
+Un importo qui disattiva i [nuovi tentativi](#retries).
 
-In a schedule the amount covers all runs together, and the page says **The USD threshold applies to the whole schedule.** Each run starts with what the runs before it left over.
+In una pianificazione l’importo copre tutte le esecuzioni insieme, e la pagina dice **La soglia in USD vale per l’intera pianificazione.** Ogni esecuzione parte con ciò che è rimasto dalle esecuzioni precedenti.
 
-A recheck starts with the amount of the snapshot it repeats. If that one came from a schedule, this is the balance that its run started with, which can be very small. The page then says **This amount comes from the baseline. In a schedule that is the balance left for its last run.** Check the amount before you start.
+Un nuovo controllo parte dall’importo dello snapshot che ripete. Se quello proviene da una pianificazione, è l’importo residuo con cui era partita la sua esecuzione, che può essere molto piccolo. La pagina dice allora **Questo importo proviene dallo snapshot di riferimento. In una pianificazione è l’importo residuo per la sua ultima esecuzione.** Verifica l’importo prima di avviare.
 
-> For a firm limit, set one in your account at the provider as well.
+> Per un limite certo, impostane uno anche nel tuo account presso il provider.
 
-A wrong entry shows **Stop threshold must be a positive USD amount.** or **Stop-at must be greater than zero USD.** A change clears your consent.
+Un valore sbagliato mostra **La soglia di spesa deve essere un importo positivo in USD.** oppure **La soglia di spesa deve essere superiore a zero USD.** Una modifica annulla il tuo consenso.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Empty, no stop | More than 0, with up to 18 decimals | No | Yes, as **Budget** |
+| Vuoto, nessun arresto | Più di 0, con al massimo 18 decimali | No | Sì, come **Soglia di spesa** |
 
-In the terminal, use `modelshot snapshot --stop-at 0.50`.
+Nel terminale, usa `modelshot snapshot --stop-at 0.50`.
 
-### Request details
+### Dettagli della richiesta
 
-Lists the settings and limits that go with the requests, and every question. Read it to be sure that the run uses what you meant.
+Elenca le impostazioni e i limiti che accompagnano le richieste, e tutte le domande. Leggilo per essere sicuro che l’esecuzione usi quello che intendevi.
 
-Open the line **Request details and questions** on the review page:
+Apri la riga **Dettagli della richiesta e domande** nella pagina di verifica:
 
-- **Input** is the estimated size of everything that can be sent, in tokens, with your system prompt and all possible retries. Before wrappers means that the small additions of a provider around each question are not counted.
-- **Limits** shows the [timeout](#timeout), the [retries](#retries) and the request limit.
-- **Budget** shows the amount at which the run stops, if you set one. Post-call means that it is checked after each answer.
-- **Temperature**, **Top-p** and **Reasoning effort** appear if you set them.
-- **Output limit** is the [output token cap](#output-token-cap).
-- **Tools** says **Disabled**. The model cannot search the web or run programs through Modelshot.
-- **Not set** lists the settings that are not sent. The provider decides them, and it can change its choice later.
+- **Input** è la dimensione stimata di tutto ciò che può essere inviato, in token, con il tuo prompt di sistema e tutti i nuovi tentativi possibili. “Esclusi quelli che racchiudono i messaggi” significa che non sono contate le piccole aggiunte di un provider intorno a ogni domanda.
+- **Limiti** mostra il [timeout](#timeout), i [nuovi tentativi](#retries) e il limite di richieste.
+- **Soglia di spesa** mostra l’importo a cui si arresta l’esecuzione, se ne hai impostato uno. “Verifica dopo ogni richiesta” significa che il controllo avviene dopo ogni risposta.
+- **Temperatura**, **Top p** e **Sforzo di ragionamento** compaiono se li hai impostati.
+- **Limite di output** è il [limite di token di output](#output-token-cap).
+- **Strumenti** dice **Disattivati**. Attraverso Modelshot il modello non può fare ricerche sul web né eseguire programmi.
+- **Non impostate** elenca le impostazioni che non vengono inviate. Le decide il provider, che in seguito può cambiare la sua scelta.
 
-To change a setting, choose **Back**. Only the values under **Limits** can be changed on this page.
+Per cambiare un’impostazione, scegli **Indietro**. In questa pagina si possono cambiare solo i valori in **Limiti**.
 
-**Review questions** shows each question in full. In a schedule it is called **Benchmark details** and shows only what can be known before the run. For a built-in benchmark these are the questions that repeat, because each run draws new ones for the rest. For your own benchmark you see every version of its problems. See [Questions in a run](#questions-in-a-run).
+**Rivedi domande** mostra ogni domanda per intero. In una pianificazione si chiama **Dettagli del benchmark** e mostra solo ciò che si può sapere prima dell’esecuzione. Per un benchmark integrato sono le domande che si ripetono, perché per il resto ogni esecuzione ne sceglie di nuove. Per un tuo benchmark vedi tutte le varianti delle sue domande. Vedi [Domande di un’esecuzione](#questions-in-a-run).
 
-The same settings are saved with the answers. See [Model and configuration](#model-and-configuration).
+Le stesse impostazioni vengono salvate insieme alle risposte. Vedi [Modello e configurazione](#model-and-configuration).
 
-In the terminal, `modelshot snapshot --dry-run --show-questions` prints them.
+Nel terminale, `modelshot snapshot --dry-run --show-questions` le stampa.
 
-### Authorize a run
+### Autorizza un’esecuzione
 
-Your consent to send the questions to a cloud provider and to pay for the answers. Modelshot asks for it before every run or schedule and never remembers it.
+Il tuo consenso a inviare le domande a un provider cloud e a pagare le risposte. Modelshot lo chiede prima di ogni esecuzione o pianificazione e non lo ricorda mai.
 
-The panel **Authorize** on the review page needs two things:
+Il pannello **Autorizza** nella pagina di verifica richiede due cose:
 
-1. A key under **API key**. If you already typed or saved one for this provider, or have it in the environment, it is used. The line below the field says which key that is. See [API key](#api-key).
-2. A tick at **I authorize sending these prompts and paying for this run.** For a schedule it says **I authorize sending prompts and paying for all runs in this schedule.** One consent then covers every run in it.
+1. Una chiave in **Chiave API**. Se per questo provider ne hai già scritta o salvata una, o se l’hai nell’ambiente, viene usata quella. La riga sotto il campo dice di quale chiave si tratta. Vedi [Chiave API](#api-key).
+2. Una spunta a **Autorizzo l’invio di questi prompt e il pagamento di questa esecuzione.** Per una pianificazione dice **Autorizzo l’invio dei prompt e il pagamento di tutte le esecuzioni di questa pianificazione.** Un solo consenso vale allora per tutte le sue esecuzioni.
 
-The button stays gray until you have both. The line below it names what is missing: **Still needs an API key.**, **Still needs your authorization.** or **Still needs an API key and your authorization.**
+Il pulsante resta grigio finché non ci sono entrambe. La riga sotto indica che cosa manca: **Manca ancora una chiave API.**, **Manca ancora la tua autorizzazione.** oppure **Mancano ancora una chiave API e la tua autorizzazione.**
 
-The box empties when you change a limit or the key, or leave the page. So tick it last.
+La casella si svuota quando cambi un limite o la chiave, o quando lasci la pagina. Perciò spuntala per ultima.
 
-A note says what is known about the cost:
+Una nota dice che cosa si sa del costo:
 
-- For Anthropic, OpenAI and Google Gemini it begins with **Exact spending unavailable.** They do not report a charge for each request, so look at the billing page of your account.
-- OpenRouter reports a charge for each request. Some charges can be missing, and linked accounts at other companies may bill separately.
+- Per Anthropic, OpenAI e Google Gemini comincia con **Spesa esatta non disponibile.** Non comunicano un costo per ogni richiesta, quindi guarda la pagina di fatturazione del tuo account.
+- OpenRouter comunica un costo per ogni richiesta. Alcuni costi possono mancare, e gli account collegati presso altre aziende possono fatturare a parte.
 
-> Modelshot cannot promise what a run will cost. Set a spending limit in your account at the provider before you start.
+> Modelshot non può promettere quanto costerà un’esecuzione. Prima di avviarla, imposta un limite di spesa nel tuo account presso il provider.
 
-If a schedule with the same provider is active, the panel says **The running schedule uses its own copy of the key it started with, until you stop it.** A change of the key here does not reach that schedule.
+Se è attiva una pianificazione con lo stesso provider, il pannello dice **La pianificazione in corso usa una propria copia della chiave con cui è stata avviata, finché non la arresti.** Se cambi la chiave qui, la modifica non arriva a quella pianificazione.
 
-Local servers and simulations need neither a key nor a consent.
+I server locali e le simulazioni non richiedono né una chiave né un consenso.
 
-In the terminal, `modelshot snapshot --allow-remote` gives the permission for that run only. After `modelshot watch` it is for the whole schedule.
+Nel terminale, `modelshot snapshot --allow-remote` dà l’autorizzazione solo per quell’esecuzione. Dopo `modelshot watch` vale per l’intera pianificazione.
 
-### A run in progress
+### Un’esecuzione in corso
 
-Shows how far a run is while the model answers. You can stop it at any time and keep every answer that has already arrived.
+Mostra a che punto è un’esecuzione mentre il modello risponde. Puoi arrestarla in qualsiasi momento e conservare tutte le risposte già arrivate.
 
-The page shows the provider, the model, one cell for each answer, **Answer 5 of 12** and the time so far. Questions go out one at a time. The sidebar and the shortcuts wait until the run ends, except **Manual** and F1, which open this manual beside the run. You can minimize the window.
+La pagina mostra il provider, il modello, una casella per ogni risposta, **Risposta 5 di 12** e il tempo trascorso. Le domande partono una alla volta. La barra laterale e le scorciatoie aspettano la fine dell’esecuzione, tranne **Guida** e F1, che aprono questa guida accanto all’esecuzione. Puoi ridurre a icona la finestra.
 
-**Stop after request** ends the run. A request that is under way may still finish, and its answer is saved. With a cloud provider it can cost money. If Modelshot is waiting before another try, the wait ends at once and nothing more is sent. The questions that were not asked get the status **Cancelled**, and you read **Stopped. The answers that arrived are saved in this snapshot.** If none arrived, it says **Stopped before an answer arrived. The snapshot lists every question as unanswered.**
+**Arresta dopo la richiesta** termina l’esecuzione. Una richiesta già in corso può comunque arrivare a termine, e la sua risposta viene salvata. Con un provider cloud può costare denaro. Se Modelshot sta aspettando prima di un nuovo tentativo, l’attesa finisce subito e non viene inviato altro. Le domande che non sono state poste ricevono lo stato **Annullata**, e leggi **Esecuzione arrestata. Le risposte arrivate sono salvate in questo snapshot.** Se non ne era arrivata nessuna, dice **Esecuzione arrestata prima dell’arrivo di una risposta. Nello snapshot tutte le domande risultano senza risposta.**
 
-If you close the window, Modelshot asks first. **Close** then stops the run like this button, ends an active schedule as well, and closes the window once the answers are saved. See [Closing Modelshot](#closing-modelshot).
+Se chiudi la finestra, Modelshot chiede prima conferma. **Chiudi** arresta allora l’esecuzione come questo pulsante, termina anche una pianificazione attiva e chiude la finestra quando le risposte sono salvate. Vedi [Chiusura di Modelshot](#closing-modelshot).
 
-A run also ends early by itself:
+Un’esecuzione termina in anticipo da sola anche:
 
-- after three equal failures in a row, if they are **Timeout**, **Rate limited**, **Transport error** or **Provider error**. Each retry counts as well.
-- when the provider rejects the key, or a reply contains it
-- when the provider asks for a pause of more than 30 seconds, or longer than your timeout
-- at the limit from [Max requests](#max-requests) or [Stop after reported USD](#stop-after-reported-usd)
+- dopo tre errori uguali di seguito, se sono **Timeout**, **Limite del provider**, **Errore di rete** o **Errore del provider**. Conta anche ogni nuovo tentativo.
+- quando il provider respinge la chiave, o quando una risposta la contiene
+- quando il provider chiede una pausa di oltre 30 secondi, o più lunga del tuo timeout
+- al limite di [Max richieste](#max-requests) o di [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd)
 
-In each case the snapshot is saved, and every question without an answer has a status that says why. See [Response statuses](#response-statuses).
+In ogni caso lo snapshot viene salvato, e ogni domanda senza risposta ha uno stato che spiega il motivo. Vedi [Stati delle risposte](#response-statuses).
 
-When the run ends, its result opens. After a recheck, the comparison with the earlier snapshot opens. If no answer arrived in full, a red message says **No answer could be graded.** with the reason, for example **The provider did not accept the API key (HTTP 401).** It ends with **The evidence is saved in Snapshots.** See [Requests fail](#requests-fail).
+Quando l’esecuzione termina, si apre il suo risultato. Dopo un nuovo controllo si apre il confronto con lo snapshot precedente. Se nessuna risposta è arrivata per intero, un messaggio rosso dice **Non è stato possibile valutare nessuna risposta.** con il motivo, per esempio **Il provider non ha accettato la chiave API (HTTP 401).** Finisce con **I dati raccolti sono salvati in Snapshot.** Vedi [Le richieste non riescono](#requests-fail).
 
-With a cloud provider or a local server, each answer is written to a file at once. If the computer loses power, or the snapshot cannot be saved at the end, you can recover the answers up to that point. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Con un provider cloud o un server locale, ogni risposta viene scritta subito in un file. Se manca la corrente, o se alla fine non è possibile salvare lo snapshot, puoi recuperare le risposte arrivate fino a quel punto. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-A run of a schedule works in the background instead. See [Active schedule](#active-schedule).
+Un’esecuzione di una pianificazione lavora invece in secondo piano. Vedi [Pianificazione attiva](#active-schedule).
 
-In the terminal, each answer prints a line, and Ctrl and C ends the run after the request in progress.
+Nel terminale, ogni risposta stampa una riga, e Ctrl e C terminano l’esecuzione dopo la richiesta in corso.
 
-## Repeat and schedule
+## Ripeti e pianifica
 
-### Recheck
+### Ricontrolla
 
-Asks the questions of an earlier snapshot again and compares the answers. This is how you find out whether a model still answers as it did before.
+Pone di nuovo le domande di uno snapshot precedente e confronta le risposte. Così scopri se un modello risponde ancora come prima.
 
-1. Open a snapshot and choose **Recheck** at the top.
-2. Check **Model to ask**. Usually you leave it as it is.
-3. Choose **Review snapshot** and go on as with a new snapshot. A cloud provider needs your key and your consent again. A simulation starts at once with **Capture snapshot**.
-4. When the run ends, the comparison opens. See [Compare two snapshots](#compare-two-snapshots).
+1. Apri uno snapshot e scegli **Ricontrolla** in alto.
+2. Verifica **Modello da interrogare**. Di solito lo lasci com’è.
+3. Scegli **Rivedi snapshot** e continua come per un nuovo snapshot. Un provider cloud richiede di nuovo la tua chiave e il tuo consenso. Una simulazione parte subito con **Crea snapshot**.
+4. Quando l’esecuzione termina, si apre il confronto. Vedi [Confronta due snapshot](#compare-two-snapshots).
 
-The [Replay questions](#words-used-in-the-app) are repeated word for word. The Fresh questions are new, and none of them was in the snapshot you repeat. A benchmark with fixed questions repeats all of them.
+Le [domande ripetute](#words-used-in-the-app) tornano parola per parola. Le domande nuove cambiano, e nessuna di loro era nello snapshot che ripeti. Un benchmark con domande fisse le ripete tutte.
 
-What the page **Recheck snapshot** shows:
+Che cosa mostra la pagina **Ricontrolla snapshot**:
 
-- **Questions to repeat** names the snapshot, with its time and the tags **Partial** and **Simulated**.
-- **Model to ask** says **The same model as the baseline.** or **Not the model of the baseline. The result will compare two models.** The baseline is the snapshot you repeat. The line also says if you left out its system prompt.
-- **Change model** lets you ask another model the same questions. For a cloud provider, the field **API key** stands below it. If you choose another provider, the model name, the [server address](#server-address) and the [system prompt](#system-prompt) of the earlier snapshot do not go along. To use the prompt with the other provider as well, choose **Send it here too**.
-- **Advanced settings** starts with the settings of the earlier snapshot, including its system prompt. Leave everything as it is if you want to see changes in the model and not in the settings. **Fresh seed** chooses the new questions. See [Seed](#seed).
+- **Domande da ripetere** indica lo snapshot, con la sua ora e le etichette **Incompleto** e **Simulato**.
+- **Modello da interrogare** dice **Lo stesso modello dello snapshot di riferimento.** oppure **Non è il modello dello snapshot di riferimento. Il risultato confronterà due modelli.** Lo snapshot di riferimento è quello che ripeti. La riga dice anche se hai tralasciato il suo prompt di sistema.
+- **Cambia modello** ti permette di porre le stesse domande a un altro modello. Per un provider cloud, il campo **Chiave API** si trova lì sotto. Se scegli un altro provider, il nome del modello, l’[indirizzo del server](#server-address) e il [prompt di sistema](#system-prompt) dello snapshot precedente non vengono ripresi. Per usare il prompt anche con l’altro provider, scegli **Invialo anche qui**.
+- **Impostazioni avanzate** parte dalle impostazioni dello snapshot precedente, compreso il suo prompt di sistema. Lascia tutto com’è se vuoi vedere cambiamenti del modello e non delle impostazioni. **Seed domande nuove** sceglie le domande nuove. Vedi [Seed](#seed).
 
-The limits of the earlier snapshot return on the [review page](#review-before-sending), including a small [Max requests](#max-requests) from a test. You cannot change the benchmark, the extra tasks, the difficulty or the number of attempts. The two snapshots could not be compared then.
+I limiti dello snapshot precedente tornano nella [pagina di verifica](#review-before-sending), compreso un numero basso in [Max richieste](#max-requests) rimasto da una prova. Non puoi cambiare il benchmark, le domande aggiuntive, la difficoltà né il numero di prove. In quel caso i due snapshot non si potrebbero confrontare.
 
-Your baseline changes when the run ends. The snapshot you repeated is then pinned as the [baseline](#baseline), also if you stopped the run early or no answer arrived in full. An example or a file from another folder takes that place only until you close Modelshot. If you leave this page before the run, with **Start new instead** or by opening another page, your earlier baseline comes back. Your own form for a new snapshot is as you left it.
+Il tuo snapshot di riferimento cambia quando l’esecuzione termina. Lo snapshot che hai ripetuto viene allora impostato come [riferimento](#baseline), anche se hai arrestato prima l’esecuzione o se nessuna risposta è arrivata per intero. Un esempio o un file di un’altra cartella prende quel posto solo finché non chiudi Modelshot. Se lasci questa pagina prima dell’esecuzione, con **Creane uno nuovo** o aprendo un’altra pagina, torna il tuo riferimento precedente. Il tuo modulo per un nuovo snapshot è come l’avevi lasciato.
 
-If you choose **Recheck** in a comparison, it repeats the **Latest** snapshot. To measure against the same baseline each time, open that snapshot and recheck it there.
+Se scegli **Ricontrolla** in un confronto, viene ripetuto lo snapshot **Ultimo**. Per misurare ogni volta rispetto allo stesso riferimento, apri quello snapshot e ricontrollalo lì.
 
-**A simulation cannot be compared with a real run.** appears if you mix the two. You can still run it, but you get no comparison.
+**Una simulazione non può essere confrontata con un’esecuzione reale.** compare se mescoli le due cose. Puoi comunque avviarla, ma non ottieni un confronto.
 
-A snapshot from [Manual import](#manual-import) gives you a new answer sheet instead of a run. Files from the first version of Modelshot have no **Recheck**.
+Uno snapshot creato con l’[Importazione manuale](#manual-import) ti dà un nuovo foglio risposte invece di un’esecuzione. I file della prima versione di Modelshot non hanno **Ricontrolla**.
 
-One recheck with a lower score is not proof that the model changed. See [Before you conclude](#before-you-conclude).
+Un solo nuovo controllo con un punteggio più basso non prova che il modello sia cambiato. Vedi [Prima di trarre conclusioni](#before-you-conclude).
 
-In the terminal, `modelshot recheck SNAPSHOT` repeats one. `latest` and `baseline` are names too.
+Nel terminale, `modelshot recheck SNAPSHOT` ne ripete uno. Anche `latest` e `baseline` sono nomi validi.
 
-### Schedule
+### Pianificazione
 
-Repeats one snapshot at fixed intervals, for example once a day for a week. It works only while Modelshot stays open.
+Ripete uno snapshot a intervalli regolari, per esempio una volta al giorno per una settimana. Funziona solo finché Modelshot resta aperto.
 
-A schedule is useful for a model that you depend on, because a change shows up without you having to remember. Open **Schedule** in the sidebar, or press Ctrl and 3.
+Una pianificazione è utile per un modello da cui dipendi, perché un cambiamento emerge senza che tu debba ricordartene. Apri **Pianificazione** nella barra laterale, oppure premi Ctrl e 3.
 
-If no baseline is set, the page asks **Which snapshot should it repeat?** Choose one from the list. It holds your 12 newest snapshots, and your choice is pinned as the [baseline](#baseline). For an older one, pin it on the [Snapshots page](#snapshots-page) first. **Choose a file…** takes a snapshot from another folder, which stays the baseline until you close Modelshot. The same question appears if the pinned snapshot comes from the first version of Modelshot, because it cannot be repeated. Without any saved snapshot you read **Take a snapshot first**.
+Se non è impostato nessuno snapshot di riferimento, la pagina chiede **Quale snapshot va ripetuto?** Scegline uno dall’elenco. Contiene i tuoi 12 snapshot più recenti, e quello che scegli viene impostato come [riferimento](#baseline). Per uno più vecchio, impostalo prima come riferimento nella [pagina Snapshot](#snapshots-page). **Scegli file…** prende uno snapshot da un’altra cartella, che resta il riferimento finché non chiudi Modelshot. La stessa domanda compare se lo snapshot di riferimento proviene dalla prima versione di Modelshot, perché non si può ripetere. Se non c’è nessuno snapshot salvato, leggi **Crea prima uno snapshot**.
 
-Then fill in **Schedule rechecks** from top to bottom:
+Poi compila **Ricontrolla regolarmente** dall’alto verso il basso:
 
-- **Questions to repeat** shows the baseline. **Choose another** opens the list again, and **Keep the current one** closes it.
-- **Model to ask** and **Change model** work as in a [recheck](#recheck).
-- **Timing** has three options: [Interval](#interval), [Number of runs](#number-of-runs) and [First run](#first-run).
-- **Advanced settings** holds the settings of the requests, for cloud providers and local servers. They start with those of the baseline.
-- **Benchmark details** shows the questions for a simulation or your own benchmark. In other cases it is on the review page.
+- **Domande da ripetere** mostra lo snapshot di riferimento. **Scegline un altro** apre di nuovo l’elenco, e **Mantieni quello attuale** lo chiude.
+- **Modello da interrogare** e **Cambia modello** funzionano come in un [nuovo controllo](#recheck).
+- **Tempi** ha tre opzioni: [Intervallo](#interval), [Numero di esecuzioni](#number-of-runs) e [Prima esecuzione](#first-run).
+- **Impostazioni avanzate** contiene le impostazioni delle richieste, per i provider cloud e i server locali. Partono da quelle dello snapshot di riferimento.
+- **Dettagli del benchmark** mostra le domande per una simulazione o per un tuo benchmark. Negli altri casi si trova nella pagina di verifica.
 
-The panel counts the questions and shows the plan, for example **7 runs, one every day** and **First run in 1 day, last one in 7 days.** Choose **Review schedule**, check the amounts, and choose **Start schedule**. For a cloud provider, one consent and one key cover the whole schedule. The schedule keeps its own copy of the key in memory until it stops. If you open another page before the start, the model and the settings return to those of the baseline.
+Il pannello conta le domande e mostra il piano, per esempio **7 esecuzioni, una ogni giorno** e **Prima esecuzione tra 1 giorno, ultima tra 7 giorni.** Scegli **Rivedi pianificazione**, controlla le quantità e scegli **Avvia pianificazione**. Per un provider cloud, un solo consenso e una sola chiave valgono per l’intera pianificazione. La pianificazione tiene in memoria una propria copia della chiave finché non si arresta. Se apri un’altra pagina prima dell’avvio, il modello e le impostazioni tornano a quelli dello snapshot di riferimento.
 
-Each run repeats the Replay questions and draws Fresh ones that were not in the run before it. It is saved like any other snapshot. Your baseline stays the same, so you can compare every run with it.
+Ogni esecuzione ripete le domande ripetute e ne sceglie di nuove che non erano nell’esecuzione precedente. Viene salvata come qualsiasi altro snapshot. Il tuo snapshot di riferimento resta lo stesso, quindi puoi confrontare con lui ogni esecuzione.
 
-A schedule cannot mix simulated and real answers. The page then says why:
+Una pianificazione non può mescolare risposte simulate e reali. In quel caso la pagina dice perché:
 
-- **The baseline is a simulation. Take one snapshot with OpenAI first, then schedule it.** The name is that of your provider. **Take that snapshot** opens the form for it, with the model you chose.
-- **The baseline has real answers. A simulation cannot repeat it.** Choose a real model, or another snapshot to repeat.
+- **Lo snapshot di riferimento è una simulazione. Crea prima uno snapshot con il provider OpenAI, poi pianificalo.** Il nome è quello del tuo provider. **Crea quello snapshot** apre il modulo corrispondente, con il modello che hai scelto.
+- **Lo snapshot di riferimento ha risposte reali. Una simulazione non può ripeterlo.** Scegli un modello reale, oppure un altro snapshot da ripetere.
 
-**Manual imports cannot run on a schedule. Choose another provider.** appears for [Manual import](#manual-import).
+**Le importazioni manuali non si possono pianificare. Scegli un altro provider.** compare per l’[Importazione manuale](#manual-import).
 
-> A schedule does not survive closing the application. Modelshot installs nothing that runs in the background, does not start by itself and does not keep the computer awake. Turn off automatic sleep if a run has to be on time.
+> Una pianificazione non continua dopo la chiusura dell’applicazione. Modelshot non installa nulla che lavori in secondo piano, non si avvia da solo e non tiene attivo il computer. Disattiva la sospensione automatica se un’esecuzione deve essere puntuale.
 
-If a schedule ended while you were on another page, this page tells you how, until you close the message or start another one. See [Active schedule](#active-schedule).
+Se una pianificazione è finita mentre eri in un’altra pagina, questa pagina ti dice come, finché non chiudi il messaggio o ne avvii un’altra. Vedi [Pianificazione attiva](#active-schedule).
 
-For repeats without the window, the command line has a similar command. See [Capture and repeat commands](#capture-and-repeat-commands).
+Per ripetere senza la finestra, la riga di comando ha un comando simile. Vedi [Comandi per creare e ripetere snapshot](#capture-and-repeat-commands).
 
-In the terminal, `modelshot watch SNAPSHOT --every 6h` keeps the schedule as long as the command runs.
+Nel terminale, `modelshot watch SNAPSHOT --every 6h` mantiene la pianificazione finché il comando è in funzione.
 
-### Interval
+### Intervallo
 
-The time from the start of one scheduled run to the start of the next. Shorter intervals find a change sooner and send more requests.
+Il tempo dall’inizio di un’esecuzione pianificata all’inizio della successiva. Intervalli più brevi scoprono prima un cambiamento e inviano più richieste.
 
-The option is called **Every**. Choose **Hour**, **6 hours**, **Day** or **Week**, or type your own in the field beside them. Type a whole number and one letter, without a space:
+L’opzione si chiama **Ogni**. Scegli **Ora**, **6 ore**, **Giorno** o **Settimana**, oppure scrivi un tuo valore nel campo accanto. Scrivi un numero intero e una lettera, senza spazio:
 
-- `s` for seconds
-- `m` for minutes
-- `h` for hours
-- `d` for days
-- `w` for weeks
+- `s` per i secondi
+- `m` per i minuti
+- `h` per le ore
+- `d` per i giorni
+- `w` per le settimane
 
-For example, `30m` is every 30 minutes and `2d` is every other day. `1.5h` does not work, but `90m` does.
+Per esempio, `30m` significa ogni 30 minuti e `2d` un giorno sì e uno no. `1.5h` non funziona, ma `90m` sì.
 
-A day is a good start for a paid model. A run every hour sends 24 times as many requests.
+Un giorno è un buon inizio per un modello a pagamento. Un’esecuzione ogni ora invia 24 volte tante richieste.
 
-If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap.
+Se un’esecuzione dura più dell’intervallo, gli orari mancati vengono saltati e non recuperati. L’esecuzione successiva parte al prossimo orario regolare. Due esecuzioni non si sovrappongono mai.
 
-While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. The page [Schedule](#active-schedule) shows when the next one starts.
+Mentre il computer è in sospensione non parte nessuna esecuzione. Se in quel periodo ne era prevista una, parte circa mezzo minuto dopo la riattivazione del computer. Le altre mancate vengono saltate, e quelle successive mantengono il loro orario abituale. La pagina [Pianificazione](#active-schedule) mostra quando parte la prossima.
 
-A wrong entry shows **Enter an interval between 1 second and 365 days, such as 30m.** The button stays gray, and the line below it says **Correct the interval to continue.**
+Un valore sbagliato mostra **Inserisci un intervallo tra 1 secondo e 365 giorni, ad esempio 30m.** Il pulsante resta grigio, e la riga sotto dice **Correggi l’intervallo per continuare.**
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| `24h` | 1 second to 365 days | No | No |
+| `24h` | Da 1 secondo a 365 giorni | No | No |
 
-In the terminal, use `modelshot watch SNAPSHOT --every 6h`, with `s`, `m`, `h`, `d` or `w` after the number.
+Nel terminale, usa `modelshot watch SNAPSHOT --every 6h`, con `s`, `m`, `h`, `d` o `w` dopo il numero.
 
-### Number of runs
+### Numero di esecuzioni
 
-How many times the schedule takes a snapshot before it ends. All of them together decide the largest number of requests you can be charged for.
+Quante volte la pianificazione crea uno snapshot prima di finire. Tutte insieme determinano il numero massimo di richieste che possono esserti addebitate.
 
-The option is called **Runs**. The first run counts, also with **Start now**. The panel draws a dot for each run, up to 12, and a number such as **+18** for the rest.
+L’opzione si chiama **Esecuzioni**. La prima esecuzione conta, anche con **Avvia subito**. Il pannello disegna un punto per ogni esecuzione, fino a 12, e un numero come **+18** per le altre.
 
-With **Every** on **Day** and 7 runs, the schedule lasts a week. With **Quick**, that is 7 times 12, so 84 requests at most without retries. The review page shows this total before you start.
+Con **Ogni** su **Giorno** e 7 esecuzioni, la pianificazione dura una settimana. Con **Rapido** sono 7 volte 12, quindi 84 richieste al massimo senza nuovi tentativi. La pagina di verifica mostra questo totale prima dell’avvio.
 
-Every schedule has an end. To go on after the last run, start another one.
+Ogni pianificazione ha una fine. Per continuare dopo l’ultima esecuzione, avviane un’altra.
 
-A few runs already help you. They show how much the score moves while nothing has changed. Without that, you cannot judge a later drop.
+Già poche esecuzioni ti sono utili. Mostrano quanto varia il punteggio quando nulla è cambiato. Senza questo dato non puoi giudicare un calo successivo.
 
-After the last run you read **The schedule is complete. Its 7 runs are saved in Snapshots.** This does not say that every answer was graded. Look for the tag **Partial** in the list there.
+Dopo l’ultima esecuzione leggi **La pianificazione è completata. Le sue 7 esecuzioni sono salvate in Snapshot.** Questo non dice che ogni risposta sia stata valutata. Cerca l’etichetta **Incompleto** nell’elenco che trovi lì.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| 7 | 1 to 100,000 | No | No |
+| 7 | Da 1 a 100.000 | No | No |
 
-In the terminal, use `modelshot watch SNAPSHOT --every 6h --runs 7`.
+Nel terminale, usa `modelshot watch SNAPSHOT --every 6h --runs 7`.
 
-### First run
+### Prima esecuzione
 
-Decides whether the schedule begins at once or waits for one interval. The first run counts toward the number of runs either way.
+Decide se la pianificazione comincia subito o aspetta un intervallo. In entrambi i casi la prima esecuzione conta nel numero di esecuzioni.
 
-- With **Start now** ticked, the first run begins as soon as you choose **Start schedule**. Use it if the baseline is old, or to see at once whether the connection works.
-- Without it, the first run begins after one interval. With **Every** on **Day**, that is the same time tomorrow. Use it if you took the baseline a moment ago.
+- Se spunti **Avvia subito**, la prima esecuzione comincia appena scegli **Avvia pianificazione**. Usalo se lo snapshot di riferimento è vecchio, o per vedere subito se la connessione funziona.
+- Altrimenti la prima esecuzione comincia dopo un intervallo. Con **Ogni** su **Giorno** è domani alla stessa ora. Fai così se hai appena creato lo snapshot di riferimento.
 
-The panel shows the effect. With 7 runs, one every day, it says **First run now, last one in 6 days.** or **First run in 1 day, last one in 7 days.**
+Il pannello mostra l’effetto. Con 7 esecuzioni, una ogni giorno, dice **Prima esecuzione ora, ultima tra 6 giorni.** oppure **Prima esecuzione tra 1 giorno, ultima tra 7 giorni.**
 
-You cannot type a time of day. To run every morning at nine, start the schedule at nine.
+Non puoi inserire un’ora del giorno. Per un’esecuzione ogni mattina alle nove, avvia la pianificazione alle nove.
 
-| Default | Allowed | Kept by Save defaults | Recorded in the snapshot |
+| Valore predefinito | Valori ammessi | Conservato da Ricorda scelte | Registrato nello snapshot |
 | --- | --- | --- | --- |
-| Off | On or off | No | No |
+| Disattivato | Attivato o disattivato | No | No |
 
-In the terminal, `modelshot watch SNAPSHOT --every 6h --start-now` begins at once.
+Nel terminale, `modelshot watch SNAPSHOT --every 6h --start-now` comincia subito.
 
-### Active schedule
+### Pianificazione attiva
 
-Shows when the next scheduled run starts and how many have started. You can work on any other page in the meantime, as long as Modelshot stays open.
+Mostra quando parte la prossima esecuzione pianificata e quante ne sono già partite. Nel frattempo puoi lavorare in qualsiasi altra pagina, purché Modelshot resti aperto.
 
-While a schedule is set, the page **Schedule** has the tag **Running** and shows:
+Finché è impostata una pianificazione, la pagina **Pianificazione** ha l’etichetta **In corso** e mostra:
 
-- **Next run**, for example **in 5 h 59 min**, or **Running now** and **Answer 4 of 12** while a run is under way
-- a row of dots for the first 12 runs, filled for those that have started
-- the count, for example **2 of 7 runs started, one every 6 hours**
-- **Model**, which is the provider and the model
-- **Compared with**, which is the snapshot that the current or next run repeats: the baseline at first, later the run before
-- **API key**, if the schedule keeps a copy of your key
-- **Spending stop**, which is the amount left, if you set [Stop after reported USD](#stop-after-reported-usd)
+- **Prossima esecuzione**, per esempio **tra 5 h 59 min**, oppure **In corso** e **Risposta 4 di 12** durante un’esecuzione
+- una fila di punti per le prime 12 esecuzioni, pieni per quelle già partite
+- il conteggio, per esempio **2 di 7 esecuzioni avviate, una ogni 6 ore**
+- **Modello**, cioè il provider e il modello
+- **Confronto con**, cioè lo snapshot che viene ripetuto dall’esecuzione in corso o dalla prossima: all’inizio lo snapshot di riferimento, poi l’esecuzione precedente
+- **Chiave API**, se la pianificazione tiene una copia della tua chiave
+- **Soglia di spesa**, cioè l’importo rimasto, se hai impostato [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd)
 
-In the sidebar, the word beside **Schedule** tells you the state from every page. **Active** means that the schedule waits for its next run. A count such as **3/12** means that a run is under way and 3 of 12 answers are done. **Stopping** means that you stopped the schedule and its last request is still under way. If the sidebar shows only signs, a dot takes the place of the word.
+Nella barra laterale, la parola accanto a **Pianificazione** ti dice lo stato da ogni pagina. **Attiva** significa che la pianificazione aspetta la prossima esecuzione. Un conteggio come **3/12** significa che c’è un’esecuzione in corso e che 3 risposte su 12 sono pronte. **Arresto** significa che hai arrestato la pianificazione e che la sua ultima richiesta è ancora in corso. Se la barra laterale mostra solo i simboli, un punto prende il posto della parola.
 
-Results go to **Snapshots** and do not change the page you are on. To see what changed, open one and choose **Compare**. It is then compared with your baseline.
+I risultati finiscono in **Snapshot** e non cambiano la pagina in cui ti trovi. Per vedere che cosa è cambiato, aprine uno e scegli **Confronta**. Viene allora confrontato con il tuo snapshot di riferimento.
 
-**Stop schedule** ends it at any time. A run under way ends after the current request, and its answers are saved in **Snapshots**. To change anything in a schedule, stop it and start a new one. There can be only one at a time.
+**Arresta pianificazione** la termina in qualsiasi momento. Un’esecuzione in corso finisce dopo la richiesta attuale, e le sue risposte vengono salvate in **Snapshot**. Per cambiare qualcosa in una pianificazione, arrestala e avviane una nuova. Può essercene solo una alla volta.
 
-You can take other snapshots between two runs. If one is still going when a scheduled run is due, the scheduled run waits. If you start one during a scheduled run, you only read **A run is already in progress.** Your own run can fail or be stopped without ending the schedule.
+Tra due esecuzioni puoi creare altri snapshot. Se uno è ancora in corso quando è prevista un’esecuzione pianificata, l’esecuzione pianificata aspetta. Se ne avvii uno durante un’esecuzione pianificata, leggi soltanto **Un’esecuzione è già in corso.** La tua esecuzione può non riuscire o essere arrestata senza terminare la pianificazione.
 
-If you close Modelshot, it asks **Close Modelshot?** and says what ends, such as the number of runs that are left. **Keep it open** goes back, and **Close** ends the schedule. If a run is under way, the window stays open until the answers that arrived are saved, and then closes by itself. See [Closing Modelshot](#closing-modelshot). A minimized window does no harm.
+Se chiudi Modelshot, l’app chiede **Chiudere Modelshot?** e dice che cosa finisce, per esempio il numero di esecuzioni rimaste. **Tieni aperto** torna indietro, e **Chiudi** termina la pianificazione. Se c’è un’esecuzione in corso, la finestra resta aperta finché le risposte arrivate non sono salvate, e poi si chiude da sola. Vedi [Chiusura di Modelshot](#closing-modelshot). Ridurre a icona la finestra non crea problemi.
 
-The schedule also ends by itself. The message stands on the page **Schedule**. If you are on another page, it appears there as well.
+La pianificazione finisce anche da sola. Il messaggio si trova nella pagina **Pianificazione**. Se sei in un’altra pagina, compare anche lì.
 
-- **The schedule is complete. Its 7 runs are saved in Snapshots.** All runs were made.
-- **The schedule stopped.** Something went wrong, and the next words say what.
+- **La pianificazione è completata. Le sue 7 esecuzioni sono salvate in Snapshot.** Sono state fatte tutte le esecuzioni.
+- **La pianificazione si è arrestata.** Qualcosa è andato storto, e le parole che seguono dicono che cosa.
 
-| After The schedule stopped | What it means |
+| Dopo La pianificazione si è arrestata | Che cosa significa |
 | --- | --- |
-| **Provider-reported spending reached the session stop threshold.** | The amount in US dollars is used up. |
-| **Spending is incomplete or linked upstream. Stopped before another run.** | A charge was missing, or another account pays a part. |
-| **Capture failed or stopped early. Check response statuses and the endpoint before restarting.** | No answer arrived complete, some questions were not sent, or a reply contained your API key and was discarded. |
-| **No answer could be graded.** | The whole run failed. The reason follows, such as a rejected key. |
+| **La spesa comunicata dal provider ha raggiunto la soglia di spesa della sessione.** | L’importo in dollari USA è esaurito. |
+| **Il provider non ha comunicato l’intero costo dell’ultima esecuzione, quindi la soglia di spesa non può funzionare.** | Mancava un costo, oppure un altro account ne paga una parte. Controlla il costo nel tuo account prima di ricominciare. |
+| **La creazione dello snapshot non è riuscita o si è fermata prima del previsto. Verifica gli stati delle risposte e l’endpoint prima di ricominciare.** | Nessuna risposta è arrivata completa, alcune domande non sono state inviate, oppure una risposta conteneva la tua chiave API ed è stata scartata. |
+| **Non è stato possibile valutare nessuna risposta.** | L’intera esecuzione non è riuscita. Segue il motivo, per esempio una chiave respinta. |
 
-After the last two, open the newest snapshot and read its [statuses](#response-statuses). See also [Requests fail](#requests-fail). Questions left out because of [Max requests](#max-requests) do not end a schedule.
+Dopo le ultime due, apri lo snapshot più recente e leggi i suoi [stati](#response-statuses). Vedi anche [Le richieste non riescono](#requests-fail). Le domande tralasciate a causa di [Max richieste](#max-requests) non terminano una pianificazione.
 
-In the terminal, a line shows when the next run is due, and Ctrl and C ends the schedule.
+Nel terminale, una riga mostra quando è prevista la prossima esecuzione, e Ctrl e C terminano la pianificazione.
 
-## Read the results
+## Leggi i risultati
 
-### Results page
+### Pagina dei risultati
 
-Shows the scores of one snapshot, or of two side by side, and leads to every single answer. Start here to see what a run found.
+Mostra i punteggi di uno snapshot, o di due affiancati, e porta a ogni singola risposta. Parti da qui per vedere che cosa ha trovato un’esecuzione.
 
-A [snapshot](#words-used-in-the-app) is the saved record of one run. This page opens when a run you started ends, or when you open a snapshot. If it says **No snapshot is open**, choose **Show snapshots** and pick one.
+Uno [snapshot](#words-used-in-the-app) è la registrazione salvata di un’esecuzione. Questa pagina si apre quando termina un’esecuzione che hai avviato, o quando apri uno snapshot. Se dice **Nessuno snapshot aperto**, scegli **Mostra snapshot** e scegline uno.
 
-At the top of the page:
+In alto nella pagina:
 
-- The model name, the provider and the time. The time is in UTC, so it can differ from your clock. Rest the pointer on the name to see all of it.
-- **Simulated** marks scripted answers. **Partial** marks a run with missing or ungraded answers. **Recovered** marks a run that was put together again after an interruption and has every grade. See [Simulated and partial tags](#simulated-and-partial-tags).
-- **Recheck** opens the form to ask the same questions again. See [Recheck](#recheck).
-- **Export report** saves the result as one file. See [Export a report](#export-a-report).
-- The bookmark sign pins this snapshot as the [baseline](#baseline). On the baseline itself, choosing it changes nothing. You remove the pin on the [Snapshots page](#snapshots-page).
-- **This snapshot** and **Compare** change between one and two snapshots. See [Compare two snapshots](#compare-two-snapshots).
+- Il nome del modello, il provider e l’ora. L’ora è in UTC, quindi può essere diversa dal tuo orologio. Tieni il puntatore sul nome per vederlo per intero.
+- **Simulato** indica risposte prestabilite. **Incompleto** indica un’esecuzione con risposte mancanti o non valutate. **Recuperato** indica un’esecuzione ricomposta dopo un’interruzione, con tutte le valutazioni. Vedi [Etichette Simulato e Incompleto](#simulated-and-partial-tags).
+- **Ricontrolla** apre il modulo per porre di nuovo le stesse domande. Vedi [Ricontrolla](#recheck).
+- **Esporta report** salva il risultato in un unico file. Vedi [Esporta un report](#export-a-report).
+- Il segnalibro imposta questo snapshot come [riferimento](#baseline). Se è già lo snapshot di riferimento, sceglierlo non cambia nulla. Lo rimuovi come riferimento nella [pagina Snapshot](#snapshots-page).
+- **Questo snapshot** e **Confronta** passano da uno a due snapshot e viceversa. Vedi [Confronta due snapshot](#compare-two-snapshots).
 
-Below that are three tabs. Press `1`, `2` or `3` to change between them while you are not typing.
+Sotto ci sono tre schede. Premi `1`, `2` o `3` per passare dall’una all’altra quando non stai scrivendo.
 
-- **Overview** holds the main finding, the scores and a map of all answers.
-- **Answers** holds the evidence. The number beside it counts all answers, or the changed ones in a comparison. See [Answers](#answers).
-- **Details** holds the recorded facts and settings. In a comparison it is called **Analysis** and holds the numbers of each task group.
+- **Panoramica** contiene il risultato principale, i punteggi e una mappa di tutte le risposte.
+- **Risposte** contiene i dati su cui si basa il risultato. Il numero accanto conta tutte le risposte, oppure quelle cambiate in un confronto. Vedi [Risposte](#answers).
+- **Dettagli** contiene i dati e le impostazioni registrati. In un confronto si chiama **Analisi** e contiene i numeri di ogni categoria.
 
-The first line of **Overview** is the finding, for example **3 of 12 answers fell below full credit** or **All 12 answers earned full credit**. Full credit means every point. The line counts only answers that have a grade. **No answer has a score yet** means that nothing is graded. **2 answers wait for your judgment** means that written answers need a [review](#review-an-answer). The button beside the line, such as **Read 3 answers**, **See 2 ungraded answers** or **Judge 2 answers**, opens those to read first.
+La prima riga di **Panoramica** è il risultato, per esempio **3 risposte su 12 sono sotto il punteggio pieno** oppure **Tutte e 12 le risposte hanno ottenuto il punteggio pieno**. Punteggio pieno significa tutti i punti. La riga conta solo le risposte che hanno una valutazione. **Nessuna risposta ha ancora un punteggio** significa che non è valutato nulla. **2 risposte attendono il tuo giudizio** significa che delle risposte a testo libero richiedono una [valutazione](#review-an-answer). Il pulsante accanto alla riga, come **Leggi 3 risposte**, **Vedi 2 risposte non valutate** o **Giudica 2 risposte**, apre quelle da leggere per prime.
 
-Below stand the two scores, [Replay](#replay-score) and [Fresh](#fresh-score), then **This run** and the [answer map](#answer-map).
+Sotto ci sono i due punteggi, quello delle [domande ripetute](#replay-score) e quello delle [domande nuove](#fresh-score), poi **Questa esecuzione** e la [mappa delle risposte](#answer-map).
 
-**This run** names the **Benchmark**, the number of **Questions** and the **Spending**. Simulated runs say **None, simulated**. Only OpenRouter reports what a request cost. With any other provider you read **Exact spending unavailable**. For a cloud provider this does not mean that the run was free, so look at your account there.
+**Questa esecuzione** indica il **Benchmark**, il numero di **Domande** e la **Spesa**. Le esecuzioni simulate dicono **Nessuna, simulazione**. Solo OpenRouter comunica quanto è costata una richiesta. Con qualsiasi altro provider leggi **Spesa esatta non disponibile**. Per un provider cloud questo non significa che l’esecuzione sia stata gratuita, quindi controlla il tuo account presso di lui.
 
-In a comparison, [How sure is this?](#how-sure-a-comparison-is) stands in place of **This run**, and the page adds [Before you conclude](#before-you-conclude). **Recheck** and the bookmark then use the latest snapshot.
+In un confronto, al posto di **Questa esecuzione** c’è [Quanto è certo?](#how-sure-a-comparison-is), e la pagina aggiunge [Prima di trarre conclusioni](#before-you-conclude). **Ricontrolla** e il segnalibro usano allora l’ultimo snapshot.
 
-A snapshot from the first version of Modelshot has no tabs. It shows its answers and its **Record** on one page. You can read and export it, but not recheck it.
+Uno snapshot della prima versione di Modelshot non ha schede. Mostra le sue risposte e i suoi **Dati del file** in un’unica pagina. Puoi leggerlo ed esportarlo, ma non ricontrollarlo.
 
-In the terminal, `modelshot inspect SNAPSHOT` shows one snapshot and `modelshot compare BASELINE LATEST` two.
+Nel terminale, `modelshot inspect SNAPSHOT` mostra uno snapshot e `modelshot compare BASELINE LATEST` due.
 
-### Compare two snapshots
+### Confronta due snapshot
 
-Shows which answers changed between two snapshots of the same benchmark. One is the baseline, which is the earlier reference, and the other is the latest.
+Mostra quali risposte sono cambiate tra due snapshot dello stesso benchmark. Uno è lo snapshot di riferimento, cioè quello precedente, e l’altro è l’ultimo.
 
-The surest way is a [recheck](#recheck). It repeats the Replay questions word for word and adds new Fresh ones. The comparison opens when the run ends. If no answer arrived in full, you see the new snapshot alone.
+Il modo più sicuro è un [nuovo controllo](#recheck). Ripete parola per parola le domande ripetute e ne aggiunge di nuove. Il confronto si apre quando l’esecuzione termina. Se nessuna risposta è arrivata per intero, vedi solo il nuovo snapshot.
 
-To compare snapshots you already have:
+Per confrontare snapshot che hai già:
 
-1. Choose **Compare** on the [Snapshots page](#snapshots-page), or the **Compare** switch on an open result.
-2. Under **Baseline**, open the list and pick the earlier snapshot. This also pins it as the baseline.
-3. Under **Latest**, pick the later one.
+1. Scegli **Confronta** nella [pagina Snapshot](#snapshots-page), oppure il selettore **Confronta** in un risultato aperto.
+2. In **Riferimento**, apri l’elenco e scegli lo snapshot precedente. Così lo imposti anche come riferimento.
+3. In **Ultimo**, scegli quello più recente.
 
-Each list starts with the newest snapshot. A row gives the model, the benchmark and the time, because only two runs of the same questions can be compared. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
+Ogni elenco comincia dallo snapshot più recente. Una riga indica il modello, il benchmark e l’ora, perché si possono confrontare solo due esecuzioni con le stesse domande. Un campo dice **Seleziona uno snapshot salvato** finché non è scelto nulla, e un elenco vuoto dice **Ancora nessuno snapshot salvato.** Quando c’è uno snapshot di riferimento, il simbolo **Confronta con il riferimento** in qualsiasi altra riga della pagina Snapshot apre subito la coppia.
 
-To change either snapshot later, choose the title of the comparison, which has a small arrow beside the model name. Both lists open under it. They close after your choice, or when you click somewhere else.
+Per cambiare in seguito uno dei due snapshot, scegli il titolo del confronto, che ha una piccola freccia accanto al nome del modello. Entrambi gli elenchi si aprono lì sotto. Si chiudono dopo la tua scelta, o quando fai clic altrove.
 
-The folder buttons, **Choose baseline file…** and **Choose latest file…**, open a file from another place. As a baseline it stays pinned only until you close the application.
+I pulsanti con la cartella, **Scegli file del riferimento…** e **Scegli file dell’ultimo snapshot…**, aprono un file che si trova altrove. Come riferimento resta impostato solo finché non chiudi l’applicazione.
 
-The first line of the comparison counts the repeated questions, for example **2 of 6 Replay questions scored lower**. If any question scored lower, this line names those, even when others scored higher. The next line gives the rest. It also says how many answers are left out, because they lost their grade or were graded in another way than before. The button opens the changed answers. **No comparable Replay scores** means that no repeated question was graded the same way in both.
+La prima riga del confronto conta le domande ripetute, per esempio **2 domande ripetute su 6 hanno un punteggio più basso**. Se qualche domanda ha un punteggio più basso, questa riga indica quelle, anche quando altre hanno un punteggio più alto. La riga successiva dà il resto. Dice anche quante risposte sono escluse, perché hanno perso la valutazione o sono state valutate in modo diverso da prima. Il pulsante apre le risposte cambiate. **Nessun punteggio confrontabile per le domande ripetute** significa che nessuna domanda ripetuta è stata valutata allo stesso modo in entrambi.
 
-An amber box warns you: **Both selections are the same snapshot.** or **Partial coverage. Scores and changes use only what both runs have graded. Missing answers may bias them.**
+Un riquadro ambra ti avvisa: **Entrambe le selezioni sono lo stesso snapshot.** oppure **Valutazione incompleta. Punteggi e variazioni usano solo ciò che è stato valutato in entrambe le esecuzioni. Le risposte mancanti possono falsarli.**
 
-You may compare different models and settings, but the questions must be the same and asked in the same way. If they are not, you read **These snapshots cannot be paired, because they did not ask the same questions in the same way.** A table then marks each part as **Same** or **Differs**:
+Puoi confrontare modelli e impostazioni diversi, ma le domande devono essere le stesse e poste nello stesso modo. Se non lo sono, leggi **Questi snapshot non si possono abbinare, perché non hanno posto le stesse domande allo stesso modo.** Una tabella segna allora ogni parte come **Stesso valore** o **Valore diverso**:
 
-| Part | What has to match |
+| Parte | Che cosa deve coincidere |
 | --- | --- |
-| **Answers** | Both simulated or both real. |
-| **Benchmark** | Size, level, extra tasks, benchmark file and generator. |
-| **Replay seed** | The number that chose the repeated questions. |
-| **Attempts** | How often each question was asked. |
-| **Grader** | The version of the grading rules. |
+| **Risposte** | Entrambe simulate o entrambe reali. |
+| **Benchmark** | Dimensione, livello, domande aggiuntive, file di benchmark e generatore. |
+| **Seed domande ripetute** | Il numero che ha scelto le domande ripetute. |
+| **Numero di prove** | Quante volte è stata posta ogni domanda. |
+| **Regole di valutazione** | La versione delle regole di valutazione. |
 
-The generator is the part of Modelshot that writes the built-in questions. Two texts under **Benchmark** can look alike and still differ, for example in the extra tasks.
+Il generatore è la parte di Modelshot che scrive le domande integrate. Due testi in **Benchmark** possono sembrare uguali ed essere comunque diversi, per esempio nelle domande aggiuntive.
 
-You cannot repair a mismatch in saved files. Open one of the two and choose **Recheck**. See [Two snapshots cannot be compared](#two-snapshots-cannot-be-compared).
+Non puoi rimediare a una differenza nei file salvati. Apri uno dei due e scegli **Ricontrolla**. Vedi [Due snapshot non si possono confrontare](#two-snapshots-cannot-be-compared).
 
-If there is no table, one of the files comes from the first version of Modelshot. It cannot be compared with a newer one, so take a new snapshot to start from. For two files of the first version, **Export report** compares them in a file.
+Se non c’è una tabella, uno dei file proviene dalla prima versione di Modelshot. Non si può confrontare con uno più recente, quindi crea un nuovo snapshot da cui partire. Per due file della prima versione, **Esporta report** li confronta in un file.
 
-In the terminal, use `modelshot compare BASELINE LATEST`, for example `modelshot compare baseline latest`.
+Nel terminale, usa `modelshot compare BASELINE LATEST`, per esempio `modelshot compare baseline latest`.
 
-### Replay score
+### Punteggio delle domande ripetute
 
-The average score on the questions that every recheck repeats word for word. It is the score to compare over time, because each answer has an earlier answer to the identical question.
+Il punteggio medio delle domande che ogni nuovo controllo ripete parola per parola. È il punteggio da confrontare nel tempo, perché ogni risposta ha una risposta precedente alla stessa identica domanda.
 
-The score is made like this:
+Il punteggio si calcola così:
 
-- An answer earns a share of its points. With 3 of 4 points it earns 75%.
-- A question asked several times earns the average of its graded attempts.
-- The score is the average of all questions that have a grade. Every question counts the same.
+- Una risposta ottiene una parte dei suoi punti. Con 3 punti su 4 ottiene il 75%.
+- Una domanda posta più volte ottiene la media delle sue prove valutate.
+- Il punteggio è la media di tutte le domande che hanno una valutazione. Ogni domanda conta allo stesso modo.
 
-If a run is incomplete, the count comes first and the score second. You read **4/6 graded** in large type, and below it in amber **100.0% on the graded answers**. The bar then covers only the share of the answers with a grade, and a dashed line stands for the rest. So nobody takes a score on four answers for the score of six. **No score without a graded answer** means that there is nothing to average. See [Graded coverage](#graded-coverage).
+Se un’esecuzione è incompleta, prima viene il conteggio e poi il punteggio. Leggi **4/6 valutate** in caratteri grandi, e sotto, in ambra, **100,0% sulle risposte valutate**. La barra copre allora solo la parte di risposte con una valutazione, e una linea tratteggiata sta per il resto. Così nessuno scambia un punteggio su quattro risposte per il punteggio di sei. **Nessun punteggio senza una risposta valutata** significa che non c’è nulla di cui fare la media. Vedi [Risposte valutate](#graded-coverage).
 
-In a comparison of two complete runs you also see:
+In un confronto tra due esecuzioni complete vedi anche:
 
-- the change in percentage points, written **pp**, with a plus or a minus sign. From 100.0% to 64.0% it is minus 36.0 pp.
-- a sign: an arrow down for lower, an arrow up for higher, an equals sign for no change
-- the earlier score, such as **Was 100.0%**, and a bar from 0 to 100% with a mark at that score. The part that was lost is tinted red, and a gained part is green.
+- la variazione in punti percentuali, scritta **pp**, con un segno più o meno. Da 100,0% a 64,0% è meno 36,0 pp.
+- un simbolo: una freccia in basso se è più basso, una freccia in alto se è più alto, un segno di uguale se non c’è variazione
+- il punteggio precedente, per esempio **Prima: 100,0%**, e una barra da 0 a 100% con un segno a quel punteggio. La parte persa è colorata di rosso, e quella guadagnata di verde.
 
-If one of the two runs has gaps, the change itself stands in large type. Below it you read the score before and after, and on how many questions both rest, such as **on the 5 questions graded in both runs**. Every question that only one run has graded is left out. If each run alone has another score, **Every graded answer:** shows it. For the comparison, trust the first pair.
+Se una delle due esecuzioni ha delle lacune, in caratteri grandi c’è la variazione stessa. Sotto leggi il punteggio prima e dopo, e su quante domande si basano entrambi, per esempio **sulle 5 domande valutate in entrambe le esecuzioni**. Ogni domanda valutata in una sola delle due esecuzioni resta esclusa. Se le esecuzioni, prese da sole, hanno punteggi diversi da questi, li mostra **Tutte le risposte valutate:**. Per il confronto, affidati alla prima coppia.
 
-An answer that was graded by another method than before, for example by a person instead of the automatic check, is left out in the same way. If nothing else is missing, the line then ends with **graded the same way in both runs**.
+Una risposta valutata con un metodo diverso da prima, per esempio da una persona invece che dal controllo automatico, viene esclusa allo stesso modo. Se non manca nient’altro, la riga finisce con **valutate allo stesso modo in entrambe le esecuzioni**.
 
-A small benchmark moves in big steps. With six Replay questions, one lost question is about 17 points. Read [How sure a comparison is](#how-sure-a-comparison-is) before you trust a difference.
+Un benchmark piccolo si muove a grandi passi. Con sei domande ripetute, una domanda persa vale circa 17 punti. Leggi [Quanto è certo un confronto](#how-sure-a-comparison-is) prima di fidarti di una differenza.
 
-In the terminal, `modelshot inspect SNAPSHOT` and `modelshot compare BASELINE LATEST` print it, each time with the number of graded answers.
+Nel terminale, `modelshot inspect SNAPSHOT` e `modelshot compare BASELINE LATEST` lo stampano, ogni volta con il numero di risposte valutate.
 
-### Fresh score
+### Punteggio delle domande nuove
 
-The average score on new questions of the same kind, chosen anew for each run. It shows whether a result also holds on questions that were not in the earlier snapshot.
+Il punteggio medio di domande nuove dello stesso tipo, scelte di nuovo per ogni esecuzione. Mostra se un risultato vale anche per domande che non erano nello snapshot precedente.
 
-Fresh questions follow the same patterns as the repeated ones, with other numbers and words. In a benchmark from a file they are other versions of its problems. The score is made and shown like the [Replay score](#replay-score), also when answers are missing.
+Le domande nuove seguono gli stessi schemi di quelle ripetute, con altri numeri e altre parole. In un benchmark che proviene da un file sono altre varianti delle sue domande. Il punteggio si calcola e si mostra come il [Punteggio delle domande ripetute](#replay-score), anche quando mancano delle risposte.
 
-Read the two scores together. If both fall, the drop is not limited to the repeated questions. If only one falls, the cause may lie in a few particular questions, so read those answers first.
+Leggi i due punteggi insieme. Se calano entrambi, il calo non è limitato alle domande ripetute. Se ne cala solo uno, la causa può stare in poche domande particolari, quindi leggi prima quelle risposte.
 
-The Fresh questions of two runs are normally different, so no answer has a partner to compare with. A comparison works with groups of the same category, skill and level instead, and gives larger groups more weight. It leaves out a group that has no graded answer on one side, or that was graded by different methods. If groups are left out, you read **on the skills graded in both runs**. If none is left, a dash stands there with **No skill is graded in both runs**.
+Le domande nuove di due esecuzioni sono di norma diverse, quindi nessuna risposta ha una corrispondente con cui confrontarsi. Un confronto lavora invece con gruppi della stessa categoria, abilità e livello, e dà più peso ai gruppi più grandi. Esclude un gruppo che da una parte non ha risposte valutate, o che è stato valutato con metodi diversi. Se dei gruppi sono esclusi, leggi **sulle abilità valutate in entrambe le esecuzioni**. Se non ne resta nessuno, c’è un trattino con **Nessuna abilità è valutata in entrambe le esecuzioni**.
 
-What to expect:
+Che cosa aspettarsi:
 
-- There is no exact test for Fresh, and the range of uncertainty is often missing. It needs at least 12 graded questions on each side and two in each group. **Quick** never has that many, and **Standard** only with one fixed [level](#difficulty). A graded [extra task](#extra-tasks) removes the range in every size, because it is a group of one.
-- If the two snapshots happen to share some Fresh questions, the values describe the runs and nothing more.
-- A benchmark with fixed questions has no Fresh questions, so this score is absent.
+- Per le domande nuove non c’è un test esatto, e l’intervallo di incertezza spesso manca. Richiede almeno 12 domande valutate da ogni parte e due in ogni gruppo. **Rapido** non ne ha mai così tante, e **Standard** solo con un [livello](#difficulty) fisso. Una [domanda aggiuntiva](#extra-tasks) valutata toglie l’intervallo in ogni dimensione, perché è un gruppo con una sola domanda.
+- Se i due snapshot hanno per caso alcune domande nuove in comune, i valori descrivono le esecuzioni e nient’altro.
+- Un benchmark con domande fisse non ha domande nuove, quindi questo punteggio manca.
 
-Without extra tasks, **Quick** has 6 Fresh questions, **Standard** has 25 and **Thorough** has 50. See [Benchmark size](#benchmark-size).
+Senza domande aggiuntive, **Rapido** ha 6 domande nuove, **Standard** ne ha 25 e **Approfondito** ne ha 50. Vedi [Dimensione del benchmark](#benchmark-size).
 
-In the terminal, it stands below the Replay score. `modelshot compare BASELINE LATEST --fresh` also shows the new answers.
+Nel terminale, si trova sotto il punteggio delle domande ripetute. `modelshot compare BASELINE LATEST --fresh` mostra anche le nuove risposte.
 
-### Graded coverage
+### Risposte valutate
 
-How many of the planned answers have a grade. Answers without one are left out of the score and never count as wrong, so a high score with low coverage can mislead you.
+Quante delle risposte previste hanno una valutazione. Le risposte che non ce l’hanno restano fuori dal punteggio e non contano mai come sbagliate, quindi un punteggio alto con poche risposte valutate può trarti in inganno.
 
-The text beside each score reads like this:
+Il testo accanto a ogni punteggio si presenta così:
 
-| Text | Meaning |
+| Testo | Significato |
 | --- | --- |
-| **25/25 graded** | Every planned answer has a grade. |
-| **25/25 graded, 1 format-only miss** | One of them has the right content in the wrong form. |
-| **4/6 graded** in large type | Two of six have no grade. The score of the other four stands below. |
-| **6/6 graded in each run** | In a comparison: both runs are complete. |
-| **6/6 graded before, 4/6 after** | In a comparison: the latest snapshot lacks two grades. |
+| **25/25 valutate** | Ogni risposta prevista ha una valutazione. |
+| **25/25 valutate, 1 errore solo di formato** | Una di loro ha il contenuto giusto nella forma sbagliata. |
+| **4/6 valutate** in caratteri grandi | Due su sei non hanno una valutazione. Il punteggio delle altre quattro si trova sotto. |
+| **6/6 valutate in ogni esecuzione** | In un confronto: entrambe le esecuzioni sono complete. |
+| **6/6 valutate prima, 4/6 dopo** | In un confronto: all’ultimo snapshot mancano due valutazioni. |
 
-The numbers count answers. A question with three attempts counts three times. A warning sign and amber text mean that at least one grade is missing, and the snapshot has the tag **Partial**.
+I numeri contano le risposte. Una domanda con tre prove conta tre volte. Un segnale di avviso e il testo color ambra significano che manca almeno una valutazione, e lo snapshot ha l’etichetta **Incompleto**.
 
-An example: 12 answers were planned, 8 are right and 4 never arrived. The score on the graded answers is 100%. With all 12 answers it could have been anything from 67% to 100%.
+Un esempio: erano previste 12 risposte, 8 sono giuste e 4 non sono mai arrivate. Il punteggio delle risposte valutate è 100%. Con tutte e 12 le risposte avrebbe potuto essere un valore qualsiasi dal 67% al 100%.
 
-An answer has no grade for one of three reasons:
+Una risposta non ha una valutazione per uno di questi tre motivi:
 
-- It did not arrive, or not in full. See [Response statuses](#response-statuses).
-- It is a written answer that nobody has judged yet. See [Review an answer](#review-an-answer).
-- It is a program that was not run, or that ran too long. See [Code execution](#code-execution).
+- Non è arrivata, o non per intero. Vedi [Stati delle risposte](#response-statuses).
+- È una risposta a testo libero che nessuno ha ancora giudicato. Vedi [Valuta una risposta](#review-an-answer).
+- È un programma che non è stato eseguito, o che ha impiegato troppo tempo. Vedi [Esecuzione del codice](#code-execution).
 
-Missing answers are not asked again later. Fix the cause and take a new snapshot. Partial snapshots are left out of the [score history](#score-history).
+Le risposte mancanti non vengono richieste di nuovo in seguito. Elimina la causa e crea un nuovo snapshot. Gli snapshot incompleti restano fuori dalla [cronologia dei punteggi](#score-history).
 
-In the terminal, every score stands beside its graded and planned answers. `modelshot inspect SNAPSHOT --only ungraded --list` names the answers without a grade.
+Nel terminale, accanto a ogni punteggio ci sono le sue risposte valutate e quelle previste. `modelshot inspect SNAPSHOT --only ungraded --list` indica le risposte senza una valutazione.
 
-### How sure a comparison is
+### Quanto è certo un confronto
 
-Shows how often chance alone would split the repeated questions this unevenly between lost and gained. Even a very small number does not prove that the model changed.
+Mostra quanto spesso il solo caso dividerebbe le domande ripetute in modo così squilibrato tra perse e guadagnate. Anche un numero molto piccolo non prova che il modello sia cambiato.
 
-Answers vary by chance, even when nothing changed. **How sure is this?** stands with the scores of a comparison and covers Replay only.
+Le risposte variano per caso, anche quando non è cambiato nulla. **Quanto è certo?** si trova accanto ai punteggi di un confronto e riguarda solo le domande ripetute.
 
-The exact test works like coin tosses, and its result is called p or p-value. It takes every answer that moved between full credit and less, and tosses a fair coin for each one: lost or gained. How often is the split at least this uneven, in either direction? For nine lost and none gained you read **0.39% of the time (p = 0.0039).** For two lost and none gained it is 50%. The dot on the scale is p.
+Il test esatto funziona come il lancio di una moneta, e il suo risultato si chiama p o valore p. Prende ogni risposta che è passata dal punteggio pieno a uno inferiore, o viceversa, e per ognuna lancia una moneta equa: persa o guadagnata. Quanto spesso la divisione è almeno così squilibrata, in una direzione o nell’altra? Per nove perse e nessuna guadagnata leggi **0,39% (p = 0,0039).** Per due perse e nessuna guadagnata è il 50%. Il punto sulla scala è p.
 
-| Verdict | Meaning |
+| Esito | Significato |
 | --- | --- |
-| **Unlikely if nothing changed** | p is 5% or less, left of the dashed **5% threshold**. |
-| **Inconclusive** | Chance alone does this too often to rule it out. |
-| **Nothing to test** | No answer moved between full credit and less. |
-| **No exact test** | The questions were asked several times each, or none was graded the same way in both runs. |
+| **Improbabile se nulla è cambiato** | p è 5% o meno, a sinistra della linea tratteggiata **Soglia del 5%**. |
+| **Non conclusivo** | Il solo caso lo produce troppo spesso per poterlo escludere. |
+| **Nulla da verificare** | Nessuna risposta è passata dal punteggio pieno a uno inferiore, o viceversa. |
+| **Nessun test esatto** | Ogni domanda è stata posta più volte, oppure nessuna è stata valutata allo stesso modo in entrambe le esecuzioni. |
 
-The smallest splits that pass are 6 to 0, 8 to 1 and 10 to 2. With six Replay questions, all six would have to move the same way. Take **Standard** or **Thorough** if smaller changes matter to you.
+Le divisioni più piccole che superano la soglia sono 6 a 0, 8 a 1 e 10 a 2. Con sei domande ripetute dovrebbero cambiare tutte e sei nella stessa direzione. Scegli **Standard** o **Approfondito** se per te contano variazioni più piccole.
 
-The **Exploratory 95% interval** shows how far the average change depends on which questions were asked. Modelshot picks the same number of questions at random 4,000 times, so some occur twice and some not at all. The interval holds the middle 95% of the changes it finds. If all of it lies below zero, nearly all picks show a drop. If it includes zero, the direction is open. **No 95% interval** gives the reason: fewer than 12 compared questions, or changes that hardly vary.
+L’**Intervallo di confidenza esplorativo al 95%** mostra quanto la variazione media dipende da quali domande sono state poste. Modelshot sceglie a caso lo stesso numero di domande 4.000 volte, quindi alcune compaiono due volte e altre mai. L’intervallo contiene il 95% centrale delle variazioni trovate. Se sta tutto sotto lo zero, quasi tutte le scelte mostrano un calo. Se include lo zero, la direzione resta aperta. **Nessun intervallo di confidenza al 95%** indica il motivo: meno di 12 domande confrontate, o variazioni quasi tutte uguali.
 
-After **Unlikely if nothing changed** you may say that chance alone would rarely give this split. You may not conclude:
+Dopo **Improbabile se nulla è cambiato** puoi dire che il solo caso produrrebbe raramente questa divisione. Non puoi concludere:
 
-- That the model was changed. Settings, a busy service or the route of a request can move answers too.
-- That p is the chance that nothing changed.
-- That the change is large, or that it will last.
+- Che il modello sia stato cambiato. Anche le impostazioni, un servizio molto occupato o il percorso di una richiesta possono spostare le risposte.
+- Che p sia la probabilità che nulla sia cambiato.
+- Che la variazione sia grande, o che durerà.
 
-**Inconclusive** does not mean that nothing changed. The benchmark may be too small to show it.
+**Non conclusivo** non significa che nulla sia cambiato. Il benchmark può essere troppo piccolo per mostrarlo.
 
-Questions of one kind can fail together, so the result can look more certain than it is. And if you compare often, up to one in 20 comparisons passes the line although nothing changed.
+Domande dello stesso tipo possono fallire insieme, quindi il risultato può sembrare più certo di quanto sia. E se confronti spesso, fino a un confronto su 20 supera la soglia anche se nulla è cambiato.
 
-The test ignores moves between partial scores, such as 75% to 50%. The interval counts them, so the two can disagree.
+Il test ignora gli spostamenti tra punteggi parziali, per esempio dal 75% al 50%. L’intervallo li conta, quindi i due possono non concordare.
 
-In the terminal, `modelshot compare BASELINE LATEST` prints the same verdict with p and the counts behind it.
+Nel terminale, `modelshot compare BASELINE LATEST` stampa lo stesso esito con p e i conteggi su cui si basa.
 
-### Answer map
+### Mappa delle risposte
 
-Every answer as one small sign, grouped by category. One look shows where answers lost points or changed, and choosing a sign opens the answer behind it.
+Ogni risposta è un piccolo segno, raggruppato per categoria. Con uno sguardo vedi dove le risposte hanno perso punti o sono cambiate, e se scegli un segno si apre la risposta corrispondente.
 
-The card is called **Every answer**. Each row is a category, and each column is **Replay** or **Fresh**. The score stands before the signs, in a comparison the earlier and the later one. There a solid sign differs from the baseline.
+Il riquadro si chiama **Tutte le risposte**. Ogni riga è una categoria, e ogni colonna è **Ripetute** o **Nuove**. Il punteggio sta prima dei segni, in un confronto quello precedente e quello successivo. Lì un segno pieno indica una differenza rispetto allo snapshot di riferimento.
 
-| Sign | Look | Meaning |
+| Segno | Aspetto | Significato |
 | --- | --- | --- |
-| **Scored lower** | Solid red, arrow down | Fewer points than in the baseline. |
-| **Scored higher** | Solid green, arrow up | More points than in the baseline. |
-| **Lost its grade** | Solid amber, dash | Graded in the baseline, not graded now. |
-| **Newly graded** | Solid gray, plus | Not graded in the baseline, graded now. |
-| **Full credit** | Pale green, check mark | Every point. |
-| **Below full credit** | Pale red, cross | At least one point lost. |
-| **Format-only** | Red outline, lines of text | Right content in the wrong form. It still loses points. |
-| **Ungraded** | Dashed amber outline, dash | No score. It does not count as wrong. |
-| **Unchanged score** | Gray, equals sign | Stands beside a score, never in the map. |
+| **Punteggio più basso** | Rosso pieno, freccia in basso | Meno punti che nello snapshot di riferimento. |
+| **Punteggio più alto** | Verde pieno, freccia in alto | Più punti che nello snapshot di riferimento. |
+| **Ha perso la valutazione** | Ambra pieno, trattino | Valutata nello snapshot di riferimento, ora no. |
+| **Ora valutata** | Grigio pieno, più | Non valutata nello snapshot di riferimento, ora sì. |
+| **Punteggio pieno** | Verde chiaro, segno di spunta | Tutti i punti. |
+| **Sotto il punteggio pieno** | Rosso chiaro, X | Almeno un punto perso. |
+| **Solo formato** | Contorno rosso, righe di testo | Contenuto giusto nella forma sbagliata. Perde comunque punti. |
+| **Non valutata** | Contorno ambra tratteggiato, trattino | Nessun punteggio. Non conta come sbagliata. |
+| **Punteggio invariato** | Grigio, segno di uguale | Si trova accanto a un punteggio, mai nella mappa. |
 
-With many answers the signs shrink and lose their icons. Then a triangle pointing down scored lower, one pointing up scored higher, a filled circle lost its grade and a ring is newly graded. A pale square has full credit, and one with an outline is below it. An outline with a line inside is format-only, and a dashed one is ungraded.
+Con molte risposte i segni si rimpiccioliscono e perdono le icone. In quel caso un triangolo rivolto in basso è un punteggio più basso, uno rivolto in alto un punteggio più alto, un cerchio pieno ha perso la valutazione e un anello è una risposta ora valutata. Un quadrato chiaro ha il punteggio pieno, e uno con il contorno è sotto il punteggio pieno. Un contorno con una linea dentro è solo formato, e uno tratteggiato non è valutato.
 
-The line above the map explains the signs that occur and counts them, for example **2 scored lower** or **2 lost their grade**. Format-only is called **right content, wrong format** there.
+La riga sopra la mappa spiega i segni presenti e li conta, per esempio **2 con punteggio più basso** o **2 hanno perso la valutazione**. Lì solo formato si chiama **giuste ma con formato sbagliato**.
 
-Rest the pointer on a sign to read the question ID, the skill and the score. Choose it to read the answer. With the keyboard, press Tab until a sign in the map is outlined, move with the arrow keys and press Enter.
+Tieni il puntatore su un segno per leggere l’ID della domanda, l’abilità e il punteggio. Sceglilo per leggere la risposta. Con la tastiera, premi Tab finché un segno della mappa non è evidenziato da un contorno, spostati con i tasti freccia e premi Invio.
 
-In a comparison:
+In un confronto:
 
-- A Replay answer with the same score as before has a pale or outlined sign, which shows that score. It still counts as changed if the grading method is another one.
-- The Fresh column shows the **latest run** only. A Fresh sign opens under **This snapshot**, because it has no earlier answer.
-- The map counts answers, while the first line of the page counts questions. The numbers differ when questions have several attempts, or when an answer was graded by another method than before.
+- Una risposta a una domanda ripetuta con lo stesso punteggio di prima ha un segno chiaro o con contorno, che mostra quel punteggio. Conta comunque come cambiata se il metodo di valutazione è un altro.
+- La colonna delle domande nuove mostra solo l’**ultima esecuzione**. Un segno di questa colonna si apre in **Questo snapshot**, perché non ha una risposta precedente.
+- La mappa conta le risposte, mentre la prima riga della pagina conta le domande. I numeri sono diversi quando le domande hanno più prove, o quando una risposta è stata valutata con un metodo diverso da prima.
 
-In the terminal, `modelshot inspect SNAPSHOT --list` prints one line for each answer.
+Nel terminale, `modelshot inspect SNAPSHOT --list` stampa una riga per ogni risposta.
 
-### Before you conclude
+### Prima di trarre conclusioni
 
-The cautions that apply to this comparison. Read them before you say that a model got better or worse, because a lower score has many possible causes.
+Le cautele che valgono per questo confronto. Leggile prima di dire che un modello è migliorato o peggiorato, perché un punteggio più basso ha molte cause possibili.
 
-The list stands beside the answer map, or below it in a narrow window. It names what Modelshot found in these two files, such as simulated data, excluded answers or Fresh questions that were in both runs. [Limits of a comparison](#limits-of-a-comparison) explains each line.
+L’elenco si trova accanto alla mappa delle risposte, o sotto in una finestra stretta. Indica che cosa Modelshot ha trovato in questi due file, per esempio dati simulati, risposte escluse o domande nuove presenti in entrambe le esecuzioni. [Limiti di un confronto](#limits-of-a-comparison) spiega ogni riga.
 
-One caution is always there: **One comparison cannot establish a lasting change in a model. Recheck again to see whether it holds.**
+Una cautela c’è sempre: **Un solo confronto non può stabilire un cambiamento duraturo di un modello. Ricontrolla ancora per vedere se si conferma.**
 
-If settings differ, a line such as **2 settings differ between the two runs.** follows. **See which** opens the **Analysis** tab, where they are listed under **Settings that differ**.
+Se delle impostazioni sono diverse, segue una riga come **2 impostazioni sono diverse tra le due esecuzioni.** **Vedi le differenze** apre la scheda **Analisi**, dove sono elencate in **Impostazioni diverse**.
 
-A good order to check a drop:
+Un buon ordine per verificare un calo:
 
-1. Look at the [coverage](#graded-coverage). Missing answers can move a score.
-2. Look at the settings that differ. A lower output limit can cut answers off.
-3. Read the changed answers. The right content in a new form is not the same as a wrong answer.
-4. Read [how sure](#how-sure-a-comparison-is) the difference is.
-5. See whether [Fresh](#fresh-score) moved the same way.
-6. Recheck at another time.
+1. Guarda le [risposte valutate](#graded-coverage). Le risposte mancanti possono spostare un punteggio.
+2. Guarda le impostazioni diverse. Un limite di output più basso può troncare le risposte.
+3. Leggi le risposte cambiate. Il contenuto giusto in una forma nuova non è la stessa cosa di una risposta sbagliata.
+4. Leggi [quanto è certa](#how-sure-a-comparison-is) la differenza.
+5. Verifica se le [domande nuove](#fresh-score) si sono mosse nello stesso modo.
+6. Ricontrolla in un altro momento.
 
-Then say what you saw, not why it happened. "Nine of 25 repeated questions scored lower on this date with these settings" is what the files show. "The model was made worse" is not.
+Poi di’ che cosa hai visto, non perché è successo. “Nove domande ripetute su 25 hanno avuto un punteggio più basso in questa data con queste impostazioni” è ciò che mostrano i file. “Il modello è stato peggiorato” non lo è.
 
-In the terminal, `modelshot compare BASELINE LATEST` prints the same warnings.
+Nel terminale, `modelshot compare BASELINE LATEST` stampa gli stessi avvisi.
 
-### Answers
+### Risposte
 
-The list of answers at the left, with the one you are reading at the right. Filters and a search shorten the list, and the arrow keys take you from answer to answer.
+L’elenco delle risposte a sinistra, con quella che stai leggendo a destra. I filtri e una ricerca accorciano l’elenco, e i tasti freccia ti portano da una risposta all’altra.
 
-The filters stand under the search field, each with its number of answers:
+I filtri si trovano sotto il campo di ricerca, ognuno con il suo numero di risposte:
 
-| Filter | Shows |
+| Filtro | Mostra |
 | --- | --- |
-| **Changed** | Only in a comparison: another score, a grade gained or lost, or another grading method. |
-| **Below full credit** | Answers that lost at least one point. |
-| **Ungraded** | Answers without a score. |
-| **All** | Every answer. |
+| **Cambiate** | Solo in un confronto: un altro punteggio, una valutazione guadagnata o persa, o un altro metodo di valutazione. |
+| **Sotto il punteggio pieno** | Le risposte che hanno perso almeno un punto. |
+| **Non valutate** | Le risposte senza un punteggio. |
+| **Tutte** | Ogni risposta. |
 
-**Below full credit** and **Ungraded** appear only when there are such answers. The list opens with the first filter in this table that has any. Another choice stays until you open another snapshot.
+**Sotto il punteggio pieno** e **Non valutate** compaiono solo quando ci sono risposte di quel tipo. L’elenco si apre con il primo filtro di questa tabella che ne contiene. Un’altra scelta resta finché non apri un altro snapshot.
 
-A comparison lists only Replay answers, because Fresh questions differ between runs. To read the Fresh answers, choose **This snapshot**.
+Un confronto elenca solo le risposte alle domande ripetute, perché le domande nuove cambiano da un’esecuzione all’altra. Per leggere le risposte alle domande nuove, scegli **Questo snapshot**.
 
-**Search answers** looks at question IDs, categories and skills, not at the text of an answer. In your own benchmark it also finds the first words of a question, which are its name in the list. What you typed stays until you delete it, open another snapshot, or choose an answer on **Overview**. If an answer you expect is not in the list, look at this field first. When nothing fits, you read **No matching answers** and can choose **Clear search**.
+**Cerca risposte** cerca negli ID delle domande, nelle categorie e nelle abilità, non nel testo di una risposta. In un tuo benchmark trova anche le prime parole di una domanda, che sono il suo nome nell’elenco. Quello che hai scritto resta finché non lo cancelli, non apri un altro snapshot o non scegli una risposta in **Panoramica**. Se una risposta che ti aspetti non è nell’elenco, guarda prima questo campo. Quando non corrisponde nulla, leggi **Nessuna risposta trovata** e puoi scegliere **Cancella ricerca**.
 
-Each row shows the sign, the skill, the score or **No grade**, and the question ID. The ID is followed by the attempt, such as **attempt 2**, if questions were asked several times. A small note says what is special: the old score, such as **was 100.0%**, **Newly ungraded**, **Newly graded**, **Grading method changed**, **Format-only**, **To judge**, **Ungraded** or a [response status](#response-statuses). **To judge** marks a written answer that waits for your [review](#review-an-answer).
+Ogni riga mostra il segno, l’abilità, il punteggio o **Non valutata**, e l’ID della domanda. Se le domande sono state poste più volte, dopo l’ID c’è la prova, per esempio **prova 2**. Una piccola nota dice che cosa c’è di particolare: il punteggio precedente, come **prima: 100,0%**, **Non più valutata**, **Ora valutata**, **Valutata in altro modo**, **Solo formato**, **Da giudicare**, **Non valutata** o uno [stato della risposta](#response-statuses). **Da giudicare** indica una risposta a testo libero che attende la tua [valutazione](#review-an-answer).
 
-To move through the list:
+Per spostarti nell’elenco:
 
-- Press the down arrow or J for the next answer, and the up arrow or K for the previous one. While you type in the search field, only the arrows do this.
-- Or use the two arrow buttons above the evidence, **Next answer** and **Previous answer**. **3 of 12** beside them is your place in the list.
+- Premi Freccia giù o J per la risposta successiva, e Freccia su o K per la precedente. Mentre scrivi nel campo di ricerca, funzionano solo le frecce.
+- Oppure usa i due pulsanti con la freccia sopra la risposta, **Risposta successiva** e **Risposta precedente**. **3 di 12** accanto a loro è la tua posizione nell’elenco.
 
-Drag the line between the list and the evidence to give one of them more room. Modelshot remembers the width. A double click on the line restores the first one. With the keyboard, press Tab until the line is marked, then the left or right arrow.
+Trascina la linea tra l’elenco e la risposta per dare più spazio a uno dei due. Modelshot ricorda la larghezza. Un doppio clic sulla linea ripristina quella iniziale. Con la tastiera, premi Tab finché la linea non è evidenziata, poi Freccia sinistra o Freccia destra.
 
-In the terminal, `modelshot inspect SNAPSHOT --list` lists them, with `--only below` or `--only ungraded` for a part. `modelshot compare BASELINE LATEST --only changed` shows the ones that changed.
+Nel terminale, `modelshot inspect SNAPSHOT --list` le elenca, con `--only below` o `--only ungraded` per una parte. `modelshot compare BASELINE LATEST --only changed` mostra quelle cambiate.
 
-### Evidence for one answer
+### Esamina una risposta
 
-The question, the expected answer, what the model wrote and the reason for every lost point. Read this before you trust a score, because it shows what the number is made of.
+La domanda, la risposta attesa, che cosa ha scritto il modello e il motivo di ogni punto perso. Leggi tutto questo prima di fidarti di un punteggio, perché mostra di che cosa è fatto il numero.
 
-The first lines name the skill, the category, the question ID and, if there are several, the attempt. Below them:
+Le prime righe indicano l’abilità, la categoria, l’ID della domanda e, se ce ne sono più d’una, la prova. Sotto ci sono:
 
-- **Question** is the text that the model was asked.
-- **Expected answer** is the known right answer. The model never received it. Gray text below explains it.
-- **Model response** is what came back, exactly as recorded. Signs that the model used for bold text, headings or code are shown as plain signs and not turned into a layout. A long line continues on the next one if the window is too narrow. **Empty text** means that it had no characters.
-- **Why this score** lists each rule with its points, such as **1/1 Exact answer**. For a lost point it also shows what was expected and what was found.
+- **Domanda** è il testo che è stato chiesto al modello.
+- **Risposta attesa** è la risposta giusta già nota. Il modello non l’ha mai ricevuta. Il testo grigio sotto la spiega.
+- **Risposta del modello** è ciò che è arrivato, esattamente com’è stato registrato. I segni che il modello ha usato per il grassetto, i titoli o il codice sono mostrati come semplici segni e non trasformati in un’impaginazione. Una riga lunga continua in quella successiva se la finestra è troppo stretta. **Testo vuoto** significa che non conteneva nessun carattere.
+- **Perché questo punteggio** elenca ogni regola con i suoi punti, per esempio **1/1 Testo identico**. Per un punto perso mostra anche che cosa era atteso e che cosa è stato trovato.
 
-You can select any part of these texts, and a button on each copies all of it. A text of more than 24 lines or about 3,200 letters is shortened until you choose **Show all 40 lines** or **Show the whole text**. **Show less** folds it again.
+Puoi selezionare qualsiasi parte di questi testi, e un pulsante su ognuno lo copia tutto. Un testo di oltre 24 righe o di circa 3.200 lettere viene accorciato finché non scegli **Mostra tutte e 40 le righe** o **Mostra tutto il testo**. **Mostra meno** lo richiude.
 
-Beside **Why this score** stands who graded: **Automatic check**, **Human review** or **AI judge**. See [How answers are graded](#how-answers-are-graded).
+Accanto a **Perché questo punteggio** è scritto chi ha valutato: **Controllo automatico**, **Valutazione umana** o **Giudice AI**. Vedi [Come vengono valutate le risposte](#how-answers-are-graded).
 
-In a comparison, **Before** and **After** stand side by side with their scores, or one below the other if there is little room. Lines that differ are tinted and have a bar at the left, and the words that differ are tinted more strongly. The tint does not affect the score. If nothing differs, you read **Both responses are identical, character by character.** A change that you cannot see has its own line: **The words are identical. Only line breaks differ, such as one at the end.**
+In un confronto, **Prima** e **Dopo** sono affiancati con i loro punteggi, o uno sotto l’altro se c’è poco spazio. Le righe diverse sono colorate e hanno una barra a sinistra, e le parole diverse sono colorate più intensamente. Il colore non influisce sul punteggio. Se non cambia nulla, leggi **Le due risposte sono identiche, carattere per carattere.** Un cambiamento che non si vede ha una riga propria: **Le parole sono identiche. Cambiano solo gli a capo, per esempio uno alla fine.**
 
-If nothing came back, you read **No response** and the [status](#response-statuses). An answer that was cut off or not confirmed is shown, but **No score** says that it is left out. For a complete answer, **No score** gives one of these reasons:
+Se non è arrivato nulla, leggi **Nessuna risposta** e lo [stato](#response-statuses). Una risposta troncata o non confermata viene mostrata, ma **Nessun punteggio** dice che è esclusa. Per una risposta completa, **Nessun punteggio** indica uno di questi motivi:
 
-| Message | Meaning |
+| Messaggio | Significato |
 | --- | --- |
-| **Awaiting a human or AI rubric review.** | A written answer needs a [review](#review-an-answer). |
-| **Running code was not allowed for this run, so this program was saved and not run.** | The box for [code execution](#code-execution) was not ticked. |
-| **No safe sandbox was available, so this program was not run. The diagnostics say what it needs.** | The protected place for programs, which needs Docker, was not ready. See [Code execution](#code-execution). |
-| **Sandbox deadline exceeded. No correctness score.** | The program took too long. |
+| **In attesa della valutazione di una persona o di un giudice AI.** | Una risposta a testo libero richiede una [valutazione](#review-an-answer). |
+| **In questa esecuzione non era consentito eseguire codice, quindi questo programma è stato salvato ma non eseguito.** | La casella per l’[esecuzione del codice](#code-execution) non era spuntata. |
+| **Non era disponibile una sandbox sicura, quindi questo programma non è stato eseguito. La diagnostica indica che cosa serve.** | Il luogo protetto per i programmi, che richiede Docker, non era pronto. Vedi [Esecuzione del codice](#code-execution). |
+| **Tempo massimo della sandbox superato. Nessun punteggio di correttezza.** | Il programma ha impiegato troppo tempo. |
 
-Some parts are folded. Choose a line to open it:
+Alcune parti sono chiuse. Scegli una riga per aprirla:
 
-- **28 more criteria lost points** and **3 criteria earned full points** shorten a long list of rules.
-- **Response metadata** has the status, the model name, version and request number that came back, the time in milliseconds, the tokens, earlier failed tries and any reported charge. Tokens are the pieces of text that providers count. **unknown** means that the provider did not say.
-- **Tests and diagnostics** has the test cases of a program. Above it stands the simplest case that went wrong, as **Smallest observed failure, scored** or **Smallest observed failure, diagnostic**. Diagnostic cases are extra tests that never change the score.
-- **Original and review history** has every earlier grade.
-- **Unusable judge responses (grade unchanged)** has replies of an [AI judge](#ai-judge) that could not be used.
+- **Altri 28 criteri hanno perso punti** e **3 criteri hanno ottenuto tutti i punti** accorciano un lungo elenco di regole.
+- **Metadati della risposta** contiene lo stato, il nome del modello, la versione e il numero di richiesta restituiti, il tempo in millisecondi, i token, i tentativi precedenti non riusciti e l’eventuale costo comunicato. I token sono i pezzi di testo che i provider contano. **sconosciuto** significa che il provider non l’ha detto.
+- **Test e diagnostica** contiene i test di un programma. Sopra c’è il caso più semplice che non è riuscito, come **Errore più piccolo osservato, con punti** o **Errore più piccolo osservato, diagnostico**. I casi diagnostici sono test aggiuntivi che non cambiano mai il punteggio.
+- **Valutazione originale e successive** contiene tutte le valutazioni precedenti.
+- **Risposte del giudice inutilizzabili (valutazione invariata)** contiene le risposte di un [giudice AI](#ai-judge) che non è stato possibile usare.
 
-Under **This snapshot**, a complete answer has the button **Review answer**, or **Judge this answer** if it waits for a grade. See [Review an answer](#review-an-answer).
+In **Questo snapshot**, una risposta completa ha il pulsante **Valuta la risposta**, oppure **Giudica questa risposta** se attende una valutazione. Vedi [Valuta una risposta](#review-an-answer).
 
-In the terminal, `modelshot inspect SNAPSHOT --task ID` shows it. `--text` prints the question and the answers as they were written, and `--field answer` only one of these texts.
+Nel terminale, `modelshot inspect SNAPSHOT --task ID` la mostra. `--text` stampa la domanda e le risposte così come sono state scritte, e `--field answer` solo uno di questi testi.
 
-### Response statuses
+### Stati delle risposte
 
-Says what happened to a request, and why an answer may have no grade. A request that failed never counts as a wrong answer.
+Indica che cosa è successo a una richiesta, e perché una risposta può non avere una valutazione. Una richiesta non riuscita non conta mai come una risposta sbagliata.
 
-| Status | What happened | What you can do |
+| Stato | Che cosa è successo | Che cosa puoi fare |
 | --- | --- | --- |
-| **Complete** | The answer arrived in full. | Nothing. If it has no grade, see [Evidence for one answer](#evidence-for-one-answer). |
-| **Missing** | The answer sheet had no answer here. | Fill it in and import again. See [Manual import](#manual-import). |
-| **Timeout** | The answer took too long. | Raise [Timeout](#timeout). |
-| **Rate limited** | You asked more often than the provider allows. | Wait, or raise [Retries](#retries). |
-| **Transport error** | The request failed on the way. | Check the network or your local server. |
-| **Provider error** | The provider returned an error. | Read its code, such as `HTTP 500`, in **Response metadata**. |
-| **Refused** | The provider reported a refusal or a filter. | Read the text, if there is any. |
-| **Truncated** | Cut off at the output limit, or at the size the model can handle. | Raise [Output token cap](#output-token-cap). |
-| **Over the limit** | Not sent. The run reached a limit you set. | Raise [Max requests](#max-requests) or the [USD limit](#stop-after-reported-usd). |
-| **Cancelled** | The run was stopped before this question. | Let the next run finish. |
-| **Interrupted** | The run ended before the answer was saved. | Run it again. |
-| **Not sent** | Modelshot gave up after earlier failures. | Find the cause in the failed answers before it. |
-| **Discarded** | The reply contained your API key and was not kept. | Check the server and the system prompt. Consider a new key. |
-| **Unconfirmed** | A local server did not say that the answer was complete. | Read the text. It is kept, but not graded. |
-| **Invalid response** | The reply had no usable text or was longer than 32 KiB, about 32,000 letters. Or a cloud provider ended it in a way that Modelshot does not know. | Read the text, if there is any. Check the [address](#server-address) of a local server. |
+| **Completa** | La risposta è arrivata per intero. | Nulla. Se non ha una valutazione, vedi [Esamina una risposta](#evidence-for-one-answer). |
+| **Mancante** | Qui il foglio risposte non aveva una risposta. | Compilalo e importalo di nuovo. Vedi [Importazione manuale](#manual-import). |
+| **Timeout** | La risposta ha impiegato troppo tempo. | Aumenta [Timeout](#timeout). |
+| **Limite del provider** | Hai inviato richieste più spesso di quanto il provider consenta. | Aspetta, oppure aumenta [Nuovi tentativi](#retries). |
+| **Errore di rete** | La richiesta non è riuscita lungo il percorso. | Verifica la rete o il tuo server locale. |
+| **Errore del provider** | Il provider ha restituito un errore. | Leggi il suo codice, per esempio `HTTP 500`, in **Metadati della risposta**. |
+| **Rifiuto di rispondere** | Il provider ha segnalato un rifiuto o un filtro. | Leggi il testo, se c’è. |
+| **Troncata** | Interrotta al limite di output, o alla dimensione che il modello può gestire. | Aumenta [Max token di output](#output-token-cap). |
+| **Limite raggiunto** | Non inviata. L’esecuzione ha raggiunto un limite che hai impostato. | Aumenta [Max richieste](#max-requests) o il [limite in USD](#stop-after-reported-usd). |
+| **Annullata** | L’esecuzione è stata arrestata prima di questa domanda. | Lascia finire la prossima esecuzione. |
+| **Interrotta** | L’esecuzione è finita prima che la risposta fosse salvata. | Eseguila di nuovo. |
+| **Non inviata** | Modelshot ha rinunciato dopo errori precedenti. | Cerca la causa nelle risposte non riuscite prima di questa. |
+| **Scartata** | La risposta conteneva la tua chiave API e non è stata conservata. | Verifica il server e il prompt di sistema. Valuta se creare una nuova chiave. |
+| **Non confermata** | Un server locale non ha detto che la risposta era completa. | Leggi il testo. Viene conservato, ma non valutato. |
+| **Risposta non valida** | La risposta non aveva un testo utilizzabile o superava 32 KiB, circa 32.000 lettere. Oppure un provider cloud l’ha terminata in un modo che Modelshot non conosce. | Leggi il testo, se c’è. Verifica l’[indirizzo](#server-address) di un server locale. |
 
-A USD limit also stops the run after a request whose cost was not reported, or was billed to a linked account. Then a higher limit does not help.
+Un limite in USD arresta l’esecuzione anche dopo una richiesta il cui costo non è stato comunicato, o è stato addebitato a un account collegato. In quel caso un limite più alto non serve.
 
-The evidence, **Response metadata** and [Record](#record) use a longer name for four of them: **Skipped by request or spending limit**, **Not sent after earlier failures**, **Credential echo blocked (response discarded)** and **Unknown finish reason (completion unconfirmed)**.
+La vista di una risposta, **Metadati della risposta** e [Dati del file](#record) usano un nome più lungo per quattro di questi stati: **Saltata per il limite di richieste o la soglia di spesa**, **Non inviata dopo errori precedenti**, **Bloccata la ripetizione di una credenziale (risposta scartata)** e **Motivo di fine sconosciuto (completamento non confermato)**.
 
-Modelshot gives up after a rejected key, a discarded reply or three equal failures in a row. Only **Timeout**, **Rate limited**, **Transport error** and **Provider error** count as such failures. After **Invalid response**, **Truncated** or **Refused** it goes on with the next question. It also gives up when the provider asks for a wait of more than 30 seconds, or more than your timeout. The remaining questions become **Not sent**, also when the cause was a rate limit.
+Modelshot rinuncia dopo una chiave respinta, una risposta scartata o tre errori uguali di seguito. Contano come errori di questo tipo solo **Timeout**, **Limite del provider**, **Errore di rete** ed **Errore del provider**. Dopo **Risposta non valida**, **Troncata** o **Rifiuto di rispondere** continua con la domanda successiva. Rinuncia anche quando il provider chiede un’attesa di oltre 30 secondi, o più lunga del tuo timeout. Le domande rimanenti ricevono lo stato **Non inviata**, anche quando la causa era il limite di un provider.
 
-> A request that failed may still have been billed. This applies to **Timeout** and **Interrupted** above all.
+> Una richiesta non riuscita può comunque essere stata addebitata. Questo vale soprattutto per **Timeout** e **Interrotta**.
 
-A status in a saved file cannot be changed. Fix the cause, then recheck or take a new snapshot. [Requests fail](#requests-fail) goes through the causes in detail.
+Uno stato in un file salvato non si può cambiare. Elimina la causa, poi ricontrolla o crea un nuovo snapshot. [Le richieste non riescono](#requests-fail) esamina le cause in dettaglio.
 
-In the terminal, `modelshot inspect SNAPSHOT --only ungraded` shows the status of each answer without a grade and the reason that the provider gave.
+Nel terminale, `modelshot inspect SNAPSHOT --only ungraded` mostra lo stato di ogni risposta senza una valutazione e il motivo indicato dal provider.
 
-### How answers are graded
+### Come vengono valutate le risposte
 
-Fixed rules check most answers, so the same answer always gets the same score. Only written answers need a person or another model to judge them.
+Regole fisse controllano la maggior parte delle risposte, quindi la stessa risposta ottiene sempre lo stesso punteggio. Solo le risposte a testo libero richiedono il giudizio di una persona o di un altro modello.
 
-Each question has one of these rules:
+Ogni domanda ha una di queste regole:
 
-| Rule | Points | What earns them |
+| Regola | Punti | Che cosa li ottiene |
 | --- | --- | --- |
-| **Exact text** | 1 | The same characters as the expected answer. An extra space or word loses the point. |
-| **JSON fields** | 1 for the form, 1 per field | Exactly the fields that were asked for, each with the right value. |
-| **Short answer** | 1 | The text after “The answer is:” is right. Without these words, the first line has to be the answer. Capitals and some formatting do not matter. |
-| **Judged by a person** | 1 per criterion | A person or a judge says that it passed. |
-| **Rust program** | 31 | The program runs, and each of 30 test cases is right. |
+| **Testo identico** | 1 | Gli stessi caratteri della risposta attesa. Uno spazio o una parola in più fa perdere il punto. |
+| **Campi JSON** | 1 per la forma, 1 per ogni campo | Esattamente i campi richiesti, ognuno con il valore giusto. |
+| **Risposta breve** | 1 | Il testo dopo “The answer is:” è giusto. Senza queste parole, la risposta deve essere la prima riga. Le maiuscole e una parte della formattazione non contano. |
+| **Giudicata da una persona** | 1 per ogni criterio | Una persona o un giudice dice che è soddisfatto. |
+| **Programma in Rust** | 31 | Il programma funziona, e ognuno dei 30 test è giusto. |
 
-JSON is a strict way to write named values, such as `{"total": 7}`. The [Public example](#public-example) and some benchmarks of the marketplace use **Short answer**, and so can [your own questions](#how-to-check-the-reply). Rust is a programming language. A program that cannot be built, or that stops with an error, earns nothing. A program that was not run has no grade.
+JSON è un modo rigoroso di scrivere valori con un nome, per esempio `{"total": 7}`. L’[Esempio pubblico](#public-example) e alcuni benchmark del marketplace usano **Risposta breve**, e possono usarla anche [le tue domande](#how-to-check-the-reply). Rust è un linguaggio di programmazione. Un programma che non si compila, o che si ferma con un errore, non ottiene nulla. Un programma che non è stato eseguito non ha una valutazione.
 
-**No score** in place of the points means that there was nothing to grade, or that nobody has judged it yet. Such an answer is left out of the average. See [Graded coverage](#graded-coverage).
+**Nessun punteggio** al posto dei punti significa che non c’era nulla da valutare, o che nessuno l’ha ancora giudicata. Una risposta così resta fuori dalla media. Vedi [Risposte valutate](#graded-coverage).
 
-In the built-in benchmark, the JSON and policy questions use **JSON fields**, and the others use **Exact text**. The [extra tasks](#extra-tasks) add a repair of code with JSON fields, a written answer and a Rust program. The score of an answer is its points divided by the points available.
+Nel benchmark integrato, le domande su JSON e sul regolamento usano **Campi JSON**, e le altre usano **Testo identico**. Le [domande aggiuntive](#extra-tasks) aggiungono una correzione di codice con campi JSON, una risposta a testo libero e un programma in Rust. Il punteggio di una risposta è il numero dei suoi punti diviso per i punti disponibili.
 
-An answer can hold the right content and still lose points for its form, for example a right number between code marks. The points stay lost, because the question asked for that form. For **Exact text** and **JSON fields**, a line under **Why this score** keeps the two apart, such as **Content match · Format mismatch**, and gives the reason:
+Una risposta può avere il contenuto giusto e perdere comunque punti per la forma, per esempio un numero giusto tra i segni che indicano il codice. I punti restano persi, perché la domanda chiedeva quella forma. Per **Testo identico** e **Campi JSON**, una riga sotto **Perché questo punteggio** distingue le due cose, per esempio **Contenuto corretto · Formato non corretto**, e indica il motivo:
 
-- **match** or **mismatch** after **Content** says whether the substance was right.
-- After **Format** it says whether the form was right.
-- **unverified** means that this check could not tell.
+- **corretto** o **non corretto** dopo **Contenuto** dice se la sostanza era giusta.
+- Dopo **Formato** dice se la forma era giusta.
+- **non verificato** significa che questo controllo non è riuscito a stabilirlo.
 
-Modelshot marks an answer as **Format-only** when it can tell that the content is right. It recognizes only simple cases. If the model wrapped a right answer in sentences, the line can say **unverified**, and only you can see it.
+Modelshot segna una risposta come **Solo formato** quando riesce a stabilire che il contenuto è giusto. Riconosce solo casi semplici. Se il modello ha inserito una risposta giusta in un discorso, la riga può dire **non verificato**, e solo tu puoi accorgertene.
 
-A [review](#review-an-answer) takes the place of the automatic grade. The original stays in the file.
+Una [valutazione umana](#review-an-answer) prende il posto di quella automatica. L’originale resta nel file.
 
-In the terminal, `modelshot inspect SNAPSHOT --task ID` shows each rule and its points.
+Nel terminale, `modelshot inspect SNAPSHOT --task ID` mostra ogni regola e i suoi punti.
 
-### Review an answer
+### Valuta una risposta
 
-Judge one answer yourself and record why. Use it for written answers, which have no automatic score, or when you disagree with an automatic grade.
+Giudica tu una risposta e annota il perché. Usalo per le risposte a testo libero, che non hanno un punteggio automatico, o quando non concordi con una valutazione automatica.
 
-1. Open the snapshot, choose **This snapshot**, then **Answers**, and pick the answer.
-2. Choose **Judge this answer** if it waits for a grade, or **Review answer** if it already has one. Only answers with the status **Complete** have this button. In a wide window the form shows the response, the question and the expected answer beside it.
-3. Type your name or initials under **Reviewer name**.
-4. For each criterion choose **Did not pass** or **Passed**. Nothing is selected at first.
-5. Write your reason in the field below it, for example the sentence that decided it. It is required, so the field says **Why? Required**.
-6. Choose **Save review**.
+1. Apri lo snapshot, scegli **Questo snapshot**, poi **Risposte**, e seleziona la risposta.
+2. Scegli **Giudica questa risposta** se attende una valutazione, oppure **Valuta la risposta** se ne ha già una. Solo le risposte con lo stato **Completa** hanno questo pulsante. In una finestra larga il modulo mostra accanto la risposta del modello, la domanda e la risposta attesa.
+3. Scrivi il tuo nome o le tue iniziali in **Nome del valutatore**.
+4. Per ogni criterio scegli **Non soddisfatto** o **Soddisfatto**. All’inizio non è selezionato nulla.
+5. Scrivi il motivo nel campo sotto, per esempio la frase che è stata decisiva. È obbligatorio, quindi il campo dice **Motivazione (obbligatoria)**.
+6. Scegli **Salva valutazione**.
 
-A written question has its own criteria, worth one point each. Any other question has only one: **Does the answer fully satisfy the task, including its response format?** Your verdict then gives full credit or none.
+Una domanda a testo libero ha i propri criteri, che valgono un punto ciascuno. Qualsiasi altra domanda ne ha uno solo: **La risposta soddisfa completamente la domanda, compreso il formato richiesto?** Il tuo giudizio dà allora il punteggio pieno o nessun punto.
 
-Saving creates a new snapshot and opens it. You read **Review saved in a new snapshot. The earlier one stays as it was.** The original grade stays with the answer under **Original and review history**. The list keeps its filter and its search. Under **Ungraded** it goes on to the next answer that waits, so you can judge one after the other. Each review makes one more snapshot, and the newest one holds all your reviews.
+Quando salvi, viene creato e aperto un nuovo snapshot. Leggi **Valutazione salvata in un nuovo snapshot. Quello precedente resta com’era.** La valutazione originale resta con la risposta, in **Valutazione originale e successive**. L’elenco mantiene il filtro e la ricerca. Con **Non valutate** passa alla prossima risposta in attesa, così puoi giudicarle una dopo l’altra. Ogni valutazione crea un altro snapshot, e il più recente contiene tutte le tue valutazioni.
 
-What you wrote is not lost by accident. Escape closes the form only while it is empty. After that it stays open and says **Save this review, or choose Cancel to discard it.** **Cancel** closes it and discards what you wrote. If you close Modelshot, it asks first.
+Quello che hai scritto non va perso per errore. Esc chiude il modulo solo finché è vuoto. Dopo resta aperto e dice **Salva questa valutazione, oppure scegli “Annulla” per eliminarla.** **Annulla** lo chiude ed elimina quello che hai scritto. Se chiudi Modelshot, l’app chiede prima conferma.
 
-> Your name and your reasons are saved in the snapshot and appear in full reports.
+> Il tuo nome e le tue motivazioni vengono salvati nello snapshot e compaiono nei report completi.
 
-If something is missing, a message names it: **Enter a reviewer name (up to 256 bytes).**, **Say whether the answer passed criterion 1.** or **Say why for criterion 1 (up to 2048 bytes).** A byte is about one letter.
+Se manca qualcosa, un messaggio lo indica: **Inserisci il nome del valutatore (massimo 256 byte).**, **Indica se la risposta soddisfa il criterio 1.** oppure **Scrivi la motivazione per il criterio 1 (massimo 2048 byte).** Un byte è circa una lettera.
 
-A comparison pairs only answers that were graded by the same method. If you review an answer in one snapshot, review the same answer in the other. Snapshots with a review are left out of the [score history](#score-history).
+Un confronto abbina solo risposte valutate con lo stesso metodo. Se valuti una risposta in uno snapshot, valuta la stessa risposta nell’altro. Gli snapshot con una valutazione umana restano fuori dalla [cronologia dei punteggi](#score-history).
 
-In the terminal, `modelshot review SNAPSHOT` lists the answers that wait for you, and `modelshot review SNAPSHOT --task ID` shows one and how to grade it.
+Nel terminale, `modelshot review SNAPSHOT` elenca le risposte che ti aspettano, e `modelshot review SNAPSHOT --task ID` ne mostra una e come valutarla.
 
-### Record
+### Dati del file
 
-The basic facts of one snapshot: who answered, when, how much was asked and what is known about the cost. It is the first part of the Details tab.
+I dati di base di uno snapshot: chi ha risposto, quando, quanto è stato chiesto e che cosa si sa del costo. È la prima parte della scheda Dettagli.
 
-| Line | Meaning |
+| Riga | Significato |
 | --- | --- |
-| **Provider** | The service or program that was asked. |
-| **Captured** | When the snapshot was made, in UTC. After a review or a regrade this is the time of that step. |
-| **Responses** | How many answers have each [status](#response-statuses). |
-| **Design** | The questions per track and level, and the planned answers. |
-| **Spending** | The cost, as far as it was reported. |
-| **Billing** | What this provider does and does not report. |
-| **Kind** | How the snapshot came about. |
-| **Integrity** | Whether the content matches its checksum. |
-| **File** | Where the file is. |
+| **Provider** | Il servizio o il programma a cui sono state poste le domande. |
+| **Creato il** | Quando è stato creato lo snapshot, in UTC. Dopo una valutazione umana o una nuova valutazione è l’ora di quel passaggio. |
+| **Risposte** | Quante risposte hanno ogni [stato](#response-statuses). |
+| **Piano** | Le domande per gruppo e livello, e le risposte previste. |
+| **Spesa** | Il costo, per quanto è stato comunicato. |
+| **Fatturazione** | Che cosa comunica questo provider e che cosa no. |
+| **Tipo** | Come è nato lo snapshot. |
+| **Integrità** | Se il contenuto corrisponde al suo checksum. |
+| **File** | Dove si trova il file. |
 
-**Design** calls questions tasks. In **6 Replay (2/2/2)**, the three numbers are the questions at level 1, 2 and 3. **Fresh N/A · fixed collection** means that the benchmark has no Fresh questions.
+**Piano** conta le domande. In **6 ripetute (2/2/2)**, i tre numeri sono le domande ai livelli 1, 2 e 3. **nessuna nuova · benchmark fisso** significa che il benchmark non ha domande nuove.
 
-**Spending** says **Exact spending unavailable** if nothing was reported. Only OpenRouter reports what a request cost, for example **USD 0.0024 reported by OpenRouter for 2 responses**. The amount can be a partial sum. **total unavailable** means that some attempts had no reported charge, or that a linked account may bill separately. For a simulated run it says **None. Simulated answers are never billed.**
+**Spesa** dice **Spesa esatta non disponibile** se non è stato comunicato nulla. Solo OpenRouter comunica quanto è costata una richiesta, per esempio **0,0024 USD comunicati da OpenRouter per 2 risposte**. L’importo può essere una somma parziale. **totale non disponibile** significa che per alcune prove non è stato comunicato un costo, o che un account collegato può fatturare a parte. Per un’esecuzione simulata dice **Nessuna. Le risposte simulate non vengono mai addebitate.**
 
-**Kind** is one of these:
+**Tipo** è uno di questi:
 
-- **Baseline**: a first snapshot. It does not have to be the one you pinned.
-- **Recheck**: a repeat of an earlier snapshot.
-- **Review**: an answer was judged by a person or a model.
-- **Regrade**: the saved answers were graded again.
-- **Failed judgment**: an AI judge gave no usable verdict.
-- **Recovery**: saved from an interrupted run.
-- **Demo**: written by the first version of Modelshot.
+- **Riferimento**: un primo snapshot. Non è per forza quello che hai impostato come riferimento.
+- **Nuovo controllo**: la ripetizione di uno snapshot precedente.
+- **Valutazione umana**: una risposta è stata giudicata da una persona o da un modello.
+- **Nuova valutazione**: le risposte salvate sono state valutate di nuovo.
+- **Giudizio non riuscito**: un giudice AI non ha dato un giudizio utilizzabile.
+- **Recupero**: salvato da un’esecuzione interrotta.
+- **Esempio**: scritto dalla prima versione di Modelshot.
 
-**SHA-256 verified** means that the content fits the checksum stored with it, so the file was not damaged or changed by accident. It does not prove who wrote the file, or that the answers are real. Someone who alters a file on purpose can compute a new checksum.
+**SHA-256 verificato** significa che il contenuto corrisponde al checksum salvato insieme a lui, quindi il file non è stato danneggiato né modificato per errore. Non prova chi ha scritto il file, né che le risposte siano reali. Chi altera un file di proposito può calcolare un nuovo checksum.
 
-The **Overview** tab shows a short form of this under **This run**, with the name of the **Benchmark** and the number of **Questions**. Below the list, **Regrade offline** checks the scores again. See [Regrade offline](#regrade-offline).
+La scheda **Panoramica** mostra una forma breve di questi dati in **Questa esecuzione**, con il nome del **Benchmark** e il numero di **Domande**. Sotto l’elenco, **Rivaluta offline** controlla di nuovo i punteggi. Vedi [Rivaluta offline](#regrade-offline).
 
-In the terminal, `modelshot inspect SNAPSHOT` starts with these facts. `modelshot verify SNAPSHOT` checks the content and the automatic grades.
+Nel terminale, `modelshot inspect SNAPSHOT` comincia con questi dati. `modelshot verify SNAPSHOT` controlla il contenuto e le valutazioni automatiche.
 
-### Regrade offline
+### Rivaluta offline
 
-Grades the saved answers again on this computer and compares the result with the saved scores. It sends nothing and costs nothing.
+Valuta di nuovo su questo computer le risposte salvate e confronta il risultato con i punteggi salvati. Non invia nulla e non costa nulla.
 
-The button is in **Details**, under [Record](#record). Expect this message: **Offline regrade verified every recorded score. No changes to save.** It means that every automatic score follows from the saved answer and the rules.
+Il pulsante si trova in **Dettagli**, sotto i [Dati del file](#record). Aspettati questo messaggio: **La nuova valutazione offline ha verificato tutti i punteggi registrati. Nessuna modifica da salvare.** Significa che ogni punteggio automatico deriva dalla risposta salvata e dalle regole.
 
-A new snapshot is saved only if a score changes. This should not happen, because Modelshot makes the same check each time it opens a file and refuses a file with other scores.
+Un nuovo snapshot viene salvato solo se cambia un punteggio. Non dovrebbe succedere, perché Modelshot fa lo stesso controllo ogni volta che apre un file e rifiuta un file con altri punteggi.
 
-Regrading does not:
+La nuova valutazione non serve a:
 
-- ask the model again
-- run a saved program again. It uses the output that was recorded.
-- change a [review](#review-an-answer) or ask an [AI judge](#ai-judge)
+- interrogare di nuovo il modello
+- eseguire di nuovo un programma salvato. Usa l’output che è stato registrato.
+- cambiare una [valutazione umana](#review-an-answer) o interrogare un [giudice AI](#ai-judge)
 
-To get a grade for an answer that has none, see [Response statuses](#response-statuses) and [Review an answer](#review-an-answer). Regrading cannot supply it.
+Per ottenere una valutazione per una risposta che non ce l’ha, vedi [Stati delle risposte](#response-statuses) e [Valuta una risposta](#review-an-answer). La nuova valutazione non può fornirla.
 
-The command `modelshot regrade` does the same, but always writes a new file. See [Grading and review commands](#grading-and-review-commands).
+Il comando `modelshot regrade` fa la stessa cosa, ma scrive sempre un nuovo file. Vedi [Comandi per la valutazione](#grading-and-review-commands).
 
-In the terminal, use `modelshot regrade SNAPSHOT`.
+Nel terminale, usa `modelshot regrade SNAPSHOT`.
 
-### AI judge
+### Giudice AI
 
-A second model that grades written answers. The application shows its verdicts and their cost, but only a typed command can start a judge.
+Un secondo modello che valuta le risposte a testo libero. L’applicazione mostra i suoi giudizi e il loro costo, ma solo un comando scritto può avviare un giudice.
 
-The section appears in **Details** only if a judge was used. It has these lines:
+La sezione compare in **Dettagli** solo se è stato usato un giudice. Ha queste righe:
 
-- **Judge** is the provider of the judge. The model name is with the answer, under **Original and review history**.
-- **Responses** counts its replies, and how many came **without a usable verdict**.
-- **Spending** is the reported cost, as **Reported USD** and the amount. **(partial)** means that some of it is unknown. **Exact judge spending unavailable** means that nothing was reported.
-- **Billing** says what this provider does and does not report.
+- **Giudice** è il provider del giudice. Il nome del modello è accanto alla risposta, in **Valutazione originale e successive**.
+- **Risposte** conta le sue risposte, e quante sono arrivate **senza un giudizio utilizzabile**.
+- **Spesa** è il costo comunicato, come **Costo comunicato** e l’importo in USD. **(parziale)** significa che una parte non è nota. **Spesa esatta del giudice non disponibile** significa che non è stato comunicato nulla.
+- **Fatturazione** dice che cosa comunica questo provider e che cosa no.
 
-This money is separate from the spending of the model you test. A judged snapshot also contains the earlier judge costs of the one it was made from, so do not add up the amounts of both.
+Questo denaro è separato dalla spesa per il modello che provi. Uno snapshot giudicato contiene anche i costi precedenti del giudice dello snapshot da cui proviene, quindi non sommare gli importi dei due.
 
-The command judges one written answer at a time:
+Il comando giudica una risposta a testo libero alla volta:
 
 ```sh
 modelshot judge FILE --task replay-007 \
     --provider ollama --model NAME
 ```
 
-`FILE` is the snapshot, and `replay-007` is the question ID from the list in [Answers](#answers). The judge receives the question, the expected answer, the criteria and the answer. A cloud provider also needs `--allow-remote`. The result is a new snapshot. See [Grading and review commands](#grading-and-review-commands).
+`FILE` è lo snapshot, e `replay-007` è l’ID della domanda preso dall’elenco in [Risposte](#answers). Il giudice riceve la domanda, la risposta attesa, i criteri e la risposta. Un provider cloud richiede anche `--allow-remote`. Il risultato è un nuovo snapshot. Vedi [Comandi per la valutazione](#grading-and-review-commands).
 
-> A judge at a cloud provider receives your question and its expected answer, and the provider can bill you for each request.
+> Un giudice presso un provider cloud riceve la tua domanda e la sua risposta attesa, e il provider può addebitarti ogni richiesta.
 
-The verdict is the opinion of another model. It can be wrong, and words in the answer can mislead it. Read some of its reasons yourself. They stand under **Why this score**, marked **AI judge**.
+Il giudizio è l’opinione di un altro modello. Può essere sbagliato, e le parole contenute nella risposta possono trarlo in inganno. Leggi tu stesso alcune delle sue motivazioni. Si trovano sotto **Perché questo punteggio**, con l’indicazione **Giudice AI**.
 
-If the reply of the judge cannot be used, the old grade stays and the command ends with an error. The reply is still saved with the answer, under **Unusable judge responses (grade unchanged)**.
+Se la risposta del giudice non si può usare, resta la valutazione precedente e il comando termina con un errore. La sua risposta viene comunque salvata accanto alla risposta del modello, in **Risposte del giudice inutilizzabili (valutazione invariata)**.
 
-In the terminal, `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` asks a model. Only the terminal can start it.
+Nel terminale, `modelshot judge SNAPSHOT --task ID --provider PROVIDER --model MODEL` interroga un modello. Solo il terminale può avviarlo.
 
-### Scores by skill
+### Punteggi per abilità
 
-The score of every kind of question in one snapshot. It shows whether the lost points gather in one skill or are spread over all of them.
+Il punteggio di ogni tipo di domanda in uno snapshot. Mostra se i punti persi si concentrano in un’abilità o sono distribuiti su tutte.
 
-It is part of the **Details** tab. A comparison shows [Changes by task group](#changes-by-task-group) in its place.
+Fa parte della scheda **Dettagli**. Un confronto mostra al suo posto [Variazioni per categoria](#changes-by-task-group).
 
-| Column | Meaning |
+| Colonna | Significato |
 | --- | --- |
-| **Skill** | The category and the skill, such as Reasoning / Precedence. |
-| **Track** | **Replay** or **Fresh**. |
-| **Score** | The average of the graded questions. A dash means none. |
-| **Graded** | Graded and planned answers. Amber if some are missing. |
-| **Range within task** | Only with several attempts: how much the scores of one question differ. |
+| **Abilità** | La categoria e l’abilità, per esempio Ragionamento / Precedenze. |
+| **Gruppo** | **Ripetute** o **Nuove**. |
+| **Punteggio** | La media delle domande valutate. Un trattino significa nessuna. |
+| **Valutate** | Risposte valutate e previste. In ambra se ne manca qualcuna. |
+| **Scarto per domanda** | Solo con più prove: quanto differiscono i punteggi di una stessa domanda. |
 
-After the count you can read **1 format-only miss**: right content in the wrong form.
+Dopo il conteggio puoi leggere **1 errore solo di formato**: il contenuto giusto nella forma sbagliata.
 
-For the range, Modelshot takes the highest minus the lowest score of each question and averages these differences. At 0.0% every repeated question got the same score each time. A high range means that single answers of this model say little. A dash means that no question has two graded answers.
+Per lo scarto, Modelshot prende il punteggio più alto meno il più basso di ogni domanda e fa la media di queste differenze. Con 0,0% ogni domanda posta più volte ha ottenuto ogni volta lo stesso punteggio. Uno scarto alto significa che le singole risposte di questo modello dicono poco. Un trattino significa che nessuna domanda ha due risposte valutate.
 
-With **Quick**, every row holds a single question. A low or a full score there is one answer, not a skill. The note **Extreme scores may limit sensitivity.** below the table means that a score of 100% cannot show an improvement, and one of 0% no decline.
+Con **Rapido**, ogni riga contiene una sola domanda. Un punteggio basso o pieno lì è una singola risposta, non un’abilità. La nota **I punteggi estremi possono limitare la sensibilità.** sotto la tabella significa che un punteggio del 100% non può mostrare un miglioramento, e uno dello 0% un calo.
 
-Two notes can appear under a skill with at least 12 questions in one track, all graded:
+Sotto un’abilità con almeno 12 domande in un gruppo, tutte valutate, possono comparire due note:
 
-- **Possible ceiling · all perfect**: the questions may be too easy to show an improvement.
-- **Possible floor · all zero**: the questions may be too hard to show a decline.
+- **Possibile effetto soffitto · tutti perfetti**: le domande possono essere troppo facili per mostrare un miglioramento.
+- **Possibile effetto pavimento · tutti a zero**: le domande possono essere troppo difficili per mostrare un calo.
 
-The built-in benchmark has fewer questions per skill, so you meet these notes only with a benchmark from a file. Harder or easier problems in that file can then show more. Simulated runs never get them.
+Il benchmark integrato ha meno domande per abilità, quindi incontri queste note solo con un benchmark che proviene da un file. Domande più difficili o più facili in quel file possono allora mostrare di più. Le esecuzioni simulate non le ricevono mai.
 
-In the terminal, `modelshot inspect SNAPSHOT --skills` prints this table.
+Nel terminale, `modelshot inspect SNAPSHOT --skills` stampa questa tabella.
 
-### Model and configuration
+### Modello e configurazione
 
-What you asked for, what the provider says answered, and the settings sent with every request. Look here when two runs differ and you want to know why.
+Che cosa hai chiesto, chi ha risposto secondo il provider, e le impostazioni inviate con ogni richiesta. Guarda qui quando due esecuzioni sono diverse e vuoi sapere perché.
 
-It is part of the **Details** tab and has two groups.
+Fa parte della scheda **Dettagli** e ha due gruppi.
 
-**What was requested** is what you chose:
+**Che cosa è stato richiesto** è quello che hai scelto:
 
-| Line | Meaning |
+| Riga | Significato |
 | --- | --- |
-| **Model** | The [model identifier](#model-identifier) you typed. |
-| **Subject** | What was tested: **API**, **Local model**, **Simulation**, **Consumer application**, **Agent** or **Unknown**. |
-| **Endpoint** | The [address](#server-address) of a local server, if you set one. |
-| **Limits** | [Timeout](#timeout), [retries](#retries) and [request limit](#max-requests). |
-| **Budget** | The [reported USD](#stop-after-reported-usd) after which the run stops, if you set it. |
-| **Temperature**, **Top-p**, **Reasoning effort** | The settings you chose. |
-| **Output limit**, **System prompt** | The longest answer you allowed, and your text ahead of every question. |
-| **Tools** | Whether the model could use other programs. Modelshot itself never allows it. |
-| **Not set** | Settings you left empty, so the provider decided. |
-| **Attempts**, **Seeds** | How often each question was asked, and the numbers that chose the questions. |
+| **Modello** | L’[ID del modello](#model-identifier) che hai scritto. |
+| **Oggetto del test** | Che cosa è stato provato: **API**, **Modello locale**, **Simulazione**, **Applicazione per il pubblico**, **Agente** o **Sconosciuto**. |
+| **Endpoint** | L’[indirizzo](#server-address) di un server locale, se ne hai impostato uno. |
+| **Limiti** | Il [timeout](#timeout), i [nuovi tentativi](#retries) e il [limite di richieste](#max-requests). |
+| **Soglia di spesa** | Il [costo comunicato in USD](#stop-after-reported-usd) dopo il quale l’esecuzione si arresta, se l’hai impostato. |
+| **Temperatura**, **Top p**, **Sforzo di ragionamento** | Le impostazioni che hai scelto. |
+| **Limite di output**, **Prompt di sistema** | La risposta più lunga che hai consentito, e il tuo testo prima di ogni domanda. |
+| **Strumenti** | Se il modello poteva usare altri programmi. Modelshot stesso non lo consente mai. |
+| **Non impostate** | Le impostazioni che hai lasciato vuote, quindi ha deciso il provider. |
+| **Numero di prove**, **Seed** | Quante volte è stata posta ogni domanda, e i numeri che hanno scelto le domande. |
 
-A benchmark from a file adds **Benchmark**, and if the file has them **Author**, **License**, **Source**, **Selection** and **SHA-256**. The first four of these are statements of its author. **SHA-256** is a checksum of the file's content, which Modelshot checks.
+Un benchmark che proviene da un file aggiunge **Benchmark** e, se il file li contiene, **Autore**, **Licenza**, **Fonte**, **Selezione** e **SHA-256**. I primi quattro sono dichiarazioni del suo autore. **SHA-256** è un checksum del contenuto del file, che Modelshot controlla.
 
-**What came back** is what the provider said and what Modelshot measured:
+**Che cosa è stato ricevuto** è ciò che ha detto il provider e ciò che ha misurato Modelshot:
 
-| Line | Meaning |
+| Riga | Significato |
 | --- | --- |
-| **Model**, **Version**, **Host** | The model that answered, its version and the service that ran it, in the words of the provider. |
-| **Fingerprint** | A code some providers send for their current setup. |
-| **Local digest** | The checksum of a model file in Ollama. |
-| **Latency** | The time per answer in milliseconds. |
-| **Retries used** | Requests that had to be repeated. |
-| **Input tokens**, **Output tokens**, **Reasoning tokens** | The pieces of text the provider counted, and in how many responses. |
-| **Not reported** | Everything else that nobody stated. It does not mean zero or off. |
+| **Modello**, **Versione**, **Host** | Il modello che ha risposto, la sua versione e il servizio che l’ha eseguito, con le parole del provider. |
+| **Impronta** | Un codice che alcuni provider inviano per la loro configurazione attuale. |
+| **Digest locale** | Il checksum del file di un modello in Ollama. |
+| **Tempo di risposta** | Il tempo per ogni risposta in millisecondi. |
+| **Nuovi tentativi fatti** | Le richieste che è stato necessario ripetere. |
+| **Token di input**, **Token di output**, **Token di ragionamento** | I pezzi di testo contati dal provider, e in quante risposte. |
+| **Non comunicati** | Tutto il resto, che nessuno ha indicato. Non significa zero o disattivato. |
 
-If answers came from several versions or hosts, their lines repeat.
+Se le risposte provengono da più versioni o host, le loro righe si ripetono.
 
-In **Latency**, half of the answers took at most the **median**, and 95 of 100 took at most **p95**. The time includes retries and the pauses between them.
+In **Tempo di risposta**, metà delle risposte ha impiegato al massimo la **mediana**, e 95 su 100 al massimo **p95**. Il tempo comprende i nuovi tentativi e le pause tra l’uno e l’altro.
 
-The settings have sections of their own: [Temperature](#temperature), [Top p](#top-p), [Output token cap](#output-token-cap), [Reasoning effort](#reasoning-effort), [System prompt](#system-prompt) and [Seed](#seed).
+Le impostazioni hanno sezioni proprie: [Temperatura](#temperature), [Top p](#top-p), [Max token di output](#output-token-cap), [Sforzo di ragionamento](#reasoning-effort), [Prompt di sistema](#system-prompt) e [Seed](#seed).
 
-In a comparison, the **Analysis** tab names the differences under **Settings that differ**. See [Limits of a comparison](#limits-of-a-comparison).
+In un confronto, la scheda **Analisi** indica le differenze in **Impostazioni diverse**. Vedi [Limiti di un confronto](#limits-of-a-comparison).
 
-A provider can keep the name of a model and change what is behind it. An equal name, version or fingerprint does not prove that the same model answered.
+Un provider può mantenere il nome di un modello e cambiare ciò che c’è dietro. Un nome, una versione o un’impronta uguali non provano che abbia risposto lo stesso modello.
 
-In the terminal, `modelshot inspect SNAPSHOT` lists what was requested and what the provider reported.
+Nel terminale, `modelshot inspect SNAPSHOT` elenca ciò che è stato richiesto e ciò che ha comunicato il provider.
 
-### Changes by task group
+### Variazioni per categoria
 
-The scores before and after for every category, with each change drawn on one scale. It shows which kinds of questions a difference comes from.
+I punteggi prima e dopo per ogni categoria, con ogni variazione disegnata su un’unica scala. Mostra da quali tipi di domande proviene una differenza.
 
-It is the main part of the **Analysis** tab in a comparison. **Replay, all** and **Fresh, all** cover the whole benchmark, and the categories stand below each.
+È la parte principale della scheda **Analisi** in un confronto. **Ripetute, tutte** e **Nuove, tutte** riguardano l’intero benchmark, e le categorie stanno sotto ciascuna delle due.
 
-| Column | Meaning |
+| Colonna | Significato |
 | --- | --- |
-| **Before**, **After** | The two scores. Small numbers are graded and planned answers, amber if some are missing. |
-| **Change** | The difference in percentage points. |
-| The chart | A point at the change. A bar shows the 95% interval. In a very narrow window it is left out. |
-| **Exact test** | p for Replay. A category also has **Holm** below it. |
+| **Prima**, **Dopo** | I due punteggi. I numeri piccoli sono le risposte valutate e previste, in ambra se ne manca qualcuna. |
+| **Variazione** | La differenza in punti percentuali. |
+| Il grafico | Un punto in corrispondenza della variazione. Una barra mostra l’intervallo di confidenza al 95%. In una finestra molto stretta viene tralasciato. |
+| **Test esatto** | p per le domande ripetute. Una categoria ha anche **Holm** lì sotto. |
 
-**Before** and **After** use only what both runs have graded by the same method. So they can differ from the scores that each snapshot shows alone. A dash means that no question of this group was graded the same way in both.
+**Prima** e **Dopo** usano solo ciò che entrambe le esecuzioni hanno valutato con lo stesso metodo. Perciò possono essere diversi dai punteggi che ogni snapshot mostra da solo. Un trattino significa che nessuna domanda di questa categoria è stata valutata allo stesso modo in entrambi.
 
-A point is red for lower, green for higher and gray for no change. A hollow point has no interval. The usual reasons are too few questions, answers that hardly differ, or Fresh questions that were in both runs. Rest the pointer on a row to read the reason.
+Un punto è rosso se il punteggio è più basso, verde se è più alto e grigio se non è cambiato. Un punto vuoto non ha un intervallo. I motivi più comuni sono troppo poche domande, risposte quasi tutte uguali o domande nuove presenti in entrambe le esecuzioni. Tieni il puntatore su una riga per leggere il motivo.
 
-The exact test and the interval are explained in [How sure a comparison is](#how-sure-a-comparison-is). In statistics the test is called McNemar's exact test. It counts answers that went from full credit to less, or back. A dash means that there is no test. This is so for all of Fresh, and for questions that were asked several times.
+Il test esatto e l’intervallo sono spiegati in [Quanto è certo un confronto](#how-sure-a-comparison-is). In statistica il test si chiama test esatto di McNemar. Conta le risposte che sono passate dal punteggio pieno a uno inferiore, o viceversa. Un trattino significa che non c’è un test. È così per tutte le domande nuove, e per le domande poste più volte.
 
-With several categories, one of them can pass the 5% line by luck. **Holm** is p after a correction for that, which has the name of its author. It is never smaller than p. For a category, read **Holm**. For **Replay, all**, read p.
+Con più categorie, una di loro può superare per caso la soglia del 5%. **Holm** è p dopo una correzione per questo effetto, che porta il nome del suo autore. Non è mai più piccolo di p. Per una categoria, leggi **Holm**. Per **Ripetute, tutte**, leggi p.
 
-An example from a simulated run with **Standard**: **Replay, all** fell by 36.0 pp with p = 0.0039. Programming lost all five of its questions, which gives p = 0.0625 and Holm 0.3125. So the overall drop would be rare by chance, but five questions are too few to be sure about programming alone.
+Un esempio da un’esecuzione simulata con **Standard**: **Ripetute, tutte** è sceso di 36,0 pp con p = 0,0039. Programmazione ha perso tutte e cinque le sue domande, il che dà p = 0,0625 e Holm 0,3125. Quindi il calo complessivo sarebbe raro per effetto del caso, ma cinque domande sono troppo poche per una certezza sulla sola programmazione.
 
-Pick your question before you look. If you search many rows for the largest change, luck alone will often show you one.
+Scegli la tua domanda prima di guardare. Se cerchi tra molte righe la variazione più grande, spesso il solo caso te ne mostrerà una.
 
-In the terminal, `modelshot compare BASELINE LATEST --skills` prints the scores of every skill in both snapshots.
+Nel terminale, `modelshot compare BASELINE LATEST --skills` stampa i punteggi di ogni abilità in entrambi gli snapshot.
 
-### Limits of a comparison
+### Limiti di un confronto
 
-Lists what can make this comparison misleading, as found in the two files. Each line names something to check before you trust the difference.
+Elenca ciò che può rendere ingannevole questo confronto, così come è stato trovato nei due file. Ogni riga indica qualcosa da verificare prima di fidarti della differenza.
 
-It is in the **Analysis** tab under **How to read this**, beside the table or, in a window that is not wide, below it. First you read how many answers were paired, such as **25/25 Replay attempts paired.**, and why an interval is missing. The usual reasons are too few questions, or answers that hardly vary. The advice **Try the thorough preset** means the size **Thorough**. It does not help with graded [extra tasks](#extra-tasks), because each is a Fresh group of one.
+Si trova nella scheda **Analisi** in **Come leggere questi dati**, accanto alla tabella o, in una finestra non larga, sotto. Prima leggi quante risposte sono state abbinate, per esempio **25/25 prove delle domande ripetute abbinate.**, e perché manca un intervallo. I motivi più comuni sono troppo poche domande, o risposte quasi tutte uguali. Il consiglio **Prova la dimensione Approfondito** indica la dimensione **Approfondito**. Non aiuta se sono valutate delle [domande aggiuntive](#extra-tasks), perché ognuna è un gruppo di domande nuove con una sola domanda.
 
-Then **Limits of this comparison** lists what applies:
+Poi **Limiti di questo confronto** elenca ciò che vale qui:
 
-| Line starts with | What it means for you |
+| Inizio della riga | Che cosa significa per te |
 | --- | --- |
-| **SIMULATED** | Scripted answers. Nothing here is about a real model. |
-| **PARTIAL** | Answers had a grade before and have none now. |
-| **Excluded** | The number of answers that could not be compared. |
-| **Self-comparison** | You chose the same snapshot twice. |
-| **Reversed lineage** | Baseline and latest are the wrong way round. Swap them. |
-| **The second run is not a direct child** | The latest was not made as a recheck of exactly this baseline. The questions still match. |
-| **Review history is present** | A person or a judge reviewed an answer in one of the files. Look at those answers. |
-| **Fresh prompts overlap** | Some new questions were in both runs, so Fresh gets no interval. |
-| **Fresh operation counts differ** | The mix of new questions changed. See [Fresh operations](#fresh-operations). |
-| **Fresh groups with mixed evaluation methods** | Groups graded in different ways were left out. |
-| **Replay and fresh scores diverged further** | The gap between the two scores grew by 5 points or more. |
+| **SIMULATO** | Risposte prestabilite. Qui nulla riguarda un modello reale. |
+| **INCOMPLETO** | Alcune risposte prima avevano una valutazione e ora non ce l’hanno. |
+| **Escluse** | Il numero di risposte che non è stato possibile confrontare. |
+| **Confronto con sé stesso** | Hai scelto due volte lo stesso snapshot. |
+| **Ordine invertito** | Lo snapshot di riferimento e l’ultimo sono scambiati. Invertili. |
+| **La seconda esecuzione non deriva direttamente** | L’ultimo snapshot non è nato come nuovo controllo di questo preciso snapshot di riferimento. Le domande corrispondono comunque. |
+| **È presente una cronologia delle valutazioni** | In uno dei file, una persona o un giudice ha valutato una risposta. Guarda quelle risposte. |
+| **Alcune domande nuove sono presenti in entrambi gli snapshot** | Alcune domande nuove erano in entrambe le esecuzioni, quindi per le domande nuove non c’è un intervallo. |
+| **Il numero di operazioni delle domande nuove è diverso** | La composizione delle domande nuove è cambiata. Vedi [Operazioni delle domande nuove](#fresh-operations). |
+| **I gruppi di domande nuove con metodi di valutazione misti** | Sono stati esclusi i gruppi valutati in modi diversi. |
+| **I punteggi delle domande ripetute e di quelle nuove si sono allontanati ancora di più** | Il divario tra i due punteggi è cresciuto di 5 punti o più. |
 
-The last line uses the word contamination. It means that a model has seen the questions before, for example in training. A growing gap alone does not show that.
+L’ultima riga usa la parola contaminazione. Significa che un modello ha già visto le domande, per esempio durante l’addestramento. Un divario crescente, da solo, non lo dimostra.
 
-If groups were left out, you can compare by one grading method with `modelshot compare` and its option `--method`. The application has no such choice.
+Se dei gruppi sono stati esclusi, puoi confrontare in base a un solo metodo di valutazione con `modelshot compare` e la sua opzione `--method`. L’applicazione non offre questa scelta.
 
-One more line counts lower scores in which only the form was wrong, for example **3/9 lower-scoring replay attempts have matching content with a format violation.** Read those answers before you call them wrong.
+Un’altra riga conta i punteggi più bassi in cui era sbagliata solo la forma, per esempio **Domande ripetute: 3/9 prove con punteggio più basso hanno il contenuto corretto e violano solo il formato.** Leggi quelle risposte prima di dire che sono sbagliate.
 
-**Settings that differ** lists each setting with its value in both runs, such as `temperature from unset to 0.2`. A changed setting can explain a changed score. The list leaves out only [Stop after reported USD](#stop-after-reported-usd), which each snapshot shows as **Budget** if it was set. A different system prompt, application version or returned model name is only mentioned, without the values. If the provider reports nothing, Modelshot cannot see a change on its side.
+**Impostazioni diverse** elenca ogni impostazione con il suo valore nelle due esecuzioni, per esempio `temperature from unset to 0.2`. Un’impostazione cambiata può spiegare un punteggio cambiato. L’elenco tralascia solo [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd), che ogni snapshot mostra come **Soglia di spesa** se era impostato. Un prompt di sistema, una versione dell’applicazione o un nome del modello restituito diversi vengono solo segnalati, senza i valori. Se il provider non comunica nulla, Modelshot non può vedere un cambiamento da parte sua.
 
-**Fresh operations by design level** closes the list. See [Fresh operations](#fresh-operations).
+**Operazioni delle domande nuove per livello** chiude l’elenco. Vedi [Operazioni delle domande nuove](#fresh-operations).
 
-An empty list does not make a comparison safe. The files do not show everything that can differ, such as how busy the service was.
+Un elenco vuoto non rende sicuro un confronto. I file non mostrano tutto ciò che può essere diverso, per esempio quanto era occupato il servizio.
 
-In the terminal, `modelshot compare BASELINE LATEST --details` lists them.
+Nel terminale, `modelshot compare BASELINE LATEST --details` li elenca.
 
-### Fresh operations
+### Operazioni delle domande nuove
 
-Counts how many new questions of each variety the two runs contained. If the mix differs, the Fresh score can move without any change in the model.
+Conta quante domande nuove di ogni varietà contenevano le due esecuzioni. Se la composizione è diversa, il punteggio delle domande nuove può spostarsi senza che il modello sia cambiato.
 
-An operation is a variety of one kind of question. The integer questions, for example, ask for an equation, a median or a number of pairs. The list stands at the end of the **Analysis** tab under **Fresh operations by design level**, and reads like this:
+Un’operazione è una varietà di un tipo di domanda. Le domande sui numeri interi, per esempio, chiedono un’equazione, una mediana o un numero di coppie. L’elenco si trova in fondo alla scheda **Analisi**, in **Operazioni delle domande nuove per livello**, e si presenta così:
 
-- **integer-reasoning L1 / median · 1 to 1**
+- **Ragionamento sui numeri interi L1 / mediana · da 1 a 1**
 
-This means: level 1, one such question in the baseline and one in the latest. **L1** to **L3** are the [levels](#difficulty).
+Significa: livello 1, una domanda di questo tipo nello snapshot di riferimento e una nell’ultimo. **L1** fino a **L3** sono i [livelli](#difficulty).
 
-What to do with it:
+Che cosa farne:
 
-- Equal numbers are normal. A recheck plans the same varieties and changes only the numbers and words in them.
-- Different numbers can occur in snapshots from an older version of Modelshot. Then **Fresh operation counts differ within design levels** also stands among the [limits](#limits-of-a-comparison). Trust the Replay score more in that case.
+- Numeri uguali sono normali. Un nuovo controllo prevede le stesse varietà e cambia solo i numeri e le parole al loro interno.
+- Numeri diversi possono comparire in snapshot di una versione precedente di Modelshot. In quel caso anche **Il numero di operazioni delle domande nuove è diverso all’interno dei livelli di difficoltà** si trova tra i [limiti](#limits-of-a-comparison). Fidati allora di più del punteggio delle domande ripetute.
 
-Equal numbers do not prove that both sets were equally hard. The list covers only the built-in questions that have varieties. It is absent for a benchmark from a file.
+Numeri uguali non provano che i due gruppi di domande fossero ugualmente difficili. L’elenco riguarda solo le domande integrate che hanno delle varietà. Manca per un benchmark che proviene da un file.
 
-In the terminal, `modelshot compare BASELINE LATEST --details` prints these counts too.
+Nel terminale, anche `modelshot compare BASELINE LATEST --details` stampa questi conteggi.
 
-### Export a report
+### Esporta un report
 
-Saves a snapshot or a comparison as one web page file that anyone can open in a browser without a network. You choose how much private text goes into it.
+Salva uno snapshot o un confronto in un unico file, una pagina web che chiunque può aprire in un browser senza rete. Scegli tu quanto testo privato contiene.
 
-1. Open the result and choose **Export report**. The button is missing while two snapshots cannot be compared.
-2. Choose **Full evidence** or **Aggregate only**.
-3. Open **Selected snapshots** to check what goes in.
-4. Choose **Export snapshot HTML…** or **Export comparison HTML…**, then a folder and a name. Both are filled in, so you can also save at once.
+1. Apri il risultato e scegli **Esporta report**. Il pulsante manca finché due snapshot non si possono confrontare.
+2. Scegli **Dati completi** o **Solo dati aggregati**.
+3. Apri **Snapshot selezionati** per verificare che cosa viene incluso.
+4. Scegli **Esporta snapshot in HTML…** o **Esporta confronto in HTML…**, poi una cartella e un nome. Entrambi sono già compilati, quindi puoi anche salvare subito.
 
-The folder is `exports` in your [data folder](#data-folder). The name is the time of the export in UTC, for example `modelshot-2026-12-22T14-05-09.123Z.html`. So every report gets a name of its own, and the names sort by time. You can type another one. `.html` is added if you leave it out.
+La cartella è `exports` nella tua [cartella dei dati](#data-folder). Il nome è l’ora dell’esportazione in UTC, per esempio `modelshot-2026-12-22T14-05-09.123Z.html`. Così ogni report ha un nome proprio, e i nomi sono in ordine di tempo. Puoi scriverne un altro. Se ometti `.html`, viene aggiunto.
 
-A confirmation starts with **Saved report to** and names the file. An existing file is never replaced. Type another name in that case.
+Una conferma comincia con **Report salvato in** e indica il file. Un file esistente non viene mai sostituito. In quel caso scrivi un altro nome.
 
-| Choice | What the file holds |
+| Scelta | Che cosa contiene il file |
 | --- | --- |
-| **Full evidence** | Questions, expected answers, responses, settings, cost and reviews. |
-| **Aggregate only** | Scores, coverage, number of answers per status, and the cautions of a comparison. |
+| **Dati completi** | Domande, risposte attese, risposte, impostazioni, costo e valutazioni umane. |
+| **Solo dati aggregati** | Punteggi, risposte valutate, numero di risposte per stato e le cautele di un confronto. |
 
-**Full evidence** is selected at first.
+All’inizio è selezionato **Dati completi**.
 
-> A full report contains private prompts, responses, settings and review evidence. Read the file yourself before you send it to anyone.
+> Un report completo contiene dati privati: prompt, risposte, impostazioni e motivazioni delle valutazioni. Leggi tu il file prima di inviarlo a qualcuno.
 
-**Aggregate only** leaves out the model, the cost and all texts. For a benchmark from a file it gives only the totals, without the names of its categories. The scores remain, and someone who knows the benchmark may still recognize the run.
+**Solo dati aggregati** tralascia il modello, il costo e tutti i testi. Per un benchmark che proviene da un file dà solo i totali, senza i nomi delle sue categorie. I punteggi restano, e chi conosce il benchmark può comunque riconoscere l’esecuzione.
 
-**Include history** is there with **Full evidence** and is off at first. It adds the scores and dates of earlier complete snapshots with the same benchmark, model and settings, but not their answers. The report draws a chart from them. The box is gray with **There is no history to add yet.** if there are fewer than two such snapshots. Reviewed, regraded, recovered and partial snapshots have no history.
+**Includi cronologia** c’è con **Dati completi** e all’inizio non è spuntata. Aggiunge i punteggi e le date degli snapshot completi precedenti con lo stesso benchmark, modello e impostazioni, ma non le loro risposte. Il report ne ricava un grafico. La casella è grigia con **Non c’è ancora una cronologia da aggiungere.** se ci sono meno di due snapshot di questo tipo. Gli snapshot con una valutazione umana, rivalutati, recuperati o incompleti non hanno una cronologia.
 
-The report is one page with **Overview**, **Metrics** and **Evidence**, and a **Print report** button. Under **Evidence** you can search and filter the answers. **Aggregate only** has no such part. The report loads nothing from the internet, but it needs JavaScript, the program part of a web page. Without it, for example in some previews, you see a line that asks you to enable it, and headings without results. Save the file and open it in a browser.
+Il report è un’unica pagina con **Overview**, **Metrics** ed **Evidence**, e un pulsante **Print report**. In **Evidence** puoi cercare e filtrare le risposte. **Solo dati aggregati** non ha questa parte. Il report non carica nulla da Internet, ma richiede JavaScript, la parte di una pagina web che è un programma. Senza, per esempio in alcune anteprime, vedi una riga che ti chiede di attivarlo, e titoli senza risultati. Salva il file e aprilo in un browser.
 
-A report is for reading. Modelshot cannot open or recheck it, so keep the snapshot too. For a JSON file, use the command `modelshot export`. See [Export and history commands](#export-and-history-commands).
+Un report serve per essere letto. Modelshot non può aprirlo né ricontrollarlo, quindi conserva anche lo snapshot. Per un file JSON, usa il comando `modelshot export`. Vedi [Comandi per esportazione e cronologia](#export-and-history-commands).
 
-In the terminal, `modelshot export SNAPSHOT` writes it, and `--redact` leaves only the totals.
+Nel terminale, `modelshot export SNAPSHOT` lo scrive, e `--redact` lascia solo i totali.
 
-## Benchmarks
+## Benchmark
 
-A benchmark is a list of questions with their right answers. Every snapshot asks one, and asks it again later to show what changed. This chapter shows which benchmarks you have, how to look inside one, and how to bring one in or pass one on.
+Un benchmark è un elenco di domande con le loro risposte corrette. Ogni snapshot ne usa uno, e lo ripropone in seguito per mostrare che cosa è cambiato. Questo capitolo mostra quali benchmark hai, come guardarci dentro, e come importarne uno o passarlo ad altri.
 
-To write questions of your own, go to [New benchmark](#new-benchmark).
+Per scrivere domande tue, vai a [Nuovo benchmark](#new-benchmark).
 
-### Benchmarks page
+### Pagina Benchmark
 
-The page that holds every benchmark on this computer: the ones that come with Modelshot, the ones you wrote or saved, and a public example. Nothing here contacts a model or costs money.
+La pagina che contiene tutti i benchmark su questo computer: quelli forniti con Modelshot, quelli che hai scritto o salvato, e un esempio pubblico. Qui nulla contatta un modello né costa denaro.
 
-Choose **Benchmarks** in the sidebar, or press Ctrl and 2. If you do not know where to begin, find your case here:
+Scegli **Benchmark** nella barra laterale, oppure premi Ctrl e 2. Se non sai da dove cominciare, cerca qui il tuo caso:
 
-| You want to | Choose |
+| Vuoi | Scegli |
 | --- | --- |
-| Measure a model and write nothing | **Quick**, **Standard** or **Thorough** |
-| Ask about your own subject or work | **New benchmark** |
-| Use questions that are in a spreadsheet | **New benchmark**, then **Paste questions from a spreadsheet** |
-| Open a file that somebody sent you | **Import benchmark…** |
-| Find benchmarks that other people share | **Browse the marketplace** |
-| Use or change a benchmark you saved | Its row under **Your library** |
-| See what a finished benchmark looks like | **BIG-Bench Extra Hard** |
+| Misurare un modello senza scrivere nulla | **Rapido**, **Standard** o **Approfondito** |
+| Fare domande sulla tua materia o sul tuo lavoro | **Nuovo benchmark** |
+| Usare domande che sono in un foglio di calcolo | **Nuovo benchmark**, poi **Incolla domande da un foglio di calcolo** |
+| Aprire un file che qualcuno ti ha inviato | **Importa benchmark…** |
+| Trovare benchmark condivisi da altre persone | **Esplora il marketplace** |
+| Usare o modificare un benchmark che hai salvato | La sua riga in **La tua libreria** |
+| Vedere com’è un benchmark finito | **BIG-Bench Extra Hard** |
 
-The page has three lists:
+La pagina ha tre elenchi:
 
-- **Built in** holds [questions that Modelshot makes itself](#built-in-benchmarks). Choosing a row opens a new snapshot with them.
-- **Your library** holds [the benchmarks you saved on this computer](#your-library). Choosing a row [shows what is inside](#preview-a-benchmark).
-- **Public example** holds [published questions that come with the application](#public-example).
+- **Integrati** contiene [domande che Modelshot crea da solo](#built-in-benchmarks). Se scegli una riga, si apre un nuovo snapshot con quelle domande.
+- **La tua libreria** contiene [i benchmark che hai salvato su questo computer](#your-library). Se scegli una riga, [vedi che cosa c’è dentro](#preview-a-benchmark).
+- **Esempio pubblico** contiene [domande pubblicate, fornite con l’applicazione](#public-example).
 
-You can visit other pages and come back. A benchmark that you are reading or writing is still there. To leave one that you are only reading, choose **Back**, or choose **Benchmarks** in the sidebar once more. While you are writing a benchmark, this page shows your draft in place of the lists. **Back** leads out of it, and asks first if something would be lost.
+Puoi visitare altre pagine e tornare. Un benchmark che stai leggendo o scrivendo è ancora lì. Per lasciarne uno che stai solo leggendo, scegli **Indietro**, oppure scegli di nuovo **Benchmark** nella barra laterale. Mentre scrivi un benchmark, questa pagina mostra la tua bozza al posto degli elenchi. **Indietro** ne esce, e chiede prima conferma se qualcosa andrebbe perso.
 
-In the terminal, `modelshot benchmark list` shows them.
+Nel terminale, `modelshot benchmark list` li mostra.
 
-### Built-in benchmarks
+### Benchmark integrati
 
-Three ready sets of questions that Modelshot makes on your computer. They let you measure a model without writing anything, and differ only in how many questions they ask.
+Tre serie di domande pronte che Modelshot crea sul tuo computer. Ti permettono di misurare un modello senza scrivere nulla, e si distinguono solo per il numero di domande.
 
-| Row | Questions | Repeated and new |
+| Riga | Domande | Ripetute e nuove |
 | --- | --- | --- |
-| **Quick** | 12 | 6 and 6 |
-| **Standard** | 50 | 25 and 25 |
-| **Thorough** | 100 | 50 and 50 |
+| **Rapido** | 12 | 6 e 6 |
+| **Standard** | 50 | 25 e 25 |
+| **Approfondito** | 100 | 50 e 50 |
 
-The questions are about programming, math, reasoning, instructions and context. The repeated ones are the same in every [recheck](#recheck). The new ones change each time, so a model cannot know them by heart. See [Replay score](#replay-score) and [Fresh score](#fresh-score).
+Le domande riguardano programmazione, matematica, ragionamento, istruzioni e contesto. Quelle ripetute sono le stesse in ogni [nuovo controllo](#recheck). Quelle nuove cambiano ogni volta, quindi un modello non può conoscerle a memoria. Vedi [Punteggio delle domande ripetute](#replay-score) e [Punteggio delle domande nuove](#fresh-score).
 
-Choosing a row opens [New snapshot](#new-snapshot) with that size selected. It starts nothing and sends nothing. If a benchmark of your own was selected there, the built-in one takes its place. [Extra tasks](#extra-tasks) that are switched on in that form add to the numbers above.
+Se scegli una riga, si apre [Nuovo snapshot](#new-snapshot) con quella dimensione selezionata. Non viene avviato né inviato nulla. Se lì era selezionato un tuo benchmark, quello integrato prende il suo posto. Le [domande aggiuntive](#extra-tasks) attivate in quel modulo si sommano ai numeri indicati sopra.
 
-Start with **Quick** to see how everything works. More questions take longer, cost more with a paid provider, and make small changes easier to notice. [Benchmark size](#benchmark-size) helps you decide.
+Comincia con **Rapido** per vedere come funziona tutto. Più domande richiedono più tempo, costano di più con un provider a pagamento e rendono più facile notare piccole variazioni. [Dimensione del benchmark](#benchmark-size) ti aiuta a decidere.
 
-These questions are not a file. Modelshot generates them from a number called the [seed](#seed). So you cannot open, edit or export them on this page. You can still read each question before a run, in the form of a new snapshot or on the page that asks for your permission. See [Questions in a run](#questions-in-a-run) and [Request details](#request-details).
+Queste domande non sono un file. Modelshot le genera da un numero chiamato [seed](#seed). Perciò in questa pagina non puoi aprirle, modificarle né esportarle. Puoi comunque leggere ogni domanda prima di un’esecuzione, nel modulo di un nuovo snapshot o nella pagina che chiede la tua autorizzazione. Vedi [Domande di un’esecuzione](#questions-in-a-run) e [Dettagli della richiesta](#request-details).
 
-In the terminal, `modelshot benchmark show quick`, `standard` or `thorough` describes one.
+Nel terminale, `modelshot benchmark show quick`, `standard` o `thorough` ne descrive uno.
 
-### Your library
+### La tua libreria
 
-The list of benchmarks you saved on this computer. Choose one to read its questions, use it in a snapshot, change it or share it.
+L’elenco dei benchmark che hai salvato su questo computer. Scegline uno per leggere le sue domande, usarlo in uno snapshot, modificarlo o condividerlo.
 
-A benchmark gets here in three ways:
+Un benchmark arriva qui in tre modi:
 
-- You write one and choose **Save benchmark**. See [Save a benchmark](#save-a-benchmark).
-- You open a file or the public example and choose **Add to library**. The message is **Saved to your library.**
-- You download one from the [marketplace](#marketplace-page).
+- Ne scrivi uno e scegli **Salva benchmark**. Vedi [Salva un benchmark](#save-a-benchmark).
+- Apri un file o l’esempio pubblico e scegli **Aggiungi alla libreria**. Il messaggio è **Salvato nella tua libreria.**
+- Ne scarichi uno dal [marketplace](#marketplace-page).
 
-Before the first one, the list says **No benchmarks of your own yet**.
+Prima del primo, l’elenco dice **Non hai ancora benchmark tuoi**.
 
-A row shows the name, the version, the number of questions and how long ago the file was written. If two would look the same, each row also says what only that one has: its author, or else its terms, or else a mark of the file. The newest benchmark stands first. Other versions with the same name follow it, so they stay together. Saving a change never replaces the earlier version. It adds another row.
+Una riga mostra il nome, la versione, il numero di domande e da quanto tempo è stato scritto il file. Se due sembrerebbero uguali, ogni riga dice anche che cosa ha solo quel benchmark: il suo autore, oppure le sue condizioni, oppure un contrassegno del file. Il benchmark più recente è il primo. Lo seguono le altre versioni con lo stesso nome, così restano insieme. Quando salvi una modifica, la versione precedente non viene mai sostituita. Si aggiunge un’altra riga.
 
-| Control | What it does |
+| Controllo | Che cosa fa |
 | --- | --- |
-| A row | Reads the file again, checks it and [shows what is inside](#preview-a-benchmark). |
-| **Refresh** | Reads the folder again. Use it after you add or remove a file outside the application. |
-| **Browse the marketplace** | Opens the [public list](#marketplace-page) of benchmarks that other people share. |
+| Una riga | Legge di nuovo il file, lo controlla e [mostra che cosa c’è dentro](#preview-a-benchmark). |
+| **Aggiorna** | Legge di nuovo la cartella. Usalo dopo aver aggiunto o rimosso un file fuori dall’applicazione. |
+| **Esplora il marketplace** | Apre l’[elenco pubblico](#marketplace-page) dei benchmark condivisi da altre persone. |
 
-**This file cannot be read** stands in a row if the file is damaged or was changed by hand. Its name in the list is then the name of the file. Choose the row to see the reason, and look it up in [A benchmark is not accepted](#a-benchmark-is-not-accepted).
+**Questo file non è leggibile** compare in una riga se il file è danneggiato o è stato modificato a mano. Il suo nome nell’elenco è allora il nome del file. Scegli la riga per vedere il motivo, e cercalo in [Un benchmark non viene accettato](#a-benchmark-is-not-accepted).
 
-Each benchmark is one file in the folder `benchmarks` of your [data folder](#data-folder). The page has no button to delete one. Delete the file in that folder, then choose **Refresh**. A `.modelshot-pack` file that you copy into the folder appears in the list the same way.
+Ogni benchmark è un file nella cartella `benchmarks` della tua [cartella dei dati](#data-folder). La pagina non ha un pulsante per eliminarne uno. Elimina il file in quella cartella, poi scegli **Aggiorna**. Un file `.modelshot-pack` che copi nella cartella compare nell’elenco allo stesso modo.
 
-Every snapshot keeps its own copy of the questions and answers it used. So you can delete a benchmark here and still read, compare and recheck the snapshots made with it.
+Ogni snapshot conserva una propria copia delle domande e delle risposte che ha usato. Perciò qui puoi eliminare un benchmark e continuare a leggere, confrontare e ricontrollare gli snapshot creati con quel benchmark.
 
-In the terminal, `modelshot benchmark list` shows it and `modelshot benchmark add FILE` adds a benchmark.
+Nel terminale, `modelshot benchmark list` la mostra e `modelshot benchmark add FILE` aggiunge un benchmark.
 
-### Import a benchmark
+### Importa un benchmark
 
-Opens a benchmark file from another person or computer, or a text file with questions from a spreadsheet. You see everything first. Nothing is saved, sent or run.
+Apre un file di benchmark di un’altra persona o di un altro computer, o un file di testo con domande di un foglio di calcolo. Prima vedi tutto. Non viene salvato, inviato né eseguito nulla.
 
-1. On the **Benchmarks** page choose **Import benchmark…**. You can also type `import` in [Find anything](#find-anything) and press Enter. Or drop the file on the window and go on with step 3.
-2. The window **Import benchmark** opens in your downloads folder, or in your personal folder if there is none. After the first time it opens in the folder you used last, until you close Modelshot. Select the file and choose **Open**.
-3. Look at what opens, and decide there if you want to keep it.
+1. Nella pagina **Benchmark** scegli **Importa benchmark…**. Puoi anche scrivere `import` in [Trova qualsiasi cosa](#find-anything) e premere Invio. Oppure trascina il file sulla finestra e continua dal passaggio 3.
+2. La finestra **Importa benchmark** si apre nella tua cartella dei download, o nella tua cartella personale se non c’è. Dopo la prima volta si apre nell’ultima cartella che hai usato, finché non chiudi Modelshot. Seleziona il file e scegli **Apri**.
+3. Guarda che cosa si apre, e decidi lì se vuoi conservarlo.
 
-What opens depends on the ending of the file:
+Che cosa si apre dipende dalla fine del nome del file:
 
-| Ending | What happens |
+| Fine del nome | Che cosa succede |
 | --- | --- |
-| `.modelshot-pack` | The [preview](#preview-a-benchmark) opens. Choose **Add to library** to keep the benchmark, or **Use in new snapshot** to run it without keeping it. If you go back without either, nothing is kept. |
-| `.csv`, `.tsv` or `.txt` | The page [Questions from a spreadsheet](#questions-from-a-spreadsheet) opens with the questions it found. If you are writing a benchmark, they are for that one. |
-| `.xlsx`, `.xls`, `.ods` or `.numbers` | These cannot be opened. The message asks you to save the spreadsheet as CSV, or to copy its two columns and paste them. CSV is a plain text form that every spreadsheet program can write. |
+| `.modelshot-pack` | Si apre l’[anteprima](#preview-a-benchmark). Scegli **Aggiungi alla libreria** per conservare il benchmark, oppure **Usa in nuovo snapshot** per eseguirlo senza conservarlo. Se torni indietro senza fare nessuna delle due cose, non viene conservato nulla. |
+| `.csv`, `.tsv` o `.txt` | Si apre la pagina [Domande da un foglio di calcolo](#questions-from-a-spreadsheet) con le domande trovate. Se stai scrivendo un benchmark, sono per quello. |
+| `.xlsx`, `.xls`, `.ods` o `.numbers` | Questi non si possono aprire. Il messaggio ti chiede di salvare il foglio di calcolo come CSV, o di copiare le sue due colonne e incollarle. CSV è un formato di testo semplice che ogni programma per fogli di calcolo sa scrivere. |
 
-The window lists only folders and files of the first two kinds. To see every file, open the list at its lower right and choose **All files**.
+La finestra elenca solo le cartelle e i file dei primi due tipi. Per vedere ogni file, apri l’elenco in basso a destra e scegli **Tutti i file**.
 
-Modelshot reads a file as text and never runs anything from it. A benchmark file can have up to 4 MiB, about four million letters, and a text file up to 1 MiB. A file is refused if it breaks a rule, was changed after it was saved, or contains an API key that Modelshot knows in this session. [A benchmark is not accepted](#a-benchmark-is-not-accepted) explains the messages.
+Modelshot legge un file come testo e non esegue mai nulla di ciò che contiene. Un file di benchmark può arrivare a 4 MiB, circa quattro milioni di lettere, e un file di testo a 1 MiB. Un file viene rifiutato se viola una regola, se è stato modificato dopo il salvataggio, o se contiene una chiave API che Modelshot conosce in questa sessione. [Un benchmark non viene accettato](#a-benchmark-is-not-accepted) spiega i messaggi.
 
-A benchmark file carries a checksum, a short code computed from its content. A matching checksum shows that the content did not change on the way. It does not prove who wrote it, that the answers are right, or that you may pass it on.
+Un file di benchmark porta con sé un checksum, un breve codice calcolato dal suo contenuto. Un checksum corrispondente mostra che il contenuto non è cambiato lungo il percorso. Non prova chi l’ha scritto, né che le risposte siano giuste, né che tu possa passarlo ad altri.
 
-In the terminal, use `modelshot benchmark add FILE`.
+Nel terminale, usa `modelshot benchmark add FILE`.
 
-### Public example
+### Esempio pubblico
 
-A finished benchmark of 30 published reasoning questions that comes with the application. Open it to see a complete benchmark, or run it for a harder test than the built-in ones.
+Un benchmark finito, con 30 domande di ragionamento pubblicate, fornito con l’applicazione. Aprilo per vedere un benchmark completo, oppure eseguilo per un test più difficile di quelli integrati.
 
-The row is **BIG-Bench Extra Hard**. Choosing it opens the [preview](#preview-a-benchmark) and downloads nothing. Its name in the preview, in a new snapshot and in the results is `BBEH-Modelshot-30`.
+La riga è **BIG-Bench Extra Hard**. Se la scegli, si apre l’[anteprima](#preview-a-benchmark) e non viene scaricato nulla. Il suo nome nell’anteprima, in un nuovo snapshot e nei risultati è `BBEH-Modelshot-30`.
 
-BIG-Bench Extra Hard, or BBEH, is a public collection of difficult questions. This selection has 10 on arithmetic in several steps, 10 on positions in space and 10 on order in time. All have level 3 and are checked as a [Short answer](#how-to-check-the-reply). Every snapshot asks the same 30, and each is worth 3.33 points of a score out of 100.
+BIG-Bench Extra Hard, o BBEH, è una raccolta pubblica di domande difficili. Questa selezione ne ha 10 di aritmetica in più passaggi, 10 sulle posizioni nello spazio e 10 sull’ordine nel tempo. Hanno tutte il livello 3 e sono controllate come [Risposta breve](#how-to-check-the-reply). Ogni snapshot pone le stesse 30 domande, e ognuna vale 3,33 punti di un punteggio su 100.
 
-Know this before you run it with a real model:
+Che cosa sapere prima di eseguirlo con un modello reale:
 
-- The questions are long. One run sends about 27,000 [tokens](#words-used-in-the-app) of text, before any answer. This is an estimate at four letters for each. A paid provider charges for them.
-- A model can need a long answer to solve one. An answer that is cut off gets no grade. If that happens, raise the [output token cap](#output-token-cap).
-- The questions do not ask for a line that says `The answer is:`, but the check looks for one. Without it, only a reply whose first line is the answer and nothing else can be right. Put `End your reply with one line in this form: The answer is: X` in the [system prompt](#system-prompt), and keep it the same in every run.
-- The questions are public. A model may have seen them in training, so a high score can be memory.
-- The selection is small and unofficial. Do not compare its score with published results, and do not read it as a measure of general ability.
+- Le domande sono lunghe. Un’esecuzione invia circa 27.000 [token](#words-used-in-the-app) di testo, prima di qualsiasi risposta. È una stima con quattro lettere per ognuno. Un provider a pagamento li addebita.
+- Un modello può aver bisogno di una risposta lunga per risolverne una. Una risposta troncata non riceve una valutazione. Se succede, aumenta il [limite di token di output](#output-token-cap).
+- Le domande non chiedono una riga che dica `The answer is:`, ma il controllo ne cerca una. Senza quella riga, può essere giusta solo una risposta la cui prima riga contiene la risposta e nient’altro. Inserisci `End your reply with one line in this form: The answer is: X` nel [prompt di sistema](#system-prompt), e mantienilo uguale in ogni esecuzione.
+- Le domande sono pubbliche. Un modello può averle viste durante l’addestramento, quindi un punteggio alto può essere memoria.
+- La selezione è piccola e non ufficiale. Non confrontare il suo punteggio con risultati pubblicati, e non leggerlo come una misura di capacità generale.
 
-The questions belong to their authors and are shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you change or pass on a copy, keep the author, the terms of reuse and the text about the source. That text asks to keep the questions out of training data.
+Le domande appartengono ai loro autori e sono condivise con licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se modifichi una copia o la passi ad altri, conserva l’autore, le condizioni di riutilizzo e il testo sulla fonte. Quel testo chiede di tenere le domande fuori dai dati di addestramento.
 
-In the terminal, `modelshot benchmark show example` describes it, and `modelshot snapshot --pack example` uses it.
+Nel terminale, `modelshot benchmark show example` lo descrive, e `modelshot snapshot --pack example` lo usa.
 
-### Preview a benchmark
+### Anteprima di un benchmark
 
-Shows everything inside a benchmark before you use it: who wrote it, every question, every right answer and how a reply is checked. Reading it sends nothing.
+Mostra tutto ciò che contiene un benchmark prima che tu lo usi: chi l’ha scritto, ogni domanda, ogni risposta corretta e come viene controllata una risposta. Leggerlo non invia nulla.
 
-The page **Benchmark** opens when you choose a row of your library or the public example, open a benchmark file, or save one that you wrote. It also shows the questions of a benchmark from the marketplace.
+La pagina **Benchmark** si apre quando scegli una riga della tua libreria o l’esempio pubblico, apri un file di benchmark, o ne salvi uno che hai scritto. Mostra anche le domande di un benchmark del marketplace.
 
-| Button | What it does |
+| Pulsante | Che cosa fa |
 | --- | --- |
-| **Use in new snapshot** | Opens [New snapshot](#new-snapshot) with this benchmark selected. Nothing starts and nothing is sent yet. |
-| **Add to library** | Keeps a copy on this computer. The button is missing when this exact benchmark is already in [your library](#your-library). |
-| **Edit** | Opens a copy in the [editor](#benchmark-editor), to change it or to take only some of its questions. This version stays as it is. |
-| **Back** | Returns to the marketplace if you came from there. Otherwise it returns to your draft if you are writing one, and to the lists if not. |
+| **Usa in nuovo snapshot** | Apre [Nuovo snapshot](#new-snapshot) con questo benchmark selezionato. Non parte nulla e non viene ancora inviato nulla. |
+| **Aggiungi alla libreria** | Conserva una copia su questo computer. Il pulsante manca quando questo preciso benchmark è già nella [tua libreria](#your-library). |
+| **Modifica** | Apre una copia nell’[editor](#benchmark-editor), per modificarla o per prendere solo alcune delle sue domande. Questa versione resta com’è. |
+| **Indietro** | Torna al marketplace se provieni da lì. Altrimenti torna alla tua bozza se ne stai scrivendo una, e agli elenchi in caso contrario. |
 
-From top to bottom you see:
+Dall’alto verso il basso vedi:
 
-- The name, the version and the number of questions.
-- The author and the terms of reuse.
-- Whether each snapshot asks the same questions, or repeats one version of every question and asks another one that changes. See [Several versions of a question](#several-versions-of-a-question).
-- **Source and verification**, closed at first: where the questions come from, how they were selected, a number called **Sampling seed** and the checksum. The seed is a number that some authors use to pick questions. It is **unspecified** if there is none. **Verified SHA-256** means that the content matches its checksum. It does not prove who wrote it.
-- **Share a copy**, closed at first: the button to [export](#export-a-benchmark) the benchmark.
-- **Questions**: one row for each question, with its first line and how a reply is checked. Choose a row to open it.
+- Il nome, la versione e il numero di domande.
+- L’autore e le condizioni di riutilizzo.
+- Se ogni snapshot pone le stesse domande, oppure ripete una variante di ogni domanda e ne pone un’altra che cambia. Vedi [Più varianti di una domanda](#several-versions-of-a-question).
+- **Fonte e verifica**, chiuso all’inizio: da dove provengono le domande, come sono state selezionate, un numero chiamato **Seed di campionamento** e il checksum. Il seed è un numero che alcuni autori usano per scegliere le domande. È **non specificato** se non ce n’è uno. **SHA-256 verificato** significa che il contenuto corrisponde al suo checksum. Non prova chi l’ha scritto.
+- **Condividi una copia**, chiuso all’inizio: il pulsante per [esportare](#export-a-benchmark) il benchmark, e quello per [pubblicarlo](#publish-a-benchmark). Il secondo compare dopo che hai aperto la pagina **Marketplace**.
+- **Domande**: una riga per ogni domanda, con la sua prima riga e come viene controllata una risposta. Scegli una riga per aprirla.
 
-An open row shows the topic, the skill, the level and the ID of the question. The skill is left out if it is the same as the topic. Then come the whole question as the model receives it, the correct answer and the explanation. The model receives only the question. A question that a person judges also lists **What a good answer must do**. The two buttons at the right copy the question and the answer. Long text is cut, with a link to show all of it.
+Una riga aperta mostra l’argomento, l’abilità, il livello e l’ID della domanda. L’abilità viene tralasciata se è uguale all’argomento. Seguono la domanda intera come la riceve il modello, la risposta corretta e la spiegazione. Il modello riceve solo la domanda. Una domanda giudicata da una persona elenca anche **Che cosa deve fare una buona risposta**. I due pulsanti a destra copiano la domanda e la risposta. Un testo lungo viene tagliato, con un link per mostrarlo tutto.
 
-**This file has no checksum of its own. Check the author and the terms of reuse.** appears for a file that another program wrote without credits. You can use it as it is. If you choose **Edit** and save, it gets credits and a checksum. Fill in the credits first, because the editor can only put `Unknown` and `Check original terms` there.
+**Questo file non ha un proprio checksum. Verifica l’autore e le condizioni di riutilizzo.** compare per un file che un altro programma ha scritto senza riconoscimenti. Puoi usarlo com’è. Se scegli **Modifica** e salvi, riceve dei riconoscimenti e un checksum. Compila prima i riconoscimenti, perché l’editor può inserirvi solo `Unknown` e `Check original terms`.
 
-After **Use in new snapshot**, the name of the benchmark stands in the fourth tile under **Benchmark** in the form. [Extra tasks](#extra-tasks), [Difficulty](#difficulty) and [Save defaults](#save-defaults) belong to the built-in questions, so they are hidden. To stop using your benchmark, choose a built-in size. The form forgets the benchmark when you close Modelshot, so add it to your library.
+Dopo **Usa in nuovo snapshot**, il nome del benchmark si trova nel quarto riquadro in **Benchmark** nel modulo. [Domande aggiuntive](#extra-tasks), [Difficoltà](#difficulty) e [Ricorda scelte](#save-defaults) riguardano le domande integrate, quindi sono nascoste. Per non usare più il tuo benchmark, scegli una delle dimensioni pronte. Il modulo dimentica il benchmark quando chiudi Modelshot, quindi aggiungilo alla tua libreria.
 
-To run only a part of a large benchmark, choose **Edit**, clear the boxes of the questions you do not want and choose **Save new version**.
+Per eseguire solo una parte di un benchmark grande, scegli **Modifica**, togli la spunta alle domande che non vuoi e scegli **Salva nuova versione**.
 
-> If you are writing another benchmark and have not saved it, **Edit** does not open. Your unsaved draft returns to the screen and asks **Leave without saving? What you wrote will be lost.** Choose **Keep editing** and save the draft first if you need it.
+> Se stai scrivendo un altro benchmark e non l’hai salvato, **Modifica** non lo apre. La tua bozza non salvata torna sullo schermo e chiede **Uscire senza salvare? Quello che hai scritto andrà perso.** Se ti serve, scegli **Continua a modificare** e salva prima la bozza.
 
-In the terminal, use `modelshot benchmark show NAME --questions`.
+Nel terminale, usa `modelshot benchmark show NAME --questions`.
 
-### Export a benchmark
+### Esporta un benchmark
 
-Writes a benchmark into one file, so that another person or another computer can ask exactly the same questions. Modelshot does not send the file anywhere.
+Scrive un benchmark in un unico file, così un’altra persona o un altro computer può porre esattamente le stesse domande. Modelshot non invia il file da nessuna parte.
 
-1. Open the [preview](#preview-a-benchmark) of the benchmark. Your own draft has to be [saved](#save-a-benchmark) first.
-2. Open **Share a copy** and choose **Export benchmark…**.
-3. The window **Export benchmark** suggests the folder `exports` of your [data folder](#data-folder) and a name made from the name and the version of the benchmark, such as `Capitals-1.modelshot-pack`. You can type another one. If you leave out the ending `.modelshot-pack`, Modelshot adds it.
-4. Choose **Save**. The message **Saved benchmark to** names the place of the file.
+1. Apri l’[anteprima](#preview-a-benchmark) del benchmark. Una tua bozza va prima [salvata](#save-a-benchmark).
+2. Apri **Condividi una copia** e scegli **Esporta benchmark…**.
+3. La finestra **Esporta benchmark** propone la cartella `exports` della tua [cartella dei dati](#data-folder) e un nome formato dal nome e dalla versione del benchmark, per esempio `Capitals-1.modelshot-pack`. Puoi scriverne un altro. Se ometti la fine del nome `.modelshot-pack`, Modelshot la aggiunge.
+4. Scegli **Salva**. Il messaggio **Benchmark salvato in** indica dove si trova il file.
 
-You decide how to deliver the file. The other person opens it with [Import benchmark…](#import-a-benchmark). To offer it to everybody instead, see [Share your own benchmark](#share-your-own-benchmark).
+Decidi tu come consegnare il file. L’altra persona lo apre con [Importa benchmark…](#import-a-benchmark). Per offrirlo invece a tutti, vedi [Condividi un tuo benchmark](#share-your-own-benchmark).
 
-An existing file is never replaced. If the name is taken, **Save** stays gray, and **A file with this name already exists** appears when the pointer rests on it. Type another name then. The suggested name is always free in the folder `exports`. If you export the same version again, it gets a number, as in `Capitals-1-2.modelshot-pack`.
+Un file esistente non viene mai sostituito. Se il nome è già in uso, **Salva** resta grigio, e **Esiste già un file con questo nome** compare quando tieni il puntatore sul pulsante. In quel caso scrivi un altro nome. Il nome proposto è sempre libero nella cartella `exports`. Se esporti di nuovo la stessa versione, riceve un numero, come in `Capitals-1-2.modelshot-pack`.
 
-If you type a taken name without its ending, that window closes and a message above the page says **already exists. Choose a new filename to preserve the original.** Choose **Export benchmark…** again and type another name.
+Se scrivi un nome già in uso senza la fine del nome, quella finestra si chiude e un messaggio sopra la pagina dice **esiste già. Scegli un nuovo nome per conservare l’originale.** Scegli di nuovo **Esporta benchmark…** e scrivi un altro nome.
 
-> The file includes every question, correct answer, explanation and point of judgment, and your credits, in readable text. Check it for private information. Check too that you are allowed to share what you copied from others.
+> Il file contiene ogni domanda, risposta corretta, spiegazione e criterio di giudizio, e i tuoi riconoscimenti, in testo leggibile. Verifica che non contenga informazioni private. Verifica anche di poter condividere ciò che hai copiato da altri.
 
-The file does not contain your API keys, your settings, or any reply or result of a model. If the text of the benchmark contains an API key that Modelshot knows in this session, the export is refused.
+Il file non contiene le tue chiavi API, le tue impostazioni, né risposte o risultati di un modello. Se il testo del benchmark contiene una chiave API che Modelshot conosce in questa sessione, l’esportazione viene rifiutata.
 
-Once a benchmark is public, its answers can end up in the training of a model. Keep a test to yourself if you want to trust it for a long time.
+Quando un benchmark è pubblico, le sue risposte possono finire nell’addestramento di un modello. Tieni un test per te se vuoi potertene fidare a lungo.
 
-On the command line, `--pack` takes the same file. See [Capture and repeat commands](#capture-and-repeat-commands).
+Nella riga di comando, `--pack` accetta lo stesso file. Vedi [Comandi per creare e ripetere snapshot](#capture-and-repeat-commands).
 
-In the terminal, use `modelshot benchmark export NAME --out FILE`.
+Nel terminale, usa `modelshot benchmark export NAME --out FILE`.
 
 ## Marketplace
 
-### Marketplace page
+### Pagina Marketplace
 
-A public list of benchmarks that people share. You can read what each one tests and download it into your library. It is free and needs no account.
+Un elenco pubblico di benchmark condivisi da altre persone. Puoi leggere che cosa verifica ognuno e scaricarlo nella tua libreria. È gratuito e non richiede un account.
 
-A benchmark is a set of questions with expected answers. To open the list, choose **Marketplace** in the sidebar or press Ctrl and 4. **Browse the marketplace** on the [Benchmarks](#benchmarks-page) page leads here too.
+Un benchmark è una serie di domande con le risposte attese. Per aprire l’elenco, scegli **Marketplace** nella barra laterale o premi Ctrl e 4. Anche **Esplora il marketplace** nella pagina [Benchmark](#benchmarks-page) porta qui.
 
-Each row shows the title of a benchmark, a short description, how many questions it has, their language and the author. The tag **In your library** marks the ones you already have. The latest additions stand first. A benchmark with several versions has one row, for the newest version. Choose a row to [look at it](#look-at-a-shared-benchmark).
+Ogni riga mostra il titolo di un benchmark, una breve descrizione, quante domande ha, la loro lingua e l’autore. In un marketplace con account mostra anche il voto e il numero di download. L’etichetta **Nella tua libreria** indica quelli che hai già. Le ultime aggiunte sono le prime. Un benchmark con più versioni ha una sola riga, per la versione più recente. Scegli una riga per [guardarlo](#look-at-a-shared-benchmark).
 
-| Button | What it does |
+| Pulsante | Che cosa fa |
 | --- | --- |
-| **Refresh** | Reads the public list again at once. It says **Reading…** until the list has arrived. |
-| **Try again** | Appears when the list could not be read, and asks for it once more. |
-| **Show 60 more** | Appears below the rows if more than 60 benchmarks match. The number is smaller near the end. |
+| **Aggiorna** | Legge subito di nuovo l’elenco pubblico. Dice **Lettura…** finché l’elenco non è arrivato. |
+| **Riprova** | Compare quando non è stato possibile leggere l’elenco, e lo richiede ancora una volta. |
+| **Mostra altri 60** | Compare sotto le righe se corrispondono più di 60 benchmark. Verso la fine il numero è più piccolo. |
+| **Pubblica benchmark** | Apre il modulo per [pubblicarne uno tuo](#publish-a-benchmark). |
+| **Accedi** o **Il tuo account** | Apre la pagina per [accedere](#sign-in-to-a-marketplace), o [il tuo account](#marketplace-account). |
 
-Modelshot reads nothing from the marketplace before you open this page. Then it asks for the list if it has none, or if the last one is more than a day old. It keeps the last list in the folder `marketplace` of your [data folder](#data-folder), so you can also read the page without a connection. You can delete that folder at any time. If you are signed in to a marketplace, that signs you out on this computer.
+Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì gli ultimi due mancano.
 
-> The list, the files and the ratings come from `api.modelshot.dev`, the server of the marketplace. It sees your network address and what you ask for, and it counts how often each benchmark is downloaded, but not by whom. Looking around sends no key, snapshot or benchmark of yours.
+Modelshot non legge nulla dal marketplace prima che tu apra questa pagina. Allora richiede l’elenco se non ne ha uno, o se l’ultimo è vecchio di più di un giorno. Conserva l’ultimo elenco nella cartella `marketplace` della tua [cartella dei dati](#data-folder), quindi puoi leggere la pagina anche senza connessione. Puoi eliminare quella cartella in qualsiasi momento. Se hai effettuato l’accesso a un marketplace, così ti disconnetti su questo computer.
 
-| Message | What it means |
+> L’elenco, i file e i voti provengono da `api.modelshot.dev`, il server del marketplace. Vede il tuo indirizzo di rete e che cosa richiedi, e conta quante volte viene scaricato ogni benchmark, ma non da chi. Mentre guardi, non viene inviata nessuna tua chiave, nessuno snapshot e nessun benchmark tuo.
+
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **The marketplace is not available** | The list could not be read and there is no earlier copy. The text below it gives the reason. |
-| **Check your internet connection and try again.** | The address did not answer. An earlier list stays on the page, with a sentence such as **This list was read 1 day ago.** After 30 days it gives the date. |
-| **Nothing is published at its address yet, or this benchmark was removed.** | The address answered, but the file is not there. |
-| **It received too many requests. Try again in a few minutes.** | Wait before you choose the button again. |
-| **3 benchmarks need a newer version of Modelshot.** | These are left out. The others work as usual. |
-| **Nothing here yet** | The list was read, but it has no benchmark that this version can show. |
+| **Il marketplace non è disponibile** | Non è stato possibile leggere l’elenco e non c’è una copia precedente. Il testo sotto indica il motivo. |
+| **Verifica la connessione a Internet e riprova.** | L’indirizzo non ha risposto. Un elenco precedente resta nella pagina, con una frase come **Questo elenco è stato letto 1 giorno fa.** Dopo 30 giorni indica la data. |
+| **Al suo indirizzo non è ancora pubblicato nulla, oppure questo benchmark è stato rimosso.** | L’indirizzo ha risposto, ma il file non c’è. |
+| **Ha ricevuto troppe richieste. Riprova tra qualche minuto.** | Aspetta prima di scegliere di nuovo il pulsante. |
+| **3 benchmark richiedono una versione più recente di Modelshot.** | Questi vengono tralasciati. Gli altri funzionano come sempre. |
+| **Qui non c’è ancora nulla** | L’elenco è stato letto, ma non contiene benchmark che questa versione possa mostrare. |
 
-A team can keep a list of its own. Set the variable `MODELSHOT_MARKETPLACE` to an `https` address or to a folder before you start the application. Instead of **api.modelshot.dev**, the last line of the page then names the website, or says that the list comes from a folder on this computer. [Share your own benchmark](#share-your-own-benchmark) explains how to make such a folder.
+Un gruppo di lavoro può avere un proprio elenco. Imposta la variabile `MODELSHOT_MARKETPLACE` su un indirizzo `https` o su una cartella prima di avviare l’applicazione. Al posto di **api.modelshot.dev**, l’ultima riga della pagina indica allora il sito web, o dice che l’elenco proviene da una cartella su questo computer. [Condividi un tuo benchmark](#share-your-own-benchmark) spiega come creare una cartella di questo tipo.
 
-In the terminal, `modelshot marketplace list` shows the same list.
+Nel terminale, `modelshot marketplace list` mostra lo stesso elenco.
 
-### Find a shared benchmark
+### Trova un benchmark condiviso
 
-A search field and two lists shorten the marketplace to the benchmarks you need. They only change the list on your computer and send nothing.
+Un campo di ricerca e due elenchi riducono il marketplace ai benchmark che ti servono. Cambiano solo l’elenco sul tuo computer e non inviano nulla.
 
-| Control | What it does | At first |
+| Controllo | Che cosa fa | All’inizio |
 | --- | --- | --- |
-| **Search benchmarks** | Keeps the benchmarks that contain every word you type | Empty |
-| **Any language** | Keeps one language of the questions | All languages |
-| **Any topic** | Keeps one topic, such as **Planning** | All topics |
-| **Newest first** | Changes the order to **Most downloaded** or **Best rated**. It appears only in a marketplace with accounts. | Newest first |
+| **Cerca benchmark** | Mantiene i benchmark che contengono ogni parola che scrivi | Vuoto |
+| **Qualsiasi lingua** | Mantiene una sola lingua delle domande | Tutte le lingue |
+| **Qualsiasi argomento** | Mantiene un solo argomento, per esempio **Planning** | Tutti gli argomenti |
+| **Più recenti** | Cambia l’ordine in **Più scaricati** o **Voto più alto**. Compare solo in un marketplace con account. | Più recenti |
 
-The search reads the title, the description, the author, the language in English, the topics, the skills and the short name of each benchmark. It does not read the questions. The order of the words, capital letters and accents do not matter, and a part of a word is enough. For example, `sql english` finds a benchmark about SQL in English, and `comprension` finds a title with the Spanish word “comprensión”.
+La ricerca legge il titolo, la descrizione, l’autore, la lingua in inglese, gli argomenti, le abilità e il nome breve di ogni benchmark. Non legge le domande. L’ordine delle parole, le maiuscole e gli accenti non contano, e basta una parte di una parola. Per esempio, `sql english` trova un benchmark su SQL in inglese, e `comprension` trova un titolo con la parola spagnola “comprensión”.
 
-The number after a language or topic says how many benchmarks of the whole list have it. The other filters do not change that number. The topics with the most benchmarks stand first, and at most 40 are offered. Each list appears only if there is more than one language or topic to choose from.
+Il numero dopo una lingua o un argomento dice quanti benchmark dell’intero elenco ce l’hanno. Gli altri filtri non cambiano quel numero. Gli argomenti con più benchmark sono i primi, e ne vengono offerti al massimo 40. Ogni elenco compare solo se c’è più di una lingua o più di un argomento tra cui scegliere.
 
-The three filters work together. A row stays only if it meets all of them. **Nothing matches** means that no benchmark does. Use fewer words, or choose **Clear the filters** to see everything again.
+I tre filtri agiscono insieme. Una riga resta solo se li soddisfa tutti. **Nessun risultato** significa che non lo fa nessun benchmark. Usa meno parole, oppure scegli **Rimuovi filtri** per vedere di nuovo tutto.
 
-The filters stay as they are while you look at a benchmark and come back. They are empty again after the next start.
+I filtri restano come sono mentre guardi un benchmark e torni. Dopo il prossimo avvio sono di nuovo vuoti.
 
-In the terminal, use `modelshot marketplace list --search WORDS`, `--topic NAME` or `--language en`.
+Nel terminale, usa `modelshot marketplace list --search WORDS`, `--topic NAME` o `--language en`.
 
-### Look at a shared benchmark
+### Guarda un benchmark condiviso
 
-The page of one shared benchmark says what it tests, how its answers are graded, who wrote it and what its first question is. You can read it before you download anything.
+La pagina di un benchmark condiviso dice che cosa verifica, come vengono valutate le sue risposte, chi l’ha scritto e qual è la sua prima domanda. Puoi leggerla prima di scaricare qualcosa.
 
-| Line | What it says |
+| Riga | Che cosa dice |
 | --- | --- |
-| **Questions** | How many there are, and how many the author calls easy, medium and hard. These are the [levels](#difficulty) 1, 2 and 3. |
-| **Language** | The language of the questions. |
-| **Grading** | How the answers get their points. A benchmark can use more than one way. |
-| **Author** | The name that the author gave. Nobody has checked it. |
-| **Earlier author** | Who wrote the questions before, if the file says it. |
-| **Reuse terms** | What you may do with the text. See [Share your own benchmark](#share-your-own-benchmark). Terms that the questions had before still apply and stand here too. |
-| **Version** | The version, the day it was added to the list and the size of the file. |
+| **Domande** | Quante sono, e quante l’autore definisce facili, medie e difficili. Sono i [livelli](#difficulty) 1, 2 e 3. |
+| **Lingua** | La lingua delle domande. |
+| **Valutazione** | Come le risposte ottengono i loro punti. Un benchmark può usare più di un modo. |
+| **Autore** | Il nome indicato dall’autore. Nessuno l’ha verificato. |
+| **Autore precedente** | Chi ha scritto le domande in origine, se il file lo dice. |
+| **Condizioni di riutilizzo** | Che cosa puoi fare con il testo. Vedi [Condividi un tuo benchmark](#share-your-own-benchmark). Le condizioni che le domande avevano già valgono ancora e si trovano anche qui. |
+| **Versione** | La versione, il giorno in cui è stata aggiunta all’elenco e la dimensione del file. |
 
-After the number of questions you read one of two sentences. **The same ones in every snapshot.** means that a recheck repeats all questions and adds no new ones. **Each has variants, so a recheck can ask new ones.** means that every question exists in several versions, so you also get a [Fresh score](#fresh-score).
+Dopo il numero di domande leggi una di queste due frasi. **Sono le stesse in ogni snapshot.** significa che un nuovo controllo ripete tutte le domande e non ne aggiunge di nuove. **Ognuna ha delle varianti, quindi un nuovo controllo può porne di nuove.** significa che ogni domanda esiste in più varianti, quindi ottieni anche un [Punteggio delle domande nuove](#fresh-score).
 
-The ways of grading are the ones that you can choose when you [write a benchmark](#how-to-check-the-reply):
+I modi di valutare sono quelli che puoi scegliere quando [scrivi un benchmark](#how-to-check-the-reply):
 
-| Under Grading | What counts |
+| In Valutazione | Che cosa conta |
 | --- | --- |
-| **Exact text** | The whole reply has to be the expected answer, letter by letter. |
-| **JSON fields** | The answer is a list of named values, and every value counts. |
-| **Short answer** | Only the last answer counts, so a model can reason first and end with “The answer is:”. |
-| **Judged by a person** | You, or a model you choose, judge each answer by its criteria. |
+| **Testo identico** | L’intera risposta deve essere la risposta attesa, lettera per lettera. |
+| **Campi JSON** | La risposta è un elenco di valori con un nome, e ogni valore conta. |
+| **Risposta breve** | Conta solo la risposta finale, quindi un modello può prima ragionare e finire con “The answer is:”. |
+| **Giudicata da una persona** | Ogni risposta viene giudicata in base ai suoi criteri, da te o da un modello che scegli tu. |
 
-**Published by** names the person on GitHub who sent the benchmark, and **Downloads** counts how often people have taken it. What they think of it stands below, under **Ratings**. A [list of your own](#share-your-own-benchmark) has no accounts, so all this is missing there. With an account you can also [rate](#rate-a-shared-benchmark) a benchmark on this page.
+**Pubblicato da** indica la persona su GitHub che ha inviato il benchmark, e **Download** conta quante volte è stato scaricato. Che cosa ne pensano gli altri si trova sotto, in **Voti**. Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì tutto questo manca. Con un account, in questa pagina puoi anche [votare](#rate-a-shared-benchmark) un benchmark.
 
-Below the lines stands **First question**, without its answer. A long question is cut. The button beside the title copies it.
+Sotto le righe c’è **Prima domanda**, senza la sua risposta. Una domanda lunga viene tagliata. Il pulsante accanto al titolo la copia.
 
-- **Read all questions** opens every question with its expected answer in the [preview](#preview-a-benchmark). If the benchmark is not in your library, Modelshot downloads the file for this and does not keep it. **Back** returns to this page.
-- **Download** adds the benchmark to your library. See [Download a shared benchmark](#download-a-shared-benchmark).
-- **Report a problem** tells the moderators about a wrong answer, copied text or private data. See [Report a shared benchmark](#report-a-shared-benchmark). The button is missing in a list of your own.
-- **Back** returns to the list.
+- **Leggi tutte le domande** apre ogni domanda con la sua risposta attesa nell’[anteprima](#preview-a-benchmark). Se il benchmark non è nella tua libreria, Modelshot scarica il file per questo e non lo conserva. **Indietro** torna a questa pagina.
+- **Scarica** aggiunge il benchmark alla tua libreria. Vedi [Scarica un benchmark condiviso](#download-a-shared-benchmark).
+- **Segnala un problema** avvisa i moderatori di una risposta sbagliata, di un testo copiato o di dati privati. Vedi [Segnala un benchmark condiviso](#report-a-shared-benchmark). Il pulsante manca in un elenco tuo.
+- **Indietro** torna all’elenco.
 
-Modelshot checks that the file is intact. It cannot check that every answer is right, that a question is fair or that the author owns the text. Read the questions before you rely on a score.
+Modelshot controlla che il file sia integro. Non può controllare che ogni risposta sia giusta, che una domanda sia equa o che il testo appartenga all’autore. Leggi le domande prima di fare affidamento su un punteggio.
 
-In the terminal, use `modelshot marketplace show NAME`.
+Nel terminale, usa `modelshot marketplace show NAME`.
 
-### Download a shared benchmark
+### Scarica un benchmark condiviso
 
-Saves a shared benchmark in your library, after a check that the file is complete and is the one the list describes. It is free and starts no run.
+Salva un benchmark condiviso nella tua libreria, dopo aver controllato che il file sia completo e sia quello descritto nell’elenco. È gratuito e non avvia nessuna esecuzione.
 
-1. Open the benchmark in the marketplace and choose **Download**. The button says **Downloading…** until the file has arrived. You can leave the page in the meantime. If the download then fails, the message names the benchmark: **Not saved to your library: Reading SQL queries.**
-2. Read the message **is in your library**, which starts with the title of the benchmark.
-3. Choose **Use in new snapshot**, which takes the place of **Download**. It opens [New snapshot](#new-snapshot) with this benchmark selected. It does not choose a model, give a permission or send a question.
+1. Apri il benchmark nel marketplace e scegli **Scarica**. Il pulsante dice **Download in corso…** finché il file non è arrivato. Nel frattempo puoi lasciare la pagina. Se poi il download non riesce, il messaggio indica il benchmark: **Salvataggio nella tua libreria non riuscito: Reading SQL queries.**
+2. Leggi il messaggio **è nella tua libreria**, che comincia con il titolo del benchmark.
+3. Scegli **Usa in nuovo snapshot**, che prende il posto di **Scarica**. Apre [Nuovo snapshot](#new-snapshot) con questo benchmark selezionato. Non sceglie un modello, non dà un’autorizzazione e non invia domande.
 
-The benchmark then works without a connection. You also find it under [Your library](#your-library).
+Il benchmark funziona poi senza connessione. Lo trovi anche in [La tua libreria](#your-library).
 
-Before Modelshot saves anything, it compares the checksum of the file with the one in the list. A checksum is a code that reveals a changed file. The file may have at most 4 MiB, has to match its description and has to pass the same checks as an [imported benchmark](#import-a-benchmark). It holds questions, answers and grading rules, never a program.
+Prima di salvare qualcosa, Modelshot confronta il checksum del file con quello dell’elenco. Un checksum è un codice che rivela un file modificato. Il file può avere al massimo 4 MiB, deve corrispondere alla sua descrizione e deve superare gli stessi controlli di un [benchmark importato](#import-a-benchmark). Contiene domande, risposte e regole di valutazione, mai un programma.
 
-Open **Name and verification** at the end of the page to see three details:
+Apri **Nome e verifica** in fondo alla pagina per vedere tre dettagli:
 
-- The short name, such as `read-sql`. The [command line](#marketplace-commands) uses it, and your library and your snapshots show it instead of the title.
-- The version.
-- **SHA-256**, the checksum from the list.
+- Il nome breve, per esempio `read-sql`. Lo usa la [riga di comando](#marketplace-commands), e la tua libreria e i tuoi snapshot lo mostrano al posto del titolo.
+- La versione.
+- **SHA-256**, il checksum preso dall’elenco.
 
-The checksum finds a damaged or exchanged file. It does not prove who wrote the benchmark.
+Il checksum scopre un file danneggiato o scambiato. Non prova chi ha scritto il benchmark.
 
-If the author publishes a new version, the page offers **Download** again. The new version becomes a second entry in your library, and the old one stays. Two snapshots can be compared only if both used the same version, so keep the old one as long as you want to repeat it.
+Se l’autore pubblica una nuova versione, la pagina offre di nuovo **Scarica**. La nuova versione diventa una seconda voce nella tua libreria, e quella vecchia resta. Due snapshot si possono confrontare solo se entrambi hanno usato la stessa versione, quindi conserva quella vecchia finché vuoi ripeterla.
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **it differs from the one in the list. Refresh the list and try again.** | Go back, choose **Refresh** and download again. If the message comes back, the file is not the one that the list describes. Do not use it. |
-| **its content differs from its description.** | Do not use it, and [report it](#report-a-shared-benchmark). |
-| **the file is larger than expected.** | The same. Nothing was saved. |
-| **it needs a newer version of Modelshot.** | Install a newer version. |
-| **Check your internet connection and try again.** | Nothing was saved. Choose **Download** again later. |
+| **è diverso da quello dell’elenco. Aggiorna l’elenco e riprova.** | Torna indietro, scegli **Aggiorna** e scarica di nuovo. Se il messaggio si ripresenta, il file non è quello descritto nell’elenco. Non usarlo. |
+| **il suo contenuto non corrisponde alla descrizione.** | Non usarlo, e [segnalalo](#report-a-shared-benchmark). |
+| **il file è più grande del previsto.** | Come sopra. Non è stato salvato nulla. |
+| **richiede una versione più recente di Modelshot.** | Installa una versione più recente. |
+| **Verifica la connessione a Internet e riprova.** | Non è stato salvato nulla. Scegli di nuovo **Scarica** più tardi. |
 
-> A run with a cloud provider sends the questions of the benchmark to that provider and can cost money. The download itself does neither.
+> Un’esecuzione con un provider cloud invia a quel provider le domande del benchmark e può costare denaro. Il download, da solo, non fa nessuna delle due cose.
 
-In the terminal, use `modelshot marketplace get NAME`.
+Nel terminale, usa `modelshot marketplace get NAME`.
 
-### Share your own benchmark
+### Condividi un tuo benchmark
 
-Give a benchmark of your own to other people as a file, or put it in a list that a team reads. Modelshot never publishes it for you, so nothing becomes public without your own step.
+Dai un tuo benchmark ad altre persone come file, oppure inseriscilo in un elenco che un gruppo di lavoro legge. Modelshot non lo pubblica mai al posto tuo, quindi nulla diventa pubblico senza un tuo passaggio.
 
-There are three ways:
+Ci sono tre modi:
 
-- **The marketplace.** Everyone who uses it can find your benchmark, and you publish it from the application. See [Publish a benchmark](#publish-a-benchmark).
-- **A file for people you know.** Open the benchmark in [Your library](#your-library), then choose **Share a copy** and **Export benchmark…**. Send the file as you like. The others open it with **Import benchmark…**. See [Export a benchmark](#export-a-benchmark).
-- **A list of your own.** A folder on a shared disk or on a web server works as a marketplace. The steps are below.
+- **Il marketplace.** Chiunque lo usi può trovare il tuo benchmark, e lo pubblichi dall’applicazione. Vedi [Pubblica un benchmark](#publish-a-benchmark).
+- **Un file per persone che conosci.** Apri il benchmark in [La tua libreria](#your-library), poi scegli **Condividi una copia** ed **Esporta benchmark…**. Invia il file come preferisci. Gli altri lo aprono con **Importa benchmark…**. Vedi [Esporta un benchmark](#export-a-benchmark).
+- **Un elenco tuo.** Una cartella su un disco condiviso o su un server web funziona come un marketplace. I passaggi sono qui sotto.
 
-To make a list of your own you need the [command line](#command-line-basics):
+Per creare un elenco tuo ti serve la [riga di comando](#command-line-basics):
 
-1. Export the benchmark. Read all of its questions, answers, explanations and criteria once more.
-2. Create an empty folder for the list, for example `my-marketplace`.
-3. Describe the benchmark with `modelshot marketplace prepare`. You give it a title, a summary, topics, your name as author and the terms of reuse.
-4. Add the described file with `modelshot marketplace accept`. The benchmark is then in the list.
-5. Tell the others to set `MODELSHOT_MARKETPLACE` to the folder or to its `https` address. They find the benchmark under **Marketplace**.
+1. Esporta il benchmark. Leggi ancora una volta tutte le sue domande, risposte, spiegazioni e criteri.
+2. Crea una cartella vuota per l’elenco, per esempio `my-marketplace`.
+3. Descrivi il benchmark con `modelshot marketplace prepare`. Gli dai un titolo, un riassunto, degli argomenti, il tuo nome come autore e le condizioni di riutilizzo.
+4. Aggiungi il file descritto con `modelshot marketplace accept`. A quel punto il benchmark è nell’elenco.
+5. Di’ agli altri di impostare `MODELSHOT_MARKETPLACE` sulla cartella o sul suo indirizzo `https`. Trovano il benchmark in **Marketplace**.
 
-[Marketplace commands](#marketplace-commands) has an example and every option.
+[Comandi per il marketplace](#marketplace-commands) contiene un esempio e tutte le opzioni.
 
-The terms of reuse tell others what they may do with your text. Choose one of these five:
+Le condizioni di riutilizzo dicono agli altri che cosa possono fare con il tuo testo. Scegline una di queste cinque:
 
-| Terms | What they allow |
+| Condizioni | Che cosa consentono |
 | --- | --- |
-| `CC-BY-4.0` | Anyone may use and change it if they credit the author. This is the default. |
-| `CC0-1.0` | Anyone may use and change it without conditions. |
-| `CC-BY-SA-4.0` | As the first, and shared changes need the same terms. |
-| `MIT` | Terms made for software. The copyright notice has to stay. |
-| `Apache-2.0` | Terms made for software, with permission to use patents. |
+| `CC-BY-4.0` | Chiunque può usarlo e modificarlo se cita l’autore. È il valore predefinito. |
+| `CC0-1.0` | Chiunque può usarlo e modificarlo senza condizioni. |
+| `CC-BY-SA-4.0` | Come la prima, e le modifiche condivise richiedono le stesse condizioni. |
+| `MIT` | Condizioni pensate per il software. L’avviso di copyright deve restare. |
+| `Apache-2.0` | Condizioni pensate per il software, con l’autorizzazione a usare i brevetti. |
 
-Give such terms only to text that you wrote or that you are allowed to pass on. If the file already names an author or other terms, Modelshot keeps them beside yours.
+Applica queste condizioni solo a un testo che hai scritto tu o che puoi passare ad altri. Se il file indica già un autore o altre condizioni, Modelshot li conserva accanto ai tuoi. **Uso privato** e **Verifica le condizioni originali** non sono condizioni di riutilizzo, quindi le tue prendono il loro posto.
 
-> Everybody who can read the list can read every question, expected answer, explanation and criterion, and also your author name, the source and the terms. Copies that people have downloaded stay with them when you remove the benchmark.
+> Chiunque possa leggere l’elenco può leggere ogni domanda, risposta attesa, spiegazione e criterio, e anche il tuo nome come autore, la fonte e le condizioni. Le copie che altre persone hanno scaricato restano a loro quando rimuovi il benchmark.
 
-Your snapshots, results, keys and other benchmarks are not part of the file. `prepare` refuses text that looks like an API key and points out email addresses and folders of a personal computer. It cannot find everything private, so read the text yourself.
+I tuoi snapshot, i risultati, le chiavi e gli altri benchmark non fanno parte del file. `prepare` rifiuta un testo che sembra una chiave API e segnala indirizzi email e cartelle di un computer personale. Non può trovare tutto ciò che è privato, quindi leggi tu stesso il testo.
 
-Two things to know before you share:
+Due cose da sapere prima di condividere:
 
-- The answers of a public benchmark can end up in the training of a model. The benchmark then measures memory. Do not publish a test that you want to trust for a long time.
-- A different author name or other terms make the shared copy a benchmark of its own. Its snapshots cannot be compared with snapshots of your first file. Download the shared copy and use that one from then on.
+- Le risposte di un benchmark pubblico possono finire nell’addestramento di un modello. Il benchmark misura allora la memoria. Non pubblicare un test di cui vuoi poterti fidare a lungo.
+- Un nome d’autore diverso o altre condizioni rendono la copia condivisa un benchmark a sé. I suoi snapshot non si possono confrontare con quelli del tuo primo file. Scarica la copia condivisa e da quel momento usa quella.
 
-In the terminal, `modelshot marketplace prepare BENCHMARK` describes a benchmark and writes the file that a list publishes. `modelshot marketplace accept` adds it to a folder. `modelshot marketplace publish` sends it to a marketplace with accounts, as the next chapter explains.
+Nel terminale, `modelshot marketplace prepare BENCHMARK` descrive un benchmark e scrive il file che un elenco pubblica. `modelshot marketplace accept` lo aggiunge a una cartella. `modelshot marketplace publish` lo invia a un marketplace con account, come spiega il prossimo capitolo.
 
-## Publish and rate benchmarks
+## Pubblica e vota i benchmark
 
-With an account in the marketplace you publish your own benchmarks, rate those of others and see your reports. This chapter follows that from the first sign-in to the work of a moderator. Finding, reading and downloading a benchmark never needs an account.
+Con un account nel marketplace pubblichi i tuoi benchmark, voti quelli degli altri e vedi le tue segnalazioni. Questo capitolo segue questo percorso, dal primo accesso al lavoro di un moderatore. Per cercare, leggere e scaricare un benchmark non serve mai un account.
 
-A [list of your own](#share-your-own-benchmark) has no accounts, so the buttons of this chapter are missing there. You can still find and download its benchmarks.
+Un [elenco tuo](#share-your-own-benchmark) non ha account, quindi lì i pulsanti di questo capitolo mancano. Puoi comunque cercare e scaricare i suoi benchmark.
 
-### Sign in to a marketplace
+### Accedi a un marketplace
 
-You sign in with your GitHub account, on the page of GitHub and with a short code. Modelshot never sees your password.
+Accedi con il tuo account GitHub, sulla pagina di GitHub e con un breve codice. Modelshot non vede mai la tua password.
 
-1. On the **Marketplace** page choose **Sign in**, and then **Continue with GitHub**. A code appears.
-2. Choose **Copy the code and open GitHub**. Your browser opens `https://github.com/login/device`. Paste the code there.
-3. GitHub shows which application asks. Go on only if it says **Modelshot Marketplace** and you started this yourself a moment ago. It asks for your public data alone.
-4. Return to Modelshot. The page goes on by itself.
+1. Nella pagina **Marketplace** scegli **Accedi**, e poi **Continua con GitHub**. Compare un codice.
+2. Scegli **Copia il codice e apri GitHub**. Il tuo browser apre `https://github.com/login/device`. Incolla lì il codice.
+3. GitHub mostra quale applicazione fa la richiesta. Continua solo se dice **Modelshot Marketplace** e se hai avviato tu stesso l’accesso poco fa. Chiede soltanto i tuoi dati pubblici.
+4. Torna a Modelshot. La pagina continua da sola.
 
-> Never enter a code that somebody sent you. With it, that person would be signed in as you.
+> Non inserire mai un codice che qualcuno ti ha inviato. Con quel codice, quella persona avrebbe accesso come se fosse te.
 
-The marketplace learns your GitHub name and number, and the date you joined GitHub. Others see your name beside what you publish and rate. If GitHub refuses the code or it has expired, choose **Continue with GitHub** again for a new one.
+Il marketplace viene a sapere il tuo nome e il tuo numero GitHub, e la data in cui ti sei iscritto a GitHub. Gli altri vedono il tuo nome accanto a ciò che pubblichi e voti. Se GitHub rifiuta il codice, o se il codice è scaduto, scegli di nuovo **Continua con GitHub** per averne uno nuovo.
 
-You stay signed in for 90 days, also in the terminal on the same computer. The sign-in is a private file in the `marketplace` folder of your [data folder](#data-folder), and it is sent only to the marketplace that gave it.
+L’accesso resta attivo per 90 giorni, anche nel terminale sullo stesso computer. È un file privato nella cartella `marketplace` della tua [cartella dei dati](#data-folder), e viene inviato solo al marketplace che l’ha dato.
 
-**Sign out** in **Your account** ends it on this computer, even without a connection. If you are signed in on several computers, the page says so and offers **Sign out everywhere**. Use that when a computer is lost or shared. If the answer does not arrive, the page says that it may have been done, and reads your account again to show how it is now.
+**Disconnetti** in **Il tuo account** lo termina su questo computer, anche senza connessione. Se l’accesso è attivo su più computer, la pagina lo dice e offre **Disconnetti ovunque**. Usalo quando un computer è stato perso o è condiviso. Se la risposta non arriva, la pagina dice che l’operazione potrebbe essere riuscita, e legge di nuovo il tuo account per mostrare com’è adesso.
 
-In the terminal: `modelshot marketplace login`, `modelshot marketplace logout` and `modelshot marketplace logout --everywhere`.
+Nel terminale: `modelshot marketplace login`, `modelshot marketplace logout` e `modelshot marketplace logout --everywhere`.
 
-### Marketplace account
+### Account del marketplace
 
-Your account page shows the benchmarks, ratings and reports that carry your name in the marketplace, and lets you take them back.
+La pagina del tuo account mostra i benchmark, i voti e le segnalazioni che nel marketplace portano il tuo nome, e ti permette di ritirarli.
 
-Choose **Your account** on the **Marketplace** page. It has up to three lists:
+Scegli **Il tuo account** nella pagina **Marketplace**. Ha fino a tre elenchi:
 
-- **Your benchmarks** has every version you sent, with its state. **Waiting for approval** means that a person still has to read it. **Hidden by a moderator** comes with the reason.
-- **Your ratings** has your stars and comments.
-- **Your reports** has the reports you sent with your name, and whether a moderator has closed them.
+- **I tuoi benchmark** contiene ogni versione che hai inviato, con il suo stato. **In attesa di approvazione** significa che una persona deve ancora leggerla. **Nascosto da un moderatore** è accompagnato dal motivo.
+- **I tuoi voti** contiene le tue stelle e i tuoi commenti.
+- **Le tue segnalazioni** contiene le segnalazioni che hai inviato con il tuo nome, e dice se un moderatore le ha chiuse.
 
-**Delete…** beside a rating or a report asks once more before it deletes it. For a rating that a moderator has hidden, **Delete its text…** takes its place and leaves the hidden stars.
+**Elimina…** accanto a un voto o a una segnalazione chiede ancora una volta conferma prima di eliminarli. Per un voto nascosto da un moderatore, al suo posto c’è **Elimina il testo…**, che lascia le stelle nascoste.
 
-**Withdraw…** takes back a version. Nobody can download it any longer, but copies that people have stay with them. A version that was public stays in your list and cannot be used again, so a correction needs a higher version number, such as 1.1 after 1.0. A rating that a moderator hid also stays in the list after you delete it.
+**Ritira…** ritira una versione. Nessuno può più scaricarla, ma le copie che le persone hanno già restano a loro. Una versione che era pubblica resta nel tuo elenco e non si può riutilizzare, quindi una correzione richiede un numero di versione più alto, per esempio 1.1 dopo 1.0. Anche un voto nascosto da un moderatore resta nell’elenco dopo che l’hai eliminato.
 
-**Delete your account** removes your name, your ratings and every benchmark you published there, at once and for good. The names of benchmarks that were public stay taken, also for you, so that nobody can pass for you. Nothing on this computer changes. **What remains after that** opens the page of the marketplace that lists the rest. If no answer arrives, Modelshot looks at your account again. If it is gone, the page **Sign in** opens and warns that signing in would make a new account.
+**Elimina il tuo account** rimuove il tuo nome, i tuoi voti e ogni benchmark che hai pubblicato lì, subito e per sempre. I nomi dei benchmark che erano pubblici restano occupati, anche per te, così nessuno può spacciarsi per te. Su questo computer non cambia nulla. **Che cosa resta dopo** apre la pagina del marketplace che elenca il resto. Se non arriva una risposta, Modelshot guarda di nuovo il tuo account. Se non c’è più, si apre la pagina **Accedi**, che avverte che con un accesso verrebbe creato un nuovo account.
 
-If a moderator has closed your account, you can still see it and delete what it has. You cannot publish or rate any longer. The page with the terms says how to object.
+Se un moderatore ha chiuso il tuo account, puoi ancora vederlo ed eliminare ciò che contiene. Non puoi più pubblicare né votare. La pagina con le condizioni dice come presentare un’obiezione.
 
-In the terminal: `modelshot marketplace account`, `modelshot marketplace withdraw NAME VERSION` and `modelshot marketplace delete-account`.
+Nel terminale: `modelshot marketplace account`, `modelshot marketplace withdraw NAME VERSION` e `modelshot marketplace delete-account`.
 
-### Publish a benchmark
+### Pubblica un benchmark
 
-Publishing puts one of your benchmarks in the marketplace, where everyone can read every question and answer, download it and rate it.
+La pubblicazione inserisce uno dei tuoi benchmark nel marketplace, dove chiunque può leggere ogni domanda e risposta, scaricarlo e votarlo.
 
-Nothing leaves this computer until you choose **Publish** at the end.
+Nulla lascia questo computer finché alla fine non scegli **Pubblica**.
 
-> Copies that others have downloaded stay with them. Read your questions once more before you publish, and look for names, addresses and text that belongs to your employer or clients.
+> Le copie che altri hanno scaricato restano a loro. Leggi ancora una volta le tue domande prima di pubblicare, e cerca nomi, indirizzi e testo che appartiene al tuo datore di lavoro o ai tuoi clienti.
 
-1. Save the benchmark to [your library](#your-library).
-2. On the **Marketplace** page choose **Publish a benchmark**, and pick it from the list. **Publish to the marketplace…** under **Share a copy** of a benchmark leads to the same form.
-3. Describe it. People search in the title, in the sentence about what it tests and in the topics.
-4. Choose what others may do with it, tick both boxes and choose **Publish**.
+1. Salva il benchmark nella [tua libreria](#your-library).
+2. Nella pagina **Marketplace** scegli **Pubblica benchmark**, e selezionalo dall’elenco. **Pubblica nel marketplace…** in **Condividi una copia** di un benchmark porta allo stesso modulo.
+3. Descrivilo. Le persone cercano nel titolo, nella frase su che cosa verifica e negli argomenti.
+4. Scegli che cosa possono farne gli altri, spunta entrambe le caselle e scegli **Pubblica**.
 
-| Field | What it takes |
+| Campo | Che cosa accetta |
 | --- | --- |
-| **Title** | 3 to 80 characters, without spaces at the ends. No other benchmark may have the same one. |
-| **What it tests, in one or two sentences** | 20 to 280 characters |
-| **Topics, separated by commas** | 1 to 5, such as `math, everyday life` |
-| **Author, shown to everyone** | A name of your choice. Your GitHub name appears as the publisher in any case. |
-| **What others may do with it** | The terms of reuse. See [the five you can choose](#share-your-own-benchmark). |
-| **Name** and **Version** | Letters without accents, digits, hyphens, underscores and dots. The name belongs to you once it is published. |
+| **Titolo** | Da 3 a 80 caratteri, senza spazi all’inizio o alla fine. Nessun altro benchmark può avere lo stesso. |
+| **Che cosa verifica, in una o due frasi** | Da 20 a 280 caratteri |
+| **Argomenti, separati da virgole** | Da 1 a 5, per esempio `math, everyday life` |
+| **Lingua delle domande** | La lingua in cui sono scritte. All’inizio è l’inglese, e le persone la usano come filtro. |
+| **Autore, visibile a tutti** | Un nome a tua scelta. Il tuo nome GitHub compare in ogni caso come quello di chi pubblica. |
+| **Che cosa possono farne gli altri** | Le condizioni di riutilizzo. Vedi [le cinque che puoi scegliere](#share-your-own-benchmark). |
+| **Nome** e **Versione** | Lettere senza accenti, cifre, trattini, trattini bassi e punti. Una volta pubblicato, il nome è tuo. |
 
-**Look at this first** lists email addresses, personal paths and text that looks like a key. A key stops the publication. So does an API key that you entered since you started Modelshot, whatever it looks like. The rest is for you to judge. No check finds everything.
+**Guarda prima questo** elenca indirizzi email, percorsi personali e testo che sembra una chiave. Una chiave blocca la pubblicazione. Lo stesso vale per una chiave API che hai inserito da quando hai avviato Modelshot, qualunque aspetto abbia. Il resto lo giudichi tu. Nessun controllo trova tutto.
 
-If the benchmark names another author or other terms, those credits stay in the file, and the form says so. Tick **This is my own work** only if the earlier name is yours too.
+Se il benchmark indica un altro autore o altre condizioni, quei riconoscimenti restano nel file, e il modulo lo dice. Spunta **È opera mia** solo se anche il nome precedente è tuo.
 
-Until a person has approved one of your benchmarks, everything you send waits, at most three versions at a time. You find the answer in **Your account**. After that, new ones appear at once, unless a moderator had to hide something of yours or the same questions before.
+Finché una persona non ha approvato uno dei tuoi benchmark, tutto ciò che invii resta in attesa, al massimo tre versioni alla volta. Trovi la risposta in **Il tuo account**. Dopo, quelli nuovi compaiono subito, a meno che un moderatore non abbia dovuto nascondere in precedenza qualcosa di tuo o le stesse domande.
 
-A published version never changes. To correct it, publish it again under the same name with a higher version number, such as 1.1 after 1.0. One account can publish 10 versions in a day and have 10 MB in all, and a single file can have 1 MB.
+Una versione pubblicata non cambia mai. Per correggerla, pubblicala di nuovo con lo stesso nome e un numero di versione più alto, per esempio 1.1 dopo 1.0. Un account può pubblicare 10 versioni al giorno e avere 10 MB in tutto, e un singolo file può arrivare a 1 MB.
 
-In the terminal: `modelshot marketplace prepare` writes the file and `modelshot marketplace publish` sends it. See [Marketplace account commands](#marketplace-account-commands).
+Nel terminale: `modelshot marketplace prepare` scrive il file e `modelshot marketplace publish` lo invia. Vedi [Comandi per l’account del marketplace](#marketplace-account-commands).
 
-### Rate a shared benchmark
+### Vota un benchmark condiviso
 
-Give a benchmark one to five stars, and say in a few words what was good or wrong. Your rating helps others to choose, and it is public with your GitHub name.
+Dai a un benchmark da una a cinque stelle, e di’ in poche parole che cosa andava bene o male. Il tuo voto aiuta gli altri a scegliere, ed è pubblico con il tuo nome GitHub.
 
-Open a benchmark on the **Marketplace** page and go down to **Ratings**. Choose the stars, write a comment of up to 500 characters if you like, and choose **Publish my rating**. You can change it at any time. **Delete…** asks once more before it deletes it.
+Apri un benchmark nella pagina **Marketplace** e scendi fino a **Voti**. Scegli le stelle, scrivi se vuoi un commento di al massimo 500 caratteri, e scegli **Pubblica il mio voto**. Puoi cambiarlo in qualsiasi momento. **Elimina…** chiede ancora una volta conferma prima di eliminarlo.
 
-- Rate only benchmarks that you have used. The stars are about the questions, not about the model that answered them.
-- You cannot rate your own benchmark.
-- Your GitHub account must be at least 30 days old.
-- A moderator can hide a comment that breaks the terms. You see the reason in its place, and in **Your account**.
+- Vota solo i benchmark che hai usato. Le stelle riguardano le domande, non il modello che ha risposto.
+- Non puoi votare un tuo benchmark.
+- Il tuo account GitHub deve avere almeno 30 giorni.
+- Un moderatore può nascondere un commento che viola le condizioni. Vedi il motivo al suo posto, e in **Il tuo account**.
 
-The list of benchmarks shows a new rating within about ten minutes. **Best rated** also counts how many ratings there are, so one rating of five stars weighs less than many good ones.
+L’elenco dei benchmark mostra un nuovo voto entro circa dieci minuti. **Voto più alto** tiene conto anche di quanti voti ci sono, quindi un solo voto da cinque stelle pesa meno di molti voti buoni.
 
-Ratings are opinions. Read the questions yourself before you rely on a score.
+I voti sono opinioni. Leggi tu stesso le domande prima di fare affidamento su un punteggio.
 
-In the terminal: `modelshot marketplace rate`, `modelshot marketplace unrate` and `modelshot marketplace ratings`.
+Nel terminale: `modelshot marketplace rate`, `modelshot marketplace unrate` e `modelshot marketplace ratings`.
 
-### Report a shared benchmark
+### Segnala un benchmark condiviso
 
-Tell the moderators about a wrong answer, copied work, private data or something harmful. You can do it without an account, and the publisher does not learn who reported it.
+Avvisa i moderatori di una risposta sbagliata, di un’opera copiata, di dati privati o di qualcosa di dannoso. Puoi farlo senza un account, e chi ha pubblicato il benchmark non viene a sapere chi l’ha segnalato.
 
-Open the benchmark on the **Marketplace** page, choose **Report a problem** at the end, pick the reason and write what is wrong. Name the question, so that it can be found. **Send the report** is ready after 10 characters.
+Apri il benchmark nella pagina **Marketplace**, scegli **Segnala un problema** in fondo, seleziona il motivo e scrivi che cosa non va. Indica la domanda, così è possibile trovarla. **Invia segnalazione** è pronto dopo 10 caratteri.
 
-If you are signed in, your report carries your GitHub name, which only moderators see. Clear **Send it with my GitHub name** to leave it out. You can delete a report with your name in **Your account**. One without it cannot be deleted, because nobody can tell that it is yours.
+Se hai effettuato l’accesso, la tua segnalazione porta il tuo nome GitHub, che vedono solo i moderatori. Togli la spunta a **Inviala con il mio nome GitHub** per ometterlo. Puoi eliminare una segnalazione con il tuo nome in **Il tuo account**. Una segnalazione senza nome non si può eliminare, perché nessuno può sapere che è tua.
 
-A person reads every report. A report that has been answered is deleted 90 days later.
+Una persona legge ogni segnalazione. Una segnalazione che ha avuto risposta viene eliminata 90 giorni dopo.
 
-A list of your own has no such button, so tell the person who keeps it.
+Un elenco tuo non ha questo pulsante, quindi avvisa la persona che lo gestisce.
 
-In the terminal: `modelshot marketplace report` and `modelshot marketplace unreport`.
+Nel terminale: `modelshot marketplace report` e `modelshot marketplace unreport`.
 
-### Moderation page
+### Pagina Moderazione
 
-Moderators read new benchmarks before they appear, and answer the reports of others. Nobody else sees this page.
+I moderatori leggono i nuovi benchmark prima che compaiano, e rispondono alle segnalazioni degli altri. Nessun altro vede questa pagina.
 
-Choose **Moderation** in **Your account**. The page has two lists.
+Scegli **Moderazione** in **Il tuo account**. La pagina ha due elenchi.
 
-**Waiting for approval** has the first benchmark of each new account. **Read all questions** opens it, and only then can you choose **Approve**. That publishes exactly the file you have read. If its publisher has changed it in the meantime, the page says so and you read it again. You cannot approve one whose title or questions another public benchmark already has. **Refuse…** asks for the reason, and Modelshot cannot undo it.
+**In attesa di approvazione** contiene tutto ciò che proviene da account senza un benchmark approvato. I benchmark successivi di un account aspettano qui solo se un moderatore ha dovuto nascondere in precedenza qualcosa di suo o le stesse domande. **Leggi tutte le domande** ne apre uno, e solo allora puoi scegliere **Approva**. Così viene pubblicato esattamente il file che hai letto. Se nel frattempo chi lo ha inviato lo ha cambiato, la pagina lo dice e lo leggi di nuovo. Non puoi approvarne uno se un altro benchmark pubblico ha già il suo titolo o le sue domande. **Rifiuta…** chiede il motivo, e Modelshot non può annullare l’operazione.
 
-**Reports** has the open reports, those about the same version together. **Hide it…** takes the benchmark out of the marketplace and closes the open reports about what it hides. Choose **Hide every version** if the problem is in all of them. **Close the reports** answers them and changes nothing else.
+**Segnalazioni** contiene le segnalazioni aperte, con quelle sulla stessa versione raggruppate. **Nascondilo…** toglie il benchmark dal marketplace e chiude le segnalazioni aperte su ciò che nasconde. Scegli **Nascondi tutte le versioni** se il problema riguarda tutte. **Chiudi segnalazioni** risponde alle segnalazioni e non cambia nient’altro.
 
-Modelshot cannot undo that. A hidden benchmark comes back only if its publisher sends a corrected version and you approve it.
+Modelshot non può annullare questa operazione. Un benchmark nascosto torna solo se chi lo ha pubblicato invia una versione corretta e tu la approvi.
 
-**Hide…** beside a rating in the marketplace hides that one. Modelshot cannot undo that either.
+**Nascondi…** accanto a un voto nel marketplace nasconde quel voto. Modelshot non può annullare nemmeno questo.
 
-A reason has at least 10 characters, and the person it concerns reads it. Say what is wrong and what would make it right.
+Un motivo ha almeno 10 caratteri, e la persona interessata lo legge. Di’ che cosa non va e che cosa lo sistemerebbe.
 
-**Close the account…** hides everything that an account has published and rated and closes the open reports about it. That person can no longer take part. Modelshot cannot undo this. Use it for repeated or serious abuse. You cannot close your own account here.
+**Chiudi account…** nasconde tutto ciò che un account ha pubblicato e votato e chiude le segnalazioni aperte che lo riguardano. Quella persona non può più partecipare. Modelshot non può annullare questa operazione. Usala per abusi ripetuti o gravi. Qui non puoi chiudere il tuo account.
 
-In the terminal: `modelshot marketplace moderate`, with `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` and `close-account`.
+Nel terminale: `modelshot marketplace moderate`, con `list`, `read`, `approve`, `hide`, `ratings`, `hide-rating`, `close-reports` e `close-account`.
 
-## Write your own benchmark
+## Scrivi il tuo benchmark
 
-You write questions whose right answers you know. Modelshot asks them, checks each reply, and asks the same questions again whenever you want to know if a model still answers as well.
+Scrivi domande di cui conosci le risposte corrette. Modelshot le pone, controlla ogni risposta e pone di nuovo le stesse domande ogni volta che vuoi sapere se un modello risponde ancora altrettanto bene.
 
-A question and its answer are enough. Everything else has a value that works, and you can change it later. [Benchmark editor](#benchmark-editor) takes you through a first benchmark step by step.
+Bastano una domanda e la sua risposta. Tutto il resto ha un valore che funziona, e puoi cambiarlo più avanti. [Editor di benchmark](#benchmark-editor) ti guida passo per passo in un primo benchmark.
 
-### New benchmark
+### Nuovo benchmark
 
-The first page asks how you can tell that an answer is right. Your choice opens a form that fits, or a page that brings in questions you already have. Nothing is saved or sent yet.
+La prima pagina chiede come si capisce se una risposta è giusta. La tua scelta apre un modulo adatto, oppure una pagina per inserire domande che hai già. Non viene ancora salvato né inviato nulla.
 
-You reach it with **New benchmark** on the [Benchmarks](#benchmarks-page) page. Three other ways lead here too: **Write a new benchmark** under **Your own** in a new snapshot, **Write your own questions** on an empty **Snapshots** page or among the open [First steps](#first-steps), and **New benchmark** in [Find anything](#find-anything).
+Ci arrivi con **Nuovo benchmark** nella pagina [Benchmark](#benchmarks-page). Portano qui anche altre tre strade: **Scrivi nuovo benchmark** in **I tuoi** in un nuovo snapshot, **Scrivi le tue domande** in una pagina **Snapshot** vuota o tra i [Primi passi](#first-steps) aperti, e **Nuovo benchmark** in [Trova qualsiasi cosa](#find-anything).
 
-Under **How can you tell that an answer is right?** there are three choices:
+In **Come si capisce se una risposta è giusta?** ci sono tre scelte:
 
-| Choice | Take it when | How replies are checked |
+| Scelta | Sceglila quando | Come vengono controllate le risposte |
 | --- | --- | --- |
-| **Each question has one short answer** | The answer is a word, a number or a letter, such as `Paris`, `85` or `B` | **Short answer** |
-| **I will judge the answers myself** | You ask for an essay, a summary, a translation or an email | **I judge it** |
-| **The answer is data in JSON** | Another program will read the answer, or you want several values at once | **JSON fields** |
+| **Ogni domanda ha una sola risposta breve** | La risposta è una parola, un numero o una lettera, per esempio `Paris`, `85` o `B` | **Risposta breve** |
+| **Giudicherò io le risposte** | Chiedi un tema, un riassunto, una traduzione o un’email | **Giudico io** |
+| **La risposta è in formato JSON** | La risposta verrà letta da un altro programma, o vuoi più valori insieme | **Campi JSON** |
 
-If you are not sure, take the first one. It needs the least work, because Modelshot checks every reply for you.
+Se hai dubbi, scegli la prima. Richiede meno lavoro, perché Modelshot controlla ogni risposta al posto tuo.
 
-The choice only sets how the first question is checked. Every question can be checked in its own way later, with [How to check the reply](#how-to-check-the-reply). There you also find a fourth way, **Exact text**.
+La scelta decide solo come viene controllata la prima domanda. Più avanti ogni domanda può essere controllata a modo suo, con [Come controllare la risposta](#how-to-check-the-reply). Lì trovi anche un quarto modo, **Testo identico**.
 
-Under **Or start from something ready** there are two more:
+In **Oppure parti da qualcosa di pronto** ce ne sono altre due:
 
-| Choice | What opens |
+| Scelta | Che cosa si apre |
 | --- | --- |
-| **Paste questions from a spreadsheet** | A page for two columns, the question and its answer, or for a CSV file. See [Questions from a spreadsheet](#questions-from-a-spreadsheet). The questions are checked as a short answer. |
-| **Change a finished example** | A benchmark with the name **Everyday questions** and three questions with their answers. Read them, replace them with your own, or save them as they are to see how it works. |
+| **Incolla domande da un foglio di calcolo** | Una pagina per due colonne, la domanda e la sua risposta, o per un file CSV. Vedi [Domande da un foglio di calcolo](#questions-from-a-spreadsheet). Le domande vengono controllate come risposta breve. |
+| **Modifica un esempio già pronto** | Un benchmark con il nome **Everyday questions** e tre domande con le loro risposte. Leggile, sostituiscile con le tue, o salvale così come sono per vedere come funziona. |
 
-To paste questions that you want to judge yourself, choose **I will judge the answers myself** first, and then **Paste from a spreadsheet** in the form that opens. The second column is then what a good answer must do.
+Per incollare domande che vuoi giudicare tu, scegli prima **Giudicherò io le risposte**, e poi **Incolla da foglio di calcolo** nel modulo che si apre. La seconda colonna è allora ciò che deve fare una buona risposta.
 
-**Back** leads to the list of benchmarks. If you have a draft that is not saved yet, that draft appears in place of this page. Save it or leave it before you begin another.
+**Indietro** porta all’elenco dei benchmark. Se hai una bozza non ancora salvata, compare al posto di questa pagina. Salvala o lasciala prima di cominciarne un’altra.
 
-In the terminal, `modelshot benchmark new --out quiz.json` writes a sheet that you fill in with your own editor.
+Nel terminale, `modelshot benchmark new --out quiz.json` scrive un foglio che compili con il tuo editor.
 
-### Benchmark editor
+### Editor di benchmark
 
-The form where you write a benchmark: its name, its questions with their answers, and how each reply is checked. Nothing is sent to a model from here.
+Il modulo in cui scrivi un benchmark: il suo nome, le sue domande con le risposte, e come viene controllata ogni risposta. Da qui non viene inviato nulla a un modello.
 
-Follow these steps once with the example. They cost nothing.
+Segui una volta questi passaggi con l’esempio. Non costano nulla.
 
-1. On the **Benchmarks** page choose **New benchmark**, then **Each question has one short answer**.
-2. Type a **Name**, for example `Delivery desk`.
-3. In **Question**, paste the first text below. In **Correct answer**, type `Wednesday`.
-4. In **Try an answer**, type `The answer is: wednesday.` You read **Right. It gets full credit.**
-5. Choose **Add question**. Paste the second text below, and type `135` as the correct answer.
-6. Choose **Save benchmark**. If something is missing, the page [says what and takes you there](#save-a-benchmark).
-7. Choose **Use in new snapshot**. Take **Simulation** as the provider and **All correct** under **Simulated responses**. Then choose **Capture snapshot**. This is free and sends nothing. Every answer is right, because the simulation copies yours. It proves that the benchmark works, not that your answers are right.
-8. To measure a real model, take another snapshot with a different [provider](#provider). You see the questions before anything is sent.
+1. Nella pagina **Benchmark** scegli **Nuovo benchmark**, poi **Ogni domanda ha una sola risposta breve**.
+2. Scrivi un **Nome**, per esempio `Delivery desk`.
+3. In **Domanda**, incolla il primo testo qui sotto. In **Risposta corretta**, scrivi `Wednesday`.
+4. In **Prova una risposta**, scrivi `The answer is: wednesday.` Leggi **Giusta. Ottiene il punteggio pieno.**
+5. Scegli **Aggiungi domanda**. Incolla il secondo testo qui sotto, e scrivi `135` come risposta corretta.
+6. Scegli **Salva benchmark**. Se manca qualcosa, la pagina [dice che cosa e ti porta lì](#save-a-benchmark).
+7. Scegli **Usa in nuovo snapshot**. Scegli **Simulazione** come provider e **Tutte corrette** in **Risposte simulate**. Poi scegli **Crea snapshot**. È gratuito e non invia nulla. Ogni risposta è giusta, perché la simulazione copia le tue. Prova che il benchmark funziona, non che le tue risposte sono giuste.
+8. Per misurare un modello reale, crea un altro snapshot con un [provider](#provider) diverso. Vedi le domande prima che venga inviato qualcosa.
 
-The first question:
+La prima domanda:
 
 ```
 A parcel leaves on Friday and arrives 3 working days later.
@@ -2873,807 +2879,808 @@ Saturday and Sunday are not working days.
 On which weekday does it arrive?
 ```
 
-The second question:
+La seconda domanda:
 
 ```
 Ana orders 3 chairs at 40 euros each. Delivery costs 15 euros.
 What does she pay in euros? Give the number without the unit.
 ```
 
-The page is called **New benchmark** while you write a new one, and **Edit benchmark** when you change one you have. It has these parts:
+La pagina si chiama **Nuovo benchmark** mentre ne scrivi uno nuovo, e **Modifica benchmark** quando ne cambi uno che hai. Ha queste parti:
 
-| Part | What it does |
+| Parte | Che cosa fa |
 | --- | --- |
-| **Name** | Names the benchmark in your library, in a new snapshot and in the results. |
-| **Questions** | One row for each question. Choose a row to open or close it. Its name is the first line of the question. |
-| **Move up** | The arrow on a row moves the question one place up. A snapshot asks the questions in this order. |
-| **Remove** | The cross on a row takes the question out. **Undo** below the list brings it back to its place. You can undo several, the last one first. |
-| **Add question** | Adds an empty question at the end and opens it. It is checked like the question before it. |
-| **Paste from a spreadsheet** | Adds [many questions at once](#questions-from-a-spreadsheet). |
-| **More options** | Holds [Version and credits](#version-and-credits) and [several versions of a question](#several-versions-of-a-question). |
+| **Nome** | Dà il nome al benchmark nella tua libreria, in un nuovo snapshot e nei risultati. |
+| **Domande** | Una riga per ogni domanda. Scegli una riga per aprirla o chiuderla. Il suo nome è la prima riga della domanda. |
+| **Sposta su** | La freccia su una riga sposta la domanda di un posto verso l’alto. Uno snapshot pone le domande in quest’ordine. |
+| **Rimuovi** | La X su una riga toglie la domanda. **Annulla rimozione** sotto l’elenco la rimette al suo posto. Puoi annullarne diverse, a partire dall’ultima. |
+| **Aggiungi domanda** | Aggiunge una domanda vuota in fondo e la apre. Viene controllata come la domanda precedente. |
+| **Incolla da foglio di calcolo** | Aggiunge [molte domande in una volta](#questions-from-a-spreadsheet). |
+| **Altre opzioni** | Contiene [Versione e riconoscimenti](#version-and-credits) e [più varianti di una domanda](#several-versions-of-a-question). |
 
-A name in the file can have letters from A to Z, digits, hyphens, underscores and dots, up to 64 in all. You can type any name. If it has to be written in another way, the line below shows how, such as **It will be shown as “Historia-de-Espana”.** for `Historia de España`.
+Un nome nel file può contenere lettere dalla A alla Z, cifre, trattini, trattini bassi e punti, fino a 64 in tutto. Puoi scrivere qualsiasi nome. Se deve essere scritto in un altro modo, la riga sotto mostra come, per esempio **Verrà mostrato come “Historia-de-Espana”.** per `Historia de España`.
 
-When you edit a benchmark with two or more questions, each row has a box. Only questions with a mark go into the new version. **Select all** and **Clear selection** set every box, and the count beside them, such as **3 of 3 selected**, shows the result. A question without a mark stays in the draft and is not checked for mistakes. A message says how many the new version leaves out. The earlier version keeps every question.
+Quando modifichi un benchmark con due o più domande, ogni riga ha una casella. Nella nuova versione entrano solo le domande con la spunta. **Seleziona tutte** e **Deseleziona tutte** cambiano tutte le caselle, e il conteggio accanto, per esempio **3 di 3 selezionate**, mostra il risultato. Una domanda senza spunta resta nella bozza e non viene controllata in cerca di errori. Un messaggio dice quante ne tralascia la nuova versione. La versione precedente mantiene ogni domanda.
 
-A benchmark holds up to 50 questions. At 50 the buttons that add more disappear.
+Un benchmark contiene fino a 50 domande. A 50 spariscono i pulsanti che ne aggiungono altre.
 
-How many do you need? Every question weighs the same, so with 2 questions one failure costs half of the score, and with 20 it costs 5 points of 100. When you [compare two snapshots](#how-sure-a-comparison-is), fewer than 6 questions can never show that a change is unlikely to be chance. A range for the change needs at least 12. So plan 12 or more.
+Quante te ne servono? Ogni domanda ha lo stesso peso, quindi con 2 domande un errore costa metà del punteggio, e con 20 costa 5 punti su 100. Quando [confronti due snapshot](#how-sure-a-comparison-is), meno di 6 domande non possono mai mostrare che è improbabile che un cambiamento sia dovuto al caso. Un intervallo di confidenza per la variazione ne richiede almeno 12. Prevedine quindi 12 o più.
 
-> A draft is not saved until you save the benchmark. You can visit other pages and it stays, but it is lost when Modelshot closes. If you choose **Back** with unsaved changes, you read **Leave without saving? What you wrote will be lost.** Choose **Keep editing** to go on, or **Discard draft** to give it up. If you close the window, Modelshot asks as well. See [Closing Modelshot](#closing-modelshot).
+> Una bozza non è salvata finché non salvi il benchmark. Puoi visitare altre pagine e la bozza resta, ma va persa quando Modelshot si chiude. Se scegli **Indietro** con modifiche non salvate, leggi **Uscire senza salvare? Quello che hai scritto andrà perso.** Scegli **Continua a modificare** per proseguire, o **Elimina bozza** per rinunciarvi. Anche se chiudi la finestra, Modelshot chiede conferma. Vedi [Chiusura di Modelshot](#closing-modelshot).
 
-In the terminal, `modelshot benchmark edit NAME --out quiz.json` writes the questions into a sheet to change in your own editor, and `modelshot benchmark save quiz.json` saves it.
+Nel terminale, `modelshot benchmark edit NAME --out quiz.json` scrive le domande in un foglio da modificare con il tuo editor, e `modelshot benchmark save quiz.json` lo salva.
 
-### Question and answer
+### Domanda e risposta
 
-Each question has a text that the model reads, the right answer that you know, and a note for you that says why it is right. The model never receives the last two.
+Ogni domanda ha un testo che il modello legge, la risposta corretta che conosci, e una nota per te che dice perché è giusta. Il modello non riceve mai le ultime due.
 
-**Question** is everything the model gets, together with a [system prompt](#system-prompt) if you set one. The model knows nothing about you, your other questions or earlier runs. So a good question:
+**Domanda** è tutto ciò che riceve il modello, insieme a un [prompt di sistema](#system-prompt) se ne hai impostato uno. Il modello non sa nulla di te, delle altre tue domande né delle esecuzioni precedenti. Perciò una buona domanda:
 
-- Gives every fact that is needed, with its units.
-- Has one right answer, which you have checked yourself.
-- Says how to round, what to do with a tie, and in which form to write the answer.
-- Looks like the work you want the model to do.
-- Is hard enough that some models fail. If every answer is right, a better model cannot show it.
+- Fornisce ogni dato che serve, con le sue unità.
+- Ha una sola risposta corretta, che hai verificato tu stesso.
+- Dice come arrotondare, che cosa fare in caso di parità, e in quale forma scrivere la risposta.
+- Somiglia al lavoro che vuoi affidare al modello.
+- È abbastanza difficile da far sbagliare alcuni modelli. Se ogni risposta è giusta, un modello migliore non può dimostrarlo.
 
-For example, `When does the parcel arrive?` is weak, because the model does not know when it left. `A parcel leaves on Friday and arrives 3 working days later. On which weekday does it arrive?` can be answered.
+Per esempio, `When does the parcel arrive?` è debole, perché il modello non sa quando il pacco è partito. A `A parcel leaves on Friday and arrives 3 working days later. On which weekday does it arrive?` si può rispondere.
 
-The name of the second field depends on [how the reply is checked](#how-to-check-the-reply):
+Il nome del secondo campo dipende da [come viene controllata la risposta](#how-to-check-the-reply):
 
-| Field | Used with | What to type |
+| Campo | Si usa con | Che cosa scrivere |
 | --- | --- | --- |
-| **Correct answer** | **Short answer** | Only the answer, on one line, such as `Wednesday` or `135` |
-| **Exact reply** | **Exact text** | The whole reply, letter by letter |
-| **Correct answer, as JSON** | **JSON fields** | One JSON object, such as `{"city": "Paris"}` |
-| **A good answer to compare with (optional)** | **I judge it** | An example that helps the person who judges |
+| **Risposta corretta** | **Risposta breve** | Solo la risposta, su una riga, per esempio `Wednesday` o `135` |
+| **Testo identico** | **Testo identico** | L’intera risposta, lettera per lettera |
+| **Risposta corretta in formato JSON** | **Campi JSON** | Un oggetto JSON, per esempio `{"city": "Paris"}` |
+| **Esempio di buona risposta per il confronto (facoltativo)** | **Giudico io** | Un esempio che aiuta chi giudica |
 
-Modelshot compares every reply with this text, except in the last case, where a person decides. If the text is wrong, right replies look wrong, and Modelshot cannot notice that. Work it out twice, or ask a second person.
+Modelshot confronta ogni risposta con questo testo, tranne nell’ultimo caso, dove decide una persona. Se il testo è sbagliato, risposte giuste sembrano sbagliate, e Modelshot non può accorgersene. Risolvi la domanda due volte, oppure chiedi a un’altra persona.
 
-**Why it is right (optional)** is a note, such as `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` The results show it below the expected answer, so months later you see why a reply failed without solving the question again. If you leave it empty, **The author gave no explanation.** stands there.
+**Perché è giusta (facoltativo)** è una nota, per esempio `Monday is day 1, Tuesday is day 2, Wednesday is day 3.` I risultati la mostrano sotto la risposta attesa, così anche dopo mesi vedi perché una risposta era sbagliata senza risolvere di nuovo la domanda. Se la lasci vuota, al suo posto compare **L’autore non ha fornito una spiegazione.** nei risultati.
 
-A question can have up to 96 KiB, an answer up to 8 KiB and a note up to 4 KiB. One KiB is 1,024 bytes. A plain letter takes one byte and an accented one two, so 96 KiB is about 98,000 plain letters. No two questions of a benchmark can be the same.
+Una domanda può arrivare a 96 KiB, una risposta a 8 KiB e una nota a 4 KiB. Un KiB è 1.024 byte. Una lettera semplice occupa un byte e una accentata due, quindi 96 KiB sono circa 98.000 lettere semplici. In un benchmark non possono esserci due domande uguali.
 
-> When you run the benchmark, each question goes to the provider you choose. The answer and the note stay on your computer, but anyone who gets the benchmark file, a snapshot made with it or a full report of that snapshot can read them. Leave out names, passwords and other private data.
+> Quando esegui il benchmark, ogni domanda va al provider che scegli. La risposta e la nota restano sul tuo computer, ma chiunque riceva il file di benchmark, uno snapshot creato con quello o un report completo di quello snapshot può leggerle. Non inserire nomi, password e altri dati privati.
 
-There is one exception. The [AI judge](#ai-judge), which you start yourself from the command line, sends the question, the reply, your answer and the points of judgment to the model that judges.
+C’è un’eccezione. Il [giudice AI](#ai-judge), che avvii tu dalla riga di comando, invia al modello che giudica la domanda, la risposta del modello, la tua risposta e i criteri di giudizio.
 
-In the terminal, the sheet has the fields `question`, `answer` and `explanation`. See [Benchmark commands](#benchmark-commands).
+Nel terminale, il foglio ha i campi `question`, `answer` ed `explanation`. Vedi [Comandi per i benchmark](#benchmark-commands).
 
-### How to check the reply
+### Come controllare la risposta
 
-Decides how a reply of the model is compared with your answer. There are four ways: a short answer, the exact text, fields of data, or your own judgment. Each question can have a different one.
+Decide come una risposta del modello viene confrontata con la tua. Ci sono quattro modi: una risposta breve, il testo identico, dei campi di dati o il tuo giudizio. Ogni domanda può averne uno diverso.
 
-| Choice | Good for | Points |
+| Scelta | Adatta per | Punti |
 | --- | --- | --- |
-| **Short answer** | A word, a number or a letter, also after a long explanation | 1 or none |
-| **Exact text** | A code or a fixed phrase, when the form itself is the test | 1 or none |
-| **JSON fields** | Several values at once | 1 for the form and 1 for each right value |
-| **I judge it** | Essays, summaries, translations and other free text | 1 for each point you list |
+| **Risposta breve** | Una parola, un numero o una lettera, anche dopo una lunga spiegazione | 1 o nessuno |
+| **Testo identico** | Un codice o una frase fissa, quando è proprio la forma a essere verificata | 1 o nessuno |
+| **Campi JSON** | Più valori insieme | 1 per la forma e 1 per ogni valore giusto |
+| **Giudico io** | Temi, riassunti, traduzioni e altri testi liberi | 1 per ogni criterio che elenchi |
 
-The points of a question are divided by the points it can have, so every question weighs the same. A new benchmark begins with the way you chose on the [first page](#new-benchmark), and a new question with the way of the one before it. Test your choice with [Try an answer](#try-an-answer).
+I punti di una domanda vengono divisi per quelli che può ottenere, quindi ogni domanda ha lo stesso peso. Un nuovo benchmark comincia con il modo che hai scelto nella [prima pagina](#new-benchmark), e una nuova domanda con quello della domanda precedente. Verifica la tua scelta con [Prova una risposta](#try-an-answer).
 
-**Short answer** looks in the reply for the last `The answer is` or `The final answer is`, with or without a colon, and reads the first line of text after it. If these words are missing, the first line of the reply must be the answer and nothing else.
+**Risposta breve** cerca nella risposta l’ultimo `The answer is` o `The final answer is`, con o senza due punti, e legge la prima riga di testo che segue. Se queste parole mancano, la prima riga della risposta deve contenere la risposta e nient’altro.
 
-| Correct answer | Reply | Result |
+| Risposta corretta | Risposta del modello | Risultato |
 | --- | --- | --- |
-| `Paris` | `It lies on the Seine. The answer is: paris.` | Right |
-| `Paris` | `Paris` | Right |
-| `Paris` | `The answer is: **Paris**` | Right |
-| `Paris` | `**The answer is:** Paris` | No credit, the bold marks are around the wrong words |
-| `Paris` | `The capital is Paris` | No credit, the answer does not stand alone |
-| `Paris` | `The answer is: Paris, France` | No credit, there is another word |
-| `85` | `The answer is: 85.0` | Right, the numbers are equal |
-| `85` | `The answer is: 85 minutes` | No credit, there is a unit |
-| `1000` | `The answer is: 1,000` | No credit, write numbers without a separator |
-| `10.5` | `The answer is: 10,5` | No credit, the decimal sign differs |
-| `B` | `The answer is: (B)` | Right |
-| `Velázquez` | `The answer is: Velazquez` | No credit, the accent is missing |
+| `Paris` | `It lies on the Seine. The answer is: paris.` | Giusta |
+| `Paris` | `Paris` | Giusta |
+| `Paris` | `The answer is: **Paris**` | Giusta |
+| `Paris` | `**The answer is:** Paris` | Nessun punto, i segni del grassetto racchiudono le parole sbagliate |
+| `Paris` | `The capital is Paris` | Nessun punto, la risposta non è da sola |
+| `Paris` | `The answer is: Paris, France` | Nessun punto, c’è un’altra parola |
+| `85` | `The answer is: 85.0` | Giusta, i numeri sono uguali |
+| `85` | `The answer is: 85 minutes` | Nessun punto, c’è un’unità |
+| `1000` | `The answer is: 1,000` | Nessun punto, scrivi i numeri senza separatore |
+| `10.5` | `The answer is: 10,5` | Nessun punto, il segno decimale è diverso |
+| `B` | `The answer is: (B)` | Giusta |
+| `Velázquez` | `The answer is: Velazquez` | Nessun punto, manca l’accento |
 
-Capital letters, a final dot, bold marks around the answer and a space after a comma do not matter. In `The answer is`, the capital T does. Say in your question which unit, language and decimal sign you expect.
+Le maiuscole, un punto finale, i segni del grassetto intorno alla risposta e uno spazio dopo una virgola non contano. In `The answer is` conta invece la T maiuscola. Indica nella tua domanda quale unità, quale lingua e quale segno decimale ti aspetti.
 
-**Ask the model to end with “The answer is: …”** adds a line after your question: `End your reply with one line in this form: The answer is: X`. The model then knows where to put its answer, and can explain itself before. Leave the mark in place unless your question already asks for this. The line is part of the question, so it is sent, saved and shown in the preview. It is in English, also when your question is not. The box has a mark in a new question, also in one that you change from another way to **Short answer**.
+**Chiedi al modello di finire con “The answer is: …”** aggiunge una riga dopo la tua domanda: `End your reply with one line in this form: The answer is: X`. Il modello sa allora dove mettere la risposta, e prima può spiegarsi. Lascia la spunta, a meno che la tua domanda non lo chieda già. La riga fa parte della domanda, quindi viene inviata, salvata e mostrata nell’anteprima. È in inglese, anche quando la tua domanda non lo è. La casella è spuntata in una nuova domanda, e anche in una che passi da un altro modo a **Risposta breve**.
 
-**Exact text** wants the same characters and nothing else, with the same capitals, spaces and line breaks. For `Wednesday`, the reply `Wednesday` is right. `wednesday`, `Wednesday.`, `"Wednesday"` and `It is Wednesday` get nothing. End your question with a sentence such as `Reply with the weekday and nothing else.` If your text begins or ends with a space or an empty line, a message says so, because the reply must have it too.
+**Testo identico** vuole gli stessi caratteri e nient’altro, con le stesse maiuscole, gli stessi spazi e gli stessi a capo. Per `Wednesday`, la risposta `Wednesday` è giusta. `wednesday`, `Wednesday.`, `"Wednesday"` e `It is Wednesday` non ottengono nulla. Finisci la tua domanda con una frase come `Reply with the weekday and nothing else.` Se il tuo testo comincia o finisce con uno spazio o una riga vuota, un messaggio lo dice, perché deve averli anche la risposta.
 
-**JSON fields** is for data. JSON is a way to write named values in braces, and each named value is a field. If the answer is `{"chairs": 3, "total": 135}`, a reply can earn 3 points:
+**Campi JSON** serve per i dati. JSON è un modo di scrivere tra parentesi graffe dei valori con un nome, e ogni valore con un nome è un campo. Se la risposta corretta è `{"chairs": 3, "total": 135}`, una risposta può ottenere 3 punti:
 
-| Reply | Points | Why |
+| Risposta del modello | Punti | Perché |
 | --- | --- | --- |
-| `{"total": 135, "chairs": 3}` | 3 of 3 | The order does not matter |
-| `{"chairs": 3, "total": 120}` | 2 of 3 | One value is wrong |
-| `{"chairs": 3, "total": "135"}` | 2 of 3 | A number in quotes is text, not a number |
-| `{"chairs": 3, "total": 135.0}` | 2 of 3 | `135` and `135.0` count as different |
-| `{"chairs": 3, "total": 135, "currency": "EUR"}` | 2 of 3 | The form has a field too many |
-| `{"chairs": 3}` | 1 of 3 | The form and one value are lost |
-| `The order is {"chairs": 3, "total": 135}` | 0 of 3 | There is text around the object |
+| `{"total": 135, "chairs": 3}` | 3 su 3 | L’ordine non conta |
+| `{"chairs": 3, "total": 120}` | 2 su 3 | Un valore è sbagliato |
+| `{"chairs": 3, "total": "135"}` | 2 su 3 | Un numero tra virgolette è testo, non un numero |
+| `{"chairs": 3, "total": 135.0}` | 2 su 3 | `135` e `135.0` contano come diversi |
+| `{"chairs": 3, "total": 135, "currency": "EUR"}` | 2 su 3 | La forma ha un campo di troppo |
+| `{"chairs": 3}` | 1 su 3 | Si perdono la forma e un valore |
+| `The order is {"chairs": 3, "total": 135}` | 0 su 3 | C’è del testo intorno all’oggetto |
 
-Three backticks around the object, which many models add, also cost every point. So name the fields in your question and end it with `Return only the JSON object, without a code block.` Text in a value must match letter by letter, capitals included, and the order inside a list counts. Your answer needs 1 to 12 fields. Their names can have up to 64 letters from A to Z, digits, hyphens, underscores and dots.
+Anche tre accenti gravi intorno all’oggetto, che molti modelli aggiungono, fanno perdere tutti i punti. Perciò indica i campi nella tua domanda e finiscila con `Return only the JSON object, without a code block.` Il testo di un valore deve corrispondere lettera per lettera, maiuscole comprese, e l’ordine dentro un elenco conta. La tua risposta richiede da 1 a 12 campi. I loro nomi possono avere fino a 64 caratteri tra lettere dalla A alla Z, cifre, trattini, trattini bassi e punti.
 
-**I judge it** gives no score by itself. Modelshot collects the replies, and you score each one afterwards with [Review an answer](#review-an-answer), or with the [AI judge](#ai-judge) from the command line. Until then the reply has no grade and is left out of the average. Under **What a good answer must do**, write one point in each field, such as `Names the two causes` or `Has fewer than 100 words`. **Add another point** adds a field, up to 12, and the cross removes one. Each point can have up to 1 KiB. Write points that a person can answer with yes or no, so that two people come to the same result.
+**Giudico io** non dà da solo un punteggio. Modelshot raccoglie le risposte, e tu le valuti poi una per una con [Valuta una risposta](#review-an-answer), oppure con il [giudice AI](#ai-judge) dalla riga di comando. Fino ad allora la risposta non ha una valutazione e resta fuori dalla media. In **Che cosa deve fare una buona risposta**, scrivi un criterio in ogni campo, per esempio `Names the two causes` o `Has fewer than 100 words`. **Aggiungi criterio** aggiunge un campo, fino a 12, e la X ne rimuove uno. Ogni criterio può arrivare a 1 KiB. Scrivi criteri a cui una persona può rispondere con sì o no, così due persone arrivano allo stesso risultato.
 
-In the terminal, the field `rule` of the sheet says it, with `short`, `exact`, `json` or `written`. `modelshot benchmark new --rule exact` sets it for all questions.
+Nel terminale, lo indica il campo `rule` del foglio, con `short`, `exact`, `json` o `written`. `modelshot benchmark new --rule exact --out quiz.json` scrive un foglio con questa regola. Con `--from FILE` imposta la regola per tutte le domande del file.
 
-### Try an answer
+### Prova una risposta
 
-Type what a model could reply, and see at once if it would count as right. It uses the same check as a real run. Nothing is sent, and what you type here is not saved.
+Scrivi che cosa potrebbe rispondere un modello, e vedi subito se conterebbe come giusto. Usa lo stesso controllo di un’esecuzione reale. Non viene inviato nulla, e quello che scrivi qui non viene salvato.
 
-The field is there for every question that Modelshot checks itself. It is missing with **I judge it**. The result appears when both your own answer and the reply you try are filled in.
+Il campo c’è per ogni domanda che Modelshot controlla da solo. Manca con **Giudico io**. Il risultato compare quando sono compilate sia la tua risposta corretta sia la risposta che provi.
 
-| Message | What it means |
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **Right. It gets full credit.** | This reply earns every point. |
-| **No credit. The final answer differs.** | Modelshot read an answer that is not yours. Look for a unit, a second word, a missing accent, bold marks around the wrong words, or a small letter at the start of `The answer is`. |
-| **No credit. The reply has to be only the answer, or end with “The answer is: …”.** | The reply is a sentence, and Modelshot cannot tell which part is the answer. |
-| **No credit. The text differs, spaces and signs included.** | With **Exact text**, every character counts. |
-| **No credit. It must be one JSON object with exactly these fields.** | With **JSON fields**, there is other text, or a field is missing or too many. |
-| **2 of 3 points. total should be 135.** | With **JSON fields**, this value differs. The others earn their points. |
+| **Giusta. Ottiene il punteggio pieno.** | Questa risposta ottiene tutti i punti. |
+| **Nessun punto. La risposta finale è diversa.** | Modelshot ha letto una risposta che non è la tua. Cerca un’unità, una seconda parola, un accento mancante, i segni del grassetto intorno alle parole sbagliate, o una minuscola all’inizio di `The answer is`. |
+| **Nessun punto. Il testo deve contenere solo la risposta, oppure terminare con “The answer is: …”.** | La risposta è una frase, e Modelshot non può sapere quale parte è la risposta. |
+| **Nessun punto. Il testo è diverso. Contano anche gli spazi e i segni.** | Con **Testo identico** conta ogni carattere. |
+| **Nessun punto. Deve essere un unico oggetto JSON con esattamente questi campi.** | Con **Campi JSON** c’è altro testo, oppure manca un campo o ce n’è uno di troppo. |
+| **2 di 3 punti. total dovrebbe essere 135.** | Con **Campi JSON** questo valore è diverso. Gli altri ottengono i loro punti. |
 
-See [How to check the reply](#how-to-check-the-reply) for the points of each way.
+Vedi [Come controllare la risposta](#how-to-check-the-reply) per i punti di ogni modo.
 
-Test more than the perfect reply. For example:
+Non provare solo la risposta perfetta. Per esempio:
 
-- Your own answer with a full sentence around it.
-- The answer with its unit, or without its accent.
-- A wrong answer that looks similar. It must fail.
+- La tua risposta con intorno una frase completa.
+- La risposta con la sua unità, o senza il suo accento.
+- Una risposta sbagliata che sembra simile. Non deve ottenere punti.
 
-If a good reply gets no credit, change the question so that it asks for a clearer form, or take another way to check it.
+Se una buona risposta non ottiene punti, cambia la domanda in modo che chieda una forma più chiara, oppure scegli un altro modo di controllarla.
 
-The field holds one line. Line breaks in a text that you paste become spaces. So a reply that goes on after its answer on a new line can fail here and pass in a run. In a benchmark with [several versions](#several-versions-of-a-question), your reply is compared with the answer of **Version 1**.
+Il campo contiene una sola riga. Gli a capo di un testo che incolli diventano spazi. Perciò una risposta che continua su una nuova riga dopo la soluzione può non superare il controllo qui e superarlo in un’esecuzione. In un benchmark con [più varianti](#several-versions-of-a-question), la risposta che provi viene confrontata con quella della **Variante 1**.
 
-In the terminal, use `modelshot benchmark try FILE --question 3 --answer TEXT`.
+Nel terminale, usa `modelshot benchmark try FILE --question 3 --answer TEXT`.
 
-### Topic, level and ID
+### Argomento, livello e ID
 
-Labels that sort your questions, so the results can show which kind of question a model fails. They are not sent to the model and do not change how a reply is checked.
+Etichette che ordinano le tue domande, così i risultati possono mostrare quale tipo di domanda un modello sbaglia. Non vengono inviate al modello e non cambiano il modo in cui viene controllata una risposta.
 
-Open **Topic, level and ID** at the end of a question. You can leave everything as it is. It becomes useful when a benchmark has questions of different kinds.
+Apri **Argomento, livello e ID** in fondo a una domanda. Puoi lasciare tutto com’è. Diventa utile quando un benchmark ha domande di tipo diverso.
 
-| Field | What it is for | At first |
+| Campo | A che cosa serve | All’inizio |
 | --- | --- | --- |
-| **Topic** | The subject, such as `history`. The results show the score and the changes of each topic. | `general` |
-| **Skill** | What the question asks the model to do, such as `dates`. [Scores by skill](#scores-by-skill) shows a line for each topic and skill together. | `general` |
-| **ID** | A name for this one question in the benchmark file and in the preview. No two questions can have the same. | `question-1`, `question-2` and so on |
-| **Level** | How hard you think it is: 1 for easy, 2 for medium, 3 for hard. | 2 |
+| **Argomento** | La materia, per esempio `history`. I risultati mostrano il punteggio e le variazioni di ogni argomento. | `general` |
+| **Abilità** | Che cosa chiede di fare la domanda al modello, per esempio `dates`. [Punteggi per abilità](#scores-by-skill) mostra una riga per ogni coppia di argomento e abilità. | `general` |
+| **ID** | Un nome per questa singola domanda nel file di benchmark e nell’anteprima. Due domande non possono avere lo stesso. | `question-1`, `question-2` e così via |
+| **Livello** | Quanto la ritieni difficile: 1 per facile, 2 per media, 3 per difficile. | 2 |
 
-Give the same topic to questions that belong together, spelled the same way each time. Two or three topics with several questions each say more than ten topics with one.
+Dai lo stesso argomento alle domande che vanno insieme, scritto ogni volta allo stesso modo. Due o tre argomenti con più domande ciascuno dicono di più di dieci argomenti con una sola.
 
-Nobody checks the level. A question of level 3 is worth the same as one of level 1. In a benchmark with [several versions of each question](#several-versions-of-a-question), the changing questions with the same topic, skill and level are compared as one group.
+Nessuno controlla il livello. Una domanda di livello 3 vale quanto una di livello 1. In un benchmark con [più varianti di ogni domanda](#several-versions-of-a-question), le domande che cambiano e che hanno lo stesso argomento, la stessa abilità e lo stesso livello vengono confrontate come un unico gruppo.
 
-You rarely need to change an ID. A question keeps its ID when you edit the benchmark. If you remove a question, a later version can give its ID to another one. The list of answers shows the first line of a question and not its ID.
+Raramente serve cambiare un ID. Una domanda mantiene il suo ID quando modifichi il benchmark. Se rimuovi una domanda, una versione successiva può dare il suo ID a un’altra. L’elenco delle risposte mostra la prima riga di una domanda e non il suo ID.
 
-Topic, skill and ID can have up to 64 letters from A to Z, digits, hyphens, underscores and dots. You can type anything. A label that has to be written in another way shows how below the field, such as **Saved as Historia-de-Espana.**
+Argomento, abilità e ID possono avere fino a 64 caratteri tra lettere dalla A alla Z, cifre, trattini, trattini bassi e punti. Puoi scrivere qualsiasi cosa. Se un’etichetta deve essere scritta in un altro modo, sotto il campo vedi come, per esempio **Salvato come Historia-de-Espana.**
 
-In the terminal, the sheet has the fields `topic`, `skill`, `level` and `id`.
+Nel terminale, il foglio ha i campi `topic`, `skill`, `level` e `id`.
 
-### Questions from a spreadsheet
+### Domande da un foglio di calcolo
 
-Adds many questions at once from two columns of a spreadsheet, or from a CSV file. You see what was understood before anything is added to your benchmark.
+Aggiunge molte domande in una volta da due colonne di un foglio di calcolo, o da un file CSV. Vedi che cosa è stato capito prima che venga aggiunto qualcosa al tuo benchmark.
 
-1. In your spreadsheet, select two columns: the question, and its correct answer. A third column can say why the answer is right.
-2. Copy them, and paste them into the box on this page.
-3. Look at the list below **3 questions found**, or whatever the number is. It shows the first five.
-4. Choose **Add 3 questions**. The button shows how many will be added.
+1. Nel tuo foglio di calcolo, seleziona due colonne: la domanda e la sua risposta corretta. Una terza colonna può dire perché la risposta è giusta.
+2. Copiale, e incollale nel riquadro di questa pagina.
+3. Guarda l’elenco sotto **3 domande trovate**, o qualunque sia il numero. Mostra le prime cinque.
+4. Scegli **Aggiungi 3 domande**. Il pulsante mostra quante ne verranno aggiunte.
 
-The page opens with **Paste questions from a spreadsheet** when you begin a benchmark, or with **Paste from a spreadsheet** below your questions. That button is missing in a benchmark with [several versions of a question](#several-versions-of-a-question), and a CSV file that you open then is refused, because it has one version of each question.
+La pagina si apre con **Incolla domande da un foglio di calcolo** quando cominci un benchmark, o con **Incolla da foglio di calcolo** sotto le tue domande. Quel pulsante manca in un benchmark con [più varianti di una domanda](#several-versions-of-a-question), e un file CSV che apri in quel momento viene rifiutato, perché ha una sola variante di ogni domanda.
 
-**Choose a CSV file…** reads a file in place of pasting. CSV is a plain text form that every spreadsheet program can save. Files that end in `.csv`, `.tsv` or `.txt` work, up to 1 MiB. If your program offers CSV in UTF-8, take that one, so that every accent arrives as you wrote it. An Excel, Numbers or OpenDocument file cannot be read itself. Save it as CSV first. The text of the file appears in the box, where you can correct it. If you typed or pasted something else there, add it or clear it first. Until then no file is opened, because it would replace your text.
+**Scegli file CSV…** legge un file invece del testo incollato. CSV è un formato di testo semplice che ogni programma per fogli di calcolo sa salvare. Funzionano i file che finiscono in `.csv`, `.tsv` o `.txt`, fino a 1 MiB. Se il tuo programma offre CSV in UTF-8, scegli quello, così ogni accento arriva come l’hai scritto. Un file di Excel, Numbers o OpenDocument non si può leggere direttamente. Salvalo prima come CSV. Il testo del file compare nel riquadro, dove puoi correggerlo. Se lì hai scritto o incollato qualcos’altro, prima aggiungilo o cancellalo. Fino ad allora non viene aperto nessun file, perché sostituirebbe il tuo testo.
 
-How the lines are read:
+Come vengono lette le righe:
 
-- One line of the spreadsheet is one question. Empty lines are skipped.
-- Columns are separated by tabs, commas or semicolons, with or without a space after them. If there is a tab, tabs count, unless a comma or a semicolon clearly fits better, for example because it splits the headings. Without a tab, Modelshot takes the sign that splits the largest part of the lines into two or three columns.
-- A cell that holds the separating sign or a line break has to stand in double quotes. Spreadsheet programs do this for you.
-- The first line is left out if its first two cells are headings, such as `Question` and `Answer`, `Prompt` and `Expected`, or `Pregunta` and `Respuesta`. Any other heading is taken for a question, so remove it.
-- A first column with numbers is left out if the headings say so, such as `No`, `Question` and `Answer`. If that column holds texts, no line is taken, because Modelshot cannot tell whether they belong to the question.
+- Una riga del foglio di calcolo è una domanda. Le righe vuote vengono saltate.
+- Le colonne sono separate da tabulazioni, virgole o punti e virgola, con o senza uno spazio dopo. Se c’è una tabulazione, contano le tabulazioni, a meno che una virgola o un punto e virgola non sia chiaramente più adatto, per esempio perché divide le intestazioni, o in un file `.csv` perché divide ogni riga e la tabulazione no. Senza tabulazioni, Modelshot sceglie il segno che divide la maggior parte delle righe in due o tre colonne.
+- Una cella che contiene il segno di separazione o un a capo deve stare tra virgolette doppie. I programmi per fogli di calcolo lo fanno per te.
+- La prima riga viene esclusa se le sue prime due celle sono intestazioni, come `Question` e `Answer`, `Prompt` ed `Expected`, o `Pregunta` e `Respuesta`. Se le intestazioni mettono prima la risposta, come `Answer` e `Question`, le due colonne si scambiano di posto. Qualsiasi altra intestazione viene presa per una domanda, quindi rimuovila.
+- Una prima colonna che si limita a numerare le domande viene esclusa. La sua intestazione è `No`, `Nr`, `#`, `ID` o una parola simile, oppure ogni cella sotto un’altra intestazione è vuota o un numero come `1` o `q-1`. Senza intestazioni deve contare le righe, come 1, 2 e 3. In quel caso leggi **La prima colonna, “No”, è esclusa. Se le domande ne hanno bisogno, scrivine il contenuto nelle domande.**
+- Se prima della domanda c’è una colonna con un’altra intestazione, come `Topic`, e contiene dei testi, non viene presa nessuna riga, perché Modelshot non può sapere se fanno parte della domanda. Lo stesso succede con intestazioni come `Input`, `Question` e `Answer`.
 
-New questions are checked like the last question of your draft, and as a **Short answer** if there is none. With **JSON fields**, the second column has to hold JSON objects. With **I judge it**, the second column is what a good answer must do.
+Le nuove domande vengono controllate come l’ultima domanda della tua bozza, e come **Risposta breve** se non ce n’è nessuna. Con **Campi JSON**, la seconda colonna deve contenere oggetti JSON. Con **Giudico io**, la seconda colonna è ciò che deve fare una buona risposta.
 
-For short answers, **Ask the model to end with “The answer is: …”** adds a line to each question, so Modelshot finds the answer in a long reply. It is on at first. Leave it out if your questions already ask for it. See [How to check the reply](#how-to-check-the-reply).
+Per le risposte brevi, **Chiedi al modello di finire con “The answer is: …”** aggiunge una riga a ogni domanda, così Modelshot trova la risposta in un testo lungo. All’inizio è attivato. Disattivalo se le tue domande lo chiedono già. Vedi [Come controllare la risposta](#how-to-check-the-reply).
 
-| Message | What it means |
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **Every line needs a question and its answer. Copy both columns at once.** | No question was found. Often only one column was copied. |
-| **1 line without a question or an answer is left out: “Capital?”.** | One of the two cells is empty. The message quotes the first such line. |
-| **1 line with more than three columns left out. Copy only the question, the answer and the reason.** | Modelshot does not guess which column holds the answer. |
-| **A benchmark holds up to 50 questions. The first 50 are added.** | The rest is left out. The number is lower if your draft already has questions. |
+| **Ogni riga deve avere una domanda e la sua risposta. Copia le due colonne insieme.** | Non è stata trovata nessuna domanda. Spesso è stata copiata una sola colonna. |
+| **1 riga senza domanda o senza risposta è esclusa: “Capital?”.** | Una delle due celle è vuota. Il messaggio cita la prima riga di questo tipo. |
+| **1 riga con più di tre colonne esclusa. Copia solo la domanda, la risposta e il motivo.** | Modelshot non prova a indovinare quale colonna contiene la risposta. |
+| **Un benchmark contiene al massimo 50 domande. Vengono aggiunte le prime 50.** | Il resto viene escluso. Il numero è più basso se la tua bozza contiene già delle domande. |
 
-Adding saves nothing yet. The questions stand closed in your list, where you can open and change each one. If the benchmark has no name, it gets the name of the file. A question that occurs twice is added twice, and [saving](#save-a-benchmark) then tells you which ones are the same. **Back** returns without adding anything and keeps your text. The form then says **3 pasted questions are not added yet.** Choose **Show** to return to them or **Discard** to forget them. The benchmark is not saved before you decide. If you began with this page, **Back** asks before your text is lost.
+Quando aggiungi le domande, non viene ancora salvato nulla. Le domande sono chiuse nel tuo elenco, dove puoi aprire e modificare ognuna. Se il benchmark non ha un nome, riceve quello del file. Una domanda presente due volte viene aggiunta due volte, e il [salvataggio](#save-a-benchmark) ti dice poi quali sono uguali. **Indietro** torna senza aggiungere nulla e conserva il tuo testo. Il modulo dice allora **3 domande incollate non sono ancora state aggiunte.** Scegli **Mostra** per tornarci o **Elimina** per scartarle. Il benchmark non viene salvato prima della tua decisione. Se hai cominciato da questa pagina, **Indietro** chiede conferma prima che il tuo testo vada perso.
 
-In the terminal, `modelshot benchmark new --from FILE` reads a CSV file, and `modelshot benchmark new --from - --name NAME` the lines you paste. Both save the questions to your library. With `--out SHEET` they write a sheet that you can still change.
+Nel terminale, `modelshot benchmark new --from FILE` legge un file CSV, e `modelshot benchmark new --from - --name NAME` le righe che incolli. Entrambi salvano le domande nella tua libreria. Con `--out SHEET` scrivono un foglio che puoi ancora modificare.
 
-### Several versions of a question
+### Più varianti di una domanda
 
-Lets you write each question in three or more versions with other facts. Every snapshot repeats one version and also asks another one that changes, so a model cannot know it by heart.
+Ti permette di scrivere ogni domanda in tre o più varianti con altri dati. Ogni snapshot ripete una variante e ne pone anche un’altra che cambia, così un modello non può conoscerla a memoria.
 
-You find the box **Write several versions of each question** under **More options**. It is off at first and applies to the whole benchmark.
+Trovi la casella **Scrivi più varianti di ogni domanda** in **Altre opzioni**. All’inizio è disattivata e vale per l’intero benchmark.
 
-| What changes | Off | On |
+| Che cosa cambia | Disattivata | Attivata |
 | --- | --- | --- |
-| You write for each question | 1 version | 3 to 128 versions |
-| A snapshot asks for each question | 1 version | 2 versions |
-| The same in every recheck | Every question | One version of every question |
-| Different in every recheck | Nothing | Another version of every question |
+| Per ogni domanda scrivi | 1 variante | Da 3 a 128 varianti |
+| Per ogni domanda uno snapshot pone | 1 variante | 2 varianti |
+| Uguale in ogni nuovo controllo | Ogni domanda | Una variante di ogni domanda |
+| Diverso in ogni nuovo controllo | Nulla | Un’altra variante di ogni domanda |
 
-Leave it off for your first benchmark. It is less to write, a run is shorter, and you always compare replies to the same questions.
+Lasciala disattivata per il tuo primo benchmark. C’è meno da scrivere, un’esecuzione è più breve, e confronti sempre risposte alle stesse domande.
 
-Turn it on if you measure the same model many times, and want to know if a good score also holds for questions it has not just seen. The results then show two scores. [Replay score](#replay-score) is for the version that repeats, and [Fresh score](#fresh-score) for the one that changes. The price is more writing and twice as many requests: 10 questions ask 20 in each snapshot.
+Attivala se misuri molte volte lo stesso modello e vuoi sapere se un buon punteggio vale anche per domande che non ha appena visto. I risultati mostrano allora due punteggi. Il [Punteggio delle domande ripetute](#replay-score) è per la variante che si ripete, e il [Punteggio delle domande nuove](#fresh-score) per quella che cambia. In cambio c’è più da scrivere e servono il doppio delle richieste: 10 domande ne pongono 20 in ogni snapshot.
 
-When you turn it on, your text becomes **Version 1**, and each question gets two more empty versions. **Add version** adds one. **Remove version** takes one out at once, without a way to bring it back, and is missing while a question has only 3. Each version has its own question, answer and note. The way to check the reply, the points for a judge, the topic, the skill, the level and the ID are shared. With **JSON fields**, every version needs the same field names.
+Quando la attivi, il tuo testo diventa la **Variante 1**, e ogni domanda riceve altre due varianti vuote. **Aggiungi variante** ne aggiunge una. **Rimuovi variante** ne toglie subito una, senza modo di recuperarla, e manca finché una domanda ne ha solo 3. Ogni variante ha la propria domanda, la propria risposta e la propria nota. Il modo di controllare la risposta, i criteri per chi giudica, l’argomento, l’abilità, il livello e l’ID sono in comune. Con **Campi JSON**, ogni variante richiede gli stessi nomi di campo.
 
-Change the facts and keep the task. For example, with the question about the parcel that arrives 3 working days later:
+Cambia i dati e mantieni il compito. Per esempio, con la domanda sul pacco che arriva 3 giorni lavorativi dopo:
 
-| Version | The parcel leaves on | Correct answer |
+| Variante | Il pacco parte di | Risposta corretta |
 | --- | --- | --- |
-| **Version 1** | Friday | `Wednesday` |
-| **Version 2** | Monday | `Thursday` |
-| **Version 3** | Thursday | `Tuesday` |
+| **Variante 1** | venerdì | `Wednesday` |
+| **Variante 2** | lunedì | `Thursday` |
+| **Variante 3** | giovedì | `Tuesday` |
 
-Keep the versions equally hard. If one is harder, the score moves although the model did not change, and Modelshot cannot notice that.
+Fai in modo che le varianti siano ugualmente difficili. Se una è più difficile, il punteggio si sposta anche se il modello non è cambiato, e Modelshot non può accorgersene.
 
-The [seed](#seed) of the first snapshot decides which version repeats. It is not always **Version 1**. A [recheck](#recheck) asks it again, and picks a changing version that the snapshot before did not ask. With 3 versions, the changing one goes back and forth between the other two. Write more for a long series.
+Il [seed](#seed) del primo snapshot decide quale variante si ripete. Non è sempre la **Variante 1**. Un [nuovo controllo](#recheck) la ripropone, e sceglie una variante che cambia, diversa da quella posta nello snapshot precedente. Con 3 varianti, quella che cambia si alterna tra le altre due. Per una serie lunga scrivine di più.
 
-If you turn the box off again, only **Version 1** of each question is saved. The other versions stay in the draft until you save or leave, in case you change your mind.
+Se disattivi di nuovo la casella, di ogni domanda viene salvata solo la **Variante 1**. Le altre varianti restano nella bozza finché non salvi o non esci, nel caso tu cambi idea.
 
-In the terminal, `modelshot benchmark new --rotating --out quiz.json` writes a sheet with versions.
+Nel terminale, `modelshot benchmark new --rotating --out quiz.json` scrive un foglio con le varianti.
 
-### Version and credits
+### Versione e riconoscimenti
 
-A version number that tells two states of your benchmark apart, and four short notes about who wrote its questions and where they come from. You need none of them for a first try.
+Un numero di versione che distingue due stati del tuo benchmark, e quattro brevi note su chi ha scritto le sue domande e da dove provengono. Per una prima prova non te ne serve nessuna.
 
-Open **More options** below the questions to see them.
+Apri **Altre opzioni** sotto le domande per vederle.
 
-**Version** matters after a change. A score only means something together with the questions behind it, so every saved change gets a version of its own. A new benchmark starts with `1`. When you [edit](#preview-a-benchmark) one, Modelshot fills in the next that is free in your library: `2` after `1`, `1.10` after `1.9`, and `beta-2` after `beta`. You can type another. It can have up to 64 letters from A to Z, digits, hyphens, underscores and dots. If it has to be written in another way, the line below says **Written as** and shows how.
+**Versione** è importante dopo una modifica. Un punteggio ha senso solo insieme alle domande su cui si basa, quindi ogni modifica salvata riceve una propria versione. Un nuovo benchmark comincia con `1`. Quando ne [modifichi](#preview-a-benchmark) uno, Modelshot inserisce la prossima libera nella tua libreria: `2` dopo `1`, `1.10` dopo `1.9`, e `beta-2` dopo `beta`. Puoi scriverne un’altra. Può avere fino a 64 caratteri tra lettere dalla A alla Z, cifre, trattini, trattini bassi e punti. Se deve essere scritta in un altro modo, la riga sotto dice **Viene scritta come** e mostra come.
 
-The four notes stay with the benchmark, also when you share it:
+Le quattro note restano con il benchmark, anche quando lo condividi:
 
-| Field | What to write | At first |
+| Campo | Che cosa scrivere | All’inizio |
 | --- | --- | --- |
-| **Author** | Who wrote the questions. Name the first author too if you copied something. | `Local author` |
-| **Where the questions come from** | A book, an exam or a web address, or that you wrote them yourself | `Original` |
-| **Terms of reuse** | What others may do with them, such as `Private` or the name of a license like `CC BY 4.0` | `Private` |
-| **How they were selected** | Why these questions and not others, such as `The ten we get most often` | `Manual` |
+| **Autore** | Chi ha scritto le domande. Se hai copiato qualcosa, indica anche il primo autore. | `Local author` |
+| **Da dove vengono le domande** | Un libro, un esame o un indirizzo web, oppure che le hai scritte tu | `Original` |
+| **Condizioni di riutilizzo** | Che cosa possono farne gli altri, per esempio `Private` o il nome di una licenza come `CC BY 4.0` | `Private` |
+| **Come sono state scelte** | Perché queste domande e non altre, per esempio `The ten we get most often` | `Manual` |
 
-They change nothing in how a model is tested. Fill them in before you share the benchmark, and best before the first snapshot. They help you too when you open the file a year later.
+Non cambiano nulla nel modo in cui viene provato un modello. Compilale prima di condividere il benchmark, e meglio ancora prima del primo snapshot. Aiutano anche te quando apri il file un anno dopo.
 
-**Terms of reuse** is a note and not a lock. It stops nobody who has the file. Modelshot cannot tell if you have the right to share a text, so check that yourself.
+**Condizioni di riutilizzo** è una nota e non un blocco. Non ferma nessuno che abbia il file. Modelshot non può sapere se hai il diritto di condividere un testo, quindi verificalo tu.
 
-When you edit a benchmark, the first three notes stay. **How they were selected** changes to `Manual selection or edit from SHA-256` and a long code. The code is the checksum of the version you started from, so a reader can see where yours comes from. You can add to it or write something else.
+Quando modifichi un benchmark, le prime tre note restano. **Come sono state scelte** diventa `Manual selection or edit from SHA-256` seguito da un codice lungo. Il codice è il checksum della versione da cui sei partito, così chi legge può vedere da dove proviene la tua. Puoi aggiungere qualcosa o scrivere altro.
 
-None of the four can be empty, and each can have up to 4,096 bytes, about as many letters. They hold no line breaks. A break that you paste becomes a space. The [preview](#preview-a-benchmark) shows the author and the terms below the name, and the other two under **Source and verification**.
+Nessuna delle quattro può essere vuota, e ognuna può avere fino a 4.096 byte, circa altrettante lettere. Non contengono a capo. Un a capo che incolli diventa uno spazio. L’[anteprima](#preview-a-benchmark) mostra l’autore e le condizioni sotto il nome, e le altre due in **Fonte e verifica**.
 
-This part also holds the box for [several versions of a question](#several-versions-of-a-question). That is something else: it writes one question in different ways inside the same benchmark.
+Questa parte contiene anche la casella per [più varianti di una domanda](#several-versions-of-a-question). È un’altra cosa: serve a scrivere una domanda in modi diversi dentro lo stesso benchmark.
 
-In the terminal, the sheet has the fields `version`, `author`, `source`, `license` and `selection`.
+Nel terminale, il foglio ha i campi `version`, `author`, `source`, `license` e `selection`.
 
-### Save a benchmark
+### Salva un benchmark
 
-Checks what you wrote and keeps the benchmark in your library on this computer. Nothing is sent. If something is missing, Modelshot says what it is and takes you there.
+Controlla quello che hai scritto e conserva il benchmark nella tua libreria su questo computer. Non viene inviato nulla. Se manca qualcosa, Modelshot dice che cos’è e ti porta lì.
 
-The button at the top of the page is **Save benchmark** for a new one and **Save new version** when you edit one. If everything is there, the [preview](#preview-a-benchmark) of the finished benchmark opens with the message **Saved to your library.** From there you can use it in a new snapshot.
+Il pulsante in alto nella pagina è **Salva benchmark** per uno nuovo e **Salva nuova versione** quando ne modifichi uno. Se c’è tutto, si apre l’[anteprima](#preview-a-benchmark) del benchmark finito con il messaggio **Salvato nella tua libreria.** Da lì puoi usarlo in un nuovo snapshot.
 
-If something is missing, a line at the top says how much, and names the first thing. For example: **3 things left before it can be saved. Name: Give the benchmark a name.** Each field that needs you has a red outline with a message below it, and its question has a warning sign in the list. The first of them is ready for you to type. When it is right, its message disappears, and **Take me there** leads to the next one. Then choose the button again.
+Se manca qualcosa, una riga in alto dice quanto, e indica la prima cosa. Per esempio: **Mancano 3 cose per poterlo salvare. Nome: Dai un nome al benchmark.** Ogni campo che richiede il tuo intervento ha un contorno rosso con un messaggio sotto, e la sua domanda ha un segnale di avviso nell’elenco. Nel primo di questi campi puoi scrivere subito. Quando è corretto, il suo messaggio scompare, e **Portami lì** conduce al successivo. Poi scegli di nuovo il pulsante.
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **Give the benchmark a name.** | Type a name. |
-| **Use at least one letter from A to Z or one digit.** | A name, topic, skill or ID has only signs or letters that the file cannot hold. Add a plain letter or a digit. |
-| **Write the question.** | A question is empty. Fill it in, or remove it. |
-| **This asks the same as question 1.** | Two questions are equal. Change or remove one. |
-| **This repeats another version of the same question.** | Change the facts in one of the versions. |
-| **Add the correct answer.** | Only a question that you judge yourself can do without one. |
-| **This cannot be checked as a short answer. Write it on one line.** | The answer has a line break, or only signs that the check takes away or finds in an empty reply. Shorten it, or use another [way to check the reply](#how-to-check-the-reply). |
-| **2 pasted questions are not added yet.** | You left the page [Questions from a spreadsheet](#questions-from-a-spreadsheet) without adding them. **Show** returns to them. **Discard** forgets them. |
-| **Write the answer as JSON, such as {"city": "Paris"}.** | Check the braces, the quotes and the commas. |
-| **Use 1 to 12 fields.** | Remove some, or ask for them in a second question. |
-| **Rename the field** and more | A field name has a space, an accent or another sign, or is too long. |
-| **The number in** a field **is too long to be compared exactly. Put it in quotes.** | Write it as text, and ask the model for text too. |
-| **Use the same field names in every version.** | Compare them with **Version 1**. |
-| **Write 3 to 128 versions of this question.** | The question has too few or too many [versions](#several-versions-of-a-question). Choose **Add version**, or remove some. |
-| **Say what a good answer must do.** | A point is empty. Fill it in, or remove it with its cross. |
-| **Question 1 has the same ID.** | Change one of the two under [Topic, level and ID](#topic-level-and-id). |
-| **Select at least one question.** | Every box is empty. Set a mark. |
-| **A benchmark holds up to 50 questions. Remove some.** | Write the rest as a second benchmark. |
-| **Give it a version, such as 1.** | The version is empty, or it has no plain letter and no digit. |
-| **Your library already has this version. Write another one.** | A benchmark with this name and version exists. Change one of the two. |
-| **Fill in the four credits, each on one line.** | One of the [four notes](#version-and-credits) is empty or longer than 4,096 bytes. |
-| **Shorten** and a size | A text is too long. The sizes are 96 KiB for a question, 8 KiB for an answer, 4 KiB for a note and 1 KiB for a point. |
+| **Dai un nome al benchmark.** | Scrivi un nome. |
+| **Usa almeno una lettera dalla A alla Z o una cifra.** | Un nome, un argomento, un’abilità o un ID ha solo segni, o lettere che il file non può contenere. Aggiungi una lettera semplice o una cifra. |
+| **Scrivi la domanda.** | Una domanda è vuota. Compilala o rimuovila. |
+| **Chiede la stessa cosa della domanda 1.** | Due domande sono uguali. Cambiane o rimuovine una. |
+| **Ripete un’altra variante della stessa domanda.** | Cambia i dati in una delle varianti. |
+| **Aggiungi la risposta corretta.** | Solo una domanda che giudichi tu può farne a meno. |
+| **Non è possibile controllarla come risposta breve. Scrivila su una sola riga.** | La risposta ha un a capo, oppure solo segni che il controllo toglie o trova in una risposta vuota. Accorciala, o usa un altro [modo di controllare la risposta](#how-to-check-the-reply). |
+| **2 domande incollate non sono ancora state aggiunte.** | Hai lasciato la pagina [Domande da un foglio di calcolo](#questions-from-a-spreadsheet) senza aggiungerle. **Mostra** ci torna. **Elimina** le scarta. |
+| **Scrivi la risposta in JSON, per esempio {"city": "Paris"}.** | Controlla le parentesi graffe, le virgolette e le virgole. |
+| **Usa da 1 a 12 campi.** | Rimuovine alcuni, oppure chiedili in una seconda domanda. |
+| **Rinomina il campo** e altro | Il nome di un campo ha uno spazio, un accento o un altro segno, oppure è troppo lungo. |
+| **Il numero in** un campo **è troppo lungo per un confronto esatto. Mettilo tra virgolette.** | Scrivilo come testo, e chiedi un testo anche al modello. |
+| **Usa gli stessi nomi di campo in ogni variante.** | Confrontali con la **Variante 1**. |
+| **Scrivi da 3 a 128 varianti di questa domanda.** | La domanda ha troppo poche o troppe [varianti](#several-versions-of-a-question). Scegli **Aggiungi variante**, oppure rimuovine alcune. |
+| **Indica che cosa deve fare una buona risposta.** | Un criterio è vuoto. Compilalo, o rimuovilo con la sua X. |
+| **La domanda 1 ha lo stesso ID.** | Cambia uno dei due in [Argomento, livello e ID](#topic-level-and-id). |
+| **Seleziona almeno una domanda.** | Tutte le caselle sono vuote. Metti una spunta. |
+| **Un benchmark contiene al massimo 50 domande. Rimuovine alcune.** | Scrivi il resto come secondo benchmark. |
+| **Indica una versione, per esempio 1.** | La versione è vuota, oppure non ha né una lettera semplice né una cifra. |
+| **La tua libreria contiene già questa versione. Scrivine un’altra.** | Esiste un benchmark con questo nome e questa versione. Cambia uno dei due. |
+| **Compila i quattro campi dei riconoscimenti, ciascuno su una sola riga.** | Una delle [quattro note](#version-and-credits) è vuota o supera 4.096 byte. |
+| **Accorcia** e una dimensione | Un testo è troppo lungo. Le dimensioni sono 96 KiB per una domanda, 8 KiB per una risposta, 4 KiB per una nota e 1 KiB per un criterio. |
 
-Two more messages can stand in red above the page. **pack exceeds 4 MiB** means that the whole benchmark has too much text, about four million letters, so split it into two. **data containing a provider credential** means that one of your API keys is somewhere in the text. Remove it.
+Sopra la pagina possono comparire in rosso altri due messaggi. **il file di benchmark supera 4 MiB** significa che l’intero benchmark ha troppo testo, circa quattro milioni di lettere, quindi dividilo in due. **i dati contengono una credenziale del provider** significa che da qualche parte nel testo c’è una delle tue chiavi API. Rimuovila.
 
-Saving writes one file into the folder `benchmarks` of your [data folder](#data-folder). It holds the questions, the answers, the notes, the points of judgment, the labels and the credits as readable text. What you typed in [Try an answer](#try-an-answer) is not in it, and neither are questions without a mark. A dot at the end of a short answer is left out, because the check ignores it.
+Il salvataggio scrive un file nella cartella `benchmarks` della tua [cartella dei dati](#data-folder). Contiene le domande, le risposte, le note, i criteri di giudizio, le etichette e i riconoscimenti come testo leggibile. Non contiene quello che hai scritto in [Prova una risposta](#try-an-answer), né le domande senza spunta. Un punto alla fine di una risposta breve viene tralasciato, perché il controllo lo ignora.
 
-A saved version never changes. **Save new version** writes a second file beside the first, even if you changed nothing. If the form of a new snapshot was using the earlier version, it takes the new one, and the message is **Saved to your library. New snapshot uses this version now.** Your snapshots keep the questions they were made with.
+Una versione salvata non cambia mai. **Salva nuova versione** scrive un secondo file accanto al primo, anche se non hai cambiato nulla. Se il modulo di un nuovo snapshot usava la versione precedente, prende quella nuova, e il messaggio è **Salvato nella tua libreria. “Nuovo snapshot” ora usa questa versione.** I tuoi snapshot mantengono le domande con cui sono stati creati.
 
-Snapshots made with two versions cannot be compared, however small the change is, even a credit. So correct your questions before you begin a long series. See [Two snapshots cannot be compared](#two-snapshots-cannot-be-compared).
+Gli snapshot creati con due versioni non si possono confrontare, per quanto piccola sia la modifica, anche solo un riconoscimento. Perciò correggi le tue domande prima di cominciare una serie lunga. Vedi [Due snapshot non si possono confrontare](#two-snapshots-cannot-be-compared).
 
-Modelshot checks the form of what you wrote. It cannot tell that an answer is wrong or a question unclear. Read each question in the preview as if you were the model. Can you answer from the text alone, and is your answer the one below it?
+Modelshot controlla la forma di quello che hai scritto. Non può sapere se una risposta è sbagliata o se una domanda è poco chiara. Leggi ogni domanda nell’anteprima come se fossi il modello. Riesci a rispondere con il solo testo, e la tua risposta è quella che c’è sotto?
 
-In the terminal, `modelshot benchmark check FILE` names everything that is missing, and `modelshot benchmark save FILE` saves it.
+Nel terminale, `modelshot benchmark check FILE` indica tutto ciò che manca, e `modelshot benchmark save FILE` lo salva.
 
-## Settings and tools
+## Impostazioni e strumenti
 
-### Settings page
+### Pagina Impostazioni
 
-The page where you choose how Modelshot looks and how it opens. It changes only the application itself, never your snapshots or the way a model is asked.
+La pagina in cui scegli l’aspetto di Modelshot e come si apre. Cambia solo l’applicazione stessa, mai i tuoi snapshot né il modo in cui viene interrogato un modello.
 
-To open it, choose **Settings** near the bottom of the sidebar, or press Ctrl and `,`. On a Mac, press Command instead of Ctrl.
+Per aprirla, scegli **Impostazioni** in fondo alla barra laterale, oppure premi Ctrl e `,`. Su un Mac, premi Comando invece di Ctrl.
 
-Every change works at once and is saved for the next start. There is no button to save, and the note beside the title says so: **Saved as you change them**.
+Ogni modifica ha effetto subito e viene salvata per il prossimo avvio. Non c’è un pulsante per salvare, e la nota accanto al titolo lo dice: **Salvate a ogni modifica**.
 
-| Setting | What it changes |
+| Impostazione | Che cosa cambia |
 | --- | --- |
-| **Language** | The language of the menus, the explanations and the results. See [Language](#language). |
-| **Text size** | How large text and controls are. See [Text size](#text-size). |
-| **Theme** | Light or dark colors. See [Theme](#theme). |
-| **Sidebar** | Names or only icons at the left edge. See [Sidebar](#sidebar). |
-| **Reduce motion** | Whether controls fade and slide. See [Reduce motion](#reduce-motion). |
-| **First page** | The page you see after a start. See [First page](#first-page). |
-| **Remember the window** | Whether the window opens with its last size. See [Remember the window](#remember-the-window). |
-| **Tour** | **Take the tour** shows the application on a simulated example. See [The tour](#the-tour). |
-| **First steps** | Shows or hides a short list for beginners on the Snapshots page. See [First steps](#first-steps). |
-| **Data folder** | Shows where your files are. **Copy path** copies that place, so that you can paste it into a file manager or a terminal. See [Data folder](#data-folder). |
+| **Lingua** | La lingua dei menu, delle spiegazioni e dei risultati. Vedi [Lingua](#language). |
+| **Dimensione testo** | Quanto sono grandi il testo e i controlli. Vedi [Dimensione testo](#text-size). |
+| **Tema** | Colori chiari o scuri. Vedi [Tema](#theme). |
+| **Barra laterale** | Nomi o solo icone sul bordo sinistro. Vedi [Barra laterale](#sidebar). |
+| **Riduci movimento** | Se i controlli sfumano e scorrono. Vedi [Riduci movimento](#reduce-motion). |
+| **Pagina iniziale** | La pagina che vedi dopo un avvio. Vedi [Pagina iniziale](#first-page). |
+| **Ricorda finestra** | Se la finestra si apre con la sua ultima dimensione. Vedi [Ricorda finestra](#remember-the-window). |
+| **Tour** | **Fai il tour** mostra l’applicazione con un esempio simulato. Vedi [Il tour](#the-tour). |
+| **Primi passi** | Mostra o nasconde un breve elenco per principianti nella pagina Snapshot. Vedi [Primi passi](#first-steps). |
+| **Cartella dei dati** | Mostra dove si trovano i tuoi file. **Copia percorso** copia quella posizione, così puoi incollarla in un gestore di file o in un terminale. Vedi [Cartella dei dati](#data-folder). |
 
-**Restore defaults** at the top right returns the look and the start of the application to their first state. See [Restore defaults](#restore-defaults).
+**Ripristina predefinite** in alto a destra riporta l’aspetto e l’avvio dell’applicazione allo stato iniziale. Vedi [Ripristina predefinite](#restore-defaults).
 
-The provider, the model and the options of a run are not on this page. You choose them in the form for a [new snapshot](#new-snapshot), and **Save defaults** there keeps some of them. See [Save defaults](#save-defaults). Commands in a terminal do not use the settings of this page.
+Il provider, il modello e le opzioni di un’esecuzione non sono in questa pagina. Li scegli nel modulo per un [nuovo snapshot](#new-snapshot), e lì **Ricorda scelte** ne conserva alcuni. Vedi [Ricorda scelte](#save-defaults). I comandi in un terminale non usano le impostazioni di questa pagina.
 
-While a run you started is in progress, **Settings** and **Tools** wait until it ends. You can still change the size of the text with the keys. A scheduled run does not block the page.
+Mentre è in corso un’esecuzione che hai avviato, **Impostazioni** e **Strumenti** aspettano che finisca. Puoi comunque cambiare la dimensione del testo con i tasti. Un’esecuzione pianificata non blocca la pagina.
 
-If a red box says **These settings last until you close Modelshot. They could not be saved**, the rest of the line gives the reason, such as a full disk or a missing permission. Correct it and change any setting again.
+Se un riquadro rosso dice **Queste impostazioni valgono fino alla chiusura di Modelshot. Non è stato possibile salvarle**, il resto della riga indica il motivo, per esempio un disco pieno o un’autorizzazione mancante. Correggilo e cambia di nuovo un’impostazione qualsiasi.
 
-In the terminal, `modelshot config` shows and changes the defaults of a run. The other settings only change how the window looks.
+Nel terminale, `modelshot config` mostra e cambia i valori predefiniti di un’esecuzione. Le altre impostazioni cambiano solo l’aspetto della finestra.
 
-### Language
+### Lingua
 
-The language that the application speaks: English, Spanish, French, German, Portuguese or Italian. Modelshot starts in English on every computer, whatever language your system uses.
+La lingua in cui parla l’applicazione: inglese, spagnolo, francese, tedesco, portoghese o italiano. Modelshot parte in inglese su ogni computer, qualunque sia la lingua del tuo sistema.
 
-To choose another one, open **Settings** and take it from the list beside **Language**, under **Appearance**. Before you have a snapshot, the six languages also stand at the bottom of the **Snapshots** page. Each one has the name that its speakers give it, so you find your own even if you cannot read the rest of the page. The change works at once.
+Per sceglierne un’altra, apri **Impostazioni** e selezionala dall’elenco accanto a **Lingua**, in **Aspetto**. Finché non hai uno snapshot, le sei lingue si trovano anche in fondo alla pagina **Snapshot**. Ognuna ha il nome che le dà chi la parla, così trovi la tua anche se non sai leggere il resto della pagina. La modifica ha effetto subito.
 
-It changes the menus, the buttons, the explanations, the messages, and the way dates and numbers are written. These stay as they are:
+Cambiano i menu, i pulsanti, le spiegazioni, i messaggi e il modo di scrivere date e numeri. In un campo per un numero, come **Temperatura**, puoi scrivere una virgola o un punto prima dei decimali. Queste cose restano invece come sono:
 
-- What a model receives. A question in other words is another question, and you could no longer compare its answers with the earlier ones.
-- Questions, answers, reviews and names, which stay in the language in which somebody wrote them.
-- Snapshots and exported files, which hold their notes in English. So a file means the same on every computer.
+- Ciò che riceve un modello. Una domanda con altre parole è un’altra domanda, e non potresti più confrontare le sue risposte con quelle precedenti.
+- Domande, risposte, valutazioni umane e nomi, che restano nella lingua in cui qualcuno li ha scritti.
+- Snapshot e file esportati, che contengono le loro note in inglese. Così un file ha lo stesso significato su ogni computer.
 
-To ask a model in your own language, [write a benchmark](#new-benchmark) in it.
+Per interrogare un modello nella tua lingua, [scrivi un benchmark](#new-benchmark) in quella lingua.
 
-In the terminal, everything is in English, so that a script reads the same words on every computer. There is no command to change it.
+Nel terminale, tutto è in inglese, così uno script legge le stesse parole su ogni computer. Non c’è un comando per cambiarlo.
 
-### Text size
+### Dimensione testo
 
-How large text and controls are on the screen, from 80% to 200%. Automatic chooses a size that suits the height of your display.
+Quanto sono grandi il testo e i controlli sullo schermo, dall’80% al 200%. La scelta automatica usa una dimensione adatta all’altezza del tuo schermo.
 
-Make the letters bigger if you have to lean forward to read them. Everything else grows with them.
+Ingrandisci le lettere se devi sporgerti in avanti per leggerle. Tutto il resto cresce con loro.
 
-Choose it under **Appearance** in **Settings**:
+Scegli la dimensione in **Aspetto** in **Impostazioni**:
 
-- **Automatic** is on by default. If you clear the box, the size stays at the number that is shown.
-- The minus and plus buttons change the size to the next step of 10%. They also turn **Automatic** off.
+- **Automatica** è attivata per impostazione predefinita. Se togli la spunta, la dimensione resta al numero mostrato.
+- I pulsanti meno e più portano la dimensione al passo successivo del 10%. Disattivano anche **Automatica**.
 
-You can change the size on every page, also during a run:
+Puoi cambiare la dimensione in ogni pagina, anche durante un’esecuzione:
 
-| To do this | Use |
+| Per fare questo | Usa |
 | --- | --- |
-| Change the size step by step | Hold Ctrl and turn the mouse wheel, or pinch on a touchpad |
-| Make text larger | Ctrl and `+` |
-| Make text smaller | Ctrl and `-` |
-| Return to **Automatic** | Ctrl and `0` |
+| Cambiare la dimensione passo per passo | Tieni premuto Ctrl e gira la rotellina del mouse, oppure pizzica un touchpad |
+| Ingrandire il testo | Ctrl e `+` |
+| Rimpicciolire il testo | Ctrl e `-` |
+| Tornare ad **Automatica** | Ctrl e `0` |
 
-On a Mac, press Command instead of Ctrl. After each of these changes the new size stands at the top of the window for a moment.
+Su un Mac, premi Comando invece di Ctrl. Dopo ognuna di queste modifiche, la nuova dimensione compare per un momento in alto nella finestra.
 
-With **Automatic**, the size depends on the height of the display in the units that your system uses. On a display that your system enlarges, this number is smaller than the number of pixels.
+Con **Automatica**, la dimensione dipende dall’altezza dello schermo nelle unità usate dal tuo sistema. Su uno schermo che il tuo sistema ingrandisce, questo numero è più piccolo del numero di pixel.
 
-| Height of the display | Size |
+| Altezza dello schermo | Dimensione |
 | --- | --- |
-| Under 800 | 110% |
-| 800 to 1299 | 120% |
-| 1300 to 1899 | 140% |
-| 1900 or more | 160% |
+| Meno di 800 | 110% |
+| Da 800 a 1299 | 120% |
+| Da 1300 a 1899 | 140% |
+| 1900 o più | 160% |
 
-The display on which the window opened counts. If you move the window to another display and the text does not suit it, choose a size yourself. If the system does not report the display, **Automatic** means 120%.
+Conta lo schermo su cui si è aperta la finestra. Se sposti la finestra su un altro schermo e il testo non va bene lì, scegli tu una dimensione. Se il sistema non comunica i dati dello schermo, **Automatica** significa 120%.
 
-Large text needs more room. In a small window the sidebar changes to icons, and if there is still too little room, scroll bars let you reach the rest of the page. If you prefer a large text and the names in the sidebar, make the window wider.
+Un testo grande richiede più spazio. In una finestra piccola la barra laterale passa alle icone, e se lo spazio è ancora troppo poco, le barre di scorrimento ti permettono di raggiungere il resto della pagina. Se preferisci un testo grande e i nomi nella barra laterale, allarga la finestra.
 
-In the terminal, the letters are those of your terminal, so there is no command for it.
+Nel terminale, le lettere sono quelle del tuo terminale, quindi non c’è un comando per questo.
 
-### Theme
+### Tema
 
-Whether Modelshot uses light colors, dark colors, or follows the setting of your computer. Your files and results stay the same.
+Se Modelshot usa colori chiari, colori scuri, o segue l’impostazione del tuo computer. I tuoi file e risultati restano uguali.
 
-| Choice | What you see |
+| Scelta | Che cosa vedi |
 | --- | --- |
-| **System** | The light or dark setting of Windows or macOS, also when it changes. This is the default. |
-| **Light** | Dark text on a light page. |
-| **Dark** | Light text on a dark page. |
+| **Sistema** | L’impostazione chiara o scura di Windows o macOS, anche quando cambia. È il valore predefinito. |
+| **Chiaro** | Testo scuro su una pagina chiara. |
+| **Scuro** | Testo chiaro su una pagina scura. |
 
-On Linux the application does not receive the setting of the system, so **System** always means light colors there. Choose **Dark** yourself if you want it.
+In Linux l’applicazione non riceve l’impostazione del sistema, quindi lì **Sistema** significa sempre colori chiari. Se vuoi quelli scuri, scegli tu **Scuro**.
 
-The change is visible at once and stays for the next start. There are three places to make it:
+La modifica si vede subito e resta per il prossimo avvio. Puoi farla in tre posti:
 
-- **Settings**, under **Appearance**.
-- **Tools**, also under **Appearance**.
-- The [search](#find-anything), where the three are called **System theme**, **Light theme** and **Dark theme**.
+- **Impostazioni**, in **Aspetto**.
+- **Strumenti**, anche lì in **Aspetto**.
+- La [ricerca](#find-anything), dove i tre si chiamano **Tema di sistema**, **Tema chiaro** e **Tema scuro**.
 
-In the terminal, the colors are those of your terminal, so there is no command for it.
+Nel terminale, i colori sono quelli del tuo terminale, quindi non c’è un comando per questo.
 
-### Sidebar
+### Barra laterale
 
-The sidebar is the column at the left edge that leads to every page. It can show icons with their names, or only the icons to leave more room for the page.
+La barra laterale è la colonna sul bordo sinistro che porta a ogni pagina. Può mostrare le icone con i loro nomi, oppure solo le icone per lasciare più spazio alla pagina.
 
-| Choice | What you see |
+| Scelta | Che cosa vedi |
 | --- | --- |
-| **Automatic** | Names and icons while the window has room for both, and only icons in a narrow window. This is the default. |
-| **Icons only** | Always only the icons. |
+| **Automatica** | Nomi e icone finché la finestra ha spazio per entrambi, e solo icone in una finestra stretta. È il valore predefinito. |
+| **Solo icone** | Sempre solo le icone. |
 
-With **Automatic**, a larger [text size](#text-size) and this manual beside the page also take room. So the names can disappear although you did not change the window. Make the window wider, choose a smaller text or close the manual to see them again.
+Con **Automatica**, occupano spazio anche una [dimensione del testo](#text-size) più grande e questa guida accanto alla pagina. Perciò i nomi possono scomparire anche se non hai cambiato la finestra. Per vederli di nuovo, allarga la finestra, scegli un testo più piccolo o chiudi la guida.
 
-While you see only icons:
+Finché vedi solo le icone:
 
-- Rest the pointer on an icon to read its name.
-- The list **Recent** of your latest snapshots is reduced to the snapshot that is open. The [Snapshots page](#snapshots-page) still has all of them.
-- A [schedule](#active-schedule) that is active shows as a dot on its icon.
+- Tieni il puntatore su un’icona per leggere il suo nome.
+- L’elenco **Recenti** dei tuoi ultimi snapshot si riduce allo snapshot aperto. La [pagina Snapshot](#snapshots-page) li contiene ancora tutti.
+- Una [pianificazione](#active-schedule) attiva si vede come un punto sulla sua icona.
 
-Choose **Icons only** if you want a wide page for long answers, and know the icons already.
+Scegli **Solo icone** se vuoi una pagina larga per risposte lunghe e conosci già le icone.
 
-In the terminal, there is no sidebar and no command for it.
+Nel terminale, non c’è una barra laterale né un comando per questo.
 
-### Reduce motion
+### Riduci movimento
 
-Stops the small movements of the application, such as switches that slide and panels that fade in. It is off by default.
+Ferma i piccoli movimenti dell’applicazione, come gli interruttori che scorrono e i pannelli che compaiono in dissolvenza. È disattivato per impostazione predefinita.
 
-Turn it on if movement on the screen tires or disturbs you. Controls then change at once, and the squares that show the progress of a run no longer pulse.
+Attivalo se il movimento sullo schermo ti stanca o ti disturba. I controlli cambiano allora di colpo, e le caselle che mostrano l’avanzamento di un’esecuzione non pulsano più.
 
-Nothing else changes. Modelshot does not read the similar setting of your operating system, so turn this one on yourself even if you use that one.
+Non cambia nient’altro. Modelshot non legge l’impostazione simile del tuo sistema operativo, quindi attiva tu questa anche se usi quella.
 
-In the terminal, nothing moves, so there is no command for it.
+Nel terminale, non si muove nulla, quindi non c’è un comando per questo.
 
-### First page
+### Pagina iniziale
 
-The page that Modelshot shows after a start. Choose the one where you usually begin.
+La pagina che Modelshot mostra dopo un avvio. Scegli quella da cui cominci di solito.
 
-| Choice | Good if you mostly |
+| Scelta | Adatta se di solito |
 | --- | --- |
-| **Snapshots** | Read and compare earlier results. This is the default. |
-| **New snapshot** | Ask a model right away. It only opens the form. Nothing is sent before you start a run yourself. |
-| **Benchmarks** | Write or edit your own questions. |
+| **Snapshot** | Leggi e confronti risultati precedenti. È il valore predefinito. |
+| **Nuovo snapshot** | Interroghi subito un modello. Apre solo il modulo. Non viene inviato nulla prima che tu avvii un’esecuzione. |
+| **Benchmark** | Scrivi o modifichi le tue domande. |
 
-The choice counts from the next start. The page you are on stays open.
+La scelta vale dal prossimo avvio. La pagina in cui ti trovi resta aperta.
 
-If you start Modelshot by opening a file, that file is shown instead of the first page.
+Se avvii Modelshot aprendo un file, viene mostrato quel file invece della pagina iniziale.
 
-In the terminal, each command goes straight to its result, so there is no first page.
+Nel terminale, ogni comando porta direttamente al suo risultato, quindi non c’è una pagina iniziale.
 
-### Remember the window
+### Ricorda finestra
 
-Opens Modelshot with the size that the window had when you closed it. It is on by default.
+Apre Modelshot con la dimensione che aveva la finestra quando l’hai chiusa. È attivato per impostazione predefinita.
 
-Modelshot keeps the width, the height and whether the window filled the whole screen. It does not keep the position, because your system decides where a window appears. If the last size does not fit the display, the window opens smaller.
+Modelshot conserva la larghezza, l’altezza e se la finestra occupava tutto lo schermo. Non conserva la posizione, perché è il tuo sistema a decidere dove compare una finestra. Se l’ultima dimensione non sta nello schermo, la finestra si apre più piccola.
 
-If you turn it off, the kept size is deleted. From then on each start uses the usual first size, which is roomy and fits your display.
+Se lo disattivi, la dimensione conservata viene eliminata. Da quel momento ogni avvio usa la prima dimensione abituale, che è ampia e sta nel tuo schermo.
 
-Turn it off, for example, if you share a computer or often change between a large display and a small one.
+Disattivalo, per esempio, se condividi un computer o se passi spesso da uno schermo grande a uno piccolo.
 
-In the terminal, your terminal keeps its own window, so there is no command for it.
+Nel terminale, è il terminale a gestire la propria finestra, quindi non c’è un comando per questo.
 
-### Restore defaults
+### Ripristina predefinite
 
-Returns the look and the start of the application to their first state with one click. Your snapshots, benchmarks and keys stay as they are.
+Riporta con un clic l’aspetto e l’avvio dell’applicazione allo stato iniziale. I tuoi snapshot, i benchmark e le chiavi restano come sono.
 
-The button stands at the top right of **Settings**. It works at once, without a question. The message **The interface is back to its defaults.** confirms it. There is no button to undo it, but you can choose each setting again.
+Il pulsante si trova in alto a destra in **Impostazioni**. Ha effetto subito, senza chiedere conferma. Il messaggio **L’interfaccia è tornata alle impostazioni predefinite.** lo conferma. Non c’è un pulsante per annullare, ma puoi scegliere di nuovo ogni impostazione.
 
-| Returns to its first state | Value |
+| Torna allo stato iniziale | Valore |
 | --- | --- |
-| [Language](#language) | English |
-| [Text size](#text-size) | **Automatic** |
-| [Theme](#theme) | **System** |
-| [Sidebar](#sidebar) | **Automatic** |
-| [Reduce motion](#reduce-motion) | Off |
-| [First page](#first-page) | **Snapshots** |
-| [Remember the window](#remember-the-window) | On |
-| [First steps](#first-steps) | Shown until every step is done |
-| Width of the list of answers | The first width |
+| [Lingua](#language) | Inglese |
+| [Dimensione testo](#text-size) | **Automatica** |
+| [Tema](#theme) | **Sistema** |
+| [Barra laterale](#sidebar) | **Automatica** |
+| [Riduci movimento](#reduce-motion) | Disattivato |
+| [Pagina iniziale](#first-page) | **Snapshot** |
+| [Ricorda finestra](#remember-the-window) | Attivato |
+| [Primi passi](#first-steps) | Visibili finché ogni passo non è completato |
+| Larghezza dell’elenco delle risposte | La prima larghezza |
 
-The button does not touch your snapshots and benchmarks, the pinned [baseline](#baseline), your [saved models](#saved-models), your [settings profiles](#settings-profiles), a remembered key, or what [Save defaults](#save-defaults) kept.
+Il pulsante non tocca i tuoi snapshot e benchmark, lo [snapshot di riferimento](#baseline) impostato, i tuoi [modelli salvati](#saved-models), i tuoi [profili di impostazioni](#settings-profiles), una chiave ricordata, né quello che ha conservato [Ricorda scelte](#save-defaults).
 
-To return the form for a new snapshot to its first values, change them there and choose **Save defaults** again.
+Per riportare il modulo di un nuovo snapshot ai suoi primi valori, cambiali lì e scegli di nuovo **Ricorda scelte**.
 
-In the terminal, `modelshot config --reset` restores the defaults of a run. How the window looks has no command.
+Nel terminale, `modelshot config --reset` ripristina i valori predefiniti di un’esecuzione. Per l’aspetto della finestra non c’è un comando.
 
-### Tools menu
+### Menu Strumenti
 
-A menu with actions that belong to no single page. It opens a file, starts the tour, makes an example, reads the list of snapshots again and changes the colors.
+Un menu con azioni che non appartengono a una singola pagina. Apre un file, avvia il tour, crea un esempio, legge di nuovo l’elenco degli snapshot e cambia i colori.
 
-Choose **Tools** at the bottom of the sidebar.
+Scegli **Strumenti** in fondo alla barra laterale.
 
-| Item | What it does |
+| Voce | Che cosa fa |
 | --- | --- |
-| **Open snapshot…** | Opens a snapshot from any folder. Ctrl and O does the same. You can also choose a benchmark file here. See [Open a snapshot file](#open-a-snapshot-file). |
-| **Take the tour** | Shows the main parts of the application in about one minute, on a simulated example. See [The tour](#the-tour). |
-| **Run offline example** | Makes two simulated snapshots and opens them as a comparison. |
-| **Rebuild index** | Reads every saved snapshot again and makes a fresh list. See [Rebuild index](#rebuild-index). |
-| **System**, **Light**, **Dark** | Choose the colors. See [Theme](#theme). |
-| **Keyboard shortcuts** | Shows the list of keys. See [Keyboard shortcuts](#keyboard-shortcuts). |
-| **About Modelshot** | Shows the version. **Typeface license** opens the license of the letters on the screen. |
+| **Apri snapshot…** | Apre uno snapshot da qualsiasi cartella. Ctrl e O fanno la stessa cosa. Qui puoi scegliere anche un file di benchmark. Vedi [Apri un file di snapshot](#open-a-snapshot-file). |
+| **Fai il tour** | Mostra in circa un minuto le parti principali dell’applicazione, con un esempio simulato. Vedi [Il tour](#the-tour). |
+| **Esegui esempio offline** | Crea due snapshot simulati e li apre come confronto. |
+| **Ricostruisci indice** | Legge di nuovo ogni snapshot salvato e crea un elenco nuovo. Vedi [Ricostruisci indice](#rebuild-index). |
+| **Sistema**, **Chiaro**, **Scuro** | Scelgono i colori. Vedi [Tema](#theme). |
+| **Scorciatoie da tastiera** | Mostra l’elenco dei tasti. Vedi [Scorciatoie da tastiera](#keyboard-shortcuts). |
+| **Informazioni su Modelshot** | Mostra la versione. **Licenza del carattere** apre la licenza delle lettere sullo schermo. |
 
-**Run offline example** needs no account, key or network, and costs nothing. Its two snapshots have 12 questions each. The first has only correct answers, the second has some wrong ones, so you can see what a loss looks like. The questions are the same each time.
+**Esegui esempio offline** non richiede un account, una chiave né la rete, e non costa nulla. I suoi due snapshot hanno 12 domande ciascuno. Il primo ha solo risposte corrette, il secondo ne ha alcune sbagliate, così puoi vedere che aspetto ha una perdita. Le domande sono le stesse ogni volta.
 
-Each example is saved in a folder of its own inside `examples`, in your [data folder](#data-folder). It is not added to your saved snapshots. To see one of its files later, choose **Open snapshot…**. You can delete these folders at any time.
+Ogni esempio viene salvato in una propria cartella dentro `examples`, nella tua [cartella dei dati](#data-folder). Non viene aggiunto ai tuoi snapshot salvati. Per vedere in seguito uno dei suoi file, scegli **Apri snapshot…**. Puoi eliminare queste cartelle in qualsiasi momento.
 
-The example brings its own [baseline](#baseline). It goes when you go to another page of the sidebar or open another snapshot. If you had pinned one of your own, it returns then.
+L’esempio porta con sé un proprio [snapshot di riferimento](#baseline). Sparisce quando passi a un’altra pagina della barra laterale o apri un altro snapshot. Se ne avevi impostato uno tuo, in quel momento torna.
 
-While a run you started is in progress, the menu waits until it ends. A scheduled run does not block it.
+Mentre è in corso un’esecuzione che hai avviato, il menu aspetta che finisca. Un’esecuzione pianificata non lo blocca.
 
-In the terminal, each entry is a command of its own, such as `modelshot manual`, `modelshot paths` or `modelshot --version`.
+Nel terminale, ogni voce è un comando a sé, come `modelshot manual`, `modelshot paths` o `modelshot --version`.
 
-### Keyboard shortcuts
+### Scorciatoie da tastiera
 
-Keys that open pages, move through results and change the size of the text without the pointer. No shortcut starts a run or gives permission to send anything.
+Tasti che aprono pagine, ti spostano tra i risultati e cambiano la dimensione del testo senza il puntatore. Nessuna scorciatoia avvia un’esecuzione né dà l’autorizzazione a inviare qualcosa.
 
-To see the list in the application, choose **Tools** and **Keyboard shortcuts**, or press Ctrl and `/`. On a Mac, press Command instead of Ctrl.
+Per vedere l’elenco nell’applicazione, scegli **Strumenti** e **Scorciatoie da tastiera**, oppure premi Ctrl e `/`. Su un Mac, premi Comando invece di Ctrl.
 
-| Anywhere | Keys |
+| Ovunque | Tasti |
 | --- | --- |
-| New snapshot | Ctrl and N |
-| Search everything | Ctrl and F, or Ctrl and K |
-| Snapshots | Ctrl and 1 |
-| Benchmarks | Ctrl and 2 |
-| Schedule | Ctrl and 3 |
-| Marketplace | Ctrl and 4 |
-| Open a snapshot file | Ctrl and O |
+| Nuovo snapshot | Ctrl e N |
+| Cerca ovunque | Ctrl e F, oppure Ctrl e K |
+| Snapshot | Ctrl e 1 |
+| Benchmark | Ctrl e 2 |
+| Pianificazione | Ctrl e 3 |
+| Marketplace | Ctrl e 4 |
+| Aprire un file di snapshot | Ctrl e O |
 
-| Reading results | Keys |
+| Lettura dei risultati | Tasti |
 | --- | --- |
-| Overview, Answers or the last tab | 1, 2 or 3 |
-| Next answer | Down or J |
-| Previous answer | Up or K |
-| Move through the answer map | The four arrow keys |
-| Open the marked answer of the map | Enter |
+| Panoramica, Risposte o l’ultima scheda | 1, 2 o 3 |
+| Risposta successiva | Freccia giù o J |
+| Risposta precedente | Freccia su o K |
+| Spostarsi nella mappa delle risposte | I quattro tasti freccia |
+| Aprire la risposta evidenziata nella mappa | Invio |
 
-| Interface | Keys |
+| Interfaccia | Tasti |
 | --- | --- |
-| Next control | Tab |
-| Previous control | Shift and Tab |
-| Use the marked control | Space |
-| Scroll a page | Page Up, Page Down, Home or End |
-| Text larger, smaller or automatic | Ctrl and `+`, `-` or `0` |
-| Text larger or smaller | Ctrl and the mouse wheel |
-| Settings | Ctrl and `,` |
-| Close a panel | Esc |
-| Show the list of shortcuts | Ctrl and `/` |
+| Controllo successivo | Tab |
+| Controllo precedente | Maiusc e Tab |
+| Usare il controllo evidenziato | Spazio |
+| Scorrere una pagina | PagSu, PagGiù, Home o Fine |
+| Testo più grande, più piccolo o automatico | Ctrl e `+`, `-` o `0` |
+| Testo più grande o più piccolo | Ctrl e la rotellina del mouse |
+| Impostazioni | Ctrl e `,` |
+| Chiudere un pannello | Esc |
+| Mostrare l’elenco delle scorciatoie | Ctrl e `/` |
 
-| Help | Keys |
+| Aiuto | Tasti |
 | --- | --- |
-| Help for the control in use, or for the page | F1 |
-| Help for anything on the screen | Ctrl and a click on it |
+| Aiuto sul controllo in uso, o sulla pagina | F1 |
+| Aiuto su qualsiasi elemento dello schermo | Ctrl e un clic sull’elemento |
 
-An outline marks the control that the keyboard is on. If you hold Ctrl for a moment, everything that has an explanation gets an outline. See [Help beside every option](#help-beside-every-option).
+Un contorno indica il controllo su cui si trova la tastiera. Se tieni premuto Ctrl per un momento, tutto ciò che ha una spiegazione riceve un contorno. Vedi [Aiuto accanto a ogni opzione](#help-beside-every-option).
 
-What else to know:
+Che altro sapere:
 
-- The keys 1, 2, 3, J and K do nothing while you type in a field. The up and down arrows still move the list of answers while you search in it.
-- The line between the list of answers and the answer is a control too. Move to it with Tab, then press left or right to change the width of the list. You can also drag it. A double click returns it to its first width.
-- The keys of the first table, and those for **Settings** and for the list of shortcuts, wait while a run you started is in progress. They also wait while the **Review answer** form, a file dialog, the search or another panel is open, and while this manual covers the page.
-- During [the tour](#the-tour), left and right change the step and Esc ends it.
+- I tasti 1, 2, 3, J e K non fanno nulla mentre scrivi in un campo. Freccia su e Freccia giù spostano comunque l’elenco delle risposte mentre cerchi al suo interno.
+- Anche la linea tra l’elenco delle risposte e la risposta è un controllo. Raggiungila con Tab, poi premi Freccia sinistra o Freccia destra per cambiare la larghezza dell’elenco. Puoi anche trascinarla. Un doppio clic la riporta alla prima larghezza.
+- I tasti della prima tabella, e quelli per **Impostazioni** e per l’elenco delle scorciatoie, aspettano mentre è in corso un’esecuzione che hai avviato. Aspettano anche mentre è aperto il modulo **Valuta la risposta**, una finestra di dialogo per i file, la ricerca o un altro pannello, e mentre questa guida copre la pagina.
+- Durante [il tour](#the-tour), Freccia sinistra e Freccia destra cambiano passo ed Esc lo termina.
 
-In the terminal, the only keys are Ctrl and C, which end a run in order.
+Nel terminale, gli unici tasti sono Ctrl e C, che terminano un’esecuzione in modo ordinato.
 
-### Rebuild index
+### Ricostruisci indice
 
-The index is a small file that lets the list of snapshots open fast. Rebuilding reads every snapshot file again and makes a new index. It does not change any snapshot.
+L’indice è un piccolo file che permette all’elenco degli snapshot di aprirsi in fretta. La ricostruzione legge di nuovo ogni file di snapshot e crea un nuovo indice. Non cambia nessuno snapshot.
 
-Rebuild it when the list does not match the files on the disk:
+Ricostruiscilo quando l’elenco non corrisponde ai file sul disco:
 
-- You copied, renamed, replaced or deleted files in the `snapshots` folder while the application was open.
-- A command in a terminal saved a snapshot while the application was open.
-- The Snapshots page shows **Index unavailable. Reading local files directly.** The index is damaged or cannot be opened. The list still works, but can take longer to load.
+- Hai copiato, rinominato, sostituito o eliminato file nella cartella `snapshots` mentre l’applicazione era aperta.
+- Un comando in un terminale ha salvato uno snapshot mentre l’applicazione era aperta.
+- La pagina Snapshot mostra **Indice non disponibile. I file locali vengono letti direttamente.** L’indice è danneggiato o non si può aprire. L’elenco funziona comunque, ma può impiegare più tempo a caricarsi.
 
-Choose **Tools**, then **Rebuild index**. With many or large files this can take a while. At the end one of two messages appears:
+Scegli **Strumenti**, poi **Ricostruisci indice**. Con molti file o con file grandi può richiedere un po’ di tempo. Alla fine compare uno di questi due messaggi:
 
-- **Re-read snapshot files and rebuilt history.** The list is up to date.
-- **Re-read snapshot files. The index could not be written, so they are read every time.** The list is right, but the [data folder](#data-folder) cannot be written. Check the permissions of that folder and the free space on the disk.
+- **File di snapshot riletti e cronologia ricostruita.** L’elenco è aggiornato.
+- **File di snapshot riletti. Non è stato possibile scrivere l’indice, quindi i file vengono letti ogni volta.** L’elenco è giusto, ma non è possibile scrivere nella [cartella dei dati](#data-folder). Verifica i permessi di quella cartella e lo spazio libero sul disco.
 
-Modelshot also reads the folder at each start and after each run, so you rarely need this. Only files directly in `snapshots` whose names end in `.modelshot` are listed.
+Modelshot legge la cartella anche a ogni avvio e dopo ogni esecuzione, quindi ne hai bisogno di rado. Vengono elencati solo i file che si trovano direttamente in `snapshots` e il cui nome finisce in `.modelshot`.
 
-Every file is checked on the way. A file that fails is shown as **Invalid snapshot** and stays where it is. The same snapshot under two names counts once. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Lungo il percorso ogni file viene controllato. Un file che non supera il controllo viene mostrato come **Snapshot non valido** e resta dov’è. Lo stesso snapshot con due nomi conta una volta sola. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-The index is the file `history.sqlite3` in the data folder. It holds file names, times, providers, model names, benchmark names and scores, but no questions or answers. A damaged one is not deleted. It gets a new name that starts with `history-damaged`.
+L’indice è il file `history.sqlite3` nella cartella dei dati. Contiene nomi di file, orari, provider, nomi di modelli, nomi di benchmark e punteggi, ma nessuna domanda né risposta. Un indice danneggiato non viene eliminato. Riceve un nuovo nome che comincia con `history-damaged`.
 
-Rebuilding cannot bring back a snapshot whose file is gone. For that you need a [backup](#back-up-or-move-your-data).
+La ricostruzione non può recuperare uno snapshot il cui file non c’è più. Per quello ti serve una [copia di sicurezza](#back-up-or-move-your-data).
 
-In the terminal, `modelshot history --rebuild` does the same and prints the list.
+Nel terminale, `modelshot history --rebuild` fa la stessa cosa e stampa l’elenco.
 
-## Files and privacy
+## File e privacy
 
-### Data folder
+### Cartella dei dati
 
-One folder on this computer holds everything Modelshot saves for you: snapshots, your own benchmarks, reports and settings. Removing the application leaves this folder in place.
+Una cartella su questo computer contiene tutto ciò che Modelshot salva per te: snapshot, i tuoi benchmark, report e impostazioni. Se rimuovi l’applicazione, questa cartella resta al suo posto.
 
-To see where it is, open **Settings** and look at **Data folder** under **Your files**. The path stands there, and **Copy path** copies it. Paste it into the address line of a file manager or into a terminal.
+Per vedere dove si trova, apri **Impostazioni** e guarda **Cartella dei dati** in **I tuoi file**. Lì c’è il percorso, e **Copia percorso** lo copia. Incollalo nella barra dell’indirizzo di un gestore di file o in un terminale.
 
-| System | Usual place |
+| Sistema | Posizione abituale |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\Modelshot\data` |
 | macOS | `~/Library/Application Support/io.github.occarjlg6.Modelshot` |
 | Linux | `~/.local/share/modelshot` |
 
-On Linux the variable `XDG_DATA_HOME` can move it. On Windows and macOS the folder of an early preview stays in use if you have one.
+In Linux la variabile `XDG_DATA_HOME` può spostarla. In Windows e macOS resta in uso la cartella di una delle prime versioni di anteprima, se ne hai una.
 
-| In the folder | What it holds |
+| Nella cartella | Che cosa contiene |
 | --- | --- |
-| `snapshots` | Your snapshots, one file each. A file that ends in `.pending` belongs to a run in progress or to an interrupted one. |
-| `benchmarks` | The benchmarks in [your library](#your-library), also the ones you downloaded. |
-| `exports` | The suggested place for reports and other files that you save. |
-| `examples` | Pairs of simulated snapshots from the tour and from **Run offline example**. You can delete them. |
-| `recovered` | Files of interrupted runs, kept after **Recover offline**. |
-| `marketplace` | The last list of the [Marketplace](#marketplace-page) and your [sign-in](#sign-in-to-a-marketplace). Deleting it signs you out on this computer. |
-| `preferences.json` | What [Save defaults](#save-defaults) kept for the form of a new snapshot. |
-| `saved.json` | Your [saved models](#saved-models) and [settings profiles](#settings-profiles). |
-| `interface.json` | The choices of the [Settings page](#settings-page) and the size of the window. |
-| `kept-keys.json` | The names of the providers whose key your system remembers. It never holds a key. |
-| `baseline.id` | Which snapshot is the pinned [baseline](#baseline). |
-| `history.sqlite3` | The [index](#rebuild-index), a list that can be made again. |
-| `.lock` | An empty file. With it the application and the terminal take turns when both change something. |
+| `snapshots` | I tuoi snapshot, un file ciascuno. Un file che finisce in `.pending` appartiene a un’esecuzione in corso o a una interrotta. |
+| `benchmarks` | I benchmark della [tua libreria](#your-library), anche quelli che hai scaricato. |
+| `exports` | La posizione proposta per i report e gli altri file che salvi. |
+| `examples` | Coppie di snapshot simulati create dal tour e da **Esegui esempio offline**. Puoi eliminarle. |
+| `recovered` | I file di esecuzioni interrotte, conservati dopo **Recupera offline**. |
+| `marketplace` | L’ultimo elenco del [Marketplace](#marketplace-page) e il tuo [accesso](#sign-in-to-a-marketplace). Se la elimini, ti disconnetti su questo computer. |
+| `preferences.json` | Quello che [Ricorda scelte](#save-defaults) ha conservato per il modulo di un nuovo snapshot. |
+| `saved.json` | I tuoi [modelli salvati](#saved-models) e i tuoi [profili di impostazioni](#settings-profiles). |
+| `interface.json` | Le scelte della [pagina Impostazioni](#settings-page) e la dimensione della finestra. |
+| `kept-keys.json` | I nomi dei provider di cui il tuo sistema ricorda la chiave. Non contiene mai una chiave. |
+| `baseline.id` | Quale snapshot è impostato come [riferimento](#baseline). |
+| `history.sqlite3` | L’[indice](#rebuild-index), un elenco che si può ricreare. |
+| `.lock` | Un file vuoto. Serve perché l’applicazione e il terminale si alternino quando entrambi cambiano qualcosa. |
 
-Folders and files appear when they are first needed, so yours may have fewer.
+Cartelle e file compaiono quando servono per la prima volta, quindi i tuoi possono essere di meno.
 
-Names that start with `preferences-before-reset`, `saved-before-reset`, `interface-damaged` or `history-damaged` are old files that could not be read. Modelshot keeps them instead of deleting them. The same is true of a file in `benchmarks` that ends in `.damaged`. You can delete them when you do not need what is inside.
+I nomi che cominciano con `preferences-before-reset`, `saved-before-reset`, `interface-damaged` o `history-damaged` sono vecchi file che non è stato possibile leggere. Modelshot li conserva invece di eliminarli. Lo stesso vale per un file in `benchmarks` che finisce in `.damaged`. Puoi eliminarli quando non ti serve quello che contengono.
 
-On Linux and macOS, Modelshot creates its folders and files so that only your user account can read them. On Windows, the permissions of the parent folder apply.
+In Linux e macOS, Modelshot crea le sue cartelle e i suoi file in modo che solo il tuo account utente possa leggerli. In Windows valgono i permessi della cartella superiore.
 
-To use another folder, set the variable `MODELSHOT_HOME` to a full path before you start the application or a command. Both use it. This keeps separate projects apart:
+Per usare un’altra cartella, imposta la variabile `MODELSHOT_HOME` su un percorso completo prima di avviare l’applicazione o un comando. La usano entrambi. Così tieni separati progetti diversi:
 
 ```sh
 export MODELSHOT_HOME="$HOME/modelshot-work"
 modelshot-desktop
 ```
 
-In PowerShell on Windows:
+In PowerShell in Windows:
 
 ```powershell
 $env:MODELSHOT_HOME = "$HOME\modelshot-work"
 modelshot-desktop
 ```
 
-In the terminal, `modelshot paths` prints the places of your files, and `modelshot paths --only data` only this folder.
+Nel terminale, `modelshot paths` stampa le posizioni dei tuoi file, e `modelshot paths --only data` solo questa cartella.
 
-### Back up or move your data
+### Copia di sicurezza e spostamento dei dati
 
-Your snapshots exist only on this computer until you copy them. A copy of the data folder is a backup of all of them, and the same copy moves your work to another computer.
+I tuoi snapshot esistono solo su questo computer finché non li copi. Una copia della cartella dei dati è una copia di sicurezza di tutti, e la stessa copia sposta il tuo lavoro su un altro computer.
 
-To make a backup:
+Per creare una copia di sicurezza:
 
-1. Let every run end, then close the application.
-2. Find the [data folder](#data-folder). **Copy path** in **Settings** gives you its place.
-3. Copy the whole folder to a private place, such as a disk that only you use.
+1. Lascia finire ogni esecuzione, poi chiudi l’applicazione.
+2. Trova la [cartella dei dati](#data-folder). **Copia percorso** in **Impostazioni** ti dà la sua posizione.
+3. Copia l’intera cartella in un luogo privato, per esempio su un disco che usi solo tu.
 
-Files that you saved in other folders are not part of it. Copy them too.
+I file che hai salvato in altre cartelle non ne fanno parte. Copia anche quelli.
 
-If you want less than everything, choose from this list:
+Se non vuoi copiare tutto, scegli da questo elenco:
 
-| Copy | To keep |
+| Copia | Per conservare |
 | --- | --- |
-| `snapshots` and `baseline.id` | Your results and the pinned [baseline](#baseline) |
-| `benchmarks` | Your own and downloaded questions |
-| `exports` | Reports and other files that you saved there |
-| `preferences.json` and `saved.json` | Saved defaults, models and settings profiles |
-| `interface.json` | Text size, theme and the other choices in **Settings** |
+| `snapshots` e `baseline.id` | I tuoi risultati e lo [snapshot di riferimento](#baseline) impostato |
+| `benchmarks` | Le domande tue e quelle scaricate |
+| `exports` | I report e gli altri file che hai salvato lì |
+| `preferences.json` e `saved.json` | Le impostazioni predefinite, i modelli e i profili di impostazioni salvati |
+| `interface.json` | La dimensione del testo, il tema e le altre scelte in **Impostazioni** |
 
-You never need `history.sqlite3` or `marketplace`. Modelshot makes the first one and the list again, and you can sign in again. Leave `marketplace` out of a copy that others can open, because it holds your [sign-in](#sign-in-to-a-marketplace) for up to 90 days.
+Non ti servono mai `history.sqlite3` né `marketplace`. Modelshot ricrea il primo e l’elenco, e tu puoi effettuare di nuovo l’accesso. Escludi `marketplace` da una copia che altri possono aprire, perché contiene il tuo [accesso](#sign-in-to-a-marketplace) per un massimo di 90 giorni.
 
-API keys are not in the folder. If you [saved a key](#remember-a-key), the password store of your system holds the key, and a copy of the folder does not include it. Enter your keys again on the other computer.
+Le chiavi API non sono nella cartella. Se hai [salvato una chiave](#remember-a-key), la conserva l’archivio delle password del tuo sistema, e una copia della cartella non la comprende. Inserisci di nuovo le tue chiavi sull’altro computer.
 
-To move to another computer or to restore a backup:
+Per passare a un altro computer o ripristinare una copia di sicurezza:
 
-1. Install Modelshot there and start it once, so that the data folder exists. Then close it.
-2. Copy your files into the same places inside that folder. Do not replace a file you still need.
-3. Start the application. The snapshots appear in the list. If the application was open while you copied, choose **Rebuild index** under **Tools**.
+1. Installa lì Modelshot e avvialo una volta, in modo che la cartella dei dati esista. Poi chiudilo.
+2. Copia i tuoi file nelle stesse posizioni dentro quella cartella. Non sostituire un file che ti serve ancora.
+3. Avvia l’applicazione. Gli snapshot compaiono nell’elenco. Se l’applicazione era aperta mentre copiavi, scegli **Ricostruisci indice** in **Strumenti**.
 
-The same snapshot under two names counts once. To check one file, give its path to this command:
+Lo stesso snapshot con due nomi conta una volta sola. Per controllare un file, indica il suo percorso a questo comando:
 
 ```sh
 modelshot verify before.modelshot
 ```
 
-An older version of Modelshot may refuse files from a newer one, so install the same version or a newer one.
+Una versione precedente di Modelshot può rifiutare file di una versione più recente, quindi installa la stessa versione o una più recente.
 
-Keep the data folder itself on a disk of this computer. A run with a real model needs to lock a file there, and some network disks cannot do that. A folder that is copied to a cloud service sends your questions and answers there.
+Tieni la cartella dei dati stessa su un disco di questo computer. Un’esecuzione con un modello reale deve bloccare un file lì, e alcuni dischi di rete non lo permettono. Una cartella che viene copiata in un servizio cloud invia lì le tue domande e risposte.
 
-> A backup is not encrypted. Whoever can open it can read every question and answer in it.
+> Una copia di sicurezza non è cifrata. Chiunque possa aprirla può leggere ogni domanda e risposta che contiene.
 
-### Private information
+### Informazioni private
 
-What stays on this computer, what is sent to others, and what your files can reveal. Modelshot works without an account and sends no usage data.
+Che cosa resta su questo computer, che cosa viene inviato ad altri, e che cosa possono rivelare i tuoi file. Modelshot funziona senza un account e non invia dati sull’utilizzo.
 
-Something leaves this computer only in these cases:
+Qualcosa lascia questo computer solo in questi casi:
 
-| When | What is sent, and to whom |
+| Quando | Che cosa viene inviato, e a chi |
 | --- | --- |
-| A run with a cloud provider | The questions, your system prompt, the settings and your API key, to that provider. OpenRouter is also asked what an answer cost. |
-| A run with a server on this computer | The questions, your system prompt and the settings, to that server. The server may pass them on, and Modelshot cannot see that. |
-| **Load models**, or Enter in the field **API key** | A request for the list of models, to the provider or server you chose. A cloud provider also gets your key. No question is sent. |
-| An AI judge, started in a terminal | The question, the expected answer, the criteria and the answer, to the judge you name |
-| **Marketplace** | A request for the list, or for the file and the ratings of the benchmark you choose, to `api.modelshot.dev` or to the list you use instead. It sees your network address. |
-| An account in the marketplace | Your sign-in, and what you publish, rate, write or report when you press the button that sends it, to the same server |
-| A link such as **Get a key** | Your web browser opens the page. |
+| Un’esecuzione con un provider cloud | Le domande, il tuo prompt di sistema, le impostazioni e la tua chiave API, a quel provider. A OpenRouter viene chiesto anche quanto è costata una risposta. |
+| Un’esecuzione con un server su questo computer | Le domande, il tuo prompt di sistema e le impostazioni, a quel server. Il server può inoltrarli, e Modelshot non può vederlo. |
+| **Carica modelli**, o Invio nel campo **Chiave API** | Una richiesta dell’elenco dei modelli, al provider o al server che hai scelto. Un provider cloud riceve anche la tua chiave. Non viene inviata nessuna domanda. |
+| Un giudice AI, avviato in un terminale | La domanda, la risposta attesa, i criteri e la risposta, al giudice che indichi |
+| **Marketplace** | Una richiesta dell’elenco, oppure del file e dei voti del benchmark che scegli, a `api.modelshot.dev` o all’elenco che usi al suo posto. Vede il tuo indirizzo di rete. |
+| Un account nel marketplace | Il tuo accesso, e quello che pubblichi, voti, scrivi o segnali quando premi il pulsante che lo invia, allo stesso server |
+| Un link come **Ottieni una chiave** | Il tuo browser web apre la pagina. |
 
-No question goes to a cloud provider before you allow it. See [Where prompts go](#where-prompts-go), [AI judge](#ai-judge) and [Marketplace page](#marketplace-page). A saved report loads nothing from the network when you open it.
+Nessuna domanda va a un provider cloud prima che tu lo autorizzi. Vedi [Dove vanno i prompt](#where-prompts-go), [Giudice AI](#ai-judge) e [Pagina Marketplace](#marketplace-page). Un report salvato non carica nulla dalla rete quando lo apri.
 
-The files are not encrypted. Anyone who can open them can read them, also in a backup.
+I file non sono cifrati. Chiunque possa aprirli può leggerli, anche in una copia di sicurezza.
 
-| File | What it can reveal |
+| File | Che cosa può rivelare |
 | --- | --- |
-| Snapshot, or a file ending in `.pending` | Questions, expected answers, answers, system prompt, settings and reported costs |
-| Benchmark | Questions, expected answers and explanations |
-| `saved.json` | Names of your models, server addresses and the system prompts of your profiles |
-| `preferences.json` and the index | File names, times, scores, model names and the server address |
-| Sign-in file in `marketplace` | Your GitHub name. Whoever has the file can use your marketplace account until you sign out, for up to 90 days. |
-| Answer sheet | The questions and the answers you typed |
-| File ending in `.private.json` | The expected answers of an answer sheet |
-| Full report | Nearly everything in the snapshot |
+| Snapshot, o un file che finisce in `.pending` | Domande, risposte attese, risposte, prompt di sistema, impostazioni e costi comunicati |
+| Benchmark | Domande, risposte attese e spiegazioni |
+| `saved.json` | I nomi dei tuoi modelli, gli indirizzi dei server e i prompt di sistema dei tuoi profili |
+| `preferences.json` e l’indice | Nomi di file, orari, punteggi, nomi di modelli e l’indirizzo del server |
+| File di accesso in `marketplace` | Il tuo nome GitHub. Chi ha il file può usare il tuo account del marketplace finché non ti disconnetti, per un massimo di 90 giorni. |
+| Foglio risposte | Le domande e le risposte che hai scritto |
+| File che finisce in `.private.json` | Le risposte attese di un foglio risposte |
+| Report completo | Quasi tutto ciò che contiene lo snapshot |
 
-A report with **Aggregate only** leaves out questions, answers, names and settings. Small totals can still reveal something, so read it before you share it. See [Export a report](#export-a-report).
+Un report con **Solo dati aggregati** tralascia domande, risposte, nomi e impostazioni. Totali piccoli possono comunque rivelare qualcosa, quindi leggilo prima di condividerlo. Vedi [Esporta un report](#export-a-report).
 
-An [API key](#api-key) is never written to a file of Modelshot. It stays in memory until you close the application. If you tick the box to [remember the key](#remember-a-key), the password store of your system keeps it. That protects the key if someone copies your disk, but not from another program that runs with your account. See [Remember a key](#remember-a-key).
+Una [chiave API](#api-key) non viene mai scritta in un file di Modelshot. Resta in memoria finché non chiudi l’applicazione. Se spunti la casella per [ricordare la chiave](#remember-a-key), la conserva l’archivio delle password del tuo sistema. Questo protegge la chiave se qualcuno copia il tuo disco, ma non da un altro programma che funziona con il tuo account. Vedi [Ricorda una chiave](#remember-a-key).
 
-Modelshot also looks for the keys it knows in your texts and files:
+Modelshot cerca anche nei tuoi testi e file le chiavi che conosce:
 
-- If an answer repeats your key, the answer is discarded.
-- A run whose questions or system prompt contain the key does not start.
-- A benchmark, a saved model, a settings profile or saved defaults that contain the key are refused.
-- A report that contains a key is not saved, whether you typed the key, Modelshot remembers it, or an [environment variable](#api-key) holds it.
-- A snapshot that contains the key of an environment variable is not opened. A key that you typed or that Modelshot remembers is not looked for there.
+- Se una risposta ripete la tua chiave, la risposta viene scartata.
+- Un’esecuzione non parte se le sue domande o il suo prompt di sistema contengono la chiave.
+- Un benchmark, un modello salvato, un profilo di impostazioni o delle impostazioni predefinite che contengono la chiave vengono rifiutati.
+- Un report che contiene una chiave non viene salvato, sia che tu abbia scritto la chiave, sia che la ricordi Modelshot, sia che si trovi in una [variabile d’ambiente](#api-key).
+- Uno snapshot che contiene la chiave di una variabile d’ambiente non viene aperto. Una chiave che hai scritto o che Modelshot ricorda lì non viene cercata.
 
-This finds only a complete key of at least 8 characters, not a part of it or a changed form. So never type a key into a question, a model identifier, a system prompt or a command. If others may have seen a key, revoke it on the website of the provider.
+Questo trova solo una chiave completa di almeno 8 caratteri, non una sua parte o una forma modificata. Perciò non scrivere mai una chiave in una domanda, in un ID di modello, in un prompt di sistema o in un comando. Se altri possono aver visto una chiave, revocala sul sito web del provider.
 
-Before you remove Modelshot from a computer, untick **Save this key securely in …** for each provider. The password store would keep the [saved keys](#remember-a-key) otherwise.
+Prima di rimuovere Modelshot da un computer, togli la spunta a **Salva questa chiave in modo sicuro in …** per ogni provider. Altrimenti l’archivio delle password continuerebbe a conservare le [chiavi salvate](#remember-a-key).
 
-A checksum in a snapshot shows that the file was not altered by accident. It does not prove who wrote it.
+Un checksum in uno snapshot mostra che il file non è stato alterato per errore. Non prova chi l’ha scritto.
 
-If you find a security problem, do not describe it in the public list of problems. Report it through the [security page](https://github.com/occarjlg6/modelshot/security).
+Se trovi un problema di sicurezza, non descriverlo nell’elenco pubblico dei problemi. Segnalalo tramite la [pagina di sicurezza](https://github.com/occarjlg6/modelshot/security).
 
-### Damaged preferences
+### Preferenze danneggiate
 
-The file with your saved defaults cannot be read, so Modelshot started with safe offline defaults. Your snapshots are not affected, and the old file is kept.
+Il file con le tue impostazioni predefinite salvate non si può leggere, quindi Modelshot è partito con quelle offline, che sono sicure. I tuoi snapshot non ne risentono, e il vecchio file viene conservato.
 
-This message then stands above every page: **Could not read preferences.json. Started with offline defaults.** The usual cause is a change by hand, a value outside its limits, a damaged disk or a file from a newer version.
+Sopra ogni pagina c’è allora questo messaggio: **Impossibile leggere preferences.json. Modelshot è partito con le impostazioni predefinite offline.** La causa più comune è una modifica a mano, un valore fuori dai suoi limiti, un disco danneggiato o un file di una versione più recente.
 
-You can work as usual. The form for a new snapshot starts with a simulation, so nothing is sent by mistake. Until you solve the problem, the form does not show **Save defaults**, and commands that use the defaults, such as `modelshot snapshot`, stop with **cannot read preferences.json safely.**
+Puoi lavorare come al solito. Il modulo per un nuovo snapshot parte con una simulazione, quindi non viene inviato nulla per errore. Finché non risolvi il problema, il modulo non mostra **Ricorda scelte**, e i comandi che usano le impostazioni predefinite, come `modelshot snapshot`, si fermano con **cannot read preferences.json safely.**
 
-To solve it:
+Per risolverlo:
 
-1. Stop a run or a schedule, if one is active. The button waits for that.
-2. Choose **Keep old file and reset defaults** in the message.
-3. Read the note that appears. **Restored offline defaults. Previous settings saved at** is followed by the place of the old file.
-4. Fill in the form for a [new snapshot](#new-snapshot) again and choose **Save defaults**. The button is under **Advanced settings**.
+1. Arresta un’esecuzione o una pianificazione, se ce n’è una attiva. Il pulsante aspetta che finisca.
+2. Scegli **Conserva il vecchio file e ripristina le predefinite** nel messaggio.
+3. Leggi la nota che compare. **Impostazioni predefinite offline ripristinate. Impostazioni precedenti salvate in** è seguito dalla posizione del vecchio file.
+4. Compila di nuovo il modulo per un [nuovo snapshot](#new-snapshot) e scegli **Ricorda scelte**. Il pulsante è in **Impostazioni avanzate**.
 
-The old file moves to a folder whose name starts with `preferences-before-reset`, inside the [data folder](#data-folder). You can open it with a text editor to look up your earlier values. The form also returns to its first state, so finish a snapshot you are preparing before you choose the button.
+Il vecchio file finisce in una cartella il cui nome comincia con `preferences-before-reset`, dentro la [cartella dei dati](#data-folder). Puoi aprirlo con un editor di testo per cercare i tuoi valori precedenti. Anche il modulo torna allo stato iniziale, quindi finisci uno snapshot che stai preparando prima di scegliere il pulsante.
 
-The offline defaults are:
+Le impostazioni predefinite offline sono:
 
-| Setting | Value |
+| Impostazione | Valore |
 | --- | --- |
-| Provider and model | Simulation, all correct |
-| Benchmark size | Quick |
-| Attempts per task | 1 |
-| Output token cap | 512 |
-| Extra tasks and server address | None |
+| Provider e modello | Simulazione, tutte corrette |
+| Dimensione del benchmark | Rapido |
+| Prove per domanda | 1 |
+| Max token di output | 512 |
+| Domande aggiuntive e indirizzo del server | Nessuno |
 
-Two other files can be damaged in the same way:
+Altri due file possono danneggiarsi allo stesso modo:
 
-- `saved.json`: the form says **The saved models and profiles cannot be read.** Choose **Details** and then **Keep old file and start over**. The old file moves to a folder whose name starts with `saved-before-reset`, and your lists of saved models and profiles are empty again. You can type a model identifier without them.
-- `interface.json`: the choices in **Settings** return to their defaults without a message. Choose them again. The old file is kept under a name that starts with `interface-damaged`.
+- Se è danneggiato `saved.json`, il modulo dice **Impossibile leggere i modelli e i profili salvati.** Scegli **Dettagli** e poi **Conserva il vecchio file e ricomincia**. Il vecchio file finisce in una cartella il cui nome comincia con `saved-before-reset`, e i tuoi elenchi di modelli e profili salvati sono di nuovo vuoti. Puoi scrivere un ID di modello anche senza.
+- Se è danneggiato `interface.json`, le scelte in **Impostazioni** tornano ai valori predefiniti senza un messaggio. Sceglile di nuovo. Il vecchio file viene conservato con un nome che comincia con `interface-damaged`.
 
-In the terminal, `modelshot config --reset` does the same for the preferences, and `modelshot saved reset` for the saved models and profiles. If the application is open, start it again afterwards.
+Nel terminale, `modelshot config --reset` fa la stessa cosa per le preferenze, e `modelshot saved reset` per i modelli e i profili salvati. Se l’applicazione è aperta, riavviala dopo.
 
-## Command line
+## Riga di comando
 
-### Command line basics
+### Nozioni di base sulla riga di comando
 
-The modelshot command does the work of the application from a terminal. It suits scripts and computers without a screen, and it uses the same saved files.
+Il comando modelshot svolge il lavoro dell’applicazione da un terminale. È adatto a script e a computer senza schermo, e usa gli stessi file salvati.
 
-The command is part of the package with the application. In that folder, type `./modelshot` on Linux and macOS or `.\modelshot.exe` in PowerShell instead of `modelshot`. From the source code, run `cargo fetch --locked` and then `cargo install --path crates/modelshot-cli --frozen`.
+Il comando fa parte del pacchetto con l’applicazione. In quella cartella, scrivi `./modelshot` in Linux e macOS o `.\modelshot.exe` in PowerShell invece di `modelshot`. Dal codice sorgente, esegui `cargo fetch --locked` e poi `cargo install --path crates/modelshot-cli --frozen`.
 
-To begin, type these commands. They need no key and send nothing:
+Per cominciare, scrivi questi comandi. Non richiedono una chiave e non inviano nulla:
 
 ```sh
 modelshot demo
@@ -3681,138 +3688,146 @@ modelshot snapshot --model mock:perfect --seed 42
 modelshot history
 ```
 
-| Command | What it does |
+| Comando | Che cosa fa |
 | --- | --- |
-| `init`, `config`, `paths` | [Set up the data folder and your defaults](#setup-commands) |
-| `demo` | Saves a simulated pair of snapshots and compares them |
-| `manual` | Shows this manual |
-| `snapshot`, `recheck`, `watch` | [Capture and repeat commands](#capture-and-repeat-commands) |
-| `prepare`, `import` | [Manual answer commands](#manual-answer-commands) |
-| `inspect`, `compare`, `find`, `verify` | [Reading commands](#reading-commands) |
-| `regrade`, `review`, `judge` | [Grading and review commands](#grading-and-review-commands) |
-| `export`, `history`, `baseline`, `trend`, `recover` | [Export and history commands](#export-and-history-commands) |
-| `benchmark` | [Benchmark commands](#benchmark-commands) |
-| `marketplace` | [Marketplace commands](#marketplace-commands) |
-| `key`, `models`, `saved` | [Key and model commands](#key-and-model-commands) |
-| `calibrate`, `power`, `sandbox` | [Study design commands](#study-design-commands) |
+| `init`, `config`, `paths` | [Preparano la cartella dei dati e le tue impostazioni predefinite](#setup-commands) |
+| `demo` | Salva una coppia simulata di snapshot e li confronta |
+| `manual` | Mostra questa guida |
+| `snapshot`, `recheck`, `watch` | [Comandi per creare e ripetere snapshot](#capture-and-repeat-commands) |
+| `prepare`, `import` | [Comandi per l’importazione manuale](#manual-answer-commands) |
+| `inspect`, `compare`, `find`, `verify` | [Comandi di lettura](#reading-commands) |
+| `regrade`, `review`, `judge` | [Comandi per la valutazione](#grading-and-review-commands) |
+| `export`, `history`, `baseline`, `trend`, `recover` | [Comandi per esportazione e cronologia](#export-and-history-commands) |
+| `benchmark` | [Comandi per i benchmark](#benchmark-commands) |
+| `marketplace` | [Comandi per il marketplace](#marketplace-commands) |
+| `key`, `models`, `saved` | [Comandi per chiavi e modelli](#key-and-model-commands) |
+| `calibrate`, `power`, `sandbox` | [Comandi per progettare uno studio](#study-design-commands) |
 
-`modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
+`modelshot help` e `modelshot --help` elencano tutti i comandi in gruppi, e le variabili e i codici di uscita qui sotto. `modelshot snapshot --help` spiega le opzioni di uno, e `modelshot --version` mostra la versione.
 
-In this chapter, a word in capital letters stands for a value that you type. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
+In questo capitolo, una parola in maiuscolo sta per un valore che scrivi tu. Un `\` alla fine di una riga significa che il comando continua nella riga successiva. In PowerShell, omettilo e scrivi l’intero comando su una sola riga.
 
-**The application and the terminal**
+**L’applicazione e il terminale**
 
-What you can do in the window, you can do here. Most sections of this manual have a line that begins with "In the terminal" and names the command. Snapshots, benchmarks, defaults, saved models, settings profiles, remembered keys and the pinned baseline are shared, so a change in one place shows up in the other.
+Quello che puoi fare nella finestra, puoi farlo qui. La maggior parte delle sezioni di questa guida ha una riga che comincia con “Nel terminale” e indica il comando. Gli snapshot, i benchmark, le impostazioni predefinite, i modelli salvati, i profili di impostazioni, le chiavi ricordate e lo snapshot di riferimento sono in comune, quindi una modifica da una parte si vede anche dall’altra.
 
-**Permission and keys**
+**Autorizzazione e chiavi**
 
-- A run starts as soon as you press Enter. No command asks "are you sure", so all of them work in a script.
-- A cloud provider is used only with `--allow-remote`. A server on this computer needs no such option.
-- Do not type a key into a command, because terminals keep a list of what you typed. If you do and the command fails, Modelshot does not repeat the key and tells you to replace it. A key comes from an environment variable or from the ones you [saved](#key-and-model-commands).
+- Un’esecuzione parte appena premi Invio. Nessun comando chiede “sei sicuro”, quindi funzionano tutti in uno script.
+- Un provider cloud viene usato solo con `--allow-remote`. Un server su questo computer non richiede questa opzione.
+- Non scrivere una chiave in un comando, perché i terminali conservano un elenco di ciò che hai scritto. Se lo fai, il comando viene rifiutato o non trova nulla, e non ripete la chiave. In quel caso creane una nuova presso il provider. Solo un nome per `--out` non viene controllato. Una chiave proviene da una variabile d’ambiente o da quelle che hai [salvato](#key-and-model-commands).
 
-**Files**
+**File**
 
-- A result never replaces a file. For a name that is taken you read **already exists. Choose a new filename to preserve the original**.
-- The folder for a result has to exist. Only `demo` creates its folder.
-- A name with the ending of another kind of file, such as `answers.csv` for a snapshot, is refused.
-- Without `--out`, a new snapshot goes to your `snapshots` folder. It also goes there if the file of `--out` can no longer be written when the run ends. The message then names the place.
+- Un risultato non sostituisce mai un file. Per un nome già in uso leggi **already exists. Choose a new filename to preserve the original**.
+- La cartella per un risultato deve già esistere. Solo `demo` crea la propria cartella.
+- Un nome con la fine di un altro tipo di file viene rifiutato, per esempio `answers.csv` per uno snapshot o `quiz.modelshot` per un foglio. La fine `.json` funziona per tutti, tranne una copia creata con `benchmark export` e il PDF di `manual`. Un nome senza una fine di questo tipo resta com’è, oppure riceve quella abituale dove lo dice questo capitolo.
+- `export` e `benchmark export` accettano anche una cartella e scelgono il nome. Qualsiasi altro comando che salva uno snapshot, un foglio o un benchmark dice che **is a folder** e mostra un nome completo.
+- Senza `--out`, un nuovo snapshot va nella tua cartella `snapshots`. Se alla fine dell’esecuzione non è possibile scrivere il file, per esempio perché un altro ha preso il suo nome, le risposte restano in un file accanto che finisce in `.pending`, e il messaggio indica il comando che le salva. Se anche quel file non c’è più, lo snapshot va nella tua cartella `snapshots`, e il messaggio indica la posizione.
 
-**Output and exit codes**
+**Output e codici di uscita**
 
-Results go to standard output, the text that a script can save in a file with `>`. The reason of a failure and the progress of a real run go to standard error, which stays on the screen.
+I risultati vanno nell’output standard, il testo che uno script può salvare in un file con `>`. Il motivo di un errore e l’avanzamento di un’esecuzione reale vanno nell’errore standard, che resta sullo schermo.
 
-| Exit code | Meaning |
+| Codice di uscita | Significato |
 | --- | --- |
-| 0 | The command did its work. This includes a run in which some answers are missing, as long as one arrived complete. |
-| 1 | The command failed, or a check that you asked for did not pass. The reason starts with `modelshot:`. |
-| 2 | The command was not understood, for example because of a wrong option. The reason starts with `error:`, or with `modelshot:` if you may have typed a key. |
-| 130 | You stopped a run with Ctrl and C, or the program that read its output closed. |
+| 0 | Il comando ha svolto il suo lavoro. Vale anche per un’esecuzione in cui mancano alcune risposte, purché una sia arrivata completa. |
+| 1 | Il comando non è riuscito, oppure un controllo che hai chiesto non è stato superato. Il motivo comincia con `modelshot:`. |
+| 2 | Il comando non è stato capito, per esempio a causa di un’opzione sbagliata. Il motivo comincia con `error:`, oppure con `modelshot:` se puoi aver scritto una chiave. |
+| 130 | Hai arrestato un’esecuzione con Ctrl e C, oppure si è chiuso il programma che leggeva il suo output. |
 
-A code of 1 does not always mean that nothing was saved. If no answer of a real model arrived complete, or if a judge gave no usable grade, the result is saved first and its file is named.
+Un codice 1 non significa sempre che non sia stato salvato nulla. Se nessuna risposta di un modello reale è arrivata completa, o se un giudice non ha dato una valutazione utilizzabile, prima viene salvato il risultato e viene indicato il suo file.
 
-**Stop a run**
+**Arrestare un’esecuzione**
 
-Ctrl and C ends a run after the request in progress and saves the answers that arrived. Press it a second time to quit at once. The answers so far are kept then, and the last line names the command that saves them. If you pass the output to another program, such as `head`, and that program closes, the run ends as after the first Ctrl and C. On Windows a run notices this only before its first request.
+Ctrl e C terminano un’esecuzione dopo la richiesta in corso e salvano le risposte arrivate. Premili una seconda volta per uscire subito. L’ultima riga dice allora che cosa è rimasto:
 
-To let a long `watch` go on after you close the terminal, start it with `nohup` on Linux and macOS. On Linux, the command `kill` with the number of the process then stops it and saves. On macOS it ends at once, and `modelshot recover` saves the answers.
+- **The answers so far are kept.** Il comando che segue, `modelshot recover` con un file, le salva.
+- **No answer had arrived.** Puoi eliminare il file indicato. L’ultima richiesta può comunque essere costata denaro.
+- **Nothing was saved.** È stato interrogato un giudice, e quella richiesta può comunque essere costata denaro.
+- **The snapshot is saved in** e un file. L’esecuzione era già finita.
 
-**Variables for the folders**
+Se passi l’output a un altro programma, come `head`, e quel programma si chiude, l’esecuzione termina come dopo i primi Ctrl e C. In Windows un’esecuzione se ne accorge solo prima della sua prima richiesta.
 
-| Variable | What it changes |
+Per far continuare un lungo `watch` dopo che hai chiuso il terminale, avvialo con `nohup` in Linux e macOS. In Linux, il comando `kill` con il numero del processo poi lo arresta e salva. In macOS termina subito, e `modelshot recover` salva le risposte.
+
+**Variabili per le cartelle**
+
+| Variabile | Che cosa cambia |
 | --- | --- |
-| `MODELSHOT_HOME` | The [data folder](#data-folder). It needs a full path. Without it, the usual folder of your system is used. |
-| `MODELSHOT_MARKETPLACE` | The place of the [marketplace](#marketplace-page), an `https` address or a folder. Without it, Modelshot uses its own at `https://api.modelshot.dev/v1/`. |
+| `MODELSHOT_HOME` | La [cartella dei dati](#data-folder). Richiede un percorso completo. Senza, viene usata la cartella abituale del tuo sistema. |
+| `MODELSHOT_MARKETPLACE` | La posizione del [marketplace](#marketplace-page), un indirizzo `https` o una cartella. Senza, Modelshot usa il proprio in `https://api.modelshot.dev/v1/`. |
 
-The application reads both variables too. Set them before you start it. For example, this command creates a second data folder, apart from your own, on Linux and macOS:
+Anche l’applicazione legge entrambe le variabili. Impostale prima di avviarla. Per esempio, questo comando crea in Linux e macOS una seconda cartella dei dati, separata dalla tua:
 
 ```sh
 MODELSHOT_HOME="$HOME/trial" modelshot init
 ```
 
-### Name a snapshot
+### Indica uno snapshot
 
-Every command that reads a snapshot takes the same names for it. You can name a file, the first characters of its ID, the newest snapshot or the pinned baseline.
+Ogni comando che legge uno snapshot accetta gli stessi nomi. Puoi indicare un file, i primi caratteri del suo ID, lo snapshot più recente o quello di riferimento.
 
-| What you type | Which snapshot |
+| Che cosa scrivi | Quale snapshot |
 | --- | --- |
-| `before.modelshot` | That file, wherever it is |
-| `63152ef1` | The one in your `snapshots` folder whose ID starts like this. Four characters are enough if no other ID starts with them. |
-| `latest` | The newest one in your `snapshots` folder |
-| `baseline` | The one you [pinned](#baseline) |
+| `before.modelshot` | Quel file, ovunque si trovi |
+| `63152ef1` | Quello nella tua cartella `snapshots` il cui ID comincia così. Bastano quattro caratteri se nessun altro ID comincia allo stesso modo. |
+| `latest` | Il più recente nella tua cartella `snapshots` |
+| `baseline` | Quello che hai [impostato come riferimento](#baseline) |
 
-`modelshot history` shows the ID of each snapshot. Write `./` in front of a file whose name starts with a hyphen. A file with one of these names in the folder where your terminal is wins over a saved snapshot. In this chapter and in the help, `SNAPSHOT` stands for any of these names.
+`modelshot history` mostra l’ID di ogni snapshot. Scrivi `./` davanti a un file il cui nome comincia con un trattino. Un file con uno di questi nomi, nella cartella in cui si trova il tuo terminale, ha la precedenza su uno snapshot salvato. In questo capitolo e nell’aiuto, `SNAPSHOT` sta per uno qualsiasi di questi nomi.
 
 ```sh
 modelshot baseline latest
 modelshot compare baseline latest
 ```
 
-`modelshot baseline SNAPSHOT` pins a snapshot, as **Set as baseline** does in the application. Without a name it shows the pinned one, and `--clear` unpins it.
+`modelshot baseline SNAPSHOT` imposta come riferimento uno snapshot della tua cartella `snapshots`, come fa nell’applicazione il segnalibro accanto a ogni snapshot. Copia prima lì un file che si trova altrove. Senza un nome mostra quello impostato, e `--clear` lo rimuove come riferimento.
 
-### Setup commands
+### Comandi di configurazione
 
-Prepare the data folder, choose the defaults of new snapshots and read this manual. These commands need no key and send nothing.
+Preparano la cartella dei dati, scelgono le impostazioni predefinite dei nuovi snapshot e leggono questa guida. Questi comandi non richiedono una chiave e non inviano nulla.
 
-`init` creates the [data folder](#data-folder) and shows where it is. Every other command creates it too when it needs it. `paths` only shows the places of your files. For a script, `modelshot paths --only snapshots` prints one path and nothing else. The other names are `data`, `preferences`, `index`, `benchmarks`, `saved` and `exports`.
+`init` crea la [cartella dei dati](#data-folder) e mostra dove si trova. Anche ogni altro comando la crea quando gli serve. `paths` mostra solo le posizioni dei tuoi file. Per uno script, `modelshot paths --only snapshots` stampa un percorso e nient’altro. Gli altri nomi sono `data`, `preferences`, `index`, `benchmarks`, `saved` ed `exports`.
 
-`config` shows your defaults. With an option it changes them, for the application too:
+`config` mostra le tue impostazioni predefinite. Con un’opzione le cambia, anche per l’applicazione:
 
 ```sh
 modelshot config --provider ollama --model llama3.2
 modelshot config --preset standard --writing true
 ```
 
-| Option of `config` | At first | What it does |
+| Opzione di `config` | All’inizio | Che cosa fa |
 | --- | --- | --- |
-| `--provider NAME` | `mock` | [Provider](#provider). Give `--model` too when it changes. |
-| `--model NAME` | `perfect` | [Model identifier](#model-identifier) |
-| `--saved-model NAME` | None | A model that you [saved](#saved-models), instead of the two options above. Its short name works only here and not behind `--model`. |
-| `--endpoint URL` | `usual` | [Server address](#server-address) of Ollama or another server on this computer. `usual` goes back to the usual one. |
-| `--preset NAME` | `quick` | [Benchmark size](#benchmark-size): `quick`, `standard` or `thorough` |
-| `--repeats N` | 1 | [Attempts per task](#attempts-per-task), 1 to 10 |
-| `--max-output-tokens N` | 512 | [Output token cap](#output-token-cap), 1 to 32768 |
-| `--code`, `--writing`, `--repository` | `false` | Whether new snapshots have these [extra tasks](#extra-tasks). Write `true` or `false` after the option. |
-| `--reset` | Off | Sets the old file aside and restores the offline defaults. Use it alone. |
+| `--provider NAME` | `mock` | [Provider](#provider). Quando cambia, indica anche `--model`. |
+| `--model NAME` | `perfect` | [ID modello](#model-identifier) |
+| `--saved-model NAME` | Nessuno | Un modello che hai [salvato](#saved-models), al posto delle due opzioni qui sopra. Il suo nome breve funziona solo qui e non dopo `--model`. |
+| `--endpoint URL` | `usual` | [Indirizzo del server](#server-address) di Ollama o di un altro server su questo computer. `usual` torna a quello abituale. |
+| `--preset NAME` | `quick` | [Dimensione del benchmark](#benchmark-size): `quick`, `standard` o `thorough` |
+| `--repeats N` | 1 | [Prove per domanda](#attempts-per-task), da 1 a 10 |
+| `--max-output-tokens N` | 512 | [Max token di output](#output-token-cap), da 1 a 32768 |
+| `--code`, `--writing`, `--repository` | `false` | Se i nuovi snapshot hanno queste [domande aggiuntive](#extra-tasks). Scrivi `true` o `false` dopo l’opzione. |
+| `--reset` | Disattivata | Mette da parte il vecchio file e ripristina le impostazioni predefinite offline. Usala da sola. |
 
-`mock` is the name of the [simulation](#simulated-responses).
+`mock` è il nome della [simulazione](#simulated-responses).
 
-| Option of `demo` | Default | What it does |
+| Opzione di `demo` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--out FOLDER` | New folder below `modelshot-runs` | The folder for the pair, which must not exist yet. The pair is not added to your saved snapshots. The usual place is inside the folder where your terminal is. |
-| `--seed N` | 42 | Which questions to use |
-| `--legacy` | Off | Makes the three-question example of the first version |
+| `--out FOLDER` | Nuova cartella in `modelshot-runs` | La cartella per la coppia, che non deve ancora esistere. La coppia non viene aggiunta ai tuoi snapshot salvati. La posizione abituale è dentro la cartella in cui si trova il tuo terminale. |
+| `--seed N` | 42 | Quali domande usare |
+| `--legacy` | Disattivata | Crea l’esempio con tre domande della prima versione |
 
-`manual` alone lists the sections of this manual. `modelshot manual seed` prints one section, and other words are searched for.
+`manual` da solo elenca le sezioni di questa guida. `modelshot manual seed` stampa una sezione, e altre parole vengono cercate.
 
-| Option of `manual` | What it does |
+| Opzione di `manual` | Che cosa fa |
 | --- | --- |
-| `--search` | Lists the sections with these words, even if one has them as its name |
-| `--all` | Prints the whole manual |
-| `--out FILE` | Saves the whole manual as a PDF file. The name has to end in `.pdf`. |
+| `--search` | Elenca le sezioni con queste parole, anche se una ce le ha come nome |
+| `--all` | Stampa l’intera guida |
+| `--out FILE` | Salva l’intera guida come file PDF. Il nome deve finire in `.pdf`. |
 
-### Capture and repeat commands
+### Comandi per creare e ripetere snapshot
 
-The snapshot command asks the questions of a benchmark and saves the answers. The recheck command repeats a saved snapshot once, and the watch command repeats it at a set interval.
+Il comando snapshot pone le domande di un benchmark e salva le risposte. Il comando recheck ripete una volta uno snapshot salvato, e il comando watch lo ripete a un intervallo stabilito.
 
 ```sh
 modelshot snapshot --model mock:perfect --seed 42
@@ -3820,111 +3835,111 @@ modelshot recheck latest --model mock:regressed
 modelshot watch latest --every 1s --runs 2
 ```
 
-These are simulations. Before a real run, add `--dry-run`. It shows whom the run would ask, the settings, the largest number of requests and whether there is a key. It sends nothing. With the name of your model:
+Queste sono simulazioni. Prima di un’esecuzione reale, aggiungi `--dry-run`. Mostra a chi verrebbero poste le domande, le impostazioni, il numero massimo di richieste e se c’è una chiave. Non invia nulla. Con il nome del tuo modello:
 
 ```sh
 modelshot snapshot --provider openai --model MODEL_ID --dry-run
 ```
 
-> With a cloud provider, `--allow-remote` instead of `--dry-run` sends the questions and can cost money.
+> Con un provider cloud, `--allow-remote` al posto di `--dry-run` invia le domande e può costare denaro.
 
-**Questions for a snapshot**
+**Domande per uno snapshot**
 
-Your defaults are the values that `modelshot config` shows. A Replay question comes back unchanged in every recheck, and a Fresh one is replaced by another of the same kind.
+I tuoi valori predefiniti sono quelli mostrati da `modelshot config`. Una domanda ripetuta torna invariata in ogni nuovo controllo, e una nuova viene sostituita da un’altra dello stesso tipo.
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--preset NAME` | Yours | [Size](#benchmark-size): `quick`, `standard` or `thorough` |
-| `--seed N` | From the clock | [Seed](#seed), a whole number that chooses the questions |
-| `--repeats N` | Yours | [Attempts](#attempts-per-task) for each question, 1 to 10 |
-| `--difficulty N` | Mixed | [Level](#difficulty) 1, 2 or 3 for all questions |
-| `--code` | Yours | Adds two [Rust programs](#extra-tasks) to write, one Replay and one Fresh. `--no-code` leaves them out when your defaults add them. |
-| `--writing` | Yours | Adds two [written answers](#extra-tasks), which a person or a judge has to grade. The opposite is `--no-writing`. |
-| `--repository` | Yours | Adds two [repository tasks](#extra-tasks). The opposite is `--no-repository`. |
-| `--pack NAME` | None | Uses a [benchmark](#benchmark-commands) of your library, a file or `example` instead of the built-in questions. Of the options above, only `--seed` and `--repeats` go with it. `--benchmark` is the same option. |
+| `--preset NAME` | Il tuo | [Dimensione](#benchmark-size): `quick`, `standard` o `thorough` |
+| `--seed N` | Dall’orologio | [Seed](#seed), un numero intero che sceglie le domande |
+| `--repeats N` | Il tuo | [Prove](#attempts-per-task) per ogni domanda, da 1 a 10 |
+| `--difficulty N` | Mista | [Livello](#difficulty) 1, 2 o 3 per tutte le domande |
+| `--code` | Il tuo | Aggiunge due [programmi in Rust](#extra-tasks) da scrivere, uno tra le domande ripetute e uno tra quelle nuove. `--no-code` li esclude quando li aggiungono i tuoi valori predefiniti. |
+| `--writing` | Il tuo | Aggiunge due [risposte a testo libero](#extra-tasks), che una persona o un giudice deve valutare. Il contrario è `--no-writing`. |
+| `--repository` | Il tuo | Aggiunge due [correzioni di codice su più file](#extra-tasks). Il contrario è `--no-repository`. |
+| `--pack NAME` | Nessuno | Usa un [benchmark](#benchmark-commands) della tua libreria, un file o `example` al posto delle domande integrate. Delle opzioni qui sopra, si possono usare insieme solo `--seed` e `--repeats`. `--benchmark` è la stessa opzione. |
 
-**Model, for all three commands**
+**Modello, per tutti e tre i comandi**
 
-`recheck` and `watch` take the values of the snapshot you name instead of your defaults. If you change the provider, give `--model` too. The limits move to the new provider, and the system prompt does not.
+`recheck` e `watch` prendono i valori dello snapshot che indichi invece dei tuoi valori predefiniti. Se cambi il provider, indica anche `--model`. Le impostazioni e i limiti passano al nuovo provider. Il prompt di sistema, l’importo di `--stop-at` e un’impostazione che il nuovo provider non conosce vengono tralasciati, e il programma li indica.
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--provider NAME` | Yours | `mock`, `ollama`, `compatible`, `openai`, `openrouter`, `anthropic` or `gemini` |
-| `--model NAME` | Yours | [Model identifier](#model-identifier). A simulation is `mock:perfect`, `mock:regressed` or `mock:flaky`. |
-| `--saved-model NAME` | None | A model that you [saved](#saved-models), instead of the two options above. Its short name works only here and not behind `--model`. |
-| `--endpoint URL` | Yours | [Server address](#server-address) for `ollama` and `compatible`. A recheck asks you to repeat an address that is neither the usual one nor your default. |
-| `--saved-profile NAME` | None | Takes the settings of a [profile](#settings-profiles). An option that you type wins over it. |
-| `--default-settings` | Off | Takes the usual settings instead of those of the snapshot or your defaults. The system prompt and the amount of `--stop-at` stay. |
-| `--system TEXT` | None | [System prompt](#system-prompt). An empty text sends none. |
-| `--system-file FILE` | None | The same from a text file, up to 16 KiB |
-| `--temperature N` | Not sent | [Temperature](#temperature), 0 to 2, or 0 to 1 for `anthropic` |
-| `--top-p N` | Not sent | [Top p](#top-p), 0 to 1 |
-| `--reasoning-effort WORD` | Not sent | [Reasoning effort](#reasoning-effort): `minimal`, `low`, `medium`, `high` or `xhigh`. Only for `openai`, `openrouter` and `compatible`. |
-| `--max-output-tokens N` | Yours | [Output token cap](#output-token-cap), 1 to 32768 |
-| `--timeout-seconds N` | 90 | [Timeout](#timeout) for each request, 1 to 900 seconds |
-| `--retries N` | 0 | [Retries](#retries) after a failed request, 0 to 3 |
-| `--max-requests N` | No limit | [Max requests](#max-requests) for each snapshot, retries included |
-| `--stop-at USD` | None | [Stop after reported USD](#stop-after-reported-usd), only for `openrouter`. For `watch` it counts all runs together. |
-| `--budget USD` | None | Always refused, because no provider guarantees a fixed limit. Nothing is sent. |
-| `--allow-remote` | Off | Permits a cloud provider |
-| `--key-from WHERE` | `auto` | [Which key to use](#key-and-model-commands): `auto`, `env`, `saved`, `ask` or `stdin`. Only for a cloud provider. |
+| `--provider NAME` | Il tuo | `mock`, `ollama`, `compatible`, `openai`, `openrouter`, `anthropic` o `gemini` |
+| `--model NAME` | Il tuo | [ID modello](#model-identifier). Una simulazione è `mock:perfect`, `mock:regressed` o `mock:flaky`. |
+| `--saved-model NAME` | Nessuno | Un modello che hai [salvato](#saved-models), al posto delle due opzioni qui sopra. Il suo nome breve funziona solo qui e non dopo `--model`. |
+| `--endpoint URL` | Il tuo | [Indirizzo del server](#server-address) per `ollama` e `compatible`. Un nuovo controllo ti chiede di ripetere un indirizzo che non è né quello abituale né il tuo predefinito. |
+| `--saved-profile NAME` | Nessuno | Prende le impostazioni di un [profilo](#settings-profiles). Un’opzione che scrivi ha la precedenza sul profilo. |
+| `--default-settings` | Disattivata | Prende le impostazioni abituali invece di quelle dello snapshot o dei tuoi valori predefiniti. Il prompt di sistema e l’importo di `--stop-at` restano. |
+| `--system TEXT` | Nessuno | [Prompt di sistema](#system-prompt). Un testo vuoto non ne invia nessuno. |
+| `--system-file FILE` | Nessuno | Lo stesso da un file di testo, fino a 16 KiB |
+| `--temperature N` | Non inviata | [Temperatura](#temperature), da 0 a 2, oppure da 0 a 1 per `anthropic` |
+| `--top-p N` | Non inviato | [Top p](#top-p), da 0 a 1 |
+| `--reasoning-effort WORD` | Non inviato | [Sforzo di ragionamento](#reasoning-effort): `minimal`, `low`, `medium`, `high` o `xhigh`. Solo per `openai`, `openrouter` e `compatible`. |
+| `--max-output-tokens N` | Il tuo | [Max token di output](#output-token-cap), da 1 a 32768 |
+| `--timeout-seconds N` | 90 | [Timeout](#timeout) per ogni richiesta, da 1 a 900 secondi |
+| `--retries N` | 0 | [Nuovi tentativi](#retries) dopo una richiesta non riuscita, da 0 a 3 |
+| `--max-requests N` | Nessun limite | [Max richieste](#max-requests) per ogni snapshot, nuovi tentativi compresi |
+| `--stop-at USD` | Nessuno | [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd), solo per `openrouter`. Per `watch` conta tutte le esecuzioni insieme. |
+| `--budget USD` | Nessuno | Sempre rifiutata, perché nessun provider garantisce un limite fisso. Non viene inviato nulla. |
+| `--allow-remote` | Disattivata | Autorizza un provider cloud |
+| `--key-from WHERE` | `auto` | [Quale chiave usare](#key-and-model-commands): `auto`, `env`, `saved`, `ask` o `stdin`. Solo per un provider cloud. |
 
-A simulation accepts none of the options from `--endpoint` to `--stop-at`, except `--default-settings`.
+Una simulazione non accetta nessuna delle opzioni da `--endpoint` a `--stop-at`, tranne `--default-settings`.
 
-**Only for recheck and watch**
+**Solo per recheck e watch**
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--keep-system-prompt` | Off | Sends the system prompt of the snapshot to another provider too |
-| `--unset NAME` | None | Does without a setting of the snapshot: `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests` or `stop-at`. Repeat it for several. It also wins over a profile, and it cannot stand beside the option that sets the same. |
-| `--fresh-seed N` | From the clock | Seed of the new questions, for `recheck`. If it repeats earlier questions, another one is used and shown. |
-| `--every TIME` | Required | [Interval](#interval) of `watch`: a whole number with `s`, `m`, `h`, `d` or `w`, such as `30m`. From `1s` to `365d`. |
-| `--runs N` | No limit | [Number of runs](#number-of-runs) of `watch`. Required for a cloud provider. |
-| `--start-now` | Off | Starts the first run of `watch` at once and not after the first interval |
+| `--keep-system-prompt` | Disattivata | Invia il prompt di sistema dello snapshot anche a un altro provider |
+| `--unset NAME` | Nessuno | Rinuncia a un’impostazione dello snapshot: `system`, `temperature`, `top-p`, `reasoning-effort`, `max-output-tokens`, `max-requests` o `stop-at`. Ripetila per più impostazioni. Ha la precedenza anche su un profilo, e non può stare accanto all’opzione che imposta lo stesso valore. |
+| `--fresh-seed N` | Dall’orologio | Seed delle domande nuove, per `recheck`. Se ripete domande precedenti, ne viene usato e mostrato un altro. |
+| `--every TIME` | Obbligatoria | [Intervallo](#interval) tra le esecuzioni, per `watch`. Un numero intero con `s`, `m`, `h`, `d` o `w`, per esempio `30m`. Da `1s` a `365d`. |
+| `--runs N` | Nessun limite | [Numero di esecuzioni](#number-of-runs) di `watch`. Obbligatoria per un provider cloud. |
+| `--start-now` | Disattivata | Avvia subito la prima esecuzione di `watch` e non dopo il primo intervallo |
 
-**Running and saving**
+**Eseguire e salvare**
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--dry-run` | Off | Shows the plan and stops |
-| `--show-questions` | Off | With `--dry-run`, prints the system prompt and every question as the model would get them. For `watch` these are the repeated questions, because the Fresh ones are chosen when each run starts. |
-| `--execute-code` | Off | [Runs submitted Rust programs](#code-execution) in a closed container |
-| `--out FILE` | `snapshots` folder | Where to save. Not for `watch`, which always uses that folder. |
+| `--dry-run` | Disattivata | Mostra il piano e si ferma |
+| `--show-questions` | Disattivata | Con `--dry-run`, stampa il prompt di sistema e ogni domanda come li riceverebbe il modello. Per `watch` sono le domande ripetute, perché quelle nuove vengono scelte quando parte ogni esecuzione. |
+| `--execute-code` | Disattivata | [Esegue i programmi in Rust consegnati](#code-execution) in un container chiuso |
+| `--out FILE` | Cartella `snapshots` | Dove salvare. Non per `watch`, che usa sempre quella cartella. |
 
-`recheck` also prints a comparison after it saves, unless only one of the two is a simulation. `watch` prints one line of comparison after each run.
+Dopo il salvataggio `recheck` stampa anche un confronto, a meno che solo uno dei due sia una simulazione. `watch` stampa una riga di confronto dopo ogni esecuzione.
 
-`watch` works as long as its terminal is open. It skips a run that would start while the one before is still busy. It ends after the last run, when the amount of `--stop-at` is reached, or when a run fails or stops early.
+`watch` funziona finché il suo terminale è aperto. Salta un’esecuzione che partirebbe mentre quella precedente è ancora in corso. Finisce dopo l’ultima esecuzione, quando viene raggiunto l’importo di `--stop-at`, o quando un’esecuzione non riesce o si ferma prima del previsto.
 
-### Manual answer commands
+### Comandi per l’importazione manuale
 
-Use these when you can reach a model only through its own page or program. One command writes a sheet of questions, and the other reads the answers you put into it.
+Usali quando puoi raggiungere un modello solo tramite la sua pagina o il suo programma. Un comando scrive un foglio di domande, e l’altro legge le risposte che vi inserisci.
 
-1. Write the sheet. A second file, `sheet.json.private.json`, holds the expected answers. Keep both together and do not show the second one to the model.
-2. Ask each `prompt` in a new conversation and put the reply in its `answer`, between quotation marks. Inside it, write a line break as `\n`, a quotation mark as `\"` and a backslash as `\\`. Leave `null` where you have no answer.
-3. Import the sheet.
+1. Scrivi il foglio. Un secondo file, `sheet.json.private.json`, contiene le risposte attese. Tieni insieme i due file e non mostrare il secondo al modello.
+2. Poni ogni `prompt` in una nuova conversazione e inserisci la risposta nel suo `answer`, tra virgolette doppie. Al suo interno, scrivi un a capo come `\n`, le virgolette doppie come `\"` e una barra inversa come `\\`. Lascia `null` dove non hai una risposta.
+3. Importa il foglio.
 
 ```sh
 modelshot prepare --seed 42 --out sheet.json
 modelshot import sheet.json --model "my chat" --subject consumer
 ```
 
-`prepare` accepts the question options of [snapshot](#capture-and-repeat-commands), such as `--preset`, `--writing` and `--pack`, and these:
+`prepare` accetta le opzioni sulle domande di [snapshot](#capture-and-repeat-commands), come `--preset`, `--writing` e `--pack`, e queste:
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--out FILE` | Required | Name of the new sheet |
-| `--baseline SNAPSHOT` | None | Repeats the questions of a snapshot and adds new ones |
+| `--out FILE` | Obbligatoria | Nome del nuovo foglio |
+| `--baseline SNAPSHOT` | Nessuno | Ripete le domande di uno snapshot e ne aggiunge di nuove |
 
-With `--baseline`, the option `--seed` chooses only the new questions. The other question options are refused.
+Con `--baseline`, l’opzione `--seed` sceglie solo le domande nuove. Le altre opzioni sulle domande vengono rifiutate.
 
-| Option of `import` | Default | What it does |
+| Opzione di `import` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--model NAME` | Required | The name to record for the model. `--saved-model NAME` takes it from a saved one. |
-| `--subject NAME` | `unknown` | Where the answers came from: `consumer` for a chat application, `local` for a model on your computer, `agent` for a program that works in several steps, `api` for a direct connection, or `unknown`. It is a note and does not change the grades. |
-| `--execute-code` | Off | [Runs submitted Rust programs](#code-execution) |
-| `--out FILE` | `snapshots` folder | Where to save the snapshot |
+| `--model NAME` | Obbligatoria | Il nome da registrare per il modello. `--saved-model NAME` lo prende da uno salvato. |
+| `--subject NAME` | `unknown` | Da dove provengono le risposte: `consumer` per un’applicazione di chat, `local` per un modello sul tuo computer, `agent` per un programma che lavora in più passaggi, `api` per una connessione diretta, oppure `unknown`. È una nota e non cambia le valutazioni. |
+| `--execute-code` | Disattivata | [Esegue i programmi in Rust consegnati](#code-execution) |
+| `--out FILE` | Cartella `snapshots` | Dove salvare lo snapshot |
 
-An entry in the sheet looks like this, shortened. Change only the last line:
+Una voce del foglio si presenta così, abbreviata. Cambia solo l’ultima riga:
 
 ```json
 {
@@ -3935,18 +3950,18 @@ An entry in the sheet looks like this, shortened. Change only the last line:
 }
 ```
 
-An answer may have at most 32 KiB. An answer left as `null` becomes **Missing**, not wrong. Do not change the order of the entries. A sheet made with `--baseline` is imported as a recheck, so you can compare it with that snapshot, unless that one is a simulation. The application does the same work under [Manual import](#manual-import).
+Una risposta può avere al massimo 32 KiB. Una risposta lasciata come `null` diventa **Mancante**, non sbagliata. Non cambiare l’ordine delle voci. Un foglio creato con `--baseline` viene importato come nuovo controllo, quindi puoi confrontarlo con quello snapshot, a meno che quello non sia una simulazione. L’applicazione fa lo stesso lavoro in [Importazione manuale](#manual-import).
 
-Neither command sends anything. What you type into the page of a model goes to its provider.
+Nessuno dei due comandi invia qualcosa. Quello che scrivi nella pagina di un modello va al suo provider.
 
-### Reading commands
+### Comandi di lettura
 
-These commands show what a snapshot holds, check that its file is intact and compare two snapshots. They send nothing and change nothing.
+Questi comandi mostrano che cosa contiene uno snapshot, controllano che il suo file sia integro e confrontano due snapshot. Non inviano nulla e non cambiano nulla.
 
-- `inspect` shows the settings, the scores and every question with its answer and grade.
-- `compare` says what changed between two snapshots and how sure that is. The older one comes first. It shows the answers that changed, and `--details` shows the rest.
-- `find` looks for words in the questions and answers.
-- `verify` checks the checksum, the questions and the automatic scores.
+- `inspect` mostra le impostazioni, i punteggi e ogni domanda con la sua risposta e la sua valutazione.
+- `compare` dice che cosa è cambiato tra due snapshot e quanto è certo. Quello più vecchio viene per primo. Mostra le risposte cambiate, e `--details` mostra il resto.
+- `find` cerca parole nelle domande e nelle risposte.
+- `verify` controlla il checksum, le domande e i punteggi automatici.
 
 ```sh
 modelshot inspect latest --list
@@ -3956,49 +3971,49 @@ modelshot find latest "train" --limit 5
 modelshot verify latest
 ```
 
-| Option of `inspect` and `compare` | What it does |
+| Opzione di `inspect` e `compare` | Che cosa fa |
 | --- | --- |
-| `--list` | Shows one line for each answer, like the [answer map](#answer-map) |
-| `--task ID` | Shows one question by its ID in the list, such as `replay-001`, or by its number or ID in your own benchmark. `--attempt N` shows one attempt of it. `--question` is the same option. |
-| `--only KIND` | Shows one kind of answer: `below` full credit, `ungraded`, `waiting` for a person, `all`, or `changed` in a comparison |
-| `--failures` | Leaves out the answers with full credit. In a comparison it shows the Replay answers below full credit and those that lost their grade. |
-| `--search WORDS` | Shows the questions with these words in their ID, category, skill or title |
-| `--text` | Shows question, expected answer and answer as they were written, with their line breaks |
-| `--field PART` | With `--task`, prints one text and nothing else, for a file or another program: `question`, `expected`, `answer`, or in a comparison `before` |
-| `--skills` | Shows the score of every skill instead of the answers |
-| `--method NAME` | Counts only `deterministic`, `ai` or `human` grades |
+| `--list` | Mostra una riga per ogni risposta, come la [mappa delle risposte](#answer-map) |
+| `--task ID` | Mostra una domanda in base al suo ID nell’elenco, per esempio `replay-001`, oppure al suo ID o numero in un tuo benchmark. Un ID ha la precedenza su un numero. `--attempt N` ne mostra una prova. `--question` è la stessa opzione. |
+| `--only KIND` | Mostra un solo tipo di risposte: `below` per quelle sotto il punteggio pieno, `ungraded`, `waiting` per quelle che aspettano una persona, `all`, oppure `changed` in un confronto |
+| `--failures` | Tralascia le risposte con il punteggio pieno. In un confronto mostra le risposte alle domande ripetute sotto il punteggio pieno e quelle che hanno perso la valutazione. |
+| `--search WORDS` | Mostra le domande con queste parole nell’ID, nella categoria, nell’abilità o nel titolo. Categoria e abilità funzionano anche insieme, per esempio `programming/rust-iterators`. |
+| `--text` | Mostra domanda, risposta attesa e risposta così come sono state scritte, con i loro a capo |
+| `--field PART` | Con `--task`, stampa un solo testo e nient’altro, per un file o un altro programma: `question`, `expected`, `answer`, oppure `before` in un confronto |
+| `--skills` | Mostra il punteggio di ogni abilità invece delle risposte |
+| `--method NAME` | Conta solo le valutazioni `deterministic`, `ai` o `human` |
 
-`deterministic` means the automatic rules, `ai` a judge and `human` a person. See [How answers are graded](#how-answers-are-graded). An answer that has no such grade counts as ungraded then.
+`deterministic` indica le regole automatiche, `ai` un giudice e `human` una persona. Vedi [Come vengono valutate le risposte](#how-answers-are-graded). Una risposta che non ha una valutazione di quel tipo conta allora come non valutata.
 
-If the questions of a benchmark change, each one has a Replay version and a Fresh version. Its number names both then, so the program asks you for one, such as `replay-001` or `fresh-001`.
+Se le domande di un tuo benchmark cambiano, ognuna ha una variante ripetuta e una nuova. Il suo numero le indica allora entrambe, quindi il programma te ne chiede una, per esempio `replay-001` o `fresh-001`.
 
-| Option of `compare` | Default | What it does |
+| Opzione di `compare` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--details` | Off | Shows everything: the scores and [tests](#changes-by-task-group) of every category, how each run went, the settings that differ and the answers that stayed the same |
-| `--diff` | Off | Shows line by line how the two answers to a question differ |
-| `--fresh` | Off | Shows the Fresh answers of the newer snapshot too. They have no earlier answer. |
-| `--threshold N` | 0.05 | The smallest change that you would care about, 0 to 1. The value 0.05 is 5 percentage points. |
-| `--fail-on-regression` | Off | Ends with exit code 1 if any Replay question scored lower, or if none can be compared |
+| `--details` | Disattivata | Mostra tutto: i punteggi e i [test](#changes-by-task-group) di ogni categoria, com’è andata ogni esecuzione, le impostazioni diverse e le risposte rimaste uguali |
+| `--diff` | Disattivata | Mostra riga per riga in che cosa differiscono le due risposte a una domanda |
+| `--fresh` | Disattivata | Mostra anche le risposte alle domande nuove dello snapshot più recente. Non hanno una risposta precedente. |
+| `--threshold N` | 0.05 | La variazione più piccola che ti interesserebbe, da 0 a 1. Il valore 0.05 corrisponde a 5 punti percentuali. |
+| `--fail-on-regression` | Disattivata | Termina con il codice di uscita 1 se una domanda ripetuta ha un punteggio più basso, o se nessuna si può confrontare |
 
-`--fail-on-regression` is for scripts. It reacts to one lost answer, which chance alone can cause. It is not proof that the model changed. See [How sure a comparison is](#how-sure-a-comparison-is). A bad result without this option still ends with 0.
+`--fail-on-regression` serve per gli script. Reagisce a una sola risposta persa, che può dipendere anche solo dal caso. Non prova che il modello sia cambiato. Vedi [Quanto è certo un confronto](#how-sure-a-comparison-is). Un risultato negativo senza questa opzione termina comunque con 0.
 
-`find` shows the answers that hold all the words, in upper or lower case and with or without accents. It also looks in the question and its name, and a part of a longer word is enough. With `--baseline SNAPSHOT` it looks in the answers of an earlier snapshot too, and `--limit N` changes how many it shows, which is 50.
+`find` mostra le risposte che contengono tutte le parole, in maiuscolo o minuscolo e con o senza accenti. Cerca anche nella domanda e nel suo nome, e basta una parte di una parola più lunga. Con `--baseline SNAPSHOT` cerca anche nelle risposte di uno snapshot precedente, e `--limit N` cambia quante ne mostra, cioè 50.
 
-`verify` takes one or more snapshots. It prints a line with **Verified** for each, or it says what is wrong. It cannot tell who wrote the file.
+`verify` accetta uno o più snapshot. Per ognuno stampa una riga con **Verified**, oppure dice che cosa non va. Non può sapere chi ha scritto il file.
 
-`inspect` and `compare` also read the examples of the first version, the files of `modelshot demo --legacy`. For those, leave out all options except `--failures` and `--fail-on-regression` of `compare`.
+`inspect` e `compare` leggono anche gli esempi della prima versione, cioè i file di `modelshot demo --legacy`. Per quelli, ometti tutte le opzioni tranne `--failures` e `--fail-on-regression` di `compare`.
 
-If you read **incompatible runs**, see [Two snapshots cannot be compared](#two-snapshots-cannot-be-compared).
+Se leggi **incompatible runs**, vedi [Due snapshot non si possono confrontare](#two-snapshots-cannot-be-compared).
 
-### Grading and review commands
+### Comandi per la valutazione
 
-These commands add or repeat a grade without changing the snapshot you name. The result is a new file, so the earlier grade can always be read again.
+Questi comandi aggiungono o ripetono una valutazione senza cambiare lo snapshot che indichi. Il risultato è un nuovo file, quindi la valutazione precedente si può sempre rileggere.
 
-- `regrade` runs the automatic rules again on the saved answers. It saves a new file if a grade changed, or always with `--out`. See [Regrade offline](#regrade-offline).
-- `review` adds a grade from a person. See [Review an answer](#review-an-answer).
-- `judge` sends one written answer to a second model for a grade. See [AI judge](#ai-judge).
+- `regrade` applica di nuovo le regole automatiche alle risposte salvate. Salva un nuovo file se una valutazione è cambiata, oppure sempre con `--out`. Vedi [Rivaluta offline](#regrade-offline).
+- `review` aggiunge la valutazione di una persona. Vedi [Valuta una risposta](#review-an-answer).
+- `judge` invia una risposta a testo libero a un secondo modello perché la valuti. Vedi [Giudice AI](#ai-judge).
 
-`review` works in three steps. It lists the answers that wait for a person, shows one with its criteria, and saves your marks:
+`review` lavora in tre passaggi. Elenca le risposte che aspettano una persona, ne mostra una con i suoi criteri, e salva i tuoi giudizi:
 
 ```sh
 modelshot snapshot --model mock:perfect --preset quick \
@@ -4011,19 +4026,19 @@ modelshot review latest --task replay-007 --reviewer "Ana" \
     --mark "fail:Leaves out the limit in R3."
 ```
 
-A mark is `pass` or `fail`, a colon and the reason, which can have up to 2048 bytes, about 2,000 letters. A written answer needs one for each criterion, in the same order. Any other answer needs one mark in total, which goes before the automatic grade. The answer must be complete.
+Un giudizio è formato da `pass` o `fail`, due punti e il motivo, che può avere fino a 2048 byte, circa 2.000 lettere. Una risposta a testo libero ne richiede uno per ogni criterio, nello stesso ordine. Qualsiasi altra risposta ne richiede uno solo in tutto, che ha la precedenza sulla valutazione automatica. La risposta deve essere completa.
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--task ID` | Required for `judge` | The question to read or to grade, for `review` and `judge`. It takes the same names as `inspect`. |
-| `--attempt N` | 1 | Which attempt, for `review` and `judge` |
-| `--reviewer NAME` | Required for a grade | Who gives the grade, for `review`. The name is saved in the snapshot. |
-| `--mark MARK` | None | One mark, for `review`. Repeat it for each criterion. |
-| `--verdict FILE` | None | The marks in a file instead, up to 64 KiB, or `-` for standard input |
-| `--offline` | Always on | For `regrade`. It has no effect, because `regrade` never sends anything. |
-| `--out FILE` | `snapshots` folder | Where to save the new snapshot |
+| `--task ID` | Obbligatoria per `judge` | La domanda da leggere o da valutare, per `review` e `judge`. Accetta gli stessi nomi di `inspect`. |
+| `--attempt N` | 1 | Quale prova, per `review` e `judge` |
+| `--reviewer NAME` | Obbligatoria per una valutazione | Chi dà la valutazione, per `review`. Il nome viene salvato nello snapshot. |
+| `--mark MARK` | Nessuno | Un giudizio, per `review`. Ripetila per ogni criterio. |
+| `--verdict FILE` | Nessuno | I giudizi in un file, invece, fino a 64 KiB, oppure `-` per l’input standard |
+| `--offline` | Sempre attiva | Per `regrade`. Non ha effetto, perché `regrade` non invia mai nulla. |
+| `--out FILE` | Cartella `snapshots` | Dove salvare il nuovo snapshot |
 
-A file for `--verdict` looks like this:
+Un file per `--verdict` si presenta così:
 
 ```json
 {
@@ -4035,15 +4050,15 @@ A file for `--verdict` looks like this:
 }
 ```
 
-`judge` accepts only a complete written answer. It also takes the [model options](#capture-and-repeat-commands), from `--provider` to `--key-from`. Name the judge with `--provider` and `--model`, or with `--saved-model`. A simulation cannot be a judge. A cloud provider needs `--allow-remote` and its key. With `--dry-run` it shows what would be sent and what is still missing, and it sends nothing.
+`judge` accetta solo una risposta completa a testo libero. Accetta anche le [opzioni sul modello](#capture-and-repeat-commands), da `--provider` a `--key-from`. Indica il giudice con `--provider` e `--model`, oppure con `--saved-model`. Una simulazione non può fare da giudice. Un provider cloud richiede `--allow-remote` e la sua chiave. Con `--dry-run` mostra che cosa verrebbe inviato e che cosa manca ancora, e non invia nulla.
 
-> A judge receives the question, the grading rules, the expected answer and the answer. Each request to a cloud provider can cost money.
+> Un giudice riceve la domanda, le regole di valutazione, la risposta attesa e la risposta. Ogni richiesta a un provider cloud può costare denaro.
 
-If the reply of the judge is not a usable grade, the new snapshot keeps the reply and the earlier grade, and the command ends with exit code 1.
+Se la risposta del giudice non è una valutazione utilizzabile, il nuovo snapshot conserva quella risposta e la valutazione precedente, e il comando termina con il codice di uscita 1.
 
-### Export and history commands
+### Comandi per esportazione e cronologia
 
-Write a report that others can read without Modelshot, list the snapshots you have saved, and save the answers of a run that was interrupted.
+Scrivi un report che altri possono leggere senza Modelshot, elenca gli snapshot che hai salvato, e salva le risposte di un’esecuzione interrotta.
 
 ```sh
 modelshot history --last 5
@@ -4051,52 +4066,52 @@ modelshot trend
 modelshot export latest --baseline baseline --out report.html
 ```
 
-| Option of `export` | Default | What it does |
+| Opzione di `export` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--baseline SNAPSHOT` | None | Adds a comparison with this earlier snapshot |
-| `--format NAME` | From the name of the file, or `html` | `html` for reading in a browser, `json` for other programs |
-| `--redact` | Off | Leaves out questions, answers, names and settings |
-| `--with-history` | Off | Adds the scores of earlier comparable snapshots from your list. Not together with `--redact` or `--method`. |
-| `--method NAME` | Newest valid grade | Uses only `deterministic`, `ai` or `human` grades. With `ai` and `human` the report leaves out the answers that have no such grade. |
-| `--out FILE` | See below | The new report, or a folder for it. A name without `.html` or `.json` gets the ending. |
+| `--baseline SNAPSHOT` | Nessuno | Aggiunge un confronto con questo snapshot precedente |
+| `--format NAME` | Dal nome del file, oppure `html` | `html` da leggere in un browser, `json` per altri programmi |
+| `--redact` | Disattivata | Tralascia domande, risposte, nomi e impostazioni |
+| `--with-history` | Disattivata | Aggiunge i punteggi di snapshot precedenti confrontabili del tuo elenco. Non insieme a `--redact` o `--method`. |
+| `--method NAME` | Valutazione valida più recente | Usa solo le valutazioni `deterministic`, `ai` o `human`. Con `ai` e `human` il report tralascia le risposte che non hanno una valutazione di quel tipo. |
+| `--out FILE` | Vedi sotto | Il nuovo report, o una cartella in cui metterlo. A un nome senza `.html` o `.json` viene aggiunta la fine. |
 
-Without `--out`, the report of a snapshot that you named by its file goes beside it. Any other goes to the `exports` folder of your data folder.
+Senza `--out`, il report di uno snapshot che hai indicato con il suo file finisce accanto a quel file. Qualsiasi altro finisce nella cartella `exports` della tua cartella dei dati.
 
-> A full report holds all questions and answers. Read [Private information](#private-information) before you share one.
+> Un report completo contiene tutte le domande e le risposte. Leggi [Informazioni private](#private-information) prima di condividerne uno.
 
-`--with-history` needs at least two complete runs of the same model and questions in your `snapshots` folder, this one included. Otherwise the report is saved without the history chart, and a message says so.
+`--with-history` richiede almeno due esecuzioni complete dello stesso modello e delle stesse domande nella tua cartella `snapshots`, compresa questa. Altrimenti il report viene salvato senza il grafico della cronologia, e un messaggio lo dice.
 
-| Option of `history` | Default | What it does |
+| Opzione di `history` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--search WORDS` | All | Lists the snapshots whose model, provider, benchmark, kind and date hold all these words |
-| `--model NAME` | All models | Lists one model. Write the exact name. |
-| `--since TIME` | All | Lists what was saved since then: an age such as `7d`, or a date such as `2026-12-01` |
-| `--last N` | All | Lists only the newest ones, this many |
-| `--json` | Off | Prints the list for other programs, with the whole ID and path of each snapshot |
-| `--threshold N` | 0.05 | How far the Replay score must move to be called a change, 0 to 1 |
-| `--rebuild` | Off | [Rebuilds the index](#rebuild-index) first |
+| `--search WORDS` | Tutti | Elenca gli snapshot il cui modello, provider, benchmark, tipo e data contengono tutte queste parole |
+| `--model NAME` | Tutti i modelli | Elenca un solo modello. Scrivi il nome esatto. |
+| `--since TIME` | Tutti | Elenca quelli salvati da allora: un’età come `7d`, o una data come `2026-12-01` |
+| `--last N` | Tutti | Elenca solo i più recenti, in questo numero |
+| `--json` | Disattivata | Stampa l’elenco per altri programmi, con l’ID e il percorso completi di ogni snapshot |
+| `--threshold N` | 0.05 | Di quanto deve spostarsi il punteggio delle domande ripetute per essere considerato una variazione, da 0 a 1 |
+| `--rebuild` | Disattivata | Prima [ricostruisce l’indice](#rebuild-index) |
 
-The list shows the snapshots in your `snapshots` folder, the oldest first. Each has one line with the start of its ID, the time, the scores and the model. `inspect` and `--json` show the path of a file. A snapshot that you saved elsewhere with `--out` is missing there. Files that cannot be read, copies and interrupted runs have lines of their own.
+L’elenco mostra gli snapshot nella tua cartella `snapshots`, a partire dal più vecchio. Ognuno ha una riga con l’inizio del suo ID, l’ora, i punteggi e il modello. `inspect` e `--json` mostrano il percorso di un file. Uno snapshot che hai salvato altrove con `--out` lì manca. I file che non si possono leggere, le copie e le esecuzioni interrotte hanno righe proprie.
 
-`trend` follows the runs of the same model, settings and questions and shows how the score moved from one to the next. Without a name it takes the newest complete run. It has the options `--threshold` and `--json`. It does not explain why a score moved. From three runs on, three numbers in percentage points stand below the list:
+`trend` segue le esecuzioni con lo stesso modello, le stesse impostazioni e le stesse domande, e mostra come si è spostato il punteggio dall’una all’altra. Senza un nome prende l’esecuzione completa più recente. Ha le opzioni `--threshold` e `--json`. Non spiega perché un punteggio si è spostato. A partire da tre esecuzioni, sotto l’elenco ci sono tre numeri in punti percentuali:
 
-- **change per run** is how much the score moves from one run to the next on average, if all runs are seen as one straight line.
-- **largest step** is the biggest move between two runs in a row.
-- **largest fall from an earlier high** is the most that a score lay below the best one before it.
+- **change per run** è quanto si sposta in media il punteggio da un’esecuzione all’altra, se si considerano tutte le esecuzioni come un’unica retta.
+- **largest step** è lo spostamento più grande tra due esecuzioni consecutive.
+- **largest fall from an earlier high** è la distanza massima di un punteggio sotto il migliore che lo ha preceduto.
 
-The last words compare them with `--threshold`: **abrupt change**, **gradual change**, **fall from an earlier high** or **below threshold**.
+Le ultime parole confrontano questi numeri con `--threshold`, in quest’ordine. **abrupt change** significa che lo raggiunge lo spostamento più grande. **gradual change** significa che non lo raggiunge nessun singolo spostamento, ma la variazione per esecuzione, sommata dalla prima all’ultima, sì. **fall from an earlier high** significa che lo raggiunge solo il calo più grande. Altrimenti leggi **below threshold**.
 
-`recover` saves the answers of an interrupted run. If the program or the computer stops during a run with a real model, a file that ends in `.pending` stays in the `snapshots` folder, or beside the file you named with `--out`. `modelshot recover` lists the ones in your folder. With the name of a file it makes a snapshot of it:
+`recover` salva le risposte di un’esecuzione interrotta. Se il programma o il computer si ferma durante un’esecuzione con un modello reale, resta un file che finisce in `.pending`, nella cartella `snapshots` o accanto al file che hai indicato con `--out`. `modelshot recover` elenca quelli nella tua cartella. Con il nome di un file, o con il nome che hai dato a `--out`, ne crea uno snapshot:
 
 ```sh
 modelshot recover capture-1700000000000-4242.pending
 ```
 
-Nothing is sent again. The new snapshot is partial. The first question without an answer is **Interrupted**, the rest are **Cancelled**. A `.pending` file of your `snapshots` folder moves to the folder `recovered`, and `--keep` leaves it where it is. One beside a file of `--out` stays there. Delete it after you saved its answers, because no run can use that name before. `--out FILE` chooses where to save the snapshot. The request that was open at the end may still be charged. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Non viene inviato di nuovo nulla. Il nuovo snapshot è incompleto. La prima domanda senza una risposta riceve lo stato **Interrotta**, le altre **Annullata**. Un file `.pending` della tua cartella `snapshots` passa alla cartella `recovered`. Con `--keep` o `--out` resta dov’è, e `modelshot recover` continua a elencarlo. Uno che si trova accanto a un file di `--out` resta lì. Eliminalo dopo aver salvato le sue risposte, perché prima nessuna esecuzione può usare quel nome. `--out FILE` sceglie dove salvare lo snapshot. La richiesta che alla fine era ancora aperta può comunque essere addebitata. Un file danneggiato è nell’elenco con il motivo e senza un comando. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-### Benchmark commands
+### Comandi per i benchmark
 
-Write your own questions with any text editor, try answers on them, and add, read or share the benchmarks of your library. These commands send nothing.
+Scrivi le tue domande con qualsiasi editor di testo, prova delle risposte, e aggiungi, leggi o condividi i benchmark della tua libreria. Questi comandi non inviano nulla.
 
 ```sh
 modelshot benchmark new --example --out quiz.json
@@ -4106,67 +4121,67 @@ modelshot benchmark save quiz.json
 modelshot snapshot --model mock:perfect --pack Everyday-questions
 ```
 
-`new` writes a sheet, a `.json` file with your questions. Open it in any text editor, change it and save it. `check` names everything that is missing. `try` says whether an answer would count as right, and why. `save` turns the sheet into a finished benchmark in your library.
+`new` scrive un foglio, un file `.json` con le tue domande. Aprilo in qualsiasi editor di testo, modificalo e salvalo. `check` indica tutto ciò che manca. `try` dice se una risposta conterebbe come giusta, e perché. `save` trasforma il foglio in un benchmark finito nella tua libreria.
 
-| Command | What it does |
+| Comando | Che cosa fa |
 | --- | --- |
-| `list` | Shows the built-in sizes, the public example and [your library](#your-library) |
-| `show NAME` | Describes one benchmark. `--questions` prints all its questions. |
-| `new` | Starts a benchmark, empty, from the example or from a spreadsheet |
-| `edit NAME` | Makes a new version of a benchmark. The earlier one stays. |
-| `check FILE` | Lists everything that is missing or wrong in a sheet, a benchmark or a table |
-| `try FILE` | Tries an answer on one question |
-| `save SHEET` | Saves a sheet to your library |
-| `add FILE` | [Adds a finished benchmark](#import-a-benchmark) that somebody sent you |
-| `export NAME --out FILE` | [Writes a copy to share](#export-a-benchmark) |
+| `list` | Mostra le dimensioni pronte, l’esempio pubblico e [la tua libreria](#your-library) |
+| `show NAME` | Descrive un benchmark. `--questions` stampa tutte le sue domande. |
+| `new` | Comincia un benchmark, vuoto, dall’esempio o da un foglio di calcolo |
+| `edit NAME` | Crea una nuova versione di un benchmark. Quella precedente resta. |
+| `check FILE` | Elenca tutto ciò che manca o è sbagliato in un foglio, un benchmark o una tabella |
+| `try FILE` | Prova una risposta a una domanda |
+| `save SHEET` | Salva un foglio nella tua libreria |
+| `add FILE` | [Aggiunge un benchmark finito](#import-a-benchmark) che qualcuno ti ha inviato |
+| `export NAME --out FILE` | [Scrive una copia da condividere](#export-a-benchmark) |
 
-`NAME` is the name in your library, a name with its version such as `Quiz@2`, the word `example`, or a file.
+`NAME` è il nome nella tua libreria, un nome con la sua versione come `Quiz@2`, la parola `example`, oppure un file. Senza una versione indica la più recente. Se due benchmark diversi hanno lo stesso nome e la stessa versione, il nome non indica nessuno dei due. In quel caso indica il percorso del file, che `list` mostra.
 
-**Read a benchmark**
+**Leggere un benchmark**
 
-`list` has `--search WORDS` and `--json`. These are the options of `show`:
+`list` ha `--search WORDS` e `--json`. Le opzioni di `show` sono queste:
 
-| Option of `show` | What it does |
+| Opzione di `show` | Che cosa fa |
 | --- | --- |
-| `--questions` | Prints every question with its answer |
-| `--question N` | Prints one question, by its number or its ID |
-| `--version-of-question N` | Only this version of a question that has several |
-| `--field PART` | Prints one text of the question and nothing else: `question`, `answer` or `explanation` |
-| `--hide-answers` | Leaves out answers, explanations and criteria |
-| `--seed N` | Which questions of a built-in size to show |
+| `--questions` | Stampa ogni domanda con la sua risposta |
+| `--question N` | Stampa una domanda, in base al suo ID o al suo numero |
+| `--version-of-question N` | Solo questa variante di una domanda che ne ha più di una |
+| `--field PART` | Stampa un solo testo della domanda e nient’altro: `question`, `answer` o `explanation` |
+| `--hide-answers` | Tralascia risposte, spiegazioni e criteri |
+| `--seed N` | Quali domande di una dimensione pronta mostrare |
 
-**Write a benchmark**
+**Scrivere un benchmark**
 
-`new` can read the questions from a table that a spreadsheet saved as CSV or TSV. The first column is the question, the second the answer, and a third one can say why:
+`new` può leggere le domande da una tabella che un foglio di calcolo ha salvato come CSV o TSV. La prima colonna è la domanda, la seconda la risposta, e una terza può dire il perché:
 
 ```sh
 modelshot benchmark new --from questions.csv --out my-quiz.json
 ```
 
-| Option of `new` and `edit` | What it does |
+| Opzione di `new` ed `edit` | Che cosa fa |
 | --- | --- |
-| `--out SHEET` | Writes a sheet to change. Without it, the benchmark goes to your library at once, which needs questions. |
-| `--from FILE` | Takes questions from a table. `-` reads them from standard input. |
-| `--name TEXT` | The name of the benchmark |
-| `--rotating` | Gives each question [several versions](#several-versions-of-a-question) |
-| `--no-finish` | Does not add the line that asks the model to end with "The answer is: X" |
-| `--example` | For `new`. Starts from three finished questions. |
-| `--rule RULE` | For `new`. [How replies are checked](#how-to-check-the-reply): `short`, `exact`, `json` or `written` |
-| `--dry-run` | For `new`. Shows what would be made and writes nothing. |
-| `--only LIST` | For `edit`. Keeps some questions, such as `1-10,15`. |
-| `--fixed` | For `edit`. Keeps only the first version of each question. |
+| `--out SHEET` | Scrive un foglio da modificare. Senza, il benchmark va subito nella tua libreria, e per questo servono delle domande. |
+| `--from FILE` | Prende le domande da una tabella. `-` le legge dall’input standard. |
+| `--name TEXT` | Il nome del benchmark |
+| `--rotating` | Dà a ogni domanda [più varianti](#several-versions-of-a-question) |
+| `--no-finish` | Non aggiunge la riga che chiede al modello di finire con “The answer is: X”. In `edit` si usa con `--from` e vale per quelle domande. Per le altre, cambia `ask_to_finish` nel foglio. |
+| `--example` | Per `new`. Parte da tre domande finite. |
+| `--rule RULE` | Per `new`. [Come vengono controllate le risposte](#how-to-check-the-reply): `short`, `exact`, `json` o `written` |
+| `--dry-run` | Per `new`. Mostra che cosa verrebbe creato e non scrive nulla. |
+| `--only LIST` | Per `edit`. Mantiene alcune domande, per esempio `1-10,15`. Funzionano anche gli ID. |
+| `--fixed` | Per `edit`. Mantiene solo la prima variante di ogni domanda. |
 
-In `new` and `save`, `--next-version` takes the next free version when your library already has this one. If nothing changed since the newest version, nothing is saved. For `add`, `--keep-both` adds a benchmark although another one has the same name and version. If the name leads to the new file from then on, the command says so and names the way to the earlier one.
+In `new` e `save`, `--next-version` prende la prossima versione libera quando la tua libreria contiene già questa. Se dalla versione più recente non è cambiato nulla, non viene salvato nulla. Per `add`, `--keep-both` aggiunge un benchmark anche se un altro ha lo stesso nome e la stessa versione. Da quel momento solo il percorso del file dice quale dei due intendi, e il comando indica entrambi i percorsi. Se aggiungi una versione più alta, il nome da solo porta a quella, e il comando indica come raggiungere quella precedente.
 
-A benchmark that is called `quick`, `standard` or `thorough` like a built-in size needs its version too, such as `quick@1`.
+Anche un benchmark che si chiama `quick`, `standard` o `thorough` come una dimensione pronta richiede la sua versione, per esempio `quick@1`.
 
-`try` needs `--question N` and the answer: `--answer TEXT`, or `--answer-file FILE` for a long one. A question with several versions takes `--version-of-question N` too.
+`try` richiede `--question N` e la risposta: `--answer TEXT`, oppure `--answer-file FILE` per una lunga. Una domanda con più varianti accetta anche `--version-of-question N`.
 
-A sheet explains itself in its first lines. It has the fields `name`, `version`, `author`, `source` and `license` for the whole benchmark, and a list of questions. Each question needs `question` and `answer`. The fields `rule`, `ask_to_finish`, `explanation`, `topic`, `skill`, `level` and `id` can be left out.
+Un foglio si spiega da solo nelle sue prime righe. Ha i campi `name`, `version`, `author`, `source` e `license` per l’intero benchmark, e un elenco di domande. Ogni domanda richiede `question` e `answer`. I campi `rule`, `ask_to_finish`, `explanation`, `topic`, `skill`, `level` e `id` si possono omettere.
 
-### Marketplace commands
+### Comandi per il marketplace
 
-Find and download benchmarks that people share, or make a shared list of your own. Three commands read a list, and three work only with files on your computer.
+Cerca e scarica benchmark condivisi da altre persone, o crea un tuo elenco condiviso. Tre comandi leggono un elenco, e tre lavorano solo con file sul tuo computer.
 
 ```sh
 modelshot marketplace list --search sql
@@ -4174,38 +4189,38 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-- `list` shows the benchmarks on offer, each with its short name, version, title, summary, number of questions, language, terms and author.
-- `show NAME` describes one benchmark, with its author, its versions and its first question. It names an earlier author or earlier terms when the file has them.
-- `get NAME` downloads one benchmark, checks it and adds it to [your library](#your-library), where the application finds it too. Doing it twice changes nothing.
+- `list` mostra i benchmark disponibili, ognuno con nome breve, versione, titolo, riassunto, numero di domande, lingua, condizioni e autore.
+- `show NAME` descrive un benchmark, con il suo autore, le sue versioni e la sua prima domanda. Indica un autore precedente o condizioni precedenti quando il file li contiene.
+- `get NAME` scarica un benchmark, lo controlla e lo aggiunge alla [tua libreria](#your-library), dove lo trova anche l’applicazione. Farlo due volte non cambia nulla.
 
-`NAME` can have a version, such as `read-sql@1`. Without one you get the newest.
+`NAME` può avere una versione, per esempio `read-sql@1`. Senza, ottieni la più recente.
 
-> These three read the list from `api.modelshot.dev` each time, which sees your network address like any website. They send no key, snapshot or benchmark, and they cost nothing.
+> Questi tre leggono ogni volta l’elenco da `api.modelshot.dev`, a meno che tu non aggiunga `--offline` a `list` o `show`. Il server vede il tuo indirizzo di rete come qualsiasi sito web. Non inviano chiavi, snapshot o benchmark, e non costano nulla.
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--search WORDS` | All | For `list`. Keeps the benchmarks whose description contains every word. |
-| `--language NAME` | All | For `list`. Keeps one language, by its code or its English name, such as `es` or `Spanish`. |
-| `--topic NAME` | All | For `list`. Keeps one topic. Repeat it for several at once. |
-| `--topics` | Off | For `list`. Shows the languages and topics with the number of benchmarks. |
-| `--sort ORDER` | `newest` | For `list`. Starts with the `newest`, or in a marketplace with accounts with `downloads` or `rating`. |
-| `--json` | Off | For `list`. Prints the list for other programs. |
-| `--version V` | The newest | For `show` and `get`. Chooses an earlier version, like `NAME@V`. |
-| `--questions` | Off | For `show`. Downloads the benchmark, prints the credits of the file and every question with its expected answer, and saves nothing. |
-| `--offline` | Off | For `list` and `show`. Reads the copy of the last list and contacts nobody. |
-| `--out FILE` | Your library | For `get`. Writes a new file instead of adding it to the library. |
-| `--keep-both` | Off | For `get`. Adds it although your library has another benchmark with this name and version. |
-| `--from PLACE` | The marketplace of Modelshot | For all three. Reads another marketplace, an `https` address or a folder. It goes before the variable `MODELSHOT_MARKETPLACE`. |
+| `--search WORDS` | Tutti | Per `list`. Mantiene i benchmark la cui descrizione contiene ogni parola. |
+| `--language NAME` | Tutte | Per `list`. Mantiene una sola lingua, in base al suo codice o al suo nome inglese, per esempio `es` o `Spanish`. |
+| `--topic NAME` | Tutti | Per `list`. Mantiene un solo argomento. Ripetila per averne diversi insieme. |
+| `--topics` | Disattivata | Per `list`. Mostra le lingue e gli argomenti con il numero di benchmark. |
+| `--sort ORDER` | `newest` | Per `list`. Comincia dai più recenti con `newest`, oppure, in un marketplace con account, usa `downloads` o `rating`. |
+| `--json` | Disattivata | Per `list`. Stampa l’elenco per altri programmi. |
+| `--version V` | La più recente | Per `show` e `get`. Sceglie una versione precedente, come `NAME@V`. |
+| `--questions` | Disattivata | Per `show`. Scarica il benchmark, stampa i riconoscimenti del file e ogni domanda con la sua risposta attesa, e non salva nulla. |
+| `--offline` | Disattivata | Per `list` e `show`. Legge la copia dell’ultimo elenco e non contatta nessuno. |
+| `--out FILE` | La tua libreria | Per `get`. Scrive un nuovo file invece di aggiungerlo alla libreria. |
+| `--keep-both` | Disattivata | Per `get`. Lo aggiunge anche se la tua libreria contiene un altro benchmark con questo nome e questa versione. Solo il percorso del file dice allora quale intendi. |
+| `--from PLACE` | Il marketplace di Modelshot | Per tutti e tre. Legge un altro marketplace, un indirizzo `https` o una cartella. Ha la precedenza sulla variabile `MODELSHOT_MARKETPLACE`. |
 
-Try a benchmark with a simulation before you ask a real model:
+Prova un benchmark con una simulazione prima di interrogare un modello reale:
 
 ```sh
 modelshot snapshot --model mock:perfect --pack read-sql
 ```
 
-**A list of your own**
+**Un elenco tuo**
 
-A marketplace is a folder that holds the file `index.json` and a folder `listings` with one file for each benchmark. It can stay on a shared disk or on a web server with an `https` address. These commands fill it and send nothing. Here `my-quiz` is a benchmark of your library:
+Un marketplace è una cartella che contiene il file `index.json` e una cartella `listings` con un file per ogni benchmark. Può trovarsi su un disco condiviso o su un server web con un indirizzo `https`. Questi comandi la riempiono e non inviano nulla. Qui `my-quiz` è un benchmark della tua libreria:
 
 ```sh
 mkdir my-marketplace
@@ -4218,42 +4233,42 @@ modelshot marketplace index --catalog my-marketplace --check
 modelshot marketplace list --from my-marketplace
 ```
 
-`prepare` takes a benchmark, adds the description and writes a new file. The benchmark stays as it is.
+`prepare` prende un benchmark, aggiunge la descrizione e scrive un nuovo file. Il benchmark resta com’è.
 
-| Option of `prepare` | Default | What it is |
+| Opzione di `prepare` | Predefinito | Che cos’è |
 | --- | --- | --- |
-| `--title TEXT` | Required | The title in the list, 3 to 80 characters |
-| `--summary TEXT` | Required | What it tests, 20 to 280 characters |
-| `--author NAME` | From the benchmark | The name that everybody sees, 2 to 200 characters |
-| `--topics LIST` | Required | One to five topics with commas between them, each of 2 to 24 letters, digits or hyphens. Capital letters and accents are changed to plain letters, and spaces to hyphens. |
-| `--language CODE` | `en` | The language of the questions, a code of two or three small letters. `mul` means several languages. |
-| `--name NAME` | The one in the benchmark | Another short name |
-| `--version V` | The one in the benchmark | Another version |
-| `--own-work` | Off | Leaves out an earlier author that the benchmark names, because it was you |
-| `--terms NAME` | From the benchmark, or `CC-BY-4.0` | The [terms of reuse](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` or `Apache-2.0`. If the benchmark has others, they stay in the file and in the list. |
-| `--out FILE` | Required without `--dry-run` | Name of the new file |
-| `--dry-run` | Off | Checks everything and writes nothing |
+| `--title TEXT` | Obbligatoria | Il titolo nell’elenco, da 3 a 80 caratteri |
+| `--summary TEXT` | Obbligatoria | Che cosa verifica, da 20 a 280 caratteri |
+| `--author NAME` | Dal benchmark | Il nome che vedono tutti, da 2 a 200 caratteri |
+| `--topics LIST` | Obbligatoria | Da uno a cinque argomenti separati da virgole, ognuno da 2 a 24 caratteri tra lettere, cifre e trattini. Le maiuscole e gli accenti vengono cambiati in lettere semplici, e gli spazi in trattini. |
+| `--language CODE` | `en` | La lingua delle domande, un codice di due o tre lettere minuscole. `mul` significa più lingue. |
+| `--name NAME` | Quello del benchmark | Un altro nome breve |
+| `--version V` | Quella del benchmark | Un’altra versione |
+| `--own-work` | Disattivata | Omette un autore precedente indicato nel benchmark, perché eri tu |
+| `--terms NAME` | Dal benchmark, oppure `CC-BY-4.0` | Le [condizioni di riutilizzo](#share-your-own-benchmark): `CC-BY-4.0`, `CC0-1.0`, `CC-BY-SA-4.0`, `MIT` o `Apache-2.0`. Se il benchmark ne ha altre, restano nel file e nell’elenco, tranne `Private` e `Check original terms`. |
+| `--out FILE` | Obbligatoria senza `--dry-run` | Nome del nuovo file |
+| `--dry-run` | Disattivata | Controlla tutto e non scrive nulla |
 
-`prepare` refuses text that looks like an API key. A line that starts with **Check before you share it** points out an email address or a folder of a personal computer, with the number of the question. It also points out an author and terms that the benchmark already had. Earlier terms still apply, so share it only if they allow that. The file is saved all the same. If something is wrong, correct the benchmark and prepare it again under a new name.
+`prepare` rifiuta un testo che sembra una chiave API. Una riga che comincia con **Check before you share it** segnala un indirizzo email o una cartella di un computer personale, con il numero della domanda. Segnala anche un autore e delle condizioni che il benchmark aveva già. Le condizioni precedenti valgono ancora, quindi condividilo solo se lo consentono. Il file viene salvato lo stesso. Se qualcosa non va, correggi il benchmark e preparalo di nuovo con un altro nome.
 
-`accept FILE` checks the prepared file again, copies it into the folder and updates the list. `index` writes the list again from the files, for example after you deleted one of them.
+`accept FILE` controlla di nuovo il file preparato, lo copia nella cartella e aggiorna l’elenco. `index` riscrive l’elenco a partire dai file, per esempio dopo che ne hai eliminato uno.
 
-| Option | Default | What it does |
+| Opzione | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--catalog FOLDER` | Required | The marketplace folder, for `accept` and `index`. It has to exist. |
-| `--check` | Off | For `index`. Changes nothing and ends with exit code 1 if a file or the list is not in order. |
+| `--catalog FOLDER` | Obbligatoria | La cartella del marketplace, per `accept` e `index`. Deve già esistere. |
+| `--check` | Disattivata | Per `index`. Non cambia nulla e termina con il codice di uscita 1 se un file o l’elenco non è in ordine. |
 
-Both commands keep these rules:
+Entrambi i comandi rispettano queste regole:
 
-- A published version never changes. Give a corrected benchmark a new version in the [editor](#version-and-credits).
-- A short name belongs to its first author.
-- Two benchmarks with different short names cannot have the same title or the same questions.
+- Una versione pubblicata non cambia mai. Dai a un benchmark corretto una nuova versione nell’[editor](#version-and-credits).
+- Un nome breve appartiene al suo primo autore.
+- Due benchmark con nomi brevi diversi non possono avere lo stesso titolo, né le stesse domande e risposte nello stesso ordine.
 
-> A published file holds every question and expected answer. Removing it from the folder does not reach the copies that people already have.
+> Un file pubblicato contiene ogni domanda e risposta attesa. Rimuoverlo dalla cartella non ha effetto sulle copie che altre persone hanno già.
 
-### Marketplace account commands
+### Comandi per l’account del marketplace
 
-These commands do in the terminal what the marketplace pages do with an account. They share the sign-in with the application, so it is enough to sign in once.
+Questi comandi fanno nel terminale ciò che le pagine del marketplace fanno con un account. Condividono l’accesso con l’applicazione, quindi basta accedere una volta.
 
 ```sh
 modelshot marketplace login
@@ -4264,96 +4279,96 @@ modelshot marketplace prepare my-quiz \
 modelshot marketplace publish dates.json
 ```
 
-The last command publishes nothing yet. It says where to read the terms and which date they have. Repeat it with that date, as in `--accept-terms 2026-12-22`, to accept them and to confirm that you may share the file.
+L’ultimo comando non pubblica ancora nulla. Dice dove leggere le condizioni e quale data hanno. Ripetilo con quella data, come in `--accept-terms 2026-12-22`, per accettarle e per confermare che puoi condividere il file.
 
-| Command | What it does |
+| Comando | Che cosa fa |
 | --- | --- |
-| `login` | Shows a code to [sign in](#sign-in-to-a-marketplace) and waits |
-| `logout` | Signs out here, or on all your computers with `--everywhere` |
-| `account` | Shows your benchmarks, ratings and reports in [your account](#marketplace-account) |
-| `publish FILE` | [Publishes](#publish-a-benchmark) a file that `prepare` has written |
-| `withdraw NAME VERSION` | Takes back a version, with `--yes` |
-| `ratings NAME` | Shows the ratings of a benchmark |
-| `rate NAME` | [Rates](#rate-a-shared-benchmark) it with `--stars N`, and a comment in `--text`. Without `--text` an earlier comment stays, and `--text ""` deletes it. |
-| `unrate NAME` | Deletes your rating. Only the text goes if a moderator has hidden it. |
-| `report NAME` | [Reports](#report-a-shared-benchmark) a problem with `--reason` and `--detail` |
-| `unreport NUMBER` | Deletes your report. `account` shows its number. |
-| `delete-account` | Deletes the account and what it published, with `--yes` |
-| `moderate` | The work of [moderators](#moderation-page) |
+| `login` | Mostra un codice per [accedere](#sign-in-to-a-marketplace) e aspetta |
+| `logout` | Ti disconnette qui, o su tutti i tuoi computer con `--everywhere` |
+| `account` | Mostra i tuoi benchmark, voti e segnalazioni nel [tuo account](#marketplace-account) |
+| `publish FILE` | [Pubblica](#publish-a-benchmark) un file scritto da `prepare` |
+| `withdraw NAME VERSION` | Ritira una versione, con `--yes` |
+| `ratings NAME` | Mostra i voti di un benchmark |
+| `rate NAME` | Lo [vota](#rate-a-shared-benchmark) con `--stars N`, e con un commento in `--text`. Senza `--text` un commento precedente resta, e `--text ""` lo elimina. |
+| `unrate NAME` | Elimina il tuo voto. Se un moderatore lo ha nascosto, viene eliminato solo il testo. |
+| `report NAME` | [Segnala](#report-a-shared-benchmark) un problema con `--reason` e `--detail` |
+| `unreport NUMBER` | Elimina la tua segnalazione. `account` ne mostra il numero. |
+| `delete-account` | Elimina l’account e ciò che ha pubblicato, con `--yes` |
+| `moderate` | Il lavoro dei [moderatori](#moderation-page) |
 
-| Option | What it does |
+| Opzione | Che cosa fa |
 | --- | --- |
-| `--accept-terms DATE` | Accepts the terms of this date in `publish` |
-| `--accept-remarks` | Publishes with the email addresses or personal paths that were found. A key always stops it. |
-| `--version VERSION` | Reports or hides this version. A report is about the newest one without it. |
-| `--reason NAME` | `wrong`, `copied`, `private`, `harmful` or `other` |
-| `--detail TEXT` | What the moderators should know, at least 10 characters |
-| `--nameless` | Leaves your GitHub name out of the report |
-| `--yes` | Confirms `withdraw`, `delete-account` and `moderate close-account`. Without it they only say what would happen. |
-| `--from ADDRESS` | Uses another marketplace, by its `https` address. The commands that a message suggests then have it too. |
+| `--accept-terms DATE` | Accetta le condizioni di questa data in `publish` |
+| `--accept-remarks` | Pubblica con gli indirizzi email o i percorsi personali che sono stati trovati. Una chiave blocca sempre la pubblicazione. |
+| `--version VERSION` | Segnala o nasconde questa versione. Senza, una segnalazione riguarda la più recente. |
+| `--reason NAME` | `wrong`, `copied`, `private`, `harmful` o `other` |
+| `--detail TEXT` | Che cosa dovrebbero sapere i moderatori, almeno 10 caratteri |
+| `--nameless` | Omette il tuo nome GitHub dalla segnalazione |
+| `--yes` | Conferma `withdraw`, `delete-account` e `moderate close-account`. Senza, dicono solo che cosa succederebbe. |
+| `--from ADDRESS` | Usa un altro marketplace, in base al suo indirizzo `https`. Lo contengono allora anche i comandi suggeriti da un messaggio. |
 
-Moderators first use `moderate list`. `moderate read NAME VERSION` prints the credits of the file and every question, and at the end the command that approves exactly that file, with its `--sha256`. `moderate hide NAME` needs `--version` or `--every-version`, and the reason in `--note`. It also closes the open reports about what it hides. `moderate ratings NAME` shows the number of each account, which `moderate hide-rating NAME` takes in `--account`. Modelshot cannot undo hiding, and neither command asks again. `moderate close-reports NAME VERSION` closes the reports up to the number in `--report`. `moderate close-account NUMBER` needs `--yes`.
+I moderatori usano prima `moderate list`. `moderate read NAME VERSION` stampa i riconoscimenti del file e ogni domanda, e alla fine il comando che approva esattamente quel file, con il suo `--sha256`. `moderate hide NAME` richiede `--version` o `--every-version`, e il motivo in `--note`. Chiude anche le segnalazioni aperte su ciò che nasconde. `moderate ratings NAME` mostra il numero di ogni account, che `moderate hide-rating NAME` prende in `--account`. Modelshot non può annullare queste due azioni che nascondono, e nessuno dei due comandi chiede conferma. `moderate close-reports NAME VERSION` chiude le segnalazioni fino al numero in `--report`. `moderate close-account NUMBER` richiede `--yes`.
 
-> If you read **The answer did not arrive, so this may have been done.**, the connection broke after your request had left. Look with `account` before you repeat it. After `delete-account` do not sign in to look, because that would make a new account.
+> Se leggi **The answer did not arrive, so this may have been done.**, la connessione si è interrotta dopo l’invio della tua richiesta. Controlla con `account` prima di ripeterla. Dopo `delete-account` non accedere per controllare, perché creeresti un nuovo account.
 
-### Key and model commands
+### Comandi per chiavi e modelli
 
-Keep the key of a cloud provider, see which models a provider offers, and give a name to the models and settings you use often.
+Conserva la chiave di un provider cloud, guarda quali modelli offre un provider, e dai un nome ai modelli e alle impostazioni che usi spesso.
 
-**Which key a run uses**
+**Quale chiave usa un’esecuzione**
 
-Without an option, a run takes the key from the environment variable of the provider, a named value that the terminal hands to the programs it starts. If there is none, it takes the key that you saved here or in the application. The variables are `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and `OPENROUTER_API_KEY`.
+Senza un’opzione, un’esecuzione prende la chiave dalla variabile d’ambiente del provider, un valore con un nome che il terminale passa ai programmi che avvia. Se non ce n’è una, prende la chiave che hai salvato qui o nell’applicazione. Le variabili sono `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` e `OPENROUTER_API_KEY`.
 
-> A saved key gives no permission. A run with a cloud provider needs `--allow-remote` every time.
+> Una chiave salvata non dà nessuna autorizzazione. Un’esecuzione con un provider cloud richiede ogni volta `--allow-remote`.
 
-| Value of `--key-from` | Where the key comes from |
+| Valore di `--key-from` | Da dove viene la chiave |
 | --- | --- |
-| `auto` | The variable, or else the saved key |
-| `env` | Only the variable |
-| `saved` | Only the saved key |
-| `ask` | You type it. It is not shown or saved. |
-| `stdin` | One line of standard input |
+| `auto` | La variabile, altrimenti la chiave salvata |
+| `env` | Solo la variabile |
+| `saved` | Solo la chiave salvata |
+| `ask` | La scrivi tu. Non viene mostrata né salvata. |
+| `stdin` | Una riga dell’input standard |
 
-**Save a key**
+**Salvare una chiave**
 
-`key` keeps a key in the password store of your system, the same place that the application [uses](#remember-a-key). That works on Windows, and on Linux with GNOME Keyring. On macOS nothing is saved, so use the variable or `--key-from ask`.
+`key` conserva una chiave nell’archivio delle password del tuo sistema, lo stesso posto che [usa](#remember-a-key) l’applicazione. Funziona in Windows, e in Linux con GNOME Keyring. In macOS non viene salvato nulla, quindi usa la variabile o `--key-from ask`.
 
-| Command | What it does |
+| Comando | Che cosa fa |
 | --- | --- |
-| `key list` | Says which key a run would use for each provider. It opens and contacts nothing. |
-| `key save PROVIDER` | Asks for the key, does not show it and saves it. `--stdin` reads it from standard input, and `--from-env` takes the one of the variable. |
-| `key check PROVIDER` | Asks the provider whether it accepts the key. No question of a benchmark is sent. |
-| `key unlock` | Opens the password store, if your system had it locked |
-| `key forget PROVIDER` | Deletes the saved key. The store has one for each provider, so this also counts for your other data folders. The key itself still works until you delete it at the provider. |
+| `key list` | Dice quale chiave userebbe un’esecuzione per ogni provider. Non apre e non contatta nulla. |
+| `key save PROVIDER` | Chiede la chiave, non la mostra e la salva. `--stdin` la legge dall’input standard, e `--from-env` prende quella della variabile. |
+| `key check PROVIDER` | Chiede al provider se accetta la chiave. Non viene inviata nessuna domanda di un benchmark. |
+| `key unlock` | Apre l’archivio delle password, se il tuo sistema l’aveva bloccato |
+| `key forget PROVIDER` | Elimina la chiave salvata. L’archivio ne ha una per ogni provider, quindi questo vale anche per le tue altre cartelle dei dati. La chiave in sé funziona ancora finché non la elimini presso il provider. |
 
-**Models of a provider**
+**Modelli di un provider**
 
 ```sh
 modelshot models --provider ollama
 ```
 
-`models` prints the [list](#models-of-a-provider) that the provider gives. `--search WORDS` keeps some of them, `--model ID` says whether one is in the list, and `--json` prints it for other programs. `key check` and `models` contact a cloud provider only with `--allow-remote`. They send the key and no question.
+`models` stampa l’[elenco](#models-of-a-provider) che fornisce il provider. `--search WORDS` ne mantiene alcuni, `--model ID` dice se uno è nell’elenco, e `--json` lo stampa per altri programmi. `key check` e `models` contattano un provider cloud solo con `--allow-remote`. Inviano la chiave e nessuna domanda.
 
-**Saved models**
+**Modelli salvati**
 
 ```sh
 modelshot saved model add ollama llama3.2 --name home
 modelshot snapshot --saved-model home
 ```
 
-`saved model` has `list`, `add`, `edit` and `delete`. They change the [saved models](#saved-models) of the application too.
+`saved model` ha `list`, `add`, `edit` e `delete`. Cambiano anche i [modelli salvati](#saved-models) dell’applicazione.
 
-| Option | What it does |
+| Opzione | Che cosa fa |
 | --- | --- |
-| `--name NAME` | For `add` and `edit`. A short name of your own. |
-| `--endpoint URL` | For `add` and `edit`. The address of a server on this computer. |
-| `--from SNAPSHOT` | For `add`. Saves the model of a snapshot. |
-| `--id ID` | For `edit`. Another model ID. |
-| `--unset WORD` | For `edit`. Takes away the `name` or the `endpoint`. |
-| `--provider NAME` | For `list`. Only the models of this provider. |
-| `--json` | For `list`. Prints it for other programs. |
+| `--name NAME` | Per `add` e `edit`. Un nome breve scelto da te. |
+| `--endpoint URL` | Per `add` e `edit`. L’indirizzo di un server su questo computer. |
+| `--from SNAPSHOT` | Per `add`. Salva il modello di uno snapshot. |
+| `--id ID` | Per `edit`. Un altro ID del modello. |
+| `--unset WORD` | Per `edit`. Toglie il `name` o l’`endpoint`. |
+| `--provider NAME` | Per `list`. Solo i modelli di questo provider. |
+| `--json` | Per `list`. Stampa l’elenco per altri programmi. |
 
-**Settings profiles**
+**Profili di impostazioni**
 
 ```sh
 modelshot saved profile add careful --temperature 0 --retries 2
@@ -4361,68 +4376,68 @@ modelshot snapshot --saved-profile careful --dry-run \
     --provider ollama --model llama3.2
 ```
 
-`saved profile` has `list`, `show`, `add`, `edit`, `copy` and `delete`. `add` and `edit` take the setting options of a [snapshot](#capture-and-repeat-commands), from `--system` to `--max-requests`. `edit` also takes `--name` for a new name and `--unset` for a setting that goes back to its default. `add` can start from a snapshot with `--from SNAPSHOT`, and `--with-system-prompt` takes its system prompt too. `show` with `--provider` and `--model`, or with `--saved-model`, says what a run would ask of that model.
+`saved profile` ha `list`, `show`, `add`, `edit`, `copy` e `delete`. `add` e `edit` accettano le opzioni delle impostazioni di uno [snapshot](#capture-and-repeat-commands), da `--system` a `--max-requests`. `edit` accetta anche `--name` per un nuovo nome e `--unset` per un’impostazione che torna al suo valore predefinito. `add` può partire da uno snapshot con `--from SNAPSHOT`, e `--with-system-prompt` ne prende anche il prompt di sistema. `show` con `--provider` e `--model`, oppure con `--saved-model`, dice che cosa chiederebbe un’esecuzione a quel modello.
 
-If you read that `saved.json` cannot be read, `modelshot saved reset` sets the file aside and starts an empty list.
+Se leggi che `saved.json` non si può leggere, `modelshot saved reset` mette da parte il file e comincia un elenco vuoto.
 
-### Study design commands
+### Comandi per progettare uno studio
 
-These commands help you plan a careful study. They check whether the levels of difficulty behave as planned, estimate how many questions you need, and test the protection for submitted programs.
+Questi comandi ti aiutano a preparare uno studio accurato. Verificano se i livelli di difficoltà si comportano come previsto, stimano quante domande ti servono, e provano la protezione per i programmi consegnati.
 
-`calibrate` helps you see whether level 3 is really harder than level 1. It groups the scores of the Fresh questions by skill and level. Give it several snapshots of the same model with the same settings and the same number of attempts. A question that appears twice counts once.
+`calibrate` ti aiuta a vedere se il livello 3 è davvero più difficile del livello 1. Raggruppa i punteggi delle domande nuove per abilità e livello. Indica più snapshot dello stesso modello con le stesse impostazioni e lo stesso numero di prove. Una domanda che compare due volte conta una volta sola.
 
 ```sh
 modelshot calibrate latest
 ```
 
-| Option of `calibrate` | Default | What it does |
+| Opzione di `calibrate` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--method NAME` | `deterministic` | Which grades to use: `deterministic`, `ai` or `human` |
-| `--json` | Off | Prints the score of every question for other programs, without its text |
+| `--method NAME` | `deterministic` | Quali valutazioni usare: `deterministic`, `ai` o `human` |
+| `--json` | Disattivata | Stampa il punteggio di ogni domanda per altri programmi, senza il suo testo |
 
-A 95% range appears only for a group with at least 12 graded questions whose scores are not all equal. Otherwise you read **95% interval unavailable**. A few snapshots say little about the levels in general. A benchmark with fixed questions has no Fresh questions, so there is nothing to group.
+Un intervallo di confidenza al 95% compare solo per un gruppo con almeno 12 domande valutate i cui punteggi non sono tutti uguali. Altrimenti leggi **95% interval unavailable**. Pochi snapshot dicono poco sui livelli in generale. Un benchmark con domande fisse non ha domande nuove, quindi non c’è nulla da raggruppare.
 
-`power` helps you decide how many questions you need. It estimates how often a comparison would notice a real change. You state what you expect:
+`power` ti aiuta a decidere quante domande ti servono. Stima quanto spesso un confronto si accorgerebbe di una variazione reale. Indichi tu che cosa ti aspetti:
 
-| Option of `power` | Default | What it does |
+| Opzione di `power` | Predefinito | Che cosa fa |
 | --- | --- | --- |
-| `--pairs N` | Required | Number of Replay questions, 1 to 256 |
-| `--discordance N` | Required | Share of questions that change in either direction, above 0 and up to 1 |
-| `--effect N` | Required | Lost share minus gained share, or the reverse. It cannot be larger than the discordance. |
+| `--pairs N` | Obbligatoria | Numero di domande ripetute, da 1 a 256 |
+| `--discordance N` | Obbligatoria | Quota di domande che cambiano in una direzione o nell’altra, sopra 0 e fino a 1 |
+| `--effect N` | Obbligatoria | Quota di quelle perse meno quota di quelle guadagnate, o il contrario. Non può superare la quota di domande che cambiano. |
 
 ```sh
 modelshot power --pairs 50 --discordance 0.30 --effect 0.15
 ```
 
-Here 30% of 50 answers change, and one direction leads by 15 percentage points. The result is 40.67%. A study of this size would miss such a change more often than find it. A negative effect gives the same result as a positive one. The estimate assumes one attempt per question, right or wrong, and independent questions.
+Qui cambia il 30% di 50 risposte, e una direzione prevale di 15 punti percentuali. Il risultato è 40,67%. A uno studio di questa dimensione una variazione simile sfuggirebbe più spesso di quanto la troverebbe. Un effetto negativo dà lo stesso risultato di uno positivo. La stima presuppone una sola prova per domanda, giusta o sbagliata, e domande indipendenti.
 
-`sandbox` has no options. It checks whether this computer can run Rust programs written by a model in an isolated container, which needs Docker on Linux. It prints the name of the required image, which is the prepared system inside the container. Modelshot never downloads it by itself. If something is missing, the command names it and ends with exit code 1. Runs without `--execute-code` do not need it. See [Code execution](#code-execution).
+`sandbox` non ha opzioni. Controlla se questo computer può eseguire in un container isolato i programmi in Rust scritti da un modello, per cui serve Docker in Linux. Stampa il nome dell’immagine richiesta, cioè il sistema già preparato dentro il container. Modelshot non la scarica mai di sua iniziativa. Se manca qualcosa, il comando lo indica e termina con il codice di uscita 1. Le esecuzioni senza `--execute-code` non ne hanno bisogno. Vedi [Esecuzione del codice](#code-execution).
 
-## When something goes wrong
+## Quando qualcosa va storto
 
-### The app does not start
+### L’app non si avvia
 
-What to do if no window appears, or if the application closes at once. Your saved snapshots are not affected.
+Che cosa fare se non compare nessuna finestra, o se l’applicazione si chiude subito. I tuoi snapshot salvati non ne risentono.
 
-Start the application from a terminal and read the last line. It names what is missing.
+Avvia l’applicazione da un terminale e leggi l’ultima riga. Dice che cosa manca.
 
 ```sh
 modelshot-desktop
 ```
 
-If the application came as a package, open the terminal in its folder. On Linux type `./modelshot-desktop`, on a Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. The line starts with `Modelshot desktop`. On Windows the application prints nothing, so run `.\modelshot.exe init` in PowerShell. It shows the messages about the data folder.
+Se hai l’applicazione come pacchetto, apri il terminale nella sua cartella. In Linux scrivi `./modelshot-desktop`, su un Mac `./Modelshot.app/Contents/MacOS/modelshot-desktop`. La riga comincia con `Modelshot desktop`. In Windows l’applicazione non stampa nulla, quindi esegui `.\modelshot.exe init` in PowerShell. Mostra i messaggi sulla cartella dei dati.
 
-| The line contains | What to do |
+| La riga contiene | Che cosa fare |
 | --- | --- |
-| **A graphical session is required.** | The terminal has no screen, for example on a remote computer. Start the application from the desktop, or use the [command line](#command-line-basics). |
-| **Missing Linux keyboard libraries.** | Install the packages below. |
-| **MODELSHOT_HOME must be an absolute path** | The variable holds a short path such as `work`. Write it in full, such as `/home/ana/work`, or remove the variable. |
-| **could not find a user data folder. Set MODELSHOT_HOME** | The system does not report a home folder. Set the variable. See [Data folder](#data-folder). |
-| **local storage error** | The data folder cannot be created or read. The rest of the line gives the reason, such as a missing permission or a full disk. |
-| **Failed to open connection to X server** | The variable `DISPLAY` names a screen that does not answer. Start the application from a terminal inside your desktop. |
-| Another text with **winit** or **glutin** | The graphics driver or the desktop session has a problem. Update the driver. On Linux, also install the packages below. |
+| **A graphical session is required.** | Il terminale non ha uno schermo, per esempio su un computer remoto. Avvia l’applicazione dal desktop, oppure usa la [riga di comando](#command-line-basics). |
+| **Missing Linux keyboard libraries.** | Installa i pacchetti indicati sotto. |
+| **MODELSHOT_HOME must be an absolute path** | La variabile contiene un percorso breve come `work`. Scrivilo per intero, per esempio `/home/ana/work`, oppure rimuovi la variabile. |
+| **could not find a user data folder. Set MODELSHOT_HOME** | Il sistema non indica una cartella personale. Imposta la variabile. Vedi [Cartella dei dati](#data-folder). |
+| **local storage error** | Non è possibile creare o leggere la cartella dei dati. Il resto della riga dà il motivo, per esempio un permesso che manca o un disco pieno. |
+| **Failed to open connection to X server** | La variabile `DISPLAY` indica uno schermo che non risponde. Avvia l’applicazione da un terminale all’interno del tuo desktop. |
+| Un altro testo con **winit** o **glutin** | Il driver grafico o la sessione del desktop ha un problema. Aggiorna il driver. In Linux installa anche i pacchetti indicati sotto. |
 
-On Debian or Ubuntu:
+In Debian o Ubuntu:
 
 ```sh
 sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
@@ -4430,285 +4445,290 @@ sudo apt-get install libx11-6 libxcursor1 libxi6 libxrandr2 \
   libegl1 libgl1 libgl1-mesa-dri
 ```
 
-On Windows the application needs Direct3D 12. If no window appears there, update Windows and the graphics driver.
+In Windows l’applicazione richiede Direct3D 12. Se lì non compare nessuna finestra, aggiorna Windows e il driver grafico.
 
-If the system says that the program cannot run, the package may be for another processor or system. Take the one for yours. The packages are not signed by a verified publisher, so your system may warn you. Keep its protection on, and never dismiss a warning that the application is damaged or harmful. Compare the package with its checksum on the [Releases page](https://github.com/occarjlg6/modelshot/releases), or build the application from the source code.
+Se il sistema dice che il programma non si può eseguire, il pacchetto può essere per un altro processore o sistema. Prendi quello adatto al tuo. I pacchetti non sono firmati da un editore verificato, quindi il tuo sistema può avvisarti. Lascia attiva la sua protezione, e non ignorare mai un avviso che dice che l’applicazione è danneggiata o dannosa. Confronta il pacchetto con il suo checksum nella [pagina Releases](https://github.com/occarjlg6/modelshot/releases), oppure compila l’applicazione dal codice sorgente.
 
-If the window opens but looks wrong, with text that is too large or too small, press Ctrl and `0`. See [Text size](#text-size). To return the whole look to its first state, use [Restore defaults](#restore-defaults).
+Se la finestra si apre ma ha un aspetto sbagliato, con un testo troppo grande o troppo piccolo, premi Ctrl e `0`. Vedi [Dimensione testo](#text-size). Per riportare tutto l’aspetto allo stato iniziale, usa [Ripristina predefinite](#restore-defaults).
 
-If the window opens with a message, the application works:
+Se la finestra si apre con un messaggio, l’applicazione funziona:
 
-- **The pinned snapshot is missing or changed, so nothing is pinned now. Choose a baseline in Snapshots.** The file was moved, deleted or edited. Pin another [baseline](#baseline).
-- **Could not read preferences.json. Started with offline defaults.** See [Damaged preferences](#damaged-preferences).
-- **Could not open**, then the name of a file that you opened together with the application. See [A file does not open](#a-file-does-not-open).
+- **Lo snapshot di riferimento manca o è stato modificato, quindi ora non è impostato nessun riferimento. Scegline uno in Snapshot.** Il file è stato spostato, eliminato o modificato. Imposta un altro [riferimento](#baseline).
+- **Impossibile leggere preferences.json. Modelshot è partito con le impostazioni predefinite offline.** Vedi [Preferenze danneggiate](#damaged-preferences).
+- **Impossibile aprire**, seguito dal nome di un file che hai aperto insieme all’applicazione. Vedi [Un file non si apre](#a-file-does-not-open).
 
-### A run does not start
+### Un’esecuzione non parte
 
-What to do if the button for a run stays gray, or if a message appears instead of a run. In both cases no question was sent and nothing was charged.
+Che cosa fare se il pulsante per un’esecuzione resta grigio, o se compare un messaggio invece di un’esecuzione. In entrambi i casi non è stata inviata nessuna domanda e non è stato addebitato nulla.
 
-If the main button is gray, the line below it says what is missing:
+Se il pulsante principale è grigio, la riga sotto dice che cosa manca:
 
-| Line below the button | What to do |
+| Riga sotto il pulsante | Che cosa fare |
 | --- | --- |
-| **Enter a model identifier to continue.** | Type the exact [name](#model-identifier) that the provider uses, or choose it with **Load models**. |
-| **Enter a model name to import answers.** | Type the name of the model that gave the answers. |
-| **Correct the problem above to continue.** | The reason stands in red in the form. |
-| **Fix the problem beside this panel to continue.** | The reason stands in red beside the panel. |
-| **Still needs an API key and your authorization.** | Enter the [API key](#api-key) and tick the box to [authorize the run](#authorize-a-run). The line names only what is missing. |
-| **Correct the interval to continue.** | Write the [interval](#interval) as a number and a unit, such as `30m`. |
-| **The baseline and the model must both be real or both simulated.** | A schedule compares each run with the baseline. Choose a model of the same kind as the [baseline](#baseline), or another baseline. |
-| **Manual imports cannot run on a schedule. Choose another provider.** | This text replaces the button. A schedule needs a model that answers by itself. |
+| **Inserisci l’ID del modello per continuare.** | Scrivi il [nome](#model-identifier) esatto che usa il provider, oppure sceglilo con **Carica modelli**. |
+| **Inserisci il nome di un modello per importare le risposte.** | Scrivi il nome del modello che ha dato le risposte. |
+| **Correggi il problema qui sopra per continuare.** | Il motivo è scritto in rosso nel modulo. |
+| **Correggi il problema accanto a questo pannello per continuare.** | Il motivo è scritto in rosso accanto al pannello. |
+| **Mancano ancora una chiave API e la tua autorizzazione.** | Inserisci la [chiave API](#api-key) e spunta la casella per [autorizzare l’esecuzione](#authorize-a-run). La riga indica solo ciò che manca. |
+| **Correggi l’intervallo per continuare.** | Scrivi l’[intervallo](#interval) come un numero e un’unità, per esempio `30m`. |
+| **Il riferimento e il modello devono essere entrambi reali o entrambi simulati.** | Una pianificazione confronta ogni esecuzione con lo snapshot di riferimento. Scegli un modello dello stesso tipo del [riferimento](#baseline), oppure un altro riferimento. |
+| **Le importazioni manuali non si possono pianificare. Scegli un altro provider.** | Questo testo prende il posto del pulsante. Una pianificazione richiede un modello che risponda da solo. |
 
-If a text in red names a value, that value is outside its limits, such as **Temperature must be between 0 and 2.** Write decimals with a point, as in `0.7`. Optional fields can stay empty. The values are under **Advanced settings** or on the page before the run. Other texts in red:
+Se un testo in rosso indica un valore, quel valore è fuori dai suoi limiti, come in **La temperatura deve essere compresa tra 0 e 2.** Per i decimali usa un punto, come in `0.7`. I campi facoltativi possono restare vuoti. I valori sono in **Impostazioni avanzate** o nella pagina prima dell’esecuzione. Altri testi in rosso:
 
-- A text that starts with **The server address must be http://** means that the [server address](#server-address) has a path such as `/v1`, or names another computer. Write it like `http://127.0.0.1:8080`.
-- **System prompt exceeds 16 KiB.** Shorten the [system prompt](#system-prompt). 16 KiB are about 16,000 plain letters.
-- **Seed must be a whole number from 0 to 18446744073709551615.** You can also leave the [seed](#seed) empty.
-- **Not a model identifier of Google Gemini. Write it without "models/" in front.** Type only the bare name.
-- **Refusing to use or save data containing a provider credential** means that your API key stands in a question, a name or a system prompt. Remove it there.
-- **Cannot generate a distinct challenge** means that no other question could be made from this number. Use another [seed](#seed).
+- Un testo che comincia con **L’indirizzo del server deve essere http://** significa che l’[indirizzo del server](#server-address) ha un percorso come `/v1`, oppure indica un altro computer. Scrivilo come `http://127.0.0.1:8080`.
+- **Il prompt di sistema supera 16 KiB.** Accorcia il [prompt di sistema](#system-prompt). 16 KiB sono circa 16.000 lettere semplici.
+- **Il seed deve essere un numero intero da 0 a 18446744073709551615.** Puoi anche lasciare vuoto il [seed](#seed).
+- **Non è un ID di modello di Google Gemini. Scrivilo senza "models/" davanti.** Scrivi solo il nome.
+- **I dati contengono una credenziale del provider** significa che la tua chiave API si trova in una domanda, in un nome o in un prompt di sistema. Toglila da lì.
+- **Impossibile generare una domanda diversa** significa che da questo numero non è stato possibile ricavare un’altra domanda. Usa un altro [seed](#seed).
 
-If the message is about the API key:
+Se il messaggio riguarda la chiave API:
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **This looks like a key for OpenRouter, not for OpenAI.** | Choose the provider that the key belongs to. |
-| **This is not a whole key. Copy it again, without spaces.** | Part of the key is missing, or something else was copied with it. |
-| **OpenAI did not accept this key. Copy it again or create a new one.** | The provider refused the key. Look in your account whether it still exists. |
+| **Sembra una chiave di OpenRouter, non di OpenAI.** | Scegli il provider a cui appartiene la chiave. |
+| **La chiave non è completa. Copiala di nuovo, senza spazi.** | Manca una parte della chiave, oppure è stato copiato anche qualcos’altro. |
+| **OpenAI non ha accettato questa chiave. Copiala di nuovo o creane una nuova.** | Il provider ha rifiutato la chiave. Controlla nel tuo account se esiste ancora. |
 
-If the list of models does not appear, you can still start the run. **Load models** only helps you to choose a name, and you can type the exact name instead.
+Se l’elenco dei modelli non compare, puoi comunque avviare l’esecuzione. **Carica modelli** ti aiuta solo a scegliere un nome, e al suo posto puoi scrivere il nome esatto.
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **Nothing answers at http://127.0.0.1:8080. Start the server, or change its address in Advanced settings.** | The [server](#server-address) on this computer does not run, or uses another port. |
-| **Could not reach OpenAI. Check the internet connection and try again.** | Check your connection, and a firewall or proxy if you have one. |
-| **OpenAI is limiting requests. Wait a moment and try again.** | Wait, or type the name. |
-| **OpenAI does not let this key list models. You can still type the exact ID.** | The key has limited rights. It may still work for a run. |
-| **Your local server asks for a key, and Modelshot sends none to local servers.** | Turn off the key in the settings of that server. |
-| **The list of Ollama is empty. You can still type an exact ID.** | No model is installed there. Install one first. |
+| **All’indirizzo http://127.0.0.1:8080 non risponde nulla. Avvia il server, oppure cambia il suo indirizzo in Impostazioni avanzate.** | Il [server](#server-address) su questo computer non è in funzione, oppure usa un’altra porta. |
+| **Impossibile raggiungere OpenAI. Verifica la connessione a Internet e riprova.** | Verifica la tua connessione, e un firewall o un proxy se ne hai uno. |
+| **OpenAI sta limitando le richieste. Attendi un momento e riprova.** | Attendi, oppure scrivi il nome. |
+| **OpenAI non permette a questa chiave di elencare i modelli. Puoi comunque scrivere l’ID esatto.** | La chiave ha diritti limitati. Può comunque funzionare per un’esecuzione. |
+| **Il tuo server locale chiede una chiave, ma Modelshot non invia chiavi ai server locali.** | Disattiva la chiave nelle impostazioni di quel server. |
+| **L’elenco di Ollama è vuoto. Puoi comunque scrivere un ID esatto.** | Lì non è installato nessun modello. Installane prima uno. |
 
-If the key cannot be remembered, it stays usable until you close the application. So you can start the run and look at this later. The password store is the program of your system that keeps passwords. See [Remember a key](#remember-a-key).
+Se la chiave non si può ricordare, resta utilizzabile finché non chiudi l’applicazione. Quindi puoi avviare l’esecuzione e occupartene più tardi. L’archivio delle password è il programma del tuo sistema che conserva le password. Vedi [Ricorda una chiave](#remember-a-key).
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **Your key is saved. The password store is locked.** | Choose **Unlock** and enter the password that your system asks for, or type the key for this session. |
-| **The password store stayed locked, so the key was not saved.** | Tick the box again and enter the password in the window of your system. |
-| **No password store answers on this computer, so the key was not saved.** | On Linux, Modelshot needs GNOME Keyring in your desktop session. Without it, enter the key after each start. |
-| **Your password store has no password, so it would keep the key as readable text. The key was not saved.** | Set a password for the store in the settings of your system, then tick the box again. |
-| **Your saved key could not be read.** | Enter the key again. |
+| **La tua chiave è salvata. L’archivio delle password è bloccato.** | Scegli **Sblocca** e inserisci la password che ti chiede il sistema, oppure scrivi la chiave per questa sessione. |
+| **L’archivio delle password è rimasto bloccato, quindi la chiave non è stata salvata.** | Spunta di nuovo la casella e inserisci la password nella finestra del tuo sistema. |
+| **Su questo computer non risponde nessun archivio delle password, quindi la chiave non è stata salvata.** | In Linux, Modelshot richiede GNOME Keyring nella tua sessione del desktop. Senza, inserisci la chiave dopo ogni avvio. |
+| **Il tuo archivio delle password non ha una password, quindi conserverebbe la chiave come testo leggibile. La chiave non è stata salvata.** | Imposta una password per l’archivio nelle impostazioni del tuo sistema, poi spunta di nuovo la casella. |
+| **Impossibile leggere la tua chiave salvata.** | Inserisci di nuovo la chiave. |
 
-These messages can appear after you choose the button:
+Questi messaggi possono comparire dopo che hai scelto il pulsante:
 
-- **Could not initialize a verified HTTPS client.** The certificates of your system cannot be used, so no safe connection is possible. Update your system.
-- **Checkpoint is busy or this filesystem cannot lock it.** Use a [data folder](#data-folder) on a disk of this computer, not on a network disk.
-- **A run is already in progress.** Wait for its end, or stop it.
+- **Impossibile inizializzare un client HTTPS verificato.** I certificati del tuo sistema non si possono usare, quindi non è possibile una connessione sicura. Aggiorna il sistema.
+- **I file su questo disco non possono essere bloccati, quindi due programmi potrebbero modificarne uno nello stesso momento.** Usa una [cartella dei dati](#data-folder) su un disco di questo computer, non su un disco di rete.
+- **Un’esecuzione è già in corso.** Attendi che finisca, oppure arrestala.
 
-These messages appear only in a terminal:
+Questi messaggi compaiono solo in un terminale:
 
-- **remote access requires explicit --allow-remote** asks for your permission to send the questions and to pay.
-- **there is no key for OpenAI** and **OPENAI_API_KEY is set, but its text is too short to be a key** come with the ways to give one. See [Key and model commands](#key-and-model-commands).
-- **the key in OPENAI_API_KEY cannot be used** and the reason mean that the variable holds something else. No other key is used then. Correct the variable or remove it.
-- **select --provider explicitly for this model** means that your default is a simulation. Name the provider too.
-- **specify --model when switching providers** names the option that you have to add. **this snapshot was taken at** and an address ask you to say with `--endpoint` whether the same server should answer again.
-- **a simulation sends no requests** and an option mean that your model is a simulation, which takes no settings. Choose a real model, or leave that option out. **reasoning-effort is unsupported by this provider** also asks you to leave it out.
-- **is the short name of a model you saved** asks for `--saved-model` in place of `--model`.
-- **this name is taken by** and a file that ends in `.pending` mean that an earlier run with this name was interrupted, or is still going on. [Recover it](#export-and-history-commands) and delete that file, or choose another name.
-- **cannot save a file in the folder** comes before the first request, so nothing was sent. The reason follows, such as a missing permission. Choose another folder.
-- **the snapshot could not be saved in the file you named, so it is in your history** means that no answer is lost. The message names the file.
-- **the run ended early, because the file for its answers took no more** often means a full disk. The answers that had arrived are saved. Make room and take a new snapshot.
+- **remote access requires explicit --allow-remote** ti chiede l’autorizzazione a inviare le domande e a pagare.
+- **there is no key for OpenAI** e **OPENAI_API_KEY is set, but its text is too short to be a key** sono accompagnati dai modi per indicarne una. Vedi [Comandi per chiavi e modelli](#key-and-model-commands).
+- **the key in OPENAI_API_KEY cannot be used** e il motivo significano che la variabile contiene qualcos’altro. In quel caso non viene usata nessun’altra chiave. Correggi la variabile o rimuovila.
+- **select --provider explicitly for this model** significa che il tuo valore predefinito è una simulazione. Indica anche il provider.
+- **specify --model when switching providers** indica l’opzione che devi aggiungere. **this snapshot was taken at** e un indirizzo ti chiedono di dire con `--endpoint` se deve rispondere di nuovo lo stesso server.
+- **a simulation sends no requests** e un’opzione significano che il tuo modello è una simulazione, che non accetta impostazioni. Scegli un modello reale, oppure ometti quell’opzione. Anche **reasoning-effort is unsupported by this provider** ti chiede di ometterla.
+- **is the short name of a model you saved** chiede `--saved-model` al posto di `--model`. Se intendi un altro modello con esattamente questo ID, aggiungi anche `--provider`. Il messaggio indica allora il comando che lo salva.
+- **this name is taken by** e un file che finisce in `.pending` significano che un’esecuzione precedente con questo nome è stata interrotta, oppure è ancora in corso. [Recuperala](#export-and-history-commands) ed elimina quel file, oppure scegli un altro nome.
+- **cannot save a file in the folder** e il motivo compaiono spesso prima della prima richiesta, e sono seguiti da **Nothing was sent**. Libera spazio, oppure scegli un’altra cartella. Dopo una richiesta, il messaggio dice che cosa è conservato e che cosa è andato perso.
+- **The judge answered, but its verdict could not be kept.** Non è stato possibile scriverlo in nessun file, e la richiesta può essere costata denaro. **The last answer is lost** dice lo stesso dell’ultima risposta di un’esecuzione, e il comando che segue salva le risposte precedenti. **no answer of this run is kept** significa che non resta nulla da salvare.
+- **the output could not be written** e un motivo, per esempio un disco pieno, significano che il testo per lo schermo o per il tuo file è stato troncato. Se il messaggio indica uno snapshot, quello è salvato. Se non ne indica nessuno, non è stato creato nessuno snapshot.
+- **the snapshot could not be saved in the file you named, so it is in your history** significa che nessuna risposta è andata persa. Il messaggio indica il file.
+- **the run ended early, because the file for its answers took no more** significa spesso che il disco è pieno. Le risposte già arrivate sono salvate. Libera spazio e crea un nuovo snapshot.
+- **the snapshot is saved in** un file, **but the file with the answers of its run could not be moved away** significa che non manca nulla. Elimina il file che finisce in `.pending`.
+- **the schedule ended after 1 of 3 runs** e un motivo compaiono quando `watch` finisce prima del previsto. Il messaggio indica allora il comando che continua con le esecuzioni rimaste. Aggiungi le altre opzioni che avevi indicato. Se l’importo di `--stop-at` è esaurito, quel comando non c’è.
 
-### Requests fail
+### Le richieste non riescono
 
-What it means if a provider or a server gives an error instead of an answer. A failed request leaves an answer without a grade, and it never counts as wrong.
+Che cosa significa se un provider o un server dà un errore invece di una risposta. Una richiesta non riuscita lascia una risposta senza valutazione, e non conta mai come sbagliata.
 
-If not one answer arrived in full, the message starts with **No answer could be graded.** and gives the reason of the first failure:
+Se non è arrivata completa nemmeno una risposta, il messaggio comincia con **Non è stato possibile valutare nessuna risposta.** e dà il motivo del primo errore:
 
-| Reason | What to do |
+| Motivo | Che cosa fare |
 | --- | --- |
-| **The provider did not accept the API key (HTTP 401).** | The key is wrong or revoked, or may not use this model. HTTP 403 means the same. Enter another [API key](#api-key). |
-| **The local server asks for a password or a key (HTTP 401).** | Turn that off in the server. Modelshot sends no key to a server on this computer. |
-| **The provider turned the request away because of its rate limit.** | This is HTTP 429. You sent too many requests in a short time, or the quota or credit of your account is used up. Wait, or check your account. |
-| **The model or the address was not found (HTTP 404).** | Check the [model identifier](#model-identifier) letter by letter. |
-| **The provider returned an error (HTTP 500).** | Numbers from 500 mean a problem at the provider. Try again later. If it is a server on this computer, look at what the server itself says. 400 often means that the model does not support an option, such as [temperature](#temperature) or [reasoning effort](#reasoning-effort). Leave the option empty. Google also answers a wrong API key with 400. |
-| **The provider could not be reached.** | Check your internet connection. |
-| **The local server did not answer.** | Start the server on this computer, and compare its port with the [server address](#server-address). |
-| **The model did not answer in time.** | Raise [Timeout](#timeout), or check that the server is not overloaded. |
-| **The answers were cut off at the output token cap.** | Raise the [output token cap](#output-token-cap). A model that thinks before it answers needs more room. |
-| **The provider reported a refusal instead of an answer.** | The model or a filter declined. Another model may answer. |
-| **The reply could not be read as an answer.** | Check that you chose the right provider for this server. |
-| **The provider did not confirm that its answer was complete.** | Read the replies in **Answers**. The server ends them in an unusual way. |
-| **The reply repeated a credential, so it was discarded.** | The answer contained your key. Create a new key and revoke the old one. |
+| **Il provider non ha accettato la chiave API (HTTP 401).** | La chiave è sbagliata o revocata, oppure non può usare questo modello. HTTP 403 e HTTP 400 API_KEY_INVALID significano la stessa cosa. Inserisci un’altra [chiave API](#api-key). |
+| **Il server locale chiede una password o una chiave (HTTP 401).** | Disattiva questa protezione nel server. Modelshot non invia nessuna chiave a un server su questo computer. |
+| **Il provider ha respinto la richiesta per il suo limite di frequenza.** | È HTTP 429. Hai inviato troppe richieste in poco tempo, oppure la quota o il credito del tuo account è esaurito. Attendi, oppure controlla il tuo account. |
+| **Modello o indirizzo non trovato (HTTP 404).** | Verifica l’[ID del modello](#model-identifier) lettera per lettera. |
+| **Il provider ha restituito un errore (HTTP 500).** | I numeri da 500 in su indicano un problema del provider. Riprova più tardi. Se è un server su questo computer, guarda che cosa dice il server stesso. 400 significa spesso che il modello non supporta un’opzione, per esempio la [temperatura](#temperature) o lo [sforzo di ragionamento](#reasoning-effort). Lascia vuota l’opzione. |
+| **Impossibile raggiungere il provider.** | Verifica la tua connessione a Internet. |
+| **Il server locale non ha risposto.** | Avvia il server su questo computer, e confronta la sua porta con l’[indirizzo del server](#server-address). |
+| **Il modello non ha risposto in tempo.** | Aumenta [Timeout](#timeout), oppure controlla che il server non sia sovraccarico. |
+| **Le risposte sono state troncate al limite di token di output.** | Aumenta [Max token di output](#output-token-cap). Un modello che ragiona prima di rispondere ha bisogno di più spazio. |
+| **Il provider ha segnalato un rifiuto invece di una risposta.** | Il modello o un filtro ha rifiutato. Un altro modello può rispondere. |
+| **I dati ricevuti non sono leggibili come risposta.** | Controlla di aver scelto il provider giusto per questo server. |
+| **Il provider non ha confermato che la sua risposta fosse completa.** | Leggi le risposte in **Risposte**. Il server le conclude in un modo insolito. |
+| **La risposta ripeteva una credenziale, quindi è stata scartata.** | La risposta conteneva la tua chiave. Crea una nuova chiave e revoca quella vecchia. |
 
-If only some requests failed, open the snapshot, choose **Answers** and then **Ungraded**. Beside each answer stands a status, such as **Timeout** or **Rate limited**. [Response statuses](#response-statuses) explains each one. **Ungraded** also lists complete answers that wait for a [review](#review-an-answer).
+Se non sono riuscite solo alcune richieste, apri lo snapshot, scegli **Risposte** e poi **Non valutate**. Accanto a ogni risposta c’è uno stato, per esempio **Timeout** o **Limite del provider**. [Stati delle risposte](#response-statuses) li spiega uno per uno. **Non valutate** elenca anche le risposte complete che aspettano una [valutazione](#review-an-answer).
 
-The HTTP number is a code in the reply of the server. You find it under **Response metadata** below an answer, after the word `finish`, as in `HTTP 429`.
+Il numero HTTP è un codice nella risposta del server. Lo trovi in **Metadati della risposta** sotto una risposta, dopo la parola `finish`, come in `HTTP 429`.
 
-Modelshot gives up early, so that a problem does not cost more. The remaining questions are then listed as **Not sent**. A terminal also says **Modelshot gave up after earlier failures**, how many requests were not sent and why. This happens:
+Modelshot rinuncia presto, così un problema non costa di più. Le domande rimanenti ricevono allora lo stato **Non inviata**. Un terminale dice anche **Modelshot gave up after earlier failures**, quante richieste non sono state inviate e perché. Con `--stop-at`, un’esecuzione finisce anche quando il costo della sua ultima richiesta non è noto, e la riga comincia con **The last request failed and its cost is not known** o **The provider did not report the whole cost of the last request**. Modelshot rinuncia:
 
-- after HTTP 401 or 403
-- after a reply that repeats your key
-- after the same failure three times in a row, if it is **Timeout**, **Rate limited**, **Transport error** or **Provider error**
-- if the provider asks for a wait that is longer than 30 seconds or than your timeout
+- dopo HTTP 401, 403 o 400 API_KEY_INVALID
+- dopo una risposta che ripete la tua chiave
+- dopo lo stesso errore per tre volte di seguito, se è **Timeout**, **Limite del provider**, **Errore di rete** o **Errore del provider**
+- se il provider chiede un’attesa più lunga di 30 secondi o del tuo timeout
 
-What arrived before the failure stays in the snapshot. Solve the problem and take a new snapshot, or [recheck](#recheck) the same baseline again. [Retries](#retries) repeats a request after a short failure by itself, but each attempt can be charged.
+Ciò che è arrivato prima dell’errore resta nello snapshot. Risolvi il problema e crea un nuovo snapshot, oppure [ricontrolla](#recheck) di nuovo lo stesso snapshot di riferimento. [Nuovi tentativi](#retries) ripete da solo una richiesta dopo un errore di breve durata, ma ogni tentativo può essere addebitato.
 
-> A request that timed out or was stopped may still be charged. Check the usage page of your provider before you repeat a run.
+> Una richiesta andata in timeout o arrestata può comunque essere addebitata. Controlla la pagina dei consumi del tuo provider prima di ripetere un’esecuzione.
 
-If a run ended without a snapshot:
+Se un’esecuzione è finita senza uno snapshot:
 
-- **The run was not saved as a snapshot, but the answers that arrived are kept. Solve the problem and choose Recover offline in Snapshots.** The first part of the message names the problem, such as a full disk.
-- **A run was interrupted** on the Snapshots page means that the application closed during a run. **Recover offline** saves the answers that arrived and sends nothing. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+- **L’esecuzione non è stata salvata come snapshot. Risolvi il problema e scegli “Recupera offline” in Snapshot per salvare le risposte conservate.** La prima parte del messaggio indica il problema, per esempio un disco pieno, e dice se l’ultima risposta è andata persa.
+- **Un’esecuzione è stata interrotta** nella pagina Snapshot significa che l’applicazione si è chiusa durante un’esecuzione. **Recupera offline** salva le risposte arrivate e non invia nulla. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-If a schedule ends early, the message starts with **The schedule stopped.** The runs before it are saved.
+Se una pianificazione finisce prima del previsto, il messaggio comincia con **La pianificazione si è arrestata.** Le esecuzioni precedenti sono salvate.
 
-| Reason | What it means |
+| Motivo | Che cosa significa |
 | --- | --- |
-| **No answer could be graded.** | In the last run no answer arrived in full. The reason stands behind it and is explained in the table above. Solve the problem, then start the [schedule](#schedule) again. |
-| **Capture failed or stopped early.** | Some answers arrived in the last run, but Modelshot gave up before the end. Open its snapshot, solve the problem, then start the schedule again. |
-| **Provider-reported spending reached the session stop threshold.** | The amount in [Stop after reported USD](#stop-after-reported-usd) was reached. |
-| **Spending is incomplete or linked upstream.** | The provider did not report every cost, or another account pays a part of it. So the limit in USD could not be watched. |
+| **Non è stato possibile valutare nessuna risposta.** | Nell’ultima esecuzione nessuna risposta è arrivata completa. Il motivo segue queste parole ed è spiegato nella tabella qui sopra. Risolvi il problema, poi avvia di nuovo la [pianificazione](#schedule). |
+| **La creazione dello snapshot non è riuscita o si è fermata prima del previsto.** | Nell’ultima esecuzione sono arrivate alcune risposte, ma Modelshot ha rinunciato prima della fine. Apri il suo snapshot, risolvi il problema, poi avvia di nuovo la pianificazione. |
+| **La spesa comunicata dal provider ha raggiunto la soglia di spesa della sessione.** | È stato raggiunto l’importo in [Arresta dopo costo comunicato (USD)](#stop-after-reported-usd). |
+| **Il provider non ha comunicato l’intero costo dell’ultima esecuzione, quindi la soglia di spesa non può funzionare.** | Mancava un costo, oppure un altro account ne paga una parte. Controlla il costo nel tuo account prima di ricominciare. |
 
-If you read **The marketplace is not available**, the list of benchmarks could not be read. It comes from `api.modelshot.dev` and needs an internet connection. The page gives the reason, such as **Check your internet connection and try again.** or **It received too many requests. Try again in a few minutes.** Choose **Try again** when the cause is gone. Benchmarks that you downloaded before work without a connection. See [Marketplace page](#marketplace-page).
+Se leggi **Il marketplace non è disponibile**, non è stato possibile leggere l’elenco dei benchmark. Proviene da `api.modelshot.dev` e richiede una connessione a Internet. La pagina dà il motivo, per esempio **Verifica la connessione a Internet e riprova.** o **Ha ricevuto troppe richieste. Riprova tra qualche minuto.** Scegli **Riprova** quando la causa non c’è più. I benchmark che hai scaricato in precedenza funzionano senza connessione. Vedi [Pagina Marketplace](#marketplace-page).
 
-### A file does not open
+### Un file non si apre
 
-What the message means if Modelshot refuses a file. It checks every file before it shows it, and the file itself stays as it is.
+Che cosa significa il messaggio se Modelshot rifiuta un file. Controlla ogni file prima di mostrarlo, e il file stesso resta com’è.
 
-No tool repairs a damaged snapshot, so keep a [backup](#back-up-or-move-your-data).
+Nessuno strumento ripara uno snapshot danneggiato, quindi tieni una [copia di sicurezza](#back-up-or-move-your-data).
 
-The message starts with **Could not open** and the name of the file. In a terminal it starts with **cannot read** and gives the reason in shorter words, such as **The file was changed or damaged after it was saved.** For a snapshot, the application adds one of these:
+Il messaggio comincia con **Impossibile aprire** e il nome del file. In un terminale comincia con **cannot read** e dà il motivo in parole più brevi, per esempio **The file was changed or damaged after it was saved.** Per uno snapshot, l’applicazione aggiunge uno di questi:
 
-| Message | What it means and what to do |
+| Messaggio | Che cosa significa e che cosa fare |
 | --- | --- |
-| **There is no such file.** | It was moved, renamed or deleted. If the list still shows it, choose **Rebuild index** in **Tools**. |
-| **Snapshot SHA-256 mismatch.** | The content changed after it was saved, by an edit or by a damaged copy. Copy the file again from its source. |
-| **Invalid JSON document.** | The file is cut off, or it is not a snapshot. |
-| **Invalid snapshot JSON** | Parts of the file are missing or unknown. It may come from a newer version of Modelshot. |
-| **Unsupported schema or grading version.** or **Unsupported benchmark version.** | A newer version wrote it. Update Modelshot. |
-| **Inconsistent evidence, execution cases, configuration or scoring.** | The parts of the file do not fit together. Do not trust its scores. |
-| **The saved tasks differ from the generator output.** | The questions are not the ones that this seed gives. Do not trust its scores. |
-| **Snapshot exceeds the 64 MiB limit.** | The file is too large to be opened. |
-| **Snapshot I/O failed** | The disk or the system refused to read it. The rest of the line gives the reason, such as a missing permission. |
-| **Refusing to use or save data containing a provider credential** | The file holds an API key that you use on this computer. Others may have seen it, so revoke that key at its provider. |
+| **Questo file non esiste.** | È stato spostato, rinominato o eliminato. Se l’elenco lo mostra ancora, scegli **Ricostruisci indice** in **Strumenti**. |
+| **Lo SHA-256 dello snapshot non corrisponde.** | Il contenuto è cambiato dopo il salvataggio, per una modifica o per una copia danneggiata. Copia di nuovo il file dalla sua origine. |
+| **Documento JSON non valido.** | Il file è troncato, oppure non è uno snapshot. |
+| **JSON dello snapshot non valido** | Alcune parti del file mancano o sono sconosciute. Può provenire da una versione più recente di Modelshot. |
+| **Schema o versione della valutazione non supportati.** o **Versione del benchmark non supportata.** | Lo ha scritto una versione più recente. Aggiorna Modelshot. |
+| **Dati raccolti, casi di esecuzione, configurazione o punteggi incoerenti.** | Le parti del file non sono coerenti tra loro. Non fidarti dei suoi punteggi. |
+| **Le domande salvate sono diverse da quelle prodotte dal generatore.** | Le domande non sono quelle che dà questo seed. Non fidarti dei suoi punteggi. |
+| **Lo snapshot supera il limite di 64 MiB.** | Il file è troppo grande per essere aperto. |
+| **Errore di lettura o scrittura dello snapshot** | Il disco o il sistema ha rifiutato di leggerlo. Il resto della riga dà il motivo, per esempio un permesso che manca. |
+| **I dati contengono una credenziale del provider** | Il file contiene una chiave API che usi su questo computer. Altri possono averla vista, quindi revoca quella chiave presso il suo provider. |
 
-A file in your `snapshots` folder that fails is listed as **Invalid snapshot** on the Snapshots page. See [Interrupted, damaged and duplicate files](#interrupted-damaged-and-duplicate-files).
+Un file della tua cartella `snapshots` che non supera il controllo è indicato come **Snapshot non valido** nella pagina Snapshot. Vedi [File interrotti, danneggiati e duplicati](#interrupted-damaged-and-duplicate-files).
 
-If you drop a file on the window, one of these can appear:
+Se trascini un file sulla finestra, può comparire uno di questi messaggi:
 
-- **Wait for the end of this run, then drop the file again.** A run is in progress.
-- **Save or cancel this review, then drop the file again.** The form **Review answer** is open.
+- **Attendi la fine di questa esecuzione, poi trascina di nuovo il file.** C’è un’esecuzione in corso.
+- **Salva o annulla questa valutazione, poi trascina di nuovo il file.** Il modulo **Valuta la risposta** è aperto.
 
-For a file of an interrupted run:
+Per il file di un’esecuzione interrotta:
 
-- **Checkpoint is busy or this filesystem cannot lock it.** Its run is still going, perhaps in another window or terminal.
-- **Invalid or damaged capture checkpoint.** The answers in it cannot be recovered.
-- **This run is no longer waiting.** It ended, or another window recovered it already.
+- **Questa esecuzione è ancora in corso. Attendi che finisca oppure arrestala.** È in corso in un’altra finestra o in un terminale.
+- **Impossibile leggere le risposte in questo file.** È danneggiato, oppure lo ha creato una versione più recente di Modelshot. Aggiorna Modelshot, oppure sposta il file altrove.
+- **Questo è uno snapshot completato, quindi non c’è nulla da recuperare.** Aprilo come qualsiasi altro. In un terminale lo legge `modelshot inspect` con il suo nome.
+- **Questa esecuzione non è più in attesa.** È terminata, oppure un’altra finestra l’ha già recuperata.
 
-Another kind of file is the answer sheet. It is the file that you fill in for a [manual import](#manual-import). Beside it stands a second file with the same name and the ending `.private.json`, called the companion.
+Un altro tipo di file è il foglio risposte. È il file che compili per un’[importazione manuale](#manual-import). Accanto c’è un secondo file con lo stesso nome e la fine `.private.json`, chiamato file abbinato.
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **It needs the file**, then a name that ends in `.private.json` | The companion is missing. Put it beside the sheet, with the full name of the sheet in front, such as `sheet.json.private.json`. |
-| **the private file beside it do not belong together** | The two files come from different sheets. Use the pair that was saved together. |
-| **has 11 entries instead of 12** | An entry was removed or added. Put the original entries back. |
-| **manual sheet entry 2 (replay-002) has a mismatched task, prompt or attempt, or an answer over 32 KiB** | Put back the question of this entry and its place, or shorten the answer. |
-| **unknown field** or another text with a line and a column | There is a typing mistake at that place, often a missing quote or comma. |
+| **Serve il file**, poi un nome che finisce in `.private.json` | Manca il file abbinato. Mettilo nella stessa cartella del foglio, con davanti il nome completo del foglio, per esempio `sheet.json.private.json`. |
+| **il file privato nella stessa cartella non sono abbinati** | I due file provengono da fogli diversi. Usa la coppia che è stata salvata insieme. |
+| **il numero di voci è 11 invece di 12** | Una voce è stata rimossa o aggiunta. Rimetti le voci originali. |
+| **la voce 2 (replay-002) del foglio risposte ha una domanda, un prompt o una prova che non corrispondono, oppure una risposta di oltre 32 KiB** | Rimetti la domanda di questa voce e il suo posto, oppure accorcia la risposta. |
+| **campo sconosciuto** o un altro testo con una riga e una colonna | In quel punto c’è un errore di battitura, spesso una virgoletta o una virgola mancante. |
 
-If you cannot repair the sheet, prepare another one. The same [seed](#seed) and settings give the same questions, so you can copy your answers into it.
+Se non riesci a riparare il foglio, preparane un altro. Lo stesso [seed](#seed) e le stesse impostazioni danno le stesse domande, quindi puoi copiarci le tue risposte.
 
-When you save a file, **already exists. Choose a new filename to preserve the original** or **Report already exists. Choose a different filename.** means that the name is taken. Modelshot never replaces an existing file with a result. **Could not save report** is followed by the reason.
+Quando salvi un file, **esiste già. Scegli un nuovo nome per conservare l’originale** o **Il report esiste già. Scegli un altro nome per il file.** significa che il nome è già usato. Modelshot non sostituisce mai un file esistente con un risultato. **Impossibile salvare il report** è seguito dal motivo.
 
-### Two snapshots cannot be compared
+### Due snapshot non si possono confrontare
 
-A comparison is fair only if both snapshots asked the same questions in the same way. Otherwise Modelshot refuses it and shows what differs.
+Un confronto è corretto solo se entrambi gli snapshot hanno posto le stesse domande allo stesso modo. Altrimenti Modelshot lo rifiuta e mostra che cosa è diverso.
 
-The page then says **These snapshots cannot be paired, because they did not ask the same questions in the same way.** The table below it marks each line with **Same** or **Differs**:
+La pagina dice allora **Questi snapshot non si possono abbinare, perché non hanno posto le stesse domande allo stesso modo.** La tabella sotto segna ogni riga con **Stesso valore** o **Valore diverso**:
 
-| Line | What has to match |
+| Riga | Che cosa deve coincidere |
 | --- | --- |
-| **Answers** | Both **Simulated** or both **Real** |
-| **Benchmark** | The same benchmark and version, size, level and extra tasks |
-| **Replay seed** | The same number. It decides which questions are asked. |
-| **Attempts** | The same number of attempts for each question |
-| **Grader** | The same version of the rules that give the points |
+| **Risposte** | Entrambe **Simulate** o entrambe **Reali** |
+| **Benchmark** | Lo stesso benchmark con la stessa versione, dimensione, livello e domande aggiuntive |
+| **Seed domande ripetute** | Lo stesso numero. Decide quali domande vengono poste. |
+| **Numero di prove** | Lo stesso numero di prove per ogni domanda |
+| **Regole di valutazione** | La stessa versione delle regole che assegnano i punti |
 
-What to do:
+Che cosa fare:
 
-- If **Answers** differs, choose two snapshots of the same kind. A simulation says nothing about a real model.
-- If another line differs, open the older snapshot and choose [Recheck](#recheck). It asks the same questions again, and the snapshot that you get fits.
+- Se il valore di **Risposte** è diverso, scegli due snapshot dello stesso tipo. Una simulazione non dice nulla su un modello reale.
+- Se è diversa un’altra riga, apri lo snapshot più vecchio e scegli [Ricontrolla](#recheck). Pone di nuovo le stesse domande, e lo snapshot che ottieni si può confrontare.
 
-The model and its settings may differ. A comparison lists those differences in its **Analysis** tab, under **Settings that differ**. See [Limits of a comparison](#limits-of-a-comparison).
+Il modello e le sue impostazioni possono essere diversi. Un confronto elenca quelle differenze nella scheda **Analisi**, in **Impostazioni diverse**. Vedi [Limiti di un confronto](#limits-of-a-comparison).
 
-If there is no table, one of the files comes from the first version of Modelshot. Such a file has no **Recheck**. Take a new snapshot and use it as the baseline. If both files come from the first version, the page says **Open Export report to compare both legacy examples offline.** The report compares the two. See [Export a report](#export-a-report). In a terminal, `modelshot compare` compares them too.
+Se non c’è nessuna tabella, uno dei file proviene dalla prima versione di Modelshot. Un file di questo tipo non ha **Ricontrolla**. Crea un nuovo snapshot e usalo come riferimento. Se entrambi i file provengono dalla prima versione, la pagina dice **Apri “Esporta report” per confrontare offline i due esempi in formato precedente.** Il report confronta i due file. Vedi [Esporta un report](#export-a-report). In un terminale li confronta anche `modelshot compare`.
 
-On a form, before a run, you can read:
+In un modulo, prima di un’esecuzione, puoi leggere:
 
-- **A simulation cannot be compared with a real run.** You can still take this snapshot and read it, but not compare it with the pinned [baseline](#baseline).
-- **The baseline has real answers. A simulation cannot repeat it.** Choose a real model for this schedule.
-- **The baseline is a simulation. Take one snapshot with OpenAI first, then schedule it.** The message names the provider you chose. **Take that snapshot** opens the form with your model.
+- **Una simulazione non può essere confrontata con un’esecuzione reale.** Puoi comunque creare questo snapshot e leggerlo, ma non confrontarlo con il [riferimento](#baseline) impostato.
+- **Lo snapshot di riferimento ha risposte reali. Una simulazione non può ripeterlo.** Scegli un modello reale per questa pianificazione.
+- **Lo snapshot di riferimento è una simulazione. Crea prima uno snapshot con il provider OpenAI, poi pianificalo.** Il messaggio indica il provider che hai scelto. **Crea quello snapshot** apre il modulo con il tuo modello.
 
-These messages appear only in a terminal:
+Questi messaggi compaiono solo in un terminale:
 
-- **incompatible runs: simulation and real results cannot be combined** means that one of the two is a simulation.
-- **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** has the same cause and remedy as the table above.
-- **cannot compare different snapshot schemas** means that one of the two comes from the first version.
-- **no comparable replay answers. Regression check is inconclusive.** The questions match, but no pair has two grades.
-- **observed a lower replay task score.** This is the result you asked for with `--fail-on-regression`, not a defect.
+- **incompatible runs: simulation and real results cannot be combined** significa che uno dei due è una simulazione.
+- **incompatible runs: use recheck to preserve replay seed, suite, repetitions and grader** ha la stessa causa e lo stesso rimedio della tabella qui sopra.
+- **cannot compare different snapshot schemas** significa che uno dei due proviene dalla prima versione.
+- **no comparable replay answers. Regression check is inconclusive.** Le domande coincidono, ma nessuna coppia ha due valutazioni.
+- **observed a lower replay task score.** È il risultato che hai chiesto con `--fail-on-regression`, non un difetto.
 
-### A benchmark is not accepted
+### Un benchmark non viene accettato
 
-What to correct if Modelshot refuses a benchmark that you write, import or download. A benchmark is a set of questions with their expected answers.
+Che cosa correggere se Modelshot rifiuta un benchmark che scrivi, importi o scarichi. Un benchmark è un insieme di domande con le loro risposte attese.
 
-While you write a benchmark, the [benchmark editor](#benchmark-editor) names the problem beside the field or the question:
+Mentre scrivi un benchmark, l’[editor di benchmark](#benchmark-editor) indica il problema accanto al campo o alla domanda:
 
-| Message | What to do |
+| Messaggio | Che cosa fare |
 | --- | --- |
-| **Give the benchmark a name.** | Fill in the name. It needs at least one letter from A to Z or one digit. |
-| **Select at least one question.** | Tick a question in the list, or write one. |
-| **A benchmark holds up to 50 questions. Remove some.** | Divide the questions between two benchmarks. |
-| **This asks the same as question 3.** | Change or remove one of the two. |
-| **Add the correct answer.** | The [check of the reply](#how-to-check-the-reply) needs something to compare with. |
-| **This cannot be checked as a short answer. Write it on one line.** | The chosen check reads only one line, and an answer made only of signs can match an empty reply. Shorten the answer, or choose another check. |
-| **Shorten the question to 96 KiB.** | The text is too long. The limits are 8 KiB for the answer, 4 KiB for the explanation and 1 KiB for each criterion. |
-| **Write 3 to 128 versions of this question.** | See [Several versions of a question](#several-versions-of-a-question). |
-| **Say what a good answer must do.** | A question that a person or an AI judges needs 1 to 12 criteria. |
-| **Write the answer as JSON, such as {"city": "Paris"}.** | Use 1 to 12 named fields inside curly brackets. |
-| **Your library already has this version. Write another one.** | Raise the number. See [Version and credits](#version-and-credits). |
-| **Fill in the four credits, each on one line.** | Author, license, source and how you chose the questions. |
+| **Dai un nome al benchmark.** | Compila il nome. Richiede almeno una lettera dalla A alla Z o una cifra. |
+| **Seleziona almeno una domanda.** | Spunta una domanda nell’elenco, oppure scrivine una. |
+| **Un benchmark contiene al massimo 50 domande. Rimuovine alcune.** | Dividi le domande tra due benchmark. |
+| **Chiede la stessa cosa della domanda 3.** | Cambia o rimuovi una delle due. |
+| **Aggiungi la risposta corretta.** | Il [controllo della risposta](#how-to-check-the-reply) ha bisogno di qualcosa con cui confrontarla. |
+| **Non è possibile controllarla come risposta breve. Scrivila su una sola riga.** | Il controllo scelto legge una sola riga, e una risposta fatta solo di segni può corrispondere a una risposta vuota. Accorcia la risposta, oppure scegli un altro controllo. |
+| **Accorcia la domanda a 96 KiB.** | Il testo è troppo lungo. I limiti sono 8 KiB per la risposta, 4 KiB per la spiegazione e 1 KiB per ogni criterio. |
+| **Scrivi da 3 a 128 varianti di questa domanda.** | Vedi [Più varianti di una domanda](#several-versions-of-a-question). |
+| **Indica che cosa deve fare una buona risposta.** | Una domanda giudicata da una persona o da un’AI richiede da 1 a 12 criteri. |
+| **Scrivi la risposta in JSON, per esempio {"city": "Paris"}.** | Usa da 1 a 12 campi con un nome tra parentesi graffe. |
+| **La tua libreria contiene già questa versione. Scrivine un’altra.** | Aumenta il numero. Vedi [Versione e riconoscimenti](#version-and-credits). |
+| **Compila i quattro campi dei riconoscimenti, ciascuno su una sola riga.** | L’autore, la licenza, la fonte e come hai scelto le domande. |
 
-One KiB is 1024 plain letters. Accented letters and other scripts take more room.
+Un KiB corrisponde a 1.024 lettere semplici. Le lettere accentate e altri alfabeti occupano più spazio.
 
-For questions from a spreadsheet:
+Per le domande da un foglio di calcolo:
 
-- **Save the spreadsheet as CSV and choose that file, or copy its two columns and paste them in a new benchmark.** Modelshot does not read the file of a spreadsheet program directly. CSV is a simple text form that spreadsheet programs can save.
-- **Every line needs a question and its answer. Copy both columns at once.** No line that you pasted has both.
-- **This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.**
+- **Salva il foglio di calcolo come CSV e scegli quel file, oppure copia le sue due colonne e incollale in un nuovo benchmark.** Modelshot non legge direttamente il file di un programma per fogli di calcolo. CSV è un formato di testo semplice che i programmi per fogli di calcolo possono salvare.
+- **Ogni riga deve avere una domanda e la sua risposta. Copia le due colonne insieme.** Nessuna riga che hai incollato le ha entrambe.
+- **Questo file è più grande di 1 MiB. Un benchmark contiene al massimo 50 domande, quindi lascia solo le loro righe.**
 
-See [Questions from a spreadsheet](#questions-from-a-spreadsheet).
+Vedi [Domande da un foglio di calcolo](#questions-from-a-spreadsheet).
 
-For a benchmark file, the message names the file, then **invalid benchmark:** and the reason. These words mean only that the benchmark breaks a rule. Ask its author for a corrected file, or correct it yourself:
+Per il file di un benchmark, il messaggio indica il file, poi **benchmark non valido:** e il motivo. Queste parole significano solo che il benchmark non rispetta una regola. Chiedi al suo autore un file corretto, oppure correggilo tu:
 
-| Message | What it means |
+| Messaggio | Che cosa significa |
 | --- | --- |
-| **supply a name, version and 1 to 50 families** | The name or version is missing, is longer than 64 signs or has other signs than letters, digits, `-`, `_` and `.`, or the number of questions is wrong. A family is one question with its versions. |
-| **expected schema 1 and one unique identifier per problem** | Two questions have the same ID, or a newer version of Modelshot wrote the file. |
-| **provide author, license, source and selection as single lines** | A credit is empty or has a line break. |
-| **duplicate prompt, empty or oversized field** | Two questions are equal, a field is empty, or a text is too long. |
-| **invalid category, skill, difficulty** and more | The topic, the skill or the level of a question is missing or not allowed, or the number of its versions is. A level is 1, 2 or 3. Every question has one version, or every question has 3 to 128. |
-| **BBEH requires a versioned manifest** | The file has a question that is checked as a [short answer](#how-to-check-the-reply), but no credits. |
-| **written tasks need 1 to 12 explicit criteria** | A question for a judge has no criteria or too many. |
-| **json_fields expects an object with 1 to 12 named fields** | The expected answer is not a list of named values. |
-| **json_fields variants in a family must use the same field names** | The versions of one question have different field names in their expected answers. |
-| **executable pack content is unsupported** | A benchmark may hold only text, never a program. |
-| **community pack SHA-256 mismatch** | The file was changed after it was saved. Get the original again. |
-| **It is larger than the limit of 4 MiB** | The file is too large. Divide it into two benchmarks. |
+| **indica un nome, una versione e da 1 a 50 domande (families)** | Il nome o la versione manca, supera i 64 segni o ha segni diversi da lettere, cifre, `-`, `_` e `.`, oppure il numero di domande è sbagliato. Una “family” è una domanda con le sue varianti. |
+| **servono lo schema 1 e un ID univoco per ogni domanda** | Due domande hanno lo stesso ID, oppure ha scritto il file una versione più recente di Modelshot. |
+| **indica autore, licenza, fonte e selezione, ciascuno su una sola riga** | Un riconoscimento è vuoto o contiene un a capo. |
+| **prompt duplicato, oppure campo vuoto o troppo grande** | Due domande sono uguali, un campo è vuoto, oppure un testo è troppo lungo. |
+| **la difficoltà deve essere 1, 2 o 3** e altro | L’argomento, l’abilità o il livello di una domanda manca o non è ammesso, oppure non lo è il numero delle sue varianti. Un livello è 1, 2 o 3. O tutte le domande hanno una sola variante, o tutte ne hanno da 3 a 128. |
+| **BBEH richiede un manifesto con versione** | Il file ha una domanda che viene controllata come [risposta breve](#how-to-check-the-reply), ma nessun riconoscimento. |
+| **le domande a testo libero richiedono da 1 a 12 criteri espliciti** | Una domanda per un giudice non ha criteri o ne ha troppi. |
+| **json_fields richiede un oggetto che contenga da 1 a 12 campi, ciascuno con un nome** | La risposta attesa non è un elenco di valori con un nome. |
+| **le varianti json_fields di una stessa domanda (family) devono usare gli stessi nomi di campo** | Le varianti di una domanda hanno nomi di campo diversi nelle loro risposte attese. |
+| **i contenuti eseguibili nei file di benchmark non sono supportati** | Un benchmark può contenere solo testo, mai un programma. |
+| **lo SHA-256 del file di benchmark della community non corrisponde** | Il file è stato modificato dopo il salvataggio. Procurati di nuovo l’originale. |
+| **Supera il limite di 4 MiB** | Il file è troppo grande. Dividilo in due benchmark. |
 
-A text such as **unknown field**, **missing field** or **invalid JSON or unexpected field type** comes with a line and a column. It points at a typing mistake in the file. A file that contains your API key is refused too.
+Un testo come **campo sconosciuto**, **campo mancante** o **JSON non valido o tipo di campo imprevisto** è accompagnato da una riga e una colonna. Indica un errore di battitura nel file. Viene rifiutato anche un file che contiene la tua chiave API.
 
-In your library and in the marketplace:
+Nella tua libreria e nel marketplace:
 
-- **This file cannot be read** marks a benchmark in [your library](#your-library) that was damaged or changed. Import or download it again.
-- **This benchmark cannot be used: it differs from the one in the list. Refresh the list and try again.** The file was changed after the list was read. Choose **Refresh** on the [Marketplace page](#marketplace-page).
-- **3 benchmarks need a newer version of Modelshot.** They are left out of the list. The others work as usual.
+- **Questo file non è leggibile** indica un benchmark della [tua libreria](#your-library) che è stato danneggiato o modificato. Importalo o scaricalo di nuovo.
+- **Questo benchmark non si può usare: è diverso da quello dell’elenco. Aggiorna l’elenco e riprova.** Il file è stato cambiato dopo la lettura dell’elenco. Scegli **Aggiorna** nella [pagina Marketplace](#marketplace-page).
+- **3 benchmark richiedono una versione più recente di Modelshot.** Sono esclusi dall’elenco. Gli altri funzionano come al solito.
 
-An accepted benchmark has the right form. That does not mean that its expected answers are right, so [try an answer](#try-an-answer) and look at a [preview](#preview-a-benchmark) before you use it.
+Un benchmark accettato ha la forma giusta. Questo non significa che le sue risposte attese siano giuste, quindi [prova una risposta](#try-an-answer) e guarda un’[anteprima](#preview-a-benchmark) prima di usarlo.
