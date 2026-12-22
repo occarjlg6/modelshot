@@ -16,6 +16,8 @@ modelshot CLI         modelshot-desktop
     modelshot-bench   versioned plans, generators, packs, oracles
 ```
 
+Beside this stack, `modelshot-guide` holds the manual that both clients show. It knows nothing about the others and has no dependencies.
+
 The clients also use core types directly. Dependencies always point down. The standalone benchmark crate does not import provider, filesystem or UI code. The core retains bounded file helpers and legacy readers. No CLI parser, network client, secret store or UI dependency enters either domain library.
 
 ## Where to start in the code
@@ -34,12 +36,14 @@ The clients also use core types directly. Dependencies always point down. The st
 | `modelshot-engine/src/schedule.rs`, `sandbox.rs`, `runner.sh` | Foreground timer, disposable container execution and in-container checks |
 | `modelshot-engine/src/display.rs` | Shared labels for settings, known and unknown metadata, statuses, token and billing evidence |
 | `modelshot-engine/src/report/` | Shared HTML and JSON export, redaction and browser-side evidence navigation |
+| `modelshot-guide/src/lib.rs`, `text.rs`, `pdf.rs` | The manual: `docs/MANUAL.md` read into sections with addresses, search, and a PDF writer |
 | `modelshot-cli/src/` | Clap grammar, command orchestration, terminal presentation |
 | `modelshot-desktop/src/main.rs`, `shell.rs`, `overlay.rs`, `pages.rs` | Native eframe application, actions, worker and schedule lifecycle, sidebar, shortcuts, jump list, dialogs, welcome and history |
 | `modelshot-desktop/src/editor.rs`, `capture.rs` | Model and benchmark form, planned prompts and explicit request review |
 | `modelshot-desktop/src/results.rs`, `overview.rs`, `answers.rs`, `stats.rs` | The open result: header, report controls, summary, evidence and analysis |
 | `modelshot-desktop/src/library.rs` | Benchmark preview and authoring |
 | `modelshot-desktop/src/view.rs`, `map.rs`, `reader.rs`, `diff.rs` | Presentation only: stored grades arranged for reading, the answer map, verbatim text and changed-line marking |
+| `modelshot-desktop/src/help.rs`, `guide.rs` | Which section explains each option, the "?" signs, Ctrl with a click and F1, and the manual beside the page |
 | `modelshot-desktop/src/style.rs`, `widgets.rs`, `icons.rs`, `charts.rs` | Presentation only: design tokens, shared controls, vector icons and charts |
 | `modelshot-desktop/src/tests/` | Checks on painted screens: layout, contrast, reading and forms |
 
@@ -67,5 +71,7 @@ The clients also use core types directly. Dependencies always point down. The st
 **The sandbox is optional.** Checked-in Rust reference templates and deterministic oracles live in the generator. The isolated backend receives source and numeric inputs, while expected results stay outside. The application never invokes a host compiler for model content. See the [threat model](THREAT_MODEL.md).
 
 ## Extension rules
+
+A new option in the desktop needs a heading in `docs/MANUAL.md` and a line in the `topics!` list of `help.rs`. Controls with a label take it as `("Label", Topic::Name)`, and any other response takes `.about(ui, Topic::Name)`. The tests name every control that leads nowhere, every topic without a section and every broken link. A new command-line option needs its place in the **Command line** chapter, which a test compares with `--help`.
 
 Preserve old readers when adding versions. Add a new generator or grader under an explicit version if historical evidence would change. Test codecs, metadata extraction, missing values, errors and redaction before enabling a provider. Prefer another typed adapter over arbitrary endpoints or headers in a snapshot. Add dependencies only after documenting which concrete requirement they meet. [Decision records](DECISIONS.md) explain the evolution from the first two-crate demo.

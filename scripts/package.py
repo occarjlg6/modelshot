@@ -23,7 +23,7 @@ GUIDES = (
     "START_HERE.txt", "README.md", "SECURITY.md", "CONTRIBUTING.md", "ROADMAP.md",
     "docs/PRODUCT.md", "docs/ARCHITECTURE.md", "docs/METHODOLOGY.md",
     "docs/PROVIDERS.md", "docs/SNAPSHOT_FORMAT.md", "docs/THREAT_MODEL.md",
-    "docs/DECISIONS.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
+    "docs/DECISIONS.md", "docs/MANUAL.md", "docs/PROJECT_STATUS.md", "docs/BENCHMARK_PACKS.md",
     "docs/INSTALL.md", "docs/USAGE.md", "docs/RELEASE.md", "docs/QA_REVIEW.md",
     "examples/bbeh-30.modelshot-pack", "examples/build_bbeh.py", "examples/BBEH.md",
     "examples/BBEH-APACHE-2.0.txt", "scripts/verify_download.py", "docs/PREVIEW_BACKLOG.md",
@@ -186,6 +186,10 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
                 raise SystemExit(f"Unexpected result from {args[0]}")
 
         run("--version", expected="modelshot " + stem.split("-")[1])
+        run("manual", "seed", expected="Seed")
+        run("manual", "--out", "printed.pdf")
+        if (folder / "printed.pdf").read_bytes() != (app / "MANUAL.pdf").read_bytes():
+            raise SystemExit("The packaged manual is not the one in the program")
         run("init")
         run("demo", "--out", "demo", expected="2 regressed")
         run("verify", "demo/latest.modelshot")
@@ -251,6 +255,15 @@ def smoke_test(bundle, stem, cli, desktop, check_window):
             print("Extracted desktop opened, rendered both panels and closed")
 
 
+def printed_manual(cli):
+    """The packaged CLI prints its own manual, so the PDF fits the binaries beside it."""
+    with tempfile.TemporaryDirectory() as folder:
+        file = Path(folder) / "manual.pdf"
+        subprocess.run([cli, "manual", "--out", file], check=True, timeout=60,
+                       stdout=subprocess.DEVNULL)
+        return file.read_bytes()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", help="Target used with cargo build --target")
@@ -296,6 +309,7 @@ def main():
     if checksum.exists():
         parser.error(f"refusing to overwrite {checksum}")
     notices = dependency_notices(target)
+    manual = printed_manual(folder / cli) if target == host_target() else None
     with zipfile.ZipFile(path, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
         def add(name, data, executable=False):
             entry = zipfile.ZipInfo(f"{stem}/{name}", date_time=(1980, 1, 1, 0, 0, 0))
@@ -309,6 +323,10 @@ def main():
             else:
                 add(name, source.read_bytes(), executable)
         add("THIRD_PARTY_NOTICES.txt", notices)
+        if manual:
+            add("MANUAL.pdf", manual)
+        else:
+            print("MANUAL.pdf is left out, because this host cannot run the packaged CLI")
         revision = os.environ.get("GITHUB_SHA", "") if os.environ.get("GITHUB_ACTIONS") == "true" else ""
         metadata = {
             "version": version,
