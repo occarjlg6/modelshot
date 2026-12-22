@@ -324,7 +324,12 @@ impl App {
                 self.status = None;
             }
             Outcome::Save => {
+                // The terminal or another window may have saved this version
+                // since the draft was opened. Nobody can from here on.
+                let _held = self.home.lock()?;
+                let saved = taken(&self.home.benchmarks()?);
                 let draft = self.library.draft.as_mut().ok_or("Open a draft first.")?;
+                draft.look_again(saved);
                 if !draft.check() {
                     return Ok(());
                 }

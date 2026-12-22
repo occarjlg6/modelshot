@@ -63,6 +63,22 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     assert_eq!(draft(&app).content.version, "2");
     click(&mut app, &ctx, "Save new version");
     assert_eq!(app.home.library().unwrap().len(), 2);
+
+    // The terminal can take the version while the draft is open.
+    let saved = app.library.review.clone().unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.version, "3");
+    let mut other = modelshot_engine::draft::Draft::edit(saved);
+    other.content.version = "3".into();
+    other.content.questions.pop();
+    app.home.add_pack(&other.pack().unwrap()).unwrap();
+    click(&mut app, &ctx, "Save new version");
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("Your library already has this version."),
+        "{page}"
+    );
+    assert_eq!(app.home.library().unwrap().len(), 3);
     click(&mut app, &ctx, "Back");
     let list = visible(&mut app, &ctx);
     assert!(list.contains("v1 · 2 questions") && list.contains("v2 · 2 questions"));
