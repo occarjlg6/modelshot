@@ -7,6 +7,7 @@ use eframe::egui::{Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2};
 use modelshot_engine::{
     card::{self, Card, Picture, WIDTH},
     share::{named, picture, published, text},
+    storage::unwritable,
 };
 
 #[cfg(not(test))]
@@ -277,12 +278,7 @@ impl App {
 
 fn write(picture: &Picture, path: &std::path::Path) -> Result<()> {
     require_new(path)?;
-    write_new(path, &picture.png()?).map_err(|e| match e {
-        modelshot_core::study::Error::Io(e) => {
-            format!("Could not save the image to {path:?}. {e}").into()
-        }
-        e => e.into(),
-    })
+    Ok(write_new(path, &picture.png()?).map_err(|e| unwritable(path, e))?)
 }
 
 enum Way {

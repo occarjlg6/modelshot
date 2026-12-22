@@ -3,6 +3,10 @@
 //! pointer now, and nobody has seen it yet, so it must not act.
 use eframe::egui::{self, Context, Event, Id, LayerId, PointerButton, Pos2, RawInput, Ui, Vec2};
 
+/// The longest pause between the two clicks. Windows and macOS allow half a
+/// second, and the toolkit counts less.
+const PAUSE: f64 = 0.5;
+
 struct Click {
     control: Id,
     /// Two pages can give the same number to different controls. Their size
@@ -24,13 +28,16 @@ pub fn install(ctx: &Context) {
 }
 
 impl Click {
-    /// Whether the last frame drew the control on top at the same place.
+    /// Whether the last frame drew the control on top at the same place. The
+    /// toolkit takes a click a little beside a control as well.
     fn still_there(&self, ctx: &Context) -> bool {
         let layer = ctx.layer_id_at(self.pos).unwrap_or(LayerId::background());
+        let beside = ctx.global_style().interaction.interact_radius;
         ctx.viewport(|v| {
-            v.this_pass.widgets.get(self.control).is_some_and(|now| {
+            // Before a frame begins, this is the one on the screen.
+            v.prev_pass.widgets.get(self.control).is_some_and(|now| {
                 now.layer_id == layer
-                    && now.interact_rect.contains(self.pos)
+                    && now.interact_rect.distance_to_pos(self.pos) <= beside
                     && (now.rect.size() - self.size).length() < 1.
             })
         })
@@ -43,10 +50,7 @@ impl egui::Plugin for Clicks {
     }
 
     fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
-        let (delay, slack) = ctx.options(|o| {
-            let options = &o.input_options;
-            (options.max_double_click_delay, options.max_click_dist)
-        });
+        let slack = ctx.options(|o| o.input_options.max_click_dist);
         let now = input.time.unwrap_or_else(|| ctx.input(|i| i.time));
         input.events.retain(|event| {
             let Event::PointerButton {
@@ -61,8 +65,14 @@ impl egui::Plugin for Clicks {
             if !pressed {
                 return !std::mem::take(&mut self.dropped);
             }
-            self.dropped = self.last.as_ref().is_some_and(|last| {
-                now - last.time < delay && last.pos.distance(pos) < slack && !last.still_there(ctx)
+            self.dropped = self.last.as_mut().is_some_and(|last| {
+                let again = now - last.time <= PAUSE && last.pos.distance(pos) < slack;
+                let gone = again && !last.still_there(ctx);
+                if gone {
+                    // A third click belongs to the first one as well.
+                    last.time = now;
+                }
+                gone
             });
             !self.dropped
         });

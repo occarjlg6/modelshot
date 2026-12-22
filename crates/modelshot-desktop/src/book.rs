@@ -9,8 +9,8 @@ use crate::help::{self, Topic};
 use crate::icons::Icon;
 use crate::shell::{Edges, page_bar};
 use eframe::egui::{
-    self, Align, CornerRadius, Id, Key, Margin, Modifiers, Order, Rect, Role, ScrollArea, Sense,
-    Stroke, StrokeKind, TextFormat, Ui, WidgetInfo, pos2,
+    self, Align, CornerRadius, Id, Key, Margin, Modifiers, Order, Rect, Response, Role, ScrollArea,
+    Sense, Stroke, StrokeKind, TextFormat, Ui, Vec2, WidgetInfo, pos2,
     scroll_area::ScrollBarVisibility,
     style::ScrollAnimation,
     text::{LayoutJob, TextWrapping},
@@ -62,6 +62,14 @@ pub(super) struct Book {
     pub contents: bool,
     /// The section at the top of what is in view.
     passing: Option<usize>,
+    /// How much of that section lies above the view, and the width and the
+    /// size of text it was laid out for.
+    read: f32,
+    laid: Vec2,
+    /// For how many frames the place is put back after either has changed.
+    hold: u8,
+    /// The entry that the contents bring into view, and since when.
+    marked: Option<(Place, f64)>,
     /// The control the keyboard was on when the manual covered the page.
     focus: Option<Id>,
     /// The control it was on before Escape, which takes it away from there.
@@ -557,8 +565,22 @@ impl Book {
     }
 
     /// Every chapter with its sections. The one being read is open.
-    fn contents(&self, ui: &mut Ui) -> Option<Step> {
+    fn contents(&mut self, ui: &mut Ui) -> Option<Step> {
         let mut step = None;
+        let now = ui.input(|i| i.time);
+        let here = Place {
+            section: self.passing,
+            ..self.place
+        };
+        if self.marked.is_none_or(|(place, _)| place != here) {
+            self.marked = Some((here, now));
+        }
+        // The list follows whoever reads on, until its chapter has unfolded.
+        let since = self.marked.map_or(now, |(_, since)| since);
+        let follows = now - since <= f64::from(ui.style().animation_time) + 0.1;
+        if follows {
+            ui.ctx().request_repaint();
+        }
         list_area(ui, "manual-list", |ui| {
             for (chapter, c) in text().chapters.iter().enumerate() {
                 let reading = chapter == self.place.chapter;
@@ -579,7 +601,12 @@ impl Book {
                     |ui| {
                         for (section, s) in c.sections.iter().enumerate() {
                             let here = reading && self.passing == Some(section);
-                            if entry(ui, &s.title, here) {
+                            let entry = entry(ui, &s.title, here);
+                            if here && follows {
+                                let rect = entry.rect.expand2(vec2(0., 12.));
+                                ui.scroll_to_rect_animation(rect, None, ScrollAnimation::none());
+                            }
+                            if entry.clicked() {
                                 let section = Some(section);
                                 step = Some(Step::Go(Place { chapter, section }));
                             }
@@ -616,7 +643,25 @@ impl Book {
             ui.ctx().request_repaint();
         }
         let view = ui.available_rect_before_wrap();
-        let mut passing = None;
+        // Larger text or another width moves everything below. The words that
+        // are being read stay where they are.
+        let laid = vec2(
+            view.width() - edges.left - edges.right,
+            ui.ctx().zoom_factor(),
+        );
+        if arriving {
+            self.hold = 0;
+        } else if self.laid != laid && self.laid != Vec2::ZERO {
+            self.hold = 3;
+            self.marked = None;
+        }
+        self.laid = laid;
+        let held = (self.hold > 0).then_some((self.passing, self.read));
+        self.hold = self.hold.saturating_sub(1);
+        if held.is_some() {
+            ui.ctx().request_repaint();
+        }
+        let (mut passing, mut read) = (None, 0.);
         ScrollArea::vertical()
             .id_salt(("manual-chapter", self.place.chapter, wide))
             .auto_shrink([false, false])
@@ -653,11 +698,21 @@ impl Book {
                                 // Under the name of the chapter, show that too.
                                 jump_to(ui, if i == 0 && bare { top.rect } else { head });
                             }
-                            if head.top() < view.top() + 60. || passing.is_none() {
-                                passing = Some(i);
-                            }
                             for (n, block) in section.blocks.iter().enumerate() {
                                 step = draw(ui, block, (i, n)).or(step.take());
+                            }
+                            let height = (ui.min_rect().bottom() - head.top()).max(1.);
+                            if head.top() < view.top() + 60. || passing.is_none() {
+                                passing = Some(i);
+                                read = (view.top() - head.top()) / height;
+                            }
+                            if let Some((Some(section), part)) = held
+                                && section == i
+                            {
+                                let top = head.top() + part * height;
+                                let line = Rect::from_x_y_ranges(head.x_range(), top..=top);
+                                let none = ScrollAnimation::none();
+                                ui.scroll_to_rect_animation(line, Some(Align::TOP), none);
                             }
                         }
                         ui.add_space(28.);
@@ -667,9 +722,11 @@ impl Book {
                 // Room below the last section lets it reach the top as well.
                 ui.add_space(view.height() * 0.6);
             });
-        self.passing = passing;
+        if held.is_none() {
+            (self.passing, self.read) = (passing, read);
+        }
         let read = Place {
-            section: self.place.section.or(passing),
+            section: self.place.section.or(self.passing),
             ..self.place
         };
         help::reading(ui.ctx(), Some(read));
@@ -700,7 +757,7 @@ fn list_area(ui: &mut Ui, salt: &str, contents: impl FnOnce(&mut Ui)) {
 }
 
 /// One section in the contents.
-fn entry(ui: &mut Ui, name: &str, here: bool) -> bool {
+fn entry(ui: &mut Ui, name: &str, here: bool) -> Response {
     let c = colors(ui);
     let room = ui.available_width() - 42.;
     let ink = if here { c.accent } else { c.secondary };
@@ -728,7 +785,7 @@ fn entry(ui: &mut Ui, name: &str, here: bool) -> bool {
         painter.rect_filled(bar, 1, c.accent);
     }
     painter.galley(area.left_top() + vec2(10., 5.5), galley, ink);
-    response.clicked()
+    response
 }
 
 /// The heading of a section. The one that was asked for has a mark beside it.
@@ -1086,18 +1143,27 @@ fn shares_of(
     let all = std::iter::once(head).chain(rows.iter().map(Vec::as_slice));
     for row in all {
         for (i, cell) in row.iter().enumerate().take(head.len()) {
-            let measure = |job: LayoutJob| ui.fonts_mut(|f| f.layout_job(job)).size().x;
-            let line = measure(job(ui, cell, size::SMALL, c_ink(ui), f32::INFINITY));
-            wants[i] = wants[i].max(line + pad);
-            // A narrow job breaks at every space, so its width is one word.
-            let word = measure(job(ui, cell, size::SMALL, c_ink(ui), 60.));
-            least[i] = least[i].max(word.min(room * 0.4) + pad);
+            let line = job(ui, cell, size::SMALL, c_ink(ui), f32::INFINITY);
+            let line = ui.fonts_mut(|f| f.layout_job(line));
+            wants[i] = wants[i].max(line.size().x + pad);
+            least[i] = least[i].max(longest_word(&line).ceil() + pad);
         }
     }
     let total: f32 = wants.iter().sum();
     if total <= room {
         let spare = (room - total) / head.len().max(1) as f32;
         return wants.iter().map(|w| w + spare).collect();
+    }
+    // Too many long words. The widest columns share what the others leave, so
+    // that a short word in a narrow column stays whole.
+    if least.iter().sum::<f32>() > room {
+        let mut order: Vec<_> = (0..least.len()).collect();
+        order.sort_by(|a, b| least[*a].total_cmp(&least[*b]));
+        let mut left = room;
+        for (done, i) in order.iter().enumerate() {
+            least[*i] = least[*i].min(left / (least.len() - done) as f32);
+            left -= least[*i];
+        }
     }
     let spare = (room - least.iter().sum::<f32>()).max(0.);
     let pull: Vec<f32> = wants
@@ -1109,7 +1175,24 @@ fn shares_of(
     let shared = least.iter().zip(&pull).map(|(l, p)| l + spare * p / pulls);
     let shared: Vec<f32> = shared.collect();
     let scale = (room / shared.iter().sum::<f32>()).min(1.);
-    shared.iter().map(|w| (w * scale).floor()).collect()
+    shared.iter().map(|w| w * scale).collect()
+}
+
+/// The width of the longest piece of a text without a space in it.
+fn longest_word(line: &egui::Galley) -> f32 {
+    let mut longest = 0_f32;
+    for row in &line.rows {
+        let mut start = None;
+        for glyph in &row.glyphs {
+            if glyph.chr.is_whitespace() {
+                start = None;
+                continue;
+            }
+            let from: f32 = *start.get_or_insert(glyph.pos.x);
+            longest = longest.max(glyph.pos.x + glyph.advance_width - from);
+        }
+    }
+    longest
 }
 
 fn c_ink(ui: &Ui) -> egui::Color32 {

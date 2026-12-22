@@ -42,10 +42,10 @@ impl Library {
     pub fn subject(&self) -> Topic {
         if self.review.is_some() {
             Topic::Preview
-        } else if self.beginning {
-            Topic::NewBenchmark
         } else if self.draft.is_some() {
             Topic::Editor
+        } else if self.beginning {
+            Topic::NewBenchmark
         } else {
             Topic::Benchmarks
         }
@@ -292,7 +292,7 @@ impl App {
                     }
                     keep_rows(draft)?;
                     let name = path.file_stem().unwrap_or_default();
-                    draft.pasted(&name.to_string_lossy(), text);
+                    draft.pasted(&name.to_string_lossy(), ending == "csv", text);
                 }
                 self.library.review = None;
             }

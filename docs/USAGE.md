@@ -222,7 +222,7 @@ modelshot recover trial.modelshot.pending --out recovered.modelshot
 modelshot verify recovered.modelshot
 ```
 
-Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
+Recovery uses only completed rows. It refuses a locked capture and damaged complete rows. A torn last row is disregarded. The first unfinished slot may have reached the provider and has unknown billing. Later slots are cancelled. Recovery never sends or retries a request, launches a program or erases its input. After saving, the original of the personal directory moves into the private folder `recovered/`, from the window and from the terminal. With `--keep` or `--out` it stays where it was. One beside a file of `--out` always stays, and its name is free again once you delete it. `modelshot recover` alone lists what is waiting. Recovered records stay outside trend series. This protection applies to candidate captures, not a single standalone judge operation.
 
 ## Automatic snapshots
 

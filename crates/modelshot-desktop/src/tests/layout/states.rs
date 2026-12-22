@@ -1104,7 +1104,7 @@ fn lists_and_menus() -> Vec<Screen> {
             press(app, ctx, "Paste questions from a spreadsheet");
             let many = (0..60).map(|n| format!("A long question number {n}. {LONG_NAME}\t{n}\n"));
             let text = many.chain(["No answer\t\n".into()]).collect();
-            app.library.draft.as_mut().unwrap().pasted("", text);
+            app.library.draft.as_mut().unwrap().pasted("", false, text);
         }),
         screen("pasted, leaving", "Add 1 question", |_, app, ctx| {
             app.write_benchmark();

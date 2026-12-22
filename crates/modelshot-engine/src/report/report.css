@@ -83,4 +83,4 @@ footer{padding:25px 0 40px;border-top:1px solid var(--line);margin-top:46px;font
 .item>summary{padding:11px;gap:7px}.item .name{flex-basis:100%}.detail{padding-inline:12px}
 input{flex-basis:100%}select{flex:1;min-width:95px;max-width:100%}
 }
-@media print{header,.controls,#visible{display:none}.wrap{max-width:none;padding:0}.scroll{overflow:visible}table{white-space:normal;font-size:10px}th,td{padding:5px}.item,.card,#history{break-inside:avoid}h2,#metrics-note{break-after:avoid}pre{max-height:none;overflow:visible}html{background:white}}
+@media print{header,.controls,#visible{display:none}.wrap{max-width:none;padding:0}.scroll{overflow:visible}table{white-space:normal;font-size:10px}th,td{padding:5px}.item,.card,#history,#metrics-note{break-inside:avoid}h2,#metrics-note{break-after:avoid}pre{max-height:none;overflow:visible}html{background:white}}

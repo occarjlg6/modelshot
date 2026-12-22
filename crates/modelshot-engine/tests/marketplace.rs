@@ -727,6 +727,9 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         concat!("“sk", "-abcdefghij0123456789abcd”"),
         concat!("https://ana:sk", "-abcdefghij0123456789abcd@host.example"),
         concat!("|AK", "IA0123456789ABCDEF|"),
+        concat!("密钥是sk", "-abcdefghij0123456789abcd"),
+        concat!("KEY_sk", "-proj-ab-abcdefghij0123456789_cd"),
+        concat!("Is it sk", "-made-of-words-2026-10?"),
     ] {
         let listing = with(text);
         let remarks = listing.remarks();
@@ -770,6 +773,9 @@ fn private_text_is_pointed_out_and_credentials_stop_a_submission() {
         "Is AKIA a word?",
         "Name the folder task-list-of-the-year-2026 and desk-abcdefghij0123456789abcd",
         "The page is https://news.example/home/today",
+        "Read https://news.example/tech/sk-hynix-posts-record-q3-profit-2025-10-29/",
+        "Read https://news.example/supplier-sk-hynix-posts-record-profit-2025-10-29",
+        "Gdańsk-Warszawa-Berlin-2026 and påsk-och-sommarlov-schema-2026",
         "The path is /homework/a and the ratio is 3@4",
     ] {
         assert!(with(text).remarks().is_empty(), "{text}");

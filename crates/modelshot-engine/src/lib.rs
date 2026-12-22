@@ -46,12 +46,21 @@ use std::path::{Path, PathBuf};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("snapshot was saved to {path}, but removal of its private checkpoint failed", path = display::path(.0))]
+    #[error("the snapshot is saved in {path}, but the file with the answers of its run could not be moved away. You can delete that file, which ends in .pending", path = display::path(.0))]
     Cleanup(PathBuf),
-    #[error("invalid or damaged capture checkpoint")]
+    #[error(
+        "the answers in this file cannot be read. It is damaged, or a newer version of Modelshot made it. Update Modelshot, or move the file away"
+    )]
     Checkpoint,
-    #[error("checkpoint is busy or this filesystem cannot lock it")]
+    /// A person took a snapshot for the file of an interrupted run.
+    #[error("this is a finished snapshot, so there is nothing to recover. Run modelshot inspect {} to read it", display::typed_path(.0))]
+    Finished(PathBuf),
+    #[error("this run is still going on. Wait until it ends, or stop it")]
     CheckpointBusy,
+    #[error(
+        "files on this disk cannot be locked, so two programs could change one at the same time. Use a folder on a disk of this computer, not on a network disk"
+    )]
+    NoLock,
     #[error("incompatible snapshots for a paired report")]
     Incompatible,
     #[error("local storage error: {0}")]
@@ -121,6 +130,16 @@ pub enum Error {
     /// The run was not saved as a snapshot. This checkpoint holds its answers.
     #[error("{1}")]
     Unsaved(PathBuf, Box<Self>),
+    /// Neither the checkpoint nor a snapshot took it. The answers before it
+    /// are in the checkpoint.
+    #[error(
+        "{0}. The last answer is lost, because the file for the answers did not take it either"
+    )]
+    LastLost(Box<Self>),
+    #[error(
+        "{0}. The file for the answers failed too, so no answer of this run is kept. Its requests can still have cost money"
+    )]
+    AllLost(Box<Self>),
     /// What was paid for is in the history, because its own place failed.
     #[error("the snapshot could not be saved in the file you named, so it is in your history, at {path}. {why}", path = display::path(.0), why = names::capital(&.1.to_string()))]
     Elsewhere(PathBuf, Box<Self>),
@@ -284,7 +303,8 @@ pub fn require_free(path: &Path) -> Result<(), Error> {
     }
 }
 
-fn pending_name(path: &Path) -> PathBuf {
+/// Where a run keeps its answers until this snapshot is saved.
+pub fn pending_name(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_os_string();
     name.push(".pending");
     name.into()
@@ -313,6 +333,38 @@ struct Answered {
     /// Why the last answer is not in the checkpoint, only here. Nothing was
     /// asked after it.
     broken: Option<Error>,
+    /// How many observations the checkpoint took.
+    kept: usize,
+}
+
+impl Answered {
+    /// Why the run ended before its last question, if it did. The very last
+    /// answer is in the snapshot like the others.
+    fn ended(&mut self) -> Option<Error> {
+        let all = &self.record.run().observations;
+        let cut = all.iter().any(|o| o.response.status == Status::Cancelled);
+        self.broken.take().filter(|_| cut)
+    }
+
+    /// The error of a run that could not be saved, and what it lost with that.
+    /// `file` is its checkpoint, if there still is one.
+    fn unsaved(self, why: Error, file: Option<PathBuf>) -> Error {
+        let answer = |o: &Observation| o.response.raw.is_some();
+        let all = &self.record.run().observations;
+        let some = all[..self.kept].iter().any(answer);
+        let lost = self.broken.is_some() && all.get(self.kept).is_some_and(answer);
+        match file {
+            Some(file) if lost && some => Error::Unsaved(file, Error::LastLost(why.into()).into()),
+            Some(file) if !lost => Error::Unsaved(file, why.into()),
+            _ => {
+                // It has no answer and only keeps the name from the next run.
+                if let Some(log) = self.journal {
+                    let _ = log.finish();
+                }
+                Error::AllLost(why.into())
+            }
+        }
+    }
 }
 
 pub struct Capture {
@@ -394,7 +446,7 @@ impl Capture {
             Some(file) => Error::Unsaved(file.clone(), Box::new(e)),
             None => e,
         };
-        let done = self
+        let mut done = self
             .execute(permissions, progress, || control.stopped(), start, key)
             .map_err(unsaved)?;
         // Only a checkpoint with every answer is as good as a snapshot.
@@ -406,20 +458,23 @@ impl Capture {
         };
         let path = match saved {
             Err(Error::Elsewhere(path, why)) => {
+                let ended = done.ended();
                 if let Some(log) = done.journal {
                     let _ = log.finish();
                 }
-                return Err(match done.broken {
+                return Err(match ended {
                     Some(why) => Error::Ended(path, Box::new(why)),
                     None => Error::Elsewhere(path, why),
                 });
             }
-            result => result.map_err(unsaved)?,
+            Err(why) if own.get() => return Err(done.unsaved(why, kept().cloned())),
+            result => result?,
         };
+        let ended = done.ended();
         if let Some(log) = done.journal {
             log.finish().map_err(|_| Error::Cleanup(path.clone()))?;
         }
-        match done.broken {
+        match ended {
             Some(why) => Err(Error::Ended(path, Box::new(why))),
             None => Ok((done.record, path)),
         }
@@ -463,6 +518,7 @@ impl Capture {
         };
         let mut journal = start(&model, &plan, parent_id.as_deref())?;
         let mut broken = None;
+        let mut kept = 0;
         let execute = permissions.execute_code && plan.settings.code;
         let sandbox = sandbox::Sandbox::detect(execute);
         let replay_slots = plan
@@ -525,6 +581,7 @@ impl Capture {
                     && broken.is_none()
                 {
                     broken = log.append(&observation).err();
+                    kept += usize::from(broken.is_none());
                 }
                 observations.push(observation);
                 progress(observations.len(), n, status);
@@ -536,6 +593,7 @@ impl Capture {
             record,
             journal,
             broken,
+            kept,
         })
     }
 }
@@ -575,6 +633,19 @@ pub fn no_completions(record: &Record) -> bool {
             .any(|o| o.response.status == Status::Complete)
 }
 
+/// Whether the provider said that the key itself is wrong. HTTP 403 can also
+/// mean that a good key may not use this model.
+pub fn key_refused(record: &Record) -> bool {
+    let run = record.run();
+    run.model.provider.remote()
+        && run.observations.iter().any(|o| {
+            let reason = o.response.finish_reason.as_deref().unwrap_or_default();
+            o.response.status == Status::ProviderError
+                && reason != "HTTP 403"
+                && provider::KEY_REFUSED.contains(&reason)
+        })
+}
+
 /// What stopped a capture that has no completed answer, and what to check.
 /// The first request that failed says it. Those after it were often not sent.
 pub fn failure(record: &Record) -> Option<String> {
@@ -594,18 +665,53 @@ pub fn failure(record: &Record) -> Option<String> {
 }
 
 /// Why a run left questions out, and what to check, or nothing when it asked
-/// them all. The last request that was sent says it.
+/// them all or came to the limit that somebody set. The last request that was
+/// sent says it.
 pub fn gave_up(record: &Record) -> Option<String> {
     let run = record.run();
-    let unsent = |o: &Observation| o.response.status == Status::NotSent;
+    let limited = |o: &Observation| o.response.status == Status::BudgetSkipped;
+    let unsent = |o: &Observation| o.response.status == Status::NotSent || limited(o);
     let first = run.observations.iter().position(unsent)?;
     let last = &run.observations[..first].last()?.response;
+    let failed = matches!(
+        last.status,
+        Status::Timeout
+            | Status::RateLimited
+            | Status::TransportError
+            | Status::ProviderError
+            | Status::InvalidResponse
+            | Status::UnknownFinish
+    );
+    // A stop at an amount of money needs to know the cost of every request.
+    let money = run.model.stop_at_usd.is_some();
+    let charge = last.usage.charge;
+    let unknown = charge.is_none_or(|charge| charge.upstream_byok == Some(true));
+    let cause = unanswered(run.model.provider, last);
+    let (why, help) = if !limited(&run.observations[first]) {
+        ("Modelshot gave up after earlier failures", cause)
+    } else if money && unknown && failed {
+        (
+            "The last request failed and its cost is not known, which ends a run with a spending stop",
+            cause,
+        )
+    } else if money && unknown {
+        (
+            "The provider did not report the whole cost of the last request, which ends a run with a spending stop",
+            "Look at your account for the cost. If this happens again, only a run without a spending stop gets to its end.".into(),
+        )
+    } else if failed && !money {
+        (
+            "The last request failed and the request limit is used up",
+            format!("{cause} Allow more requests too."),
+        )
+    } else {
+        return None;
+    };
     let left = run.observations.iter().filter(|o| unsent(o)).count();
     Some(format!(
-        "Modelshot gave up after earlier failures, so {left} of {} {} not sent. {}",
+        "{why}, so {left} of {} {} not sent. {help}",
         display::counted(run.observations.len(), "request"),
         if left == 1 { "was" } else { "were" },
-        unanswered(run.model.provider, last)
     ))
 }
 
@@ -633,7 +739,7 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         Status::TransportError => {
             "The local server did not answer. Check that it is running and its address.".into()
         }
-        Status::ProviderError if remote && matches!(http, "HTTP 401" | "HTTP 403") => {
+        Status::ProviderError if remote && provider::KEY_REFUSED.contains(&http) => {
             format!(
                 "The provider did not accept the API key ({http}). Check the key, or create a new one at {} instead.",
                 keys::page(provider)
@@ -641,10 +747,6 @@ pub fn unanswered(provider: Provider, first: &Response) -> String {
         }
         Status::ProviderError if matches!(http, "HTTP 401" | "HTTP 403") => {
             format!("The local server asks for a password or a key ({http}). Modelshot sends none to a server on this computer, so turn that off there.")
-        }
-        // Google answers a wrong key like a request that it cannot read.
-        Status::ProviderError if provider == Provider::Gemini && http == "HTTP 400" => {
-            format!("The provider refused the request ({http}). Google also answers a wrong API key like this, so check the key and the settings.")
         }
         Status::ProviderError if http == "HTTP 404" => {
             format!("The model or the address was not found ({http}). Check the model identifier.")

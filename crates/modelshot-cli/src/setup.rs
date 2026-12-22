@@ -3,7 +3,7 @@
 use crate::{
     common::{Result, escaped, preflight_output, study},
     legacy,
-    options::{exact_id, mock_profile, model_id, preset, provider},
+    options::{exact_id, mock_profile, model_id, no_key, preset, provider},
     render,
     wrap::wrapped,
 };
@@ -149,6 +149,7 @@ impl Config {
     }
 
     pub fn run(mut self, out: &mut impl Write) -> Result<()> {
+        no_key("--endpoint", self.endpoint.as_deref().unwrap_or_default())?;
         let home = Home::discover()?;
         // Two changes at the same time are both kept. To see the settings
         // writes nothing, so it also works where nothing can be written.

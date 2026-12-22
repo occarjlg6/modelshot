@@ -15,7 +15,7 @@ use modelshot_engine::{
     lookup,
     report::{self, Held},
     share::{self, named, published},
-    storage::{Document, Entry, Home, timed_name, utc},
+    storage::{Document, Entry, Home, timed_name, unwritable, utc},
     told,
 };
 use std::io::Write;
@@ -111,7 +111,7 @@ impl Export {
         if self.method.is_some() && Held::of(&current, self.method).held == 0 {
             writeln!(out, "{}", told::no_grade(self.method))?;
         }
-        study::write_new(&destination, &bytes)?;
+        study::write_new(&destination, &bytes).map_err(|e| unwritable(&destination, e))?;
         writeln!(out, "Saved {kind} report {}", shown(&destination))?;
         if self.with_history && report::comparable(&current, &history)?.len() < 2 {
             writeln!(out, "{}", report::NO_HISTORY)?;
@@ -250,16 +250,7 @@ impl Share {
         let picture = card.draw(if self.dark { &DARK } else { &LIGHT }, WIDTH);
         let mut done = Vec::new();
         if let Some(file) = &file {
-            study::write_new(file, &picture.png()?).map_err(|e| match e {
-                study::Error::Io(e) => {
-                    let file = shown(file);
-                    format!(
-                        "could not save the image to {file}. {e}. Choose another place with --out"
-                    )
-                    .into()
-                }
-                e => Box::<dyn std::error::Error>::from(e),
-            })?;
+            study::write_new(file, &picture.png()?).map_err(|e| unwritable(file, e))?;
             done.push(format!("Saved the image to {}", shown(file)));
         }
         let copied = if self.copy { copy(&picture) } else { Ok(()) };
