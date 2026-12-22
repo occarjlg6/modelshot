@@ -89,7 +89,6 @@ impl Interface {
         *self = Self {
             window: self.window,
             tour_taken: self.tour_taken,
-            steps_hidden: self.steps_hidden,
             ..Self::default()
         };
     }

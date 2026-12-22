@@ -40,6 +40,7 @@ const RECENT: usize = 7;
 pub(super) struct Shell {
     pub jump: Option<Jump>,
     pub dialog: Option<Dialog>,
+    pub tour: Option<guide::Tour>,
     /// When the run on screen started, for the elapsed time.
     started: Option<Instant>,
     /// The page of the last frame.
@@ -52,7 +53,7 @@ pub(super) struct Shell {
 impl Shell {
     /// Something floats above the page and owns the keyboard.
     pub fn covers(&self) -> bool {
-        self.jump.is_some() || self.dialog.is_some()
+        self.jump.is_some() || self.dialog.is_some() || self.tour.is_some()
     }
 
     /// A form opens at its first question and a review at its amounts,
@@ -496,7 +497,7 @@ impl App {
                 } else {
                     Icon::Sheet
                 },
-                text: &entry.model,
+                text: model_name(entry),
                 selected: is_open && reading,
                 rail,
                 note: Some((&age, c.muted)),
@@ -507,7 +508,7 @@ impl App {
                 .show(ui)
                 .on_hover_text(format!(
                     "{}\n{} · {}{role}",
-                    entry.model,
+                    model_name(entry),
                     provider_name(&entry.provider),
                     when(entry.time_ms)
                 ))
@@ -536,6 +537,10 @@ impl App {
             if menu_item(ui, "Open snapshot…", &open).clicked() {
                 ui.close();
                 self.action = Some(Action::Dialog(Picker::Open));
+            }
+            if menu_item(ui, "Take the tour", "").clicked() {
+                ui.close();
+                self.action = Some(Action::Tour);
             }
             if menu_item(ui, "Run offline example", "").clicked() {
                 ui.close();
@@ -626,6 +631,7 @@ impl App {
         self.toast(&ctx, sheet);
         self.review_dialog(&ctx);
         self.overlays(&ctx);
+        self.tour(&ctx);
         self.size_badge(&ctx);
     }
 

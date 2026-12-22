@@ -6,6 +6,7 @@ use std::fs;
 
 mod benchmarks;
 mod forms;
+mod guide;
 mod interface;
 mod layout;
 mod reading;
@@ -114,7 +115,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     let mut app = workspace.app();
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -165,6 +166,7 @@ fn desktop_click_through_demo_review_export_and_recovery() {
     assert!(review.error.as_deref().unwrap().contains("reviewer name"));
     review.name = "Fixture reviewer".into();
     for mark in &mut review.marks {
+        mark.pass = Some(false);
         mark.evidence = "The simulated answer differs from the reference.".into();
     }
     app.perform(Action::SubmitReview).unwrap();
@@ -241,7 +243,7 @@ fn damaged_defaults_allow_offline_work_and_explicit_recovery() {
     assert!(app.perform(Action::SaveDefaults).is_err());
     let ctx = Context::default();
     install(&ctx);
-    click(&mut app, &ctx, "Run offline example");
+    app.perform(Action::Demo).unwrap();
     let expiry = Instant::now() + Duration::from_secs(10);
     while app.job.is_some() && Instant::now() < expiry {
         frame(&mut app, &ctx, vec![]);
@@ -616,7 +618,7 @@ fn first_run_is_offline_and_advanced_controls_are_optional() {
     let mut app = w.app();
     let ctx = test_context();
     let home = visible(&mut app, &ctx);
-    for text in ["New snapshot", "Run offline example", "Benchmarks"] {
+    for text in ["New snapshot", "Take the tour", "Benchmarks"] {
         assert!(home.contains(text));
     }
     for text in [
@@ -952,7 +954,7 @@ fn narrow_windows_keep_every_destination_in_the_icon_rail() {
     let text = texts(frame_at(&mut app, &ctx, small, vec![]));
     // The rail shows icons only. The first-run actions stay in the page.
     assert!(!text.iter().any(|s| s == "Benchmarks" || s == "Schedule"));
-    assert!(text.iter().any(|s| s == "Run offline example"));
+    assert!(text.iter().any(|s| s == "Take the tour"));
     // Icons carry no text on screen, so every one has to report its name.
     let mut press = |y: f32| {
         let pos = Pos2::new(RAIL_WIDTH / 2., y);
@@ -1005,8 +1007,13 @@ fn human_review_is_a_dialog_that_escape_closes_without_saving() {
     ] {
         assert!(dialog.contains(text), "{dialog}");
     }
-    // Nothing is preselected in favor of the answer.
-    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+    // The verdict is left to the person, and has to be given.
+    let review = app.review.as_mut().unwrap();
+    assert!(review.marks.iter().all(|m| m.pass.is_none()));
+    review.name = "Reviewer".into();
+    click(&mut app, &ctx, "Save review");
+    let error = app.review.as_ref().unwrap().error.clone().unwrap();
+    assert_eq!(error, "Say whether the answer passed criterion 1.");
     frame(
         &mut app,
         &ctx,

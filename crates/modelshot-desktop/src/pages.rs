@@ -106,16 +106,24 @@ impl App {
         );
         ui.add_space(space::S);
         ui.horizontal_wrapped(|ui| {
-            if primary(ui, "Run offline example").clicked() {
-                self.action = Some(Action::Demo);
+            let taken = self.interface.tour_taken;
+            let (tour, new) = if taken {
+                let new = primary(ui, "New snapshot").clicked();
+                (companion(ui, "Take the tour again").clicked(), new)
+            } else {
+                let tour = primary(ui, "Take the tour").clicked();
+                (tour, companion(ui, "New snapshot").clicked())
+            };
+            if tour {
+                self.action = Some(Action::Tour);
             }
-            if companion(ui, "New snapshot").clicked() {
+            if new {
                 self.navigate(Page::New);
             }
         });
         hint(
             ui,
-            "The example is simulated. It needs no account, key or network.",
+            "One minute, on a simulated example. It needs no account, key or network.",
         );
     }
 
@@ -217,6 +225,7 @@ impl App {
         scroll_page(ui, "snapshots", PAGE_WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             self.storage_notices(ui);
+            self.first_steps(ui);
             self.score_history(ui);
             self.history_list(ui);
         });
@@ -252,9 +261,15 @@ impl App {
         let query = self.search.trim().to_lowercase();
         let matches = |e: &Entry| {
             query.is_empty()
-                || format!("{} {} {}", e.model, e.provider, provider_name(&e.provider))
-                    .to_lowercase()
-                    .contains(&query)
+                || [
+                    model_name(e),
+                    &e.model,
+                    &e.provider,
+                    provider_name(&e.provider),
+                ]
+                .join(" ")
+                .to_lowercase()
+                .contains(&query)
         };
         let baseline = self.baseline.as_ref().map(|b| &b.entry);
         let mut groups: Vec<(&str, Vec<&Entry>)> = Vec::new();
@@ -418,7 +433,11 @@ fn history_row(
         WidgetInfo::labeled(
             Role::Button,
             true,
-            format!("Open {}, {age}, Replay {}", entry.model, pct(entry.replay)),
+            format!(
+                "Open {}, {age}, Replay {}",
+                model_name(entry),
+                pct(entry.replay)
+            ),
         )
     });
     let near = hover_fade(ui, &response);
@@ -450,7 +469,7 @@ fn history_row(
     let taken = tags.len() as f32 * 76.;
     let name = truncated(
         ui,
-        &entry.model,
+        model_name(entry),
         medium(size::BODY),
         c.ink,
         (columns.name - taken).max(60.),
@@ -565,7 +584,7 @@ fn track_score(
 }
 
 /// The kind of source an answer came from.
-fn origin(entry: &Entry) -> Icon {
+pub(super) fn origin(entry: &Entry) -> Icon {
     match entry.provider.as_str() {
         "openai" | "openrouter" | "anthropic" | "gemini" => Icon::Cloud,
         "ollama" | "compatible" => Icon::Computer,

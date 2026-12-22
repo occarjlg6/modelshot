@@ -158,7 +158,14 @@ fn human_review_shows_the_answer_beside_the_form() {
     ] {
         assert!(dialog.contains(text), "missing {text:?} in {dialog}");
     }
-    assert!(app.review.as_ref().unwrap().marks.iter().all(|m| !m.pass));
+    assert!(
+        app.review
+            .as_ref()
+            .unwrap()
+            .marks
+            .iter()
+            .all(|m| m.pass.is_none())
+    );
 }
 
 #[test]

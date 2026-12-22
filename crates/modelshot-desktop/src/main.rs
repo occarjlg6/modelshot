@@ -6,6 +6,7 @@ mod charts;
 mod diff;
 mod draft;
 mod editor;
+mod guide;
 mod icons;
 mod library;
 mod map;
@@ -27,7 +28,7 @@ mod window;
 mod writer;
 
 use charts::*;
-use editor::Editor;
+use editor::{Editor, model_name};
 use eframe::egui;
 use egui_file_dialog::FileDialog;
 use modelshot_core::{
@@ -207,6 +208,7 @@ enum Action {
     Refresh,
     Recover(PathBuf),
     Demo,
+    Tour,
     Capture,
     Arm,
     Stop,
@@ -227,12 +229,19 @@ enum Picker {
     Import,
 }
 
+/// What a reviewer says about one criterion. No verdict is chosen for them.
+#[derive(Clone, Default)]
+struct Judgment {
+    pass: Option<bool>,
+    evidence: String,
+}
+
 struct ReviewForm {
     task: String,
     attempt: u8,
     name: String,
     rules: Vec<String>,
-    marks: Vec<Mark>,
+    marks: Vec<Judgment>,
     error: Option<String>,
 }
 
@@ -267,6 +276,8 @@ struct App {
     editor: Editor,
     // Preserve the user's independent new-snapshot form during a recheck.
     draft: Option<Editor>,
+    /// The baseline from before a recheck was opened, until it is captured.
+    aside: Option<Option<Arc<Opened>>>,
     library: library::Library,
     preferences_issue: bool,
     page: Page,
@@ -308,6 +319,7 @@ impl App {
             history,
             editor,
             draft: None,
+            aside: None,
             library: Default::default(),
             preferences_issue,
             page: match interface.start {
@@ -377,6 +389,11 @@ impl App {
         if let Some(editor) = self.draft.take() {
             self.editor = editor;
         }
+        // Looking at the form of a recheck chooses no baseline yet.
+        if let Some(baseline) = self.aside.take() {
+            self.baseline = baseline;
+            self.update_comparison();
+        }
     }
 
     fn set_current(&mut self, opened: Arc<Opened>) {
@@ -434,6 +451,7 @@ impl App {
             base,
         });
         if !scheduled {
+            self.aside = None;
             self.editor.clear_permissions();
             self.status = None;
         }
@@ -721,6 +739,7 @@ impl App {
                     .any(|row| row.id == old.entry.id);
                 self.home.pin(in_history.then_some(old.entry.id.as_str()))?;
                 let partial = old.entry.partial();
+                self.aside = None;
                 // Selecting a file for comparison must not silently adopt its
                 // model, system prompt, private pack or endpoint for a new run.
                 self.editor.clear_permissions();
@@ -743,6 +762,7 @@ impl App {
             }
             Action::Unpin => {
                 self.home.pin(None)?;
+                self.aside = None;
                 self.baseline = None;
                 self.editor.paired = false;
                 self.editor.clear_permissions();
@@ -801,16 +821,19 @@ impl App {
                     .home
                     .save(&first, Some(&dir.join("baseline.modelshot")))?;
                 let b = self.home.save(&last, Some(&dir.join("latest.modelshot")))?;
+                self.restore_draft();
                 self.baseline = Some(Arc::new(Opened::load(a)?));
                 self.set_current(Arc::new(Opened::load(b)?));
                 self.editor.paired = false;
                 self.editor.clear_permissions();
                 self.page = Page::Compare;
             }
+            Action::Tour => self.take_tour()?,
             Action::Recheck => {
                 let base = self.current.clone().ok_or("Choose a snapshot.")?;
                 self.edit_recheck(base.study().ok_or("Use a v2 record to recheck.")?);
-                self.baseline = Some(base);
+                let chosen = self.baseline.replace(base);
+                self.aside.get_or_insert(chosen);
                 self.page = Page::New;
                 self.update_comparison();
             }
@@ -912,13 +935,7 @@ impl App {
                     task,
                     attempt,
                     name: String::new(),
-                    marks: vec![
-                        Mark {
-                            pass: false,
-                            evidence: String::new()
-                        };
-                        rules.len()
-                    ],
+                    marks: vec![Judgment::default(); rules.len()],
                     rules,
                     error: None,
                 });
@@ -928,16 +945,22 @@ impl App {
                 if form.name.trim().is_empty() || form.name.len() > 256 {
                     return Err("Enter a reviewer name (up to 256 bytes).".into());
                 }
-                if let Some(index) = form
-                    .marks
+                let mut marks = Vec::new();
+                for (i, mark) in form.marks.iter().enumerate() {
+                    marks.push(Mark {
+                        pass: mark.pass.ok_or_else(|| {
+                            format!("Say whether the answer passed criterion {}.", i + 1)
+                        })?,
+                        evidence: mark.evidence.clone(),
+                    });
+                }
+                if let Some(index) = marks
                     .iter()
                     .position(|m| m.evidence.trim().is_empty() || m.evidence.len() > 2048)
                 {
-                    return Err(format!(
-                        "Add evidence to criterion {} (up to 2048 bytes).",
-                        index + 1
-                    )
-                    .into());
+                    return Err(
+                        format!("Say why for criterion {} (up to 2048 bytes).", index + 1).into(),
+                    );
                 }
                 let record = self
                     .current
@@ -947,9 +970,7 @@ impl App {
                 let review = Review {
                     reviewer: form.name.clone(),
                     recorded_ms: now_ms()?,
-                    verdict: Verdict {
-                        marks: form.marks.clone(),
-                    },
+                    verdict: Verdict { marks },
                     judge: None,
                 };
                 let updated = record.review(&form.task, form.attempt, review)?;

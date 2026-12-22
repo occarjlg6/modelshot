@@ -55,7 +55,7 @@ impl Choice {
     }
 }
 
-fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
+pub(super) fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
     let visuals = &ctx.global_style().visuals;
     egui::Frame::new()
         .fill(visuals.window_fill)
@@ -159,7 +159,7 @@ impl App {
             ..Choice::new(
                 "Saved snapshots",
                 Icon::Sheet,
-                &entry.model,
+                model_name(entry),
                 Target::Act(Action::Open(entry.path.clone())),
             )
         }));
@@ -184,6 +184,7 @@ impl App {
             [
                 (Icon::Folder, "Open snapshot…", "", open),
                 (Icon::Folder, "Import benchmark…", "", import),
+                (Icon::Info, "Take the tour", "", Action::Tour),
                 (Icon::Simulation, "Run offline example", "", Action::Demo),
                 (Icon::Recheck, "Rebuild index", "", Action::Refresh),
             ]
@@ -457,13 +458,19 @@ fn verdict_form(ui: &mut Ui, form: &mut ReviewForm) {
             c.ink,
         ));
         ui.push_id(("criterion", i), |ui| {
+            let before = mark.pass;
             segmented(
                 ui,
                 &mut mark.pass,
-                &[(false, "Did not pass".into()), (true, "Passed".into())],
+                &[
+                    (Some(false), "Did not pass".into()),
+                    (Some(true), "Passed".into()),
+                ],
             );
-            let evidence =
-                text_area(&mut mark.evidence, 2).hint_text("Supporting evidence, required");
+            if mark.pass != before {
+                form.error = None;
+            }
+            let evidence = text_area(&mut mark.evidence, 2).hint_text("Why? Required");
             if ui.add(evidence).changed() {
                 form.error = None;
             }

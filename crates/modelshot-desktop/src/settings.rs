@@ -53,6 +53,7 @@ impl App {
             }
             self.appearance(ui);
             self.opening(ui);
+            self.getting_started(ui);
             self.files(ui);
         });
     }
@@ -130,6 +131,31 @@ impl App {
                 },
             );
         });
+    }
+
+    fn getting_started(&mut self, ui: &mut Ui) {
+        section(ui, "Getting started");
+        let mut tour = false;
+        let interface = &mut self.interface;
+        card(ui, |ui| {
+            setting(ui, "Tour", "One minute, on a simulated example.", |ui| {
+                tour = secondary(ui, "Take the tour").clicked()
+            });
+            setting_divider(ui);
+            setting(
+                ui,
+                "First steps",
+                "A short list on Snapshots, until every step is done.",
+                |ui| {
+                    let mut show = !interface.steps_hidden;
+                    switch(ui, "First steps", &mut show);
+                    interface.steps_hidden = !show;
+                },
+            );
+        });
+        if tour {
+            self.action = Some(Action::Tour);
+        }
     }
 
     fn files(&self, ui: &mut Ui) {

@@ -3,6 +3,7 @@
 //!
 //! Charts follow the same rules. A value is always written beside its shape,
 //! status colors come with a sign or a word, and text wears text colors.
+use crate::editor::model_name;
 use crate::style::*;
 use crate::widgets::*;
 use eframe::egui::{
@@ -402,7 +403,7 @@ fn tooltip(response: Response, entry: &Entry) -> Response {
             let c = colors(ui);
             ui.spacing_mut().item_spacing.y = space::XS;
             ui.label(words(
-                entry.model.as_str(),
+                model_name(entry),
                 Weight::Semibold,
                 size::BODY,
                 c.ink,

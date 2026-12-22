@@ -5,6 +5,7 @@
 //! back and forth.
 use super::*;
 use crate::diff::{self, Line};
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::{code, difference_key, passage};
 use crate::view::{Filter, Row, View, outcome};
@@ -99,6 +100,7 @@ impl App {
             self.reading.selected = Some((next.id.clone(), next.attempt));
             self.reading.reveal = true;
         }
+        guide::mark(ui, Anchor::Evidence, ui.available_rect_before_wrap());
         ScrollArea::vertical()
             .id_salt(("evidence", &view.key, &row.id, row.attempt))
             .auto_shrink([false, false])
@@ -642,13 +644,13 @@ struct Side<'a> {
 fn run_label(ui: &mut Ui, entry: &Entry, time: &str) {
     let muted = colors(ui).muted;
     let part = |text: String| words(text, Weight::Regular, size::SMALL, muted);
-    let shown = (part(entry.model.clone()), part(format!("  ·  {time}")));
+    let shown = (part(model_name(entry).into()), part(format!("  ·  {time}")));
     let response = egui::WidgetAtom::new(shown)
         .gap(0.)
         .wrap_mode(egui::TextWrapMode::Truncate)
         .show(ui)
         .response;
-    let whole = format!("{}\n{}", entry.model, utc(entry.time_ms));
+    let whole = format!("{}\n{}", model_name(entry), utc(entry.time_ms));
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &whole));
     response.on_hover_text(whole);
 }

@@ -5,6 +5,7 @@
 //! panel sums up what will happen and keeps the next step in view.
 use super::*;
 use crate::editor::Own;
+use crate::guide::{self, Anchor};
 use crate::icons::{self, Icon};
 use crate::reader::code;
 use crate::shell::{Edges, page_bar, page_bar_back};
@@ -263,24 +264,9 @@ impl App {
             return;
         }
         if blank {
-            shell::scroll_page(ui, "no-baseline", FORM_WIDTH, |ui| {
+            shell::scroll_page(ui, "no-baseline", PAGE_WIDTH, |ui| {
                 ui.spacing_mut().item_spacing.y = space::S;
-                empty(
-                    ui,
-                    Icon::Baseline,
-                    "Choose a baseline first",
-                    if scheduling {
-                        "A schedule repeats the questions of one saved snapshot. Pin it in Snapshots, or choose its file here."
-                    } else {
-                        "Choose a saved snapshot to repeat its benchmark."
-                    },
-                );
-                ui.add_space(space::M);
-                ui.vertical_centered(|ui| {
-                    if scheduling && primary(ui, "Choose baseline…").clicked() {
-                        self.action = Some(Action::Dialog(Picker::Pin));
-                    }
-                });
+                self.choose_baseline(ui);
             });
             return;
         }
@@ -295,10 +281,88 @@ impl App {
             self,
             ui,
             (form, self.shell.forms),
-            |app, ui| app.capture_form(ui, scheduling, paired, baseline.as_deref()),
-            |app, ui| app.capture_summary(ui, scheduling, base),
+            |app, ui| {
+                guide::around(ui, Anchor::Form, |ui| {
+                    app.capture_form(ui, scheduling, paired, baseline.as_deref());
+                });
+            },
+            |app, ui| {
+                guide::around(ui, Anchor::Summary, |ui| {
+                    app.capture_summary(ui, scheduling, base);
+                });
+            },
             |app, ui| app.capture_step(ui, scheduling, base),
         );
+    }
+
+    /// A recheck needs a snapshot to repeat: one of the saved ones, or a first
+    /// one when there is none yet.
+    fn choose_baseline(&mut self, ui: &mut Ui) {
+        const SHOWN: usize = 6;
+        if self.history.entries.is_empty() {
+            empty(
+                ui,
+                Icon::Schedule,
+                "Take a snapshot first",
+                "A schedule asks the questions of a saved snapshot again, and shows which answers changed.",
+            );
+            ui.add_space(space::M);
+            ui.vertical_centered(|ui| {
+                if primary(ui, "New snapshot").clicked() {
+                    self.navigate(Page::New);
+                }
+                ui.add_space(space::XS);
+                if quiet(ui, "Choose a file…").clicked() {
+                    self.action = Some(Action::Dialog(Picker::Pin));
+                }
+            });
+            return;
+        }
+        heading(ui, "Which snapshot should it repeat?");
+        small(
+            ui,
+            "Its questions are asked again, and the answers are compared with it.",
+        );
+        ui.add_space(space::XS);
+        let now = now_ms().unwrap_or_default();
+        list(ui, |ui| {
+            let newest = self.history.entries.iter().rev().take(SHOWN);
+            for (i, entry) in newest.enumerate() {
+                if i > 0 {
+                    list_divider(ui);
+                }
+                let age = ago(entry.time_ms, now);
+                let id = egui::Id::unique(("repeat", &entry.id));
+                let name = format!("Repeat {}, {age}", model_name(entry));
+                let chosen = row(ui, id, &name, |ui| {
+                    icons::icon(ui, pages::origin(entry), 16., colors(ui).secondary);
+                    egui::Sides::new().shrink_left().truncate().show(
+                        ui,
+                        |ui| {
+                            let c = colors(ui);
+                            let name = model_name(entry);
+                            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+                            small(ui, age);
+                        },
+                        |ui| {
+                            if entry.partial() {
+                                tag(ui, "Partial", Tone::Warn);
+                            }
+                            if entry.simulated {
+                                tag(ui, "Simulated", Tone::Neutral);
+                            }
+                        },
+                    );
+                });
+                if chosen.clicked() {
+                    self.action = Some(Action::Pin(entry.path.clone()));
+                }
+            }
+        });
+        ui.add_space(space::XS);
+        if secondary(ui, "Choose a file…").clicked() {
+            self.action = Some(Action::Dialog(Picker::Pin));
+        }
     }
 
     fn capture_form(
@@ -458,7 +522,7 @@ impl App {
         if schedule::interval(&self.every).is_ok() {
             hint(
                 ui,
-                "Use 30m, 6h or 7d. Keep the app open. Missed runs are skipped.",
+                "Use 30m, 6h or 7d. Results go to Snapshots while the app is open. Missed runs are skipped.",
             );
         } else {
             problem(
@@ -659,7 +723,7 @@ impl App {
                 "Compared with",
                 format!(
                     "{}, {}",
-                    timer.previous.entry.model,
+                    model_name(&timer.previous.entry),
                     when(timer.previous.entry.time_ms)
                 ),
             );
@@ -889,7 +953,7 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                         ui.spacing_mut().item_spacing.y = 1.;
                         ui.add(
                             egui::Label::new(words(
-                                &b.entry.model,
+                                model_name(&b.entry),
                                 Weight::Medium,
                                 size::BODY,
                                 c.ink,

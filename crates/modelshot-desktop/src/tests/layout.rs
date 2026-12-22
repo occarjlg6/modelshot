@@ -146,6 +146,12 @@ fn dialog(
     }
 }
 
+fn tour_at<const STEP: usize>(_: &Fixture, app: &mut App, ctx: &Context) {
+    app.take_tour().unwrap();
+    app.turn(STEP);
+    frame(app, ctx, vec![]);
+}
+
 fn compare(app: &mut App, [a, b]: &[PathBuf; 2]) {
     app.perform(Action::Pin(a.clone())).unwrap();
     app.perform(Action::CompareWith(b.clone())).unwrap();
@@ -205,7 +211,11 @@ fn screens() -> Vec<Screen> {
 
 fn usual() -> Vec<Screen> {
     vec![
-        screen("welcome", "Run offline example", |_, _, _| {}),
+        screen("welcome", "Take the tour", |_, _, _| {}),
+        screen("snapshots, first steps", "Recheck it", |_, app, _| {
+            app.history.entries.truncate(2);
+            app.history.entries.iter_mut().for_each(|e| e.series = None);
+        }),
         screen("snapshots", "", |f, app, _| {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Snapshots;
@@ -238,7 +248,13 @@ fn usual() -> Vec<Screen> {
             app.perform(Action::Pin(f.pair[0].clone())).unwrap();
             app.page = Page::Schedule;
         }),
-        screen("schedule, empty", "Choose baseline…", |_, app, _| {
+        screen("schedule, empty", "Take a snapshot first", |_, app, _| {
+            app.history.entries.clear();
+            app.baseline = None;
+            app.page = Page::Schedule;
+        }),
+        screen("schedule, choose", "Choose a file…", |_, app, _| {
+            app.baseline = None;
             app.page = Page::Schedule;
         }),
         screen("schedule, running", "Stop schedule", |f, app, _| {
@@ -350,6 +366,14 @@ fn usual() -> Vec<Screen> {
         dialog("jump list", "", |_, app, _| {
             app.shell.jump = Some(Default::default());
         }),
+        dialog("tour, headline", "Next", tour_at::<0>),
+        dialog("tour, scores", "Next", tour_at::<1>),
+        dialog("tour, certainty", "Next", tour_at::<2>),
+        dialog("tour, answers", "Next", tour_at::<3>),
+        dialog("tour, evidence", "Next", tour_at::<4>),
+        dialog("tour, recheck", "Next", tour_at::<5>),
+        dialog("tour, form", "Next", tour_at::<6>),
+        dialog("tour, summary", "Finish", tour_at::<7>),
         dialog("shortcuts", "Keyboard shortcuts", |_, app, _| {
             app.shell.dialog = Some(overlay::Dialog::Keys);
         }),

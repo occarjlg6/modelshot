@@ -238,7 +238,7 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
             "{query}"
         );
     }
-    jump(&mut app, "perfect");
+    jump(&mut app, "all correct");
     assert_eq!(app.page, Page::Inspect);
     assert_eq!(app.current.as_ref().unwrap().entry.id, a.id());
     jump(&mut app, "settings");
@@ -262,11 +262,13 @@ fn the_jump_list_goes_places_and_never_captures_or_authorizes() {
     // Whatever the Tools menu offers is found here under the same name.
     let offered = [
         "Open snapshot…",
+        "Take the tour",
         "Run offline example",
         "Rebuild index",
         "Keyboard shortcuts",
         "About Modelshot",
     ];
+    app.navigate(Page::Library);
     let page = visible(&mut app, &ctx);
     click(&mut app, &ctx, "Tools");
     let menu = visible(&mut app, &ctx);

@@ -5,7 +5,10 @@ use modelshot_core::{
     bench::{Plan, Preset, Settings},
     study::{Model, Provider, Record, now_ms},
 };
-use modelshot_engine::{ensure_private, storage::Preferences};
+use modelshot_engine::{
+    ensure_private,
+    storage::{Entry, Preferences},
+};
 
 pub struct Editor {
     pub provider: Provider,
@@ -794,6 +797,16 @@ fn profile_label(name: &str) -> &str {
         "regressed" => "Some incorrect",
         "flaky" => "Some unavailable",
         _ => name,
+    }
+}
+
+/// The model of a snapshot as the forms call it. The recorded names of the
+/// scripted ones say nothing to a person.
+pub fn model_name(entry: &Entry) -> &str {
+    if entry.provider == "mock" {
+        profile_label(&entry.model)
+    } else {
+        &entry.model
     }
 }
 
