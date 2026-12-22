@@ -1,6 +1,7 @@
 use crate::icons::{self, Icon};
 use crate::{
     Result,
+    connect::Connections,
     help::{self, Explained, Topic},
     library,
     style::*,
@@ -561,7 +562,7 @@ impl Editor {
     }
 
     /// The provider tiles. True in the frame in which another one was chosen.
-    pub fn provider_ui(&mut self, ui: &mut Ui) -> bool {
+    pub fn provider_ui(&mut self, ui: &mut Ui, keys: &Connections) -> bool {
         const GAP: f32 = 8.;
         let c = colors(ui);
         let old = self.provider;
@@ -612,6 +613,7 @@ impl Editor {
                         ui.spacing_mut().item_spacing.x = GAP;
                         for (provider, &width) in providers.iter().copied().zip(&widths) {
                             let (name, tip) = tile_label(provider);
+                            let sign = keys.held(provider).map(|held| held.sign());
                             let tile = Tile {
                                 id: group.with(name),
                                 width,
@@ -619,9 +621,16 @@ impl Editor {
                                 mark: Some(provider.into()),
                                 name,
                                 detail: "",
+                                sign,
                             };
                             let tile = tile.show(ui).about(ui, Topic::Provider);
-                            if tile.on_hover_text(tip).clicked() && provider != old {
+                            let tile = tile.on_hover_ui(|ui| {
+                                ui.label(tip);
+                                if let Some((_, words)) = sign {
+                                    ui.label(words);
+                                }
+                            });
+                            if tile.clicked() && provider != old {
                                 self.choose(provider);
                             }
                         }
@@ -744,6 +753,7 @@ impl Editor {
                             mark: None,
                             name: &name,
                             detail: &detail,
+                            sign: None,
                         }
                         .show(ui);
                         match choice {

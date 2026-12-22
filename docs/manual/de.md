@@ -572,6 +572,8 @@ Anbieter unter **Cloud** sind Online-Dienste. Das Formular kennzeichnet sie mit 
 
 Zeigen Sie mit der Maus auf eine Kachel, um ihre Beschreibung zu lesen. Bei einem erneuten Test, bei einem Zeitplan und während eines Durchlaufs heißt **Simulation** stattdessen **Simulation (offline)**. Außerhalb der Kacheln heißt **Lokaler Server** auch **Lokal (OpenAI-kompatibel)**.
 
+Ein Schlüssel am Ende einer Kachel bedeutet, dass Modelshot einen [API-Schlüssel](#api-key) für diesen Anbieter hat. Ein Schloss bedeutet, dass der Schlüssel gespeichert und der Passwortspeicher gesperrt ist. Keines der beiden Zeichen bedeutet, dass der Anbieter den Schlüssel akzeptiert hat.
+
 Modelshot sendet nur Text und aktiviert keine Tools. Ein Modell kann darüber also weder im Web suchen noch Programme ausführen.
 
 Beim Wechsel des Anbieters geschieht Folgendes mit Ihren Eingaben:
@@ -613,7 +615,7 @@ Verwendung des Schlüssels:
 
 Beim Eintippen oder Einfügen eines Schlüssels wird nichts gesendet. Wenn Sie ihn ändern oder entfernen, müssen Sie einen Durchlauf erneut autorisieren. Ein Zeitplan erstellt beim Start eine eigene Kopie des Schlüssels und behält sie bis zu seinem Ende im Arbeitsspeicher, auch wenn Sie den Schlüssel aus dem Feld entfernen. Kopien in der Zwischenablage kann Modelshot nicht kontrollieren.
 
-Alternativ setzen Sie vor dem Start von Modelshot eine Umgebungsvariable. Neben dem Feld steht dann zum Beispiel **Umgebungsvariable OPENAI_API_KEY wird verwendet**. Ein Wert, der ein Leerzeichen enthält oder wie der Schlüssel eines anderen Anbieters beginnt, wird nie verwendet. Darauf weist die Zeile unter dem Feld hin.
+Alternativ setzen Sie vor dem Start von Modelshot eine Umgebungsvariable. Das Feld zeigt dann Punkte, und in der Zeile darunter steht zum Beispiel **Umgebungsvariable OPENAI_API_KEY wird verwendet**. Mit **Ändern** fügen Sie für diese Sitzung einen anderen Schlüssel ein. Ein Wert, der ein Leerzeichen enthält oder wie der Schlüssel eines anderen Anbieters beginnt, wird nie verwendet. Darauf weist die Zeile hin.
 
 | Anbieter | Umgebungsvariable |
 | --- | --- |
@@ -626,9 +628,9 @@ Ein Schlüssel im Feld hat Vorrang vor der Variablen. Nach einer Änderung der V
 
 Die Zeile unter dem Feld zeigt den Zustand des Schlüssels:
 
-- **Bleibt im Arbeitsspeicher, bis Sie Modelshot schließen.** Der Schlüssel wurde noch nicht getestet. Die Zeile steht auch dort, solange das Feld leer ist.
-- **Anthropic hat diesen Schlüssel akzeptiert.** Der Anbieter hat seine Modellliste gesendet. Das beweist nicht, dass Ihr Konto Guthaben hat.
-- **Ihr gespeicherter Schlüssel. Er wird nur an diesen Anbieter gesendet.** Der Schlüssel stammt aus dem Passwortspeicher Ihres Systems.
+- **Noch kein Schlüssel.** Ein Durchlauf mit diesem Anbieter braucht einen.
+- **Schlüssel bereit**: Der Schlüssel wurde noch nicht getestet. Die Zeile kann ergänzen, woher er stammt: aus einer Umgebungsvariablen, aus dem Passwortspeicher oder aus dieser Sitzung.
+- **Schlüssel akzeptiert**: Der Anbieter hat seine Modellliste gesendet. Das beweist nicht, dass Ihr Konto Guthaben hat.
 - **Der Schlüssel ist unvollständig oder enthält Leerzeichen. Kopieren Sie ihn erneut.** Er ist kürzer als 8 Zeichen oder enthält ein Leerzeichen.
 - **Das sieht wie ein Schlüssel für Anthropic aus, nicht für OpenAI.** Wählen Sie den anderen Anbieter oder fügen Sie den anderen Schlüssel ein.
 - **OpenAI hat diesen Schlüssel nicht akzeptiert. Kopieren Sie ihn erneut oder erstellen Sie einen neuen.** Der Anbieter hat ihn abgelehnt.

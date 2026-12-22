@@ -24,6 +24,8 @@ use std::collections::BTreeMap;
 use zeroize::Zeroizing;
 
 const ROW: f32 = 32.;
+/// What a filled key field shows. It says nothing about the key.
+pub(crate) const DOTS: &str = "••••••••••••••••••••";
 /// What stands above the models that take no question.
 pub(crate) const OTHER_USES: &str = mark!("Other uses, like images, sound or batches");
 
@@ -102,6 +104,27 @@ enum Order {
         asked: bool,
     },
     Forget,
+}
+
+/// The key a provider already has, as its tile shows it.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Held {
+    /// A request would use it.
+    Ready,
+    /// In the password store, which has to be unlocked first.
+    Locked,
+}
+
+impl Held {
+    pub fn sign(self) -> (Icon, &'static str) {
+        match self {
+            Self::Ready => (Icon::Key, t!("Key ready")),
+            Self::Locked => (
+                Icon::Lock,
+                t!("Your key is saved. The password store is locked."),
+            ),
+        }
+    }
 }
 
 enum Done {
@@ -213,6 +236,25 @@ impl Connections {
             Ok(Some(_)) => true,
             Ok(None) => self.environment.contains(&provider),
             Err(_) => false,
+        }
+    }
+
+    /// The key a provider has, from what is known already. This contacts
+    /// nobody and opens no password store. One that the provider refused or
+    /// that cannot be a key does not count.
+    pub fn held(&self, provider: Provider) -> Option<Held> {
+        let environment = self.environment.contains(&provider);
+        let Some(connection) = self.all.get(&provider) else {
+            return environment.then_some(Held::Ready);
+        };
+        if matches!(connection.list, List::Failed { key: true, .. }) {
+            None
+        } else if !connection.key.is_empty() {
+            usable(provider, &connection.key).then_some(Held::Ready)
+        } else if environment {
+            Some(Held::Ready)
+        } else {
+            (connection.kept == Kept::Locked).then_some(Held::Locked)
         }
     }
 
@@ -482,13 +524,17 @@ impl Connections {
                         .on_hover_text(t!("Opens {address} in your browser.", address = page));
                 },
             );
-            let prompt = if environment {
-                t!("Using {variable} from the environment", variable)
+            let id = key_id(provider);
+            // As full as with a key in it, until another one can be pasted.
+            let filled = environment && !ui.memory(|m| m.has_focus(id));
+            let prompt = if filled {
+                DOTS.to_owned()
+            } else if environment {
+                t!("Paste another key to use it in this session instead.").into()
             } else {
                 let name = editor::provider_label(provider);
                 t!("Paste your {provider} key", provider = name)
             };
-            let id = key_id(provider);
             let entered = ui.memory(|m| m.has_focus(id)) && ui.input(|i| i.key_pressed(Key::Enter));
             let flaw = flaw(provider, &connection.key);
             let refused = matches!(connection.list, List::Failed { key: true, .. });
@@ -497,6 +543,10 @@ impl Connections {
                 !entered && ui.memory(|m| m.has_focus(id)) && connection.key.len() < 8;
             let flaw = flaw.filter(|_| !typing);
             let mut field = checked(ui, flaw.is_none() && !refused, |ui| {
+                if filled {
+                    let ink = colors(ui).ink;
+                    ui.visuals_mut().weak_text_color = Some(ink);
+                }
                 input(&mut *connection.key)
                     .id(id)
                     .password(true)
@@ -530,7 +580,7 @@ impl Connections {
             // Whoever removes a key expects no copy of it to stay.
             let copied = matches!(connection.kept, Kept::This { .. })
                 || matches!(&connection.work, Some(w) if w.order == Order::Keep && !w.edited);
-            let mut remove = false;
+            let (mut remove, mut change) = (false, false);
             egui::Sides::new().height(18.).shrink_left().wrap().show(
                 ui,
                 |ui| {
@@ -539,18 +589,6 @@ impl Connections {
                         problem(ui, &say(&flaw.to_string()));
                     } else if let List::Failed { key: true, error } = &connection.list {
                         problem(ui, &trouble(provider, &connection.endpoint, error));
-                    } else if matches!(connection.list, List::Known(_)) {
-                        let c = colors(ui);
-                        icons::icon(ui, Icon::Check, 14., c.good);
-                        let name = editor::provider_label(provider);
-                        ui.label(words(
-                            t!("{provider} accepted this key.", provider = name),
-                            Weight::Medium,
-                            size::SMALL,
-                            c.good,
-                        ));
-                    } else if matches!(connection.kept, Kept::This { .. }) {
-                        small(ui, t!("Your saved key. It is sent to this provider only."));
                     } else if unusable && !typed && connection.kept != Kept::Locked {
                         small(
                             ui,
@@ -560,24 +598,36 @@ impl Connections {
                                 provider = editor::provider_label(provider)
                             ),
                         );
-                    } else if typed || !environment && connection.kept != Kept::Locked {
-                        small(
-                            ui,
-                            if store {
-                                t!("Kept in memory until you close Modelshot.")
-                            } else {
-                                t!("Kept in memory until you close Modelshot. Never saved.")
-                            },
-                        );
-                    } else {
+                    } else if usable(provider, &connection.key) || !typed && environment {
+                        // The box below tells the same of a key in the field.
+                        let boxed = store && offer;
+                        let origin = if !typed {
+                            t!("Using {variable} from the environment", variable)
+                        } else if boxed {
+                            String::new()
+                        } else if matches!(connection.kept, Kept::This { .. }) {
+                            t!("Your saved key. It is sent to this provider only.").into()
+                        } else if store {
+                            t!("Kept in memory until you close Modelshot.").into()
+                        } else {
+                            t!("Kept in memory until you close Modelshot. Never saved.").into()
+                        };
+                        let known = matches!(connection.list, List::Known(_));
+                        key_line(ui, known, &origin);
+                    } else if !typed && connection.kept == Kept::Locked {
                         small(
                             ui,
                             t!("Paste another key to use it in this session instead."),
                         );
+                    } else {
+                        small(ui, t!("No key yet."));
                     }
                 },
                 |ui| {
                     if !typed {
+                        if environment {
+                            change = action(ui, t!("Change" as key)).clicked();
+                        }
                         return;
                     }
                     remove = if copied {
@@ -589,6 +639,9 @@ impl Connections {
                     .clicked();
                 },
             );
+            if change {
+                field.response.request_focus();
+            }
             if remove {
                 if copied {
                     order = connection.want(Order::Forget);
@@ -1538,6 +1591,25 @@ fn ask_width(ui: &Ui) -> f32 {
         .map(|text| text_width(ui, text, medium(size::BODY)) + 26.)
         .into_iter()
         .fold(112., f32::max)
+}
+
+/// That there is a key and where it comes from. Only an accepted one is green,
+/// because nobody has tried the other yet.
+fn key_line(ui: &mut Ui, accepted: bool, origin: &str) {
+    let c = colors(ui);
+    let (icon, state, ink) = if accepted {
+        (Icon::Check, t!("Key accepted"), c.good)
+    } else {
+        (Icon::Key, t!("Key ready"), c.ink)
+    };
+    icons::icon(ui, icon, 14., ink);
+    let mut line = egui::text::LayoutJob::default();
+    let text = |font, color| egui::TextFormat::simple(font, color);
+    line.append(state, 0., text(medium(size::SMALL), ink));
+    if !origin.is_empty() {
+        line.append(origin, space::S, text(regular(size::SMALL), c.muted));
+    }
+    ui.add(egui::Label::new(line).wrap());
 }
 
 /// What is being waited for.
