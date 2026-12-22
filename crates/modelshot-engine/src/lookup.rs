@@ -3,7 +3,7 @@
 use crate::{
     Error, library, load_pack,
     saved::{Profile, Saved, SavedModel},
-    storage::Home,
+    storage::{Entry, Home},
 };
 use modelshot_core::bench::Pack;
 use std::path::{Path, PathBuf};
@@ -16,15 +16,15 @@ pub enum Lost {
     #[error("no baseline is pinned. Choose one with modelshot baseline SNAPSHOT")]
     NoBaseline,
     #[error(
-        "the pinned baseline is missing or changed. Choose another with modelshot baseline SNAPSHOT"
+        "the pinned baseline is missing or changed. Choose another with modelshot baseline SNAPSHOT, or pin nothing with modelshot baseline --clear"
     )]
     BaselineGone,
     #[error(
         "there is no file {0:?}, and no snapshot has an ID that starts like that. Run modelshot history to see them"
     )]
     Snapshot(String),
-    #[error("{0} snapshots have an ID that starts with {1:?}. Type more of it")]
-    Several(usize, String),
+    #[error("several snapshots have an ID that starts with {0:?}. Type more of one of these: {1}")]
+    Several(String, String),
     #[error("type at least {SHORTEST} characters of the ID")]
     Short,
     #[error(
@@ -78,11 +78,16 @@ impl Home {
                 if start.len() < SHORTEST {
                     return Err(Lost::Short.into());
                 }
-                let mut all = history.entries.iter().filter(|e| e.id.starts_with(&start));
-                let first = all.next();
-                match all.count() {
-                    0 => first,
-                    more => return Err(Lost::Several(more + 1, name.into()).into()),
+                let all = history.entries.iter().filter(|e| e.id.starts_with(&start));
+                match all.collect::<Vec<_>>()[..] {
+                    [] => None,
+                    [one] => Some(one),
+                    ref several => {
+                        // Enough of each to tell them apart.
+                        let longer = |e: &&Entry| e.id.chars().take(start.len() + 8).collect();
+                        let ids: Vec<String> = several.iter().map(longer).collect();
+                        return Err(Lost::Several(name.into(), ids.join(", ")).into());
+                    }
                 }
             }
         };

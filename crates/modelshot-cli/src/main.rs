@@ -86,9 +86,9 @@ enum Command {
     Find(reading::Find),
     /// Check schema, content hash, prompts, cases and deterministic scores
     Verify(grading::Verify),
-    /// Recompute scores locally, writing a derived v2 snapshot
+    /// Recompute scores locally, writing a derived v2 snapshot if a grade changed
     Regrade(grading::Regrade),
-    /// Append a human verdict from a JSON file without changing the original
+    /// List the answers that wait for a person, read one and grade it. The original never changes
     Review(grading::ReviewAnswer),
     /// Send ONE written answer and its reference to an explicitly chosen judge
     Judge(grading::Judge),
