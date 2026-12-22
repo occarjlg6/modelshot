@@ -19,6 +19,8 @@ On Windows, run in PowerShell:
 irm {site}/install.ps1 | iex
 ```
 
+The app starts in English. To [change the language](#language), open **Settings**.
+
 To check the installation, open **Modelshot** and select **Tools → Run offline example**. It opens a simulated comparison and requires no API key or network connection. To create your own snapshots, follow the [Quickstart](#quickstart).
 
 For installed files, options and manual installation, see [Linux](page:setup-linux), [macOS](page:setup-macos) or [Windows](page:setup-windows).

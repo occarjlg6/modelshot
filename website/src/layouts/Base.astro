@@ -58,13 +58,13 @@ const hints = Object.fromEntries(languages.map((l) => [l.code, { text: use(l.cod
     <slot name="head" />
   </head>
   <body data-copy={t.site.copy} data-copied={t.site.copied}>
-    <a class="skip" href="#content">{t.site.skip}</a>
+    <a class="skip" href="#site-content">{t.site.skip}</a>
     <aside class="hint no-print" data-hint={JSON.stringify(hints)} hidden>
       <p><span></span> <a href="/"></a></p>
       <button type="button">×</button>
     </aside>
     <Header code={code} page={page} />
-    <main id="content"><slot /></main>
+    <main id="site-content"><slot /></main>
     <Footer code={code} />
     <Search code={code} />
     <script>import '../scripts/site';</script>
