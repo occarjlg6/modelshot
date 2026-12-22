@@ -1,6 +1,6 @@
 # Benchmark marketplace
 
-The marketplace is a public list of benchmarks that people share. Open **Marketplace** in the desktop sidebar to look for one, see what it tests and add it to your library. The command line offers the same with `modelshot marketplace`. [One table](#the-same-in-the-app-and-in-the-terminal) lists both ways side by side.
+The marketplace is a public list of benchmarks that people share, at `api.modelshot.dev`. Open **Marketplace** in the desktop sidebar to look for one, see what it tests and add it to your library. The command line offers the same with `modelshot marketplace`. [One table](#the-same-in-the-app-and-in-the-terminal) lists both ways side by side.
 
 ## Find and download a benchmark
 
@@ -15,23 +15,21 @@ modelshot marketplace show read-sql
 modelshot marketplace get read-sql
 ```
 
-`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints every question and answer without keeping anything. In a marketplace with accounts, `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
+`get` adds the benchmark to the same library as the desktop. Use `--out FILE` to write a separate copy. `show` lists the versions on offer and `--version` selects one of them. `show NAME --questions` prints every question and answer without keeping anything. `list --sort downloads` and `list --sort rating` change the order, which is otherwise the newest first.
 
 ## What is sent and what is kept
 
-The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. For the public list they come from GitHub, which sees your network address like any website. The server of another marketplace sees it too. The requests carry no account, identifier, program version, snapshot, benchmark or key.
+The desktop reads the list when you open the page and the last one is a day old, and when you press **Refresh**. It reads one file when you download or read a benchmark. Nothing is read before you open the page. In the terminal every `list`, `show` and `get` reads the list again. All of them are plain downloads. They come from `api.modelshot.dev`, which sees your network address like any website and counts how often each benchmark is downloaded, but not by whom. The requests carry no account, identifier, program version, snapshot, benchmark or key.
 
-In a marketplace with accounts, a request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. The first one you open while you are signed in reads your account too, to show your own rating. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
+A request carries your session only for what needs it: your account page, publishing, rating, a report while you are signed in, and moderating. Opening a benchmark also reads its ratings, without your session. The first one you open while you are signed in reads your account too, to show your own rating. Your GitHub name and what you publish or write reach the server when you press the button that sends them. Snapshots, results and provider keys never do.
 
 The desktop keeps the last list in the `marketplace` folder inside your data folder, so the page stays readable without a connection. Delete that folder at any time. This also signs you out on this computer.
 
 Set `MODELSHOT_MARKETPLACE` to use another list, for example one that a team keeps to itself. It accepts an `https` address or a folder. The commands accept the same in `--from`.
 
-In a marketplace without accounts, **Report a problem** appears only for the public list. It opens a public form on GitHub in your browser, with the title, name and version of the benchmark already written.
-
 ## Take part with an account
 
-A marketplace can also be a server with accounts. Then the page has the buttons **Sign in** and **Publish a benchmark**, and each benchmark shows who published it, its downloads and its ratings. Reading and downloading never need an account. The public list has no accounts yet, so these buttons do not appear there. The server is a separate program, and until it is online you can only try them against your own copy of it.
+The page has the buttons **Sign in** and **Publish a benchmark**, and each benchmark shows who published it, its downloads and its ratings. Reading and downloading never need an account. A folder or a static web server that a team keeps has no accounts, so these buttons do not appear there. The server is a separate program, and any other server that answers the same way can take its place.
 
 ### Sign in
 
@@ -133,7 +131,7 @@ Eight original benchmarks and the unofficial BBEH subset are in [`catalog/listin
 
 ## Keep a marketplace folder
 
-A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and reuse terms. The public one is the [`catalog`](../catalog) folder of the source repository.
+A marketplace is a folder with `index.json` and `listings/NAME@VERSION.json`. Any static web server can publish it. A listing holds one benchmark pack with a title, a summary, a language, up to five topics and reuse terms. The [`catalog`](../catalog) folder of the source repository is one, with the original benchmarks of this project.
 
 ```sh
 mkdir my-marketplace

@@ -310,25 +310,6 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
 }
 
 #[test]
-fn problems_are_reported_on_github_only_for_the_public_list() {
-    let w = Workspace::new("market-report");
-    let mut app = w.app();
-    let ctx = test_context();
-    visit(&mut app, &ctx);
-    click(&mut app, &ctx, "Reading SQL queries");
-    let mut offered = |place| {
-        app.market.source = Some(place);
-        texts(frame_at(&mut app, &ctx, vec2(1160., 2000.), vec![]))
-            .iter()
-            .any(|text| text.contains("Report a problem"))
-    };
-    assert!(!offered(shelf()));
-    assert!(offered(
-        Source::parse(modelshot_engine::catalog::OFFICIAL).unwrap()
-    ));
-}
-
-#[test]
 fn a_long_list_opens_a_part_at_a_time() {
     let w = Workspace::new("market-long");
     let mut app = w.app();

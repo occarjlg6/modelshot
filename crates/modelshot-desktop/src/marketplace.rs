@@ -792,18 +792,6 @@ impl App {
                 });
             });
             self.opinions(ui, entry);
-            let accounts = self.market.desk.service.is_some();
-            let official = self.market.source.as_ref().is_some_and(Source::official);
-            if official
-                && !accounts
-                && quiet(ui, "Report a problem…")
-                    .about(ui, Topic::MarketEntry)
-                    .on_hover_text("Opens a public form on GitHub in your browser, with the name of this benchmark.")
-                    .clicked()
-            {
-                let url = catalog::report_url(entry);
-                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
-            }
         });
         if back {
             self.market.open = None;

@@ -1,8 +1,8 @@
 //! The marketplace: a public list of benchmarks that people share.
 //!
 //! It is plain data behind a fixed address. `index.json` describes every
-//! listing and `listings/NAME@VERSION.json` holds one. There is no account,
-//! no upload from here and no code. Every file is bounded, compared with the
+//! listing and `listings/NAME@VERSION.json` holds one. Reading needs no
+//! account, and nothing here is code. `account` has what does need one. Every file is bounded, compared with the
 //! digest of the list and validated like any other imported pack. Reading the
 //! list or a listing never starts a capture or contacts a model.
 use crate::{
@@ -21,9 +21,10 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// The public list. `MODELSHOT_MARKETPLACE` names another address or folder.
-pub const OFFICIAL: &str = "https://raw.githubusercontent.com/occarjlg6/modelshot/main/catalog/";
-const PROJECT: &str = "https://github.com/occarjlg6/modelshot/issues/new";
+/// The marketplace of this project, which has accounts. Installed copies
+/// remember it, so it does not change. `MODELSHOT_MARKETPLACE` names another
+/// address or folder.
+pub const OFFICIAL: &str = "https://api.modelshot.dev/v1/";
 
 const INDEX: &str = "index.json";
 const LISTINGS: &str = "listings";
@@ -67,20 +68,6 @@ pub fn save(listing: &Listing, path: &Path) -> Result<(), Error> {
     require_new(path)?;
     write_new(path, &bytes)?;
     Ok(())
-}
-
-/// Where a reader can report a benchmark of the public list. The address
-/// carries its title, name and version to GitHub.
-pub fn report_url(entry: &Entry) -> String {
-    let title = format!("Report: {}", entry.title);
-    let benchmark = format!("{} {}", entry.name, entry.version);
-    let fields = [
-        ("template", "benchmark_report.yml"),
-        ("title", &title),
-        // Fills the field of the form with this identifier.
-        ("benchmark", &benchmark),
-    ];
-    Url::parse_with_params(PROJECT, fields).map_or_else(|_| PROJECT.into(), Into::into)
 }
 
 /// Where the library keeps this exact benchmark once it is there.
@@ -275,15 +262,9 @@ impl Source {
         }
     }
 
-    /// The list of this project, whose problems are reported on its page.
-    pub fn official(&self) -> bool {
-        matches!(self, Self::Web(url) if url.as_str() == OFFICIAL)
-    }
-
     /// What a reader should know about where the list is.
     pub fn place(&self) -> String {
         match self {
-            _ if self.official() => "GitHub".into(),
             Self::Web(url) => url.host_str().unwrap_or("this address").into(),
             Self::Folder(_) => "a folder on this computer".into(),
         }

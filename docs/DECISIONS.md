@@ -257,9 +257,11 @@ Opening the manual never changes the page. It stands beside it where the window 
 
 The manual is in English like the interface. A translation would need both. It is long, about 54,000 words, because the owner asked for every option in detail. Each section opens with a sentence that answers the question on its own, and the sign shows that sentence before any click.
 
-## ADR 050 — Keep accounts apart from the public list
+## ADR 050 — Give the marketplace accounts, and never ask for one to read
 
 People want to publish and rate from the application, and that needs a server. Run it as a separate program in its own repository. It answers with the list and files of ADR 043 plus one line that says it has accounts. A client that does not know accounts still works, and a folder of files remains a complete marketplace. The desktop shows the buttons only where the list declares accounts. Choosing, reading and downloading never need one.
+
+The server is online at `https://api.modelshot.dev/v1/` since 22 December 2026, and the programs read it unless someone names another place. Two public lists would split benchmarks, ratings and reports, so the folder in the source code no longer is one. It keeps the original benchmarks of the project and serves as an example and a fixture. The report form on GitHub goes with it, because the marketplace takes reports without an account and in private. Every installed copy remembers the address, so it belongs to a domain of the project and names the version of the interface.
 
 Sign in with the device flow of GitHub. The desktop needs no browser of its own, no listening port and no client secret, and it never sees a password. The server asks GitHub for no permission, reads the public profile once and gives the program a session of its own. The address where people enter the code is a constant in the program. Taking it from the server would let a false one lead them elsewhere.
 

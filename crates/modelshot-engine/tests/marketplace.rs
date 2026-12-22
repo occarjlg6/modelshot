@@ -799,16 +799,11 @@ fn the_list_always_matches_the_files() {
 }
 
 #[test]
-fn a_report_opens_the_form_of_this_project() {
-    let folder = Folder::new();
-    let sent = listing("small-sums", "1", "50% & more #1?template=x");
-    let url = catalog::report_url(&folder.publish(&sent).unwrap());
-    assert!(url.starts_with(
-        "https://github.com/occarjlg6/modelshot/issues/new?template=benchmark_report.yml&title=Report"
-    ));
-    assert_eq!(url.matches('&').count(), 2);
-    assert!(url.ends_with("&benchmark=small-sums+1"));
-    assert!(!url.contains('#') && !url.contains(' '));
+fn the_marketplace_of_this_project_has_an_address_of_its_own() {
+    let source = Source::parse(catalog::OFFICIAL).unwrap();
+    assert_eq!(source.place(), "api.modelshot.dev");
+    // Paths are joined to it, so it has to end like a folder.
+    assert!(catalog::OFFICIAL.ends_with("/v1/"));
 }
 
 #[test]
