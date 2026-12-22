@@ -297,7 +297,12 @@ impl App {
             let scale = ctx.zoom_factor();
             let window = ctx.input(|i| {
                 let size = i.viewport_rect().size() * scale;
-                window_now(i.viewport(), size, self.interface.window)
+                window_now(
+                    i.viewport(),
+                    size,
+                    self.window.display,
+                    self.interface.window,
+                )
             });
             self.interface.window = window.or(self.interface.window);
         }
@@ -365,11 +370,20 @@ impl App {
 }
 
 /// The size to come back to. A maximized window keeps the one it had before.
-fn window_now(viewport: &egui::ViewportInfo, size: Vec2, before: Option<Window>) -> Option<Window> {
+fn window_now(
+    viewport: &egui::ViewportInfo,
+    size: Vec2,
+    display: Option<Vec2>,
+    before: Option<Window>,
+) -> Option<Window> {
     if viewport.minimized == Some(true) || viewport.fullscreen == Some(true) {
         return None;
     }
     let maximized = viewport.maximized == Some(true);
+    // Some window managers show it fullscreen without telling the application.
+    if !maximized && display.is_some_and(|display| (size - display).min_elem() >= -0.5) {
+        return None;
+    }
     if maximized && let Some(before) = before {
         return Some(Window {
             maximized,

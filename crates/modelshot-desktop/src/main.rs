@@ -78,20 +78,6 @@ fn main() -> std::process::ExitCode {
 }
 
 fn launch() -> Result<()> {
-    #[cfg(target_os = "linux")]
-    {
-        let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
-            .iter()
-            .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()));
-        if !wayland && std::env::var_os("DISPLAY").is_none_or(|s| s.is_empty()) {
-            return Err("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.".into());
-        }
-        if xkbcommon_dl::xkbcommon_option().is_none()
-            || (!wayland && xkbcommon_dl::x11::xkbcommon_x11_option().is_none())
-        {
-            return Err("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.".into());
-        }
-    }
     let first = std::env::args_os().nth(1);
     match first.as_deref().and_then(std::ffi::OsStr::to_str) {
         Some("--help" | "-h") => {
@@ -113,6 +99,20 @@ Opens the window, with a .modelshot file when one is given. MODELSHOT_HOME names
             return Ok(());
         }
         _ => {}
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let wayland = ["WAYLAND_DISPLAY", "WAYLAND_SOCKET"]
+            .iter()
+            .any(|key| std::env::var_os(key).is_some_and(|s| !s.is_empty()));
+        if !wayland && std::env::var_os("DISPLAY").is_none_or(|s| s.is_empty()) {
+            return Err("A graphical session is required. Start this app from X11 or Wayland, or use the modelshot CLI.".into());
+        }
+        if xkbcommon_dl::xkbcommon_option().is_none()
+            || (!wayland && xkbcommon_dl::x11::xkbcommon_x11_option().is_none())
+        {
+            return Err("Missing Linux keyboard libraries. On Debian or Ubuntu install libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri. See docs/INSTALL.md.".into());
+        }
     }
     let check_window = first.as_deref() == Some(std::ffi::OsStr::new("--check-window"));
     let startup = first.filter(|_| !check_window).map(PathBuf::from);
@@ -410,6 +410,8 @@ struct App {
     schedule_end: Option<(String, bool)>,
     file_dialog: FileDialog,
     picker: Option<Picker>,
+    /// The keyboard is on a control of the file dialog that takes no text.
+    on_button: bool,
     /// Where the last benchmark was opened from, for the next one.
     folder: Option<PathBuf>,
     action: Option<Action>,
@@ -464,6 +466,7 @@ impl App {
             schedule_end: None,
             file_dialog: FileDialog::new(),
             picker: None,
+            on_button: false,
             folder: None,
             action: None,
             search: String::new(),
@@ -744,6 +747,9 @@ impl App {
         }
         if stopped {
             let text = match (scheduled, failed) {
+                (true, _) if self.timer.is_some() => {
+                    "The schedule before this one has ended. Its last run is saved in Snapshots."
+                }
                 (false, true) => {
                     "Stopped before an answer arrived. The snapshot lists every question as unanswered."
                 }
@@ -1488,14 +1494,22 @@ impl App {
             let room = ctx.content_rect().size();
             self.file_dialog.config_mut().default_size = egui::vec2(room.x - 120., room.y - 120.)
                 .clamp([720., 460.].into(), [920., 580.].into());
-            self.file_dialog.update(ctx);
-            overlay::recolor_dialog(ctx, self.file_dialog.get_window_id());
-            if matches!(
+            // The dialog spends an Escape on leaving the control in use. Only
+            // a text field needs that.
+            let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+            let closes = escape && self.on_button && !egui::Popup::is_any_open(ctx);
+            if !closes {
+                self.file_dialog.update(ctx);
+                overlay::recolor_dialog(ctx, self.file_dialog.get_window_id());
+            }
+            let cancelled = matches!(
                 self.file_dialog.state(),
                 egui_file_dialog::DialogState::Cancelled
-            ) {
+            );
+            if closes || cancelled {
                 self.picker = None;
             }
+            self.on_button = ctx.memory(|m| m.focused().is_some()) && !ctx.text_edit_focused();
         }
         if let Some(path) = self.file_dialog.take_picked()
             && let Some(picker) = self.picker.take()

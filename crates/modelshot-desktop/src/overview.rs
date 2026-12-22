@@ -47,6 +47,8 @@ impl Score {
 
 /// How the paired questions moved. Counts questions, not attempts.
 struct Moves {
+    /// Answers that a person has to judge first.
+    waiting: usize,
     lower: usize,
     higher: usize,
     same: usize,

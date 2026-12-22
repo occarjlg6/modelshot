@@ -182,7 +182,7 @@ fn a_dialog_opens_at_its_beginning_wherever_the_last_one_was_left() {
         .collect();
     keep(&mut app, &all, &[]);
     app.shell.dialog = Some(Dialog::Keys);
-    let first = "Find anything";
+    let first = "Open a snapshot file";
     let fresh = place(&mut app, &ctx, first);
     app.open_shelf(Dialog::Models);
     let top = place(&mut app, &ctx, "model-0");

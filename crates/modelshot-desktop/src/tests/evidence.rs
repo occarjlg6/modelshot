@@ -319,7 +319,7 @@ fn essays() -> Plan {
     Plan::new(settings, 5, 1).unwrap()
 }
 
-fn row<'a>(view: &'a View, test: impl Fn(&Row) -> bool) -> &'a Row {
+fn row(view: &View, test: impl Fn(&Row) -> bool) -> &Row {
     view.rows.iter().find(|row| test(row)).unwrap()
 }
 
@@ -389,12 +389,19 @@ fn a_long_answer_scrolls_with_the_keyboard() {
     app.perform(Action::Open(path)).unwrap();
     app.read(Some(Filter::All), None);
     let title = "Model response";
-    let height = |app: &mut App| text_place(&frame(app, &ctx, vec![]), title).map(|r| r.top());
-    height(&mut app);
+    let height = |app: &mut App| {
+        // The page glides to its place.
+        (0..40).for_each(|_| drop(frame(app, &ctx, vec![])));
+        text_place(&frame(app, &ctx, vec![]), title).map(|r| r.top())
+    };
     let top = height(&mut app).unwrap();
     let chosen = selected(&app).to_owned();
     key(&mut app, &ctx, egui::Key::PageDown);
-    assert!(height(&mut app).is_none_or(|moved| moved < top - 40.));
+    let moved = height(&mut app);
+    assert!(
+        moved.is_none_or(|moved| moved < top - 40.),
+        "{moved:?} after {top}"
+    );
     assert_eq!(selected(&app), chosen);
     key(&mut app, &ctx, egui::Key::Home);
     assert_eq!(height(&mut app), Some(top));
@@ -418,7 +425,8 @@ fn a_filter_that_hides_the_search_says_so() {
         "{page}"
     );
     click(&mut app, &ctx, "Search all answers");
-    assert_eq!(listed(&mut app, &ctx), [right]);
+    assert!(visible(&mut app, &ctx).contains("Expected answer"));
+    assert_eq!((app.filter.as_str(), selected(&app)), (&*right, &*right));
 }
 
 #[test]

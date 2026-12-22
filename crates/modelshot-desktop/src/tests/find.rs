@@ -437,7 +437,7 @@ fn enter_opens_what_the_letters_before_it_found() {
         );
         frame(&mut app, &ctx, vec![]);
         assert!(app.shell.jump.is_none(), "{typed}");
-        frame(&mut app, &ctx, vec![]);
+        app.adapt(&ctx);
         assert_eq!(ctx.theme(), theme);
     }
 }

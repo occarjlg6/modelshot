@@ -578,3 +578,43 @@ fn the_key_that_answers_the_question_presses_nothing_else() {
     let page = visible(&mut app, &ctx);
     assert!(app.library.draft.is_some() && !page.contains("Leave without saving?"));
 }
+
+#[test]
+fn escape_answers_the_question_and_leaves_the_manual_behind_it_open() {
+    let w = Workspace::new("close-manual");
+    let mut app = w.app();
+    let ctx = test_context();
+    let small = vec2(880., 600.);
+    let frame = |app: &mut App| frame_at(app, &ctx, small, vec![]);
+    let key = |app: &mut App, key: Key| {
+        let press = Input::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        frame_at(app, &ctx, small, vec![press]);
+        frame(app);
+    };
+    write(&mut app, &ctx);
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    assert!(app.floating(&ctx), "the manual lies over the page");
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app);
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
+    assert!(app.shell.book.is_open());
+
+    // A question about the dialog opens over it and closes first.
+    assert!(stays(&mut app, &ctx));
+    frame(&mut app);
+    key(&mut app, Key::F1);
+    let over = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("manual-over"));
+    assert_eq!(ctx.memory(|m| m.top_modal_layer()), Some(over));
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_some() && !app.shell.book.is_open());
+    key(&mut app, Key::Escape);
+    assert!(app.shell.closing.is_none());
+}

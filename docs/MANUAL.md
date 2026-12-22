@@ -1475,7 +1475,7 @@ A day is a good start for a paid model. A run every hour sends 24 times as many 
 
 If a run takes longer than the interval, the missed times are skipped and not made up for. The next run starts at the next regular time. Two runs never overlap.
 
-While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. The page [Schedule](#active-schedule) shows when the next one starts.
+While the computer sleeps, no run starts. If one was due in that time, it starts about half a minute after the computer wakes up. The others that were missed are skipped, and later runs keep their usual time. A run that was due while another one was under way is skipped, also when the computer slept in that time. The page [Schedule](#active-schedule) shows when the next one starts.
 
 A wrong entry shows **Enter an interval between 1 second and 365 days, such as 30m.** The button stays gray, and the line below it says **Correct the interval to continue.**
 

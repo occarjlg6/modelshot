@@ -333,3 +333,42 @@ fn the_schedule_offers_its_choice_of_snapshots_again() {
     assert_eq!(app.editor.name, "regressed");
     assert!(app.timer.is_none() && !app.editor.consent);
 }
+
+#[test]
+fn leaving_a_tour_that_began_at_the_example_returns_to_the_example() {
+    let w = Workspace::new("tour-example");
+    let mut app = w.app();
+    let ctx = test_context();
+    let opened = |app: &App| {
+        let current = app.current.as_ref().unwrap().entry.path.clone();
+        (current, app.baseline.as_ref().unwrap().entry.path.clone())
+    };
+    let again = |app: &mut App| {
+        app.reading.tab = results::Tab::Answers;
+        let before = opened(app);
+        app.take_tour().unwrap();
+        // The last steps leave the example for the form of a new snapshot.
+        app.turn(6);
+        frame(app, &ctx, vec![]);
+        key(app, &ctx, Key::Escape);
+        assert!(app.shell.tour.is_none());
+        assert_eq!(app.page, Page::Compare);
+        assert!(app.reading.tab == results::Tab::Answers);
+        assert_eq!(opened(app), before);
+        assert!(app.comparison.is_some());
+    };
+    app.perform(Action::Demo).unwrap();
+    again(&mut app);
+    app.navigate(Page::Snapshots);
+    assert!(app.baseline.is_none());
+
+    // A pin of your own waits behind the example and comes back after it.
+    let (a, _) = saved(&mut app, 5);
+    app.perform(Action::Pin(a)).unwrap();
+    let own = pinned(&app).unwrap().to_owned();
+    app.perform(Action::Demo).unwrap();
+    again(&mut app);
+    assert_ne!(pinned(&app), Some(own.as_str()));
+    app.navigate(Page::Snapshots);
+    assert_eq!(pinned(&app), Some(own.as_str()));
+}

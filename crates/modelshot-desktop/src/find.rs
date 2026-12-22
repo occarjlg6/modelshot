@@ -645,6 +645,7 @@ impl App {
     pub(super) fn go_to_answer(&mut self, ctx: &Context, hit: &Hit) {
         self.status = None;
         self.page = hit.page;
+        self.shell.book.leave_page();
         self.filter.clear();
         let answer = (hit.id.clone(), hit.attempt);
         self.reading.open(Some(Filter::All), Some(answer));
@@ -815,6 +816,7 @@ impl App {
             }
             self.page = page;
         }
+        self.shell.book.leave_page();
         self.library.leave();
         self.status = missing.as_ref().map(|gap| (gap.reason.clone(), false));
         let form = (page == Page::Schedule, self.editor.paired);
@@ -825,7 +827,10 @@ impl App {
             ("Model identifier", _) if self.editor.provider == Provider::Manual => "Model name",
             (label, _) => label,
         };
-        if matches!(label, "Model identifier" | "Model name") {
+        if matches!(
+            label,
+            "Model identifier" | "Model name" | "Simulated responses"
+        ) {
             unfold(ctx, disclosure_id(("change-model", form)));
         }
         let seed = matches!(label, "Seed" | "Fresh seed");

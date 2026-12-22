@@ -305,7 +305,7 @@ fn the_last_run_of_a_stopped_schedule_leaves_the_next_one_alone() {
         (base.entry.id.as_str(), 0)
     );
     let (text, failed) = app.status.clone().unwrap();
-    assert!(text.contains("are saved in Snapshots") && !failed, "{text}");
+    assert!(text.contains("saved in Snapshots") && !failed, "{text}");
     // The same when that run could not be saved.
     let sender = job(&mut app, true);
     sender
@@ -313,4 +313,47 @@ fn the_last_run_of_a_stopped_schedule_leaves_the_next_one_alone() {
         .unwrap();
     app.tick(&ctx);
     assert!(app.timer.is_some() && app.schedule_end.is_none());
+}
+
+#[test]
+fn a_long_model_name_leaves_room_for_what_belongs_to_it() {
+    let w = Workspace::new("long-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let name = "hf.co/example/Some-Long-Model-32B-abliterated-Instruct-GGUF:Q4_K_M-0123456789";
+    let sheet = |plan: Plan, parent: Option<&Record>| {
+        let record = Capture {
+            model: Model::new(Provider::Manual, name.into()),
+            answers: Some(vec![Some("42".into()); plan.requests()]),
+            plan,
+            parent_id: parent.map(|p| p.id().to_owned()),
+        }
+        .run(Permissions::default(), |_, _, _| {})
+        .unwrap();
+        app.home.save(&record, None).unwrap();
+        record
+    };
+    let first = sheet(quick(1), None);
+    sheet(first.run().plan.recheck(2).unwrap(), Some(&first));
+    app.perform(Action::Refresh).unwrap();
+    for (page, wanted) in [
+        (Page::Snapshots, "2 comparable snapshots"),
+        (Page::Schedule, "Just now"),
+    ] {
+        app.navigate(page);
+        frame(&mut app, &ctx, vec![]);
+        let output = frame(&mut app, &ctx, vec![]);
+        let shown = output.shapes.iter().any(|s| {
+            matches!(&s.shape, Shape::Text(t) if t.galley.text().contains(wanted)
+                && !t.galley.elided
+                && s.clip_rect.contains_rect(t.visual_bounding_rect()))
+        });
+        assert!(shown, "{wanted}");
+        // Nothing to press lies beyond the edge of the window.
+        let beyond = ctx.viewport(|v| {
+            let widgets = v.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+            widgets.map(|w| w.rect.right()).fold(0., f32::max)
+        });
+        assert!(beyond <= WINDOW.x, "{page:?}: {beyond}");
+    }
 }

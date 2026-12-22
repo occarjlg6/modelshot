@@ -194,7 +194,7 @@ impl View {
                     row.note = Some("Newly ungraded".into());
                 } else if row.before.is_none() && after.is_some() {
                     row.note = Some("Newly graded".into());
-                } else if another {
+                } else if another && !waiting {
                     row.note = Some("Grading method changed".into());
                 }
             }

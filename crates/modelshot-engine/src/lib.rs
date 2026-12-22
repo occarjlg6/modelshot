@@ -194,6 +194,15 @@ pub struct Capture {
     pub answers: Option<Vec<Option<String>>>,
 }
 
+/// Whether a request to this model could be sent, before anybody waits for
+/// the first one. Contacts nobody.
+pub fn ready(model: &Model, allow_remote: bool) -> Result<(), Error> {
+    if model.provider.local() || model.provider.remote() {
+        ClientSession::with_key(model, allow_remote, None)?;
+    }
+    Ok(())
+}
+
 impl Capture {
     pub fn run(
         self,

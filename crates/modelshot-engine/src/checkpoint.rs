@@ -62,6 +62,21 @@ impl Journal {
             options.mode(0o600);
         }
         let file = options.open(path)?;
+        let begun = Self::begin(file, path, model, plan, parent);
+        if begun.is_err() {
+            // Nothing was asked yet, so there is nothing to recover either.
+            let _ = fs::remove_file(path);
+        }
+        begun
+    }
+
+    fn begin(
+        file: File,
+        path: &Path,
+        model: &Model,
+        plan: &Plan,
+        parent: Option<&str>,
+    ) -> Result<Self, Error> {
         file.try_lock().map_err(|_| Error::CheckpointBusy)?;
         let mut journal = Self {
             file,
@@ -162,4 +177,28 @@ pub fn recover(path: &Path) -> Result<Record, Error> {
     )?;
     ensure_private(record.run())?;
     Ok(record)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use modelshot_core::{bench::Settings, study::Provider};
+
+    #[test]
+    fn a_checkpoint_that_cannot_begin_leaves_no_file() {
+        let name = format!("modelshot-journal-{}.pending", std::process::id());
+        let path = std::env::temp_dir().join(name);
+        let model = Model::new(Provider::Ollama, "example".into());
+        let plan = Plan::new(Settings::default(), 1, 1).unwrap();
+        // More than a record may hold, as if the disk had no room for it.
+        let parent = "x".repeat(MAX_DOCUMENT as usize);
+        assert!(Journal::start(&path, &model, &plan, Some(&parent)).is_err());
+        assert!(!path.exists());
+
+        // The file of another run stays.
+        fs::write(&path, "someone else").unwrap();
+        assert!(Journal::start(&path, &model, &plan, None).is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"someone else");
+        fs::remove_file(&path).unwrap();
+    }
 }

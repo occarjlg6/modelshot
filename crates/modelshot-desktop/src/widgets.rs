@@ -1001,6 +1001,16 @@ pub fn ends(
     fits
 }
 
+/// A name in a line. It is cut where what follows it would lose its room,
+/// because that tells entries with the same name apart.
+pub fn yielding(ui: &mut Ui, name: egui::RichText, follows: f32) {
+    let most = ui.available_width() - follows - ui.spacing().item_spacing.x;
+    ui.scope(|ui| {
+        ui.set_max_width(most.max(80.));
+        ui.add(egui::Label::new(name).truncate());
+    });
+}
+
 /// The start of a text that may be long, for use inside a sentence.
 pub fn short(text: &str, most: usize) -> String {
     match text.char_indices().nth(most) {

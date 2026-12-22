@@ -161,6 +161,27 @@ fn a_run_made_by_hand_neither_stops_nor_fails_the_schedule() {
 }
 
 #[test]
+fn the_last_run_of_a_stopped_schedule_does_not_seem_to_stop_the_next_one() {
+    let w = Workspace::new("next-schedule");
+    let mut app = w.app();
+    let ctx = test_context();
+    let [first, second] = pair(&mut app);
+    for next in [false, true] {
+        arm(&mut app, first.clone());
+        let end = pretend(&mut app, true);
+        app.perform(Action::Stop).unwrap();
+        if next {
+            arm(&mut app, first.clone());
+        }
+        end.send(Event::Done(Ok(second.clone()))).unwrap();
+        app.tick(&ctx);
+        let (text, error) = app.status.clone().unwrap();
+        assert_eq!(text.starts_with("Schedule stopped."), !next, "{text}");
+        assert!(!error && app.timer.is_some() == next);
+    }
+}
+
+#[test]
 fn a_program_that_was_not_run_says_whether_it_was_allowed() {
     let w = Workspace::new("not-allowed");
     let mut app = w.app();
@@ -389,6 +410,34 @@ fn the_keyboard_scrolls_a_page_and_stays_in_the_file_dialog() {
         key(&mut app, &ctx, egui::Key::Space);
         assert!(app.job.is_none() && app.page == Page::New);
     }
+}
+
+#[test]
+fn one_escape_closes_the_file_dialog_except_in_a_text_field() {
+    let w = Workspace::new("dialog-escape");
+    let mut app = w.app();
+    let ctx = test_context();
+    let (mut buttons, mut fields) = (0, 0);
+    for tabs in 0..12 {
+        app.perform(Action::Dialog(Picker::Open)).unwrap();
+        frame(&mut app, &ctx, vec![]);
+        for _ in 0..tabs {
+            key(&mut app, &ctx, egui::Key::Tab);
+        }
+        frame(&mut app, &ctx, vec![]);
+        let writing = ctx.text_edit_focused();
+        key(&mut app, &ctx, egui::Key::Escape);
+        assert_eq!(app.picker.is_some(), writing, "after {tabs} times Tab");
+        if writing {
+            fields += 1;
+            key(&mut app, &ctx, egui::Key::Escape);
+            assert!(app.picker.is_none());
+        } else {
+            buttons += 1;
+        }
+        frame(&mut app, &ctx, vec![]);
+    }
+    assert!(buttons > 2 && fields > 0, "{buttons} and {fields}");
 }
 
 #[test]

@@ -690,6 +690,7 @@ impl App {
             Page::Schedule if self.schedule_gap().is_none() => self.page = Page::Schedule,
             _ => self.navigate(Page::New),
         }
+        self.shell.book.leave_page();
         self.status = None;
     }
 }

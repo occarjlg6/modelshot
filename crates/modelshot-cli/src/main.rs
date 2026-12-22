@@ -640,9 +640,8 @@ fn run(command: Command, out: &mut impl Write) -> Result<()> {
         } => {
             let mut last = study(&baseline)?;
             let mut model = target.resolve(&Home::discover()?.settings()?, Some(&last))?;
-            if model.provider.remote() && !target.allow_remote {
-                return Err(modelshot_engine::Error::Consent.into());
-            }
+            // Not when the first run is due, which may be a day later.
+            modelshot_engine::ready(&model, target.allow_remote)?;
             if analysis::summarize(&last, None).coverage().partial()
                 || last.run().kind == study::Kind::Recovery
             {

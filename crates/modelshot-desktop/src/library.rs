@@ -343,6 +343,7 @@ impl App {
     /// Ask how a new benchmark begins. An unfinished one stays.
     pub(super) fn write_benchmark(&mut self) {
         self.page = Page::Library;
+        self.shell.book.leave_page();
         self.library.review = None;
         self.library.beginning = true;
     }
@@ -401,6 +402,7 @@ impl App {
         }
         self.status = None;
         self.page = Page::Library;
+        self.shell.book.leave_page();
         Ok(())
     }
 
