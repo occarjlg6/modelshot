@@ -504,7 +504,10 @@ impl Book {
 
     fn search_field(&mut self, ui: &mut Ui) -> Option<Step> {
         let width = ui.available_width();
-        let field = search(ui, &mut self.query, "Search the manual", width);
+        // The same field beside the page and over it.
+        let field = fixed(ui, Id::unique("manual-search"), |ui| {
+            search(ui, &mut self.query, "Search the manual", width)
+        });
         // Enter opens the best match, so a search needs no pointer.
         let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         if self.found.0 != self.query {

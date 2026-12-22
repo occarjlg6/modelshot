@@ -711,7 +711,7 @@ What a row and the line below the field can tell you depends on the provider:
 
 Each detail appears only if the provider reports it. Input tokens are the most text the model can read at once. **Deprecated** or a day of retirement means that the provider plans to remove the model, and then a later recheck may fail. Choose another one if you want to follow it for a long time.
 
-Where the provider gives dates, the newest models come first. Models that probably do not answer in text stand at the end, under **Other uses, such as images, sound or embeddings**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
+Where the provider gives dates, the newest models come first. Models that probably do not answer a single question in text stand at the end, under **Other uses, such as images, sound, embeddings or batches**. The list has at most 5,000 entries. If it is longer, you can still type the exact name of any other model.
 
 The request does not count toward [Max requests](#max-requests). The providers do not say whether it is free. The list stays in memory only and is not part of a snapshot. If you edit the key or the server address, it is discarded.
 
@@ -1597,7 +1597,7 @@ To compare snapshots you already have:
 2. Under **Baseline**, open the list and pick the earlier snapshot. This also pins it as the baseline.
 3. Under **Latest**, pick the later one.
 
-Each list starts with the newest snapshot. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
+Each list starts with the newest snapshot. A row gives the model, the benchmark and the time, because only two runs of the same questions can be compared. A field reads **Select a saved snapshot** while nothing is chosen, and an empty list says **No saved snapshots yet.** Once there is a baseline, the sign **Compare with the baseline** on any other row of the Snapshots page opens the pair at once.
 
 To change either snapshot later, choose the title of the comparison, which has a small arrow beside the model name. Both lists open under it. They close after your choice, or when you click somewhere else.
 
