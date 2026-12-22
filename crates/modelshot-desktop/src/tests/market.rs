@@ -142,13 +142,17 @@ fn a_double_click_presses_nothing_on_the_page_that_it_opens() {
             button_at(&mut app, &ctx, WINDOW, pos, true);
             assert_eq!(app.page, Page::Marketplace);
         }
-        wait(&mut app, &ctx);
-        assert_eq!(app.page, Page::Library);
+        // However long the page takes to open here, a tenth of a second goes by.
+        let expiry = Instant::now() + Duration::from_secs(20);
+        while app.market.busy() || app.page != Page::Library {
+            assert!(Instant::now() < expiry, "the page never opened");
+            std::thread::sleep(Duration::from_millis(5));
+            frame_when(&mut app, &ctx, WINDOW, Some(clicked + 0.1), vec![]);
+        }
         let before = visible(&mut app, &ctx);
         if held {
             button_at(&mut app, &ctx, WINDOW, pos, false);
         } else {
-            ctx.input_mut(|i| i.time = clicked + 0.1);
             press_again(&mut app, &ctx, WINDOW, pos);
         }
         assert_eq!(visible(&mut app, &ctx), before);

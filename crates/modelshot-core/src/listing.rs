@@ -538,20 +538,50 @@ fn starts<'a>(text: &'a str, with: &'a str) -> impl Iterator<Item = &'a str> {
         .map(|(at, _)| &text[at + with.len()..])
 }
 
+/// What separates words, so a whole word stands between two of them.
+fn parts(c: char) -> bool {
+    c.is_whitespace() || "\"'`<>()[]{},;=".contains(c)
+}
+
+/// Whether a text has a key in it. A key is one stretch of letters, digits and
+/// two signs, and the first place in a stretch that starts like one says all
+/// there is to know about it.
+fn has_key(text: &str) -> bool {
+    let part = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+    let digit = |text: &str| text.bytes().any(|c| c.is_ascii_digit());
+    let mut at = 0;
+    while let Some(skip) = text[at..].find(part) {
+        let start = at + skip;
+        let rest = &text[start..];
+        let run = &rest[..rest.find(|c| !part(c)).unwrap_or(rest.len())];
+        at = start + run.len();
+        let marks = ['.', ':', '!', '?'];
+        let before = text[..start].trim_end_matches(marks).chars().next_back();
+        let after = text[at..].trim_start_matches(marks).chars().next();
+        let alone = before.is_none_or(parts) && after.is_none_or(parts);
+        let found = KEYS.into_iter().any(|(prefix, least)| {
+            let Some(rest) = starts(run, prefix).next() else {
+                return false;
+            };
+            // "sk" is also the start of names, as in the web address of an
+            // article on sk-hynix. A key has a long piece without a hyphen.
+            let named = prefix == "sk-" && !(alone && run.starts_with(prefix));
+            let long = |piece: &str| piece.len() >= 16 && digit(piece);
+            rest.len() >= least && digit(rest) && (!named || rest.split(['-', '_']).any(long))
+        });
+        if found {
+            return true;
+        }
+    }
+    false
+}
+
 fn private_text(text: &str) -> Vec<(bool, &'static str)> {
     let mut found = Vec::new();
     if text.contains("-----BEGIN ") && text.contains("PRIVATE KEY-----") {
         found.push((true, "a private key"));
     }
-    let key = |rest: &str, least: usize| {
-        let part = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
-        let rest = &rest[..rest.find(|c| !part(c)).unwrap_or(rest.len())];
-        rest.len() >= least && rest.bytes().any(|c| c.is_ascii_digit())
-    };
-    if KEYS
-        .into_iter()
-        .any(|(prefix, least)| starts(text, prefix).any(|rest| key(rest, least)))
-    {
+    if has_key(text) {
         found.push((true, "what looks like an API key"));
     }
     let email = |word: &str| {

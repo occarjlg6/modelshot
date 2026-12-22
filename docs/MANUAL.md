@@ -1,6 +1,6 @@
 # Modelshot manual
 
-Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application has a "?" that opens its section here.
+Every screen, option and setting of Modelshot, and what each of them does with your data and your money. Every option in the application opens its section here. Hold Ctrl and click it, or choose the "?" that stands beside most of them.
 
 ## Start here
 
