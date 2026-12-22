@@ -3556,7 +3556,7 @@ modelshot history
 
 `modelshot help` and `modelshot --help` list all commands in groups, and the variables and exit codes below. `modelshot snapshot --help` explains the options of one, and `modelshot --version` shows the version.
 
-In this chapter, a word in capital letters stands for a value that you type. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
+In this chapter, a word in capital letters stands for a value that you type. Write numbers as in the window: `0.7` or `0,7`, and `1000` or `1,000`. A `\` at the end of a line means that the command continues on the next line. In PowerShell, leave it out and write the whole command on one line.
 
 **The application and the terminal**
 
@@ -4275,7 +4275,7 @@ If the main button is gray, the line below it says what is missing:
 | **The baseline and the model must both be real or both simulated.** | A schedule compares each run with the baseline. Choose a model of the same kind as the [baseline](#baseline), or another baseline. |
 | **Manual imports cannot run on a schedule. Choose another provider.** | This text replaces the button. A schedule needs a model that answers by itself. |
 
-If a text in red names a value, that value is outside its limits, such as **Temperature must be between 0 and 2.** Write decimals with a point, as in `0.7`. Optional fields can stay empty. The values are under **Advanced settings** or on the page before the run. Other texts in red:
+If a text in red names a value, that value is outside its limits, such as **Temperature must be between 0 and 2.** Write decimals with a point or a comma, as in `0.7` or `0,7`. Optional fields can stay empty. The values are under **Advanced settings** or on the page before the run. Other texts in red:
 
 - A text that starts with **The server address must be http://** means that the [server address](#server-address) has a path such as `/v1`, or names another computer. Write it like `http://127.0.0.1:8080`.
 - **System prompt exceeds 16 KiB.** Shorten the [system prompt](#system-prompt). 16 KiB are about 16,000 plain letters.

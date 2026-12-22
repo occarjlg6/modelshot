@@ -1,7 +1,9 @@
 //! Models and groups of settings under a name, the same ones the app keeps.
 use crate::{
     common::{Result, escaped, plain, study},
-    options::{USUAL, contradiction, model_id, no_key, no_key_inside, provider, unset},
+    options::{
+        USUAL, contradiction, count, decimal, model_id, no_key, no_key_inside, provider, unset,
+    },
 };
 use clap::{Args, Subcommand, ValueEnum};
 use modelshot_core::{
@@ -377,25 +379,25 @@ pub enum Profiles {
 #[derive(Args)]
 pub struct Settings {
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     temperature: Option<f64>,
     /// Choose only among the likeliest words that add up to this share, 0 to 1
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     top_p: Option<f64>,
     /// How much the model should reason: minimal, low, medium, high or xhigh
     #[arg(long, value_name = "LEVEL")]
     reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count, value_name = "NUMBER")]
     max_output_tokens: Option<u32>,
     /// How long to wait for one answer, 1 to 900
-    #[arg(long, value_name = "SECONDS")]
+    #[arg(long, value_parser = count, value_name = "SECONDS")]
     timeout_seconds: Option<u32>,
     /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     retries: Option<u8>,
     /// The most requests of one run, retries included
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count, value_name = "NUMBER")]
     max_requests: Option<u32>,
     /// The system prompt: a text that is sent before every question. An empty one sends none
     #[arg(long, value_name = "TEXT")]

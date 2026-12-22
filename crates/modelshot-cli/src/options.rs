@@ -12,13 +12,16 @@ use modelshot_core::{
 use modelshot_engine::{
     Error, SessionKey, asking,
     display::{path as shown, typed_option},
-    key_name, keys, names,
+    key_name, keys, names, numbers,
     saved::{Profile, SavedModel, raised},
     storage::{Home, Preferences},
     vault,
 };
+use std::fmt::Display;
 use std::io::Write;
+use std::num::{IntErrorKind, ParseIntError};
 use std::path::PathBuf;
+use std::str::FromStr;
 
 pub fn provider(name: &str) -> std::result::Result<Provider, String> {
     match name {
@@ -46,9 +49,25 @@ pub fn preset(s: &str) -> std::result::Result<Preset, String> {
     }
 }
 
+/// A number with a point or a comma, as the window takes it.
+pub fn decimal<T: FromStr<Err: Display>>(s: &str) -> std::result::Result<T, String> {
+    let number = numbers::decimal(s);
+    number.parse().map_err(|e: T::Err| e.to_string())
+}
+
+/// A whole number, also one in groups of three such as 1,000.
+pub fn count(s: &str) -> std::result::Result<u32, String> {
+    let number = numbers::ungrouped(s);
+    number.parse().map_err(|e: ParseIntError| match e.kind() {
+        IntErrorKind::PosOverflow => "this number is too large".into(),
+        _ => "use a whole number, such as 1000".into(),
+    })
+}
+
 /// A share or a change of a score.
 pub fn fraction(s: &str) -> std::result::Result<f64, String> {
-    s.parse()
+    numbers::decimal(s)
+        .parse()
         .ok()
         .filter(|n| (0.0..=1.0).contains(n))
         .ok_or_else(|| "use a number from 0 to 1, such as 0.05 for 5 percentage points".into())
@@ -193,31 +212,31 @@ pub struct Target {
     #[arg(long, value_name = "FILE")]
     pub system_file: Option<PathBuf>,
     /// How freely the model chooses its words, 0 to 2. Not every model takes it
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     pub temperature: Option<f64>,
     /// Choose only among the likeliest words that add up to this share, 0 to 1
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = decimal::<f64>, value_name = "NUMBER")]
     pub top_p: Option<f64>,
     /// How much the model should reason: minimal, low, medium, high or xhigh
     #[arg(long, value_name = "LEVEL")]
     pub reasoning_effort: Option<String>,
     /// The most tokens one answer may use, 1 to 32768
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count, value_name = "NUMBER")]
     pub max_output_tokens: Option<u32>,
     /// How long to wait for one answer, 1 to 900
-    #[arg(long, value_name = "SECONDS")]
+    #[arg(long, value_parser = count, value_name = "SECONDS")]
     pub timeout_seconds: Option<u32>,
     /// How often to repeat a request that failed for a passing reason, 0 to 3
     #[arg(long, value_name = "NUMBER")]
     pub retries: Option<u8>,
     /// The most requests of one run, retries included
-    #[arg(long, value_name = "NUMBER")]
+    #[arg(long, value_parser = count, value_name = "NUMBER")]
     pub max_requests: Option<u32>,
     /// Stop once OpenRouter has reported this many USD. The last request can go over it
-    #[arg(long, value_name = "USD")]
+    #[arg(long, value_parser = decimal::<Usd>, value_name = "USD")]
     pub stop_at: Option<Usd>,
     /// A guaranteed limit in USD. No provider offers one, so this is refused and nothing is sent
-    #[arg(long, conflicts_with = "stop_at", value_name = "USD")]
+    #[arg(long, conflicts_with = "stop_at", value_parser = decimal::<Usd>, value_name = "USD")]
     pub budget: Option<Usd>,
     /// Allow sending the questions to a cloud service, which can charge your account
     #[arg(long)]
