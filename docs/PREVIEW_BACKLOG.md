@@ -18,7 +18,8 @@ Stable issue numbers come from the 0.2.2 desktop review. A ticked item is implem
 - [ ] **#01 · Light and dark themes.** Check contrast for tables, plots, errors, text selection and search highlights.
 - [x] **#03 · Quick find.** Ctrl + F and Ctrl + K open the same global search. Navigate, scroll to the match and fade its theme-aware highlight after 1,000 ms.
   Done as [**Search…**](USAGE.md#find-anything), which also finds settings, saved entries and the answers of the open snapshot. See [ADR 041](DECISIONS.md#adr-041--search-one-list-and-point-at-the-result).
-- [ ] **#11 · Forced X11 window loss.** Reproduce the winit BadWindow failure separately from normal WM_DELETE_WINDOW. Check recovery and stored data. Escalate immediately if normal shutdown or evidence integrity is affected.
+- [x] **#11 · Forced X11 window loss.** Reproduce the winit BadWindow failure separately from normal WM_DELETE_WINDOW. Check recovery and stored data. Escalate immediately if normal shutdown or evidence integrity is affected.
+  Reproduced under a virtual X server. Neither is affected. A capture now saves the answer in flight before the process ends. See [ADR 042](DECISIONS.md#adr-042--save-the-answer-in-flight-when-the-interface-fails).
 - [x] **#16 · Provider icons.** Bundle permitted marks locally in the selector and selected value. Identify the endpoint provider even for routed models. Keep labels and neutral fallbacks, including mock, manual and compatible.
   Done with neutral signs only. No provider was found to clearly permit its logo as a label, so official marks wait for written permission. See [ADR 040](DECISIONS.md#adr-040--name-providers-by-initials-until-a-logo-is-permitted).
 
