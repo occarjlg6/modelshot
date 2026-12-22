@@ -37,6 +37,10 @@ pub enum Icon {
     Close,
     Theme,
     Format,
+    Help,
+    Manual,
+    Widen,
+    Narrow,
 }
 
 pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -250,7 +254,58 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line(&[(3., 8.), (9.4, 8.)]);
             line(&[(3., 12.), (11.4, 12.)]);
         }
+        Icon::Help => {
+            painter.circle_stroke(at(8., 8.), 6.4 * unit, stroke);
+            question(painter, rect, color);
+        }
+        Icon::Manual => {
+            // An open book: two pages that meet in the middle.
+            line(&[(8., 4.6), (8., 13.2)]);
+            closed(&[
+                (8., 4.6),
+                (6.2, 3.4),
+                (2., 3.4),
+                (2., 11.8),
+                (6.2, 11.8),
+                (8., 13.2),
+                (9.8, 11.8),
+                (14., 11.8),
+                (14., 3.4),
+                (9.8, 3.4),
+            ]);
+        }
+        Icon::Widen => {
+            line(&[(9.6, 2.8), (13.2, 2.8), (13.2, 6.4)]);
+            line(&[(13., 3.), (9.2, 6.8)]);
+            line(&[(6.4, 13.2), (2.8, 13.2), (2.8, 9.6)]);
+            line(&[(3., 13.), (6.8, 9.2)]);
+        }
+        Icon::Narrow => {
+            frame(2., 3., 14., 13., 2.);
+            line(&[(9.4, 3.), (9.4, 13.)]);
+        }
     }
+}
+
+/// The question mark of a help sign, without its circle.
+pub fn question(painter: &Painter, rect: Rect, color: Color32) {
+    let unit = rect.width().min(rect.height()) / 16.;
+    let origin = rect.center() - vec2(8. * unit, 8. * unit);
+    let at = |x: f32, y: f32| origin + vec2(x * unit, y * unit);
+    let stroke = Stroke::new((1.45 * unit).max(1.15), color);
+    const STEPS: usize = 12;
+    // The hook runs over the top and bends in to the stem.
+    let mut hook: Vec<Pos2> = (0..=STEPS)
+        .map(|i| {
+            let turn = 0.5 + 0.62 * i as f32 / STEPS as f32;
+            let angle = turn * std::f32::consts::TAU;
+            at(8. + 2.1 * angle.cos(), 6.3 + 2.1 * angle.sin())
+        })
+        .collect();
+    hook.push(at(8., 8.7));
+    hook.push(at(8., 9.5));
+    painter.add(Shape::line(hook, stroke));
+    painter.circle_filled(at(8., 11.6), 0.95 * unit, color);
 }
 
 /// Allocate a square and paint an icon in it.

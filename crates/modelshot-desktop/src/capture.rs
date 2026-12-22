@@ -21,8 +21,6 @@ const TOGETHER: f32 = 1080.;
 const SIDE: f32 = 308.;
 const BETWEEN: f32 = 40.;
 
-const REPEAT_HELP: &str = "Replay questions are repeated word for word in every recheck, so their answers can be compared one to one. Fresh questions are newly generated each time, which shows whether a result holds on questions the model has not seen in an earlier snapshot.";
-
 /// How wide the panel is, or nothing when it follows the form.
 fn panel_width(ui: &Ui) -> Option<f32> {
     match ui.available_width() {
@@ -236,20 +234,19 @@ impl App {
             ui,
             edges,
             |ui| {
-                title(
-                    ui,
-                    if scheduling {
-                        "Schedule rechecks"
-                    } else if paired {
-                        "Recheck snapshot"
-                    } else {
-                        "New snapshot"
-                    },
-                );
+                let (name, topic) = if scheduling {
+                    ("Schedule rechecks", Topic::Schedule)
+                } else if paired {
+                    ("Recheck snapshot", Topic::Recheck)
+                } else {
+                    ("New snapshot", Topic::NewSnapshot)
+                };
+                titled(ui, name, topic);
             },
             |ui| {
                 if paired && !scheduling {
                     leave = quiet(ui, "Start new instead")
+                        .about(ui, Topic::NewSnapshot)
                         .on_hover_text(
                             "Leave the recheck and return to your own new snapshot form.",
                         )
@@ -276,7 +273,11 @@ impl App {
                 );
                 ui.add_space(space::M);
                 ui.vertical_centered(|ui| {
-                    if scheduling && primary(ui, "Choose baseline…").clicked() {
+                    if scheduling
+                        && primary(ui, "Choose baseline…")
+                            .about(ui, Topic::Baseline)
+                            .clicked()
+                    {
                         self.action = Some(Action::Dialog(Picker::Pin));
                     }
                 });
@@ -312,8 +313,9 @@ impl App {
         // What is unfolded in one form stays folded in the others.
         let form = (scheduling, paired);
         if paired && let Some(b) = baseline {
-            heading(ui, "Questions to repeat");
-            if baseline_card(ui, b, scheduling) {
+            headed(ui, "Questions to repeat", Topic::Baseline);
+            let choose = |ui: &mut Ui| baseline_card(ui, b, scheduling);
+            if help::about(ui, Topic::Baseline, choose) {
                 self.action = Some(Action::Dialog(Picker::Pin));
             }
             ui.add_space(space::S);
@@ -322,7 +324,7 @@ impl App {
                 let m = &r.run().model;
                 m.provider == self.editor.provider && m.requested == self.editor.name.trim()
             });
-            heading(ui, "Model to ask");
+            headed(ui, "Model to ask", Topic::Model);
             ui.label(words(
                 format!(
                     "{}  /  {}",
@@ -344,11 +346,12 @@ impl App {
                     "Not the model of the baseline. The result will compare two models."
                 },
             );
-            disclosure(ui, ("change-model", form), "Change model", |ui| {
+            let change = ("Change model", Topic::Provider);
+            disclosure(ui, ("change-model", form), change, |ui| {
                 self.editor.provider_ui(ui);
             });
         } else {
-            heading(ui, "Model");
+            headed(ui, "Model", Topic::Provider);
             self.editor.provider_ui(ui);
         }
         if provider != self.editor.provider {
@@ -357,8 +360,9 @@ impl App {
         if scheduling {
             self.timing(ui);
         } else if !paired {
-            section(ui, "Benchmark");
-            if self.editor.benchmark_ui(ui) {
+            section(ui, ("Benchmark", Topic::BenchmarkSize));
+            let choose = |ui: &mut Ui| self.editor.benchmark_ui(ui);
+            if help::about(ui, Topic::BenchmarkSize, choose) {
                 self.action = Some(Action::Dialog(Picker::SelectPack));
             }
         }
@@ -372,7 +376,8 @@ impl App {
         // Offer the disclosure only when it has something to show.
         let provider = self.editor.provider;
         if provider.local() || provider.remote() || !scheduling && (!paired || !fixed) {
-            disclosure(ui, ("advanced-settings", form), "Advanced settings", |ui| {
+            let advanced = ("Advanced settings", Topic::Advanced);
+            disclosure(ui, ("advanced-settings", form), advanced, |ui| {
                 self.editor.advanced(ui, scheduling, fixed);
                 if !scheduling
                     && !paired
@@ -380,10 +385,11 @@ impl App {
                     && self.editor.settings.pack.is_none()
                 {
                     ui.add_space(space::XS);
-                    ui.horizontal(|ui| {
+                    let row = ui.horizontal(|ui| {
                         if secondary(ui, "Save defaults").clicked() {
                             self.action = Some(Action::SaveDefaults);
                         }
+                        help::sign(ui, Topic::SaveDefaults);
                         // In its own column, so a second line stays beside the button.
                         ui.vertical(|ui| {
                             ui.add_space(6.);
@@ -393,6 +399,7 @@ impl App {
                             );
                         });
                     });
+                    row.response.about(ui, Topic::SaveDefaults);
                 }
             });
         }
@@ -412,7 +419,7 @@ impl App {
         section(ui, "Timing");
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(space::M, space::S);
-            field(ui, "Every", |ui| {
+            field(ui, ("Every", Topic::Interval), |ui| {
                 ui.horizontal(|ui| {
                     const COMMON: [&str; 4] = ["1h", "6h", "24h", "7d"];
                     let mut index = COMMON.iter().position(|name| self.every.trim() == *name);
@@ -439,10 +446,10 @@ impl App {
                     });
                 });
             });
-            cell(ui, 104., "Runs", |ui| {
+            cell(ui, 104., ("Runs", Topic::Runs), |ui| {
                 number(ui, &mut self.count, 1..=100_000, 1.);
             });
-            cell(ui, 110., "First run", |ui| {
+            cell(ui, 110., ("First run", Topic::FirstRun), |ui| {
                 ui.checkbox(&mut self.start_now, "Start now");
             });
         });
@@ -479,12 +486,12 @@ impl App {
         let Some(plan) = plan else {
             return;
         };
-        plan_preview(ui, plan);
+        help::about(ui, Topic::Questions, |ui| plan_preview(ui, plan));
         if scheduling && let Some(every) = every {
             ui.add_space(space::S);
             divider(ui);
             ui.add_space(space::S);
-            timeline(ui, every, runs, now);
+            help::about(ui, Topic::Runs, |ui| timeline(ui, every, runs, now));
         }
         ui.add_space(space::S);
         divider(ui);
@@ -542,27 +549,34 @@ impl App {
         };
         let ready = gap.is_none() && refusal.is_none();
         let wide = ui.available_width().min(FORM_WIDTH);
-        let step = |ui: &mut Ui, look: Look, text: &str, enabled: bool| {
+        let step = |ui: &mut Ui, look: Look, text: &str, enabled: bool, topic: Topic| {
             ui.add_enabled_ui(enabled, |ui| {
                 Push::new(look, text)
                     .height(36.)
                     .width(wide)
                     .show(ui)
+                    .about(ui, topic)
                     .clicked()
             })
             .inner
         };
         let simulated = provider == Provider::Mock;
         let note = if manual {
-            if step(ui, Look::Secondary, "Prepare answer sheet…", planned) {
+            let topic = Topic::ManualImport;
+            if step(ui, Look::Secondary, "Prepare answer sheet…", planned, topic) {
                 self.action = Some(Action::Dialog(Picker::Prepare));
             }
-            if step(ui, Look::Primary, "Import answers…", ready) {
+            if step(ui, Look::Primary, "Import answers…", ready, topic) {
                 self.action = Some(Action::Dialog(Picker::Import));
             }
             "Keep the private companion file beside the filled sheet."
         } else if simulated && !scheduling {
-            if step(ui, Look::Primary, "Capture snapshot", ready) {
+            let topic = if self.editor.paired {
+                Topic::Recheck
+            } else {
+                Topic::NewSnapshot
+            };
+            if step(ui, Look::Primary, "Capture snapshot", ready, topic) {
                 self.action = Some(Action::Capture);
             }
             ""
@@ -572,7 +586,7 @@ impl App {
             } else {
                 "Review snapshot"
             };
-            if step(ui, Look::Primary, text, ready) {
+            if step(ui, Look::Primary, text, ready, Topic::Review) {
                 self.status = None;
                 self.page = Page::Confirm {
                     schedule: scheduling,
@@ -600,12 +614,13 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                title(ui, "Schedule");
+                titled(ui, "Schedule", Topic::ActiveSchedule);
                 tag(ui, "Running", Tone::Accent);
             },
             |ui| {
                 stop = Push::new(Look::Secondary, "Stop schedule")
                     .show(ui)
+                    .about(ui, Topic::ActiveSchedule)
                     .clicked();
             },
         );
@@ -700,23 +715,14 @@ impl App {
     pub(super) fn confirm_page(&mut self, ui: &mut Ui, schedule: bool) {
         let baseline = self.baseline.clone();
         let base = baseline.as_deref().and_then(Opened::study);
-        let back = page_bar_back(
-            ui,
-            edges(ui),
-            |ui| {
-                title(
-                    ui,
-                    if schedule {
-                        "Review schedule"
-                    } else {
-                        "Review snapshot"
-                    },
-                );
-            },
-            |ui| {
-                small(ui, "Nothing has been sent yet");
-            },
-        );
+        let name = if schedule {
+            "Review schedule"
+        } else {
+            "Review snapshot"
+        };
+        let back = page_bar_back(ui, edges(ui), (name, Topic::Review), |ui| {
+            small(ui, "Nothing has been sent yet");
+        });
         if back {
             self.status = None;
             self.page = if schedule { Page::Schedule } else { Page::New };
@@ -740,7 +746,7 @@ impl App {
                     return;
                 };
                 if app.editor.provider.remote() {
-                    heading(ui, "Authorize");
+                    headed(ui, "Authorize", Topic::Authorize);
                 } else {
                     heading(ui, "Ready");
                     destination(ui, app.editor.provider);
@@ -777,6 +783,7 @@ impl App {
                         .height(36.)
                         .width(wide)
                         .show(ui)
+                        .about(ui, Topic::Authorize)
                         .clicked()
                     {
                         app.action = Some(if schedule {
@@ -826,15 +833,17 @@ impl App {
             ),
         });
         let sends = self.editor.provider.remote() || self.editor.provider.local();
-        let shown = self
-            .reviewed(schedule, base)
-            .and_then(|(model, plan)| review_amounts(ui, plan, &model, runs.as_ref()));
+        let shown = self.reviewed(schedule, base).and_then(|(model, plan)| {
+            help::about(ui, Topic::Review, |ui| {
+                review_amounts(ui, plan, &model, runs.as_ref())
+            })
+        });
         if let Err(e) = shown {
             callout(ui, Tone::Bad, &sentence(&e.to_string()));
         }
         // The limits stay in reach of a plan they made impossible.
         if sends {
-            section(ui, "Limits");
+            section(ui, ("Limits", Topic::MaxRequests));
             self.editor.limits(ui);
             hint(
                 ui,
@@ -958,7 +967,7 @@ fn plan_preview(ui: &mut Ui, plan: &Plan) {
                 c.secondary,
             ));
             if solid {
-                explain(ui, REPEAT_HELP);
+                help::sign(ui, Topic::Questions);
             }
         });
     }
@@ -1039,7 +1048,7 @@ fn destination(ui: &mut Ui, provider: Provider) {
             "The provider may charge your account. You review requests and limits before anything is sent.",
         ),
     };
-    ui.horizontal_top(|ui| {
+    let shown = ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 9.;
         ui.vertical(|ui| {
             ui.add_space(1.);
@@ -1047,10 +1056,14 @@ fn destination(ui: &mut Ui, provider: Provider) {
         });
         ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 3.;
-            ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+            let name = (name.as_str(), Topic::Destination).into();
+            help::named(ui, name, 18., |ui, name| {
+                ui.label(words(name, Weight::Medium, size::BODY, c.ink));
+            });
             small(ui, detail);
         });
     });
+    shown.response.about(ui, Topic::Destination);
 }
 
 fn provider_icon(provider: Provider) -> Icon {
@@ -1142,15 +1155,17 @@ fn beads(ui: &mut Ui, runs: u32, done: Option<u32>) {
 
 /// Code execution is a separate, explicit permission. It is never preselected.
 fn sandbox(ui: &mut Ui, allowed: &mut bool) {
-    heading(ui, "Code execution");
-    small(
-        ui,
-        "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them.",
-    );
-    ui.checkbox(
-        allowed,
-        "Run Rust submissions only with verified Docker limits",
-    );
+    help::about(ui, Topic::CodeExecution, |ui| {
+        headed(ui, "Code execution", Topic::CodeExecution);
+        small(
+            ui,
+            "This benchmark includes Rust submissions written by the model. They run only inside a Docker container with verified limits, never directly on this computer. Leave this off to save those answers without running them.",
+        );
+        ui.checkbox(
+            allowed,
+            "Run Rust submissions only with verified Docker limits",
+        );
+    });
 }
 
 /// The numbers this decision rests on, before anything is authorized.
@@ -1262,14 +1277,15 @@ fn amounts(ui: &mut Ui, shown: &[(String, String, String)]) {
 /// Everything else that travels with the requests, one click away.
 fn review_details(ui: &mut Ui, plan: &Plan, model: &Model, schedule: bool) {
     if let Some(system) = &model.system_prompt {
-        disclosure(ui, "review-system-prompt", "System prompt included", |ui| {
+        let name = ("System prompt included", Topic::SystemPrompt);
+        disclosure(ui, "review-system-prompt", name, |ui| {
             code(ui, ui.scope_id().with("system-prompt"), system, None);
         });
     }
     disclosure(
         ui,
         "review-request-details",
-        "Request details and questions",
+        ("Request details and questions", Topic::RequestDetails),
         |ui| {
             let mut rows = Vec::new();
             if let Ok(e) = estimate(model, plan) {
@@ -1300,44 +1316,50 @@ fn prompts(ui: &mut Ui, plan: &Plan, schedule: bool) {
     } else {
         "Review questions"
     };
+    let name = (name, Topic::Questions);
     disclosure(ui, ("plan-prompts", schedule), name, |ui| {
-        let c = colors(ui);
-        hint(ui, display::design(plan));
-        if schedule {
-            hint(
-                ui,
-                "Replay questions repeat. Fresh questions are selected at run time.",
-            );
-            if let Some(pack) = &plan.settings.pack {
-                let mut n = 0;
-                for family in &pack.families {
-                    for variant in &family.variants {
-                        code(
-                            ui,
-                            ui.scope_id().with(("variant", n)),
-                            &variant.prompt,
-                            None,
-                        );
-                        n += 1;
-                    }
-                }
-                return;
-            }
-        }
-        for task in &plan.tasks {
-            if !schedule || task.track == Track::Replay {
-                ui.add_space(space::XS);
-                ui.horizontal(|ui| {
-                    ui.label(mono(&task.id, c.ink));
-                    small(ui, readable(&task.skill));
-                });
-                code(
-                    ui,
-                    ui.scope_id().with(("prompt", &task.id)),
-                    &task.prompt,
-                    None,
-                );
-            }
-        }
+        help::about(ui, Topic::Questions, |ui| questions(ui, plan, schedule));
     });
+}
+
+/// The questions themselves, one after another.
+fn questions(ui: &mut Ui, plan: &Plan, schedule: bool) {
+    let c = colors(ui);
+    hint(ui, display::design(plan));
+    if schedule {
+        hint(
+            ui,
+            "Replay questions repeat. Fresh questions are selected at run time.",
+        );
+        if let Some(pack) = &plan.settings.pack {
+            let mut n = 0;
+            for family in &pack.families {
+                for variant in &family.variants {
+                    code(
+                        ui,
+                        ui.scope_id().with(("variant", n)),
+                        &variant.prompt,
+                        None,
+                    );
+                    n += 1;
+                }
+            }
+            return;
+        }
+    }
+    for task in &plan.tasks {
+        if !schedule || task.track == Track::Replay {
+            ui.add_space(space::XS);
+            ui.horizontal(|ui| {
+                ui.label(mono(&task.id, c.ink));
+                small(ui, readable(&task.skill));
+            });
+            code(
+                ui,
+                ui.scope_id().with(("prompt", &task.id)),
+                &task.prompt,
+                None,
+            );
+        }
+    }
 }

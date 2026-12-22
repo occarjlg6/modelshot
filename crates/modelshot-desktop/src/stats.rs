@@ -26,54 +26,61 @@ impl App {
             }
             if i == 1 || !wide {
                 if wide {
-                    heading(ui, "Scores by skill");
+                    headed(ui, "Scores by skill", Topic::Skills);
                 } else {
-                    section(ui, "Scores by skill");
+                    section(ui, ("Scores by skill", Topic::Skills));
                 }
-                skills(ui, summary, record.run().plan.repeats > 1);
+                help::about(ui, Topic::Skills, |ui| {
+                    skills(ui, summary, record.run().plan.repeats > 1);
+                });
             }
             if i == 0 {
-                section(ui, "Model and configuration");
-                configuration(ui, record, summary);
+                section(ui, ("Model and configuration", Topic::Configuration));
+                help::about(ui, Topic::Configuration, |ui| {
+                    configuration(ui, record, summary);
+                });
             }
         });
     }
 
     fn record_facts(&mut self, ui: &mut Ui, row: &Entry, record: &Record, summary: &Summary) {
-        heading(ui, "Record");
-        facts(
-            ui,
-            &[
-                ("Provider", provider_name(&row.provider).to_owned()),
-                ("Captured", utc(row.time_ms)),
-                (
-                    "Responses",
-                    // A count stays on the line of its name.
-                    display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
-                ),
-                ("Design", display::design(&record.run().plan)),
-                (
-                    "Spending",
-                    if row.simulated {
-                        "None. Simulated answers are never billed.".into()
-                    } else {
-                        display::amount(&summary.operations)
-                    },
-                ),
-                ("Billing", billing_note(record.run().model.provider).into()),
-                ("Kind", kind(&row.kind).to_owned()),
-                ("Integrity", "SHA-256 verified".into()),
-                ("File", row.path.display().to_string()),
-            ],
-        );
+        headed(ui, "Record", Topic::Record);
+        let rows = [
+            ("Provider", provider_name(&row.provider).to_owned()),
+            ("Captured", utc(row.time_ms)),
+            (
+                "Responses",
+                // A count stays on the line of its name.
+                display::statuses(&summary.operations).replace(": ", ":\u{a0}"),
+            ),
+            ("Design", display::design(&record.run().plan)),
+            (
+                "Spending",
+                if row.simulated {
+                    "None. Simulated answers are never billed.".into()
+                } else {
+                    display::amount(&summary.operations)
+                },
+            ),
+            ("Billing", billing_note(record.run().model.provider).into()),
+            ("Kind", kind(&row.kind).to_owned()),
+            ("Integrity", "SHA-256 verified".into()),
+            ("File", row.path.display().to_string()),
+        ];
+        help::about(ui, Topic::Record, |ui| facts(ui, &rows));
         ui.add_space(space::XS);
-        if secondary(ui, "Regrade offline").clicked() {
-            self.action = Some(Action::Regrade);
-        }
-        hint(
-            ui,
-            "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.",
-        );
+        help::about(ui, Topic::Regrade, |ui| {
+            ui.horizontal(|ui| {
+                if secondary(ui, "Regrade offline").clicked() {
+                    self.action = Some(Action::Regrade);
+                }
+                help::sign(ui, Topic::Regrade);
+            });
+            hint(
+                ui,
+                "Grades the recorded answers again without sending a request. A new snapshot is saved only when a score changes.",
+            );
+        });
         judges(ui, summary);
     }
 }
@@ -103,7 +110,7 @@ fn judges(ui: &mut Ui, summary: &Summary) {
     if summary.judging.is_empty() {
         return;
     }
-    section(ui, "AI judge");
+    section(ui, ("AI judge", Topic::AiJudge));
     for judge in &summary.judging {
         let op = &judge.operations;
         let verdicts = match judge.failed_verdicts {
@@ -398,17 +405,17 @@ fn analysis(ui: &mut Ui, cmp: &Comparison) {
         let notes = (room * 0.28).clamp(360., 480.);
         arranged(ui, &[room - notes - GAP, notes], GAP, |ui, i| match i {
             0 => {
-                heading(ui, "Changes by task group");
-                effects(ui, cmp);
+                headed(ui, "Changes by task group", Topic::TaskGroups);
+                help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
             }
             _ => {
-                heading(ui, "How to read this");
+                headed(ui, "How to read this", Topic::Limits);
                 limits(ui, cmp);
             }
         });
     } else {
-        heading(ui, "Changes by task group");
-        effects(ui, cmp);
+        headed(ui, "Changes by task group", Topic::TaskGroups);
+        help::about(ui, Topic::TaskGroups, |ui| effects(ui, cmp));
         limits(ui, cmp);
     }
 }
@@ -438,16 +445,14 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         }
     }
     if !cmp.warnings.is_empty() {
-        section(ui, "Limits of this comparison");
+        section(ui, ("Limits of this comparison", Topic::Limits));
         for warning in &cmp.warnings {
             overview::bullet(ui, warning);
         }
     }
     if !cmp.configuration_changes.is_empty() {
-        section(
-            ui,
-            &format!("Settings that differ ({})", cmp.configuration_changes.len()),
-        );
+        let name = format!("Settings that differ ({})", cmp.configuration_changes.len());
+        section(ui, (name.as_str(), Topic::Configuration));
         selectable(ui, |ui| {
             for change in &cmp.configuration_changes {
                 ui.label(reader::recorded(change, c.ink));
@@ -455,7 +460,7 @@ fn limits(ui: &mut Ui, cmp: &Comparison) {
         });
     }
     if !cmp.fresh_mix.is_empty() {
-        section(ui, "Fresh operations by design level");
+        section(ui, ("Fresh operations by design level", Topic::Operations));
         hint(ui, "Baseline to latest.");
         for (name, (before, after)) in &cmp.fresh_mix {
             ui.label(reader::recorded(

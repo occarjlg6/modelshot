@@ -7,6 +7,7 @@ use egui::{FullOutput, Theme, epaint::TextShape};
 use modelshot_core::bench::{Plan, Preset, Settings};
 use std::path::Path;
 
+mod guide;
 mod states;
 
 const LONG_NAME: &str = "example-lab/very-long-model-family-name-with-many-parts-instruct-preview-2026-12-01-quantized-q4-k-m:extended";
@@ -109,6 +110,8 @@ enum Above {
     Menu,
     /// It keeps the keyboard until it closes.
     Dialog,
+    /// A dialog in a small window and a part of the page in a larger one.
+    Perhaps,
 }
 
 fn screen(
@@ -200,6 +203,7 @@ fn job(app: &mut App, scheduled: bool) {
 fn screens() -> Vec<Screen> {
     let mut all = usual();
     all.extend(states::screens());
+    all.extend(guide::screens());
     all
 }
 
@@ -409,6 +413,7 @@ fn shown<'a>(
     });
     let from = match screen.above {
         Above::Nothing => 0,
+        Above::Perhaps => raised.unwrap_or(0),
         _ => raised.unwrap_or_else(|| panic!("nothing floats on {}", screen.name)),
     };
     let mut found = Vec::new();
@@ -477,7 +482,9 @@ fn every_page_fits_every_supported_window() {
     let ctx = test_context();
     each_screen(&Fixture::new("layout"), &ctx, |screen, app| {
         for size in SIZES {
-            check_layout(screen, size, &settle(app, &ctx, size));
+            let output = settle(app, &ctx, size);
+            check_layout(screen, size, &output);
+            guide::check_signs(screen, size, &ctx, &output);
         }
     });
 }
@@ -655,13 +662,26 @@ fn painted(output: &FullOutput, control: Rect) -> String {
 
 #[test]
 fn tab_reaches_every_control_and_shows_which_one_it_is_on() {
+    check_tab("focus", |screen| !screen.name.starts_with("manual"));
+}
+
+/// Apart from the others only to use another processor.
+#[test]
+fn tab_reaches_every_control_of_the_manual_too() {
+    check_tab("focus-manual", |screen| screen.name.starts_with("manual"));
+}
+
+fn check_tab(name: &str, wanted: impl Fn(&Screen) -> bool) {
     let ctx = test_context();
     let area = |id: egui::Id| {
         let found = controls(&ctx).into_iter().find(|(other, _)| *other == id);
         found.map(|(_, area)| area)
     };
     let mut tried = Vec::new();
-    each_screen(&Fixture::new("focus"), &ctx, |screen, app| {
+    each_screen(&Fixture::new(name), &ctx, |screen, app| {
+        if !wanted(screen) {
+            return;
+        }
         settle(app, &ctx, WINDOW);
         let offered = controls(&ctx);
         let mut reached = Vec::new();

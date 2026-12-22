@@ -4,6 +4,7 @@
 //! sizes, radii, states and feedback consistent across the application.
 //! Every custom control reports its role, name and state, reacts to Tab,
 //! Space and Enter like a native one, and shows the same focus ring.
+use crate::help::{self, Label, Topic, named};
 use crate::icons::{self, Icon};
 use crate::style::*;
 use eframe::egui::{
@@ -557,35 +558,23 @@ pub fn columns(ui: &mut Ui, count: usize, gap: f32, contents: impl FnMut(&mut Ui
     }
 }
 
-/// A caption stacked above a control.
-pub fn field<R>(ui: &mut Ui, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.vertical(|ui| {
+/// A caption stacked above a control. With a topic it gets a "?" that opens
+/// the manual, and the manual answers for the control as well.
+pub fn field<'a, R>(
+    ui: &mut Ui,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let drawn = ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 5.;
-        caption(ui, label);
+        named(ui, label, 16., |ui, text| caption(ui, text));
         contents(ui)
-    })
-    .inner
-}
-
-/// A small circle with an information icon that explains a term on hover
-/// and on keyboard focus.
-pub fn explain(ui: &mut Ui, text: &str) {
-    let c = colors(ui);
-    let (rect, response) = ui.allocate_exact_size(vec2(16., 16.), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "More information"));
-    let near = hover_fade(ui, &response);
-    icons::paint(
-        ui.painter(),
-        rect.shrink(1.),
-        Icon::Info,
-        c.muted.lerp_to_gamma(c.ink, near),
-    );
-    if response.has_focus() {
-        focus_ring(ui.painter(), rect, 8, c);
-        response.show_tooltip_text(text);
-    } else {
-        response.on_hover_text(text);
+    });
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
     }
+    drawn.inner
 }
 
 /// A full width row that reacts to the pointer and keyboard as one target.
@@ -652,21 +641,34 @@ pub fn fold<R>(
 
 /// A quiet text toggle for optional detail. Closed by default, so the
 /// ordinary path stays short and the advanced path stays one click away.
-pub fn disclosure<R>(
+pub fn disclosure<'a, R>(
     ui: &mut Ui,
     salt: impl std::hash::Hash + std::fmt::Debug,
-    text: &str,
+    label: impl Into<Label<'a>>,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> Option<R> {
     let c = colors(ui);
+    let Label { text, topic } = label.into();
     let id = Id::unique(("disclosure", salt));
     let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, false);
     let openness = state.openness(ui.ctx());
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_owned(), medium(size::BODY), c.secondary);
-    let (_, rect) = ui.allocate_space(vec2(18. + galley.size().x + 8., CONTROL - 2.));
-    let response = ui.interact(rect, id.with("toggle"), Sense::click());
+    let size = vec2(18. + galley.size().x + 8., CONTROL - 2.);
+    let toggle = |ui: &mut Ui| {
+        let (_, rect) = ui.allocate_space(size);
+        (rect, ui.interact(rect, id.with("toggle"), Sense::click()))
+    };
+    let (rect, response) = match topic {
+        None => toggle(ui),
+        Some(topic) => line(ui, size.y, |ui| {
+            let toggled = toggle(ui);
+            help::explains(ui, toggled.0, topic);
+            help::sign(ui, topic);
+            toggled
+        }),
+    };
     let open = state.is_open();
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, open, text));
     if response.clicked() {
@@ -1043,24 +1045,44 @@ pub fn text_area(text: &mut dyn egui::TextBuffer, rows: usize) -> egui::TextEdit
 
 /// A labelled control of fixed width. Several of these flow and wrap inside
 /// `ui.horizontal_wrapped`, which keeps a form aligned at every window size.
-pub fn cell<R>(ui: &mut Ui, width: f32, label: &str, contents: impl FnOnce(&mut Ui) -> R) -> R {
-    ui.allocate_ui_with_layout(
+pub fn cell<'a, R>(
+    ui: &mut Ui,
+    width: f32,
+    label: impl Into<Label<'a>>,
+    contents: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let label = label.into();
+    let drawn = ui.allocate_ui_with_layout(
         vec2(width, 52.),
         egui::Layout::top_down(egui::Align::Min),
         |ui| {
             ui.set_width(width);
             ui.spacing_mut().item_spacing.y = 5.;
-            caption(ui, label);
+            named(ui, label, 16., |ui, text| caption(ui, text));
             contents(ui)
         },
-    )
-    .inner
+    );
+    if let Some(topic) = label.topic {
+        help::explains(ui, drawn.response.rect, topic);
+    }
+    drawn.inner
+}
+
+/// The title of a page or a dialog, with the "?" for all of it.
+pub fn titled(ui: &mut Ui, text: &str, topic: Topic) {
+    title(ui, text);
+    help::sign(ui, topic);
+}
+
+/// A heading with its "?".
+pub fn headed(ui: &mut Ui, text: &str, topic: Topic) {
+    named(ui, (text, topic).into(), 20., |ui, text| heading(ui, text));
 }
 
 /// The name of a group of controls on a form.
-pub fn section(ui: &mut Ui, text: &str) {
+pub fn section<'a>(ui: &mut Ui, label: impl Into<Label<'a>>) {
     ui.add_space(space::L);
-    heading(ui, text);
+    named(ui, label.into(), 20., |ui, text| heading(ui, text));
     ui.add_space(2.);
 }
 

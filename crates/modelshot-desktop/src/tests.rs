@@ -5,6 +5,7 @@ use egui::{
 use std::fs;
 
 mod forms;
+mod help;
 mod layout;
 mod reading;
 

@@ -79,7 +79,10 @@ impl App {
         steps(ui);
         ui.add_space(space::L);
         ui.horizontal(|ui| {
-            if overview::link(ui, "Open a snapshot file…").clicked() {
+            if overview::link(ui, "Open a snapshot file…")
+                .about(ui, Topic::OpenFile)
+                .clicked()
+            {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
             small(ui, "or drop one on this window");
@@ -106,12 +109,19 @@ impl App {
         );
         ui.add_space(space::S);
         ui.horizontal_wrapped(|ui| {
-            if primary(ui, "Run offline example").clicked() {
+            if primary(ui, "Run offline example")
+                .about(ui, Topic::Welcome)
+                .clicked()
+            {
                 self.action = Some(Action::Demo);
             }
-            if companion(ui, "New snapshot").clicked() {
+            if companion(ui, "New snapshot")
+                .about(ui, Topic::NewSnapshot)
+                .clicked()
+            {
                 self.navigate(Page::New);
             }
+            help::sign(ui, Topic::Welcome);
         });
         hint(
             ui,
@@ -136,11 +146,8 @@ impl App {
             );
         }
         if !self.history.cache_available {
-            callout(
-                ui,
-                Tone::Warn,
-                "Index unavailable. Reading local files directly.",
-            );
+            let note = "Index unavailable. Reading local files directly.";
+            help::about(ui, Topic::RebuildIndex, |ui| callout(ui, Tone::Warn, note));
         }
         for path in &self.history.invalid {
             file_notice(
@@ -153,19 +160,14 @@ impl App {
             );
         }
         if !self.history.duplicates.is_empty() {
-            disclosure(
-                ui,
-                "duplicate-files",
-                &format!(
-                    "Duplicate files counted once ({})",
-                    self.history.duplicates.len()
-                ),
-                |ui| {
-                    for path in &self.history.duplicates {
-                        hint(ui, path.display().to_string());
-                    }
-                },
-            );
+            let count = self.history.duplicates.len();
+            let name = format!("Duplicate files counted once ({count})");
+            let name = (name.as_str(), Topic::FileProblems);
+            disclosure(ui, "duplicate-files", name, |ui| {
+                for path in &self.history.duplicates {
+                    hint(ui, path.display().to_string());
+                }
+            });
         }
     }
 
@@ -188,23 +190,28 @@ impl App {
             ui,
             Edges::column(ui, PAGE_WIDTH),
             |ui| {
-                title(ui, "Snapshots");
+                titled(ui, "Snapshots", Topic::Snapshots);
                 small(ui, format!("{count} saved on this computer")).on_hover_text(folder);
             },
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 // The sidebar names this action when it has the room.
                 if rail {
-                    create = primary(ui, "New snapshot").clicked();
+                    create = primary(ui, "New snapshot")
+                        .about(ui, Topic::NewSnapshot)
+                        .clicked();
                 }
                 compare = Push::new(Look::Secondary, "Compare")
                     .icon(Icon::Compare)
                     .show(ui)
+                    .about(ui, Topic::Compare)
                     .on_hover_text("Choose two saved snapshots and compare them.")
                     .clicked();
-                open = icon_button(ui, Icon::Folder, "Open a snapshot file…").clicked();
+                open = icon_button(ui, Icon::Folder, "Open a snapshot file…")
+                    .about(ui, Topic::OpenFile)
+                    .clicked();
                 let width = if rail { 190. } else { 230. };
-                search(ui, &mut self.search, "Search snapshots", width);
+                search(ui, &mut self.search, "Search snapshots", width).about(ui, Topic::Snapshots);
             },
         );
         if create {
@@ -233,14 +240,16 @@ impl App {
             return;
         }
         let open = self.current.as_ref().map(|o| o.entry.id.as_str());
-        let picked = card(ui, |ui| {
+        let chart = |ui: &mut Ui| {
             ui.horizontal(|ui| {
                 heading(ui, last.model.as_str());
                 small(ui, format!("{} comparable snapshots", series.len()));
+                help::sign(ui, Topic::ScoreHistory);
             });
             ui.add_space(space::XS);
             trend(ui, &series, open)
-        });
+        };
+        let picked = help::about(ui, Topic::ScoreHistory, |ui| card(ui, chart));
         if let Some(index) = picked {
             self.action = Some(Action::Open(series[index].path.clone()));
         }
@@ -291,7 +300,7 @@ impl App {
                 "No matching snapshots",
                 "Search looks at model and provider names.",
             );
-            if way_out(ui, "Clear search") {
+            if help::about(ui, Topic::Snapshots, |ui| way_out(ui, "Clear search")) {
                 self.search.clear();
             }
             return;
@@ -310,18 +319,29 @@ impl App {
                 medium(size::SMALL),
                 c.secondary,
             );
+            if baseline.is_some() && i == 0 {
+                help::explains(ui, head.with_max_x(head.left() + 200.), Topic::Baseline);
+            }
             if i == 0 {
                 // The rows stand inside the frame of the list.
                 const INSET: f32 = 6.;
                 let columns = Columns::new(head.width() - 2. * INSET);
-                for (track, right) in [("Replay", columns.replay), ("Fresh", columns.fresh)] {
-                    ui.painter().text(
+                for (track, right, topic) in [
+                    ("Replay", columns.replay, Topic::ReplayScore),
+                    ("Fresh", columns.fresh, Topic::FreshScore),
+                ] {
+                    let name = ui.painter().text(
                         pos2(head.right() - INSET - right, head.center().y),
                         Align2::RIGHT_CENTER,
                         track,
                         medium(size::SMALL),
                         c.muted,
                     );
+                    let side = help::SIDE;
+                    let at = pos2(name.left() - 4. - side / 2., name.center().y);
+                    let sign = Rect::from_center_size(at, vec2(side, side));
+                    help::sign_in(ui, sign, topic);
+                    help::explains(ui, name.union(sign), topic);
                 }
             }
             list(ui, |ui| {
@@ -351,21 +371,24 @@ fn steps(ui: &mut Ui) {
     let mut edges = Vec::new();
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 0.;
-        for (i, (icon, name, detail)) in [
+        for (i, (icon, name, detail, topic)) in [
             (
                 Icon::Snapshots,
                 "Take a snapshot",
                 "Pick a model and a benchmark. Everything is saved on this computer.",
+                Topic::NewSnapshot,
             ),
             (
                 Icon::Recheck,
                 "Recheck later",
                 "The same questions, plus newly generated ones.",
+                Topic::Recheck,
             ),
             (
                 Icon::Compare,
                 "Read what changed",
                 "Each changed answer beside the original, with the reason.",
+                Topic::Results,
             ),
         ]
         .into_iter()
@@ -375,7 +398,7 @@ fn steps(ui: &mut Ui) {
                 ui.add_space(GAP);
                 edges.push(ui.cursor().min.x - GAP / 2.);
             }
-            ui.allocate_ui_with_layout(
+            let step = ui.allocate_ui_with_layout(
                 vec2(each, 0.),
                 egui::Layout::top_down(egui::Align::Min),
                 |ui| {
@@ -388,6 +411,7 @@ fn steps(ui: &mut Ui) {
                     hint(ui, detail);
                 },
             );
+            step.response.about(ui, topic);
         }
     });
     let bottom = ui.min_rect().bottom();
@@ -412,6 +436,7 @@ fn history_row(
     if !ui.is_rect_visible(rect) {
         return None;
     }
+    help::explains(ui, rect, Topic::Snapshots);
     let mut action = response.clicked().then(|| Action::Open(entry.path.clone()));
     let age = ago(entry.time_ms, now);
     response.widget_info(|| {
@@ -461,6 +486,7 @@ fn history_row(
         let ink = tone.ink(c);
         let galley = painter.layout_no_wrap(text.into(), medium(size::TINY), ink);
         let around = Rect::from_min_size(pos2(x, upper - 9.), vec2(galley.size().x + 11., 18.));
+        help::explains(ui, around, Topic::Tags);
         painter.rect_filled(around, 5, tone.soft(c));
         painter.galley(around.center() - galley.size() / 2., galley, ink);
         x = around.right() + 5.;
@@ -476,6 +502,8 @@ fn history_row(
     ] {
         let edge = rect.right() - right;
         track_score(ui, edge, (upper, lower), score, coverage, columns.meters);
+        let shown = Rect::from_x_y_ranges(edge - 114.0..=edge, upper - 10.0..=lower + 9.);
+        help::explains(ui, shown, Topic::Coverage);
     }
     ui.interact(place, response.id.with("time"), Sense::hover())
         .on_hover_text(utc(entry.time_ms));
@@ -492,7 +520,14 @@ fn history_row(
                 .max_rect(slot)
                 .scope_id(Id::unique((&entry.id, icon as u8))),
         );
-        toggle_icon(&mut inner, icon, name, on).clicked()
+        let topic = if icon == Icon::Compare {
+            Topic::Compare
+        } else {
+            Topic::Baseline
+        };
+        toggle_icon(&mut inner, icon, name, on)
+            .about(&inner, topic)
+            .clicked()
     };
     if pinned {
         if inside(
@@ -584,9 +619,12 @@ fn file_notice(
     actions: impl FnOnce(&mut Ui),
 ) {
     let c = colors(ui);
-    callout_frame(ui, tone, |ui| {
+    let notice = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.y = 3.;
-        ui.label(words(title, Weight::Semibold, size::BODY, c.ink));
+        let title = (title, Topic::FileProblems).into();
+        help::named(ui, title, 18., |ui, title| {
+            ui.label(words(title, Weight::Semibold, size::BODY, c.ink));
+        });
         ui.label(words(detail, Weight::Regular, size::BODY, c.ink));
         let name = path.file_name().unwrap_or(path.as_os_str());
         ui.add(
@@ -601,6 +639,9 @@ fn file_notice(
         .on_hover_text(path.display().to_string());
         ui.add_space(space::XS);
         actions(ui);
+    };
+    help::about(ui, Topic::FileProblems, |ui| {
+        callout_frame(ui, tone, notice);
     });
     ui.add_space(space::S);
 }

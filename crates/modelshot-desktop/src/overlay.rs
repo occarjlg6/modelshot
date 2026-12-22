@@ -26,6 +26,7 @@ pub(super) struct Jump {
 
 enum Target {
     Page(Page),
+    Manual,
     Act(Action),
     Dialog(Dialog),
     Theme(egui::ThemePreference),
@@ -51,7 +52,7 @@ impl Choice {
     }
 }
 
-fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
+pub(super) fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
     let visuals = &ctx.global_style().visuals;
     egui::Frame::new()
         .fill(visuals.window_fill)
@@ -61,7 +62,7 @@ fn surface(ctx: &egui::Context, margin: i8) -> egui::Frame {
         .inner_margin(margin)
 }
 
-fn backdrop(ctx: &egui::Context) -> egui::Color32 {
+pub(super) fn backdrop(ctx: &egui::Context) -> egui::Color32 {
     if ctx.global_style().visuals.dark_mode {
         DARK.backdrop
     } else {
@@ -106,24 +107,24 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(420.);
                 let mut close = false;
+                let (name, topic) = match dialog {
+                    Dialog::Keys => ("Keyboard shortcuts", Topic::Keys),
+                    Dialog::About => ("About Modelshot", Topic::Tools),
+                };
                 egui::Sides::new().height(CONTROL).show(
                     ui,
+                    |ui| titled(ui, name, topic),
                     |ui| {
-                        title(
-                            ui,
-                            match dialog {
-                                Dialog::Keys => "Keyboard shortcuts",
-                                Dialog::About => "About Modelshot",
-                            },
-                        );
+                        let button = icon_button(ui, Icon::Close, "Close");
+                        close = button.about(ui, topic).clicked();
                     },
-                    |ui| close = icon_button(ui, Icon::Close, "Close").clicked(),
                 );
                 ui.add_space(space::S);
                 match dialog {
                     Dialog::Keys => keys(ui),
                     Dialog::About => about(ui),
                 }
+                help::page(ui, ui.min_rect(), topic);
                 close
             });
         if modal.inner || modal.should_close() {
@@ -143,6 +144,7 @@ impl App {
         .into_iter()
         .map(|(icon, name, page)| Choice::new("Go to", icon, name, Target::Page(page)))
         .collect();
+        found.push(Choice::new("Go to", Icon::Manual, "Manual", Target::Manual));
         let now = now_ms().unwrap_or_default();
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
             detail: format!(
@@ -249,6 +251,7 @@ impl App {
                             bottom: 9,
                         })),
                 );
+                help::explains(ui, field.rect, Topic::Jump);
                 field.request_focus();
                 if field.changed() {
                     jump.index = 0;
@@ -315,6 +318,7 @@ impl App {
                             }
                         }
                     });
+                help::page(ui, ui.min_rect(), Topic::Jump);
             });
         if modal.should_close() {
             self.shell.jump = None;
@@ -325,6 +329,7 @@ impl App {
         self.shell.jump = None;
         match choices.swap_remove(index).target {
             Target::Page(page) => self.navigate(page),
+            Target::Manual => self.shell.guide.open_book(),
             Target::Act(action) => self.action = Some(action),
             Target::Dialog(dialog) => self.shell.dialog = Some(dialog),
             Target::Theme(theme) => ctx.set_theme(theme),
@@ -358,7 +363,9 @@ impl App {
             .show(ctx, |ui| {
                 ui.set_width(width);
                 ui.spacing_mut().item_spacing.y = space::S;
-                title(ui, "Review answer");
+                line(ui, 26., |ui| {
+                    titled(ui, "Review answer", Topic::HumanReview)
+                });
                 hint(ui, format!("{} · attempt {}", form.task, form.attempt));
                 ui.add_space(6.);
                 columns(ui, if beside { 2 } else { 1 }, 40., |ui, i| {
@@ -399,6 +406,8 @@ impl App {
                         close = companion(ui, "Cancel").clicked();
                     },
                 );
+                help::explains(ui, ui.min_rect(), Topic::HumanReview);
+                help::page(ui, ui.min_rect(), Topic::HumanReview);
             });
         if submit {
             self.action = Some(Action::SubmitReview);
@@ -486,6 +495,7 @@ fn keys(ui: &mut Ui) {
     let words = |text: &str| text.split(' ').map(str::to_owned).collect::<Vec<_>>();
     let command = combined(&JUMP).first().cloned().unwrap_or_default();
     let command = command.trim_end_matches('K');
+    let asking = vec![command.to_owned(), "click".into()];
     let groups = [
         (
             "Anywhere",
@@ -513,6 +523,13 @@ fn keys(ui: &mut Ui) {
                 ("Zoom in, out or reset", words(&format!("{command} + − 0"))),
                 ("Close a panel", words("Esc")),
                 ("Show this list", combined(&SHOW_KEYS)),
+            ],
+        ),
+        (
+            "Help",
+            vec![
+                ("Help for the control in use, or the page", words("F1")),
+                ("Help for anything on the screen", asking),
             ],
         ),
     ];
@@ -549,7 +566,7 @@ fn key_row(ui: &mut Ui, action: &str, keys: &[String]) {
     );
     let mut right = rect.right();
     for key in keys.iter().rev() {
-        let plain = matches!(key.as_str(), "or" | "then");
+        let plain = matches!(key.as_str(), "or" | "then" | "click");
         let (font, ink) = if plain {
             (regular(size::SMALL), c.muted)
         } else {
@@ -594,11 +611,13 @@ fn about(ui: &mut Ui) {
         size::BODY,
         c.secondary,
     ));
-    disclosure(ui, "font-license", "Typeface license", |ui| {
-        let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
-        egui::ScrollArea::vertical()
-            .max_height(room)
-            .min_scrolled_height(room)
-            .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+    help::about(ui, Topic::Tools, |ui| {
+        disclosure(ui, "font-license", "Typeface license", |ui| {
+            let room = (ui.ctx().content_rect().height() - 340.).clamp(120., 280.);
+            egui::ScrollArea::vertical()
+                .max_height(room)
+                .min_scrolled_height(room)
+                .show(ui, |ui| selectable(ui, |ui| small(ui, INTER_LICENSE)));
+        });
     });
 }

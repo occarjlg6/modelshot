@@ -1,0 +1,546 @@
+//! Help beside every option. A page says which section of the manual explains
+//! each part of it, and that is all a page has to do. From then on
+//!
+//! - the "?" beside a label shows the first sentence of the section, and a
+//!   click opens the manual there,
+//! - a click with Ctrl held (Command on a Mac) does the same anywhere on the
+//!   option, its title or its control, and never activates what it lands on,
+//! - holding Ctrl for a moment outlines everything that can be asked about,
+//! - F1 opens the section for whatever the keyboard is on.
+//!
+//! `guide` draws the manual itself.
+use crate::icons;
+use crate::style::*;
+use crate::widgets::line;
+use eframe::egui::{
+    self, Align2, Context, CursorIcon, Event, Id, Key, LayerId, Order, PointerButton, Pos2,
+    RawInput, Rect, Response, Role, Sense, Stroke, StrokeKind, Ui, WidgetInfo, vec2,
+};
+use modelshot_guide::{Place, manual};
+
+/// The sections that some part of the application leads to, each with the
+/// address of its heading in `docs/MANUAL.md`. The tests check that all of
+/// them exist, that all of them are on some screen, and that every control
+/// belongs to one.
+macro_rules! topics {
+    ($($name:ident $address:literal,)*) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub enum Topic {
+            $($name,)*
+        }
+
+        impl Topic {
+            #[cfg(test)]
+            pub const ALL: &'static [Self] = &[$(Self::$name,)*];
+
+            pub fn address(self) -> &'static str {
+                match self {
+                    $(Self::$name => $address,)*
+                }
+            }
+        }
+    };
+}
+
+topics! {
+    Window "the-window",
+    Jump "jump-to-anything",
+    Asking "help-beside-every-option",
+
+    Snapshots "snapshots-page",
+    Welcome "your-first-five-minutes",
+    OpenFile "open-a-snapshot-file",
+    ScoreHistory "score-history",
+    Baseline "baseline",
+    Tags "simulated-and-partial-tags",
+    FileProblems "interrupted-damaged-and-duplicate-files",
+
+    NewSnapshot "new-snapshot",
+    Provider "provider",
+    Model "model-identifier",
+    Simulated "simulated-responses",
+    BenchmarkSize "benchmark-size",
+    ExtraTasks "extra-tasks",
+    Difficulty "difficulty",
+    Attempts "attempts-per-task",
+    Seed "seed",
+    ServerAddress "server-address",
+    OutputCap "output-token-cap",
+    Retries "retries",
+    Timeout "timeout",
+    Temperature "temperature",
+    TopP "top-p",
+    Effort "reasoning-effort",
+    SystemPrompt "system-prompt",
+    Advanced "advanced-settings",
+    SaveDefaults "save-defaults",
+    Questions "questions-in-a-run",
+    Destination "where-prompts-go",
+    CodeExecution "code-execution",
+    ManualImport "manual-import",
+
+    Review "review-before-sending",
+    MaxRequests "max-requests",
+    StopAtUsd "stop-after-reported-usd",
+    RequestDetails "request-details",
+    ApiKey "api-key",
+    Authorize "authorize-a-run",
+    Running "a-run-in-progress",
+
+    Recheck "recheck",
+    Schedule "schedule",
+    Interval "interval",
+    Runs "number-of-runs",
+    FirstRun "first-run",
+    ActiveSchedule "active-schedule",
+
+    Results "results-page",
+    Compare "compare-two-snapshots",
+    ReplayScore "replay-score",
+    FreshScore "fresh-score",
+    Coverage "graded-coverage",
+    Certainty "how-sure-a-comparison-is",
+    AnswerMap "answer-map",
+    Conclude "before-you-conclude",
+    Answers "answers",
+    Evidence "evidence-for-one-answer",
+    Statuses "response-statuses",
+    Grading "how-answers-are-graded",
+    HumanReview "review-an-answer",
+    Record "record",
+    Regrade "regrade-offline",
+    AiJudge "ai-judge",
+    Skills "scores-by-skill",
+    Configuration "model-and-configuration",
+    TaskGroups "changes-by-task-group",
+    Limits "limits-of-a-comparison",
+    Operations "fresh-operations",
+    Export "export-a-report",
+
+    Benchmarks "benchmarks-page",
+    BuiltIn "built-in-benchmarks",
+    Library "your-library",
+    ImportPack "import-a-benchmark",
+    PublicExample "public-example",
+    Preview "preview-a-benchmark",
+    ExportPack "export-a-benchmark",
+    Editor "benchmark-editor",
+    FixedOrRotating "fixed-or-rotating",
+    PackName "name-and-version",
+    Credits "credits-and-reuse-terms",
+    Problems "problems",
+    ProblemLabels "id-category-skill-and-level",
+    GradingRules "grading-rules",
+    Prompt "prompt-and-reference",
+    Variants "variants",
+    Validate "validate-and-preview",
+
+    Tools "tools-menu",
+    Appearance "appearance",
+    Keys "keyboard-shortcuts",
+    RebuildIndex "rebuild-index",
+    Preferences "damaged-preferences",
+}
+
+impl Topic {
+    pub fn place(self) -> Option<Place> {
+        manual().find(self.address())
+    }
+
+    /// The heading and the first paragraph of the section.
+    fn words(self) -> (String, String) {
+        let section = self.place().and_then(|place| manual().section(place));
+        section.map_or_else(Default::default, |s| (s.title.clone(), s.summary()))
+    }
+}
+
+/// A name on the screen, with the section that explains it if there is one.
+#[derive(Clone, Copy)]
+pub struct Label<'a> {
+    pub text: &'a str,
+    pub topic: Option<Topic>,
+}
+
+impl<'a> From<&'a str> for Label<'a> {
+    fn from(text: &'a str) -> Self {
+        Self { text, topic: None }
+    }
+}
+
+impl<'a> From<&'a String> for Label<'a> {
+    fn from(text: &'a String) -> Self {
+        Self { text, topic: None }
+    }
+}
+
+impl<'a> From<(&'a str, Topic)> for Label<'a> {
+    fn from((text, topic): (&'a str, Topic)) -> Self {
+        Self {
+            text,
+            topic: Some(topic),
+        }
+    }
+}
+
+/// A part of the screen that a section explains.
+#[derive(Clone, Copy, Debug)]
+pub struct Target {
+    pub topic: Topic,
+    pub rect: Rect,
+    pub layer: LayerId,
+    pub kind: Kind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// A control, a title or a group of them.
+    Part,
+    /// A "?", which marks itself.
+    Sign,
+    /// A whole page, which answers only where nothing else does.
+    Page,
+}
+
+/// Keeps track of the targets of a frame and answers a click with Ctrl held.
+/// It works as a plugin of the toolkit, because it has to see a click before
+/// the control below the pointer does.
+#[derive(Default)]
+pub struct Help {
+    /// The targets of this frame, and of the last one while this one is drawn.
+    targets: Vec<Target>,
+    before: Vec<Target>,
+    asked: Option<Topic>,
+    /// The section on screen, whose sign is filled.
+    reading: Option<Place>,
+    /// Bring the option into view once the manual has taken its room.
+    reveal: Option<Topic>,
+    held_since: Option<f64>,
+    /// Ctrl belongs to a shortcut or to zooming, not to a question.
+    busy: bool,
+    swallowed: bool,
+}
+
+/// How long Ctrl is held before the page shows what can be asked about.
+const HOLD: f64 = 0.35;
+
+impl Help {
+    /// The smallest target at a point, on the layer that is on top there.
+    pub fn at(targets: &[Target], layer: LayerId, pos: Pos2) -> Option<Target> {
+        let area = |t: &Target| (t.kind == Kind::Page, t.rect.area());
+        targets
+            .iter()
+            .filter(|t| t.layer == layer && t.rect.contains(pos))
+            .min_by(|a, b| {
+                let (a, b) = (area(a), area(b));
+                a.0.cmp(&b.0).then(a.1.total_cmp(&b.1))
+            })
+            .copied()
+    }
+}
+
+/// Ctrl alone, or Command on a Mac.
+fn asks(modifiers: egui::Modifiers) -> bool {
+    modifiers.command && !modifiers.shift && !modifiers.alt
+}
+
+fn layer_at(ctx: &Context, pos: Pos2) -> LayerId {
+    ctx.layer_id_at(pos).unwrap_or(LayerId::background())
+}
+
+impl egui::Plugin for Help {
+    fn debug_name(&self) -> &'static str {
+        "help"
+    }
+
+    fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
+        input.events.retain(|event| match *event {
+            Event::ModifiersChanged(now) => {
+                self.busy &= now.command;
+                true
+            }
+            Event::PointerButton {
+                pos,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers,
+            } => {
+                if !pressed {
+                    // The press never arrived, so its end would confuse.
+                    return !std::mem::take(&mut self.swallowed);
+                }
+                self.swallowed = false;
+                if !asks(modifiers) {
+                    return true;
+                }
+                match Self::at(&self.targets, layer_at(ctx, pos), pos) {
+                    Some(target) => {
+                        self.asked = Some(target.topic);
+                        self.swallowed = true;
+                        false
+                    }
+                    None => true,
+                }
+            }
+            // The key that asks is reported like any other key.
+            Event::Key {
+                key: Key::ControlLeft | Key::ControlRight | Key::SuperLeft | Key::SuperRight,
+                ..
+            } => true,
+            Event::Key { modifiers, .. } | Event::MouseWheel { modifiers, .. } => {
+                self.busy |= modifiers.command;
+                true
+            }
+            _ => true,
+        });
+    }
+
+    fn on_begin_pass(&mut self, _ui: &mut Ui) {
+        self.before = std::mem::take(&mut self.targets);
+    }
+
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        let (held, now, pointer) =
+            ctx.input(|i| (asks(i.modifiers), i.time, i.pointer.latest_pos()));
+        let since = *self.held_since.get_or_insert(now);
+        if !held || self.busy {
+            self.held_since = None;
+            ctx.animate_bool_with_time(Id::unique("help-marks"), false, 0.);
+            return;
+        }
+        let hovered = pointer.and_then(|pos| Self::at(&self.targets, layer_at(&ctx, pos), pos));
+        if let Some(target) = hovered {
+            ctx.set_cursor_icon(CursorIcon::Help);
+            if target.kind != Kind::Page {
+                spot(&ctx, target, colors(ui));
+            }
+        }
+        if now - since < HOLD {
+            let rest = std::time::Duration::from_secs_f64(HOLD - (now - since));
+            ctx.request_repaint_after(rest);
+            return;
+        }
+        let time = ui.style().animation_time;
+        let near = ctx.animate_bool_with_time(Id::unique("help-marks"), true, time);
+        let c = colors(ui);
+        for target in &self.targets {
+            // What lies under an open dialog cannot be asked about.
+            if target.kind == Kind::Part && layer_at(&ctx, target.rect.center()) == target.layer {
+                let outline = Stroke::new(1.0_f32, c.accent.gamma_multiply(0.5 * near));
+                ctx.layer_painter(target.layer)
+                    .with_clip_rect(target.rect.expand(3.))
+                    .rect_stroke(target.rect.expand(2.), 6, outline, StrokeKind::Inside);
+            }
+        }
+    }
+}
+
+/// The option under the pointer while Ctrl is held, with the name of the
+/// section that a click opens.
+fn spot(ctx: &Context, target: Target, c: &Palette) {
+    let around = target.rect.expand(3.);
+    let painter = ctx.layer_painter(target.layer);
+    painter.rect(
+        around,
+        7,
+        c.accent.gamma_multiply(0.08),
+        Stroke::new(1.5_f32, c.accent),
+        StrokeKind::Inside,
+    );
+    let name = format!("Manual: {}", target.topic.words().0);
+    let top = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::unique("help-name")));
+    let galley = top.layout_no_wrap(name, medium(size::SMALL), c.on_primary);
+    let window = ctx.content_rect().shrink(4.);
+    let area = Align2::LEFT_BOTTOM.anchor_size(
+        around.left_top() - vec2(0., 3.),
+        galley.size() + vec2(14., 8.),
+    );
+    let shift = vec2(
+        (window.right() - area.right()).min(0.) + (window.left() - area.left()).max(0.),
+        // Above the option, or under it at the top of the window.
+        if area.top() < window.top() {
+            around.height() + area.height() + 6.
+        } else {
+            0.
+        },
+    );
+    let area = area.translate(shift);
+    top.rect_filled(area, 6, c.primary);
+    top.galley(area.min + vec2(7., 4.), galley, c.on_primary);
+}
+
+fn with<R: Default>(ctx: &Context, f: impl FnOnce(&mut Help) -> R) -> R {
+    ctx.with_plugin(f).unwrap_or_default()
+}
+
+fn add(ui: &Ui, rect: Rect, topic: Topic, kind: Kind) {
+    let visible = rect.intersect(ui.clip_rect());
+    let target = Target {
+        topic,
+        rect: visible,
+        layer: ui.layer_id(),
+        kind,
+    };
+    let reveal = with(ui.ctx(), |help| {
+        if visible.is_positive() {
+            help.targets.push(target);
+        }
+        kind != Kind::Page && help.reveal == Some(topic)
+    });
+    if reveal && !visible.contains_rect(rect) {
+        ui.scroll_to_rect(rect.expand2(vec2(0., space::XXL)), None);
+    }
+}
+
+/// Say which section explains an area. Where areas overlap the smallest one
+/// answers, so a group can have a section and an option in it another.
+pub fn explains(ui: &Ui, rect: Rect, topic: Topic) {
+    add(ui, rect, topic, Kind::Part);
+}
+
+/// Say which section explains a page as a whole.
+pub fn page(ui: &Ui, rect: Rect, topic: Topic) {
+    add(ui, rect, topic, Kind::Page);
+}
+
+/// The same for whatever a function draws.
+pub fn about<R>(ui: &mut Ui, topic: Topic, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let drawn = ui.scope(contents);
+    explains(ui, drawn.response.rect, topic);
+    drawn.inner
+}
+
+/// The same for a single control.
+pub trait Explained {
+    fn about(self, ui: &Ui, topic: Topic) -> Self;
+}
+
+impl Explained for Response {
+    fn about(self, ui: &Ui, topic: Topic) -> Self {
+        explains(ui, self.rect, topic);
+        self
+    }
+}
+
+/// The "?" beside a label. It stays out of the way of Tab, which would
+/// otherwise stop twice at every option. F1 does the same from the option.
+pub fn sign(ui: &mut Ui, topic: Topic) {
+    let (rect, _) = ui.allocate_exact_size(vec2(SIDE, SIDE), Sense::hover());
+    sign_in(ui, rect, topic);
+}
+
+/// The side of a sign.
+pub const SIDE: f32 = 16.;
+
+/// The same at a place of its own, beside text that is painted.
+pub fn sign_in(ui: &mut Ui, rect: Rect, topic: Topic) {
+    let c = colors(ui);
+    let id = ui.scope_id().with(("help", topic, ui.next_auto_id()));
+    let response = ui.interact(rect.expand(4.), id, Sense::CLICK);
+    let (name, summary) = topic.words();
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, format!("Help: {name}")));
+    if ui.is_rect_visible(rect) {
+        let time = ui.style().animation_time;
+        let near = ui
+            .ctx()
+            .animate_bool_with_time(id.with("near"), response.hovered(), time);
+        let open = with(ui.ctx(), |help| {
+            help.reading.is_some() && help.reading == topic.place()
+        });
+        if open {
+            ui.painter().circle_filled(rect.center(), 7.4, c.accent);
+            icons::question(ui.painter(), rect.shrink(0.5), c.sheet);
+        } else {
+            let ground = c.accent_soft.gamma_multiply(near);
+            ui.painter().circle_filled(rect.center(), 8., ground);
+            let ink = c.muted.lerp_to_gamma(c.accent, near);
+            icons::paint(ui.painter(), rect.shrink(0.5), icons::Icon::Help, ink);
+        }
+    }
+    add(ui, rect, topic, Kind::Sign);
+    if response.clicked() {
+        with(ui.ctx(), |help| help.asked = Some(topic));
+    }
+    response
+        .on_hover_cursor(CursorIcon::Help)
+        .on_hover_ui(|ui| {
+            ui.set_max_width(300.);
+            ui.spacing_mut().item_spacing.y = 5.;
+            ui.label(words(name, Weight::Semibold, size::BODY, c.ink));
+            ui.label(words(summary, Weight::Regular, size::BODY, c.secondary));
+            small(ui, "Click to read more in the manual.");
+        });
+}
+
+/// A name with its sign, on one line.
+pub fn named(ui: &mut Ui, label: Label<'_>, height: f32, name: impl FnOnce(&mut Ui, &str)) {
+    match label.topic {
+        None => name(ui, label.text),
+        Some(topic) => {
+            let drawn = ui.scope(|ui| {
+                line(ui, height, |ui| {
+                    const GAP: f32 = 5.;
+                    ui.spacing_mut().item_spacing.x = GAP;
+                    // A long name wraps early enough to leave the sign its room.
+                    let room = ui.available_width() - SIDE - GAP;
+                    ui.scope(|ui| {
+                        ui.set_max_width(room);
+                        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+                        name(ui, label.text);
+                    });
+                    sign(ui, topic);
+                });
+            });
+            explains(ui, drawn.response.rect, topic);
+        }
+    }
+}
+
+/// The section somebody asked for since the last frame.
+pub fn asked(ctx: &Context) -> Option<Topic> {
+    with(ctx, |help| help.asked.take())
+}
+
+/// The section for whatever the keyboard is on, or for the page.
+pub fn here(ctx: &Context) -> Option<Topic> {
+    let focused = ctx.memory(|m| m.focused()).and_then(|id| {
+        ctx.viewport(|v| {
+            let widgets = &v.prev_pass.widgets;
+            let layer = widgets.order(id)?.0;
+            Some((layer, widgets.get(id)?.interact_rect.center()))
+        })
+    });
+    let top = ctx.memory(|m| m.top_modal_layer());
+    with(ctx, |help| {
+        let at_focus = focused.and_then(|(layer, pos)| Help::at(&help.before, layer, pos));
+        let whole = || {
+            let layer = top.unwrap_or(LayerId::background());
+            let mut pages = help
+                .before
+                .iter()
+                .filter(|t| t.kind == Kind::Page && t.layer == layer);
+            pages.next_back().copied()
+        };
+        at_focus.or_else(whole).map(|t| t.topic)
+    })
+}
+
+/// Tell the signs which section is on screen.
+pub fn reading(ctx: &Context, place: Option<Place>) {
+    with(ctx, |help| help.reading = place);
+}
+
+/// Keep an option in view while the page makes room for the manual.
+pub fn reveal(ctx: &Context, topic: Option<Topic>) {
+    with(ctx, |help| help.reveal = topic);
+}
+
+pub fn install(ctx: &Context) {
+    ctx.add_plugin(Help::default());
+}
+
+/// What the last frame can explain, for the tests.
+#[cfg(test)]
+pub fn targets(ctx: &Context) -> Vec<Target> {
+    with(ctx, |help| help.targets.clone())
+}

@@ -17,6 +17,19 @@ pub(super) struct Library {
     pub review: Option<Pack>,
 }
 
+impl Library {
+    /// The section about what the page shows now.
+    pub fn subject(&self) -> Topic {
+        if self.review.is_some() {
+            Topic::Preview
+        } else if self.draft.is_some() {
+            Topic::Editor
+        } else {
+            Topic::Benchmarks
+        }
+    }
+}
+
 struct Draft {
     pack: Pack,
     checked: Vec<bool>,
@@ -148,9 +161,12 @@ impl Draft {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Edit benchmark"),
+            ("Edit benchmark", Topic::Editor),
             |ui| {
-                if primary(ui, "Validate and preview").clicked() {
+                if primary(ui, "Validate and preview")
+                    .about(ui, Topic::Validate)
+                    .clicked()
+                {
                     outcome = Outcome::Preview;
                 }
             },
@@ -160,11 +176,10 @@ impl Draft {
         scroll_page(ui, ("draft", self.view.token), WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
             if self.view.discard {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "Discard this draft? Edits that were not added to the library are lost.",
-                    |ui| {
+                let question =
+                    "Discard this draft? Edits that were not added to the library are lost.";
+                help::about(ui, Topic::Editor, |ui| {
+                    callout_with(ui, Tone::Warn, question, |ui| {
                         ui.horizontal(|ui| {
                             if secondary(ui, "Discard draft").clicked() {
                                 outcome = Outcome::Discard;
@@ -173,8 +188,8 @@ impl Draft {
                                 self.view.discard = false;
                             }
                         });
-                    },
-                );
+                    });
+                });
             }
             add = self.form(ui, &mut outcome);
         });
@@ -192,10 +207,10 @@ impl Draft {
         };
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing.x = space::M;
-            cell(ui, 320., "Name", |ui| {
+            cell(ui, 320., ("Name", Topic::PackName), |ui| {
                 ui.add(input(&mut self.pack.name).desired_width(f32::INFINITY));
             });
-            cell(ui, 110., "Version", |ui| {
+            cell(ui, 110., ("Version", Topic::PackName), |ui| {
                 ui.add(input(&mut self.pack.version).desired_width(f32::INFINITY));
             });
         });
@@ -203,17 +218,15 @@ impl Draft {
             ui,
             "Names, versions, IDs, categories and skills use 1–64 letters (ASCII), digits, hyphens, underscores or dots. Save edits under a new version.",
         );
-        disclosure(
-            ui,
-            ("draft-credits", self.view.token),
-            "Credits and reuse terms",
-            |ui| {
-                for (title, value) in [
-                    ("Author / credits", &mut m.author),
-                    ("Source", &mut m.source),
-                    ("Reuse terms", &mut m.license),
-                    ("Selection", &mut m.selection),
-                ] {
+        let credits = ("Credits and reuse terms", Topic::Credits);
+        disclosure(ui, ("draft-credits", self.view.token), credits, |ui| {
+            for (title, value) in [
+                ("Author / credits", &mut m.author),
+                ("Source", &mut m.source),
+                ("Reuse terms", &mut m.license),
+                ("Selection", &mut m.selection),
+            ] {
+                let row = |ui: &mut Ui| {
                     field(ui, title, |ui| {
                         // One paragraph that wraps, because the end of a source
                         // or of a checksum matters as much as its start.
@@ -223,10 +236,11 @@ impl Draft {
                             *value = value.replace('\n', " ");
                         }
                     });
-                }
-            },
-        );
-        section(ui, "Problems");
+                };
+                help::about(ui, Topic::Credits, row);
+            }
+        });
+        section(ui, ("Problems", Topic::Problems));
         hint(
             ui,
             if m.fixed {
@@ -235,7 +249,7 @@ impl Draft {
                 "Families of variants, for Replay and Fresh. One variant repeats and another is drawn fresh."
             },
         );
-        ui.horizontal(|ui| {
+        let chosen = ui.horizontal(|ui| {
             ui.label(words(
                 format!(
                     "{} of {} selected",
@@ -253,11 +267,12 @@ impl Draft {
                 self.checked.fill(false);
             }
         });
+        chosen.response.about(ui, Topic::Problems);
         let mut remove = None;
         let mut move_up = None;
         let single = self.checked.len() == 1;
         let token = self.view.token;
-        list(ui, |ui| {
+        let problems = |ui: &mut Ui| {
             for (i, f) in self.pack.families.iter_mut().enumerate() {
                 if i > 0 {
                     list_divider(ui);
@@ -309,7 +324,8 @@ impl Draft {
                     );
                 });
             }
-        });
+        };
+        help::about(ui, Topic::Problems, |ui| list(ui, problems));
         if let Some(i) = remove {
             self.pack.families.remove(i);
             m.ids.remove(i);
@@ -328,8 +344,12 @@ impl Draft {
                 && Push::new(Look::Secondary, "Add problem")
                     .icon(Icon::Plus)
                     .show(ui)
+                    .about(ui, Topic::Problems)
                     .clicked();
-            if quiet(ui, "Preview selected problems").clicked() {
+            if quiet(ui, "Preview selected problems")
+                .about(ui, Topic::Validate)
+                .clicked()
+            {
                 *outcome = Outcome::Preview;
             }
         });
@@ -346,16 +366,69 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
             ("Category", &mut f.category),
             ("Skill", &mut f.skill),
         ] {
-            cell(ui, if label == "ID" { 220. } else { 150. }, label, |ui| {
+            let width = if label == "ID" { 220. } else { 150. };
+            cell(ui, width, (label, Topic::ProblemLabels), |ui| {
                 ui.add(input(text).desired_width(f32::INFINITY));
             });
         }
-        cell(ui, 100., "Level", |ui| {
+        cell(ui, 100., ("Level", Topic::ProblemLabels), |ui| {
             number(ui, &mut f.difficulty, 1..=3, 1.);
         });
     });
-    caption(ui, "Grading");
-    let current = match f.rubric {
+    help::about(ui, Topic::GradingRules, |ui| grading(ui, &mut f.rubric));
+    let mut delete = None;
+    for (j, e) in f.variants.iter_mut().enumerate() {
+        if !fixed {
+            ui.add_space(space::XS);
+            ui.horizontal(|ui| {
+                headed(ui, &format!("Variant {}", j + 1), Topic::Variants);
+                if quiet(ui, "Remove variant")
+                    .about(ui, Topic::Variants)
+                    .clicked()
+                {
+                    delete = Some(j);
+                }
+            });
+        }
+        let area = |ui: &mut Ui, text: &mut String, rows| {
+            ui.add(text_area(text, rows).font(egui::TextStyle::Monospace));
+        };
+        let topic = Topic::Prompt;
+        field(ui, ("Prompt sent to model", topic), |ui| {
+            area(ui, &mut e.prompt, 3);
+        });
+        let mut other = |ui: &mut Ui, i| match i {
+            0 => field(ui, ("Reference (private during evaluation)", topic), |ui| {
+                area(ui, &mut e.reference, 2);
+            }),
+            _ => field(ui, ("Explanation", topic), |ui| {
+                area(ui, &mut e.rationale, 2);
+            }),
+        };
+        if ui.available_width() >= 560. {
+            beside(ui, 2, space::M, other);
+        } else {
+            other(ui, 0);
+            other(ui, 1);
+        }
+    }
+    if let Some(j) = delete {
+        f.variants.remove(j);
+    }
+    if !fixed
+        && f.variants.len() < 128
+        && secondary(ui, "Add variant")
+            .about(ui, Topic::Variants)
+            .clicked()
+    {
+        f.variants.push(empty());
+    }
+}
+
+fn grading(ui: &mut Ui, rubric: &mut Rubric) {
+    let name = ("Grading", Topic::GradingRules);
+    help::named(ui, name.into(), 16., |ui, name| caption(ui, name));
+    let current = match rubric {
         Rubric::Exact => 0,
         Rubric::JsonFields => 1,
         Rubric::BbehV1 => 2,
@@ -374,7 +447,7 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
         ],
     );
     if choice != current {
-        f.rubric = match choice {
+        *rubric = match choice {
             0 => Rubric::Exact,
             1 => Rubric::JsonFields,
             2 => Rubric::BbehV1,
@@ -383,7 +456,7 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
             },
         };
     }
-    match &mut f.rubric {
+    match rubric {
         Rubric::Written { criteria } => {
             hint(ui, "One criterion per field. Requires review.");
             for c in criteria.iter_mut() {
@@ -407,40 +480,6 @@ fn problem_fields(ui: &mut Ui, id: &mut String, fixed: bool, f: &mut Family) {
             "Uses the BBEH final-answer extraction and normalization rules.",
         ),
         _ => hint(ui, "Require the exact reference, including whitespace."),
-    }
-    let mut delete = None;
-    for (j, e) in f.variants.iter_mut().enumerate() {
-        if !fixed {
-            ui.add_space(space::XS);
-            ui.horizontal(|ui| {
-                heading(ui, format!("Variant {}", j + 1));
-                if quiet(ui, "Remove variant").clicked() {
-                    delete = Some(j);
-                }
-            });
-        }
-        let area = |ui: &mut Ui, text: &mut String, rows| {
-            ui.add(text_area(text, rows).font(egui::TextStyle::Monospace));
-        };
-        field(ui, "Prompt sent to model", |ui| area(ui, &mut e.prompt, 3));
-        let mut other = |ui: &mut Ui, i| match i {
-            0 => field(ui, "Reference (private during evaluation)", |ui| {
-                area(ui, &mut e.reference, 2);
-            }),
-            _ => field(ui, "Explanation", |ui| area(ui, &mut e.rationale, 2)),
-        };
-        if ui.available_width() >= 560. {
-            beside(ui, 2, space::M, other);
-        } else {
-            other(ui, 0);
-            other(ui, 1);
-        }
-    }
-    if let Some(j) = delete {
-        f.variants.remove(j);
-    }
-    if !fixed && f.variants.len() < 128 && secondary(ui, "Add variant").clicked() {
-        f.variants.push(empty());
     }
 }
 
@@ -574,14 +613,19 @@ impl App {
         let back = page_bar_back(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Benchmark"),
+            ("Benchmark", Topic::Preview),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
-                use_pack = primary(ui, "Use in new snapshot").clicked();
+                use_pack = primary(ui, "Use in new snapshot")
+                    .about(ui, Topic::BenchmarkSize)
+                    .clicked();
                 save = companion(ui, "Add to library")
+                    .about(ui, Topic::Library)
                     .on_hover_text("Keep this version in your local library.")
                     .clicked();
-                edit = companion(ui, "Edit or select subset").clicked();
+                edit = companion(ui, "Edit or select subset")
+                    .about(ui, Topic::Editor)
+                    .clicked();
             },
         );
         scroll_page(ui, "pack-preview", WIDTH, |ui| {
@@ -594,11 +638,8 @@ impl App {
                     size::BODY,
                     c.secondary,
                 ));
-                tag(
-                    ui,
-                    if pack.fixed() { "Fixed" } else { "Rotating" },
-                    Tone::Neutral,
-                );
+                let kind = if pack.fixed() { "Fixed" } else { "Rotating" };
+                tag(ui, kind, Tone::Neutral).about(ui, Topic::FixedOrRotating);
             });
             if let Some(m) = &pack.manifest {
                 selectable(ui, |ui| hint(ui, format!("{} · {}", m.author, m.license)));
@@ -613,7 +654,8 @@ impl App {
             );
             ui.add_space(space::XS);
             if let Some(m) = &pack.manifest {
-                disclosure(ui, "pack-source", "Source and verification", |ui| {
+                let source = ("Source and verification", Topic::Credits);
+                disclosure(ui, "pack-source", source, |ui| {
                     selectable(ui, |ui| {
                         hint(ui, &m.source);
                         hint(
@@ -636,16 +678,21 @@ impl App {
                     "Legacy pack · no embedded digest. Check author and redistribution terms.",
                 );
             }
-            disclosure(ui, "pack-share", "Share a copy", |ui| {
+            let copy = ("Share a copy", Topic::ExportPack);
+            disclosure(ui, "pack-share", copy, |ui| {
                 callout_with(
                     ui,
                     Tone::Warn,
                     "Shared files include prompts, references, explanations and criteria. Check for private text and reuse restrictions.",
-                    |ui| share = secondary(ui, "Export pack…").clicked(),
+                    |ui| {
+                        share = secondary(ui, "Export pack…")
+                            .about(ui, Topic::ExportPack)
+                            .clicked();
+                    },
                 );
             });
-            section(ui, "Problems");
-            pack_problems(ui, pack);
+            section(ui, ("Problems", Topic::Preview));
+            help::about(ui, Topic::Preview, |ui| pack_problems(ui, pack));
         });
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
@@ -677,16 +724,18 @@ impl App {
         page_bar(
             ui,
             Edges::column(ui, WIDTH),
-            |ui| title(ui, "Benchmarks"),
+            |ui| titled(ui, "Benchmarks", Topic::Benchmarks),
             |ui| {
                 ui.spacing_mut().item_spacing.x = 7.;
                 if primary(ui, "New collection")
+                    .about(ui, Topic::FixedOrRotating)
                     .on_hover_text("A fixed set of problems, asked again in every snapshot.")
                     .clicked()
                 {
                     create = Some(true);
                 }
                 if companion(ui, "New rotating collection")
+                    .about(ui, Topic::FixedOrRotating)
                     .on_hover_text("Use variants for Replay and Fresh.")
                     .clicked()
                 {
@@ -696,6 +745,7 @@ impl App {
                     .icon(Icon::Folder)
                     .height(CONTROL + 2.)
                     .show(ui)
+                    .about(ui, Topic::ImportPack)
                     .on_hover_text(
                         "Open a shared benchmark file. It is previewed before anything is added.",
                     )
@@ -723,8 +773,8 @@ impl App {
                 ui,
                 "Question sets you can run against any model. Preview questions locally before choosing a model.",
             );
-            section(ui, "Built in");
-            list(ui, |ui| {
+            section(ui, ("Built in", Topic::BuiltIn));
+            let presets = |ui: &mut Ui| {
                 let all = [Preset::Quick, Preset::Standard, Preset::Thorough];
                 for (i, option) in all.into_iter().enumerate() {
                     if i > 0 {
@@ -736,7 +786,8 @@ impl App {
                         preset = Some(option);
                     }
                 }
-            });
+            };
+            help::about(ui, Topic::BuiltIn, |ui| list(ui, presets));
             hint(
                 ui,
                 "Generated questions on programming, math, reasoning, instructions and context. Choosing one opens a new snapshot with it.",
@@ -744,15 +795,16 @@ impl App {
             ui.add_space(space::M);
             egui::Sides::new().height(CONTROL).show(
                 ui,
-                |ui| heading(ui, "Your library"),
+                |ui| headed(ui, "Your library", Topic::Library),
                 |ui| {
                     refresh = quiet(ui, "Refresh")
+                        .about(ui, Topic::Library)
                         .on_hover_text("Read the library folder again.")
                         .clicked();
                 },
             );
             if files.is_empty() {
-                egui::Frame::new()
+                let none = egui::Frame::new()
                     .fill(c.sunken)
                     .corner_radius(RADIUS_LARGE)
                     .inner_margin(18)
@@ -769,8 +821,9 @@ impl App {
                             "Use Add to library from a preview to keep a local version.",
                         );
                     });
+                none.response.about(ui, Topic::Library);
             } else {
-                list(ui, |ui| {
+                let saved = |ui: &mut Ui| {
                     for (i, path) in files.iter().enumerate() {
                         if i > 0 {
                             list_divider(ui);
@@ -781,17 +834,19 @@ impl App {
                             open = Some(path.clone());
                         }
                     }
-                });
+                };
+                help::about(ui, Topic::Library, |ui| list(ui, saved));
             }
-            section(ui, "Public example");
-            list(ui, |ui| {
+            section(ui, ("Public example", Topic::PublicExample));
+            let public = |ui: &mut Ui| {
                 example = pack_row(
                     ui,
                     egui::Id::unique("library-example"),
                     "BBEH · Modelshot subset",
                     "30 problems",
                 );
-            });
+            };
+            help::about(ui, Topic::PublicExample, |ui| list(ui, public));
             hint(
                 ui,
                 "10 each of multi-step arithmetic, spatial reasoning and temporal sequences. Unofficial fixed subset. Public material can be familiar to a model.",
