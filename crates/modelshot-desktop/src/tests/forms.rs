@@ -323,8 +323,9 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
 
     app.page = Page::Schedule;
     let form = visible(&mut app, &ctx);
-    assert!(form.contains(MIXED), "{form}");
-    assert!(form.contains("Choose a provider of the same kind as the baseline."));
+    let advice = "Take one snapshot with Ollama first, then schedule it.";
+    assert!(form.contains(advice), "{form}");
+    assert!(form.contains("The baseline and the model must both be real or both simulated."));
     click(&mut app, &ctx, "Review schedule");
     assert_eq!(app.page, Page::Schedule);
     assert!(app.timer.is_none() && app.job.is_none());
@@ -334,6 +335,18 @@ fn a_simulation_and_a_real_run_never_share_a_schedule() {
     assert!(visible(&mut app, &ctx).contains(MIXED));
     click(&mut app, &ctx, "Review snapshot");
     assert_eq!(app.page, Page::Confirm { schedule: false });
+
+    // The way out takes along what was typed, and starts nothing.
+    app.navigate(Page::Schedule);
+    app.edit_recheck(base.study().unwrap());
+    app.editor.provider = Provider::Ollama;
+    app.editor.name = "my-model".into();
+    click(&mut app, &ctx, "Take that snapshot");
+    assert_eq!(app.page, Page::New);
+    assert_eq!(app.editor.provider, Provider::Ollama);
+    assert_eq!(app.editor.name, "my-model");
+    assert!(!app.editor.paired && !app.editor.consent && !app.editor.execute);
+    assert!(app.job.is_none() && app.timer.is_none());
 }
 
 #[test]

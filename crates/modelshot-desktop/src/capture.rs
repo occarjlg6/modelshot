@@ -229,7 +229,9 @@ impl App {
         let base = baseline.as_deref().and_then(Opened::study);
         let paired = scheduling || self.editor.paired;
         let mut leave = false;
-        let blank = paired && (base.is_none() || !self.editor.paired);
+        let mut keep = false;
+        let choosing = scheduling && self.shell.choosing;
+        let blank = choosing || paired && (base.is_none() || !self.editor.paired);
         let edges = if blank {
             Edges::column(ui, PAGE_WIDTH)
         } else {
@@ -251,7 +253,9 @@ impl App {
                 );
             },
             |ui| {
-                if paired && !scheduling {
+                if choosing && base.is_some() {
+                    keep = quiet(ui, "Keep the current one").clicked();
+                } else if paired && !scheduling {
                     leave = quiet(ui, "Start new instead")
                         .on_hover_text(
                             "Leave the recheck and return to your own new snapshot form.",
@@ -263,6 +267,9 @@ impl App {
         if leave {
             self.restore_draft();
             return;
+        }
+        if keep {
+            self.shell.choosing = false;
         }
         if blank {
             shell::scroll_page(ui, "no-baseline", PAGE_WIDTH, |ui| {
@@ -299,7 +306,7 @@ impl App {
     /// A recheck needs a snapshot to repeat: one of the saved ones, or a first
     /// one when there is none yet.
     fn choose_baseline(&mut self, ui: &mut Ui) {
-        const SHOWN: usize = 6;
+        const SHOWN: usize = 12;
         if self.history.entries.is_empty() {
             empty(
                 ui,
@@ -326,6 +333,7 @@ impl App {
         );
         ui.add_space(space::XS);
         let now = now_ms().unwrap_or_default();
+        let current = self.baseline.as_ref().map(|b| b.entry.id.as_str());
         list(ui, |ui| {
             let newest = self.history.entries.iter().rev().take(SHOWN);
             for (i, entry) in newest.enumerate() {
@@ -334,16 +342,24 @@ impl App {
                 }
                 let age = ago(entry.time_ms, now);
                 let id = egui::Id::unique(("repeat", &entry.id));
-                let name = format!("Repeat {}, {age}", model_name(entry));
+                let name = format!(
+                    "Repeat {}, {}, {age}",
+                    model_name(entry),
+                    editor::asked(entry)
+                );
                 let chosen = row(ui, id, &name, |ui| {
-                    Mark::recorded(&entry.provider).show(ui, colors(ui).secondary);
+                    if current == Some(&entry.id) {
+                        icons::icon(ui, Icon::BaselineSet, 16., colors(ui).accent);
+                    } else {
+                        Mark::recorded(&entry.provider).show(ui, colors(ui).secondary);
+                    }
                     egui::Sides::new().shrink_left().truncate().show(
                         ui,
                         |ui| {
                             let c = colors(ui);
                             let name = model_name(entry);
                             ui.label(words(name, Weight::Medium, size::BODY, c.ink));
-                            small(ui, age);
+                            small(ui, format!("{}  ·  {age}", editor::asked(entry)));
                         },
                         |ui| {
                             if entry.partial() {
@@ -360,6 +376,9 @@ impl App {
                 }
             }
         });
+        if self.history.entries.len() > SHOWN {
+            small(ui, "To repeat an older one, pin it in Snapshots.");
+        }
         ui.add_space(space::XS);
         if secondary(ui, "Choose a file…").clicked() {
             self.action = Some(Action::Dialog(Picker::Pin));
@@ -380,7 +399,7 @@ impl App {
         if paired && let Some(b) = baseline {
             heading(ui, "Questions to repeat");
             if baseline_card(ui, b, scheduling) {
-                self.action = Some(Action::Dialog(Picker::Pin));
+                self.shell.choosing = true;
             }
             ui.add_space(space::S);
             // The ordinary recheck keeps the model, so its form stays short.
@@ -395,7 +414,7 @@ impl App {
                     editor::provider_label(self.editor.provider),
                     match self.editor.name.trim() {
                         "" => "no model yet",
-                        name => name,
+                        name => editor::chosen_name(self.editor.provider, name),
                     }
                 ),
                 Weight::Medium,
@@ -536,7 +555,7 @@ impl App {
         if schedule::interval(&self.every).is_ok() {
             hint(
                 ui,
-                "Use 30m, 6h or 7d. Results go to Snapshots while the app is open. Missed runs are skipped.",
+                "Runs only while Modelshot is open, because closing it ends the schedule. Runs missed while the computer sleeps are skipped.",
             );
         } else {
             problem(
@@ -577,14 +596,51 @@ impl App {
         divider(ui);
         ui.add_space(space::S);
         destination(ui, provider);
-        if mixed {
-            // It stops a schedule. A single run can still be made and read.
-            let tone = if scheduling { Tone::Bad } else { Tone::Warn };
-            callout(ui, tone, "A simulation cannot be compared with a real run.");
+        let code = plan.settings.code;
+        if mixed && scheduling {
+            self.first_real(ui);
+        } else if mixed {
+            // A single run can still be made and read.
+            callout(
+                ui,
+                Tone::Warn,
+                "A simulation cannot be compared with a real run.",
+            );
         }
-        if !scheduling && plan.settings.code && !provider.remote() && !provider.local() {
+        if !scheduling && code && !provider.remote() && !provider.local() {
             ui.add_space(space::S);
             sandbox(ui, &mut self.editor.execute);
+        }
+    }
+
+    /// Why the chosen model cannot repeat this baseline, and the way to a
+    /// schedule that can run.
+    fn first_real(&mut self, ui: &mut Ui) {
+        let provider = self.editor.provider;
+        if provider == Provider::Manual {
+            // The next step says why this cannot run at all.
+            return;
+        }
+        if provider == Provider::Mock {
+            let text = "The baseline has real answers. A simulation cannot repeat it.";
+            callout(ui, Tone::Warn, text);
+            return;
+        }
+        let name = editor::provider_label(provider);
+        let mut go = false;
+        callout_with(
+            ui,
+            Tone::Warn,
+            &format!(
+                "The baseline is a simulation. Take one snapshot with {name} first, then schedule it."
+            ),
+            |ui| go = secondary(ui, "Take that snapshot").clicked(),
+        );
+        if go {
+            // What was typed here goes along.
+            let typed = self.editor.as_saved();
+            self.navigate(Page::New);
+            self.editor.use_model(&typed);
         }
     }
 
@@ -619,7 +675,7 @@ impl App {
         } else if scheduling && schedule::interval(&self.every).is_err() {
             Some("Correct the interval to continue.")
         } else if scheduling && self.mixed(base) {
-            Some("Choose a provider of the same kind as the baseline.")
+            Some("The baseline and the model must both be real or both simulated.")
         } else {
             None
         };
@@ -729,17 +785,22 @@ impl App {
                 format!(
                     "{}  /  {}",
                     editor::provider_label(timer.model.provider),
-                    timer.model.requested
+                    editor::chosen_name(timer.model.provider, &timer.model.requested)
                 ),
             );
             fact(
                 ui,
                 "Compared with",
-                format!(
-                    "{}, {}",
-                    model_name(&timer.previous.entry),
-                    when(timer.previous.entry.time_ms)
-                ),
+                if done == 0 {
+                    format!(
+                        "{}, {}",
+                        model_name(&timer.previous.entry),
+                        when(timer.previous.entry.time_ms)
+                    )
+                } else {
+                    // Each run repeats the one before it.
+                    format!("The run before, {}", when(timer.previous.entry.time_ms))
+                },
             );
             if timer.key.is_some() {
                 fact(
@@ -758,7 +819,7 @@ impl App {
             ui.add_space(space::S);
             hint(
                 ui,
-                "Keep the app open. Results are saved to Snapshots without changing the page you are on.",
+                "Keep Modelshot open, because closing it ends the schedule. Results are saved to Snapshots without changing the page you are on.",
             );
         });
         if stop {
@@ -896,7 +957,7 @@ impl App {
     fn review_plan(&mut self, ui: &mut Ui, schedule: bool, base: Option<&Record>) {
         let c = colors(ui);
         ui.label(words(
-            self.editor.name.trim(),
+            editor::chosen_name(self.editor.provider, self.editor.name.trim()),
             Weight::Display,
             size::HEADLINE,
             c.ink,
@@ -991,7 +1052,7 @@ fn baseline_card(ui: &mut Ui, b: &Opened, choose: bool) -> bool {
                 },
                 |ui| {
                     if choose {
-                        change = secondary(ui, "Choose baseline…").clicked();
+                        change = secondary(ui, "Choose another").clicked();
                     }
                     if b.entry.partial() {
                         tag(ui, "Partial", Tone::Warn);

@@ -127,23 +127,34 @@ fn backdrop(ctx: &egui::Context) -> egui::Color32 {
 }
 
 /// The file dialog paints its path and search fields on a fixed black
-/// canvas. Give them the field color of the current theme instead.
+/// canvas. Give them the field color of the current theme instead. It also
+/// writes the name of the chosen file in the color that marks a selection,
+/// which is too pale for text.
 pub(super) fn recolor_canvas(ctx: &egui::Context, window: Id) {
     let style = ctx.global_style();
     let canvas = egui::Frame::dark_canvas(&style).fill;
     let field = style.visuals.text_edit_bg_color();
+    let pale = style.visuals.selection.bg_fill;
+    let ink = style.visuals.selection.stroke.color;
     ctx.graphics_mut(|graphics| {
         let layer = egui::LayerId::new(egui::Order::Middle, window);
         let Some(list) = graphics.get_mut(layer) else {
             return;
         };
         for i in 0..list.next_idx().0 {
-            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| {
-                if let egui::Shape::Rect(rect) = &mut shape.shape
-                    && rect.fill == canvas
+            list.mutate_shape(egui::layers::ShapeIdx(i), |shape| match &mut shape.shape {
+                egui::Shape::Rect(rect) if rect.fill == canvas => rect.fill = field,
+                egui::Shape::Text(text)
+                    if text
+                        .galley
+                        .job
+                        .sections
+                        .iter()
+                        .any(|s| s.format.color == pale) =>
                 {
-                    rect.fill = field;
+                    text.override_text_color = Some(ink);
                 }
+                _ => {}
             });
         }
     });
@@ -257,11 +268,7 @@ impl App {
         }
         let now = now_ms().unwrap_or_default();
         found.extend(self.history.entries.iter().rev().map(|entry| Choice {
-            detail: format!(
-                "{} · {}",
-                provider_name(&entry.provider),
-                ago(entry.time_ms, now)
-            ),
+            detail: format!("{}  ·  {}", editor::asked(entry), ago(entry.time_ms, now)),
             ..Choice::new(
                 "Saved snapshots",
                 Mark::recorded(&entry.provider),
@@ -490,6 +497,67 @@ impl App {
             Target::Entry(dialog, name) => self.go_to_entry(ctx, dialog, &name),
             Target::Answer(i) => self.go_to_answer(ctx, &jump.answers.hits[i]),
         }
+    }
+
+    /// What ends when the window closes, and whether to close it anyway.
+    pub(super) fn closing_dialog(&mut self, ctx: &egui::Context) {
+        if self.shell.closing.is_none() {
+            return;
+        }
+        let mut facts = Vec::new();
+        if let Some(timer) = &self.timer {
+            let left = self.count.saturating_sub(timer.clock.count());
+            facts.push(match left {
+                0 => "This ends the schedule and the run it is making.".to_owned(),
+                1 => "This ends the schedule. 1 run is left.".to_owned(),
+                n => format!("This ends the schedule. {n} runs are left."),
+            });
+        }
+        if self.review.as_ref().is_some_and(ReviewForm::begun) {
+            facts.push("Your judgment of an answer is not saved yet.".to_owned());
+        }
+        if facts.is_empty() {
+            // A last run finished in the meantime.
+            self.shell.closing = None;
+            return;
+        }
+        self.shell.closing = Some(true);
+        let (mut stay, mut close) = (false, false);
+        let modal = egui::Modal::new(Id::unique("closing"))
+            .frame(surface(ctx, 22))
+            .backdrop_color(backdrop(ctx))
+            .show(ctx, |ui| {
+                ui.set_width(380.);
+                ui.spacing_mut().item_spacing.y = space::S;
+                title(ui, "Close Modelshot?");
+                for fact in facts {
+                    ui.label(words(
+                        fact,
+                        Weight::Regular,
+                        size::BODY,
+                        colors(ui).secondary,
+                    ));
+                }
+                ui.add_space(space::XS);
+                egui::Sides::new().height(CONTROL + 2.).show(
+                    ui,
+                    |_| {},
+                    |ui| {
+                        stay = primary(ui, "Keep it open").clicked();
+                        close = companion(ui, "Close").clicked();
+                    },
+                );
+            });
+        if close {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else if stay || modal.should_close() {
+            self.shell.closing = None;
+        }
+    }
+
+    /// The form that judges an answer belongs to the pages that show it.
+    pub(super) fn reviewing(&self) -> bool {
+        self.review.is_some() && matches!(self.page, Page::Inspect | Page::Compare)
     }
 
     /// The human review form. Where there is room, the answer being judged

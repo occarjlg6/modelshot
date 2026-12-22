@@ -50,7 +50,8 @@ impl App {
         let width = ui.available_width();
         let beside = width >= 700.;
         // A little above the middle of the window, where the eye lands first.
-        let spare = ui.ctx().content_rect().height() - 430.;
+        let height = ui.ctx().content_rect().height();
+        let spare = height.max(window::LEAST.y) - 430.;
         ui.add_space((spare * 0.34).clamp(8., 360.));
         ui.horizontal_top(|ui| {
             let column = if beside {
@@ -83,7 +84,10 @@ impl App {
             if overview::link(ui, "Open a snapshot file…").clicked() {
                 self.action = Some(Action::Dialog(Picker::Open));
             }
-            small(ui, "or drop one on this window");
+            small(ui, "or drop one on this window.");
+            if overview::link(ui, "Write your own questions").clicked() {
+                self.write_benchmark();
+            }
         });
     }
 
@@ -245,7 +249,7 @@ impl App {
         let open = self.current.as_ref().map(|o| o.entry.id.as_str());
         let picked = card(ui, |ui| {
             ui.horizontal(|ui| {
-                heading(ui, last.model.as_str());
+                heading(ui, model_name(last));
                 small(ui, format!("{} comparable snapshots", series.len()));
             });
             ui.add_space(space::XS);
@@ -262,15 +266,10 @@ impl App {
         let query = self.search.trim().to_lowercase();
         let matches = |e: &Entry| {
             query.is_empty()
-                || [
-                    model_name(e),
-                    &e.model,
-                    &e.provider,
-                    provider_name(&e.provider),
-                ]
-                .join(" ")
-                .to_lowercase()
-                .contains(&query)
+                || [model_name(e), &e.model, &e.provider, &editor::asked(e)]
+                    .join(" ")
+                    .to_lowercase()
+                    .contains(&query)
         };
         let baseline = self.baseline.as_ref().map(|b| &b.entry);
         let mut groups: Vec<(&str, Vec<&Entry>)> = Vec::new();
@@ -305,7 +304,7 @@ impl App {
                 ui,
                 Icon::Search,
                 "No matching snapshots",
-                "Search looks at model and provider names.",
+                "Search looks at the names of models, providers and benchmarks.",
             );
             if way_out(ui, "Clear search") {
                 self.search.clear();
@@ -435,8 +434,9 @@ fn history_row(
             Role::Button,
             true,
             format!(
-                "Open {}, {age}, Replay {}, {}",
+                "Open {}, {}, {age}, Replay {}, {}",
                 model_name(entry),
+                editor::asked(entry),
                 pct(entry.replay),
                 graded_of(entry.replay_coverage)
             ),
@@ -486,7 +486,7 @@ fn history_row(
         painter.galley(around.center() - galley.size() / 2., galley, ink);
         x = around.right() + 5.;
     }
-    let detail = format!("{}  ·  {age}", provider_name(&entry.provider));
+    let detail = format!("{}  ·  {age}", editor::asked(entry));
     let detail = truncated(ui, &detail, regular(size::SMALL), c.muted, columns.name);
     let place = Rect::from_min_size(pos2(left, lower - detail.size().y / 2.), detail.size());
     painter.galley(place.min, detail, c.muted);

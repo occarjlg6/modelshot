@@ -164,9 +164,10 @@ pub fn design(plan: &modelshot_core::bench::Plan) -> String {
     } else {
         format!("{b} Fresh ({l}/{m}/{n})")
     };
+    let counted = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
     format!(
-        "{} tasks · design levels 1/2/3 · {a} Replay ({i}/{j}/{k}) · {fresh} · {} planned attempts",
-        a + b,
-        plan.requests()
+        "{} · design levels 1/2/3 · {a} Replay ({i}/{j}/{k}) · {fresh} · {}",
+        counted(a + b, "task"),
+        counted(plan.requests(), "planned attempt")
     )
 }

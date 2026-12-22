@@ -16,13 +16,18 @@ pub(super) struct View {
     token: usize,
     /// The author asked to leave and has not confirmed yet.
     leaving: bool,
+    /// That question was on the screen.
+    asked: bool,
     /// The author asked to save, so what is missing is shown from now on.
     tried: bool,
     /// The control to take the author to.
     go: Option<Place>,
     paste: Option<Paste>,
-    /// The last question that was removed, and where it was.
-    removed: Option<(usize, Question)>,
+    /// The questions that were removed, and where they were.
+    pub removed: Vec<(usize, Question)>,
+    /// How often something moved up into the place of a text that was
+    /// removed. Undo in a text box must not bring back that other text.
+    turn: usize,
     /// Show the list of questions with all of them closed.
     closed: bool,
 }
@@ -33,10 +38,12 @@ impl Default for View {
         Self {
             token: DRAFTS.fetch_add(1, Ordering::Relaxed),
             leaving: false,
+            asked: false,
             tried: false,
             go: None,
             paste: None,
-            removed: None,
+            removed: Vec::new(),
+            turn: 0,
             closed: false,
         }
     }
@@ -84,7 +91,7 @@ pub(super) fn begin(ui: &mut Ui) -> Option<Begin> {
         headline(ui, "How can you tell that an answer is right?");
         hint(
             ui,
-            "A benchmark is a list of your own questions. Modelshot asks them again whenever you want to know if a model still answers as well.",
+            "A benchmark is a list of your own questions. Modelshot asks them again whenever you want to know if a model still answers as well. Every question can be checked in its own way later.",
         );
         ui.add_space(space::S);
         let mut offer = |ui: &mut Ui, choices: &[(Icon, &str, &str, Begin)]| {
@@ -221,7 +228,7 @@ pub(super) fn grading_name(grading: Grading) -> &'static str {
 fn grading_hint(grading: Grading) -> &'static str {
     match grading {
         Grading::Final => {
-            "Modelshot reads the answer at the end of the reply. Capital letters, bold text and a final dot do not matter."
+            "Modelshot reads what follows “The answer is:” at the end of the reply. Capital letters, bold text and a final dot do not matter. Accents do."
         }
         Grading::Exact => {
             "The whole reply must be this text, with the same spaces and capital letters."
@@ -261,7 +268,9 @@ impl Draft {
 
     /// Take a question out and keep it at hand.
     pub fn remove(&mut self, i: usize) {
-        self.view.removed = Some((i, self.content.questions.remove(i)));
+        self.view
+            .removed
+            .push((i, self.content.questions.remove(i)));
     }
 
     /// The first thing to write is the name.
@@ -283,6 +292,19 @@ impl Draft {
         self.view.tried = true;
         self.view.go = self.gaps().first().map(|gap| gap.place);
         self.view.go.is_none()
+    }
+
+    /// Ask before what was written is lost. False when nothing would be, or
+    /// when the question is on screen already.
+    pub fn hold(&mut self) -> bool {
+        let ask = self.changed() && !(self.view.leaving && self.view.asked);
+        if ask {
+            // A copy of what is in the spreadsheet. The question comes first.
+            self.view.paste = None;
+            self.view.leaving = true;
+            self.view.asked = false;
+        }
+        ask
     }
 
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
@@ -319,6 +341,7 @@ impl Draft {
             Vec::new()
         };
         // Both stay in sight while the page scrolls.
+        self.view.asked = self.view.leaving;
         if self.view.leaving {
             page_notice(ui, edges, |ui| {
                 callout_with(
@@ -378,7 +401,7 @@ impl Draft {
         });
         let saved = label(&self.content.name);
         if !saved.is_empty() && saved != self.content.name.trim() {
-            small(ui, format!("Saved as {saved}."));
+            small(ui, format!("Its file will be named {saved}."));
         }
 
         section(ui, "Questions");
@@ -395,9 +418,11 @@ impl Draft {
             },
         );
         let count = self.content.questions.len();
-        if self.existing && count > 1 {
+        let chosen = self.content.questions.iter().filter(|q| q.selected).count();
+        // The last one may be left without its mark, and needs a way back.
+        let choose = self.existing && (count > 1 || chosen < count);
+        if choose {
             ui.horizontal(|ui| {
-                let chosen = self.content.questions.iter().filter(|q| q.selected).count();
                 ui.label(words(
                     format!("{chosen} of {count} selected"),
                     Weight::Medium,
@@ -412,6 +437,16 @@ impl Draft {
                     }
                 }
             });
+            if (1..count).contains(&chosen) {
+                let left = counted(count - chosen, "question");
+                callout(
+                    ui,
+                    Tone::Warn,
+                    &format!(
+                        "The new version leaves out {left}. The earlier version keeps every one."
+                    ),
+                );
+            }
         }
         let mut remove = None;
         let mut up = None;
@@ -419,7 +454,8 @@ impl Draft {
             let rotating = self.content.rotating;
             let options = Listed {
                 token: self.view.token,
-                choose: self.existing && count > 1,
+                turn: self.view.turn,
+                choose,
                 rotating,
                 first_open: !self.existing && !self.view.closed,
             };
@@ -431,6 +467,7 @@ impl Draft {
                     match question_row(ui, i, question, &options, &mut guide) {
                         Some(Move::Remove) => remove = Some(i),
                         Some(Move::Up) => up = Some(i),
+                        Some(Move::Cut) => self.view.turn += 1,
                         None => {}
                     }
                 }
@@ -441,7 +478,7 @@ impl Draft {
         } else if let Some(i) = up {
             self.content.questions.swap(i, i - 1);
         }
-        if let Some((_, question)) = &self.view.removed {
+        if let Some((_, question)) = self.view.removed.last() {
             let mut undo = false;
             ui.horizontal(|ui| {
                 let name = short(first_line(&question.versions[0].prompt), 40);
@@ -455,7 +492,7 @@ impl Draft {
                 );
                 undo = quiet(ui, "Undo").clicked();
             });
-            if undo && let Some((i, question)) = self.view.removed.take() {
+            if undo && let Some((i, question)) = self.view.removed.pop() {
                 let at = i.min(self.content.questions.len());
                 self.content.questions.insert(at, question);
             }
@@ -478,8 +515,7 @@ impl Draft {
                 for question in &self.content.questions {
                     fold_away(ui.ctx(), question_id(self.view.token, question.key));
                 }
-                let grading = self.content.questions.last().map(|q| q.grading);
-                let key = self.add(grading.unwrap_or(Grading::Final)).key;
+                let key = self.add(self.grading()).key;
                 self.view.go = Some(Place::Question(key, 0, Part::Ask));
             }
             if !self.content.rotating && quiet(ui, "Paste from a spreadsheet").clicked() {
@@ -504,7 +540,7 @@ impl Draft {
             guide.text(ui, Place::Version, "Version", version);
             let saved = label(&self.content.version);
             if !saved.is_empty() && saved != self.content.version.trim() {
-                small(ui, format!("Saved as {saved}."));
+                small(ui, format!("Written as {saved}."));
             }
             ui.add_space(space::XS);
             ui.checkbox(&mut vary, "Write several versions of each question");
@@ -551,13 +587,9 @@ impl Draft {
 
     fn paste_page(&mut self, ui: &mut Ui) -> Outcome {
         let mut outcome = Outcome::Stay;
-        let room = QUESTIONS
-            - self
-                .content
-                .questions
-                .iter()
-                .filter(|q| !q.untouched())
-                .count();
+        let written = self.content.questions.iter().filter(|q| !q.untouched());
+        let room = QUESTIONS.saturating_sub(written.count());
+        let grading = self.grading();
         let Some(paste) = &mut self.view.paste else {
             return outcome;
         };
@@ -567,7 +599,7 @@ impl Draft {
         let back = page_bar_back(
             ui,
             edges,
-            |ui| title(ui, "Paste questions"),
+            |ui| title(ui, "Questions from a spreadsheet"),
             |ui| {
                 ui.add_enabled_ui(found > 0 && room > 0, |ui| {
                     let name = match found.min(room) {
@@ -584,7 +616,11 @@ impl Draft {
             ui.spacing_mut().item_spacing.y = space::S;
             hint(
                 ui,
-                "Copy two columns from your spreadsheet and paste them here: the question and its correct answer. A third column can say why.",
+                if grading == Grading::Written {
+                    "Copy two columns from your spreadsheet and paste them here: the question and what a good answer must do. You judge the replies yourself."
+                } else {
+                    "Copy two columns from your spreadsheet and paste them here: the question and its correct answer. A third column can say why."
+                },
             );
             let area = text_area(&mut paste.text, 8)
                 .id(id)
@@ -624,13 +660,25 @@ impl Draft {
                 if found > 5 {
                     small(ui, format!("And {} more.", found - 5));
                 }
-                ui.checkbox(
-                    &mut paste.finish,
-                    "Ask the model to end with “The answer is: …”",
-                );
-                small(
+                if grading == Grading::Final {
+                    ui.checkbox(
+                        &mut paste.finish,
+                        "Ask the model to end with “The answer is: …”",
+                    );
+                    small(
+                        ui,
+                        "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
+                    );
+                }
+            }
+            if paste.rows.wide > 0 {
+                let lines = counted(paste.rows.wide, "line");
+                callout(
                     ui,
-                    "Modelshot then finds the answer in a long reply. Leave it out if your questions already ask for it.",
+                    Tone::Warn,
+                    &format!(
+                        "{lines} with more than three columns left out. Copy only the question, the answer and the reason."
+                    ),
                 );
             }
             if found > room {
@@ -651,13 +699,14 @@ impl Draft {
                     ui,
                     Tone::Warn,
                     &format!(
-                        "{} without a question or an answer. {}",
+                        "{} without a question or an answer {}: “{}”.",
                         counted(n, "line"),
                         if n == 1 {
-                            "It is left out."
+                            "is left out"
                         } else {
-                            "They are left out."
-                        }
+                            "are left out. The first one"
+                        },
+                        short(first_line(&paste.rows.first), 60)
                     ),
                 ),
             }
@@ -690,10 +739,13 @@ fn short(text: &str, most: usize) -> String {
 enum Move {
     Up,
     Remove,
+    /// A version or a point of this question was taken out.
+    Cut,
 }
 
 struct Listed {
     token: usize,
+    turn: usize,
     /// Offer a checkbox, to take part of a benchmark.
     choose: bool,
     rotating: bool,
@@ -729,6 +781,7 @@ fn question_row(
         .iter()
         .any(|gap| matches!(gap.place, Place::Question(key, ..) if key == q.key));
     let mut moved = None;
+    let mut cut = false;
     let grading = q.grading;
     let selected = &mut q.selected;
     // The header borrows the check mark and the body the rest.
@@ -758,7 +811,10 @@ fn question_row(
                         ui.label(words(name, Weight::Medium, size::BODY, ink));
                     },
                     |ui| {
-                        if icon_button(ui, Icon::Close, "Remove").clicked() {
+                        // The next question moves under the pointer, so the
+                        // second half of a double click is not meant for it.
+                        let remove = icon_button(ui, Icon::Close, "Remove");
+                        if remove.clicked() && !remove.double_clicked() {
                             moved = Some(Move::Remove);
                         }
                         if index > 0 && icon_button(ui, Icon::Up, "Move up").clicked() {
@@ -774,23 +830,27 @@ fn question_row(
             },
             |ui| {
                 list_detail(ui, |ui| {
-                    question_fields(ui, q, options, guide);
+                    let fields =
+                        ui.push_id(options.turn, |ui| question_fields(ui, q, options, guide));
+                    cut = fields.inner;
                 });
             },
         );
     });
     q.selected = chosen;
-    moved
+    moved.or(cut.then_some(Move::Cut))
 }
 
-fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut Guide) {
+/// True when a version or a point was taken out.
+fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut Guide) -> bool {
     ui.spacing_mut().item_spacing.y = space::M;
+    let mut cut = false;
     let key = q.key;
     let at = |version, part| Place::Question(key, version, part);
     let mut delete = None;
     let several = options.rotating;
     if several {
-        checking(ui, q, guide);
+        cut |= checking(ui, q, guide);
         if let Some(gap) = guide.gap(at(0, Part::Versions)) {
             problem(ui, &gap.text);
         }
@@ -813,7 +873,7 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         let ask = text_area(&mut q.versions[j].prompt, 2).hint_text("What the model reads");
         guide.text(ui, at(j, Part::Ask), "Question", ask);
         if !several {
-            checking(ui, q, guide);
+            cut |= checking(ui, q, guide);
         }
         let (name, rows, prompt) = match q.grading {
             Grading::Final => ("Correct answer", 1, "Paris"),
@@ -823,12 +883,20 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
         };
         let answer = text_area(&mut q.versions[j].reference, rows).hint_text(prompt);
         guide.text(ui, at(j, Part::Answer), name, answer);
+        let answer = &q.versions[j].reference;
+        if q.grading == Grading::Exact && !answer.is_empty() && answer.trim() != answer {
+            problem(
+                ui,
+                "There is a space or an empty line at an end of this text. The reply must have it too.",
+            );
+        }
         let why = text_area(&mut q.versions[j].rationale, 1)
             .hint_text("A note for you. The model never reads it.");
         guide.text(ui, at(j, Part::Why), "Why it is right (optional)", why);
     }
     if let Some(j) = delete {
         q.versions.remove(j);
+        cut = true;
     }
     if several && q.versions.len() < *VERSIONS.end() && secondary(ui, "Add version").clicked() {
         q.add_version();
@@ -882,10 +950,12 @@ fn question_fields(ui: &mut Ui, q: &mut Question, options: &Listed, guide: &mut 
             });
         });
     });
+    cut
 }
 
-/// How a reply is checked, with what each way needs beyond the answer.
-fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) {
+/// How a reply is checked, with what each way needs beyond the answer. True
+/// when a point was taken out.
+fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) -> bool {
     field(ui, "How to check the reply", |ui| {
         let all = [
             Grading::Final,
@@ -905,7 +975,7 @@ fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) {
         .on_hover_text("This line is added after your question, so the answer is easy to find.");
     }
     if q.grading != Grading::Written {
-        return;
+        return false;
     }
     field(ui, "What a good answer must do", |ui| {
         let mut delete = None;
@@ -935,7 +1005,8 @@ fn checking(ui: &mut Ui, q: &mut Question, guide: &mut Guide) {
             let place = Part::Criterion(q.criteria.len() - 1);
             *guide.go = Some(Place::Question(q.key, 0, place));
         }
-    });
+        delete.is_some()
+    })
 }
 
 /// What the grader says, in a word and a sign.

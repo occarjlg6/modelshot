@@ -279,9 +279,15 @@ fn a_visit_never_loses_a_draft_or_the_way_back() {
     click(&mut app, &ctx, "Read all questions");
     wait(&mut app, &ctx);
     click(&mut app, &ctx, "Edit");
-    let page = visible(&mut app, &ctx);
-    assert!(page.contains("You have an unfinished benchmark"), "{page}");
-    click(&mut app, &ctx, "Keep it");
+    // Back at the draft, which asks before it goes.
+    assert_eq!(app.page, Page::Library);
+    click(&mut app, &ctx, "Keep editing");
+    assert!(visible(&mut app, &ctx).contains("Save benchmark"));
+
+    click(&mut app, &ctx, "Marketplace");
+    click(&mut app, &ctx, "Reading SQL queries");
+    click(&mut app, &ctx, "Read all questions");
+    wait(&mut app, &ctx);
     click(&mut app, &ctx, "Back");
     assert_eq!(app.page, Page::Marketplace);
     // The draft is where it was.

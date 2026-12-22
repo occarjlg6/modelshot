@@ -10,7 +10,7 @@ use modelshot_core::{
     bench::{Example, Family, MAX_PROMPT, Manifest, Pack, Rubric, Task, Track, json_object},
     study::{Response, grade},
 };
-use std::collections::{HashMap, hash_map::Entry};
+use std::collections::{HashMap, HashSet, hash_map::Entry};
 
 /// How many questions, and versions of one question, a file can hold.
 pub(super) const QUESTIONS: usize = 50;
@@ -78,10 +78,15 @@ pub(super) struct Draft {
     pub content: Content,
     /// Made from a benchmark that already exists.
     pub existing: bool,
+    /// The fingerprint of that benchmark.
+    pub parent: Option<String>,
     /// The content when it was opened, to know if anything would be lost.
     before: Content,
     seed: Option<u64>,
     next: usize,
+    /// Every ID this draft has given or found. A question that was taken out
+    /// can come back, and its ID means that question in earlier versions.
+    given: HashSet<String>,
     /// Names and versions in the library, which a new file must not repeat.
     saved: Vec<(String, String)>,
     pub view: writer::View,
@@ -185,8 +190,49 @@ fn following(version: &str) -> String {
     let digits = version.len() - version.trim_end_matches(|c: char| c.is_ascii_digit()).len();
     let (start, number) = version.split_at(version.len() - digits);
     match number.parse::<u64>() {
-        Ok(n) if n < u64::MAX => format!("{start}{}", n + 1),
-        _ => format!("{version}-2"),
+        // A long one, such as a checksum, has no room for another digit.
+        Ok(n) if n < u64::MAX && version.len() < 64 => format!("{start}{}", n + 1),
+        _ => {
+            let start: String = version.chars().take(60).collect();
+            format!("{start}-2")
+        }
+    }
+}
+
+/// An answer the way the grader can find it. It reads the end of a reply
+/// without its bold signs, dollar signs and final dot, so an answer that
+/// keeps them would never match. `None` when nothing would.
+fn findable(answer: &str) -> Option<String> {
+    let found = |answer: &str| {
+        let task = trial(Rubric::BbehV1, String::new(), answer.into(), String::new());
+        let reply = Response::answer(format!("The answer is: {answer}"));
+        let given = grade(&task, &reply, None).ok();
+        given.is_some_and(|g| g.criteria.iter().all(|c| c.awarded == c.maximum))
+    };
+    if found(answer) {
+        return Some(answer.to_owned());
+    }
+    let mut plain = answer.trim();
+    for sign in ["**", "$"] {
+        let inside = plain.strip_prefix(sign).and_then(|p| p.strip_suffix(sign));
+        plain = inside.unwrap_or(plain).trim();
+    }
+    let plain = plain.strip_suffix('.').unwrap_or(plain).trim();
+    found(plain).then(|| plain.to_owned())
+}
+
+/// A question for the real grader that belongs to no benchmark.
+fn trial(rubric: Rubric, prompt: String, reference: String, rationale: String) -> Task {
+    Task {
+        id: "trial".into(),
+        track: Track::Replay,
+        category: "general".into(),
+        skill: "general".into(),
+        difficulty: 1,
+        prompt,
+        reference,
+        rationale,
+        rubric,
     }
 }
 
@@ -247,10 +293,12 @@ impl Question {
             } else {
                 version.prompt.clone()
             },
-            reference: if self.grading == Grading::Written {
-                or(&version.reference, NO_ANSWER)
-            } else {
-                version.reference.clone()
+            reference: match self.grading {
+                Grading::Written => or(&version.reference, NO_ANSWER),
+                Grading::Final => {
+                    findable(&version.reference).unwrap_or_else(|| version.reference.clone())
+                }
+                _ => version.reference.clone(),
             },
             rationale: or(&version.rationale, NO_REASON),
         }
@@ -269,17 +317,8 @@ impl Question {
             return None;
         }
         let example = self.example(version);
-        let task = Task {
-            id: "trial".into(),
-            track: Track::Replay,
-            category: "general".into(),
-            skill: "general".into(),
-            difficulty: 1,
-            prompt: example.prompt,
-            reference: example.reference,
-            rationale: example.rationale,
-            rubric: self.rubric(),
-        };
+        let (prompt, reference) = (example.prompt, example.reference);
+        let task = trial(self.rubric(), prompt, reference, example.rationale);
         let given = grade(&task, &Response::answer(self.trial.clone()), None).ok()?;
         let lost: Vec<String> = given
             .criteria
@@ -291,7 +330,16 @@ impl Question {
                 }
                 Grading::Fields => "It must be one JSON object with exactly these fields.".into(),
                 Grading::Exact => "The text differs, spaces and signs included.".into(),
-                _ => "The final answer differs.".into(),
+                _ => {
+                    let marked = self.trial.to_lowercase().contains("answer is");
+                    let words = |text: &str| text.split_whitespace().count();
+                    if marked || words(&self.trial) <= words(&version.reference) {
+                        "The final answer differs.".into()
+                    } else {
+                        "The reply has to be only the answer, or end with “The answer is: …”."
+                            .into()
+                    }
+                }
             })
             .collect();
         Some(if lost.is_empty() {
@@ -306,9 +354,11 @@ impl Draft {
     fn from(content: Content, existing: bool, seed: Option<u64>) -> Self {
         Self {
             next: content.questions.len() + 1,
+            given: content.questions.iter().map(|q| q.id.clone()).collect(),
             before: content.clone(),
             content,
             existing,
+            parent: None,
             seed,
             saved: Vec::new(),
             view: Default::default(),
@@ -319,8 +369,11 @@ impl Draft {
     /// until it is free.
     pub fn beside(mut self, saved: Vec<(String, String)>) -> Self {
         self.saved = saved;
-        while self.existing && self.taken() {
-            self.content.version = following(&self.content.version);
+        // One more than there are can always be free.
+        for _ in 0..=self.saved.len() {
+            if self.existing && self.taken() {
+                self.content.version = following(&self.content.version);
+            }
         }
         self.before = self.content.clone();
         self
@@ -347,7 +400,7 @@ impl Draft {
     pub fn example() -> Self {
         let mut draft = Self::new(Grading::Final);
         draft.content.name = "Everyday questions".into();
-        draft.content.questions.clear();
+        draft.empty();
         for (ask, answer, why) in [
             (
                 "A train leaves at 9:40 and arrives at 11:05. How many minutes does the trip take?",
@@ -375,18 +428,40 @@ impl Draft {
         draft
     }
 
-    /// Questions and answers that were already written somewhere else.
-    pub fn filled(&mut self, rows: Vec<rows::Row>, finish: bool) {
+    /// Take out the questions that nobody wrote anything into.
+    fn empty(&mut self) {
         self.content.questions.retain(|q| !q.untouched());
+        if self.content.questions.is_empty() && self.view.removed.is_empty() {
+            self.next = 1;
+            self.given.clear();
+        }
+    }
+
+    /// How the next question is judged: like the one before it.
+    pub fn grading(&self) -> Grading {
+        let last = self.content.questions.last();
+        last.map_or(Grading::Final, |q| q.grading)
+    }
+
+    /// Questions and answers that were already written somewhere else. For
+    /// someone who judges the replies, the second column says what a good
+    /// one must do.
+    pub fn filled(&mut self, rows: Vec<rows::Row>, finish: bool) {
+        let grading = self.grading();
+        self.empty();
         for row in rows {
             if self.content.questions.len() >= QUESTIONS {
                 break;
             }
-            let question = self.add(Grading::Final);
-            question.finish = finish;
+            let question = self.add(grading);
+            question.finish = finish && grading == Grading::Final;
+            let mut answer = row.answer;
+            if grading == Grading::Written {
+                question.criteria = vec![std::mem::take(&mut answer)];
+            }
             question.versions[0] = Example {
                 prompt: row.question,
-                reference: row.answer,
+                reference: answer,
                 rationale: row.why,
             };
         }
@@ -419,7 +494,10 @@ impl Draft {
                 .map(|(i, (family, id))| known(i + 1, id, family))
                 .collect(),
         };
-        Self::from(content, true, m.seed)
+        Self {
+            parent: Some(fingerprint),
+            ..Self::from(content, true, m.seed)
+        }
     }
 
     /// Ask one version of each question, or several. What was written in the
@@ -434,11 +512,14 @@ impl Draft {
     }
 
     pub fn add(&mut self, grading: Grading) -> &mut Question {
-        let used = |id: String| self.content.questions.iter().any(|q| q.id == id);
-        while used(format!("question-{}", self.next)) {
+        let used = |id: &String| {
+            self.given.contains(id) || self.content.questions.iter().any(|q| q.id == *id)
+        };
+        while used(&format!("question-{}", self.next)) {
             self.next += 1;
         }
         let mut question = Question::new(self.next, grading);
+        self.given.insert(question.id.clone());
         self.next += 1;
         if self.content.rotating {
             question.versions.resize(*VERSIONS.start(), blank());
@@ -474,6 +555,10 @@ impl Draft {
                 text: text.into(),
             });
         };
+        if content.questions.iter().filter(|q| q.selected).count() > QUESTIONS {
+            let text = "A benchmark holds up to 50 questions. Remove some.";
+            gap(Place::Questions, "Questions", text);
+        }
         if content.name.trim().is_empty() {
             gap(Place::Name, "Name", "Give the benchmark a name.");
         } else if label(&content.name).is_empty() {
@@ -509,7 +594,8 @@ impl Draft {
                     if sent.len() > MAX_PROMPT {
                         gap(Part::Ask, "Shorten the question to 96 KiB.");
                     }
-                    match asked.entry(sent) {
+                    // Compared the way the file compares them.
+                    match asked.entry(sent.trim().to_owned()) {
                         Entry::Occupied(other) if *other.get() == n => {
                             let text = "This repeats another version of the same question.";
                             gap(Part::Ask, text);
@@ -530,6 +616,9 @@ impl Draft {
                     }
                 } else if answer.len() > 8192 {
                     gap(Part::Answer, "Shorten the answer to 8 KiB.");
+                } else if q.grading == Grading::Final && findable(answer).is_none() {
+                    let text = "No reply could match this. Write a short answer on one line.";
+                    gap(Part::Answer, text);
                 } else if q.grading == Grading::Fields
                     && let Some(text) = fields_gap(answer, &used[0].reference)
                 {
@@ -691,14 +780,48 @@ fn fields_gap(answer: &str, first: &str) -> Option<String> {
             "Rename the field {name:?}. Use letters from A to Z, digits, hyphens, underscores or dots."
         ));
     }
+    if let Some((name, _)) = object.iter().find(|(_, value)| vast(value)) {
+        return Some(format!(
+            "The number in {name:?} is too long to be compared exactly. Put it in quotes."
+        ));
+    }
     let same = json_object(first).is_none_or(|other| other.keys().eq(object.keys()));
     (!same).then(|| "Use the same field names in every version.".into())
+}
+
+/// Whether a whole number in here has more digits than the grader keeps.
+fn vast(value: &serde_json::Value) -> bool {
+    use serde_json::Value;
+    match value {
+        // Everything that fits is read as a whole number of 64 bits.
+        Value::Number(n) => n.is_f64() && n.as_f64().is_some_and(|n| n.abs() >= 2_f64.powi(63)),
+        Value::Array(items) => items.iter().any(vast),
+        Value::Object(items) => items.values().any(vast),
+        _ => false,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use modelshot_core::bench::{Plan, Settings};
+
+    #[test]
+    fn a_number_that_the_grader_would_round_is_refused() {
+        let gap = |answer: &str| fields_gap(answer, answer);
+        for fine in [
+            "{\"n\":18446744073709551615}",
+            "{\"n\":-5,\"m\":[0.25,1e9]}",
+        ] {
+            assert_eq!(gap(fine), None, "{fine}");
+        }
+        for long in [
+            "{\"n\":100000000000000000001}",
+            "{\"n\":[{\"m\":-9223372036854775809}]}",
+        ] {
+            assert!(gap(long).unwrap().contains("Put it in quotes"), "{long}");
+        }
+    }
 
     fn written(mut draft: Draft) -> Draft {
         draft.content.name = "Quiz".into();
@@ -956,5 +1079,91 @@ mod tests {
         draft.content.name = "Sums".into();
         assert_eq!(draft.content.questions.len(), QUESTIONS);
         assert_eq!(draft.pack().unwrap().families.len(), QUESTIONS);
+    }
+
+    /// One question with this answer, as the grader would see it.
+    fn answered(answer: &str) -> Draft {
+        let mut draft = written(Draft::new(Grading::Final));
+        draft.content.questions[0].versions[0].reference = answer.into();
+        draft
+    }
+
+    #[test]
+    fn an_answer_that_no_reply_could_match_is_never_saved() {
+        for (typed, kept) in [
+            ("Paris.", "Paris"),
+            ("9:40 a.m.", "9:40 a.m"),
+            ("**Paris**", "Paris"),
+            ("$5$", "5"),
+            ("Alcalá-Zamora", "Alcalá-Zamora"),
+        ] {
+            let mut draft = answered(typed);
+            let pack = draft.pack().unwrap();
+            assert_eq!(pack.families[0].variants[0].reference, kept);
+            for reply in [typed.to_owned(), format!("Well. The answer is: {typed}")] {
+                draft.content.questions[0].trial = reply;
+                let given = draft.content.questions[0].try_out();
+                assert_eq!(given, Some(Ok(())), "{typed}");
+            }
+        }
+        let gaps = missing(&answered("Paris\nor Lyon"));
+        assert!(gaps[0].1.starts_with("No reply could match this."));
+    }
+
+    #[test]
+    fn a_long_version_still_finds_a_free_one() {
+        for version in ["ab".repeat(32), "9".repeat(64), "1".repeat(63) + "a"] {
+            let mut pack = written(Draft::new(Grading::Final)).pack().unwrap();
+            pack.version = version.clone();
+            let saved = vec![("Quiz".to_owned(), version)];
+            let draft = Draft::edit(pack).beside(saved);
+            assert!(draft.gaps().is_empty(), "{:?}", draft.gaps());
+        }
+    }
+
+    #[test]
+    fn an_id_is_given_once() {
+        let ids = |d: &Draft| -> Vec<String> {
+            let questions = d.content.questions.iter();
+            questions.map(|q| q.id.clone()).collect()
+        };
+        let mut draft = Draft::example();
+        assert_eq!(ids(&draft), ["question-1", "question-2", "question-3"]);
+        draft.content.name = "Quiz".into();
+        let mut draft = Draft::edit(draft.pack().unwrap());
+        draft.remove(2);
+        draft.add(Grading::Final);
+        assert_eq!(ids(&draft)[2], "question-4");
+    }
+
+    #[test]
+    fn pasted_rows_are_judged_like_the_questions_around_them() {
+        let row = |question: &str, answer: &str| rows::Row {
+            question: question.into(),
+            answer: answer.into(),
+            why: String::new(),
+        };
+        let mut draft = Draft::new(Grading::Written);
+        draft.content.name = "Essays".into();
+        let rows = vec![row("Write about the war", "Names two causes")];
+        draft.filled(rows, true);
+        let pack = draft.pack().unwrap();
+        assert_eq!(pack.families[0].variants[0].prompt, "Write about the war");
+        let Rubric::Written { criteria } = &pack.families[0].rubric else {
+            panic!("{:?}", pack.families[0].rubric);
+        };
+        assert_eq!(criteria, &["Names two causes"]);
+    }
+
+    #[test]
+    fn questions_that_differ_only_in_spaces_are_the_same_one() {
+        let mut draft = written(Draft::new(Grading::Exact));
+        draft.add(Grading::Exact).versions[0] = Example {
+            prompt: "Return 00\n".into(),
+            reference: "1".into(),
+            rationale: String::new(),
+        };
+        let gaps = missing(&draft);
+        assert_eq!(gaps[0].1, "This asks the same as question 1.");
     }
 }

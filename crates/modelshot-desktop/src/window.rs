@@ -54,21 +54,33 @@ pub(super) fn stepped(size: u16, steps: i32) -> u16 {
 
 /// The window of a first start: roomy, and clear of the bars of the desktop.
 fn opening(display: Vec2, scale: f32) -> Vec2 {
-    (ROOMY * scale).min(display * vec2(0.94, 0.85)).round()
+    (ROOMY * scale).min(inside(display)).round()
+}
+
+/// The part of a display that a window covers without its frame or the bars
+/// of the desktop getting in its way.
+fn inside(display: Vec2) -> Vec2 {
+    (display * vec2(0.94, 0.85)).round()
 }
 
 /// What is known about the window. Nothing here is a choice.
 #[derive(Default)]
 pub(super) struct Keeper {
-    /// What the file holds.
+    /// The choices when they were last written or read.
     saved: Interface,
     /// The choices of the last frame, and when they last changed.
     seen: Interface,
     changed: Option<Instant>,
-    /// The size of the display in its own points, once it is known.
+    /// The size of the first display in its own points, once it is known.
     display: Option<Vec2>,
-    /// The size the window was last fitted to.
-    fitted: Option<u16>,
+    /// The zoom of the last frame.
+    scale: Option<f32>,
+    /// What the window was last fitted to.
+    fitted: Option<Fit>,
+    /// Frames without a word about the display.
+    waited: u8,
+    /// Frames left in which the window becomes maximized, as it was left.
+    maximizing: u8,
     /// Turns of the wheel that have not made a whole step yet.
     wheel: f32,
     /// When the size of text last changed by wheel or keyboard.
@@ -77,9 +89,25 @@ pub(super) struct Keeper {
     pub problem: Option<String>,
 }
 
+/// The size of text, and the display the window is on.
+#[derive(Clone, Copy, PartialEq)]
+struct Fit {
+    text: u16,
+    /// Pixels in a point of the display. The system keeps the least size of a
+    /// window in pixels, so it is told again on another display.
+    pixels: Option<f32>,
+    display: Option<Vec2>,
+}
+
 impl Keeper {
+    /// Long enough for every window manager to answer.
+    const MAXIMIZING: u8 = 40;
+    const PATIENCE: u8 = 40;
+
     pub fn new(saved: Interface) -> Self {
+        let maximized = saved.window.is_some_and(|w| w.maximized) && !saved.forget_window;
         Self {
+            maximizing: if maximized { Self::MAXIMIZING } else { 0 },
             seen: saved.clone(),
             saved,
             ..Self::default()
@@ -134,10 +162,24 @@ impl App {
 
     /// Apply the choices to the window and keep them. Called once a frame.
     pub(super) fn adapt(&mut self, ctx: &egui::Context) {
+        if self.checking {
+            return;
+        }
         self.resize_text(ctx);
+        // The system was asked about the display before a new zoom took hold.
+        let scale = ctx.zoom_factor();
+        let scale = self.window.scale.replace(scale).unwrap_or(scale);
+        let display = ctx.input(|i| i.viewport().monitor_size);
+        let display = display
+            .map(|size| (size * scale).round())
+            .filter(|d| d.y > 1.);
+        // The first display counts. A window that is moved to another one must
+        // not change its text halfway.
+        self.window.display = self.window.display.or(display);
         let ready = self.apply(ctx);
         if ready {
-            self.fit_window(ctx);
+            self.fit_window(ctx, display);
+            self.maximize_again(ctx);
         }
         self.keep(ctx);
     }
@@ -158,13 +200,6 @@ impl App {
 
     /// True once the interface has the size it should have.
     fn apply(&mut self, ctx: &egui::Context) -> bool {
-        let scale = ctx.zoom_factor();
-        if self.window.display.is_none() {
-            // The first display counts. A window that is moved to another one
-            // must not change its text halfway.
-            let display = ctx.input(|i| i.viewport().monitor_size);
-            self.window.display = display.map(|size| size * scale).filter(|d| d.y > 1.);
-        }
         let wanted = f32::from(self.text_size()) / 100.;
         let theme = match self.interface.theme {
             Theme::System => egui::ThemePreference::System,
@@ -182,7 +217,7 @@ impl App {
         if ctx.global_style().animation_time != time {
             ctx.all_styles_mut(|s| s.animation_time = time);
         }
-        if scale == wanted {
+        if ctx.zoom_factor() == wanted {
             return true;
         }
         ctx.set_zoom_factor(wanted);
@@ -195,37 +230,72 @@ impl App {
 
     /// Keep the pages whole at the new size, and open the first window with
     /// enough room for them.
-    fn fit_window(&mut self, ctx: &egui::Context) {
-        let size = self.text_size();
-        if self.window.fitted == Some(size) {
+    fn fit_window(&mut self, ctx: &egui::Context, display: Option<Vec2>) {
+        let scale = ctx.zoom_factor();
+        let first = self.window.fitted.is_none();
+        let fit = Fit {
+            text: self.text_size(),
+            pixels: ctx.input(|i| i.viewport().native_pixels_per_point),
+            display: display.or(self.window.display),
+        };
+        if self.window.fitted == Some(fit) {
             return;
         }
-        let first = self.window.fitted.is_none();
-        let scale = ctx.zoom_factor();
         let mut least = LEAST;
-        if let Some(display) = self.window.display {
+        if let Some(display) = fit.display {
             // Large text on a small display still has to leave the window whole.
             least = least.min(display * 0.8 / scale);
-            if first && self.interface.window.is_none() {
-                let size = opening(display, scale) / scale;
-                ctx.send_viewport_cmd(ViewportCommand::InnerSize(size));
+            let size = match self.interface.window {
+                _ if !first => None,
+                None => Some(opening(display, scale)),
+                // It was left on a larger display.
+                Some(w) if f32::from(w.width) > display.x || f32::from(w.height) > display.y => {
+                    let left = vec2(w.width.into(), w.height.into());
+                    Some(left.min(inside(display)))
+                }
+                Some(_) => None,
+            };
+            if let Some(size) = size {
+                ctx.send_viewport_cmd(ViewportCommand::InnerSize(size / scale));
             }
-        } else if first {
+        } else if first && self.window.waited < Keeper::PATIENCE {
             // Some systems name the display only after the first frame.
+            self.window.waited += 1;
             ctx.request_repaint();
             return;
         }
-        self.window.fitted = Some(size);
+        self.window.fitted = Some(fit);
         ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(least));
+    }
+
+    /// Some systems ignore the wish for a maximized window until it is on the
+    /// screen, so it is asked for once more.
+    fn maximize_again(&mut self, ctx: &egui::Context) {
+        let left = self.window.maximizing;
+        if left == 0 {
+            return;
+        }
+        if ctx.input(|i| i.viewport().maximized == Some(true)) {
+            self.window.maximizing = 0;
+            return;
+        }
+        if left == Keeper::MAXIMIZING - 3 {
+            ctx.send_viewport_cmd(ViewportCommand::Maximized(true));
+        }
+        self.window.maximizing = left - 1;
+        ctx.request_repaint();
     }
 
     /// Notice how the window was left, and write what changed once it rests.
     fn keep(&mut self, ctx: &egui::Context) {
         if self.interface.forget_window {
             self.interface.window = None;
-        } else if self.window.fitted.is_some() {
+        } else if self.window.fitted.is_some() && self.window.maximizing == 0 {
             let scale = ctx.zoom_factor();
-            let window = ctx.input(|i| window_now(i.viewport(), scale, self.interface.window));
+            let window = ctx.input(|i| {
+                let size = i.viewport_rect().size() * scale;
+                window_now(i.viewport(), size, self.interface.window)
+            });
             self.interface.window = window.or(self.interface.window);
         }
         if self.interface != self.window.seen {
@@ -242,7 +312,9 @@ impl App {
         }
         self.window.changed = None;
         if self.interface != self.window.saved {
-            let result = self.home.save_interface(&self.interface);
+            let result = self
+                .home
+                .save_interface(&self.interface, &self.window.saved);
             self.window.problem = result.err().map(|error| error.to_string());
             if self.window.problem.is_none() {
                 self.window.saved = self.interface.clone();
@@ -290,7 +362,7 @@ impl App {
 }
 
 /// The size to come back to. A maximized window keeps the one it had before.
-fn window_now(viewport: &egui::ViewportInfo, scale: f32, before: Option<Window>) -> Option<Window> {
+fn window_now(viewport: &egui::ViewportInfo, size: Vec2, before: Option<Window>) -> Option<Window> {
     if viewport.minimized == Some(true) || viewport.fullscreen == Some(true) {
         return None;
     }
@@ -301,7 +373,7 @@ fn window_now(viewport: &egui::ViewportInfo, scale: f32, before: Option<Window>)
             ..before
         });
     }
-    let size = (viewport.inner_rect?.size() * scale).round();
+    let size = size.round();
     let kept = |x: f32| (200. ..=16_000.).contains(&x).then_some(x as u16);
     Some(Window {
         width: kept(size.x)?,

@@ -616,12 +616,20 @@ pub fn tick(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
     response
 }
 
-/// A small circle with an information icon that explains a term on hover
-/// and on keyboard focus.
+/// A small circle with an information icon that explains a term on hover, on
+/// a click and on keyboard focus.
 pub fn explain(ui: &mut Ui, text: &str) {
     let c = colors(ui);
     let (rect, response) = ui.allocate_exact_size(vec2(16., 16.), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, "More information"));
+    if response.clicked() {
+        // A click asks for the same as hovering, and a second one ends it.
+        if response.has_focus() {
+            response.surrender_focus();
+        } else {
+            response.request_focus();
+        }
+    }
     let near = hover_fade(ui, &response);
     icons::paint(
         ui.painter(),

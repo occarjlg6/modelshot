@@ -77,6 +77,9 @@ pub struct Interface {
     /// The first steps were put away before they were all done.
     #[serde(deserialize_with = "or_default")]
     pub steps_hidden: bool,
+    /// An own benchmark was written and kept.
+    #[serde(deserialize_with = "or_default")]
+    pub benchmark_written: bool,
 }
 
 impl Interface {
@@ -89,8 +92,35 @@ impl Interface {
         *self = Self {
             window: self.window,
             tour_taken: self.tour_taken,
+            benchmark_written: self.benchmark_written,
             ..Self::default()
         };
+    }
+
+    /// The choices that differ from `before`, on top of those in `file`. So
+    /// two open windows keep what was changed in each of them.
+    fn over(&self, before: &Self, file: Self) -> Self {
+        fn newer<T: Clone + PartialEq>(mine: &T, before: &T, file: T) -> T {
+            if mine == before { file } else { mine.clone() }
+        }
+        macro_rules! merged {
+            ($($field:ident),+) => {
+                Self { $($field: newer(&self.$field, &before.$field, file.$field)),+ }
+            };
+        }
+        merged!(
+            text_size,
+            theme,
+            sidebar,
+            start,
+            reduce_motion,
+            forget_window,
+            window,
+            answer_list,
+            tour_taken,
+            steps_hidden,
+            benchmark_written
+        )
     }
 
     fn sane(mut self) -> Self {
@@ -128,19 +158,25 @@ impl Home {
         serde_json::from_slice(&read_bounded(&path, LIMIT).ok()?).ok()
     }
 
-    /// Replace the file in one step. One that could not be read is put aside
-    /// first, so nothing a person wrote by hand is lost.
-    pub fn save_interface(&self, interface: &Interface) -> Result<(), Error> {
+    /// Write what changed since `before`, and leave the rest as another window
+    /// may have saved it. The file is replaced in one step. One that could not
+    /// be read is put aside first, so nothing a person wrote by hand is lost.
+    pub fn save_interface(&self, interface: &Interface, before: &Interface) -> Result<(), Error> {
         let path = self.interface_path();
         let stamp = format!("{}-{}", std::process::id(), now_ms()?);
-        if path.symlink_metadata().is_ok() && self.read_interface().is_none() {
+        let found = self.read_interface();
+        let merged = match &found {
+            Some(file) => interface.over(before, file.clone().sane()),
+            None => interface.clone(),
+        };
+        if path.symlink_metadata().is_ok() && found.is_none() {
             fs::rename(
                 &path,
                 self.0.join(format!("interface-damaged-{stamp}.json")),
             )?;
         }
         let temp = self.0.join(format!("interface-{stamp}.tmp"));
-        write_new(&temp, &serde_json::to_vec_pretty(interface)?)?;
+        write_new(&temp, &serde_json::to_vec_pretty(&merged)?)?;
         if let Err(error) = fs::rename(&temp, path) {
             let _ = fs::remove_file(temp);
             return Err(error.into());
@@ -178,8 +214,9 @@ mod tests {
             answer_list: Some(320),
             tour_taken: true,
             steps_hidden: true,
+            benchmark_written: true,
         };
-        home.save_interface(&chosen).unwrap();
+        home.save_interface(&chosen, &Interface::default()).unwrap();
         assert_eq!(home.interface(), chosen);
         #[cfg(unix)]
         {
@@ -203,7 +240,7 @@ mod tests {
 
         fs::write(home.interface_path(), "{broken by hand").unwrap();
         assert_eq!(home.interface(), Interface::default());
-        home.save_interface(&chosen).unwrap();
+        home.save_interface(&chosen, &chosen).unwrap();
         assert_eq!(home.interface(), chosen);
         let kept = fs::read_dir(&root).unwrap().flatten().find(|entry| {
             entry
@@ -220,6 +257,41 @@ mod tests {
         assert_eq!(reset.theme, Theme::System);
         assert_eq!(reset.window, chosen.window);
         assert!(reset.tour_taken);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn two_windows_keep_what_each_of_them_changed() {
+        let root = std::env::temp_dir().join(format!(
+            "modelshot-windows-{}-{}",
+            std::process::id(),
+            now_ms().unwrap()
+        ));
+        let home = Home(root.clone());
+        home.init().unwrap();
+        let opened = home.interface();
+        let mut first = opened.clone();
+        let mut second = opened.clone();
+        second.text_size = Some(180);
+        second.theme = Theme::Dark;
+        home.save_interface(&second, &opened).unwrap();
+        // The other window knows nothing of it and only changed its size.
+        first.window = Some(Window {
+            width: 1000,
+            height: 700,
+            maximized: false,
+        });
+        home.save_interface(&first, &opened).unwrap();
+        let read = home.interface();
+        assert_eq!(read.text_size, Some(180));
+        assert_eq!(read.theme, Theme::Dark);
+        assert_eq!(read.window, first.window);
+        // The last word on the same choice counts.
+        let before = first.clone();
+        first.theme = Theme::Light;
+        home.save_interface(&first, &before).unwrap();
+        assert_eq!(home.interface().theme, Theme::Light);
+        assert_eq!(home.interface().text_size, Some(180));
         fs::remove_dir_all(root).unwrap();
     }
 }

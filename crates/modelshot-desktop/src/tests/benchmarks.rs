@@ -30,7 +30,7 @@ fn a_benchmark_is_written_saved_and_used_without_leaving_the_way() {
     );
     assert!(page.contains("Give the benchmark a name."), "{page}");
     type_in(&mut app, &ctx, "Historia de España");
-    assert!(visible(&mut app, &ctx).contains("Saved as Historia-de-Espana."));
+    assert!(visible(&mut app, &ctx).contains("Its file will be named Historia-de-Espana."));
     for text in ["¿Quién pintó Las meninas?", "Velázquez"] {
         click(&mut app, &ctx, "Take me there");
         frame(&mut app, &ctx, vec![]);
@@ -97,7 +97,10 @@ fn leaving_a_draft_asks_only_when_something_would_be_lost() {
     assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
     click(&mut app, &ctx, "Keep editing");
     let kept = visible(&mut app, &ctx);
-    assert!(kept.contains("Add question") && !kept.contains("Leave without saving?"));
+    assert!(
+        kept.contains("Mine\nQuestions") && !kept.contains("Leave without saving?"),
+        "{kept}"
+    );
     click(&mut app, &ctx, "Back");
     click(&mut app, &ctx, "Discard draft");
     assert!(visible(&mut app, &ctx).contains("Your library"));
@@ -120,6 +123,160 @@ fn a_removed_question_comes_back_where_it_was() {
     );
     click(&mut app, &ctx, "Undo");
     assert_eq!(draft(&app).content, before);
+    // Every one that was removed comes back, the last one first.
+    for i in [0, 1, 0] {
+        app.library.draft.as_mut().unwrap().remove(i);
+    }
+    for _ in 0..3 {
+        click(&mut app, &ctx, "Undo");
+    }
+    assert_eq!(draft(&app).content, before);
+    assert!(!visible(&mut app, &ctx).contains("Undo"));
+}
+
+#[test]
+fn a_double_click_on_remove_takes_one_question() {
+    let w = Workspace::new("double-remove");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    let count = draft(&app).content.questions.len();
+    // Any row will do, so take the last one before the button to add more.
+    let prompt = draft(&app).content.questions[1].versions[0].prompt.clone();
+    let row = at(&mut app, &ctx, prompt.lines().next().unwrap());
+    let remove = last_in_line(&ctx, row);
+    press_at(&mut app, &ctx, WINDOW, remove);
+    press_at(&mut app, &ctx, WINDOW, remove);
+    assert_eq!(draft(&app).content.questions.len(), count - 1);
+}
+
+/// The control at the end of the line that a text is in.
+fn last_in_line(ctx: &Context, text: Pos2) -> Pos2 {
+    let ends = ctx.viewport(|viewport| {
+        let widgets = viewport.prev_pass.widgets.layers().flat_map(|(_, all)| all);
+        let line = widgets.filter(|w| {
+            // Not the bar at the side of the page.
+            w.sense.senses_click()
+                && w.interact_rect.height() < 60.
+                && w.interact_rect.y_range().contains(text.y)
+        });
+        line.map(|w| w.interact_rect).collect::<Vec<_>>()
+    });
+    let last = ends.iter().max_by(|a, b| a.left().total_cmp(&b.left()));
+    last.unwrap().center()
+}
+
+fn at(app: &mut App, ctx: &Context, text: &str) -> Pos2 {
+    let output = frame(app, ctx, vec![]);
+    let found = output.shapes.iter().find_map(|s| match &s.shape {
+        Shape::Text(t) if t.galley.text() == text => Some(t.visual_bounding_rect().center()),
+        _ => None,
+    });
+    found.unwrap_or_else(|| panic!("no {text:?}"))
+}
+
+#[test]
+fn undo_in_a_text_never_brings_back_another_text() {
+    let w = Workspace::new("undo-text");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "I will judge the answers myself");
+    click(&mut app, &ctx, "Add another point");
+    app.library.draft.as_mut().unwrap().content.questions[0].criteria =
+        vec!["First point".into(), "Second point".into()];
+    // Write into the first one, so it has a history.
+    let first = at(&mut app, &ctx, "First point");
+    press_at(&mut app, &ctx, WINDOW, first);
+    frame(&mut app, &ctx, vec![Input::Text("X".into())]);
+    let points = |app: &App| draft(app).content.questions[0].criteria.clone();
+    assert!(points(&app)[0].contains('X'));
+    // The second one moves up into its place.
+    let remove = last_in_line(&ctx, first);
+    press_at(&mut app, &ctx, WINDOW, remove);
+    assert_eq!(points(&app), ["Second point"]);
+    let moved = at(&mut app, &ctx, "Second point");
+    press_at(&mut app, &ctx, WINDOW, moved);
+    for _ in 0..3 {
+        let undo = Input::Key {
+            key: egui::Key::Z,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::COMMAND,
+        };
+        frame(&mut app, &ctx, vec![undo]);
+    }
+    assert_eq!(points(&app), ["Second point"]);
+}
+
+#[test]
+fn files_get_the_ending_of_what_they_are() {
+    let w = Workspace::new("endings");
+    let mut app = w.app();
+    let ctx = test_context();
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/bbeh-30.modelshot-pack");
+    // Every way to open a file knows a benchmark.
+    app.picked(Picker::Open, source.clone()).unwrap();
+    assert_eq!(app.page, Page::Library);
+    let opened = App::from_home(app.home.clone(), Some(source)).unwrap();
+    assert_eq!(opened.page, Page::Library);
+    let folder = app.home.exports().unwrap();
+    app.picked(Picker::ExportPack, folder.join("mine")).unwrap();
+    app.picked(Picker::ExportPack, folder.join("other.modelshot-pack"))
+        .unwrap();
+    assert!(folder.join("mine.modelshot-pack").is_file());
+    assert!(folder.join("other.modelshot-pack").is_file());
+    app.picked(Picker::Open, folder.join("mine.modelshot-pack"))
+        .unwrap();
+    assert!(visible(&mut app, &ctx).contains("Add to library"));
+    app.perform(Action::Demo).unwrap();
+    app.picked(Picker::Export, folder.join("v0.3 report"))
+        .unwrap();
+    assert!(folder.join("v0.3 report.html").is_file());
+    let again = app.picked(Picker::Export, folder.join("v0.3 report"));
+    assert!(again.unwrap_err().to_string().contains("already exists"));
+}
+
+#[test]
+fn a_list_names_the_benchmark_of_each_snapshot_and_finds_it() {
+    let w = Workspace::new("benchmark-names");
+    let mut app = w.app();
+    let ctx = test_context();
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/dispatch.json");
+    app.picked(Picker::SelectPack, source).unwrap();
+    let name = app.editor.settings.pack.as_ref().unwrap().name.clone();
+    let plan = app.editor.plan(None).unwrap().0;
+    let count = plan.requests();
+    let capture = Capture {
+        model: Model::new(Provider::Manual, "by hand".into()),
+        plan,
+        parent_id: None,
+        answers: Some(vec![Some("{}".into()); count]),
+    };
+    let record = capture.run(Permissions::default(), |_, _, _| {}).unwrap();
+    app.home.save(&record, None).unwrap();
+    let (a, _) = modelshot_engine::example(3).unwrap();
+    app.home.save(&a, None).unwrap();
+    // Read again from the files, and once more from the index beside them.
+    for _ in 0..2 {
+        app = w.app();
+        let page = visible(&mut app, &ctx);
+        assert!(
+            page.contains(&format!("{name}  ·  Manual import")),
+            "{page}"
+        );
+        assert!(page.contains("Quick  ·  Simulation"), "{page}");
+        app.search = name.to_lowercase();
+        let page = visible(&mut app, &ctx);
+        assert!(
+            page.contains(&format!("{name}  ·  Manual import")),
+            "{page}"
+        );
+        assert!(!page.contains("Quick  ·  Simulation"), "{page}");
+    }
 }
 
 #[test]
@@ -135,7 +292,7 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     let page = visible(&mut app, &ctx);
     assert!(page.contains("2 questions found"), "{page}");
     assert!(
-        page.contains("1 line without a question or an answer."),
+        page.contains("1 line without a question or an answer is left out: “Capital?”."),
         "{page}"
     );
     click(&mut app, &ctx, "Add 2 questions");
@@ -159,4 +316,73 @@ fn a_spreadsheet_becomes_questions_by_paste_file_or_drop() {
     assert_eq!(draft(&app).content.name, "capitals");
     let error = app.dropped(sheet).unwrap_err().to_string();
     assert!(error.starts_with("Save the spreadsheet as CSV"), "{error}");
+}
+
+#[test]
+fn an_unfinished_draft_survives_the_edit_of_another_benchmark() {
+    let w = Workspace::new("draft-and-edit");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    let saved = app.home.library().unwrap().remove(0);
+    app.write_benchmark();
+    click(&mut app, &ctx, "Each question has one short answer");
+    app.library.draft.as_mut().unwrap().content.name = "Mine".into();
+    // The jump list and a dropped file both lead here.
+    app.dropped(saved.clone()).unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.name, "Mine");
+    assert!(visible(&mut app, &ctx).contains("Leave without saving?"));
+    click(&mut app, &ctx, "Discard draft");
+    app.dropped(saved).unwrap();
+    click(&mut app, &ctx, "Edit");
+    assert_eq!(draft(&app).content.name, "Everyday-questions");
+}
+
+#[test]
+fn a_correction_reaches_the_form_that_used_the_benchmark() {
+    let w = Workspace::new("corrected");
+    let mut app = w.app();
+    let ctx = test_context();
+    app.write_benchmark();
+    click(&mut app, &ctx, "Change a finished example");
+    click(&mut app, &ctx, "Save benchmark");
+    click(&mut app, &ctx, "Use in new snapshot");
+    let used = |app: &App| app.editor.settings.pack.as_ref().unwrap().version.clone();
+    assert_eq!(used(&app), "1");
+    let saved = app.home.library().unwrap().remove(0);
+    app.import_benchmark(&saved).unwrap();
+    click(&mut app, &ctx, "Edit");
+    // Leaving questions out is said before it is done.
+    app.library.draft.as_mut().unwrap().content.questions[0].selected = false;
+    let page = visible(&mut app, &ctx);
+    assert!(
+        page.contains("The new version leaves out 1 question."),
+        "{page}"
+    );
+    click(&mut app, &ctx, "Select all");
+    click(&mut app, &ctx, "Save new version");
+    assert!(visible(&mut app, &ctx).contains("New snapshot uses this version now."));
+    assert_eq!(used(&app), "2");
+}
+
+#[test]
+fn files_are_known_by_their_name_whatever_its_letters() {
+    let w = Workspace::new("file-kinds");
+    let mut app = w.app();
+    let folder = app.home.exports().unwrap();
+    let path = folder.join("QUIZ.CSV");
+    fs::write(&path, "2 + 2?,4\n").unwrap();
+    app.dropped(path).unwrap();
+    assert!(app.library.draft.is_some());
+    let sheet = folder.join("quiz.XLS");
+    fs::write(&sheet, [0; 8]).unwrap();
+    let advice = app.dropped(sheet).unwrap_err().to_string();
+    assert!(advice.contains("Save the spreadsheet as CSV"), "{advice}");
+    let large = folder.join("large.csv");
+    fs::write(&large, vec![b'a'; 1024 * 1024 + 1]).unwrap();
+    let advice = app.dropped(large).unwrap_err().to_string();
+    assert!(advice.contains("larger than 1 MiB"), "{advice}");
 }

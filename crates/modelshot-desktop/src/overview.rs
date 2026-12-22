@@ -250,7 +250,14 @@ impl App {
         let coverage = summary.coverage();
         let below = view.count(Filter::Below);
         let ungraded = view.count(Filter::Ungraded);
-        let headline = if coverage.graded == 0 {
+        let waiting = view.waiting().count();
+        let judge = match waiting {
+            1 => "1 answer waits for your judgment".to_owned(),
+            n => format!("{n} answers wait for your judgment"),
+        };
+        let headline = if coverage.graded == 0 && waiting > 0 {
+            judge.clone()
+        } else if coverage.graded == 0 {
             "No answer has a score yet".to_owned()
         } else if below > 0 {
             format!(
@@ -262,7 +269,11 @@ impl App {
         } else {
             format!("All {} answers earned full credit", coverage.total)
         };
-        let sentence = if ungraded > 0 {
+        let sentence = if waiting > 0 && coverage.graded == 0 {
+            "Read each one and say whether it does what you asked for. Then it has a score.".into()
+        } else if waiting > 0 {
+            format!("{judge}. Scores leave them out until then.")
+        } else if ungraded > 0 {
             format!(
                 "{ungraded} of {} have no grade. Scores exclude missing and ungraded answers.",
                 coverage.total
@@ -274,13 +285,20 @@ impl App {
             "Recheck later to see whether that still holds.".into()
         };
         let next = match below {
+            0 if waiting > 0 => format!("Judge {}", counted(waiting, "answer")),
             0 if ungraded > 0 => format!("See {}", counted(ungraded, "ungraded answer")),
             0 => "Show answers".into(),
             1 => "Read the answer".into(),
             n => format!("Read {n} answers"),
         };
         if verdict(ui, &headline, &sentence, &next) {
-            self.reading.open(None, None);
+            match view.waiting().next().filter(|_| below == 0) {
+                Some(row) => {
+                    let key = (row.id.clone(), row.attempt);
+                    self.reading.open(Some(Filter::Ungraded), Some(key));
+                }
+                None => self.reading.open(None, None),
+            }
         }
         let row = &opened.entry;
         let mut scores = vec![Score {
@@ -627,7 +645,7 @@ pub(super) fn p_value(p: f64) -> String {
 /// The name of a benchmark, as its author or the form calls it.
 pub(super) fn benchmark(plan: &Plan) -> String {
     match &plan.settings.pack {
-        Some(pack) => format!("{} v{}", pack.name, pack.version),
+        Some(pack) => format!("{} {}", pack.name, editor::version_name(&pack.version)),
         None => editor::preset_label(plan.settings.preset, 0).0.into(),
     }
 }

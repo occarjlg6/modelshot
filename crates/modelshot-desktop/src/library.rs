@@ -27,9 +27,6 @@ pub(super) struct Library {
     pub draft: Option<Draft>,
     pub review: Option<Pack>,
     origin: Origin,
-    /// Editing the previewed benchmark would discard the open draft, and the
-    /// author has not confirmed it yet.
-    replace: bool,
 }
 
 /// Where the previewed benchmark comes from, and so where Back leads.
@@ -54,7 +51,6 @@ impl Library {
     pub fn preview(&mut self, pack: Pack, origin: Origin) {
         self.review = Some(pack);
         self.origin = origin;
-        self.replace = false;
     }
 
     /// Back to the list. An unfinished draft stays.
@@ -110,7 +106,11 @@ impl Saved {
     /// The version and the size, beside the name.
     pub fn detail(&self) -> String {
         match self.questions {
-            Some(n) => format!("v{} · {}", self.version, counted(n, "question")),
+            Some(n) => format!(
+                "{} · {}",
+                editor::version_name(&self.version),
+                counted(n, "question")
+            ),
             None => "This file cannot be read".into(),
         }
     }
@@ -209,6 +209,15 @@ fn pack_questions(ui: &mut Ui, pack: &Pack) {
     });
 }
 
+/// What a file is, from its name.
+pub(super) fn kind(path: &std::path::Path) -> String {
+    let ending = path.extension().unwrap_or_default();
+    ending.to_string_lossy().to_lowercase()
+}
+
+/// Files that `import_benchmark` reads, or knows a way for.
+pub(super) const KINDS: [&str; 8] = [PACK, "csv", "tsv", "txt", "xlsx", "xls", "ods", "numbers"];
+
 /// Text as spreadsheets write it. Older ones use the letters of Windows.
 fn decode(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xff, 0xfe]) {
@@ -273,8 +282,13 @@ impl App {
         if self.library.saved.is_none() {
             let mut found: Vec<Saved> = match self.home.library() {
                 Ok(files) => files.into_iter().map(Saved::read).collect(),
-                Err(e) => {
-                    self.status = Some((e.to_string(), true));
+                Err(_) => {
+                    let folder = self.home.0.join("benchmarks");
+                    let text = format!(
+                        "Your library cannot be read. Check that {} is a folder that you can open, then choose Refresh.",
+                        folder.display()
+                    );
+                    self.status = Some((text, true));
                     Vec::new()
                 }
             };
@@ -298,6 +312,26 @@ impl App {
             .collect()
     }
 
+    /// Whether closing the window has to wait for an answer about an
+    /// unfinished draft. Closing it once more is an answer too.
+    pub(super) fn draft_holds(&mut self, ctx: &egui::Context) -> bool {
+        let shown = self.page == Page::Library && self.library.review.is_none();
+        let Some(draft) = &mut self.library.draft else {
+            return false;
+        };
+        let held = draft.hold() || !shown && draft.changed();
+        if held {
+            self.uncover(ctx);
+            // The same as any other way to this page.
+            self.restore_draft();
+            self.editor.clear_permissions();
+            self.connections.leave();
+            self.library.review = None;
+            self.page = Page::Library;
+        }
+        held
+    }
+
     /// Ask how a new benchmark begins. An unfinished one stays.
     pub(super) fn write_benchmark(&mut self) {
         self.page = Page::Library;
@@ -306,6 +340,7 @@ impl App {
     }
 
     fn begin(&mut self, chosen: Begin) {
+        self.status = None;
         let mut draft = match chosen {
             Begin::Back => {
                 self.library.beginning = false;
@@ -325,12 +360,11 @@ impl App {
 
     /// Open a file someone shares, or questions from a spreadsheet.
     pub(super) fn import_benchmark(&mut self, path: &std::path::Path) -> Result<()> {
-        let kind = path
-            .extension()
-            .map(|e| e.to_string_lossy().to_lowercase())
-            .unwrap_or_default();
-        match kind.as_str() {
+        match kind(path).as_str() {
             "csv" | "tsv" | "txt" => {
+                if path.metadata().is_ok_and(|file| file.len() > MAX_ROWS) {
+                    return Err("This file is larger than 1 MiB. A benchmark holds up to 50 questions, so keep only their rows.".into());
+                }
                 let text = decode(&read_bounded(path, MAX_ROWS)?);
                 if self.library.draft.is_none() {
                     let saved = self.taken_versions();
@@ -353,6 +387,7 @@ impl App {
                 self.library.preview(pack, Origin::File);
             }
         }
+        self.status = None;
         self.page = Page::Library;
         Ok(())
     }
@@ -373,7 +408,19 @@ impl App {
                 }
                 match draft.pack() {
                     Ok(pack) => {
+                        let parent = draft.parent.take();
                         self.keep_pack(&pack)?;
+                        self.interface.benchmark_written = true;
+                        let used = self.editor.settings.pack.as_ref();
+                        let used = used.and_then(|p| p.fingerprint().ok());
+                        if parent.is_some() && used == parent {
+                            // A correction would be missed otherwise.
+                            self.editor.use_pack(pack.clone());
+                            self.status = Some((
+                                "Saved to your library. New snapshot uses this version now.".into(),
+                                false,
+                            ));
+                        }
                         self.library.preview(pack, Origin::File);
                         self.library.draft = None;
                         self.library.beginning = false;
@@ -408,7 +455,6 @@ impl App {
             .any(|s| s.fingerprint == fingerprint);
         let c = colors(ui);
         let mut edit = false;
-        let mut discard = false;
         let mut save = false;
         let mut use_pack = false;
         let mut share = false;
@@ -429,30 +475,13 @@ impl App {
                     .clicked();
             },
         );
-        let replace = &mut self.library.replace;
         scroll_page(ui, "pack-preview", WIDTH, |ui| {
             ui.spacing_mut().item_spacing.y = space::S;
-            if *replace {
-                callout_with(
-                    ui,
-                    Tone::Warn,
-                    "You have an unfinished benchmark. Editing this one discards it.",
-                    |ui| {
-                        if secondary(ui, "Discard it and edit this one").clicked() {
-                            discard = true;
-                            edit = true;
-                        }
-                        if quiet(ui, "Keep it").clicked() {
-                            *replace = false;
-                        }
-                    },
-                );
-            }
             selectable(ui, |ui| headline(ui, &pack.name));
             ui.label(words(
                 format!(
-                    "v{} · {}",
-                    pack.version,
+                    "{} · {}",
+                    editor::version_name(&pack.version),
                     counted(pack.families.len(), "question")
                 ),
                 Weight::Medium,
@@ -509,10 +538,13 @@ impl App {
         if share {
             self.action = Some(Action::Dialog(Picker::ExportPack));
         }
-        let unfinished = self.library.draft.as_ref().is_some_and(Draft::changed);
-        if edit && unfinished && !discard {
-            self.library.replace = true;
-        } else if edit {
+        if edit {
+            self.status = None;
+            if self.library.draft.as_ref().is_some_and(Draft::changed) {
+                // Back at the unfinished one, with the question on screen.
+                self.draft_holds(ui.ctx());
+                return Ok(());
+            }
             let saved = self.taken_versions();
             self.library.draft = Some(Draft::edit(pack).beside(saved));
             return Ok(());
@@ -521,6 +553,7 @@ impl App {
             self.keep_pack(&pack)
         } else if use_pack {
             self.guard_pack(&pack).map(|()| {
+                self.status = None;
                 self.editor.use_pack(pack.clone());
                 self.page = Page::New;
             })
